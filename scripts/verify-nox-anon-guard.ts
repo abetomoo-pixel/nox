@@ -820,6 +820,7 @@ async function mainBody() {
     ["punch_seq_check", { p_store_id: null, p_cast_id: null, p_type: null, p_at: null }], // mig0161（裁定327＋追補1・打刻の順序検査＝内部ヘルパー・4 ロール revoke・anon／authenticated とも BLOCKED）
     ["assert_cast_register_level2", {}], // ★0231（2026-11-28 12:36 CC 適用・先の 8 本・段階 2 の判定の内部の関数＝4 ロール revoke・anon／authenticated とも BLOCKED）
     ["auth_cast_order_only", {}], // ★0247（同・「いま操作しているのは段階 2 未満のキャストか」＝内部専用・4 ロール revoke）
+    ["payroll_carry_period_of", { p_store_id: null, p_period: null }], // ★0239c（2026-11-28 21:34 CC が適用・後の 7 本・控除先の月を決める内部の関数＝4 ロール revoke・anon／authenticated とも BLOCKED）
   ];
   for (const [fn, args] of INTERNAL_PROBES) {
     const { error } = await anon.rpc(fn, args);

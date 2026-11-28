@@ -99,7 +99,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
       okuri_base_amount: typeof sj.okuri_base_amount === "number" && sj.okuri_base_amount > 0 ? String(sj.okuri_base_amount) : "", // ★裁定317: 0／キー無し＝未設定
       okuri_actual: okuriAsks(okuriModeOf(sj)), // ★裁定414: 基本額は 'none' 以外の 3 方式で使う（名前は従来のまま）
       ar_enabled: sj.ar_enabled === true, // ★0155（裁定309-1）: 既存店は 0155 で true・新規店はキー無し＝false（サーバの ar_policy_ok と同じ既定）
-      settlement_cycle: settlementCycleOf(sj), mid_pay: midPayOf(sj), shift_auto_confirm_hours: String(autoConfirmHoursOf(sj)), // ★0172（裁定349／380）: 欠損＝既定（monthly／none／0）
+      settlement_cycle: settlementCycleOf(sj), mid_pay: midPayOf(sj), shift_auto_confirm_hours: String(autoConfirmHoursOf(sj)), // ★0172（裁定349／380）: 欠損＝既定（monthly／advance／0）★裁定539-3（2026-11-28）: 途中払いは鍵が無ければ「前払」（前は「なし」）＝触らなければ差分が出ず鍵は書かない
       join_mode: joinModeOf(sj), // ★便 P173（裁定386）: 欠損＝join_set
       pay_fee: (() => { const r = payFeeRatesOf(sj); return { card: r.card ? String(r.card) : "", emoney: r.emoney ? String(r.emoney) : "", other: r.other ? String(r.other) : "" }; })(), // ★便 P173（裁定393）: 欠損＝0（空欄）
       pay_disc_cash: (() => { const r = payDiscountRatesOf(sj); return r.cash ? String(r.cash) : ""; })(), pay_disc_base: payDiscountBaseOf(sj), pay_disc_rates_raw: payDiscountRatesOf(sj), // ★0187（便 CASH）: 現金割引の率・基準・他キーの現値（patch で丸ごと送るため）

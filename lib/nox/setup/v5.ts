@@ -367,6 +367,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
   if (S.seats.vip > 0 && S.svcVip !== S.svc) patch.service_rate_by_seat = { VIP: svcVipOf(S) }; // ★2026-11-13 夜（相談役■2 d）
   if (S.payroll.okuriMode === "fixed") patch.okuri_flat_tiers = [{ code: "near", name: "近距離", amount: S.payroll.okuriTiers[0] }, { code: "mid", name: "中距離", amount: S.payroll.okuriTiers[1] }, { code: "far", name: "遠距離", amount: S.payroll.okuriTiers[2] }];
   if (ctx.lockedType) delete patch.biz_type; // ★2026-11-21 夜（3）: 業態が入っている初回の店は biz_type を書かない（上書きしない）
+  if (ctx.setupDone === true) delete patch.mid_pay; // ★2026-11-28（仮 0250 に付ける直し・案 A）: 済んだ店のやり直しは途中払い（mid_pay）を書かない＝今の値のまま（保存済みの「なし」が、触っていない問いの既定の「前払」に戻らない＝0250 の後は止めた前払がまた出せてしまう）。新しい店（setupDone が false・渡さない ctx）は今までどおり書く。変えるのは 店舗設定 › 給与 ›「途中払い」だけ
   if (S.type === "host") { patch.sales_basis = "subtotal"; patch.sales_back_default_off = true; } // ★2026-11-21 夜（3）: VESPER の店の鍵（売上の基準＝小計・既定の売上歩合は止める＝自由設計のバックで払う）
   push({ key: "settings", group: "settings", label: "店舗設定（業態・使う制度・会計・シフト・打刻・キオスク）", rpc: "set_store_profile", args: { p_store_id: s, p_patch: patch } });
   push({ key: "okuri_mode", group: "settings", label: `送りの方式（${({ fixed: "定額を給与から引く", actual: "立替を給与から引く", store: "店負担", none: "送りなし" } as const)[S.payroll.okuriMode]}）`, rpc: "set_store_okuri_mode", args: { p_store_id: s, p_mode: OKURI_MODE_OF[S.payroll.okuriMode] } });

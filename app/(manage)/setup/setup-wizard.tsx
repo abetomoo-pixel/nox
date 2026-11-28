@@ -626,7 +626,8 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           </div>
           {/* ★決め 8（#182・Agoora 2026-11-28）: 店の「源泉区分の既定」の 2 択は外した（どこも読まない設定＝新しい店に鍵を書かない）。区分は人ごと（契約区分から既定で入る） */}
           <Opt title="源泉徴収の区分" sub="委託キャストは「ホステス報酬」（10.21%・1 日 5,000 円×日数を控除）、委託スタッフは「対象外」で計算します。雇用（社員・アルバイト）は「給与」＝NOX は税額を計算せず、社会保険料・源泉所得税・住民税を入れた分だけ差し引きます。人ごとの区分は、登録した後にキャストの詳細と、スタッフの編集（働き方）で変えられます。"><span data-setup-wht-note="1" /></Opt>
-          <Opt title="前払（仮払）" sub="その日に現金で先に渡し、月の給与から差し引きます。源泉はその場では引きません。"><OnOff on={pr.advance} onChange={(v) => up((s) => { s.payroll.advance = v; })} label="前払" /></Opt>
+          {/* ★2026-11-28（仮 0250 に付ける直し・案 A）: 済んだ店のやり直しは途中払いを書かない（lib/nox/setup/v5.ts の buildV5Plan）＝入切を出さず、今の値のままの文を出す。新しい店は今までどおり入切 */}
+          <Opt title="前払（仮払）" sub={`その日に現金で先に渡し、月の給与から差し引きます。源泉はその場では引きません。${store.setupDone ? "設定済みの店は今の値のままです（変えるときは 店舗設定 › 給与 ›「途中払い」）。" : ""}`}>{store.setupDone ? <span data-setup-midpay-kept="1" /> : <OnOff on={pr.advance} onChange={(v) => up((s) => { s.payroll.advance = v; })} label="前払" />}</Opt>
           <Opt title="日次精算（日払いの店だけ）" dimmed={pr.period !== "daily"} sub="委託契約で報酬の計算期間を日ごとにし、その日に確定して後から再計算しない店だけ使えます（源泉は 1 日分＝5,000 円控除）。判断の基準は精算のやり方ではなく委託契約の計算期間です（税理士の確認による）。"><OnOff on={pr.period === "daily" && pr.settle} onChange={(v) => up((s) => { s.payroll.settle = v; })} label="日次精算" /></Opt>
           <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>送り（キャストを送る費用の扱い）</span><SegSelect value={pr.okuriMode} onChange={(v) => up((s) => { s.payroll.okuriMode = v as V5State["payroll"]["okuriMode"]; })} options={[["fixed", "定額を給与から引く（店のドライバー）"], ["actual", "タクシー代を店が立て替えて給与から引く"], ["store", "店負担（引かない）"], ["none", "送りなし"]] as const} ariaLabel="送り" wrap /></div>
           {pr.okuriMode === "fixed" && <div style={{ ...grid(160), marginTop: 8 }}>

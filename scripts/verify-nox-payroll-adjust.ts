@@ -339,7 +339,7 @@ async function main() {
     const cks = await q<{ conname: string; def: string }>(`select conname, pg_get_constraintdef(oid) as def from pg_constraint where conrelid=('public.' || $1)::regclass and contype='c' order by conname`, [T]);
     check("pa(1-3) CHECK 6（★mig0148 で 3→4・★mig0154 basis_ck で 4→5・★mig0159 shortfall_ck で 5→6）", cks.length === 9 /* ★0175 v2: +cancel_ck／kind_ck／source_table_ck（6→9・便 ON-1） */, cks.map((c) => c.conname).join(","));
     const def = (n: string) => cks.find((c) => c.conname === n)?.def ?? "";
-    check("pa(1-4) CHECK mode ∈ fixed/rate", /mode = ANY \(ARRAY\['fixed'::text, 'rate'::text\]\)/.test(def("payroll_adjustments_mode_ck")), def("payroll_adjustments_mode_ck"));
+    check("pa(1-4) CHECK mode ∈ fixed/rate/add（★0239c＝2026-11-28 21:34 CC が適用・後の 7 本：加算を足した・前は fixed/rate）", /mode = ANY \(ARRAY\['fixed'::text, 'rate'::text, 'add'::text\]\)/.test(def("payroll_adjustments_mode_ck")), def("payroll_adjustments_mode_ck"));
     check("pa(1-5) CHECK amount 排他（fixed: amount≥0∧rate_bp null／rate: rate_bp 0..10000∧amount null）",
       /mode = 'fixed'::text\) AND \(amount IS NOT NULL\) AND \(amount >= 0\) AND \(rate_bp IS NULL\)/.test(def("payroll_adjustments_amount_ck"))
       && /mode = 'rate'::text\) AND \(rate_bp IS NOT NULL\) AND \(\(rate_bp >= 0\) AND \(rate_bp <= 10000\)\) AND \(amount IS NULL\)/.test(def("payroll_adjustments_amount_ck")), def("payroll_adjustments_amount_ck"));

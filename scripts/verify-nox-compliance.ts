@@ -78,7 +78,8 @@ async function main() {
       await db.query("insert into public.cast_sensitive (cast_id, org_id, store_id, real_name, mynumber_enc, mynumber_registered_on) values ($1,$2,$3,'cp-実名', 'nox1:test1:' || encode(extensions.gen_random_bytes(40), 'base64'), '2019-03-01') on conflict (cast_id) do update set mynumber_enc = excluded.mynumber_enc, mynumber_registered_on = excluded.mynumber_registered_on /* ★0201f: 暗号文の形（CHECK）・登録日から数える（裁定483） */", [castA, A1.org_id, A1.id]);
       await db.query("update public.casts set left_on='2019-01-01', is_active=false where id=$1", [castA]);
       await db.query("insert into public.customer_notes (org_id, store_id, customer_id, body) values ($1,$2,$3,'cp-メモ1'), ($1,$2,$3,'cp-メモ2')", [A1.org_id, A1.id, custs["指名B"]]);
-      await db.query("update public.customers set retention_until = current_date - 1 where id=$1", [custs["指名A"]]);
+      // ★0251（仮 0251・保持の数え直し）: 候補の関数は「最終来店（無ければ登録）＋今の店の保持年数」だけで数える（行の保持期限は読まない）＝最終来店を 11 年前に（保持年数の上限 10 年より前）。行の保持期限（昨日）も残す＝0251 の前の式（行の保持期限が先）でも候補のまま
+      await db.query("update public.customers set retention_until = current_date - 1, last_visit_at = now() - interval '11 years' where id=$1", [custs["指名A"]]);
 
       // (3) kiosk_check_keeps
       const kkOwner = await as(owner, "select customer_id, pos, name, bottle_names from public.kiosk_check_keeps($1) order by pos", [chkId]);
@@ -129,7 +130,7 @@ async function main() {
       const notesLeft = (await one<{ n: number }>("select count(*)::int n from public.customer_notes where customer_id=$1", [custs["指名B"]])).n;
       const aAudit = await q<{ before_json: unknown; after_json: { notes_deleted: number; fields: string[] }; reason: string; actor_user_id: string }>("select before_json, after_json, reason, actor_user_id from public.audit_logs where action='customer_anonymize' and at >= now()");
       check("cp(5-1) manager: anonymize／候補一覧とも 'forbidden'", !aMgr.ok && /forbidden/.test(errOf(aMgr)) && !acMgr.ok && /forbidden/.test(errOf(acMgr)), errOf(aMgr) + " / " + errOf(acMgr));
-      check("cp(5-2) 候補一覧（owner）: retention_until 昨日の指名A 1 行", ac1.ok && ac1.rows.length === 1 && ac1.rows[0].customer_id === custs["指名A"], JSON.stringify(ac1));
+      check("cp(5-2) 候補一覧（owner）: 指名A 1 行（行の保持期限＝昨日・最終来店＝11 年前＝★0251 の数え直しの式でも候補）", ac1.ok && ac1.rows.length === 1 && ac1.rows[0].customer_id === custs["指名A"], JSON.stringify(ac1));
       check("cp(5-3) owner: 空 reason→'bad reason'／指名B 成功", !aBad.ok && /bad reason/.test(errOf(aBad)) && aOk.ok, errOf(aBad) + " / " + JSON.stringify(aOk));
       check("cp(5-4) customers 行: name '削除済み顧客'・furigana／tel／birthday／prefs／memo null・is_active false・anonymized_at あり", cuRow.name === "削除済み顧客" && cuRow.furigana === null && cuRow.tel === null && cuRow.birthday === null && cuRow.prefs === null && cuRow.memo === null && cuRow.is_active === false && cuRow.anon, JSON.stringify(cuRow));
       check("cp(5-5) customer_notes 2→0・audit after_json notes_deleted=2・fields 7・before null・reason・actor owner・本文なし（309 追補1 (d)）", notesLeft === 0 && aAudit.length === 1 && aAudit[0].after_json.notes_deleted === 2 && aAudit[0].after_json.fields.length === 7 && aAudit[0].before_json === null && aAudit[0].reason === "cp 保持期限" && aAudit[0].actor_user_id === owner.id && !JSON.stringify(aAudit).includes("cp-メモ"), JSON.stringify({ notesLeft, aAudit }));

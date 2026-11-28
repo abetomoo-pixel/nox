@@ -93,6 +93,10 @@ export const STAFF_CONTRACTOR_RATE = 10.21;
 export function staffContractLineOf(c: StaffContract): string {
   const yen = (n: number) => "¥" + n.toLocaleString();
   const head = STAFF_CONTRACT_LABEL[c.contract_kind];
+  // ★2026-11-28（相談役 21:45・文だけの直し）: 給与の形が月給・月額固定・日給の契約は、その額を出す（前は「正社員・時給 ¥0」「業務委託・時給 ¥0」）。
+  //   読む額は staffPayOf と同じ（月額＝monthly・無ければ旧データの fixed_allowance／日額＝daily・無ければ fixed_allowance）。手当は足さない形（決め 3）なので出さない。額の計算は変えない。時給（列の既定）・未指定は下の今までの文のまま
+  if (c.pay_kind === "monthly" || c.pay_kind === "monthly_fixed") return `${head}・${c.pay_kind === "monthly" ? "月給" : "月額固定"} ${yen(c.monthly ?? c.fixed_allowance)}`;
+  if (c.pay_kind === "daily") return `${head}・日給 ${yen(c.daily ?? c.fixed_allowance)}`;
   if (isStaffEmployment(c.contract_kind) && c.hourly === 0 && c.fixed_allowance > 0) return `${head}・月給 ${yen(c.fixed_allowance)}`;
   const allow = c.fixed_allowance + staffAllowanceSumOf(c); // ★0195: 名称つきの行も合わせて 1 つの額
   return `${head}・時給 ${yen(c.hourly)}${allow ? `・手当 ${yen(allow)}` : ""}`;

@@ -1932,12 +1932,14 @@ async function main() {
       await endedRuns(admin).rpc("payroll_finalize", { p_org_id: orgAId, p_actor: actorId, p_run_id: runP, p_idem_key: randomUUID(),
         p_payslips: [{ cast_id: castIdA, net: 0, breakdown: { pay: { net: 0 }, extras: [] } }] });
       await admin.rpc("payroll_mark_paid", { p_org_id: orgAId, p_actor: actorId, p_run_id: runP, p_idem_key: randomUUID() });
-      const { error: eTrPaid } = await m.rpc("transport_issue", { p_store_id: storeA1Id, p_cast_id: castIdA, p_amount: 1000, p_biz_date: "2028-03-15", p_note: null });
-      check("F2e-2 transport_issue paid 期間拒否（paid period）", !!eTrPaid?.message?.includes("paid period"), eTrPaid?.message ?? "通ってしまった");
+      // ★0239c（2026-11-28 21:34 CC が適用・後の 7 本）: 送りも支払済み期で断らない＝控除先を次の「確定していない月」へ（transport.deduct_period＝2028-04・前は 'paid period'）。できた行は下の wipe() が消す
+      const { data: trPaidId, error: eTrPaid } = await m.rpc("transport_issue", { p_store_id: storeA1Id, p_cast_id: castIdA, p_amount: 1000, p_biz_date: "2028-03-15", p_note: null });
+      const { data: trPaidRow } = await admin.from("transport").select("deduct_period, biz_date, status").eq("id", (trPaidId as string | null) ?? "00000000-0000-0000-0000-000000000000").maybeSingle();
+      check("F2e-2 ★0239c: transport_issue は paid 期でも記録可・deduct_period＝次の確定していない月 2028-04（前は paid period で拒否）", !eTrPaid && trPaidRow?.deduct_period === "2028-04" && trPaidRow?.biz_date === "2028-03-15" && trPaidRow?.status === "open", eTrPaid?.message ?? JSON.stringify(trPaidRow));
       // ★0158 ★1（裁定312）: 前借りは支払済み期でも発行できる＝控除先を翌月へ繰り下げ（deduct_period＝2028-04）。送り（transport）は繰越の列が無いため拒否のまま
       const { data: advPaidId, error: eAdvPaid } = await m.rpc("adv_issue", { p_store_id: storeA1Id, p_cast_id: castIdA, p_amount: 1000, p_advanced_on: "2028-03-15", p_note: null });
       const { data: advPaidRow } = await admin.from("advances").select("deduct_period, advanced_on, status").eq("id", (advPaidId as string | null) ?? "00000000-0000-0000-0000-000000000000").maybeSingle();
-      check("F2e-2 ★0158: adv_issue は paid 期でも発行可・deduct_period＝翌月 2028-04（transport は拒否のまま）", !eAdvPaid && advPaidRow?.deduct_period === "2028-04" && advPaidRow?.advanced_on === "2028-03-15" && advPaidRow?.status === "open", eAdvPaid?.message ?? JSON.stringify(advPaidRow));
+      check("F2e-2 ★0158: adv_issue は paid 期でも発行可・deduct_period＝翌月 2028-04（★0239c: transport も同じ月へ）", !eAdvPaid && advPaidRow?.deduct_period === "2028-04" && advPaidRow?.advanced_on === "2028-03-15" && advPaidRow?.status === "open", eAdvPaid?.message ?? JSON.stringify(advPaidRow));
       if (advPaidId) await admin.from("advances").delete().eq("id", advPaidId as string);
       await admin.from("payslips").delete().eq("run_id", runP);
       await admin.from("payroll_runs").delete().eq("id", runP);

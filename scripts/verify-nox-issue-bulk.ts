@@ -25,9 +25,9 @@ function check(label: string, ok: boolean, detail?: string) { if (ok) pass++; el
 
 // 既存 4 本の md5（prosrc の CR を落とした値・0157 手貼り前の控え＝docs/tmp/0157_pre_live.md A 表・2026-09-25）
 const MD5_PIN: Record<string, string> = {
-  adv_issue: "f25d845d9cfad9f18bda4833eea6d9c2", // ★0158 ★1（裁定312）: 支払済み期は deduct_period＝翌月で発行（旧 b8568921）
+  adv_issue: "c21b0a8ca122c670e775e60e61db5898", // ★0239c（2026-11-28 21:34 CC が適用・後の 7 本）: 確定済み・支払済みの月は次の確定していない月へ（旧 f25d845d9cfad9f18bda4833eea6d9c2）← ★0158 ★1（裁定312）: 支払済み期は deduct_period＝翌月で発行（旧 b8568921）
   adv_cancel: "8ff4572b1670ac93f3c18f3ce4823c32",
-  transport_issue: "3a9b8a0dd41fa4592e4e82b296b7c9d2", // ★0177（裁定414・便 ON-1 張替え）: 4 方式＝行に mode を刻む（前 7740e3c4）
+  transport_issue: "c1b324d369b2add9954660ad4809cf88", // ★0239c（2026-11-28 21:34 CC が適用・後の 7 本）: 控除先の月（deduct_period・旧 3a9b8a0dd41fa4592e4e82b296b7c9d2）← ★0177（裁定414・便 ON-1 張替え）: 4 方式＝行に mode を刻む（前 7740e3c4）
   transport_cancel: "5735aa45f3fe6568c36ccad0a0a4b6d1",
 };
 

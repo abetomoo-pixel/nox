@@ -473,7 +473,7 @@ async function main() {
       const ix = await db.query(`select indexname, indexdef from pg_indexes where schemaname='public' and indexname in ('advances_store_idem_uidx','transport_store_idem_uidx') order by 1`);
       check("G9 0157 unique index 2 本＝advances_store_idem_uidx／transport_store_idem_uidx（(store_id, idem_key) WHERE idem_key IS NOT NULL）", ix.rowCount === 2 && ix.rows.every((r) => /USING btree \(store_id, idem_key\) WHERE \(idem_key IS NOT NULL\)$/.test(r.indexdef as string)), ix.rows.map((r) => r.indexname).join(","));
       const cc = await db.query(`select table_name, count(*)::int n, bool_or(column_name='idem_key') has_idem from information_schema.columns where table_schema='public' and table_name in ('advances','transport') group by 1 order by 1`);
-      check("G9 0157 列集合: advances 16 列／transport 16 列（idem_key を含む・★0177 +mode＝便 ON-1 張替え）", cc.rowCount === 2 && cc.rows[0].n === 19 /* ★0198（2026-11-09）: +3（ack_method／ack_at／ack_by）: 16→19 */ && cc.rows[0].has_idem === true && cc.rows[1].n === 16 && cc.rows[1].has_idem === true, JSON.stringify(cc.rows));
+      check("G9 0157 列集合: advances 16 列／transport 16 列（idem_key を含む・★0177 +mode＝便 ON-1 張替え）", cc.rowCount === 2 && cc.rows[0].n === 19 /* ★0198（2026-11-09）: +3（ack_method／ack_at／ack_by）: 16→19 */ && cc.rows[0].has_idem === true && cc.rows[1].n === 17 /* ★0239c（2026-11-28 21:34 CC が適用・後の 7 本）: transport +deduct_period 16→17 */ && cc.rows[1].has_idem === true, JSON.stringify(cc.rows));
       // ★0153（裁定305）: 列集合＝customers 18（+4）／bottle_keeps 15（+2）／check_lines 21（+customer_id）／check_customers 8・kind CHECK 11 値
       const c153 = await db.query(`select table_name, count(*)::int n from information_schema.columns where table_schema='public' and table_name in ('customers','bottle_keeps','check_lines','check_customers') group by 1 order by 1`);
       const n153 = Object.fromEntries(c153.rows.map((r) => [r.table_name, r.n]));
@@ -501,7 +501,7 @@ async function main() {
       const n158 = await db.query(`select table_name || '.' || column_name c, is_nullable from information_schema.columns where table_schema='public' and (table_name, column_name) in (('daily_pays','settle_period'),('bottle_keeps','check_line_id'),('transport','created_by')) order by 1`);
       check("G9 0158 列 3（bottle_keeps.check_line_id／daily_pays.settle_period／transport.created_by）＝すべて null 可", n158.rowCount === 3 && n158.rows.every((r) => r.is_nullable === "YES"), JSON.stringify(n158.rows));
       const t158 = await db.query(`select count(*)::int n from information_schema.columns where table_schema='public' and table_name='transport'`);
-      check("G9 0158 transport 16 列（created_by は null 可に変えただけ・★0177 +mode）", t158.rows[0]?.n === 16, String(t158.rows[0]?.n));
+      check("G9 0158 transport 16 列（created_by は null 可に変えただけ・★0177 +mode）", t158.rows[0]?.n === 17 /* ★0239c（2026-11-28 21:34 CC が適用・後の 7 本）: +deduct_period 16→17 */, String(t158.rows[0]?.n));
       // ★0160（裁定326／追補1・2・起票95／96）: 列集合＝cast_quotas 11／cast_notice_reads 5／reservations 21（+4）／shift_wishes 13（+kind）／staff_shift_patterns 11（+disabled_from）・
       //   新表 2 の policy＝select 1 本ずつ・reservations_status_chk に pending／rejected・shift_wishes_hm_kind_ck（work＝時刻必須 is not null＝教訓100／off＝null）・cast_quotas_uq
       const c160 = await db.query(`select table_name, count(*)::int n from information_schema.columns where table_schema='public' and table_name in ('cast_quotas','cast_notice_reads','reservations','shift_wishes','staff_shift_patterns') group by 1 order by 1`);
