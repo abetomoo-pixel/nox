@@ -2,6 +2,10 @@
 //   純関数＝DB を知らない。API（app/api/payroll/finalize）と給与画面（確定ボタンの無効化・文言）が同じ判定を使う。
 //   DB 側（payroll_finalize）のガードは mig 0158。プレビュー・内容確認は期間の途中でも可（本関数は確定だけを止める）。
 export const PERIOD_NOT_ENDED = "period not ended";
+// ★2026-11-29（相談役 02:40・起票183）: 確定の関数 payroll_finalize が計算期間の柵（'bad calc period'＝入店日がその月より後の人の計算期間が月の外）で断ったときの、画面に出す文。
+//   判定と止まる動きは変えない（route が関数の英字の文をこの文に替えて返すだけ・状態 500 のまま）。
+export const BAD_CALC_PERIOD = "bad calc period";
+export const BAD_CALC_PERIOD_NOTE = "入店日より前の打刻があるキャストがいるため、この月を確定できません。キャストの入店日か、打刻を確かめてください。";
 
 /** 'YYYY-MM-DD' → 'M/D'（先頭 0 なし） */
 export const mdLabelOf = (ymd: string): string => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;

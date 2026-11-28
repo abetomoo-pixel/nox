@@ -684,7 +684,7 @@ export async function loadSanctionCapBasis(admin: SupabaseClient, storeId: strin
   if (castIds.length === 0) return byCast;
   const ids = [...castIds];
   type RunRow = { id: string; period: string; status: string; period_start: string | null; period_end: string | null };
-  const runRows = await readAllRowsOf<RunRow>("payroll_runs(減給の上限)", (from, to) =>
+  const runRows = await readAllRowsOf<RunRow>("給与の月の行（減給の上限）", (from, to) =>
     admin.from("payroll_runs").select("id, period, status, period_start, period_end", { count: "exact" }).eq("store_id", storeId).lte("period", period).order("period", { ascending: false }).order("id", { ascending: true }).range(from, to));
   const cur = runRows.find((r) => r.period === period) ?? null;
   const past = runRows.filter((r) => r.period < period && (r.status === "finalized" || r.status === "paid")); // 新しい順
@@ -695,7 +695,7 @@ export async function loadSanctionCapBasis(admin: SupabaseClient, storeId: strin
   const near = past.slice(0, 3);
   const nearIds = [...near.map((r) => r.id), ...(cur ? [cur.id] : [])];
   const slips: Slip[] = nearIds.length
-    ? await readAllRowsOf<Slip>("payslips(減給の上限)", (from, to) =>
+    ? await readAllRowsOf<Slip>("明細の行（減給の上限）", (from, to) =>
         admin.from("payslips").select(SLIP_COLS, { count: "exact" }).in("run_id", nearIds).in("cast_id", ids).order("period", { ascending: false }).order("cast_id", { ascending: true }).order("run_id", { ascending: true }).range(from, to))
     : [];
   const grossOf = (x: Slip): number | null => { const g = (x.breakdown_json as { pay?: { gross?: unknown } } | null)?.pay?.gross; return typeof g === "number" ? g : null; };
@@ -707,13 +707,13 @@ export async function loadSanctionCapBasis(admin: SupabaseClient, storeId: strin
     const need = ids.filter((cid) => (byCastPast.get(cid)?.length ?? 0) < 3);
     if (need.length) {
       const before = near[near.length - 1].period;
-      addPast(await readAllRowsOf<Slip>("payslips(減給の上限・前の月)", (from, to) =>
+      addPast(await readAllRowsOf<Slip>("明細の行（減給の上限・前の月）", (from, to) =>
         admin.from("payslips").select(SLIP_COLS, { count: "exact" }).in("cast_id", need).lt("period", before).order("period", { ascending: false }).order("cast_id", { ascending: true }).order("run_id", { ascending: true }).range(from, to)));
     }
   }
   const soFar = new Map<string, number>();
   if (cur) {
-    const adj = await readAllRowsOf<{ cast_id: string; amount: number | null }>("payroll_adjustments(減給の上限)", (from, to) =>
+    const adj = await readAllRowsOf<{ cast_id: string; amount: number | null }>("調整の行（減給の上限）", (from, to) =>
       admin.from("payroll_adjustments").select("cast_id, amount", { count: "exact" }).eq("run_id", cur.id).eq("source", "sanction").in("cast_id", ids).order("id", { ascending: true }).range(from, to));
     for (const a of adj) soFar.set(a.cast_id, (soFar.get(a.cast_id) ?? 0) + (a.amount ?? 0));
   }

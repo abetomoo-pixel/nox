@@ -35,6 +35,23 @@ export default function DatePicker({ value, onChange, min, max, disabled, ariaLa
   const base = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : (todayYmd ?? jstToday());
   const [ym, setYm] = useState<[number, number]>([Number(base.slice(0, 4)), Number(base.slice(5, 7))]);
   const box = useRef<HTMLSpanElement>(null);
+  // ★2026-11-29（相談役 02:40・束 D の 2）: 小窓が、中身を送れる親（モーダルの card＝overflow auto）の下端からはみ出して開いたら、はみ出した分だけ親の中を送る
+  //   （領収書の台帳の「再発行」の窓＝幅 1280×高さ 900 で最後の週の行が 23px 隠れていた）。切られていないとき・送れる親が無いときは何もしない。
+  //   上に開く形は、欄が窓の上寄りのとき窓の上端で切れる・窓の高さを足す形は窓の見た目が変わる、ので取らない。月を送って週の数が変わったときも見直す。
+  //   幅 900 以下（窓が下からのシートになる幅）では何もしない＝幅 375 の見え方は 1px も変えない（相談役の指定）。
+  useEffect(() => {
+    if (!open) return;
+    if (!window.matchMedia("(min-width: 901px)").matches) return;
+    const pop = box.current?.querySelector<HTMLElement>('[data-date-pop="1"]');
+    if (!pop) return;
+    for (let el = pop.parentElement; el && el !== document.body; el = el.parentElement) {
+      const oy = getComputedStyle(el).overflowY;
+      if (oy !== "auto" && oy !== "scroll") continue;
+      const over = pop.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+      if (over > 0) el.scrollTop += Math.ceil(over) + 8;
+      break;
+    }
+  }, [open, ym]);
   useEffect(() => {
     if (!open) return;
     const off = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
