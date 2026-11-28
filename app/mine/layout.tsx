@@ -4,6 +4,7 @@ import { StoreHoursProvider } from "@/components/ui/store-hours-context"; // ★
 import { storeHoursOf } from "@/lib/nox/time/store-hours-server";
 import BrandLogo from "@/components/ui/brand-logo"; // ★便 SH-UI-a A-2: ロゴ（Concept 2 改）
 import { getSessionRole } from "@/lib/nox/auth";
+import { noRoleLoginPath } from "@/lib/nox/auth/no-access-server"; // ★食い違い 62 の★5
 import { TabBar, type NavGroup } from "@/components/ui/nav";
 import * as t from "@/lib/nox/ui/theme";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ import { castMineRegisterNavEntryOf } from "@/lib/nox/register/cast-entry-server
 // リダイレクトは利便のため・真の防御は RLS/RPC（cast 以外がすり抜けても DB は cast データを返さない…の逆も同様）。
 export default async function MineLayout({ children }: { children: React.ReactNode }) {
   const { role } = await getSessionRole();
-  if (!role) redirect("/login");
+  if (!role) redirect(await noRoleLoginPath()); // ★食い違い 62 の★5（相談役 2026-11-28 15:25）: 所属の無い人だけ印つきの /login へ（ほかは今までどおり /login・役の判定は今のまま）
   if (role !== "cast") redirect("/register");
   const supabase = await createClient();
   const { data: myStoreId } = await supabase.rpc("auth_store_id"); // ★M-145: 時刻の選択の既定（営業開始・終了・切替時刻）

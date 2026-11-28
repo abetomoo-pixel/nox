@@ -74,7 +74,18 @@ export type BreakdownInput = {
   systems?: Record<string, unknown> | null;
   /** ★便 SH-UI-c2 C2-9 ④: 確定済みの月＝「暫定」を外し判定基準を 1 語で */
   frozen?: boolean;
+  /** ★0239（裁定511-8a・#70）: 今期に引いた送り・前借りのうち前の月の分（core の priorMonths／凍結 breakdown_json.prior_months）。
+   *  渡されたら送り・前借りの行から引いて「送り（10月分）」「貸付返済（前借り・10月分）」の行に分ける（合計は変えない）。無ければ従来の行のまま */
+  priorMonths?: PriorMonthLine[] | null;
 };
+/** ★0239（裁定511-8a）: 前の月の分の 1 行の元（月・種類・送りの方式ごとの合算額） */
+export type PriorMonthLine = { kind: "okuri" | "adv"; period: string; amount: number; mode?: "actual" | "flat" };
+/** ★0239: 「10月分」（今期と年が違えば「2025年12月分」）。今期が無ければ月だけ */
+export function priorMonthLabelOf(period: string, runPeriod?: string | null): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(period); if (!m) return period;
+  const sameYear = !runPeriod || runPeriod.slice(0, 4) === m[1];
+  return `${sameYear ? "" : `${m[1]}年`}${Number(m[2])}月分`;
+}
 /** ★便 GV-C C-10: 行キー → 制度（sys_*）。ここに無い行（時間・控除の多く・調整）は制度に依らない */
 export function systemOfLineKey(key: string): string | null {
   if (["honBack", "jonaiBack", "dohanBack", "drinkBack", "champBack", "bottleBack", "calculatedBack", "customTotal", "customRest"].includes(key) || key.startsWith("cback-")) return "sys_backs";
@@ -289,9 +300,23 @@ export function breakdownLinesOf(input: BreakdownInput): Breakdown {
   dpush("adjAfterHidden", adjA.length ? "調整控除（源泉後・明細非表示）" : "調整控除（源泉後）", z(p.adjAfter) - adjA.reduce((s, a) => s + z(a.amount), 0));
   dpush("normPenalty", "ノルマ未達", z(p.normPenalty));
   dpush("ar", "売掛", input.deducted?.ar != null ? z(input.deducted.ar) : z(p.arDeduct));
-  dpush("adv", "貸付返済（前借り）", input.deducted?.adv != null ? z(input.deducted.adv) : z(p.advanceDeduct)); // ★裁定458 ④（夜便レーン 2）: 明細の行名＝貸付返済（源泉の後＝返済額は源泉の母数から引かない）
-  if (input.okuriModes) { dpush("okuriActual", "送り立替", z(input.okuriModes.actual)); dpush("okuriFlat", "送り（定額）", z(input.okuriModes.flat)); } // ★裁定414（S-4 ④）
-  else dpush("okuri", "送り", input.deducted?.okuri != null ? z(input.deducted.okuri) : z(p.okuriDeduct));
+  // ★0239（裁定511-8a）: 前の月の分（priorMonths）は今期の行から引いて「（10月分）」の行に分ける＝送り・前借りの合計は変えない（無ければ従来と 1 行も変わらない）
+  const prior = (input.priorMonths ?? []).filter((l) => z(l.amount) > 0);
+  const priorSum = (kind: "okuri" | "adv", mode?: "actual" | "flat") => prior.filter((l) => l.kind === kind && (mode === undefined || (l.mode ?? "actual") === mode)).reduce((s, l) => s + z(l.amount), 0);
+  const pLabel = (l: PriorMonthLine) => priorMonthLabelOf(l.period, input.period);
+  const advTotal = input.deducted?.adv != null ? z(input.deducted.adv) : z(p.advanceDeduct);
+  dpush("adv", "貸付返済（前借り）", Math.max(0, advTotal - priorSum("adv"))); // ★裁定458 ④（夜便レーン 2）: 明細の行名＝貸付返済（源泉の後＝返済額は源泉の母数から引かない）
+  for (const l of prior.filter((x) => x.kind === "adv")) dpush(`advPrior-${l.period}`, `貸付返済（前借り・${pLabel(l)}）`, z(l.amount)); // ★0239
+  if (input.okuriModes) { // ★裁定414（S-4 ④）
+    dpush("okuriActual", "送り立替", Math.max(0, z(input.okuriModes.actual) - priorSum("okuri", "actual")));
+    dpush("okuriFlat", "送り（定額）", Math.max(0, z(input.okuriModes.flat) - priorSum("okuri", "flat")));
+    for (const l of prior.filter((x) => x.kind === "okuri")) dpush(`okuriPrior-${l.period}-${l.mode ?? "actual"}`, l.mode === "flat" ? `送り（定額・${pLabel(l)}）` : `送り立替（${pLabel(l)}）`, z(l.amount)); // ★0239
+  } else {
+    const okuriTotal = input.deducted?.okuri != null ? z(input.deducted.okuri) : z(p.okuriDeduct);
+    dpush("okuri", "送り", Math.max(0, okuriTotal - priorSum("okuri")));
+    const byMonth = new Map<string, number>(); for (const l of prior.filter((x) => x.kind === "okuri")) byMonth.set(l.period, (byMonth.get(l.period) ?? 0) + z(l.amount)); // 方式が分からない画面は月ごとに 1 行
+    for (const [per, amt] of [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b))) dpush(`okuriPrior-${per}`, `送り（${priorMonthLabelOf(per, input.period)}）`, amt); // ★0239
+  }
   dpush("dailyPaid", "日払い済み", z(p.dailyPaidGross)); // ★0156（裁定309-6）: 支給後控除（無ければ 0＝行は出ない）
   for (const [i, e] of (p.employeeDeductions ?? []).entries()) dpush(`empDed-${i}`, e.label, z(e.amount)); // ★裁定432 ③: 社員の控除＝入れた項目だけ（明細 PDF・CSV・/mine も同じ行）
 

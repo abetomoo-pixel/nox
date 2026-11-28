@@ -83,6 +83,7 @@ function rpcErrJa(msg: string | undefined): string {
   if (msg.includes("not pending")) return "この申請はすでに決裁済みです";
   if (msg.includes("bad decision")) return "決裁の種別が正しくありません";
   if (msg.includes("bad reason")) return "理由は 200 字以内で入力してください";
+  if (msg.includes("anonymized")) return "匿名化済みの顧客には、予約の登録と、呼び名・メモの変更はできません（日時・卓・人数の変更と取消はできます）"; // ★0253: reservation_create／reservation_update の 'anonymized'
   if (msg.includes("billing locked")) return "ご契約の状態により、この操作は現在できません";
   if (msg.includes("forbidden")) return "権限がありません（承認・却下は管理者・店長・顧客権限のあるスタッフ）";
   return msg;

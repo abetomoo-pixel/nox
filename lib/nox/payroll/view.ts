@@ -46,7 +46,7 @@ export type FrozenRow = {
   castId: string; castName: string; net: number; taxMode: string; anomalyCount: number;
   arDeductTotal?: number; advDeductTotal?: number; okuriDeductTotal?: number;
   adjustmentsShown?: { reason: string; amount: number; before_withholding: boolean }[]; adjustmentsHiddenTotal?: number;
-  breakdown: { pay: PayrollCsvPay; extras: { amount: number }[] };
+  breakdown: { pay: PayrollCsvPay; extras: { amount: number }[]; prior_months?: unknown[] }; // ★0239（裁定511-8a）: 前の月の分（凍結にあるときだけ）
   frozen: true;
 };
 
@@ -62,7 +62,7 @@ export function frozenRowsOf(slips: readonly FrozenSlip[]): FrozenRow[] | null {
       castId: s.cast_id, castName: s.breakdown_json.cast_name as string, net: s.net, taxMode: (pay as { taxMode?: string }).taxMode ?? "", anomalyCount: 0, // taxMode＝凍結 PayResult のキー（0075 と同じ読み口）
       arDeductTotal: pay.arDeduct, advDeductTotal: pay.advanceDeduct, okuriDeductTotal: pay.okuriDeduct,
       adjustmentsShown: [...adj.before, ...adj.after], adjustmentsHiddenTotal: adj.hiddenTotal,
-      breakdown: { pay, extras: s.breakdown_json.extras ?? [] },
+      breakdown: { pay, extras: s.breakdown_json.extras ?? [], ...(Array.isArray(s.breakdown_json.prior_months) && s.breakdown_json.prior_months.length ? { prior_months: s.breakdown_json.prior_months as unknown[] } : {}) }, // ★0239（裁定511-8a）
       frozen: true,
     };
   });

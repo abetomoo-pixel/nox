@@ -5,6 +5,7 @@ import BrandLogo from "@/components/ui/brand-logo"; // ★便 SH-UI-a A-2: ロ�
 import { cookies, headers } from "next/headers"; // ★便 E（0196 用）: cookie nox_kiosk_person
 import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
+import { noRoleLoginPath } from "@/lib/nox/auth/no-access-server"; // ★食い違い 62 の★5
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★追補 3 R-8
 import PendingBell from "@/components/nox/pending-bell"; // ★便 SH-UI-c2 C2-13 ④
 import { roleLabelOf } from "@/lib/nox/rules-0175/roles"; // ★追補 3 R-8（裁定425 候補）: 「管理者」
@@ -49,7 +50,7 @@ import StoreSwitcher from "@/components/nox/store-switcher";
 // F3b-A: 顧客 tab は owner/manager＋staff∧can_crm（server 導出・真の防御は customer_* RPC の可視ガード）。
 export default async function ManageLayout({ children }: { children: React.ReactNode }) {
   const { role, roleRaw } = await getSessionRole();
-  if (!role) redirect("/login");
+  if (!role) redirect(await noRoleLoginPath()); // ★食い違い 62 の★5（相談役 2026-11-28 15:25）: 所属の無い人だけ印つきの /login へ（ほかは今までどおり /login・役の判定は今のまま）
   const supabase = await createClient();
   // ★追補 3 R-8（裁定425 候補・0175 v2 ★28）: 管理者＝role は 'owner'（auth_role が写す）・roleRaw が 'admin'。オーナー限定 4 つ（ここでは「ご契約」の導線と課金バナーの復帰導線）は本来の役割で見る。フラグ false＝従来の role
   const isOwnerRaw = rules0175On() ? roleRaw === "owner" : role === "owner";

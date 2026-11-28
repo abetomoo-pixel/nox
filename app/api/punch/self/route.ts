@@ -28,6 +28,9 @@ export async function POST(req: Request) {
   const { data: me } = await admin.from("users").select("id, casts!inner(id, store_id, is_active)").eq("auth_user_id", user.id).eq("is_active", true).eq("casts.is_active", true).maybeSingle();
   const cast = ((me as { casts?: { id: string; store_id: string }[] } | null)?.casts ?? [])[0];
   if (!cast) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  // ★0252（62 の★3）: 有効な所属が 1 つも無い人は断る（auth_org_id() と同じ条件＝users.is_active は上の行・memberships.is_active をここで）。返し方は「キャストでない」と同じ 403。打刻の式・位置の判定・関数に渡す物は変えない
+  const { count: memberCount } = await admin.from("memberships").select("id", { count: "exact", head: true }).eq("user_id", (me as { id: string }).id).eq("is_active", true);
+  if (!memberCount) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const { data: st } = await admin.from("stores")
     .select("punch_restrict_mode, punch_lat, punch_lng, punch_radius_m, punch_allow_ip, settings_json").eq("id", cast.store_id).maybeSingle();
   if (!st) return NextResponse.json({ error: "forbidden" }, { status: 403 });

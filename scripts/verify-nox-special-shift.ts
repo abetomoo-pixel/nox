@@ -76,7 +76,8 @@ async function dbPart() {
     const dOpen = free[0].d; const dClose = free[1].d;
     const dowOpen = new Date(`${dOpen}T00:00:00Z`).getUTCDay(); const priceDow = (dowOpen + 1) % 7;
     for (let w = 0; w < 7; w++) await tx.q("insert into store_business_hours (org_id, store_id, dow, is_closed, open_hm, close_hm) values ($1, $2, $3, $4, $5, $6) on conflict (store_id, dow) do update set is_closed = excluded.is_closed, open_hm = excluded.open_hm, close_hm = excluded.close_hm", [st.org_id, st.id, w, w === dowOpen, w === dowOpen ? null : "20:00", w === dowOpen ? null : "01:00"]);
-    const isClosed = async (d: string) => (await tx.one<{ c: boolean }>("select public.shift_is_closed_day($1, $2::date) c", [st.id, d])).c;
+    // ★0252（62 の★2）: 休業日の関数は自分の会社の店だけに返す＝JWT なしの直呼びは forbidden。店長（manager-a1）の役で聞く
+    const isClosed = async (d: string) => { const r = await tx.as(mgr, "select public.shift_is_closed_day($1, $2::date) c", [st.id, d]); if (!r.ok) throw new Error(`shift_is_closed_day: ${tx.errOf(r)}`); return r.rows[0].c as boolean; };
     const w0 = await tx.as(cast, "select public.shift_wish_submit($1::date, '20:00', '25:00', 'work')", [dOpen]);
     check("(5) 登録の前＝定休の曜日はキャストの希望が 'closed day'", (await isClosed(dOpen)) && !w0.ok && /closed day/.test(tx.errOf(w0)), tx.errOf(w0));
     const s0 = await tx.as(staff, "select public.set_store_special_day($1, $2::date, 'open', '20:00', '25:00', null, $3)", [st.id, dOpen, priceDow]);

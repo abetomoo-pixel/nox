@@ -19,7 +19,7 @@ import { OPS_DEFAULT, opsProfileOf, type OpsProfile } from "@/lib/nox/store/ops-
 import { finalizedPeriodsOf } from "@/lib/nox/payroll/list-periods"; // ★X-13-28: 確定済みの月の印
 //残す）
 import { totalDeductionsOf, frozenAdjustmentKeys, type FrozenAdjustment } from "@/lib/nox/payroll/adjust";
-import { breakdownLinesOf, hoursCellOf , type BreakdownPayLike } from "@/lib/nox/payroll/breakdown-lines"; // ★裁定303: 支給／控除の行は PayslipSlip と同じ単一関数・一覧の「打刻なし」 // 裁定264-3: 控除計の式は 1 本に集約／264-10: 明細プレビューの凍結形
+import { breakdownLinesOf, hoursCellOf , type BreakdownPayLike, type PriorMonthLine } from "@/lib/nox/payroll/breakdown-lines"; // ★裁定303: 支給／控除の行は PayslipSlip と同じ単一関数・一覧の「打刻なし」 // 裁定264-3: 控除計の式は 1 本に集約／264-10: 明細プレビューの凍結形
 import Modal from "@/components/ui/modal"; // ★裁定265: 調整行の削除理由はモーダル（window.prompt は使わない）
 import { PAYMENT_METHODS, paymentMethodLabelOf, type PaymentMethod } from "@/lib/nox/payroll/payment-method"; // ★裁定340（便 X-13d-2a）: 支払ダイアログの方法
 import { bulkPlanOf, bulkSummaryOf, payDialogDefaultsOf, payDialogErrorOf, remainingOf, type BulkResult, type PayDialogDraft, type PayLine } from "@/lib/nox/payroll/pay-record"; // ★裁定340
@@ -86,6 +86,7 @@ type Row = {
       slideBasis?: { apply: string; provisional?: boolean; months: { month: string; prevMonth: string; sales: number; pts: number; salesWage: number; ptsWage: number }[] }; // ★N3b
     };
     extras?: { kind: string; amount: number; label?: string }[]; // ★裁定303: breakdownLinesOf の BreakdownExtra と同形（kind で行ラベル）
+    prior_months?: PriorMonthLine[]; // ★0239（裁定511-8a）: 前の月の分の送り・前借り（preview と凍結の両方・ある行だけ）
   };
   // ★0156（裁定309-6／309-8・便 V-3）: 日払い済み（gross・源泉既徴収・件数）と適用済み控除上書き（preview が返す・凍結は breakdown_json）
   dailyPaidGross?: number; dailyWithheld?: number; dailyN?: number;
@@ -96,7 +97,7 @@ type DedRow = { id: string; name: string; amount: number; per: string; kind: str
 type OvRow = { cast_id: string; deduction_id: string; enabled: boolean; amount_override: number | null };
 // ★裁定264-1: payroll_adjustments の 1 行（直 SELECT・RLS＝owner/manager 自店のみ・手順 2 実測 2026-09-15）
 type AdjRow = {
-  id: string; cast_id: string; mode: "fixed" | "rate"; amount: number | null; rate_bp: number | null;
+  id: string; cast_id: string; mode: "fixed" | "rate" | "add"; amount: number | null; rate_bp: number | null; // ★0239（裁定511-8b）: add＝加算
   before_withholding: boolean; show_detail: boolean; reason: string; created_at: string;
   source?: "manual" | "carryover" | "settlement" | "sanction" | "shortfall"; // ★裁定272-1（0148）: carryover 行＝削除不可・「前期繰越」バッジ（列は手貼り後に現れる＝欠落は manual 扱い）
 };
@@ -204,7 +205,7 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
   const [loanAgreed, setLoanAgreed] = useState<Record<string, boolean>>({}); // ★M-123: 現在のプランの advance_loan_agreed（false＝「同意未」）
   const [adjMsg, setAdjMsg] = useState("");
   const [adjBusy, setAdjBusy] = useState(false); // 264-8: 送信中の二重発火を止める（add に冪等キーは無い）
-  const [adjForm, setAdjForm] = useState<{ kind: "fixed" | "rate"; amount: string; pct: string; before: boolean; showDetail: boolean; reason: string }>(
+  const [adjForm, setAdjForm] = useState<{ kind: "fixed" | "rate" | "add"; amount: string; pct: string; before: boolean; showDetail: boolean; reason: string }>(
     { kind: "fixed", amount: "", pct: "", before: true, showDetail: true, reason: "" },
   );
   // ★裁定431 ①（Agoora 確定 10/26）: 手入力の調整控除の既定＝委託は「源泉の後に引く」・雇用は従来どおり「源泉の前」（キャストを開くたびに既定へ）
@@ -331,7 +332,7 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
     void (async () => {
       await loadRun();
       const list = await preview();
-      setAdjForm((f) => ({ ...f, kind: c.kind, amount: "", pct: "", reason: c.reason }));
+      setAdjForm((f) => ({ ...f, kind: c.kind, amount: "", pct: "", reason: c.reason })); // ★0239（裁定511-8b）: 時間が増えた修正は kind 'add'（加算）で開く
       setSlipPreview(false);
       if (list?.some((r) => r.castId === c.castId)) { setDetailCast(c.castId); setAdjMsg(`${c.castName} の調整入力に備考を入れました。金額を入力して追加してください。`); }
       else setMsg(`${c.period} に ${c.castName} の行がありません（在籍・待遇の設定を確認してください）`);
@@ -506,8 +507,12 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
     setAdjMsg("");
     const reason = adjForm.reason.trim();
     if (reason.length < 1 || reason.length > 200) { setAdjMsg("理由は 1〜200 字で入力してください。"); return; }
-    const body: Record<string, unknown> = { storeId, period, castId, kind: adjForm.kind, beforeWithholding: adjForm.before, showDetail: adjForm.showDetail, reason };
-    if (adjForm.kind === "fixed") {
+    const body: Record<string, unknown> = { storeId, period, castId, kind: adjForm.kind, beforeWithholding: adjForm.kind === "add" ? true : adjForm.before, showDetail: adjForm.kind === "add" ? true : adjForm.showDetail, reason }; // ★0239（裁定511-8b）: 加算は源泉の対象・明細に必ず出す（原則7＝明示値を送る）
+    if (adjForm.kind === "add") {
+      const amount = Number(adjForm.amount);
+      if (!Number.isInteger(amount) || amount <= 0) { setAdjMsg("加算の金額は 1 以上の整数で入力してください。"); return; }
+      body.amount = amount;
+    } else if (adjForm.kind === "fixed") {
       const amount = Number(adjForm.amount);
       if (!Number.isInteger(amount) || amount < 0) { setAdjMsg("金額は 0 以上の整数で入力してください。"); return; }
       body.amount = amount;
@@ -527,10 +532,10 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
         return;
       }
       setAdjForm((f) => ({ ...f, amount: "", pct: "", reason: "" }));
-      setAdjMsg("調整控除を追加しました。プレビューを再計算しています…");
+      setAdjMsg(adjForm.kind === "add" ? "加算を追加しました。プレビューを再計算しています…" : "調整控除を追加しました。プレビューを再計算しています…");
       await loadRun(); // run が新規作成された場合は runInfo が draft になる（264-12・月次一覧にも下書きとして出る）
       await preview(); // 右パネルの内訳と net に反映
-      setAdjMsg("調整控除を追加し、プレビューに反映しました。");
+      setAdjMsg(adjForm.kind === "add" ? "加算を追加し、プレビューに反映しました。" : "調整控除を追加し、プレビューに反映しました。");
     } catch (e) {
       setAdjMsg(`通信エラー: ${(e as Error).message}`);
     } finally {
@@ -1040,9 +1045,10 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                 const bd = breakdownLinesOf({ systems: storeSettings as Record<string, unknown> | null, /* ★便 GV-C C-10（GV-53） */ frozen: runInfo?.status === "finalized" || runInfo?.status === "paid", /* ★便 SH-UI-c2 C2-9 ④ */
                   pay: pay as unknown as BreakdownPayLike, extras: r.breakdown?.extras ?? [], period, splitAtD: (pay.slideBasis as { apply?: string } | undefined)?.apply === "half" ? [16] : undefined, // ★便 PR-1 R-2（裁定416）: 区間行の日付・半月判定は 16 日で切る
                   adjustments: { before: (r.adjustmentsShown ?? []).filter((a) => a.before_withholding), after: (r.adjustmentsShown ?? []).filter((a) => !a.before_withholding) }, // 264-10: preview が行に載せる凍結形
+                  priorMonths: r.breakdown?.prior_months ?? null, // ★0239（裁定511-8a）: 前の月の分の送り・前借りを「（10月分）」の行に
                 });
                 const adjMine = adjRows.filter((a) => a.cast_id === r.castId);
-                const adjLabel = (a: AdjRow) => a.mode === "fixed" ? `定額 ¥${(a.amount ?? 0).toLocaleString()}` : `率 ${bpToPct(a.rate_bp ?? 0)}%`;
+                const adjLabel = (a: AdjRow) => a.mode === "add" ? `加算 ¥${(a.amount ?? 0).toLocaleString()}` /* ★0239（裁定511-8b） */ : a.mode === "fixed" ? `定額 ¥${(a.amount ?? 0).toLocaleString()}` : `率 ${bpToPct(a.rate_bp ?? 0)}%`;
                 const earnTotal = bd.earnTotal; // ★裁定303-1: 行の Σ＝gross（extras 内在・裁定26）
                 const dedTotal = bd.dedTotal;   // 裁定264-3: 集約関数と同値（bd.ded の Σ）
                 const line = (l: React.ReactNode, v: number, neg = false, key = typeof l === "string" ? l : "node", muted = false, extra?: { label2?: string; amountText?: string }) => ( // ★便 SH-UI-c C-2 ③: 時給行の「× 74.9h」を勤怠表への link に
@@ -1106,7 +1112,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                       <div key={a.id} style={{ borderTop: "1px solid var(--line2)", padding: "5px 0", fontSize: 12 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                           <span className="num" style={{ fontWeight: 700 }}>{adjLabel(a)}{rules0175On() && cancelledLabelOf(a as CancellableRow) && <span data-adj-cancelled="1" style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 800, color: "var(--bad)" }}>{cancelledLabelOf(a as CancellableRow)}</span>}{/* ★便 P175-prep P-2（裁定413 I-3）: 取消済みの行は消さず印（フラグ true＝0175 の cancelled_at／kind） */}{a.source === "carryover" && <span style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "1px 8px", border: "1px solid var(--line2)", color: "var(--sub)" }}>前期繰越</span>}{a.source === "shortfall" && <span style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "1px 8px", border: "1px solid var(--line2)", color: "var(--sub)" }}>不就労（自動）</span>}</span>{/* ★裁定324-4（便 C-3）: shortfall 行＝sync が管理 */}
-                          <span style={{ color: "var(--sub)", fontSize: 11 }}>{a.before_withholding ? "源泉前" : "源泉後"}・{a.show_detail ? "本人に理由を表示" : "控除計に合算"}</span>
+                          <span style={{ color: "var(--sub)", fontSize: 11 }}>{a.mode === "add" ? "総支給に足す（源泉の対象）・本人に理由を表示" /* ★0239（裁定511-8b） */ : <>{a.before_withholding ? "源泉前" : "源泉後"}・{a.show_detail ? "本人に理由を表示" : "控除計に合算"}</>}</span>
                         </div>
                         <div style={{ color: "var(--sub)", marginTop: 2, wordBreak: "break-all" }}>{a.reason}</div>
                         {adjEditable && a.source !== "carryover" && a.source !== "shortfall" && !(rules0175On() && isCancelledOf(a as CancellableRow)) && (/* ★裁定272-1／324-4: carryover・shortfall 行は sync が管理＝削除ボタンを出さない */
@@ -1120,13 +1126,13 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                     {adjEditable && (
                       <div style={{ borderTop: "1px solid var(--line2)", paddingTop: 8, marginTop: 4, display: "grid", gap: 6 }}>
                         <div className="nox-seg" role="group" aria-label="調整の種類" style={{ width: "fit-content" }}>
-                          {([["fixed", "定額"], ["rate", "率（%）"]] as const).map(([v, l]) => (
+                          {([["fixed", "定額"], ["rate", "率（%）"], ["add", "加算（支給に足す）"]] as const).map(([v, l]) => ( /* ★0239（裁定511-8b・#245）: 払い漏れを足す */
                             <button key={v} type="button" className={adjForm.kind === v ? "on" : ""} aria-pressed={adjForm.kind === v}
                               onClick={() => setAdjForm((f) => ({ ...f, kind: v }))}>{l}</button>
                           ))}
                         </div>
-                        {adjForm.kind === "fixed" ? (
-                          <label style={t.fieldLabel}>金額<br />
+                        {adjForm.kind !== "rate" ? (
+                          <label style={t.fieldLabel}>{adjForm.kind === "add" ? "足す金額（総支給に入り、源泉の対象）" : "金額"}<br />
                             <MoneyInput value={adjForm.amount} onChange={(v) => setAdjForm((f) => ({ ...f, amount: v }))}
                               placeholder="例: 5,000" width={160} style={{ marginTop: 3 }} ariaLabel="調整の金額" />
                           </label>
@@ -1136,6 +1142,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                               placeholder="例: 12.5" style={{ ...t.input, width: 140, marginTop: 3 }} />
                           </label>
                         )}
+                        {adjForm.kind !== "add" && (<>{/* ★0239: 加算は源泉の前後・明細の表示を選ばない（総支給に入る・必ず明細に出す） */}
                         <div className="nox-seg" role="group" aria-label="源泉の前後" style={{ width: "fit-content" }}>
                           {([[true, "源泉の前に引く"], [false, "源泉の後に引く"]] as const).map(([v, l]) => (
                             <button key={String(v)} type="button" className={adjForm.before === v ? "on" : ""} aria-pressed={adjForm.before === v}
@@ -1146,11 +1153,12 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                           <input type="checkbox" checked={adjForm.showDetail} onChange={(e) => setAdjForm((f) => ({ ...f, showDetail: e.target.checked }))} />
                           本人の明細に理由を表示する
                         </label>
+                        </>)}
                         <input value={adjForm.reason} onChange={(e) => setAdjForm((f) => ({ ...f, reason: e.target.value }))} placeholder="理由（必須・200 字まで）" maxLength={200}
                           style={{ ...t.input, width: "100%" }} />
                         <div className="nox-actions">{/* 裁定244: 実行＝青塗り・中央 */}
                           <button type="button" onClick={() => void addAdjustment(r.castId)} disabled={adjBusy || busy} style={{ ...t.btnGold, ...t.btnSm }}>
-                            {adjBusy ? "送信中…" : "調整控除を追加"}
+                            {adjBusy ? "送信中…" : adjForm.kind === "add" ? "加算を追加" : "調整控除を追加"}
                           </button>
                         </div>
                       </div>

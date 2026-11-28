@@ -3,7 +3,7 @@
 //  - 理由必須（258-4・trim 1..200）。boolean は UI から常に明示値（原則7）＝欠落は 400。
 //  - route は本関数の結果をそのまま RPC へ渡す（判定の本体は payroll_adjustment_add／_delete の二重防御）。
 
-export type AdjustmentKind = "fixed" | "rate";
+export type AdjustmentKind = "fixed" | "rate" | "add"; // ★0239（裁定511-8b）: add＝加算（定額 1 円以上）
 
 export type AdjustAddInput = {
   storeId: string;
@@ -48,7 +48,7 @@ export function parseAdjustAddBody(body: unknown): ParseResult<AdjustAddInput> {
   if (typeof b.storeId !== "string" || !b.storeId) return bad("storeId required");
   if (typeof b.period !== "string" || !PERIOD_RE.test(b.period)) return bad("period must be YYYY-MM");
   if (typeof b.castId !== "string" || !UUID_RE.test(b.castId)) return bad("castId required (uuid)");
-  if (b.kind !== "fixed" && b.kind !== "rate") return bad("kind must be fixed|rate");
+  if (b.kind !== "fixed" && b.kind !== "rate" && b.kind !== "add") return bad("kind must be fixed|rate|add"); // ★0239
   if (typeof b.beforeWithholding !== "boolean") return bad("beforeWithholding required (boolean)");
   if (typeof b.showDetail !== "boolean") return bad("showDetail required (boolean)");
   const reason = reasonOf(b.reason);
@@ -56,7 +56,10 @@ export function parseAdjustAddBody(body: unknown): ParseResult<AdjustAddInput> {
 
   let amount: number | null = null;
   let rateBp: number | null = null;
-  if (b.kind === "fixed") {
+  if (b.kind === "add") { // ★0239（裁定511-8b）: 加算＝1 円以上の整数（DB の check と同じ）
+    if (typeof b.amount !== "number" || !Number.isInteger(b.amount) || b.amount <= 0) return bad("amount must be an integer >= 1");
+    amount = b.amount;
+  } else if (b.kind === "fixed") {
     if (typeof b.amount !== "number" || !Number.isInteger(b.amount) || b.amount < 0) return bad("amount must be an integer >= 0");
     amount = b.amount;
   } else {

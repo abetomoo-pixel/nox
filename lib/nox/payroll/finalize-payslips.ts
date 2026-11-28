@@ -20,6 +20,7 @@ export function payslipsOfDraft(rows: PayrollDraft["rows"]): FinalizePayslip[] {
       pay: r.pay, extras: r.extras, cast_name: r.castName, ...frozenAdjustmentKeys(r.adjustmentsShown, r.adjustmentsHiddenTotal),
       // ★0156（裁定309-6／309-8・便 V-2）: 日払い済み（gross・源泉既徴収・件数）と適用した控除上書き＝凍結は現行。無い cast はキーを足さない
       ...(r.dailyN > 0 ? { daily_paid_gross: r.dailyPaidGross, daily_withheld: r.dailyWithheld, daily_n: r.dailyN } : {}),
+      ...(r.priorMonths?.length ? { prior_months: r.priorMonths } : {}), // ★0239（裁定511-8a）: 前の月の分の送り・前借り（明細の「送り（10月分）」等）＝ある cast だけ（予約キー 5 つと衝突しない）
       ...(r.deductionOverridesApplied.length ? { deduction_overrides: r.deductionOverridesApplied.map((o) => ({ deduction_id: o.deductionId, enabled: o.enabled, amount_override: o.amountOverride })) } : {}),
     },
     ar_deducted: r.arDeducted, // F2e-1: {receivable_id, amount}[]（finalize が deducted/部分/繰越に遷移）

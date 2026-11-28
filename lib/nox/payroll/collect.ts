@@ -76,17 +76,22 @@ export type Advance = {
   deductedAmount: number;
   remaining: number;
   effPeriod: string;
+  /** ★0239（裁定511-8a）: 貸付日の月（advanced_on→'YYYY-MM'）。今期より前なら明細の「前の月の分」の行 */
+  origPeriod: string;
   createdAt: string;
 };
 
-// F2e-2 送り実費天引き（open・当該 period 帰属＝biz_date→'YYYY-MM'・繰越なし＝deduct_period 列を持たない）。
+// F2e-2 送り実費天引き（open・当該 period 帰属＝coalesce(deduct_period, biz_date→'YYYY-MM')・部分控除の繰越はしない）。
+//   ★0239（裁定511-8a・#70）: deduct_period＝乗車日の月が確定済み・支払済みのとき記録の関数が入れる控除先の月（null＝乗車日の月＝今までどおり）。
 export type Transport = {
   id: string;
   castId: string;
   amount: number;
   deductedAmount: number;
   remaining: number;
-  effPeriod: string; // biz_date→'YYYY-MM'（固定・繰越しない）
+  effPeriod: string; // coalesce(deduct_period, biz_date→'YYYY-MM')（★0239）
+  /** ★0239（裁定511-8a）: 乗車日の月（biz_date→'YYYY-MM'）。今期より前なら明細の「前の月の分」の行 */
+  origPeriod: string;
   bizDate: string; // 古い順ソート用（同一 period 内は日付順 FIFO）
   createdAt: string;
   /** ★裁定414（0177）: 記録時の方式 actual／flat（store はここに来ない・列が無い間は 'actual'） */
@@ -563,7 +568,7 @@ async function loadAdvances(admin: SupabaseClient, storeId: string, win: Payroll
     const deductedAmount = (r.deducted_amount as number) ?? 0;
     rows.push({
       id: r.id as string, castId: r.cast_id as string, amount, deductedAmount,
-      remaining: amount - deductedAmount, effPeriod, createdAt: r.created_at as string,
+      remaining: amount - deductedAmount, effPeriod, origPeriod: advancedOn.slice(0, 7) /* ★0239 */, createdAt: r.created_at as string,
     });
   }
   rows.sort((a, b) =>
@@ -575,8 +580,9 @@ async function loadAdvances(admin: SupabaseClient, storeId: string, win: Payroll
   return byCast;
 }
 
-// F2e-2: 送り実費（transport）を cast 別・古い順（biz_date FIFO）で読む。繰越なし＝period は biz_date→'YYYY-MM' 固定。
-//   対象＝status='open' で to_char(biz_date,'YYYY-MM') = P。古い順＝biz_date asc, created_at asc, id asc。
+// F2e-2: 送り実費（transport）を cast 別・古い順（biz_date FIFO）で読む。部分控除の繰越はしない（L4）。
+//   対象＝status='open' で coalesce(deduct_period, to_char(biz_date,'YYYY-MM')) = P（★0239 裁定511-8a: 確定済みの月の日付で後から記録した送りは控除先の月で拾う）。
+//   古い順＝biz_date asc, created_at asc, id asc（前の月の分が先）。
 async function loadTransport(admin: SupabaseClient, storeId: string, win: PayrollWindow): Promise<Map<string, Transport[]>> {
   const { data, error } = await admin
     .from("transport")
@@ -587,14 +593,15 @@ async function loadTransport(admin: SupabaseClient, storeId: string, win: Payrol
   for (const r of (data ?? []) as Record<string, unknown>[]) {
     const mode = (r.mode as string | null | undefined) ?? "actual";
     if (!okuriDeductOf(mode)) continue; // ★裁定414（S-4 ③）: 店負担（store）は給与から控除しない
-    const bizDate = r.biz_date as string; // 'YYYY-MM-DD'（cutoff 正規化済み・繰越なし）
-    const effPeriod = bizDate.slice(0, 7);
+    const bizDate = r.biz_date as string; // 'YYYY-MM-DD'（cutoff 正規化済み）
+    const origPeriod = bizDate.slice(0, 7);
+    const effPeriod = (r.deduct_period as string | null | undefined) ?? origPeriod; // ★0239（裁定511-8a）: 列が無い間（適用前）は undefined＝乗車日の月
     if (effPeriod !== win.period) continue; // 当該 period 帰属のみ
     const amount = r.amount as number;
     const deductedAmount = (r.deducted_amount as number) ?? 0;
     rows.push({
       id: r.id as string, castId: r.cast_id as string, amount, deductedAmount,
-      remaining: amount - deductedAmount, effPeriod, bizDate, createdAt: r.created_at as string, mode,
+      remaining: amount - deductedAmount, effPeriod, origPeriod, bizDate, createdAt: r.created_at as string, mode,
     });
   }
   // 古い順（biz_date asc, created_at asc, id asc）＝送り実費の発生日 FIFO
@@ -679,7 +686,8 @@ export async function loadPayrollAdjustments(admin: SupabaseClient, storeId: str
   const { data, error } = await (rules0175On() ? q0.is("cancelled_at", null) : q0) // ★便 P175-prep P-2（裁定413 I-3・0175 v2 ★12 cancelled_at）: 取消済みは控除しない（フラグ false＝列を触らない）
     .order("created_at", { ascending: true }).order("id", { ascending: true });
   if (error) throw new Error(`payroll_adjustments: ${error.message}`);
-  type R = { cast_id: string; mode: "fixed" | "rate"; amount: number | null; rate_bp: number | null; before_withholding: boolean; show_detail: boolean; reason: string; source?: string | null };
+  // ★0239（裁定511-8b）: mode 'add'（加算）の行もそのまま載せる＝core が控除から外し extras（総支給）へ回す（adjustOf は add を数えない）
+  type R = { cast_id: string; mode: "fixed" | "rate" | "add"; amount: number | null; rate_bp: number | null; before_withholding: boolean; show_detail: boolean; reason: string; source?: string | null };
   for (const r of (data ?? []) as R[]) {
     const cur = byCast.get(r.cast_id) ?? [];
     cur.push({ castId: r.cast_id, kind: r.mode, amount: r.amount, rateBp: r.rate_bp, beforeWithholding: r.before_withholding, showDetail: r.show_detail, reason: r.reason, ...(r.source ? { source: r.source } : {}) });

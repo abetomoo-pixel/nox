@@ -38,12 +38,24 @@ export function nextPeriodOf(period: string): string {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
 }
 
-export type AttentionCarry = { period: string; castId: string; castName: string; kind: "fixed"; reason: string };
-/** 「翌期の調整へ」: 翌期の当該 cast の調整入力に入れる種別（定額）と備考。金額は人が決める（凍結給与との差額は自動計算しない） */
+/** ★0239（裁定511-8b・#245）: 打刻の修正で働いた時間が増えたか（退勤が遅く・出勤が早く・打刻を足した）。消した・分からないは false */
+export function attentionIncreasesTimeOf(row: Pick<AttentionRow, "detail">): boolean {
+  const d = row.detail ?? {};
+  if (d.punch_kind !== "in" && d.punch_kind !== "out") return false;
+  if (!d.after) return false;            // 打刻を消した＝時間は減る（か変わらない）
+  if (!d.before) return true;            // 打刻を足した＝時間が出る
+  const b = Date.parse(d.before), a = Date.parse(d.after);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  return d.punch_kind === "out" ? a > b : a < b;
+}
+
+export type AttentionCarry = { period: string; castId: string; castName: string; kind: "fixed" | "add"; reason: string };
+/** 「翌期の調整へ」: 翌期の当該 cast の調整入力に入れる種別と備考。金額は人が決める（凍結給与との差額は自動計算しない）。
+ *  ★0239（裁定511-8b）: 時間が増えた修正＝払い漏れ＝加算（add）・それ以外＝定額の控除（fixed＝今までどおり） */
 export function attentionCarryOf(row: AttentionRow, runPeriod: string): AttentionCarry {
   const biz = row.detail?.biz_date;
   const reason = `${runPeriod} 確定後の打刻修正（${biz ? mdLabelOf(biz) : "日付なし"} ${attentionChangeOf(row)}）の差額`.slice(0, 200);
-  return { period: nextPeriodOf(runPeriod), castId: row.cast_id, castName: row.cast_name, kind: "fixed", reason };
+  return { period: nextPeriodOf(runPeriod), castId: row.cast_id, castName: row.cast_name, kind: attentionIncreasesTimeOf(row) ? "add" : "fixed", reason };
 }
 
 /** 未解決（RPC の並びのまま）と解決済み（折りたたみ）に分ける */

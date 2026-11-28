@@ -87,7 +87,7 @@ export default function CustomerDetail({
       p_status: keepEdit.status, p_note: k.note ?? null, p_bottle_name: k.bottle_name, p_tag_label: keepEdit.tag.trim(),
     });
     setKeepBusy(false);
-    if (error) { setMsg(`キープの更新に失敗: ${rpcErrJa(error.message)}`); return; }
+    if (error) { setMsg(`キープの更新に失敗: ${error.message === "anonymized" ? "匿名化済みの顧客のキープは、タグ名・メモ・ボトル名を変更できません（状態・残量・棚は変更できます）" : rpcErrJa(error.message)}`); return; } // ★0253: bottle_keep_update の 'anonymized'
     setMsg("キープを更新しました"); setKeepEdit(null); await load();
   }
   const [salesFrom, setSalesFrom] = useState(() => jstThisMonth() + "-01");

@@ -31,11 +31,16 @@ async function main() {
     const cuB = await one<{ id: string }>("select id from public.customers where store_id=$1 and cast_id=$2 and is_active order by name limit 1", [A1.id, castB]);
     check("rr(0-1) fixture: A1／manager-a1／staff-crm／cast-a1a（担当客あり）／cast-a1b（担当客あり）／manager-b1", !!A1 && !!mgr && !!crm && !!castA && !!castB && !!cuA && !!cuB && !!mgrB);
     // 定休日を避ける（reservation_is_closed_day が false になる最初の日・2097-01-01 から 7 日）
+    // ★0252（62 の★2）: 休業日の関数は自分の会社の店だけに返す＝JWT なしの直呼びは forbidden。店長（managerA1）の役で聞く（役の切り替えは取引の中だけ効く＝読むだけの取引で包む）
     let at = "";
-    for (let d = 1; d <= 7 && !at; d++) {
-      const ts = `2097-01-0${d}T11:00:00Z`;
-      if (!(await one<{ c: boolean }>("select public.reservation_is_closed_day($1, $2::timestamptz) c", [A1.id, ts])).c) at = ts;
-    }
+    await db.query("begin");
+    try {
+      for (let d = 1; d <= 7 && !at; d++) {
+        const ts = `2097-01-0${d}T11:00:00Z`;
+        const r = await as(mgr, "select public.reservation_is_closed_day($1, $2::timestamptz) c", [A1.id, ts]);
+        if (r.ok && r.rows[0].c === false) at = ts;
+      }
+    } finally { await db.query("rollback"); }
     check("rr(0-2) 営業日（closed day でない reserved_at）が取れた", at !== "", "7 日とも closed day");
     const nRes = async () => (await one<{ n: number }>("select count(*)::int n from public.reservations where store_id=$1", [A1.id])).n;
     const nAudit = async (a: string) => (await one<{ n: number }>("select count(*)::int n from public.audit_logs where org_id=$1 and action=$2", [A1.org_id, a])).n;

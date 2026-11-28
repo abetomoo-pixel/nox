@@ -108,6 +108,9 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
       if (kind === "advance" && j.ids?.length) {
         const { data: adv } = await supabase.from("advances").select("deduct_period").in("id", j.ids);
         carried = carriedBulkNoteOf(date, ((adv ?? []) as { deduct_period: string | null }[]).map((a) => a.deduct_period));
+      } else if (kind === "transport" && j.ids?.length) { // ★0239（裁定511-8a）: 送りの一括も控除先の月を読む
+        const { data: tr } = await supabase.from("transport").select("deduct_period").in("id", j.ids);
+        carried = carriedBulkNoteOf(date, ((tr ?? []) as { deduct_period: string | null }[]).map((a) => a.deduct_period));
       }
       setMsg({ kind: "success", text: bulkSuccessTextOf(kind, b.body.items.length, summary.total, date) + (carried ? `・${carried}` : "") });
       setIdemKey(crypto.randomUUID());

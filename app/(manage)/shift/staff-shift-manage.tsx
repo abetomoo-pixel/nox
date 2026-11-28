@@ -197,7 +197,7 @@ export default function StaffShiftManage({ storeId, month, bizToday, patterns, d
   return (
     <>
       {/* ★N6 S-2: 入口②（補助＝青枠）。S-5: セルの見た目はキャスト側と同じ .nox-cald の button（hover／focus は共通 CSS） */}
-      <div className="nox-actions" style={{ justifyContent: "flex-end", margin: "0 0 8px" }}>
+      <div className="nox-actions" style={{ margin: "0 0 8px" }}>{/* ★裁定240: 「スタッフから配置」の行は中央（右寄せの上書きを外した・相談役 11/28 19:15＝取消の窓と同じ形の直し） */}
         <button type="button" style={btnLight} disabled={busy} onClick={() => { setMsg(null); setByStaff(true); }}>スタッフから配置</button>
       </div>
       {/* 月ストリップ＝営業日ごとの「枠×充足 n/m」（n＝行数・m＝◯希望者） */}

@@ -136,7 +136,7 @@ export default function ClosedChecksPanel({ storeId, seats, isManagerUp, onRecei
           </p>
           <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="取消の理由（必須）" maxLength={200} style={{ ...t.input, width: "100%" }} aria-label="取消の理由" />
           {msg && <Message kind="error">{msg}</Message>}
-          <div className="nox-actions" style={{ marginTop: 10, display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <div className="nox-actions" style={{ marginTop: 10 }}>{/* ★裁定240: 窓の やめる／取り消す は中央（右寄せの上書きを外した・相談役 11/28 18:35） */}
             <button type="button" style={t.btnGhost} disabled={busy} onClick={() => setTarget(null)}>やめる</button>
             <button type="button" style={{ ...t.btnGold, background: "var(--bad)", borderColor: "var(--bad)" }} disabled={busy || !reason.trim()} onClick={() => void doVoid()}>取り消す</button>
           </div>

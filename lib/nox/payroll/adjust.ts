@@ -8,7 +8,25 @@
 
 import { roundYen } from "../money";
 
-export type AdjustmentKind = "fixed" | "rate"; // = payroll_adjustments.mode
+// ★0239（裁定511-8b・#245）: 'add'＝加算（払い漏れを足す・定額 1 円以上）。控除ではない＝adjustOf／frozenAdjustmentsOf は数えない（引かない）。
+//   core が additionExtrasOf で extras（出勤ボーナスと同じ道＝総支給に入り源泉の対象・明細の支給の 1 行）へ回す。lib/nox/pay.ts は変えない。
+export type AdjustmentKind = "fixed" | "rate" | "add"; // = payroll_adjustments.mode
+
+/** ★0239（裁定511-8b）: 加算の行を extras に載せるときの kind（明細の支給の行・ラベルは理由） */
+export const ADJUST_ADD_EXTRA_KIND = "adjust_add";
+
+/** ★0239（裁定511-8b）: 控除の行（fixed／rate）と加算の行（add）に分ける（入力順のまま） */
+export function splitAdditionsOf<T extends { kind: AdjustmentKind }>(rows: readonly T[]): { deductions: T[]; additions: T[] } {
+  return { deductions: rows.filter((r) => r.kind !== "add"), additions: rows.filter((r) => r.kind === "add") };
+}
+
+/** ★0239（裁定511-8b）: 加算の行 → extras（{kind:'adjust_add', amount, label＝理由}）。額は 1 円以上の整数だけ（DB の check と同じ・外れは止める） */
+export function additionExtrasOf(rows: readonly AdjustmentRow[]): { kind: string; amount: number; label: string }[] {
+  return rows.filter((r) => r.kind === "add").map((r) => {
+    if (!isInt(r.amount) || r.amount <= 0) throw new Error(`bad adjustment: add amount ${String(r.amount)}`);
+    return { kind: ADJUST_ADD_EXTRA_KIND, amount: r.amount, label: r.reason || "加算" };
+  });
+}
 
 /** payroll_adjustments 1 行（mode→kind・rate_bp→rateBp・before_withholding→beforeWithholding・show_detail→showDetail）。 */
 export type AdjustmentRow = {
@@ -16,7 +34,7 @@ export type AdjustmentRow = {
   kind: AdjustmentKind;
   /** ★裁定431 ①: 行の出所（settlement＝精算調整・ノルマ未達（委託）／sanction／shortfall／manual／carryover）＝委託の源泉前／後の判定に使う。未指定＝行の before_withholding のまま */
   source?: string;
-  amount: number | null; // fixed: 円（整数・0 以上）。rate では null
+  amount: number | null; // fixed: 円（整数・0 以上）／add: 円（整数・1 以上）。rate では null
   rateBp: number | null; // rate: bp（整数 0..10000）。fixed では null
   beforeWithholding: boolean; // true=源泉の前に gross から引く／false=源泉の後に引く
   showDetail: boolean; // 明細に理由付きで 1 行ずつ出すか（false は控除計に合算・理由を出さない＝258-5）
@@ -46,6 +64,7 @@ export function adjustAmountOf(row: AdjustmentRow, gross: number): number {
     if (!isInt(row.rateBp) || row.rateBp < 0 || row.rateBp > 10000) throw new Error(`bad adjustment: rate_bp ${String(row.rateBp)}`);
     return roundYen((gross * row.rateBp) / 10000);
   }
+  if (row.kind === "add") throw new Error("bad adjustment: add is not a deduction"); // ★0239: 加算を控除として数える道は無い（adjustOf が先に外す）
   throw new Error(`bad adjustment: kind ${String((row as { kind: unknown }).kind)}`);
 }
 
@@ -61,6 +80,7 @@ export function adjustOf(rows: AdjustmentRow[], gross: number): AdjustResult {
   let after = 0;
   const out: AppliedAdjustment[] = [];
   for (const r of rows) {
+    if (r.kind === "add") continue; // ★0239（裁定511-8b）: 加算は控除ではない＝before／after にも凍結の行にも入れない（core が extras へ）
     const applied = adjustAmountOf(r, gross);
     if (r.beforeWithholding) before += applied;
     else after += applied;

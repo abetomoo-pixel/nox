@@ -119,6 +119,9 @@ function IssueRow({ kind, storeId, casts, castId, castName, dateDefault, disable
       if (kind === "advance" && j.id) {
         const { data: adv } = await createClient().from("advances").select("deduct_period").eq("id", j.id).maybeSingle();
         carried = carriedBulkNoteOf(date, [(adv?.deduct_period as string | null | undefined) ?? null]);
+      } else if (kind === "transport" && j.id) { // ★0239（裁定511-8a）: 送りも記録の後に控除先の月（transport.deduct_period）を読む＝確定済みの月の日付なら「翌月（…）の給与から控除」
+        const { data: tr } = await createClient().from("transport").select("deduct_period").eq("id", j.id).maybeSingle();
+        carried = carriedBulkNoteOf(date, [(tr?.deduct_period as string | null | undefined) ?? null]);
       }
       setMsg({ kind: "success", text: `${who ? who + " の" : ""}${label} ${b.body.amount.toLocaleString("en-US")} 円を発行しました（${date}）${carried ? `・${carried}` : ""}` });
       setAmount(prefill); setNote(""); setPin("");

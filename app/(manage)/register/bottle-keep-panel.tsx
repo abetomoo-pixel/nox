@@ -30,6 +30,7 @@ const yen = (n: number) => "¥" + n.toLocaleString();
 function errJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
   if (msg.includes("invalid customer")) return "顧客が不正です（同じ店の顧客を選択してください）";
+  if (msg.includes("anonymized")) return "匿名化済みの顧客にはキープを登録できません"; // ★0253: bottle_keep_register の 'anonymized'
   if (msg.includes("inactive item")) return "この商品は無効化されています";
   if (msg.includes("bad item")) return "商品が不正です";
   if (msg.includes("forbidden")) return "権限がありません";

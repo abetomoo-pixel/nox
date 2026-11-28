@@ -12,6 +12,7 @@ export const ERR_DICT: ReadonlyArray<readonly [RegExp, string]> = [
   [/^billing locked$/, "ご契約の状態により、この操作は現在できません"],
   [/^consent required$/, "勤務時間の丸めを使うには、オーナーが丸めの同意にチェックしてください（初期設定の STEP 7「勤務時間の丸め」）"], // ★2026-11-24（相談役の便【1】）
   [/^not found$|^not_found$/, "対象が見つかりません"],
+  [/^anonymized$/, "匿名化済みの顧客のため、登録・変更できません"], // ★0229・0253: 匿名化済みの顧客への書き戻しを関数が断る（顧客の編集・メモ・予約・キープ）
   [/^invalid_input$/, "入力内容が正しくありません"],
   [/^bad args$/, "入力内容が正しくありません"],
   [/^bad patch$/, "変更内容がありません"],

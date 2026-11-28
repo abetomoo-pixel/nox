@@ -18,8 +18,33 @@ import { shortfallRowsOf, type ShortfallRow } from "./shortfall"; // ★裁定32
 import { LATE_GRACE_MIN_DEFAULT } from "../punch-match";
 import { guaranteeEndNoteOf, guaranteeStateOf } from "../cast/guarantee"; // ★便 L-3-1: 保証時給の終了の注記（当期内または 7 日以内）
 import { bizDateOf } from "../biz-date";
-import { effectiveAdjustmentsOf, frozenAdjustmentsOf, type FrozenAdjustment } from "./adjust"; // 裁定264-10: 凍結形（show_detail=true の行だけ理由を持つ）
+import { effectiveAdjustmentsOf, frozenAdjustmentsOf, splitAdditionsOf, additionExtrasOf, type FrozenAdjustment, type AdjustmentRow } from "./adjust"; // 裁定264-10: 凍結形（show_detail=true の行だけ理由を持つ） ★0239（裁定511-8b）: 加算の行を分ける
 import { buildPayInput, applyDeductionOverrides, type Extra, type DeductionOverride } from "./assemble";
+import type { Advance, Transport } from "./collect"; // ★0239（裁定511-8a）: 前の月の分の行（origPeriod）
+import type { PriorMonthLine } from "./breakdown-lines"; // ★0239（裁定511-8a）
+
+/** ★0239（裁定511-8a・#70）: 今期に引く送り・前借りのうち、記録の日の月（乗車日・貸付日）が今期より前の分＝明細の「送り（10月分）」等の行。
+ *  種類（okuri→adv）・月・送りの方式ごとに合算。無ければ空（PreviewRow にも凍結形にもキーを足さない＝従来と 1 バイト同値）。 */
+export function priorMonthLinesOf(
+  period: string,
+  okuri: { id: string; amount: number }[], transports: readonly Pick<Transport, "id" | "origPeriod" | "mode">[],
+  adv: { id: string; amount: number }[], advances: readonly Pick<Advance, "id" | "origPeriod">[],
+): PriorMonthLine[] {
+  const acc = new Map<string, PriorMonthLine>();
+  const add = (line: PriorMonthLine) => {
+    const k = `${line.kind}|${line.period}|${line.mode ?? ""}`;
+    const cur = acc.get(k); if (cur) cur.amount += line.amount; else acc.set(k, { ...line });
+  };
+  for (const d of okuri) {
+    const t = transports.find((x) => x.id === d.id);
+    if (t && t.origPeriod < period && d.amount > 0) add({ kind: "okuri", period: t.origPeriod, amount: d.amount, mode: t.mode === "flat" ? "flat" : "actual" });
+  }
+  for (const d of adv) {
+    const a = advances.find((x) => x.id === d.id);
+    if (a && a.origPeriod < period && d.amount > 0) add({ kind: "adv", period: a.origPeriod, amount: d.amount });
+  }
+  return [...acc.values()].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "okuri" ? -1 : 1) || a.period.localeCompare(b.period) || (a.mode ?? "").localeCompare(b.mode ?? ""));
+}
 /** ★裁定490（12 点の 2・0201l の後の結線）: 体入の期間が期に掛かるのに体入の時給が店にも本人にも無い＝プランの時給で計算（確定は止めない） */
 export const TRIAL_WAGE_UNSET_DETAIL = "体入の時給が店にも本人にも入っていないため、プランの時給で計算しています（店舗設定の「体験入店の条件」かキャストの詳細で入れてください）";
 
@@ -55,6 +80,8 @@ export type PreviewRow = {
   advCarriedTotal: number; // 前借り繰越合計（残額）
   okuriDeducted: OkuriDeducted[]; // F2e-2: 今期天引きする送り実費と額（繰越なし＝carried 無し）
   okuriDeductTotal: number; // 今期送り実費天引き合計
+  /** ★0239（裁定511-8a）: 今期に引く送り・前借りのうち前の月の分（ある行だけ・明細の「送り（10月分）」等）。finalize は breakdown.prior_months に凍結 */
+  priorMonths?: PriorMonthLine[];
   // ★裁定264-10: 凍結する調整行（show_detail=true のみ・入力順）と、false 行の合算額（理由は持たない）
   adjustmentsShown: FrozenAdjustment[];
   adjustmentsHiddenTotal: number;
@@ -161,7 +188,13 @@ export async function computePayrollDraft(
   const { casts, masters, incentives, recipientsByDate, receivablesByCast, advancesByCast, transportByCast } = await collectPeriod(admin, managerClient, storeId, win);
   // ★裁定258／264: run 別調整控除を cast に載せる（buildPayInput が両段の payOf へ素通し）。対象 cast（sales ∪ punch）に無い cast の行は計算に乗らない。
   const adjByCast = await loadPayrollAdjustments(admin, storeId, period);
-  for (const c of casts) c.adjustments = adjByCast.get(c.castId) ?? [];
+  // ★0239（裁定511-8b・#245）: 加算（mode 'add'）の行は控除に載せない＝c.adjustments は控除だけ・加算は addByCast から extras（総支給・源泉の対象）へ
+  const addByCast = new Map<string, AdjustmentRow[]>();
+  for (const c of casts) {
+    const sp = splitAdditionsOf(adjByCast.get(c.castId) ?? []);
+    c.adjustments = sp.deductions;
+    if (sp.additions.length) addByCast.set(c.castId, sp.additions);
+  }
   // ★0156（裁定309-6／309-8・便 V-2）: 日払い済み（期間内 daily_pays の cast 別合計）と run 別控除上書きを cast に載せる（buildPayInput が両段の payOf へ素通し）。
   //   無い cast はキーを持たない＝従来と 1 バイト同値。
   const [dailyByCast, ovByCast] = await Promise.all([loadDailyPays(admin, storeId, win), loadDeductionOverrides(admin, storeId, period)]);
@@ -222,7 +255,7 @@ export async function computePayrollDraft(
       if (!opts.previewDefaults) continue; // 確定は税区分必須（gate）＝行を作らない
       taxMode = "委託"; // プレビューのみ既定で試算表示（論点2）
     }
-    const extras = [...incentiveExtrasFor(c.castId), ...(c.punchRoundNote ? [punchRoundNoteExtraOf(c.punchRoundNote)] : []), ...(c.punchBreakNote ? [punchBreakNoteExtraOf(c.punchBreakNote)] : [])]; /* ★起票170: 休憩の注記（0 円） */ // #32 attendance_bonus（無ければ空）★0213（E2）: 丸めの注記（0 円）
+    const extras = [...incentiveExtrasFor(c.castId), ...(c.punchRoundNote ? [punchRoundNoteExtraOf(c.punchRoundNote)] : []), ...(c.punchBreakNote ? [punchBreakNoteExtraOf(c.punchBreakNote)] : []), ...additionExtrasOf(addByCast.get(c.castId) ?? [])]; /* ★起票170: 休憩の注記（0 円） */ /* ★0239（裁定511-8b）: 加算＝extras（総支給に入る・源泉の対象・明細の支給の 1 行・無ければ足さない） */ // #32 attendance_bonus（無ければ空）★0213（E2）: 丸めの注記（0 円）
 
     // F2e-2 三カテゴリ天引き（二段 payOf・L4 順序＝送り→前借り→売掛・共通 budget を順に消費）:
     //  1) 全0 で pay0 → available = pay0.net + Σextras（インセンティブ込みの手取り）
@@ -245,6 +278,7 @@ export async function computePayrollDraft(
     const arPlan = allocateCategory(recvs, advPlan.remAfter, true); // 最後に売掛（繰越あり）
 
     const okuriDeducted: OkuriDeducted[] = okuriPlan.deducted.map((x) => ({ transport_id: x.id, amount: x.amount }));
+    const priorMonths = priorMonthLinesOf(period, okuriPlan.deducted, trs, advPlan.deducted, advs); // ★0239（裁定511-8a）: 前の月の分（無ければ空）
     const advDeducted: AdvDeducted[] = advPlan.deducted.map((x) => ({ advance_id: x.id, amount: x.amount }));
     const advCarried: AdvCarried[] = advPlan.carried.map((x) => ({ advance_id: x.id }));
     const arDeducted: ArDeducted[] = arPlan.deducted.map((x) => ({ receivable_id: x.id, amount: x.amount }));
@@ -307,6 +341,7 @@ export async function computePayrollDraft(
       arDeducted, arCarried, arDeductTotal: arPlan.deduct, arCarriedTotal: arPlan.carriedTotal,
       advDeducted, advCarried, advDeductTotal: advPlan.deduct, advCarriedTotal: advPlan.carriedTotal,
       okuriDeducted, okuriDeductTotal: okuriPlan.deduct,
+      ...(priorMonths.length ? { priorMonths } : {}), // ★0239（裁定511-8a）: ある行だけ（無ければキーなし＝従来と同値）
       adjustmentsShown: frozenAdj.shown, adjustmentsHiddenTotal: frozenAdj.hiddenTotal,
       dailyPaidGross: c.dailyPaid?.gross ?? 0, dailyWithheld: c.dailyPaid?.withheld ?? 0, dailyN: c.dailyPaid?.n ?? 0, deductionOverridesApplied: ovApplied, // ★0156
       dailySettlementGross: c.dailyPaid?.settlementGross ?? 0, dailyAdvanceGross: c.dailyPaid?.advanceGross ?? 0, // ★0172（裁定349）

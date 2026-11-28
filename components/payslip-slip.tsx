@@ -2,7 +2,7 @@ import * as t from "@/lib/nox/ui/theme";
 import BrandLogo from "@/components/ui/brand-logo"; // ★便 SH-UI-a A-2: ロゴ（Concept 2 改）
 import { daysInMonthOf } from "@/lib/nox/month"; // ★M-132 追補: 対象期間の末日
 import { readFrozenAdjustments } from "@/lib/nox/payroll/adjust"; // 裁定264-2: 調整控除の並び（before＝源泉の直前・after＝直後・同群は入力順）
-import { breakdownLinesOf, type BreakdownPayLike } from "@/lib/nox/payroll/breakdown-lines"; // ★裁定303: 支給／控除の行は給与右パネルと同じ単一関数
+import { breakdownLinesOf, type BreakdownPayLike, type PriorMonthLine } from "@/lib/nox/payroll/breakdown-lines"; // ★裁定303: 支給／控除の行は給与右パネルと同じ単一関数 ★0239: 前の月の分
 
 // D2 報酬明細：確定スリップ1件の描画（/mine と manage 給与で共用・presentation-only）。
 // ★数値ロジックは一切持たない＝表示の移設のみ。データ源は既存 payslips.breakdown_json
@@ -59,7 +59,8 @@ export default function PayslipSlip({ slip, castName, compact = false, systems =
     if (e.action !== "deducted") return acc; const m = (e.transport_id && okuriModes[e.transport_id]) || "actual";
     if (m === "flat") acc.flat += e.amount ?? 0; else acc.actual += e.amount ?? 0; return acc;
   }, { actual: 0, flat: 0 }) : undefined;
-  const bd = breakdownLinesOf({ frozen: true, /* ★便 SH-UI-c2 C2-9 ④: 明細＝確定済み */ pay: pay as BreakdownPayLike, extras, adjustments: { before: adj.before, after: adj.after }, deducted: { ar, adv, okuri }, systems, okuriModes: okuriSplit,
+  const priorMonths = (slip.breakdown_json as { prior_months?: PriorMonthLine[] } | null)?.prior_months ?? null; // ★0239（裁定511-8a）: 前の月の分（凍結・ある cast だけ）
+  const bd = breakdownLinesOf({ frozen: true, /* ★便 SH-UI-c2 C2-9 ④: 明細＝確定済み */ pay: pay as BreakdownPayLike, extras, adjustments: { before: adj.before, after: adj.after }, deducted: { ar, adv, okuri }, systems, okuriModes: okuriSplit, priorMonths,
     period: slip.period, splitAtD: ((pay as { slideBasis?: { apply?: string } }).slideBasis?.apply === "half") ? [16] : undefined }); // ★便 PR-1 R-2（裁定416）: 区間行＝右パネルと同じ関数・同じ引数
   const taxMode = pay.taxMode === "委託" || pay.taxMode === "雇用" ? pay.taxMode : null;
   const hasDed = bd.ded.length > 0;

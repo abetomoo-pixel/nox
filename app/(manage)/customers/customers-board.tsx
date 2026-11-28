@@ -48,6 +48,7 @@ type Visit = {
 type Bottle = {
   id: string; product_id: string | null; status: string; opened_at: string | null; note: string | null;
   remaining_pct: number | null; expires_on: string | null; shelf_no: string | null;
+  bottle_name: string | null; // ★起票180: 手で入れたボトル名（この窓では出さない・変えない＝保存のときに今の値をそのまま送るためだけに読む）
 };
 // E8-3 #5/#6/#2: 右ペインのプロフィール材料（tel/prefs/grade を追加取得・表示専用）
 //   E8-6（mig0096）: store_id を追加取得＝来店傾向 RPC（store_hourly_aggregate）の p_store_id 解決用
@@ -177,7 +178,7 @@ export default function CustomersBoard({
     const [cRes, vRes, bRes, nRes] = await Promise.all([
       supabase.from("customers").select("id, name, furigana, birthday, memo, tel, prefs, grade, store_id, anonymized_at").eq("id", id).maybeSingle(),
       supabase.rpc("customer_visit_history", { p_customer_id: id }),
-      supabase.from("bottle_keeps").select("id, product_id, status, opened_at, note, remaining_pct, expires_on, shelf_no").eq("customer_id", id).order("created_at", { ascending: false }),
+      supabase.from("bottle_keeps").select("id, product_id, status, opened_at, note, remaining_pct, expires_on, shelf_no, bottle_name").eq("customer_id", id).order("created_at", { ascending: false }),
       // E8-3 #8: メモ履歴（is_removed 除外・新しい順。RLS で cast は 0行＝段51(14) 実測済み）
       supabase.from("customer_notes").select("id, body, author_user_id, created_at")
         .eq("customer_id", id).eq("is_removed", false).order("created_at", { ascending: false }),
@@ -286,10 +287,15 @@ export default function CustomersBoard({
       p_shelf_no: btlForm.shelf.trim() || null,
       p_status: btlForm.status,
       p_note: btlForm.note.trim() || null,
+      // ★起票180: ボトル名は今の値をそのまま送る（送らないと関数が null で上書きする＝手で入れたボトル名が消える）。この窓に入力欄は無い＝値は変えない。
+      //   タグ名（p_tag_label）は送らない＝関数は null を据え置きにする（0175 v2 ★22）。
+      p_bottle_name: btlPick.bottle_name ?? null,
     });
     setMsg(error
       ? (error.message.includes("bad remaining") ? "残量は 0〜100 の整数で入力してください"
-        : error.message.includes("bad status") ? "状態の指定が不正です" : error.message)
+        : error.message.includes("bad status") ? "状態の指定が不正です"
+        : error.message.includes("anonymized") ? "匿名化済みの顧客のキープは、メモを変更できません（状態・残量・保管期限・棚は変更できます）" // ★0253: bottle_keep_update の 'anonymized'
+        : error.message)
       : "ボトル情報を更新しました");
     if (!error) setBtlPick(null);
     await loadDetail(sel);

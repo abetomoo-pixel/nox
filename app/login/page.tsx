@@ -1,7 +1,7 @@
 "use client";
 
 import { PRIVACY_PATH, privacyPublishedOf } from "@/lib/nox/legal/privacy"; // ★2026-11-13（相談役【3】d）: 公開までリンクを出さない
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link"; // ★M-84
 import BrandLogo from "@/components/ui/brand-logo"; // ★便 SH-UI-a A-2: ロゴ（Concept 2 改）
 import { useRouter } from "next/navigation";
@@ -12,6 +12,8 @@ import * as t from "@/lib/nox/ui/theme";
 
 import { Message } from "@/components/ui/toast";
 import { safeNextOf } from "@/lib/nox/support/grant-entry"; // ★起票152
+import { NO_ACCESS_TEXT, noAccessMarkOf } from "@/lib/nox/auth/no-access"; // ★食い違い 62 の★5
+import { signOutIfNoAccess } from "@/lib/nox/auth/no-access-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,6 +32,16 @@ export default function LoginPage() {
     const type = new URLSearchParams(h.replace(/^#/, "")).get("type");
     if (type === "recovery" || type === "invite" || type === "magiclink") router.replace("/auth/set-password" + h);
   }, [router]);
+
+  // ★食い違い 62 の★5（相談役 2026-11-28 15:25）: 有効な所属が 1 つも無い人（退店・在籍解除の後の人）を殻が印つき（?reason=noaccess）で戻して来たとき＝ログアウトして、訳の文を 1 つ出す。
+  //   印だけでは動かない＝本人のセッションでもう一度確かめる（ログインしていない・役がある・店の端末・運営の人・読めなかったときは何もしない＝今の動き）。
+  //   文の置き場と色は今あるエラーと同じ（次のログインの開始で消える）。確かめとログアウトは lib/nox/auth/no-access-client.ts。
+  const noAccessRan = useRef(false);
+  useEffect(() => {
+    if (noAccessRan.current || !noAccessMarkOf(window.location.search)) return;
+    noAccessRan.current = true;
+    void signOutIfNoAccess(createClient()).then((hit) => { if (hit) setError(NO_ACCESS_TEXT); });
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

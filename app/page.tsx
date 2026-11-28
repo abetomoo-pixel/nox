@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionRole } from "@/lib/nox/auth";
+import { noRoleLoginPath } from "@/lib/nox/auth/no-access-server"; // ★食い違い 62 の★5
 import { createClient } from "@/lib/supabase/server";
 import { mig0190On } from "@/lib/nox/rules-0175/flag";
 
@@ -22,7 +23,7 @@ export default async function Home() {
         if (Array.isArray(casts) && casts.length > 0) redirect("/kiosk");
       }
     }
-    redirect("/login");
+    redirect(await noRoleLoginPath()); // ★食い違い 62 の★5（相談役 2026-11-28 15:25）: 所属の無い人だけ印つきの /login へ（ログインしていない人・端末・運営者・デモ・読めなかったときは今までどおり /login）
   }
   redirect(role === "cast" ? "/mine" : "/dashboard");
 }
