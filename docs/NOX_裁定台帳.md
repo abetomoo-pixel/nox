@@ -6258,6 +6258,39 @@ CC の処置＝M-130（下の節）。
 - 539-3（途中払い）：(c)。動きは今の起草のまま（「なし」を保存した店だけ止める）。鍵の無い店の表示を「前払」にして、画面と実際を合わせる（裁定531 に足す）。
 - 539-4：決めの外で足した 4 つ（27・118・313・182）は、そのままでよい。
 
+## 裁定544（2026-11-28 21:02 Agoora の決め・相談役 21:10）93（LP の相談のフォーム）の決め（lp_intake_1127b/READY.md の 8 節の答え）
+- 544-1 文：案 B（5 か所の文を直す）。
+- 544-2 回数の上限：同じ IP で 1 時間 3 件・24 時間 10 件・全体で 1 時間 30 件（今の定数のまま）。
+- 544-3 原則 6（全書込の関数は監査を書く）の例外：訪問者の送信は行そのものを記録とし、audit_log_write は呼ばない。
+- 544-4 保持：相談の行は消さない。ip_hash と UA は 30 日で null。
+- 544-5 プライバシーポリシーの行：**まだ決まっていない**（Agoora の答えを待つ）。答えが出るまで、フォーム（02_form_B）と route は push しない。本文も書き換えない。
+- 544-6 honeypot：入れない。
+- 544-7 状態の切替と未対応の数の印：次の段（今は読むだけ）。
+- 使う patch は B の組（01_server・02_form_B・03_verify_B）。0245 の本体は変えない。
+- 用意（`docs/tmp/lp_intake_1128/`・当てていない）：位置の案＝仮 0251 の後（関数 529 → 531・表 133 → 134・ポリシー 152 のまま）。数を直した事前確認 b8422b2ad5b52b9cf111d409f0b1993fbfa3c5fb6b66abe740d9b5adbaf05ece・検証 cf9afe797d8e75c558a079f9a053fea29c8b0b8574adf553f14f0af6d03c3ec7。★止まる事：0245 の本体の 25 行目の柵が「関数 525・表 133」を直に見ている＝本体を変えないままではどの位置でも当たらない（数だけ 2 行を直す案＝`0245_body_guard_529.diff`・決め待ち）。★01_server と 02_form_B は検査 verify:nox-messages の ms(2-1) を赤にする（03_verify_B は直していない・決め待ち）。
+
+## 束 A の門と push（2026-11-28・相談役 19:20 の「束 A」の適用）
+- 積んだ物（21 本・全部当たった・順は `docs/tmp/bundle_a_1128/stack_a.list`）：0239c に付く lib と画面の patch 13 本（late_records_1126/patches/）→ 0238 の文の patch（247_248_payment_tax_text.patch）→ route_punch_self.patch（4fac412a…）→ noaccess.patch（0ecd9e74…）→ k180.patch（3ea84f6f…）→ client_0253_v2.patch（e128d33c…）→ center_void_modal.patch（fb5f91dc…）→ center_staff_shift.patch（aca81db8b7baa94f457535c88e60de231194295512fa63125e24ea0ada0fc7fa＝app/(manage)/shift/staff-shift-manage.tsx:200 の「スタッフから配置」の行の右寄せの上書きを外す）→ verify-repin-after4.patch（2cf6c17b3781592aa90a27b4aa4817b76990f6fee2d632c6fb6d91af826948f1＝4 本の分だけ・4 ファイル）。＋収蔵の 4 本（0252・0253・0237・0238＝指紋は当てた本体と同じ）。
+- 張り替えの分け直し：元の一覧 27 行のうち、4 本（0252・0253・0237・0238）の分＝4 行を verify-repin-after4.patch に入れた（0194c:70 の列 18 → 21／0158:44 の bottle_keep_register の md5／reservation-request と special-shift の直呼びを店長の役に）。残り 23 行＝verify-repin-after7-rest.patch（ec9b8f13b0e257adb6c21c5d027095e68b7657388e179666056e2b9ddda744ca・束 A に入れていない・0239c／仮 0250／仮 0251 の後に出す）と正本の patch。
+- 門の前の確かめ（3 つとも通った）：ア ゴールデン＝verify:nox-pay ALL PASS（168 件）・wage 5931・withholding 125802 のまま／イ デモ 7 店 × 2026-10・2026-11 の下書き 14 件が、patch を当てる前と後で 1 バイト同じ（全体 sha256 80e88b917771b01a7deb53cd1678f1ac0ec32884bb0fcf6031c30f94ca1930c9・10 月の 7 件も同じ）／ウ DB が 0239c の前のままで、送りの記録・給与のプレビュー・確定を HEAD の lib と patch の後の lib で流し、比べる場面 10 のうち同じ 10（違ってよい 2＝lib の行の鍵に origPeriod が足る・加算は入口でなく DB が 'bad mode' で断る）。型 0・lint 0・DB を使わない検査 155 本 緑。
+- 門：commit 207cd796 → **f0 2 連緑（1 本目 19:46:48〜20:33:56・2 本目 20:33:56〜21:20:38・どちらも 270 段 9,954 件）** → push 21:20（9e3ff010..207cd796）。走行中は本番にもデモにも書かず、試走も流していない。
+- 本番への反映：21:23:20 に /login のチャンクの名前が変わった（app/login/page-7ac8f69b01faeaf4 → page-7ab7716a52ad5758・共有 1718-f72c6e05… → 1718-0b9c7045…）。
+- 「本番の画面」の写し（21:23〜21:25・`docs/tmp/walk_a_1128/all/`・20 枚・NOX-VERIFY-A の中だけ・材料は全部戻して控えと同じ）：場面 1 所属の無い人（スタッフ → /dashboard・キャスト → /mine）＝印つきの /login・文が 1 回・ログアウトが 1 回・cookie が消える・もう一度開くと文なしの /login／ふつうの店長が印つきを直に開く＝ログアウトされない・文なし（25 件 OK）。場面 2 ボトル名が残る＝保存の引数に今のボトル名・保存の後も DB と顧客の詳細に残る。場面 3 取消の窓の「やめる」「取り消す」と、スタッフのシフトの「スタッフから配置」＝枠の中心とのずれ 0px（幅 1280・390）・右寄せの上書きなし（場面 2・3 で 30 件 OK）。
+
+## 0237 の確かめ（裁定523 の条件・期限 11/30 正午・2026-11-28 19:21 に本番の画面で撮った）
+- NOX-VERIFY-A1 の 2026-10 を、店長が本番の画面の「この月を確定」で確定した（確かめの窓の文＝「2026/10 のスタッフ勤怠を確定しますか（以後この月の修正・取消はできません。確定した月は、店の端末でスタッフの打刻もできません）」）。ブラウザから通した書込は確定の関数 1 本だけ。全 47 件 OK（先に下稽古 15 件 OK）。写しとログ＝`docs/tmp/walk_0237_1128/`（凍結の行の全部の列＝frozen.txt）。
+- 凍結の行（staff_labor_confirmed）：月給の人（正社員・月給 300,000・出勤 2 日）＝pay_kind monthly・monthly 300000・amount **300000**・withholding_kind manual・withholding 0・deductions＝所得税 6,000＋社会保険 40,000・net **254000**／日給の人（業務委託・日給 15,000・出勤 2 日・源泉の区分 204 条）＝pay_kind daily・daily 15000・days 2・amount **30000**・withholding_kind other_204・withholding **3063**・net **26937**。calc_version＝staffPayOf 2026-11 (floorYen, allowances 0195, pay_kind+withholding 0237)。錠（staff_attendance_locks）1 行・監査の after＝labor_rows 2・labor_total 330000・labor_withholding_total 3063。
+- 確定の後に契約の額を変えても（月給 320,000・日給 16,000）、凍結の 2 行は 1 字も変わらず、画面の数も確定のまま（見出しだけ今の契約）。
+- 戻し：確定の解除（店長・同じ関数）→ 材料（働き方 2・打刻 8・控除 2）を消した。戻した後の値は控えと同じ。残した物＝監査 2 行（確定・解除）。
+- 月給の人は雇用の区分「給与」で、源泉の列は 0（NOX は給与の税額を計算しない＝社員の控除の行で入れる）。0 でない源泉は、日給の人の区分を 204 条にして見た。
+- 見えた事（直していない）：スタッフの一覧の「契約」の札が、月給・日給の人でも「正社員・時給 ¥0」「業務委託・時給 ¥0」と出る。
+
+## 次の 3 本（0239c → 仮 0250 → 仮 0251）の指紋と diff（2026-11-28 21:25・当てていない・合図は別）
+- 指紋（本体／事前確認／検証・仮 0250 と仮 0251 の事前確認と検証は pos_1635 の版）：0239c 80f913a8cd10c4b9fd64ef6a38a4f66fb7dccefbb76bd0e19b883447f70e458c／6092477a3c01356b3a5673b792242d5189927a919c3ee883974de332d9d430b5／21edbd477def24d9bc5c4d9c4d307af7ea4350c012f8f6c5dfff002ff2d71caf・仮 0250 f50739f19e77442d7aa99e98893b3dfa9ee04f7ca9930fe95e05f051330ff213／6b7ceba295aace1c6e7e55735102250ae50900221a66bc64d92a9fe3eefd046b／2434a1ef72339d5f8a2c17228d10bcc3a4908454d6625f625bff59f22165b2c6・仮 0251 dfdd1ebab6bcf78131b2575bf7347b5a5d26cde346c37e06248d9c9e647f1dcc／dbde86e3654e78e36ed252b670875b261d12af1ff948ca0c561c86bf4a456b19／d69085f31f72717c79164206155a8105fa02fad0286f328d0f0f4ee8aa1b786e。
+- 今の本番を相手にした diff（本番 BEGIN … ROLLBACK で 3 本を順に積んだ・`docs/tmp/next3_1128/diff_prod_0239c.md`・`diff_prod_0250.md`・`diff_prod_0251.md`）：0239c＝関数 528 → 529・変わる 8 本（adv_issue・adv_issue_bulk・daily_pay_issue・kiosk_transport_issue・payroll_adjustment_add・transport_issue・transport_issue_bulk・transport_issue_self）・新しい 1 本（payroll_carry_period_of）・関数でない物＝transport に列 deduct_period と CHECK・payroll_adjustments の CHECK 2 本の作り直し（足す 4 行・消す 2 行）／仮 0250＝daily_pay_issue の 1 本（0239c の後の本文の上）／仮 0251＝customer_anonymize_candidates の 1 本。3 本とも、事前確認＝貼り先証明の 1 行だけ・検証 14／9／11 行 ok・ほかの関数の ACL は変わらない・ROLLBACK の後は前と同じ。
+- 0239c の「lib が先」は満たした（束 A が本番に出た）。当てた後の張り替え＝verify-repin-after7-rest.patch・billing-doc-next7.patch・130 の画面（p130_all_client.patch）は今の HEAD に当たる＝3 本を続けて当て、その後の 1 つの push に入れる形（0239c と仮 0250 の間で f0 を流すと daily_pay_issue の md5 の 3 か所が赤）。
+- 仮 0250 の「初期設定のやり直しで『なし』が『前払』に戻る件」の直しの案＝`docs/tmp/next3_1128/FIX_0250_SETUP.md`（画面と lib だけ・mig なし＝済んだ店のやり直しでは途中払いの鍵を保存の中身に入れない）。今の本番で「なし」を保存している店は 0。
+
 ## 当てる合図 6（2026-11-28 19:20・相談役→CC・Agoora が認めた 4 本＝0252 → 0253（v3）→ 0237 → 0238）の適用
 - 19:20 の文は、CC に届かなかった 18:50 の合図と 19:15 の足しの代わり（0239c・仮 0250・仮 0251 はこの合図に入っていない）。
 - 当てる前の確かめ：ア 本番のビルド＝束 ec7e1e98 の物（/login の共有チャンク 4386-46ac01b1fed74b97）／イ デモでも検査用でもない店で、スタッフの月の確定（staff_attendance_locks）と支払い済み（staff_labor_payments）のある店と月＝**0**（表の全部でも、確定の錠 0 行・支払い済みはデモの 1 店 × 2026-10 の 1 行だけ）／ウ 4 本の通しの試走（19:05:03・本番 BEGIN … ROLLBACK・`docs/tmp/try_seq4b_1128_results.txt`）＝事前確認 1 行ずつ・検証 14／29／10／7 行 ok・ROLLBACK の後は前と同じ・NG なし。
