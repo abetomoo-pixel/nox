@@ -84,6 +84,8 @@ export type CastRaw = {
   w432?: { stored: string | null; override: number | null; deductions: import("./withholding-kind").EmployeeDeductionRow[] };
   employment: "委託" | "雇用" | null; // ★裁定98: casts.employment（null＋sanction 行ありは core が no_employment blocker）
   avgDailyWage: number | null; // ★裁定98-C: 平均賃金（直近3確定期）。null=payOf の暫定式
+  /** ★241（相談役 11/27 20:30 の ■2・裁定512-12 のまま）: ノルマ未達の減額（雇用）の提案の上限の材料のうち、登録の関数と同じ式の側（collect.loadSanctionCapBasis）。core が「今の提案の式」と比べて、上限が小さくなるほうを使う。無ければ今までの材料だけ */
+  sanctionCapBasis?: { avg: number | null; gross: number | null; soFar: number };
   // ★裁定258／264: run 別調整控除（payroll_adjustments・当該 cast 分）。optional＝collect の結線は次レーン（未結線は []）。
   //   二段 payOf（core 187／205）の両方へ同じ行が入る＝調整が先に引かれ available が減る（裁定258 配分順序）。
   adjustments?: AdjustmentRow[];

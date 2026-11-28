@@ -8,14 +8,18 @@
 //       押すたびに領収書の今の状態を読み直す＝取消済みの行は飛ばして続きから。1 枚でも失敗したら伝票は取り消さず、どこまで済んだかを文で出す。
 //       順番と文は lib/nox/register/closed-void.ts（DB を知らない）。役は 2 つの関数で同じ（オーナー・自店の店長＝0190:3267-3270／0099:191-194）。
 //   読むのは checks（RLS＝店のスコープ）と receipt_issues（RLS＝オーナー・自店の店長）と daily_reports の有無だけ。書込は RPC だけ。
-import { useCallback, useEffect, useState } from "react";
+// ★食い違い 39（相談役 2026-11-28 21:45）: 営業日を選べる（共通の日付ピッカー・今日の営業日より後は選べない）＝前の営業日の会計済みの伝票にも領収書を出せる。
+//   見られる人・「領収書」を押せる人は今と同じ（この部品を出す条件も checks の RLS も変えない＝RLS に日付の絞りは無い）。領収書の取引日は関数の既定（伝票の会計の時刻の営業日）のまま。
+//   伝票の取消は今日の営業日だけ（前の営業日は領収書だけ＝取消のボタン・締めの注記・日報の読みを出さない）。日付の決めと文は lib/nox/register/closed-void.ts。
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Modal from "@/components/ui/modal";
 import Loading from "@/components/ui/loading";
 import { Message } from "@/components/ui/toast";
+import DatePicker from "@/components/ui/date-picker"; // ★食い違い 39: 営業日を選ぶ（教訓133＝日付は共通のピッカー）
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
-import { RECEIPT_VOID_NOTE, closedDayNoticeOf, closedVoidPreflightOf, closedVoidTextOf, receiptVoidNoticeOf, runClosedVoid, type ReceiptState } from "@/lib/nox/register/closed-void";
+import { RECEIPT_VOID_NOTE, closedDayNoticeOf, closedListDayOf, closedListEmptyOf, closedListHintOf, closedListTitleOf, closedVoidPreflightOf, closedVoidTextOf, receiptVoidNoticeOf, runClosedVoid, type ReceiptState } from "@/lib/nox/register/closed-void";
 
 type Seat = { id: string; name: string };
 type Row = { id: string; seat_id: string | null; started_at: string; closed_at: string | null; total: number };
@@ -24,7 +28,7 @@ const hm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("ja-J
 
 export default function ClosedChecksPanel({ storeId, seats, isManagerUp, onReceipt, onVoided }: {
   storeId: string; seats: Seat[]; isManagerUp: boolean;
-  onReceipt: (checkId: string, total: number) => void;
+  onReceipt: (checkId: string, total: number, day?: string) => void; // ★食い違い 39: day＝前の営業日の伝票のときだけ（窓の見出しに出す）
   onVoided: (text: string) => void;
 }) {
   const supabase = createClient();
@@ -34,6 +38,10 @@ export default function ClosedChecksPanel({ storeId, seats, isManagerUp, onRecei
   const [issuedCount, setIssuedCount] = useState<Record<string, number>>({}); // ★裁定527: 発行済み（取消していない）の領収書の枚数＝窓の「領収書 n 枚も取消になります」
   const [dayClosed, setDayClosed] = useState(false);
   const [bizDate, setBizDate] = useState<string>("");
+  const [pick, setPick] = useState<string>(""); // ★食い違い 39: 選んだ営業日（空＝今日の営業日）
+  const [todayBiz, setTodayBiz] = useState<string>(""); // ★食い違い 39: 今日の営業日（読むたびに数え直す）
+  const loadSeq = useRef(0); // ★食い違い 39: 日付を続けて替えたとき、遅れて返った前の読みで上書きしない
+  const isToday = !bizDate || bizDate === todayBiz;
   const [target, setTarget] = useState<Row | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,27 +49,31 @@ export default function ClosedChecksPanel({ storeId, seats, isManagerUp, onRecei
   const seatName = (id: string | null) => seats.find((s) => s.id === id)?.name ?? "—";
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     const { data: st } = await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle();
     const sj = ((st as { settings_json?: Record<string, unknown> } | null)?.settings_json ?? {}) as Record<string, unknown>;
     const cut = typeof sj.biz_cutoff_hm === "string" && sj.biz_cutoff_hm ? sj.biz_cutoff_hm : "06:00";
-    const d = bizDateOf(new Date().toISOString(), cut); const r = bizDateRange(d, cut);
+    const today = bizDateOf(new Date().toISOString(), cut);
+    const d = closedListDayOf(pick, today); const r = bizDateRange(d, cut); // ★食い違い 39: 選んだ営業日（今日より後・形が違う＝今日）
     const [{ data: cs }, { data: dr }] = await Promise.all([
       supabase.from("checks").select("id, seat_id, started_at, closed_at, total").eq("store_id", storeId).eq("status", "closed")
         .gte("started_at", r.startIso).lt("started_at", r.endIso).order("closed_at", { ascending: false }).limit(100),
-      supabase.from("daily_reports").select("id").eq("store_id", storeId).eq("biz_date", d).maybeSingle(),
+      // ★食い違い 39: 締めの注記は取消の入口がある今日の営業日だけ（前の営業日は領収書だけ＝日報の行を読まない）
+      d === today ? supabase.from("daily_reports").select("id").eq("store_id", storeId).eq("biz_date", d).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     const list = (cs ?? []) as Row[];
     const ids = list.map((x) => x.id);
     const { data: ri } = ids.length ? await supabase.from("receipt_issues").select("check_id, amount").in("check_id", ids).eq("voided", false) : { data: [] };
     const sum: Record<string, number> = {}; const cnt: Record<string, number> = {};
     for (const x of (ri ?? []) as { check_id: string; amount: number }[]) { sum[x.check_id] = (sum[x.check_id] ?? 0) + x.amount; cnt[x.check_id] = (cnt[x.check_id] ?? 0) + 1; }
-    setBizDate(d); setRows(list); setIssued(sum); setIssuedCount(cnt); setDayClosed(!!dr);
+    if (seq !== loadSeq.current) return;
+    setTodayBiz(today); setBizDate(d); setRows(list); setIssued(sum); setIssuedCount(cnt); setDayClosed(!!dr);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId]);
+  }, [storeId, pick]);
   useEffect(() => { if (open) void load(); }, [open, load]);
 
   async function doVoid() {
-    if (!target || busy || !reason.trim()) return;
+    if (!target || busy || !reason.trim() || !isToday) return; // ★食い違い 39: 取消は今日の営業日だけ
     setBusy(true); setMsg(null);
     const checkId = target.id, why = reason.trim();
     // ★裁定527（形 2）: 領収書が先・伝票が後。押すたびに領収書の今の状態を読み直す（取消済みは飛ばす）＝順番は runClosedVoid。
@@ -96,19 +108,26 @@ export default function ClosedChecksPanel({ storeId, seats, isManagerUp, onRecei
   }
 
   return (
-    <section className="nox-cardtop" style={{ ...t.card, width: "100%" }} data-closed-checks="1">
+    <section className="nox-cardtop" style={{ ...t.card, width: "100%", overflow: "visible" }} data-closed-checks="1">{/* ★食い違い 39: 日付の小窓がカードの外へ出られるように（t.card は overflow hidden） */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <h3 style={{ ...t.cardTitle, margin: 0 }}>会計済みの伝票（今日の営業日）</h3>
+        <h3 style={{ ...t.cardTitle, margin: 0 }}>{closedListTitleOf(bizDate, todayBiz)}</h3>
         <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? "閉じる" : "開く"}</button>
       </div>
       {open && (
         <div style={{ marginTop: 8 }}>
+          {/* ★食い違い 39: 営業日を選ぶ（今日の営業日より後は選べない）。前の営業日は領収書だけ */}
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "0 0 6px" }} data-closed-day="1">
+            <span style={{ fontSize: 12, color: "var(--sub)", whiteSpace: "nowrap" }}>営業日</span>
+            <DatePicker value={bizDate} max={todayBiz || null} todayYmd={todayBiz || null} width={176} ariaLabel="営業日" testId="closed-checks-day"
+              onChange={(v) => { setRows(null); setMsg(null); setPick(v); }} />
+            {!isToday && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-closed-day-today="1" onClick={() => { setRows(null); setMsg(null); setPick(""); }}>今日の営業日に戻す</button>}
+          </div>
           <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.6 }}>
-            領収書はここからあとで出せます。{isManagerUp ? "取消は店長以上だけです（発行した領収書も一緒に取消になります）。" : "伝票の取消は店長以上に頼んでください。"}
+            {closedListHintOf(isToday, isManagerUp)}
           </p>
           {dayClosed && <Message kind="warn" style={{ margin: "0 0 6px" }}>{closedDayNoticeOf(bizDate, isManagerUp)}</Message>}
           {rows === null ? <Loading />
-            : rows.length === 0 ? <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>今日の営業日の会計済みの伝票はありません。</p>
+            : rows.length === 0 ? <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{closedListEmptyOf(bizDate, todayBiz)}</p>
             : (
               <div style={{ display: "grid", gap: 4 }}>
                 {rows.map((r) => (
@@ -118,8 +137,8 @@ export default function ClosedChecksPanel({ storeId, seats, isManagerUp, onRecei
                     <span className="num" style={{ fontWeight: 800 }}>{yen(r.total)}</span>
                     {(issued[r.id] ?? 0) > 0 && <span style={{ fontSize: 11, color: "var(--sub)" }}>領収書 {yen(issued[r.id])}</span>}
                     <span style={{ flex: 1 }} />
-                    <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={(issued[r.id] ?? 0) >= r.total} onClick={() => onReceipt(r.id, r.total)}>領収書</button>
-                    {isManagerUp && <button type="button" style={{ ...t.btnGhost, ...t.btnSm, color: "var(--bad)" }} onClick={() => { setTarget(r); setReason(""); setMsg(null); }}>取消</button>}
+                    <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={(issued[r.id] ?? 0) >= r.total} onClick={() => onReceipt(r.id, r.total, isToday ? undefined : bizDate)}>領収書</button>
+                    {isManagerUp && isToday && <button type="button" style={{ ...t.btnGhost, ...t.btnSm, color: "var(--bad)" }} onClick={() => { setTarget(r); setReason(""); setMsg(null); }}>取消</button>}
                   </div>
                 ))}
               </div>

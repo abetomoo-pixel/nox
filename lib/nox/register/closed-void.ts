@@ -91,6 +91,27 @@ export function receiptVoidNoticeOf(aliveCount: number): string {
   return aliveCount > 0 ? `領収書 ${aliveCount} 枚も取消になります（公開ページも無効）` : "";
 }
 
+// ★食い違い 39（相談役 2026-11-28 21:45）: 会計済みの伝票の一覧で営業日を選ぶ＝前の営業日の伝票にも領収書を出せる。日付の決めと文はここ（DB を知らない）。
+//   前の営業日は領収書だけ＝伝票の取消の入口は出さない（裁定514-2・526・527・539-2 は「今日の営業日」の一覧の決め。前の日の取消は日報・給与に届くので広げない）。
+/** 一覧に出す営業日：選んだ日が YYYY-MM-DD で今日の営業日以前ならその日・それ以外（空・形が違う・今日より後）は今日の営業日 */
+export function closedListDayOf(pick: string | null | undefined, todayBiz: string): string {
+  return pick && /^\d{4}-\d{2}-\d{2}$/.test(pick) && pick <= todayBiz ? pick : todayBiz;
+}
+const closedListDayLabel = (day: string, todayBiz: string) => (day && day !== todayBiz ? mdJa(day) : "今日");
+/** 一覧の見出し（今日＝今までの字のまま） */
+export function closedListTitleOf(day: string, todayBiz: string): string {
+  return `会計済みの伝票（${closedListDayLabel(day, todayBiz)}の営業日）`;
+}
+/** 一覧の頭の文（今日＝今までの字のまま・前の営業日＝領収書だけ） */
+export function closedListHintOf(isToday: boolean, isManagerUp: boolean): string {
+  if (!isToday) return "前の営業日の伝票です。領収書だけ出せます（伝票の取消は、ここではできません）。";
+  return `領収書はここからあとで出せます。${isManagerUp ? "取消は店長以上だけです（発行した領収書も一緒に取消になります）。" : "伝票の取消は店長以上に頼んでください。"}`;
+}
+/** 伝票が 1 つも無いときの文 */
+export function closedListEmptyOf(day: string, todayBiz: string): string {
+  return `${closedListDayLabel(day, todayBiz)}の営業日の会計済みの伝票はありません。`;
+}
+
 /** 'YYYY-MM-DD' → 「11月28日」 */
 export function mdJa(ymd: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);

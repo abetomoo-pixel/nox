@@ -726,6 +726,10 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - 構造除外（控除先の月を決めるだけ＝記録の関数の本文から呼ぶ・直接は呼ばない・書かない・4 ロール revoke）: payroll_carry_period_of
 （除外 302→**303**・全数 528→**529**（0239c ＋1＝B +1・後の 7 本が作り直す 25 本は名前不変で本数不動・ゲートを持つ関数は 226 のまま＝作り直す 25 本のうちゲートを持つ 16 本は前も後も持つ）。仮 0252・仮 0253・0237・0238・仮 0250・仮 0251 は作り直しだけ＝関数の数は動かない（0237 は staff_labor_confirmed に 3 列・0239c は transport に 1 列と payroll_adjustments の CHECK 2 本の作り直しを含む））
 
+### B(aw). 0245 新設の除外（2本・#93・裁定515-1・当てた時刻をここに書く）
+- 構造除外（会社に付かない＝LP の訪問者の相談・service_role 専用／内部専用・お店の業務のデータを作らない）: lp_inquiry_submit（route が admin で呼ぶ・店の JWT は 'forbidden'）／lp_inquiry_purge（cron だけ・4 ロール revoke）
+（除外 303→**305**・全数 529→**531**（0245 ＋2＝B +2））
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

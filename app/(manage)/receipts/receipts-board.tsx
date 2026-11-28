@@ -3,15 +3,17 @@
 // 領収書 発行台帳（R2-c mig0099）。一覧＝receipt_issues 直読（RLS owner/manager 自店）・
 //   void＝receipt_issue_void 結線（理由入力・既 void は無音＝RPC 側）。
 //   発行は /register の会計完了モーダルから。★便 GV-C C-13（GV-59・裁定402）: 各行に「再発行」「公開ページ」「印刷」（共用の印字実体）。
-//   再発行＝同じ伝票・同じ金額（固定）で新しい番号・宛名と但し書きは訂正可。有効な行は先に取消（receipt_issue_void・理由「再発行のため」）→
-//   receipt_issue（既存 2 RPC の順呼び＝途中で失敗したら元の行は取消済みのまま＝取消済みの行から再発行し直せる）。
-//   取消済みの行は発行だけ。★日付の訂正・対応関係（R-000001→R-000003）・操作者の記録は引数も列も無い＝0175 待ち。
+//   再発行＝同じ伝票・同じ金額（固定）で新しい番号・宛名と但し書きと取引日は訂正可（裁定402）。
+//   ★食い違い 39（相談役 2026-11-28 21:45）: receipt_issue を 1 回だけ呼ぶ＝元の行（p_reissue_of）と取引日（p_biz_date）つき。
+//     元の行が有効なら関数が同じ取引の中で取消にする（void_note「再発行のため取消」）＝途中で断られたら元の行は有効のまま。新しい行に reissue_of（元の行）が残る。
+//     取引日の欄の既定は元の行の取引日（変えていなくても欄の値を送る＝関数の既定は伝票の会計の営業日で、元の取引日ではない）。今日（JST の暦の日）より後は関数が 'bad biz_date' で断る。
+//     再発行のボタンは店長以上だけ（isManagerUp・この画面に入れるのも店長以上＝page.tsx）。取消済みの行も元にできる（今ある行は書き換えない）。
 //   ★token は一覧に出すが公開 URL の形でのみ（コピー用）。audit には token が載らない（mig0099）。
 import { useCallback, useEffect, useState } from "react";
 import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
-import Toast from "@/components/ui/toast";
+import Toast, { Message } from "@/components/ui/toast";
 import Modal from "@/components/ui/modal";
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 import ReceiptPrintSheet, { type ReceiptPrintItem } from "@/components/nox/receipt-print"; // ★便 GV-C C-13
@@ -19,6 +21,8 @@ import { receiptReissueErrJa } from "@/lib/nox/register/receipt-ledger";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★追補 2 同乗 R-6
 import { PAYMENT_METHOD_LABEL, stampNoticeOf, printedRegNoOf } from "@/lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補）
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import DatePicker from "@/components/ui/date-picker"; // ★食い違い 39: 取引日の欄（教訓133＝日付は共通のピッカー）
+import { jstToday } from "@/lib/nox/jst-today"; // ★食い違い 39: 取引日の上限＝JST の今日（関数の 'bad biz_date' と同じ日）
 
 type Store = { id: string; name: string; invoice_status?: string | null; invoice_reg_no?: string | null }; // ★裁定536（118）: 登録番号は料金・会計の列
 type Issue = {
@@ -33,7 +37,7 @@ const yen = (n: number) => "¥" + n.toLocaleString();
 const PAGE = 50;
 const serialNo = (n: number) => `R-${String(n).padStart(6, "0")}`;
 
-export default function ReceiptsBoard({ stores }: { stores: Store[] }) {
+export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]; isManagerUp: boolean }) {
   const supabase = createClient();
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [rows, setRows] = useState<Issue[]>([]);
@@ -47,7 +51,8 @@ export default function ReceiptsBoard({ stores }: { stores: Store[] }) {
   const [busy, setBusy] = useState(false);
   // ★便 GV-C C-13: 再発行モーダル・印刷対象（1 行）
   const [reTarget, setReTarget] = useState<Issue | null>(null);
-  const [reForm, setReForm] = useState({ name: "", note: "" });
+  const [reForm, setReForm] = useState({ name: "", note: "", bizDate: "" }); // ★食い違い 39: bizDate＝取引日の欄（既定＝元の行の取引日）
+  const [reErr, setReErr] = useState<string | null>(null); // ★食い違い 39: 断られた訳は窓の中に出す（裁定281-3）
   const [printItem, setPrintItem] = useState<ReceiptPrintItem | null>(null);
   const curStore = stores.find((st) => st.id === storeId);
   const invoiceRegNo = printedRegNoOf(curStore); // ★裁定536（118）: 「登録済み」の店だけ列の番号・それ以外は ""（行を出さない＝裁定90）
@@ -96,24 +101,24 @@ export default function ReceiptsBoard({ stores }: { stores: Store[] }) {
 
   async function doReissue() {
     if (!reTarget || busy) return;
-    setBusy(true); setMsg(null);
-    if (!reTarget.voided) {
-      const v = await supabase.rpc("receipt_issue_void", { p_issue_id: reTarget.id, p_note: "再発行のため" });
-      if (v.error) { setBusy(false); setMsg(isBillingLocked(v.error.message) ? BILLING_LOCKED_MSG : receiptReissueErrJa(v.error.message)); return; }
-    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(reForm.bizDate)) { setReErr("取引日を選んでください"); return; }
+    setBusy(true); setMsg(null); setReErr(null);
+    // ★食い違い 39: 1 回だけ呼ぶ。元の行の取消・新しい行の発行・reissue_of は関数が同じ取引の中で行う（receipt_issue_void は呼ばない）
     const { data, error } = await supabase.rpc("receipt_issue", {
       p_check_id: reTarget.check_id, p_amount: reTarget.amount,
       p_recipient: reForm.name.trim() === "" ? null : reForm.name.trim(),
       p_proviso: reForm.note.trim() === "" ? null : reForm.note.trim(),
+      p_biz_date: reForm.bizDate, p_reissue_of: reTarget.id,
     });
     setBusy(false);
     if (error) {
-      setMsg((isBillingLocked(error.message) ? BILLING_LOCKED_MSG : receiptReissueErrJa(error.message))
-        + (reTarget.voided ? "" : `（${serialNo(reTarget.serial)} は取消済みになりました。取消済みの行から再発行し直せます）`));
-      setReTarget(null); await load(page); return;
+      // 関数が断った（error.code あり）＝取引ごと戻る＝元の行は有効のまま。通信で結果が分からないとき（code なし）は一覧で確かめてもらう
+      setReErr((isBillingLocked(error.message) ? BILLING_LOCKED_MSG : receiptReissueErrJa(error.message))
+        + (reTarget.voided ? "" : error.code ? `（${serialNo(reTarget.serial)} は有効のままです）` : `（${serialNo(reTarget.serial)} の状態は一覧で確かめてください）`));
+      await load(page); return;
     }
-    const x = data as { serial: number };
-    setMsg(`${serialNo(x.serial)} を再発行しました（${serialNo(reTarget.serial)}${reTarget.voided ? "" : " は取消済み"}）`);
+    const x = data as { serial: number; biz_date: string };
+    setMsg(`${serialNo(x.serial)} を再発行しました（${serialNo(reTarget.serial)}${reTarget.voided ? "" : " は取消済み"}・取引日 ${x.biz_date}）`);
     setReTarget(null);
     setPage(0);
     await load(0);
@@ -178,10 +183,12 @@ export default function ReceiptsBoard({ stores }: { stores: Store[] }) {
                     </td>
                     <td data-label="操作">
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-receipt-ops="1">
-                        <button style={{ ...t.btnGhost, ...t.btnSm }} data-receipt-reissue="1"
-                          onClick={() => { setReForm({ name: r.recipient ?? "", note: r.proviso ?? "" }); setReTarget(r); }}>
-                          再発行
-                        </button>
+                        {isManagerUp && (/* ★食い違い 39: 再発行（元の行の取消と取引日の訂正を含む）は店長以上だけ＝今と同じ人 */
+                          <button style={{ ...t.btnGhost, ...t.btnSm }} data-receipt-reissue="1"
+                            onClick={() => { setReForm({ name: r.recipient ?? "", note: r.proviso ?? "", bizDate: r.biz_date }); setReErr(null); setReTarget(r); }}>
+                            再発行
+                          </button>
+                        )}
                         {!r.voided && (
                           <>
                             <a style={{ ...t.btnGhost, ...t.btnSm, textDecoration: "none" }} data-receipt-public="1" href={`/r/${r.token}`} target="_blank" rel="noopener noreferrer">
@@ -218,6 +225,7 @@ export default function ReceiptsBoard({ stores }: { stores: Store[] }) {
         <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
           発行番号は店舗ごとの通し番号（欠番なし・取消も台帳に残ります）。公開ページの掲載期限は発行から90日。
           金額の訂正は「取消 → 再発行」で行ってください（発行済みの行は編集できません・再発行は新しい番号になります）。
+          宛名・但し書き・取引日は「再発行」で直せます（元の番号は取消になり、発行日は再発行した日になります）。
         </p>
       </section>
 
@@ -225,10 +233,18 @@ export default function ReceiptsBoard({ stores }: { stores: Store[] }) {
         <Modal onClose={() => { if (!busy) setReTarget(null); }}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>{serialNo(reTarget.serial)} を再発行</h3>
           <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
-            同じ会計・同じ金額で新しい番号の領収書を発行します。{reTarget.voided ? "" : `${serialNo(reTarget.serial)} は取り消されます（公開ページも無効）。`}宛名と但し書きは直せます。
+            同じ会計・同じ金額で新しい番号の領収書を発行します。{reTarget.voided ? "" : `${serialNo(reTarget.serial)} は取り消されます（公開ページも無効）。`}宛名・但し書き・取引日は直せます。
           </p>
           <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
             <div style={{ ...t.fieldLabel }} data-reissue-amount="1">金額（固定） <b className="num" style={{ fontSize: 16, color: "var(--ink)" }}>{yen(reTarget.amount)}</b></div>
+            {/* ★食い違い 39（裁定402）: 取引日＝既定は元の行の取引日・今日（JST）より後は選べない。発行日は直せない（再発行した日） */}
+            <div style={{ ...t.fieldLabel }} data-reissue-bizdate="1">取引日（元の取引日 <span className="num">{reTarget.biz_date}</span>）
+              <div style={{ marginTop: 5 }}>
+                <DatePicker value={reForm.bizDate} max={jstToday()} todayYmd={jstToday()} disabled={busy} width="100%" ariaLabel="取引日" testId="reissue-bizdate"
+                  onChange={(v) => setReForm((f) => ({ ...f, bizDate: v }))} />
+              </div>
+              <small style={{ display: "block", marginTop: 4, color: "var(--v2-muted)", lineHeight: 1.6 }}>今日より後の日付は選べません。発行日は再発行した日になります。</small>
+            </div>
             <label style={{ ...t.fieldLabel, display: "block" }}>宛名（空欄＝上様）
               <input value={reForm.name} maxLength={100} onChange={(e) => setReForm((f) => ({ ...f, name: e.target.value }))} style={{ ...t.input, width: "100%", display: "block", marginTop: 5 }} />
             </label>
@@ -236,6 +252,7 @@ export default function ReceiptsBoard({ stores }: { stores: Store[] }) {
               <input value={reForm.note} maxLength={100} onChange={(e) => setReForm((f) => ({ ...f, note: e.target.value }))} style={{ ...t.input, width: "100%", display: "block", marginTop: 5 }} />
             </label>
           </div>
+          {reErr && <Message kind="error" style={{ margin: "0 0 12px" }}>{reErr}</Message>}
           <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
             <button style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy} onClick={() => setReTarget(null)}>やめる</button>
             <button style={{ ...t.btnGold, fontWeight: 800 }} disabled={busy} onClick={() => void doReissue()}>再発行する</button>

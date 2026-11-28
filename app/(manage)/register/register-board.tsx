@@ -37,6 +37,7 @@ import { fetchStockTotals } from "@/lib/nox/master/queries";
 import ReservationPanel from "./reservation-panel";
 import DrinkClaimQueue from "./drink-claim-queue";
 import BottleKeepPanel from "./bottle-keep-panel";
+import { mdJa } from "@/lib/nox/register/closed-void"; // ★食い違い 39: 前の営業日の伝票の窓の見出し
 import ClosedChecksPanel from "./closed-checks-panel"; // ★裁定514-2（#63／#39）: 会計を完了した伝票の取消（店長以上・★裁定526・527＝締めた日も画面では止めない／領収書を先に取り消してから伝票）と、領収書を後から出す入口
 import { keptLineIdsOf } from "@/lib/nox/register/kept-lines"; // ★裁定314（便 AB-7）: キープ済みの行の判定（check_line_id の一致）
 import LineKeepButton from "@/components/nox/line-keep-button";
@@ -540,7 +541,7 @@ export default function RegisterBoard({
   // E8-1b F5（mig0091）: 明細グループ付け替えモーダル（対象行 id）
   const [groupPick, setGroupPick] = useState<string | null>(null);
   // E8-1b F6: close 後モーダル（合計・お釣り・再印刷・簡易領収書）
-  const [closeInfo, setCloseInfo] = useState<{ checkId: string; total: number; change: number | null; groups: string[]; later?: boolean } | null>(null); // ★裁定514-2: later＝会計済みの伝票を後から開いた（領収書を後から出す）
+  const [closeInfo, setCloseInfo] = useState<{ checkId: string; total: number; change: number | null; groups: string[]; later?: boolean; day?: string } | null>(null); // ★裁定514-2: later＝会計済みの伝票を後から開いた（領収書を後から出す）
   // ★DP1 P2 b#16: 伝票取消をモーダル化（モック billhead の danger ボタン→確認ダイアログ）。
   //   旧実装は window.prompt で理由を取っていた＝ブラウザ既定 UI で、取消対象・金額を確認できなかった。
   // ★DP1 P2 b#22: 商品をクリア（モック cart の clearItems）。確認モーダルを挟む。
@@ -1854,14 +1855,15 @@ export default function RegisterBoard({
 
   // ★裁定514-2（#39）: 会計を完了した後（「会計完了」の窓を閉じた後）に領収書を出す＝同じ窓をその伝票で開き直す。
   //   発行済み（取消していない）の領収書を読み込む＝残額は「合計 − 発行済み」（窓の式のまま）。発行は receipt_issue（会計済みの伝票ならいつでも・作り直さない）。
-  async function reopenReceipt(checkId: string, total: number) {
+  //   ★食い違い 39: day＝前の営業日の伝票のときだけ渡る（窓の見出しに「◯月◯日の営業日」）。取引日は関数の既定（伝票の会計の時刻の営業日）のまま＝日付は送らない。
+  async function reopenReceipt(checkId: string, total: number, day?: string) {
     const [{ data: ls }, { data: rs }] = await Promise.all([
       supabase.from("check_lines").select("pay_group").eq("check_id", checkId),
       supabase.from("receipt_issues").select("id, serial, token, amount, expires_on, biz_date, store_name_snap, recipient, proviso").eq("check_id", checkId).eq("voided", false).order("serial"),
     ]);
     const gs = Array.from(new Set(((ls ?? []) as { pay_group: string }[]).map((l) => l.pay_group))).sort();
     type RcptRow = { id: string; serial: number; token: string; amount: number; expires_on: string; biz_date: string; store_name_snap: string; recipient: string | null; proviso: string | null };
-    setCloseInfo({ checkId, total, change: null, groups: gs.length > 0 ? gs : ["A"], later: true });
+    setCloseInfo({ checkId, total, change: null, groups: gs.length > 0 ? gs : ["A"], later: true, day });
     setRcptIssued(((rs ?? []) as RcptRow[]).map((r) => ({ id: r.id, serial: r.serial, token: r.token, amount: r.amount, expires_on: r.expires_on, biz_date: r.biz_date, store_name: r.store_name_snap, name: r.recipient ?? "", note: r.proviso ?? "" })));
     setRcptForm({ amount: "", name: "", note: rules0175On() ? rcptDefaultDesc : "" });
     setRcptMsg(null);
@@ -2678,7 +2680,7 @@ export default function RegisterBoard({
       {/* ── E8-1b F6: close 後モーダル（合計・お釣り・レシート再印刷・簡易領収書）── */}
       {closeInfo && (
         <Modal onClose={() => setCloseInfo(null)} scroll>
-          <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }}>{closeInfo.later ? "領収書（会計済みの伝票）" : "会計完了"}</h3>
+          <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }}>{closeInfo.later ? `領収書（会計済みの伝票${closeInfo.day ? `・${mdJa(closeInfo.day)}の営業日` : ""}）` : "会計完了"}</h3>
           <div className="nox-inset" style={{ padding: "12px 14px", marginBottom: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span style={{ fontWeight: 800 }}>合計</span>
@@ -4401,7 +4403,7 @@ export default function RegisterBoard({
       {/* ★裁定514-2（#63／#39）: 今日の営業日の会計済みの伝票＝領収書を後から出す（窓を開き直す）・取消（店長以上・関数は今のまま・★裁定526＝締めた日も画面では止めず文で知らせる・★裁定527＝領収書を先に取り消してから伝票）。キャスト本人のレジには出さない */}
       {castLevel === null && (
         <ClosedChecksPanel storeId={storeId} seats={seats} isManagerUp={isManagerUp}
-          onReceipt={(id, total) => void reopenReceipt(id, total)}
+          onReceipt={(id, total, day) => void reopenReceipt(id, total, day)}
           onVoided={(text) => { setMsg({ to: MSG_FLOOR, text, kind: "ok" }); void loadOpenMap(); }} />
       )}
       {/* A2（裁定8）: ボトルキープ登録＝checkout フロー内（NOX8 裁定）。会計タブ末尾の全幅カード */}

@@ -16,5 +16,6 @@ export default async function ReceiptsPage() {
   if (role !== "owner" && role !== "manager") redirect(deniedHrefOf("receipts")) /* ★M-169: レジではなくホームへ・理由を 1 行 */;
   const supabase = await createClient();
   const { data: stores } = await supabase.from("stores").select("id, name, invoice_status, invoice_reg_no").order("name"); // ★便 GV-C C-13: 印刷の登録番号 ★裁定536（118）: 料金・会計の列と「登録済み」から（settings_json は読まない）
-  return <ReceiptsBoard stores={(stores ?? []) as { id: string; name: string; invoice_status: string | null; invoice_reg_no: string | null }[]} />;
+  // ★食い違い 39: 再発行（元の行の取消・取引日の訂正）は店長以上だけ。上の柵でこの画面に入れるのは店長以上＝今は常に true（入れる役を後で広げても、再発行は広がらない）
+  return <ReceiptsBoard stores={(stores ?? []) as { id: string; name: string; invoice_status: string | null; invoice_reg_no: string | null }[]} isManagerUp={role === "owner" || role === "manager"} />;
 }

@@ -23,7 +23,7 @@ export function midPayOf(settings: Record<string, unknown> | null | undefined): 
  *  ★裁定539-3: midPayOf（設定の画面の表示）も鍵が無ければ「前払」になった＝この関数は midPayOf(settings) === "none" と同じ読み（設定の画面に「なし」と出る店＝前払を出さない店） */
 export const midPayNoneSavedOf = (settings: Record<string, unknown> | null | undefined): boolean => settings?.mid_pay === "none";
 /** ★0250: 「途中払い：なし」の店の日払いの窓に出す文（出せる種別が無いとき／日次精算だけのとき）・関数が断ったときの文 */
-export const MID_PAY_NONE_BLOCKED_NOTE = "この店は「途中払い」が「なし」の設定のため、前払（仮払）は発行できません。発行するときは、店舗設定 › 給与 の「途中払い」を「前払」にしてください。";
+export const MID_PAY_NONE_BLOCKED_NOTE = "この店は「途中払い」が「なし」の設定のため、前払（仮払）は発行できません。発行するときは、オーナーが 店舗設定 › 給与 の「途中払い」を「前払」にしてください。";
 export const MID_PAY_NONE_SETTLEMENT_ONLY_NOTE = "この店は「途中払い」が「なし」の設定のため、前払（仮払）は選べません";
 export const MID_PAY_NONE_RPC_NOTE = "この店は「途中払い」が「なし」の設定のため、前払（仮払）は発行できません（店舗設定 › 給与 ›「途中払い」）";
 /** 精算方式ごとの源泉の暦日数（裁定349＝月次 28〜31／半月 13〜16／週次 7／日次 1）。月次・半月は run の期間（period_bounds）で決まる＝ここは表示の注記 */

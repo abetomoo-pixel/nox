@@ -330,7 +330,16 @@ export async function computePayrollDraft(
     const np4 = masters.normPenalty4 && c.normTargets4 ? normProposalOf({
       cfg: masters.normPenalty4.cfg, axes: masters.normPenalty4.axes, targets: c.normTargets4,
       actual: { days: c.days, dohan: c.dohan, shimei: masters.normPenalty4.shimeiScope === "hon_jonai" ? c.hon + c.jonai : c.hon, sales: c.sales },
-      employment: c.employment ?? null, avgDailyWage: c.avgDailyWage, gross: pay.gross, sanctionSoFar: pay.sanction?.applied ?? 0, hasWorkRule: masters.normPenalty4.hasWorkRule,
+      employment: c.employment ?? null,
+      // ★241（相談役 11/27 20:30 の ■2・裁定512-12 のまま＝関数は変えない）: 上限の材料は「今の提案の式」と「登録の関数の式」（collect.loadSanctionCapBasis＝payroll_adjustment_add の sanction の枝・0206:203-224）の、上限が小さくなるほう。
+      //   平均賃金＝小さいほう（どちらかが出せないときは出せない＝提案は「算定不能」）・当期の賃金総額＝小さいほう・既に入れた懲戒の減給＝大きいほう（残りが少なくなるほう）。
+      //   ＝提案は関数の上限を超えない（月の確定が 'sanction cap' で止まらない）・今の提案より多い減額を出すことも無い。材料が無い呼び方（検査・シミュ）は前のまま。
+      ...(c.sanctionCapBasis
+        ? { avgDailyWage: c.avgDailyWage === null || c.sanctionCapBasis.avg === null ? null : Math.min(c.avgDailyWage, c.sanctionCapBasis.avg),
+            gross: Math.min(pay.gross, c.sanctionCapBasis.gross ?? 0),
+            sanctionSoFar: Math.max(pay.sanction?.applied ?? 0, c.sanctionCapBasis.soFar) }
+        : { avgDailyWage: c.avgDailyWage, gross: pay.gross, sanctionSoFar: pay.sanction?.applied ?? 0 }),
+      hasWorkRule: masters.normPenalty4.hasWorkRule,
     }) : null;
     const npApplied = (c.adjustments ?? []).filter((a) => a.reason.startsWith(NORM_REASON_PREFIX)).reduce((s, a) => s + (a.amount ?? 0), 0);
     rows.push({

@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { punchModeOf, storeModeAttendedDatesOf } from "../shift/punch-mode"; // ★便 E（0197 用）★0197 フラグ便（裁定456 の 18）
 import { wageCutRuleOf } from "@/lib/nox/store-systems"; // ★便 SH-UI-a A-1
 import { okuriDeductOf } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4 ③）: 店負担は控除しない
-import { periodCalendarDays, type PayrollWindow } from "./window";
+import { periodCalendarDays, periodDaysBetween, type PayrollWindow } from "./window";
 import { sumCastSales } from "./cast-sales"; // ★裁定346: cast 別合算の純関数（ランキング・/mine ノルマ進捗と共用）
 import { normAxesOf, normTargetsOf, resolveNormTargetsOf, shimeiScopeOf, type NormTargets, type QuotaSource } from "../store/norm-axes"; // ★裁定347 追補2（便 N1014 A-4）: 達成ボーナスの目標＝/mine と同じ純関数
 import type { CastRaw, StoreMasters, DeductionOverride, DayDeductionRow } from "./assemble"; // ★0195: DayDeductionRow
@@ -654,6 +654,81 @@ async function loadAvgDailyWage(admin: SupabaseClient, storeId: string, period: 
   return byCast;
 }
 
+// ★241（相談役 11/27 20:30 の ■2・裁定512-12 のまま）: ノルマ未達の減額（雇用）の提案の上限を、登録の関数 payroll_adjustment_add（sanction の枝・0206:203-224）と同じ式で出すための材料。
+//   関数は変えない。提案の側は、この材料と今の提案の材料の、上限が小さくなるほうを使う（core）＝提案の額が画面の上限に収まっていれば、登録（確定の時）の上限でも止まらず、今より多い減額を出すことも無い。
+//   ① 平均賃金＝その人の、当期より前の確定済み（finalized／paid）の明細の新しい 3 本＝floor(Σgross ÷ Σ暦日数)。暦日数は明細の calc_period_start〜end（無ければその月の 1 日〜末日）。**最低保障（6 割）は使わない**（関数が原則だけのため）。3 本とも無い・Σ暦日数 0＝null（関数は 'no basis for average wage'）。
+//   ② 当期の賃金総額＝当期の run の明細（確定し直す前の凍結値）があればその gross・無ければ ①×当期の暦日数（run の period_start〜end・無ければその月）の推計。
+//   ③ 当期に入れた懲戒の減給＝当期の run の調整（payroll_adjustments）で source 'sanction' の額の合計。**取消の印（cancelled_at）は見ない**（関数が見ないため・そろえる）。
+//   payOf（lib/nox/pay.ts）の平均賃金（裁定98-C＝loadAvgDailyWage・最低保障つき）は変えない＝給与の計算・ゴールデンには触れない。
+// ★241 v2（相談役 11/28 21:45）: 読む範囲を要る人・要る月に絞り、読みが黙って切れない形にした（①②③ の式は変えない）。
+//   人＝castIds だけ（collectPeriod が、材料を使う人＝検知が有効で就業規則に減給の定めがある店の、当期の雇用の人だけを渡す。空なら 1 行も読まない）。
+//   月＝まず当期の月と、店の確定済みの月の新しい 3 つ（行は多くて 4 × 人数）。その 3 つに本人の明細が 3 本そろわない人だけ、それより前の月の本人の明細を読む（休んでいた人・入ったばかりの人）。
+//   どの読みも readAllRowsOf＝総数（count exact）に届くまで range で続きを読む。総数が読めない・届かないまま行が返らなくなったら投げる（PostgREST の 1 回の上限＝既定 1,000 行で切れた行のまま計算しない）。
+const SANCTION_CAP_PAGE = 1000;
+type PageResultOf = { data: unknown[] | null; error: { message: string } | null; count: number | null };
+export async function readAllRowsOf<T>(label: string, page: (from: number, to: number) => PromiseLike<PageResultOf>): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error, count } = await page(rows.length, rows.length + SANCTION_CAP_PAGE - 1);
+    if (error) throw new Error(`${label}: ${error.message}`);
+    if (typeof count !== "number") throw new Error(`${label}: 行の総数が読めないため、読みが途中で切れていないかを確かめられません`);
+    const got = (data ?? []) as T[];
+    rows.push(...got);
+    if (rows.length >= count) return rows;
+    if (got.length === 0) throw new Error(`${label}: 読みが途中で切れました（${count} 行のうち ${rows.length} 行）`);
+  }
+}
+export type SanctionCapBasis = { avg: number | null; gross: number | null; soFar: number };
+export async function loadSanctionCapBasis(admin: SupabaseClient, storeId: string, period: string, castIds: readonly string[]): Promise<Map<string, SanctionCapBasis>> {
+  const byCast = new Map<string, SanctionCapBasis>();
+  if (castIds.length === 0) return byCast;
+  const ids = [...castIds];
+  type RunRow = { id: string; period: string; status: string; period_start: string | null; period_end: string | null };
+  const runRows = await readAllRowsOf<RunRow>("payroll_runs(減給の上限)", (from, to) =>
+    admin.from("payroll_runs").select("id, period, status, period_start, period_end", { count: "exact" }).eq("store_id", storeId).lte("period", period).order("period", { ascending: false }).order("id", { ascending: true }).range(from, to));
+  const cur = runRows.find((r) => r.period === period) ?? null;
+  const past = runRows.filter((r) => r.period < period && (r.status === "finalized" || r.status === "paid")); // 新しい順
+  const daysOfMonth = (p: string) => periodCalendarDays(p);
+  const curDays = cur?.period_start && cur?.period_end ? periodDaysBetween(cur.period_start, cur.period_end) : daysOfMonth(period);
+  type Slip = { run_id: string; cast_id: string; period: string; breakdown_json: Record<string, unknown> | null; calc_period_start: string | null; calc_period_end: string | null };
+  const SLIP_COLS = "run_id, cast_id, period, breakdown_json, calc_period_start, calc_period_end";
+  const near = past.slice(0, 3);
+  const nearIds = [...near.map((r) => r.id), ...(cur ? [cur.id] : [])];
+  const slips: Slip[] = nearIds.length
+    ? await readAllRowsOf<Slip>("payslips(減給の上限)", (from, to) =>
+        admin.from("payslips").select(SLIP_COLS, { count: "exact" }).in("run_id", nearIds).in("cast_id", ids).order("period", { ascending: false }).order("cast_id", { ascending: true }).order("run_id", { ascending: true }).range(from, to))
+    : [];
+  const grossOf = (x: Slip): number | null => { const g = (x.breakdown_json as { pay?: { gross?: unknown } } | null)?.pay?.gross; return typeof g === "number" ? g : null; };
+  const pastIds = new Set(past.map((r) => r.id));
+  const byCastPast = new Map<string, Slip[]>();
+  const addPast = (xs: Slip[]) => { for (const x of xs) if (pastIds.has(x.run_id)) (byCastPast.get(x.cast_id) ?? byCastPast.set(x.cast_id, []).get(x.cast_id)!).push(x); };
+  addPast(slips);
+  if (past.length > near.length) {
+    const need = ids.filter((cid) => (byCastPast.get(cid)?.length ?? 0) < 3);
+    if (need.length) {
+      const before = near[near.length - 1].period;
+      addPast(await readAllRowsOf<Slip>("payslips(減給の上限・前の月)", (from, to) =>
+        admin.from("payslips").select(SLIP_COLS, { count: "exact" }).in("cast_id", need).lt("period", before).order("period", { ascending: false }).order("cast_id", { ascending: true }).order("run_id", { ascending: true }).range(from, to)));
+    }
+  }
+  const soFar = new Map<string, number>();
+  if (cur) {
+    const adj = await readAllRowsOf<{ cast_id: string; amount: number | null }>("payroll_adjustments(減給の上限)", (from, to) =>
+      admin.from("payroll_adjustments").select("cast_id, amount", { count: "exact" }).eq("run_id", cur.id).eq("source", "sanction").in("cast_id", ids).order("id", { ascending: true }).range(from, to));
+    for (const a of adj) soFar.set(a.cast_id, (soFar.get(a.cast_id) ?? 0) + (a.amount ?? 0));
+  }
+  for (const cid of ids) {
+    const last3 = (byCastPast.get(cid) ?? []).sort((a, b) => (a.period < b.period ? 1 : a.period > b.period ? -1 : 0)).slice(0, 3);
+    let g = 0, d = 0;
+    for (const x of last3) { g += grossOf(x) ?? 0; d += x.calc_period_start && x.calc_period_end ? periodDaysBetween(x.calc_period_start, x.calc_period_end) : daysOfMonth(x.period); }
+    const avg = d > 0 ? Math.floor(g / d) : null;
+    const curSlip = cur ? slips.find((x) => x.run_id === cur.id && x.cast_id === cid) : undefined;
+    const curGross = curSlip ? grossOf(curSlip) : null;
+    byCast.set(cid, { avg, gross: curGross !== null ? curGross : avg !== null ? avg * curDays : null, soFar: soFar.get(cid) ?? 0 });
+  }
+  return byCast;
+}
+
 // #32: published の attendance_incentives を biz_date∈[periodStart,periodEnd] で読む（確認2: biz_date 基準統一）。
 async function loadIncentives(admin: SupabaseClient, storeId: string, win: PayrollWindow): Promise<Incentive[]> {
   const { data, error } = await admin
@@ -922,6 +997,10 @@ export async function collectPeriod(
     const picked = employmentByCastOf(((castRows ?? []) as unknown as { id: string; employment: "委託" | "雇用" | null }[]), (empRows ?? []) as { cast_id: string; employment: string; valid_from: string; valid_to: string | null }[], win.periodStart, win.periodEnd);
     for (const [cid, emp] of picked) employmentById.set(cid, emp);
   }
+  // ★241 v2（相談役 11/28 21:45）: 提案の上限の材料（関数と同じ式・loadSanctionCapBasis）は、材料を使う人だけ読む＝ノルマ未達の検知が有効で就業規則に減給の定めがある店の、当期の雇用の人。
+  //   ほかの人（委託・検知が無効の店・定めの無い店）は提案の式が材料を使わない（normProposalOf）＝読まない（行は「平均賃金なし・賃金総額なし・減給 0」のまま＝提案は 1 字も変わらない）。
+  const sanctionCapIds = masters.normPenalty4?.cfg.on && masters.normPenalty4.hasWorkRule ? [...targetIds].filter((cid) => employmentById.get(cid) === "雇用") : [];
+  const sanctionCapByCast = await loadSanctionCapBasis(admin, storeId, win.period, sanctionCapIds);
 
   const casts: CastRaw[] = [];
   for (const cid of targetIds) {
@@ -1021,6 +1100,7 @@ export async function collectPeriod(
       dependentsForm: depByCast.get(cid) ?? null, // ★0172（裁定349）: 雇用の甲／乙の入力（assemble が employeeTaxClassOf で区分に）
       employment: employmentById.get(cid) ?? null, // ★裁定98: 二層ガードの分岐キー
       avgDailyWage: avgWageByCast.get(cid) ?? null, // ★裁定98-C: null=暫定式（pay.ts 側）
+      sanctionCapBasis: sanctionCapByCast.get(cid) ?? { avg: null, gross: null, soFar: 0 }, // ★241（相談役 11/27 20:30 の ■2・裁定512-12 のまま）
       ...(trialRaw ? { trial: trialRaw } : {}), // ★裁定490: 体入の期間が期に掛かり体入の時給がある cast だけ（無い cast はキーを持たない＝従来と 1 バイト同値）
       ...(trialWageUnset ? { trialWageUnset: true } : {}), // ★裁定490（12 点の 2）
     });

@@ -84,9 +84,10 @@ const bl = src("lib/nox/payroll/breakdown-lines.ts"), col = src("lib/nox/payroll
   check("gvc(4-2) C-12 useLiveReload（focus／visibility／60 秒・隠れている間は止める・重複抑止）をホーム・/shift・キャスト一覧に",
     lr.includes('window.addEventListener("focus"') && lr.includes('"visibilitychange"') && lr.includes("LIVE_RELOAD_INTERVAL_MS = 60_000") && lr.includes("inFlight")
     && dash.includes("useLiveReload(load)") && sb.includes("useLiveReload(load)") && cb.includes("useLiveReload(() => setLiveTick((n) => n + 1))") && cb.includes("}, [stores, liveTick]);"));
-  check("gvc(4-3) C-13 台帳の各行: 再発行（取消済みにも）・公開ページ・印刷（共用 ReceiptPrintSheet）・再発行＝取消→同じ金額で receipt_issue",
+  // ★食い違い 39（相談役 2026-11-28 21:45）: 再発行＝receipt_issue を 1 回だけ（元の行 p_reissue_of と取引日 p_biz_date つき）。前の「取消（理由「再発行のため」）→ 発行」の 2 回呼びは無い
+  check("gvc(4-3) C-13 台帳の各行: 再発行（取消済みにも）・公開ページ・印刷（共用 ReceiptPrintSheet）・再発行＝同じ金額で receipt_issue を 1 回（元の行と取引日つき・取消は関数が同じ取引で）",
     rcpt.includes('data-receipt-reissue="1"') && rcpt.includes('data-receipt-public="1"') && rcpt.includes('data-receipt-print-row="1"') && rcpt.includes("<ReceiptPrintSheet")
-    && rcpt.includes('p_note: "再発行のため"') && rcpt.includes("p_amount: reTarget.amount") && rcpt.includes("nox-printpage") && reg.includes("<ReceiptPrintSheet items={rcptIssued}")
+    && !rcpt.includes('p_note: "再発行のため"') && rcpt.includes("p_biz_date: reForm.bizDate, p_reissue_of: reTarget.id") && rcpt.includes("p_amount: reTarget.amount") && rcpt.includes("nox-printpage") && reg.includes("<ReceiptPrintSheet items={rcptIssued}")
     && receiptReissueErrJa("bad amount").includes("取消してから") && receiptReissueErrJa("forbidden") === "権限がありません");
 }
 

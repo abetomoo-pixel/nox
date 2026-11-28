@@ -15,7 +15,7 @@ export function carriedNoteOf(carried: string | null | undefined): string {
 export function dailyPayPeriodNoteOf(status: string | null | undefined, period: string): { kind: "info" | "warn"; text: string } | null {
   if (!/^\d{4}-\d{2}$/.test(period)) return null;
   if (status === "paid") { const [y, m] = period.split("-").map(Number); const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; return { kind: "info", text: `この営業日の期（${period}）は支払済みです。発行した日払いは${carriedNoteOf(next)}します` }; }
-  if (status === "finalized") return { kind: "warn", text: `この営業日の期（${period}）は確定済みです。発行はできますが、確定解除して再計算するまで給与明細には載りません` };
+  if (status === "finalized") return { kind: "warn", text: `この営業日の期（${period}）は確定済みです。発行した日払いは、次の確定していない月の給与から控除します` }; // ★2026-11-29（相談役 00:40・起票の案 369）: 0239c の後は確定の解除なしで次の確定していない月の給与に載る（daily_pay_issue の settle_period＝payroll_carry_period_of）＝文だけ直した（kind は warn のまま）
   return null;
 }
 /** ★便 L-3-2（仮決め）: 日払いの過徴収 warn。当期の日払い累計＋今回額 > 当期プレビューの差引支給見込み（日払い前＝preview の net＋dailyPaidGross）のとき文言を返す。発行は止めない。
