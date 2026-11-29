@@ -55,11 +55,12 @@ export function useClearOn(dep: unknown, ...clears: Array<(v: null) => void>) {
   useEffect(() => { for (const c of clears) c(null); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [dep]);
 }
 
-export function Message({ kind, children, onDismiss, style, className }: {
-  kind: MessageKind; children: ReactNode; onDismiss?: () => void; style?: CSSProperties; className?: string;
+// ★#93（相談役 11/29 12:40 の 1 ウ）: noPrefix＝先頭の記号を出さない（既定は false＝今までどおり 281-2 の記号つき）。渡すのは LP のフォームの「送れなかった時の 1 行」だけ（アプリの配色の外＝LP の文の並びに記号を足さない）。role と data-message-kind は変えない。
+export function Message({ kind, children, onDismiss, style, className, noPrefix }: {
+  kind: MessageKind; children: ReactNode; onDismiss?: () => void; style?: CSSProperties; className?: string; noPrefix?: boolean;
 }) {
   const tk = messageTokens(kind);
-  const prefix = messagePrefix(kind);
+  const prefix = noPrefix ? "" : messagePrefix(kind);
   return (
     <div role={messageRole(kind)} data-message-kind={kind} className={className} style={{
       display: "flex", alignItems: "flex-start", gap: 8, margin: "8px 0 0", padding: "8px 12px",

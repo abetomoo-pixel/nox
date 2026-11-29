@@ -730,6 +730,11 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - 構造除外（会社に付かない＝LP の訪問者の相談・service_role 専用／内部専用・お店の業務のデータを作らない）: lp_inquiry_submit（route が admin で呼ぶ・店の JWT は 'forbidden'）／lp_inquiry_purge（cron だけ・4 ロール revoke）
 （除外 303→**305**・全数 529→**531**（0245 ＋2＝B +2））
 
+### B(ax). 0255 新設の除外（2本・キープ A・裁定543-5・2026-11-29 13:21:41 本番適用）
+- 構造除外（キープの表の SELECT ポリシーの中から呼ぶ判定だけ＝書かない・true／false を返す）: auth_keep_register_visible
+- 運用除外（日報の「ボトル開栓」の本数を読むだけ＝日報の画面に入れる人と同じ判定・書かない）: daily_report_bottles_opened
+（除外 305→**307**・全数 531→**533**（0255 ＋2＝B +2・今ある関数の作り直しは無い・ゲートを持つ関数は 226 のまま）。0254（起票181）は receipt_issue の作り直し 1 本＝名前不変で本数不動・ゲートは前も後も持つ）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

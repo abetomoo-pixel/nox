@@ -323,12 +323,14 @@ function PayDoneFold({ done, name, title, children }: { done: boolean; name: str
 }
 
 export default function RegisterBoard({
-  seats, products, categories, casts, isManagerUp, showReserve, storeId, kioskNoms, castLevel = null,
+  seats, products, categories, casts, isManagerUp, showReserve, storeId, kioskNoms, castLevel = null, keepsAll = true,
 }: {
   seats: Seat[]; products: Product[]; categories: Category[]; casts: Cast[]; isManagerUp: boolean;
   showReserve: boolean; storeId: string;
   /** ★裁定473（M-131・2026-11-10）: キャスト本人のセッションの段階（1＝注文のみ／2＝会計まで・キャスト以外は null）＝注文のみなら会計タブを出さない（RPC も check_pay／check_close で拒否） */
   castLevel?: 1 | 2 | null;
+  /** ★裁定543-5（キープの行を読める人）: 自店のキープを全部読める人（オーナー・店長・顧客の権限のあるスタッフ）＝true。false＝レジの線の人（開いている伝票のお客様のキープだけ）＝床の一覧に注記を出す */
+  keepsAll?: boolean;
   /** ★便 E（0196 用＝裁定448 §6-4）: 端末セッションのレジ＝kiosk_register_state の checks[].nominations（checkId → cast_id[]）。RLS で check_nominations が読めない端末でも顔チップを出す */
   kioskNoms?: Record<string, string[]>;
 }) {
@@ -4088,7 +4090,7 @@ export default function RegisterBoard({
                         </button>
                       )}
                       {/* ★裁定368（便 GV-A）: キープ登録で伝票にお客様が居ないときも顧客セクションへ飛ばず同じモーダル（onNeedCustomer）。★裁定314（便 X-8-10）: ボトル種商品の行に「キープ」→伝票の顧客から選択→bottle_keep_register→「キープ済み」。顧客未付与なら指名・席タブへ */}
-                      {l.kind === "bottle" && check && (orderOnly ? null /* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */ :
+                      {l.kind === "bottle" && check && (orderOnly /* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */ || (check.status !== "open" && !keptLineIds.has(l.id) && !isManagerUp) /* ★裁定543-5（キープの行を読める人）・Agoora 11/29 の決め 3（B）: 開いていない伝票の「キープ」は店長以上にだけ残す（印は出す）＝レジの線の人は開いている伝票のキープだけ読める＝印が読めない行に 2 本目を登録させない。店長以上は自店のキープを全部読める＝印が出る */ ? null :
                         <LineKeepButton storeId={check.store_id} checkId={check.id} lineId={l.id} productId={l.product_id} lineName={l.name_snapshot}
                           lineCustomerId={l.customer_id} kept={keptLineIds.has(l.id)}
                           onDone={async (text) => { setMsg({ to: MSG_DETAIL, kind: "ok", text }); await loadCheck(check.id); }}
@@ -4407,7 +4409,7 @@ export default function RegisterBoard({
           onVoided={(text) => { setMsg({ to: MSG_FLOOR, text, kind: "ok" }); void loadOpenMap(); }} />
       )}
       {/* A2（裁定8）: ボトルキープ登録＝checkout フロー内（NOX8 裁定）。会計タブ末尾の全幅カード */}
-      {!orderOnly && <BottleKeepPanel storeId={storeId} products={products} />}{/* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */}
+      {!orderOnly && <BottleKeepPanel storeId={storeId} products={products} limited={!keepsAll} />}{/* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */}
       </>
       )}
     </div>

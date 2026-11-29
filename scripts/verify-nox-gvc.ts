@@ -15,7 +15,7 @@ import { slidesTabOn, salesSlideOn, pointSlideOn } from "../lib/nox/store-system
 import { onOffStateTextOf } from "../components/ui/on-off";
 import { DAY_STATE_ORDER, dayStateLabelOf, dayStateOf } from "../lib/nox/mine/day-state";
 import { TRIAL_KIND, TRIAL_PLAN_NAME, isTrialCastOf, trialDaysLeftChipOf, trialGuaranteeRangeOf, trialPlanWarnOf, trialSettingsOf } from "../lib/nox/cast/trial-flow";
-import { receiptReissueErrJa } from "../lib/nox/register/receipt-ledger";
+import { receiptIssuedOnOf, receiptReissueErrJa } from "../lib/nox/register/receipt-ledger";
 import { __set0201cForTest } from "../lib/nox/rules-0175/flag"; // ★裁定490（2026-11-16）: 体入タブの判定はフラグ 0201c のとき区分だけ
 import { buildSetupPlan } from "../lib/nox/setup/template-plan";
 import { breakdownLinesOf } from "../lib/nox/payroll/breakdown-lines";
@@ -89,6 +89,11 @@ const bl = src("lib/nox/payroll/breakdown-lines.ts"), col = src("lib/nox/payroll
     rcpt.includes('data-receipt-reissue="1"') && rcpt.includes('data-receipt-public="1"') && rcpt.includes('data-receipt-print-row="1"') && rcpt.includes("<ReceiptPrintSheet")
     && !rcpt.includes('p_note: "再発行のため"') && rcpt.includes("p_biz_date: reForm.bizDate, p_reissue_of: reTarget.id") && rcpt.includes("p_amount: reTarget.amount") && rcpt.includes("nox-printpage") && reg.includes("<ReceiptPrintSheet items={rcptIssued}")
     && receiptReissueErrJa("bad amount").includes("取消してから") && receiptReissueErrJa("forbidden") === "権限がありません");
+  // ★起票182: 台帳の印刷の発行日＝発行の時刻の JST の暦の日（公開ページ nox_receipt_public の (issued_at at time zone 'Asia/Tokyo')::date と同じ日）。頭 10 字（UTC の日）は JST 0:00〜8:59 で 1 日前になる
+  check("gvc(4-4) 起票182 台帳の印刷の発行日: JST の暦の日（0:00・8:59・9:00・23:59・月末・年末）・頭 10 字を使わない",
+    rcpt.includes("issued_on: receiptIssuedOnOf(r.issued_at),") && !rcpt.includes("issued_at.slice(") && !rcpt.includes("issued_at.substring(")
+    && receiptIssuedOnOf("2026-11-28T15:00:00.000000+00:00") === "2026-11-29" && receiptIssuedOnOf("2026-11-28T23:59:59.999999+00:00") === "2026-11-29" && receiptIssuedOnOf("2026-11-29T00:00:00+00:00") === "2026-11-29"
+    && receiptIssuedOnOf("2026-11-29T14:59:59+00:00") === "2026-11-29" && receiptIssuedOnOf("2026-11-30T15:00:00+00:00") === "2026-12-01" && receiptIssuedOnOf("2026-12-31T15:00:00+00:00") === "2027-01-01" && receiptIssuedOnOf("2026-12-31T14:59:59+00:00") === "2026-12-31");
 }
 
 // ── (5) カレンダー・今日タブ・体入・新規プラン

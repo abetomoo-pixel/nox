@@ -1,6 +1,6 @@
 /*
  * verify:nox-lp-next — ★相談役 11/26 の便 L3（便 J＝LP の 1 回目）/lp-next。DB に触れない。
- *  (1) 今の /lp は 1 バイトも変えない＝app/lp/page.tsx・app/lp/lp-v4.css・components/nox/lp-v4-client.tsx の指紋が 2026-11-26（eec74a6a の時点）と同じ
+ *  (1) 今の /lp は決めの所のほか変えない＝app/lp/page.tsx・app/lp/lp-v4.css・components/nox/lp-v4-client.tsx の指紋が 2026-11-26（eec74a6a の時点）→ ★#93（裁定515-1・フォームの送り先と案 B の文）の後と同じ
  *  (2) /lp-next は noindex・robots の allow に /lp-next が無い
  *  (3) 料金の文は今の /lp の文のまま（月額 29,800・FAQ の文・「年払いの割引もあります」）・事業者の表記と特商法・プライバシーポリシーのリンク
  *  (4) 入れない物（導入実績・お客様の声・順位・No.1）が文に無い・写しは public/lp/next に全部ある（1 機能 1 枚）・主のボタンは /demo
@@ -20,12 +20,12 @@ const jpegSize = (f: string): { width: number; height: number } => { const b = f
 
 // (1)
 const LP_PINS: Record<string, string> = {
-  "app/lp/page.tsx": "7ad4af861997168cfcd8b23bdaf04f8bc4f30559f5414236facf64af966d5b4d",
+  "app/lp/page.tsx": "99f2d929cb1586021a4a5f797ac662335f82b31678de19fe199734bd2c55e36d", // ★#93 案 B（145 行の 1 文）: 7ad4af86…→
   "app/lp/lp-v4.css": "b28b1c39e30a18f54f0565c6fcfe7e573c318e6ddd292801aa08f6113de08a7d",
-  "components/nox/lp-v4-client.tsx": "5a1253ae20eb7473952945c8a09382b7409de6f71cd578019b6dca2384e35d87",
+  "components/nox/lp-v4-client.tsx": "ef130682a7d0c8db77cc5fa8ad05895fdf0af274f2a30927962ee1b42ab132a1", // ★#93（送り先・案 B の文）: 5a1253ae…→2347a629…→（送れなかった時の 1 行に記号を出さない noPrefix の 1 語）
 };
 const got = Object.fromEntries(Object.keys(LP_PINS).map((f) => [f, sha(f)]));
-expect("(1) 今の /lp の 3 ファイルの指紋が前と同じ（1 バイトも変えない）", Object.entries(LP_PINS).every(([f, h]) => got[f] === h), got);
+expect("(1) 今の /lp の 3 ファイルの指紋が決めの後と同じ（★#93 の送り先と案 B の文のほか変えない）", Object.entries(LP_PINS).every(([f, h]) => got[f] === h), got);
 
 // (2)
 const page = fs.readFileSync("app/lp-next/page.tsx", "utf8");

@@ -42,7 +42,7 @@ type Preview = {
   newCust: number;         // #2 新規（過去伝票のない顧客 or 顧客未登録の組）
   repeatCust: number;      // #2 リピート（過去伝票のある顧客の組）
   avgStayMin: number | null; // #2 平均滞在（closed の closed_at−started_at 平均・分）
-  bottlesOpened: number;   // #2 ボトル開栓（bottle_keeps.opened_at が営業日範囲）
+  bottlesOpened: number;   // #2 ボトル開栓（bottle_keeps.opened_at が営業日範囲）★裁定543-5 の 3: 本数だけを返す関数 daily_report_bottles_opened で読む
   workedCasts: number;     // #2 出勤キャスト（attendance PRESENT）
   closedTotal: number;     // #6 決済一致の右辺（Σ closed checks.total）
   arCollectedToday: number; // #4 回収現金（当日 ar_collections・締め前のライブ値・★D45: method='cash' のみ＝理論在高加算対象）
@@ -276,9 +276,16 @@ export default function ReportBoard({
       .map((c) => (new Date(c.closed_at as string).getTime() - new Date(c.started_at as string).getTime()) / 60000)
       .filter((m) => m >= 0);
     const avgStayMin = stays.length ? Math.round(stays.reduce((a, b) => a + b, 0) / stays.length) : null;
-    const { count: bottlesOpened } = await supabase.from("bottle_keeps")
-      .select("id", { count: "exact", head: true })
-      .eq("store_id", storeId).gte("opened_at", startIso).lt("opened_at", endIso);
+    // ★裁定543-5 の 3（キープの行を読める人）: ボトル開栓の本数＝本数だけを返す関数（daily_report_bottles_opened）で読む＝キープの行を読める範囲が狭い人（レジ権限のスタッフ・キャスト）の画面でも、店長と同じ数。
+    //   関数が無い（mig の前）・断られたときは今までの直読み（その人が読める行だけの数）
+    const { data: btlSum, error: btlErr } = await supabase.rpc("daily_report_bottles_opened", { p_store_id: storeId, p_biz_date: d });
+    let bottlesOpened: number | null = btlErr ? null : Number(btlSum ?? 0);
+    if (btlErr) {
+      const { count: btlCount } = await supabase.from("bottle_keeps")
+        .select("id", { count: "exact", head: true })
+        .eq("store_id", storeId).gte("opened_at", startIso).lt("opened_at", endIso);
+      bottlesOpened = btlCount;
+    }
     const { count: workedCasts } = await supabase.from("attendance")
       .select("id", { count: "exact", head: true })
       .eq("store_id", storeId).eq("date", d).in("status", ["shukkin", "dohan", "late"]);

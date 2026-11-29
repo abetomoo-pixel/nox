@@ -78,6 +78,7 @@ export default async function RegisterPage() {
       showReserve={role !== "cast" && (isManagerUp || canCrm === true)}
       storeId={(curStore ?? (myStoreId as string | null)) ?? ""}
       castLevel={castLevel}
+      keepsAll={isManagerUp || canCrm === true} /* ★裁定543-5（キープの行を読める人）: 自店のキープを全部読める人＝オーナー・店長・顧客の権限のあるスタッフ（RLS と同じ線・表示だけ） */
     />
   );
 }

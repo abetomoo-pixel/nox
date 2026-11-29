@@ -644,6 +644,8 @@ async function mainBody() {
     // ★0200（2026-11-10・裁定473）: set_store_cast_register は drop（店のレジ使用は set_store_profile の sys_cast_register）＝一覧から外し、0200 の新設（authenticated）4 本を足す
     ["auth_register_access", {}],
     ["auth_cast_check_allowed", { p_check_id: null }],
+    ["auth_keep_register_visible", { p_customer_id: null, p_check_line_id: null, p_store_id: null }], // ★裁定543-5（キープの行を読める人）: キープの表の SELECT ポリシーの中から呼ぶ補助（authenticated）＝anon BLOCKED
+    ["daily_report_bottles_opened", { p_store_id: null, p_biz_date: null }], // ★裁定543-5 の 3: 日報の「ボトル開栓」の本数だけを返す関数（authenticated）＝anon BLOCKED
     ["staff_labor_mark_paid", { p_store_id: null, p_period: null, p_paid_on: null, p_method: null, p_idem_key: null, p_note: null }],
     ["staff_labor_unmark_paid", { p_store_id: null, p_period: null }],
     ["set_store_profile", { p_store_id: null, p_patch: null }], // ★mig0144（店舗設定の統合 setter・owner 限定）

@@ -7,7 +7,7 @@
 //   ログに宛先・本文・リンクは出さない。
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendNoxMail, type MailResult } from "@/lib/nox/mail/send";
-import { mailReasonOf, OPS_INQUIRY_MAIL_ACTION, OPS_INQUIRY_MAIL_TO, opsInquiryMailOf, opsInquiryReplyMailOf, opsMailAggregateOf, opsMailSkipReasonOf, type OpsMailStatus } from "./labels";
+import { mailReasonOf, OPS_INQUIRY_MAIL_ACTION, OPS_INQUIRY_MAIL_TO, OPS_LP_INQUIRY_MAIL_ACTION, opsInquiryMailOf, opsInquiryReplyMailOf, opsLpInquiryMailOf, opsLpMailSkipReasonOf, opsMailAggregateOf, opsMailSkipReasonOf, type OpsMailStatus } from "./labels";
 
 export type OpsMailEvent = "create" | "reply";
 export type OpsMailOutcome = { status: OpsMailStatus; reason: string | null; sent: number; total: number };
@@ -55,6 +55,48 @@ export async function notifyOperatorsOfInquiry(admin: SupabaseClient, o: { event
     return { ...agg, sent: results.filter((r) => r.status === "sent").length, total: results.length };
   } catch (e) {
     console.error(`[ops-mail] ${o.event} ${o.inquiryId} ${e instanceof Error ? e.name : "error"}`);
+    return { status: "failed", reason: "error", sent: 0, total: 0 };
+  }
+}
+
+/** ★#93（裁定515-1）: LP の相談（lp_inquiries・0245）を有効な運営者の全員へ知らせる。投げない。中身は載せない（番号とリンクだけ）。
+ *  記録は運営者ごとに ops_audit_logs に 1 行（org_id は null・target＝lp_inquiries:<id>）。同じ相談で 2 通にしない＝Idempotency-Key（lp-inquiry-<id>-<運営者>）。 */
+export async function notifyOperatorsOfLpInquiry(admin: SupabaseClient, o: { lpInquiryId: string }): Promise<OpsMailOutcome> {
+  try {
+    const { data: row } = await admin.from("lp_inquiries").select("id").eq("id", o.lpInquiryId).maybeSingle();
+    if (!row) return { status: "skipped", reason: "not_found", sent: 0, total: 0 };
+    const { data: ops } = await admin.from("ops_operators").select("auth_user_id, email").eq("is_active", true);
+    const seen = new Set<string>();
+    const to = ((ops ?? []) as { auth_user_id: string; email: string | null }[]).filter((x) => {
+      const e = (x.email ?? "").trim().toLowerCase();
+      if (!e || seen.has(e)) return false;
+      seen.add(e); return true;
+    });
+    const mail = opsLpInquiryMailOf({ lpInquiryId: o.lpInquiryId });
+    const skip = opsLpMailSkipReasonOf({ hasKey: !!(process.env.RESEND_API_KEY ?? "").trim(), vercelEnv: process.env.VERCEL_ENV });
+    const key = `lp-inquiry-${o.lpInquiryId}`;
+    if (to.length === 0) {
+      const r: MailResult = skip ? { status: "skipped", reason: skip } : await sendNoxMail({ to: OPS_INQUIRY_MAIL_TO, ...mail, idemKey: key });
+      return { status: r.status, reason: mailReasonOf(r.reason ?? null), sent: r.status === "sent" ? 1 : 0, total: 1 };
+    }
+    const results: MailResult[] = await Promise.all(to.map(async (x) => {
+      if (skip) return { status: "skipped", reason: skip } as MailResult;
+      try { return await sendNoxMail({ to: x.email as string, ...mail, idemKey: `${key}-${x.auth_user_id}` }); }
+      catch (e) { return { status: "failed", reason: e instanceof Error && e.name === "AbortError" ? "timeout" : "error" } as MailResult; }
+    }));
+    try {
+      const { error } = await admin.from("ops_audit_logs").insert(to.map((x, i) => ({
+        ops_user_id: x.auth_user_id, org_id: null, action: OPS_LP_INQUIRY_MAIL_ACTION, target: `lp_inquiries:${o.lpInquiryId}`, before_json: null,
+        after_json: { status: results[i].status, reason: mailReasonOf(results[i].reason ?? null) },
+      })));
+      if (error) console.error(`[ops-mail] lp log failed ${o.lpInquiryId} ${error.message.slice(0, 60)}`);
+    } catch (e) { console.error(`[ops-mail] lp log failed ${o.lpInquiryId} ${e instanceof Error ? e.name : "error"}`); }
+    const agg = opsMailAggregateOf(results.map((r) => ({ status: r.status, reason: r.reason })));
+    const failed = results.filter((r) => r.status === "failed").length;
+    if (failed > 0) console.error(`[ops-mail] lp ${o.lpInquiryId} failed ${failed}/${results.length}`);
+    return { ...agg, sent: results.filter((r) => r.status === "sent").length, total: results.length };
+  } catch (e) {
+    console.error(`[ops-mail] lp ${o.lpInquiryId} ${e instanceof Error ? e.name : "error"}`);
     return { status: "failed", reason: "error", sent: 0, total: 0 };
   }
 }

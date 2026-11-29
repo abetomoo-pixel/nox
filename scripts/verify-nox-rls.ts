@@ -623,7 +623,12 @@ async function main() {
     check("F3a-1 can_register=true staff check_nominations 可視（golden ≥2）", (await cnt("check_nominations")) >= 2);
     check("F3a-1 can_register=true/can_view_backs=false staff check_cast_backs 0行（mig0038 バック分離）", (await cnt("check_cast_backs")) === 0);
     check("F3a-1 can_register=true staff receivables 可視（golden ar ≥1）", (await cnt("receivables")) >= 1);
-    check("F3a-1 can_register=true staff bottle_keeps 可視（マーカー ≥1）", (await cnt("bottle_keeps")) >= 1);
+    // ★裁定543-5（キープの行を読める人・案 2＝行を絞る）: レジ権限だけのスタッフが読めるのは、開いている伝票のお客様のキープ（と、開いている伝票の行で登録したキープ）だけ
+    //   ＝お客様も購入行も無いマーカーは、名指しで引いて 0 行（教訓35）。前は「マーカー ≥1」（自店の全部が読めた）
+    {
+      const { data: bkOn, error: eBkOn } = await on.from("bottle_keeps").select("id").eq("id", bkRow!.id as string);
+      check("F3a-1 can_register=true（顧客の権限なし）staff は、お客様も伝票も無い bottle_keeps マーカーを読めない（名指しで 0 行）", !eBkOn && (bkOn ?? []).length === 0, eBkOn?.message ?? `got ${(bkOn ?? []).length}`);
+    }
     const { data: onReg } = await on.rpc("auth_staff_can_register");
     check("F3a-1 staffRegOnA1 auth_staff_can_register()=true", onReg === true, `got ${JSON.stringify(onReg)}`);
     const { data: onCrm } = await on.rpc("auth_staff_can_crm");
@@ -641,6 +646,18 @@ async function main() {
     check("F3a-1 manager 自分の行の can_register=false でも checks 可視（role 固定＝フラグ無視）",
       mReg === false && (mChecks ?? []).length >= 1, `flag=${JSON.stringify(mReg)} rows=${(mChecks ?? []).length}`);
     await m.auth.signOut();
+
+    // ★裁定543-5 の 1: 顧客の権限のあるスタッフ（can_crm=true・can_register=false）は自店のキープを読める／店長は前と同じ（どちらも名指しで 1 行）
+    {
+      const crmK = await signIn("staffCrmOnA1");
+      const { data: bkCrm, error: eBkCrm } = await crmK.from("bottle_keeps").select("id").eq("id", bkRow!.id as string);
+      check("F3a-1 can_crm=true staff は bottle_keeps マーカーを読める（名指しで 1 行）", !eBkCrm && (bkCrm ?? []).length === 1, eBkCrm?.message ?? `got ${(bkCrm ?? []).length}`);
+      await crmK.auth.signOut();
+      const mK = await signIn("managerA1");
+      const { data: bkMgr, error: eBkMgr } = await mK.from("bottle_keeps").select("id").eq("id", bkRow!.id as string);
+      check("F3a-1 manager は bottle_keeps マーカーを読める（不変・名指しで 1 行）", !eBkMgr && (bkMgr ?? []).length === 1, eBkMgr?.message ?? `got ${(bkMgr ?? []).length}`);
+      await mK.auth.signOut();
+    }
 
     // 後片付け（マーカー除去＝以降の節・F1a cast 0行 assert と非干渉）
     await admin.from("bottle_keeps").delete().eq("id", bkRow!.id as string);

@@ -20,6 +20,7 @@
  *   (10) ★発行後に stores.name 変更→公開返却はスナップの旧名→復元（凍結の実証・adversarial 対象）
  *   (11) audit に token が含まれない（after_json の shape assert）
  *   (12) staff-register 発行可・cast 'forbidden'・他店 manager 'forbidden'
+ *   (12b) ★起票181: 元の行つき（p_reissue_of）・取引日つき（p_biz_date）の発行は owner と自店の manager だけ＝staff（can_register・出勤中）は 'forbidden'・元の行は有効のまま・自店の manager は通る
  *   (13) billing locked（org_billing 一時 canceled）＝issue/void とも 'billing locked' →復元
  *
  * fixture: P56 接頭辞・seed 不触・closed 伝票は admin 直 insert（段53 型・seat は既存流用）。
@@ -241,7 +242,22 @@ async function main() {
       check("段56(12) ★staff（can_register=true）発行可", !eS && !!(rs as IssueRet | null)?.serial, eS?.message);
       const { error: eC } = await cast.rpc("receipt_issue", { p_check_id: c4, p_amount: 100 });
       check("段56(12) cast = 'forbidden'", has(eC, "forbidden"), eC?.message ?? "通ってしまった");
+      // ★起票181（裁定545-6）: 元の行つき・取引日つきの発行は owner と自店の manager だけ（役の式は receipt_issue_void と同じ形）。staff（can_register・出勤中）は 4 つの引数なら通る（上）が、この 2 つのどちらかを付けると 'forbidden'
+      const BIZ181 = "2026-11-01"; // 取引日の指定＝今日より後は別の柵（bad biz_date）で断られるので、過ぎた日を固定で使う（時計のずれに寄らない）
+      const rsId = (rs as IssueRet | null)?.id ?? "00000000-0000-0000-0000-000000000000";
+      const { error: eSR } = await staffReg.rpc("receipt_issue", { p_check_id: c4, p_amount: 500, p_reissue_of: rsId });
+      const { error: eSD } = await staffReg.rpc("receipt_issue", { p_check_id: c4, p_amount: 100, p_biz_date: BIZ181 });
+      const { data: rsRow } = await admin.from("receipt_issues").select("voided").eq("id", rsId).maybeSingle();
+      check("段56(12b) ★起票181: staff（can_register・出勤中）の元の行つき＝'forbidden'・取引日つき＝'forbidden'・元の行は有効のまま",
+        has(eSR, "forbidden") && has(eSD, "forbidden") && rsRow?.voided === false, JSON.stringify({ eSR: eSR?.message ?? "通ってしまった", eSD: eSD?.message ?? "通ってしまった", rsRow }));
       await off12();
+      const { error: eBR } = await mgrB.rpc("receipt_issue", { p_check_id: c4, p_amount: 500, p_biz_date: BIZ181, p_reissue_of: rsId });
+      const { data: rmraw, error: eMR } = await mgr.rpc("receipt_issue", { p_check_id: c4, p_amount: 500, p_biz_date: BIZ181, p_reissue_of: rsId });
+      const rm = rmraw as (IssueRet & { reissue_of?: string | null }) | null;
+      const { data: rsRow2 } = await admin.from("receipt_issues").select("voided, void_note").eq("id", rsId).maybeSingle();
+      check("段56(12b) ★起票181: 他店（B1）manager の元の行つき＝'forbidden'・自店の manager は通る（元の行は取消・新しい行に reissue_of と指定の取引日）",
+        has(eBR, "forbidden") && !eMR && rm?.reissue_of === rsId && rm?.biz_date === BIZ181 && rsRow2?.voided === true && rsRow2?.void_note === "再発行のため取消",
+        JSON.stringify({ eBR: eBR?.message ?? "通ってしまった", eMR: eMR?.message, rm: rm ? { reissue_of: rm.reissue_of === rsId, biz_date: rm.biz_date } : null, rsRow2 }));
       const { error: eB } = await mgrB.rpc("receipt_issue", { p_check_id: c4, p_amount: 100 });
       check("段56(12) 他店（B1）manager = 'forbidden'", has(eB, "forbidden"), eB?.message ?? "通ってしまった");
     }

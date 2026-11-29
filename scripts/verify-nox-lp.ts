@@ -32,9 +32,9 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
     (() => { const m = /const LP_ORDER: readonly DemoStore\[\] = \[([^\]]+)\];/.exec(lp); const order = m ? m[1].split(",").map((x) => x.trim().replace(/"/g, "")) : []; return order.join(",") === "ace,luna,noir,muse,nest,lily,host" && [...order].sort().join(",") === [...DEMO_STORES].sort().join(","); })()
     && lp.includes("href={`/demo?store=${s.key}&role=manager`}>店長でログイン") && lp.includes("href={`/demo?store=${s.key}&role=cast`}>キャストでログイン") && lp.includes("デモは{DEMO_RESET_TIME_JA}に初期化。") && !/毎日 06:05/.test(lp)
     && lp.includes("{DEMO_TERMS.map((s) => <li key={s}>{s}</li>)}") && lp.includes('import { DEMO_TERMS } from "@/lib/nox/demo/terms";'));
-  check("lp(1-v4-4) 画面 4 枚＝public/lp/v4（register／shift／cast／payroll）＋hero.jpg・拡大＝dialog（client）・問い合わせ＝プレビュー（送信しない＝fetch／mailto なし・確認→完了の 2 画面）・page は force-static・noindex・use client なし（page）",
+  check("lp(1-v4-4) 画面 4 枚＝public/lp/v4（register／shift／cast／payroll）＋hero.jpg・拡大＝dialog（client）・問い合わせ＝★#93（裁定515-1）: 確認の段の送信で /api/lp/inquiry へ送る（fetch はその 1 か所・mailto なし・確認→完了の 2 画面）・page は force-static・noindex・use client なし（page）",
     ["screen-register", "screen-shift", "screen-cast", "screen-payroll"].every((n) => lp.includes(`/lp/v4/${n}.png`) && fs.existsSync(`public/lp/v4/${n}.png`)) && fs.existsSync("public/lp/v4/hero.jpg") && lp.includes('openGraph: { images: ["/lp/v4/hero.jpg"] }')
-    && cl.includes("ref.current?.showModal()") && cl.includes('data-lp-form="confirm"') && cl.includes('data-lp-form="done"') && !/fetch\(|mailto:/.test(cl) && cl.includes("プレビュー用") === false && lp.includes("プレビュー用フォームです。入力内容は送信・保存されません。")
+    && cl.includes("ref.current?.showModal()") && cl.includes('data-lp-form="confirm"') && cl.includes('data-lp-form="done"') && !/mailto:/.test(cl) && (cl.match(/fetch\(/g) ?? []).length === 1 && cl.includes('fetch("/api/lp/inquiry", {') && cl.includes("プレビュー用") === false && lp.includes("送信された内容は、NOX の運営が確認してご連絡します。")
     && lp.includes('export const dynamic = "force-static";') && lp.includes("robots: { index: false, follow: false }") && !/^"use client";?\s*$/m.test(lp) && /^"use client";/.test(cl));
   check("lp(1-v4-5) 資格情報・外部リンクを置かない（http は無い）・/terms へのリンクなし", !/https?:\/\//.test(lp) && !/href="\/terms"/.test(lp) && !/https?:\/\//.test(cl));
 }

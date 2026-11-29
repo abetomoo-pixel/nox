@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
-import { mig0209On, mig0212On } from "@/lib/nox/rules-0175/flag"; // ★0209／0212
+import { mig0209On, mig0212On, mig0245On } from "@/lib/nox/rules-0175/flag"; // ★0209／0212／0245
 import { isOpsAdminRole } from "@/lib/nox/ops/operators";
 
 export default function OpsShell({ name, role, waiting, children }: { name: string; /** ★0209: 運営者の役（ops_admin＝管理者のときだけ「運営者」のリンク） */ role?: string; /** ★相談役 11/26 の便 M2-4: 問い合わせの未対応の件数（1 以上で「問い合わせ」に赤い数・null／0 は出さない） */ waiting?: number | null; children: React.ReactNode }) {
@@ -25,6 +25,7 @@ export default function OpsShell({ name, role, waiting, children }: { name: stri
           {mig0209On() && role !== undefined && isOpsAdminRole(role) && <Link href="/ops/operators" className="nox-link" data-ops-nav-operators="1">運営者</Link>}
           {mig0209On() && role !== undefined && <Link href="/ops/me" className="nox-link" data-ops-nav-me="1">自分の設定</Link>}
           {mig0212On() && <Link href="/ops/inquiries" className="nox-link" data-ops-nav-inquiries="1" aria-label={waiting ? `問い合わせ（未対応 ${waiting} 件）` : undefined}>問い合わせ{waiting ? <span className="nox-tab-badge" data-ops-nav-waiting={waiting}>{waiting}</span> : null}</Link>}{/* ★0212: 問い合わせの一覧 */}
+          {mig0245On() && <Link href="/ops/leads" className="nox-link" data-ops-nav-leads="1">LP の相談</Link>}{/* ★0245（#93）: LP の相談の一覧 */}
           <span data-ops-operator="1">{name}</span>
           <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => void logout()}>ログアウト</button>
         </span>

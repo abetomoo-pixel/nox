@@ -213,3 +213,21 @@ export function inquiryCardHitOf(q: string): boolean {
 }
 /** カードを出すか（旗・オーナーと店長） */
 export const inquiryCardShownOf = (a: { flag: boolean; role: string | null }): boolean => a.flag && (a.role === "owner" || a.role === "manager");
+
+// ── ★#93（裁定515-1・11/27 Agoora の決め）: LP の相談のフォーム（lp_inquiries・0245）→ 運営へのメール（中身は入れない＝番号と /ops/leads へのリンクだけ） ──
+//   宛先は窓口と同じ（有効な運営者の全員・0 人なら support@noxapp.jp）。会社が無いので「確かめ用の会社」の条件は使わない＝送らないのは鍵なしと本番でないときだけ。
+//   名前・メールアドレス・店舗名・ご相談内容・本文は載せない（窓口と同じ決め）。結果は運営者ごとに ops_audit_logs に 1 行（org_id は null）。
+export const OPS_LP_INQUIRY_URL_BASE = "https://noxapp.jp/ops/leads";
+export const OPS_LP_INQUIRY_MAIL_ACTION = "ops.lp_inquiry.mail";
+export function opsLpInquiryMailOf(a: { lpInquiryId: string }): { subject: string; text: string } {
+  return {
+    subject: "【NOX】LP から新しい相談",
+    text: ["LP のフォームから新しい相談が 1 件届きました。", ``, `番号：${inquiryNoOf(a.lpInquiryId)}`, ``, `運営コンソールで開く：${OPS_LP_INQUIRY_URL_BASE}/${a.lpInquiryId}`, ``, `（内容はメールに載せていません。運営コンソールで読んでください）`, `NOX（株式会社レクソル）`].join("\n"),
+  };
+}
+/** 送るかどうか（LP の相談・運営者あて）。会社の条件は無い（opsMailSkipReasonOf の鍵と本番の線だけ） */
+export function opsLpMailSkipReasonOf(o: { hasKey: boolean; vercelEnv: string | undefined }): string | null {
+  if (!o.hasKey) return "no_key";
+  if (o.vercelEnv !== "production") return "not_production";
+  return null;
+}

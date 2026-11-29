@@ -9,12 +9,12 @@ export type IssueKind = "advance" | "transport";
 // ★裁定312（0158・便 AB-8）: 支払済みの期の日付で発行した前借り・日払いは、控除先が翌月へ繰り下がる（advances.deduct_period／daily_pay_issue の戻り carried_to）。
 //   発行後の文言に添える注記（繰り下げが無ければ空文字）。carried＝繰り下げ先の 'YYYY-MM'（null＝繰り下げなし）
 export function carriedNoteOf(carried: string | null | undefined): string {
-  return typeof carried === "string" && /^\d{4}-\d{2}$/.test(carried) ? `翌月（${carried}）の給与から控除` : "";
+  return typeof carried === "string" && /^\d{4}-\d{2}$/.test(carried) ? `${carried} の給与から控除` : ""; // ★2026-11-29（相談役 12:30・起票の案 369 の残り）: 「翌月」と言わず、関数の返りの月（控除先の月）をそのまま出す＝0239c の後は 2 つ先の月のこともある
 }
 /** ★起票93（裁定312・便 X-12-2）: 日払いフォームの期の注記。paid＝発行できるが控除先は翌月／finalized＝発行できるが凍結明細には載らない／draft・run なし＝注記なし */
 export function dailyPayPeriodNoteOf(status: string | null | undefined, period: string): { kind: "info" | "warn"; text: string } | null {
   if (!/^\d{4}-\d{2}$/.test(period)) return null;
-  if (status === "paid") { const [y, m] = period.split("-").map(Number); const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; return { kind: "info", text: `この営業日の期（${period}）は支払済みです。発行した日払いは${carriedNoteOf(next)}します` }; }
+  if (status === "paid") { const [y, m] = period.split("-").map(Number); const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; return { kind: "info", text: `この営業日の期（${period}）は支払済みです。発行した日払いは翌月（${next}）の給与から控除します` }; } // ★2026-11-29: この注記の文は前のまま（carriedNoteOf の文を変えたので、ここは字をじかに書く＝出る文は 1 字も同じ）。月を出すかは相談役の返事待ち（起票の案 369）
   if (status === "finalized") return { kind: "warn", text: `この営業日の期（${period}）は確定済みです。発行した日払いは、次の確定していない月の給与から控除します` }; // ★2026-11-29（相談役 00:40・起票の案 369）: 0239c の後は確定の解除なしで次の確定していない月の給与に載る（daily_pay_issue の settle_period＝payroll_carry_period_of）＝文だけ直した（kind は warn のまま）
   return null;
 }
@@ -24,13 +24,13 @@ export function dailyPayOverNoteOf(issuedSum: number, gross: number, expectedNet
   if (typeof expectedNet !== "number" || !Number.isFinite(expectedNet) || gross <= 0) return null;
   return issuedSum + gross > expectedNet ? `当期の見込み手取り ¥${Math.max(0, expectedNet).toLocaleString()} を超えます（翌期で控除）` : null;
 }
-/** 一括発行: 発行した行の deduct_period から「うち n 件は翌月（YYYY-MM）の給与から控除」。発行日の月と同じ・null は数えない */
+/** 一括発行: 発行した行の deduct_period から「うち n 件は YYYY-MM の給与から控除」。発行日の月と同じ・null は数えない */
 export function carriedBulkNoteOf(date: string, deductPeriods: readonly (string | null | undefined)[]): string {
   const carried = deductPeriods.filter((p): p is string => typeof p === "string" && /^\d{4}-\d{2}$/.test(p) && p !== date.slice(0, 7));
   if (carried.length === 0) return "";
   const periods = [...new Set(carried)].sort();
-  const head = carried.length === deductPeriods.length ? "" : `うち ${carried.length} 件は`;
-  return `${head}翌月（${periods.join("・")}）の給与から控除`;
+  const head = carried.length === deductPeriods.length ? "" : `うち ${carried.length} 件は `;
+  return `${head}${periods.join("・")} の給与から控除`; // ★2026-11-29（相談役 12:30）: 「翌月」と言わず、行の控除先の月（deduct_period）をそのまま出す
 }
 export const ISSUE_ENDPOINT: Record<IssueKind, string> = { advance: "/api/advance/issue", transport: "/api/transport/issue" };
 export const ISSUE_LABEL: Record<IssueKind, string> = { advance: "前借り（貸付）", transport: "送り" }; // ★裁定458 ①（夜便レーン 2）: 名称＝前借り（貸付） // ★裁定414（S-4）: 4 方式＝「送り実費」と限らない

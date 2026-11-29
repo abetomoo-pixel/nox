@@ -100,6 +100,14 @@ check(`ms(2-1) 素の <p>／<span> でのメッセージ直接描画＝0（走�
 }
 const toastSrc = fs.readFileSync("components/ui/toast.tsx", "utf8");
 check("ms(2-2) Toast は Message を経由（kind 未指定は messageKindOf）・Message は role と data-message-kind を持つ", /messageKindOf\(msg\)/.test(toastSrc) && /role=\{messageRole\(kind\)\}/.test(toastSrc) && /data-message-kind=\{kind\}/.test(toastSrc));
+// ★#93（相談役 11/29 12:40 の 1 ウ）: 記号を出さない引数 noPrefix は LP のフォームの「送れなかった時の 1 行」の 1 か所だけ（許可列挙）。既定は記号つきのまま（281-2）・Toast は渡さない・role と種別の印は変わらない
+{
+  const users = files.filter((f) => f !== "components/ui/toast.tsx" && /noPrefix/.test(fs.readFileSync(f, "utf8")));
+  const lpSrc = fs.readFileSync("components/nox/lp-v4-client.tsx", "utf8");
+  check("ms(2-2b) noPrefix を渡すのは LP のフォームの 1 か所だけ・既定は記号つき（Toast は渡さない）",
+    users.length === 1 && users[0] === "components/nox/lp-v4-client.tsx" && (lpSrc.match(/noPrefix/g) ?? []).length === 1 && lpSrc.includes('<div data-lp-form-error="1"><Message kind="error" noPrefix style={{')
+    && toastSrc.includes('const prefix = noPrefix ? "" : messagePrefix(kind);') && toastSrc.includes("noPrefix?: boolean;") && !/<Message[^>]*noPrefix/.test(toastSrc), users.join(", "));
+}
 const shiftSrc = fs.readFileSync("app/(manage)/shift/shift-board.tsx", "utf8");
 check("ms(2-3) shift-board: 期間フォームの成否はカード内（pMsg→Message）・タブ切替で共有 msg と pMsg を消す（281-3／281-4）", /useEffect\(\(\) => \{ setMsg\(null\); setPMsg\(null\); \}, \[tab\]\)/.test(shiftSrc) && /\{pMsg && <Message kind=\{pMsg\.kind\}/.test(shiftSrc) && /overlappingPeriods\(/.test(shiftSrc));
 
@@ -283,11 +291,11 @@ const dpfSrc = fs.readFileSync("components/nox/daily-pay-form.tsx", "utf8");
 const aofSrc = fs.readFileSync("components/nox/advance-okuri-form.tsx", "utf8");
 const ibfSrc = fs.readFileSync("components/nox/issue-bulk-form.tsx", "utf8");
 const finSrcAB = fs.readFileSync("app/api/payroll/finalize/route.ts", "utf8");
-check("ms(2-23) 裁定312／316: 繰り下げの注記「翌月（YYYY-MM）の給与から控除」（同月・null は出さない・一括は うち n 件）・日払いは戻り carried_to・前借りは発行後に advances を再読・確定の文言は 1 本（DB の 'period not ended' も同じ 400）",
-  carriedNoteOf("2026-10") === "翌月（2026-10）の給与から控除" && carriedNoteOf(null) === "" && carriedNoteOf(undefined) === ""
-  && carriedBulkNoteOf("2026-09-15", ["2026-10"]) === "翌月（2026-10）の給与から控除" && carriedBulkNoteOf("2026-09-15", [null, "2026-09"]) === "" && carriedBulkNoteOf("2026-09-15", ["2026-10", null, "2026-10"]) === "うち 2 件は翌月（2026-10）の給与から控除"
+check("ms(2-23) 裁定312／316: 繰り下げの注記「YYYY-MM の給与から控除」（★2026-11-29 相談役 12:30＝「翌月」と言わず控除先の月をそのまま）（同月・null は出さない・一括は うち n 件）・日払いは戻り carried_to・前借りは発行後に advances を再読・確定の文言は 1 本（DB の 'period not ended' も同じ 400）",
+  carriedNoteOf("2026-10") === "2026-10 の給与から控除" && carriedNoteOf("2026-12") === "2026-12 の給与から控除" && carriedNoteOf(null) === "" && carriedNoteOf(undefined) === ""
+  && carriedBulkNoteOf("2026-09-15", ["2026-10"]) === "2026-10 の給与から控除" && carriedBulkNoteOf("2026-09-15", ["2026-11"]) === "2026-11 の給与から控除" && carriedBulkNoteOf("2026-09-15", [null, "2026-09"]) === "" && carriedBulkNoteOf("2026-09-15", ["2026-10", null, "2026-10"]) === "うち 2 件は 2026-10 の給与から控除"
   && dpfSrc.includes("carriedNoteOf(r.carried_to)") && aofSrc.includes('.from("advances").select("deduct_period").eq("id", j.id)') && ibfSrc.includes('.from("advances").select("deduct_period").in("id", j.ids)')
-  && messageKindOf("玲奈 に日払い ¥10,000 を発行しました（源泉 ¥510・手取り ¥9,490）・翌月（2026-10）の給与から控除") === "success"
+  && messageKindOf("玲奈 に日払い ¥10,000 を発行しました（源泉 ¥510・手取り ¥9,490）・2026-10 の給与から控除") === "success"
   && notEndedMessageOf("2026-09-30") === "期間終了（9/30）の翌日から確定できます" && finSrcAB.includes("eFin.message.includes(PERIOD_NOT_ENDED)") && finSrcAB.includes("notEndedMessageOf(win.periodEnd)")
   && payBoardSrcAB.includes("j.message ?? notEndedMessageOf(periodEndOf(period))"));
 

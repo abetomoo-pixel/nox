@@ -8,7 +8,7 @@
 // 真の防御は RPC 側ゲート。候補は自店∧is_active の cast のみ・「フリー」= p_cast_id null 解除。
 // customer_update は cast_id 非関与のまま＝担当変更をこの RPC 以外に混ぜない）。
 // ボトル明細/登録・客×cast クロスはスコープ外（裁定済み）。
-// ボトルは件数のみ（bottle_keeps の SELECT は can_register 軸＝crm 軸の明細経路が現状無い）。
+// ボトルは件数のみ（当時＝bottle_keeps の SELECT は can_register 軸。★裁定543-5 で顧客の権限のあるスタッフも自店のキープを読める）。
 // churn tier の再判定はしない（しきい値は RPC 側の責務）＝詳細は days_since 数値のみ。
 import { jstToday, jstThisMonth } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -36,7 +36,7 @@ type Summary = {
   customer_id: string; visits: number; last_visit: string | null; total_spend: number;
   active_bottles: number; open_receivable: number; pending_bottles?: number; // ★0173（裁定392）: 会計前のキープ（注記用）
 };
-// ★0153（裁定305-6・D2）: キープ一覧（bottle_name・残量・最終利用日・棚）＝bottle_keeps 直 SELECT（RLS＝can_register 軸・読めなければ空）
+// ★0153（裁定305-6・D2）: キープ一覧（bottle_name・残量・最終利用日・棚）＝bottle_keeps 直 SELECT（RLS＝★裁定543-5: オーナー・店長・顧客の権限のあるスタッフは自店の全部・読めなければ空）
 type KeepRow = { id: string; bottle_name: string | null; product_id: string; remaining_pct: number | null; shelf_no: string | null; last_used_at: string | null; opened_at: string; status: string; products: { name: string } | null; tag_label?: string | null; expires_on?: string | null; note?: string | null }; // ★連続便 3 追補 P-9: +tag_label／expires_on／note（フラグ true で読む）
 // ★0153（裁定305-9・D2）: 顧客別売上（customer_sales_summary＝owner／manager・期間）
 type SalesRow = { customer_id: string; name: string; amount: number; check_count: number };

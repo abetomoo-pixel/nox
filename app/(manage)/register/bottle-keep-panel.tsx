@@ -7,6 +7,8 @@ import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
 // 顧客ピッカーは customers の SELECT（owner/manager＋staff∧can_crm）＝can_crm の無い staff は
 // 候補 0件で登録ボタン無効（fail-closed・RPC 側も invalid customer で拒否＝二重）。
 // 一覧は保管中（status='active'）のみ＝登録直後の確認用。ステータス変更 UI は A2 の範囲外。
+// ★裁定543-5（キープの行を読める人）: 一覧は RLS が返す行だけ＝オーナー・店長・顧客の権限のあるスタッフは自店の全部／
+//   レジの線の人（レジ権限だけのスタッフ・キャスト）は開いている伝票のお客様のキープだけ（limited＝注記を 1 行）。
 // ★裁定254（2026-09-14・R8）: 顧客 select／ボトル select の二段をやめ、「ボトルキープを登録」→モーダル
 //   （顧客ピッカー→ボトルピッカー→メモ→登録）へ。呼ぶ RPC と引数・データ源（customers 直 SELECT・props の products）は不変。
 //   閉じる＝×・背景タップ・Esc。脚＝キャンセル左・登録 右（244）。ピッカーは components/nox/picker.tsx（汎用）。
@@ -37,7 +39,7 @@ function errJa(msg: string | undefined): string {
   return msg;
 }
 
-export default function BottleKeepPanel({ storeId, products }: { storeId: string; products: Product[] }) {
+export default function BottleKeepPanel({ storeId, products, limited = false }: { storeId: string; products: Product[]; limited?: boolean }) {
   const supabase = createClient();
   const { msg, setMsg } = useToast();
   const bottles = products.filter((p) => p.type === "bottle");
@@ -101,6 +103,7 @@ export default function BottleKeepPanel({ storeId, products }: { storeId: string
       </div>
       <Toast msg={msg} />
       {customers.length === 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>顧客が見えない権限では登録できません</p>}
+      {limited && <p data-keep-limited="1" style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>この一覧には、開いている伝票のお客様のキープだけが表示されます</p>}
       {keeps.length > 0 && (
         <div style={{ marginTop: 8 }}>
           {keeps.map((k) => (

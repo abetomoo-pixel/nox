@@ -435,3 +435,11 @@ export const MIG_0224_APPLIED = false; // ★0224 は 2026-11-27 11:58:29 に本
 let override0224: boolean | null = null;
 export function mig0224On(): boolean { return override0224 ?? MIG_0224_APPLIED; }
 export function __set0224ForTest(v: boolean | null): void { override0224 = v; }
+
+/** ★0245（#93・裁定515-1・11/27 Agoora の決め）。LP（/lp・/lp-next）の相談のフォームの送り先 /api/lp/inquiry（表 lp_inquiries・関数 lp_inquiry_submit）と運営の /ops/leads。
+ *  true＝フォームの「送信」で本当に送る・運営へメール（中身なし）・運営コンソールに「LP の相談」。false＝route は 404・/ops/leads は 404・帯にリンクを出さない（フォームは送って失敗の文を出す）。
+ *  入れる順＝0245 を本番に当てて検証の全行が ok の後に、この旗を true にした client を push（READY の当てる順）。 */
+export const MIG_0245_APPLIED = true; // ★0245 を当てた後で true（当てた時刻をここに書く）
+let override0245: boolean | null = null;
+export function mig0245On(): boolean { return override0245 ?? MIG_0245_APPLIED; }
+export function __set0245ForTest(v: boolean | null): void { override0245 = v; }

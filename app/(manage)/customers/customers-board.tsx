@@ -170,8 +170,8 @@ export default function CustomersBoard({
   // 段U2: 選択顧客の詳細（既存 RPC＋既存テーブルの素の SELECT・新規 RPC ゼロ）。
   //   来店履歴＝customer_visit_history（★席 seat_name と指名 nom_casts は元から返る＝現物実測で確認済み・
   //     現行の詳細ページでも既に描画している＝新情報ではない）。
-  //   ボトルキープ＝bottle_keeps の直 SELECT（bottle-keep-panel と同じ経路）。★RLS は can_register 軸ゆえ
-  //     can_crm だけの staff は 0行になりうる＝そのときは明細を出さず件数（RPC 集計 active_bottles）だけが残る。
+  //   ボトルキープ＝bottle_keeps の直 SELECT（bottle-keep-panel と同じ経路）。★裁定543-5: RLS＝オーナー・店長・顧客の権限のあるスタッフは自店の全部
+  //     （前は can_register 軸＝can_crm だけの staff は 0行だった）。読めなかったときは明細を出さず件数（RPC 集計 active_bottles）だけが残る。
   const loadDetail = useCallback(async (id: string) => {
     const supabase = createClient();
     setDTrend(null);

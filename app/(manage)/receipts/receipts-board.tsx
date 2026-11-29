@@ -17,7 +17,7 @@ import Toast, { Message } from "@/components/ui/toast";
 import Modal from "@/components/ui/modal";
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 import ReceiptPrintSheet, { type ReceiptPrintItem } from "@/components/nox/receipt-print"; // ★便 GV-C C-13
-import { receiptReissueErrJa } from "@/lib/nox/register/receipt-ledger";
+import { receiptIssuedOnOf, receiptReissueErrJa } from "@/lib/nox/register/receipt-ledger"; // ★起票182: 印刷の発行日＝発行の時刻の JST の暦の日
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★追補 2 同乗 R-6
 import { PAYMENT_METHOD_LABEL, stampNoticeOf, printedRegNoOf } from "@/lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補）
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
@@ -126,7 +126,7 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
 
   const printRow = (r: Issue) => setPrintItem({
     id: r.id, serial: r.serial, amount: r.amount, name: r.recipient ?? "", note: r.proviso ?? "",
-    biz_date: r.biz_date, token: r.token, store_name: r.store_name_snap, issued_on: r.issued_at.slice(0, 10),
+    biz_date: r.biz_date, token: r.token, store_name: r.store_name_snap, issued_on: receiptIssuedOnOf(r.issued_at), // ★起票182: 頭 10 字（UTC の日）ではなく JST の暦の日（公開ページと同じ日）
   });
 
   const publicUrl = (token: string) =>

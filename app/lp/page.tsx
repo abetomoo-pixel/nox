@@ -142,7 +142,7 @@ export default function LpPage() {
 
         <section className="section wrap inquiry" id="inquiry">
           <div className="section-head"><div><p className="eyebrow">CONTACT</p><h2>導入について相談する。</h2></div><p>店舗の運用や気になることをお聞かせください。</p></div>
-          <p className="mock-notice">プレビュー用フォームです。入力内容は送信・保存されません。</p>
+          <p className="mock-notice">送信された内容は、NOX の運営が確認してご連絡します。</p>
           <InquiryForm />
         </section>
 

@@ -38,10 +38,9 @@ export default function DatePicker({ value, onChange, min, max, disabled, ariaLa
   // ★2026-11-29（相談役 02:40・束 D の 2）: 小窓が、中身を送れる親（モーダルの card＝overflow auto）の下端からはみ出して開いたら、はみ出した分だけ親の中を送る
   //   （領収書の台帳の「再発行」の窓＝幅 1280×高さ 900 で最後の週の行が 23px 隠れていた）。切られていないとき・送れる親が無いときは何もしない。
   //   上に開く形は、欄が窓の上寄りのとき窓の上端で切れる・窓の高さを足す形は窓の見た目が変わる、ので取らない。月を送って週の数が変わったときも見直す。
-  //   幅 900 以下（窓が下からのシートになる幅）では何もしない＝幅 375 の見え方は 1px も変えない（相談役の指定）。
+  //   ★2026-11-29（相談役 12:10 の 3）: 幅 900 以下（窓が下からのシートになる幅）も同じ形にする＝幅 375 でも開いた時に小窓の下が約 15px 隠れていた（束 D は幅 901 以上だけだった）。
   useEffect(() => {
     if (!open) return;
-    if (!window.matchMedia("(min-width: 901px)").matches) return;
     const pop = box.current?.querySelector<HTMLElement>('[data-date-pop="1"]');
     if (!pop) return;
     for (let el = pop.parentElement; el && el !== document.body; el = el.parentElement) {
