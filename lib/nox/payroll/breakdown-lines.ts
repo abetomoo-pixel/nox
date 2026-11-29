@@ -252,7 +252,7 @@ export function breakdownLinesOf(input: BreakdownInput): Breakdown {
   if (p.canon && p.canon.pct !== null) {
     const dirWord = p.canon.direction === "up" ? "UP" : p.canon.direction === "assess" ? "査定" : "維持";
     const tierWord = p.canon.tierIdx !== null ? `段 ${p.canon.tierIdx + 1}` : "段なし";
-    earn.push({ key: "slide-rate", label: `報酬率 ${p.canon.pct}% → ${tierWord}（${dirWord}${p.canon.direction === "up" && p.canon.upAmount > 0 ? ` +${yen(p.canon.upAmount)}/h` : p.canon.direction === "assess" && p.canon.payPct < 100 ? ` 支給率 ${p.canon.payPct}%` : ""}）`, label2: `${p.canon.applied ? "適用済み" : "提案＝店が適用を選ぶ"}・連続 ${p.canon.streak}／${p.canon.windowN} 期`, amount: 0, info: true, amountText: "—" });
+    earn.push({ key: "slide-rate", label: `報酬率 ${p.canon.pct}% → ${tierWord}（${dirWord}${p.canon.direction === "up" && p.canon.upAmount > 0 ? ` +${yen(p.canon.upAmount)}/h` : p.canon.direction === "assess" && p.canon.payPct < 100 ? ` 支給率 ${p.canon.payPct}%` : ""}）`, label2: `${p.canon.applied ? "適用済み" : "判定のみ＝今は金額に効きません" /* ★263（Agoora 2026-11-29 の決め 8）: 旧「提案＝店が適用を選ぶ」＝「適用」を選ぶ画面がまだ無い */}・連続 ${p.canon.streak}／${p.canon.windowN} 期`, amount: 0, info: true, amountText: "—" });
   }
   // ★便 ON-4（C2-22・Agoora 確定 10/26 ⑨）: 来期の時給見込み＝スライド行の下に 1 行（確定済みの明細には出さない・金額 0）
   if (!input.frozen) { const nw = nextWageLineOf(nextWageOfPay(p as NextWagePayLike, { salesOn: sysOn(sysK, "sys_sales_slide"), ptOn: sysOn(sysK, "sys_point_slide") && sysOn(sysK, "sys_points") })); if (nw) earn.push({ key: "next-wage", label: nw.label, label2: nw.label2, amount: 0, info: true, amountText: "—" }); }

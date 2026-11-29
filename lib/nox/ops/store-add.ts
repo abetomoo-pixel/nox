@@ -6,7 +6,7 @@ export const STORE_COPY_LABEL: Record<StoreCopyPart, { name: string; what: strin
   pricing: { name: "料金のルール", what: "料金の区分とルール・指名料のランク・サービス料・セットと延長・丸め" },
   products: { name: "商品", what: "商品とカテゴリ・バックの率" },
   comp: { name: "待遇", what: "待遇プランと部品・自由設計のバック・ノルマと罰の設定・体入の条件・制度の ON／OFF" },
-  settings: { name: "店舗設定", what: "税と請求・領収書・支払方法・打刻の方法と丸め・送り・マイページなど（Wi-Fi・位置・LINE・端末を除く）" },
+  settings: { name: "店舗設定", what: "税と請求・領収書・支払方法・打刻の方法・送り・マイページなど（Wi-Fi・位置・LINE・端末を除く）" }, // ★#285（0213 の決め）: 勤務時間の丸めは写さない（store-copy-keys の punch_round_unit／punch_round_mode＝part null）＝「打刻の方法と丸め」と言わない
   hours: { name: "営業時間と定休日", what: "曜日ごとの営業時間と定休日・営業日の切替時刻" },
 };
 /** 写さないもの（画面の 1 行） */

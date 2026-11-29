@@ -500,6 +500,8 @@ async function main() {
     const C41 = "NOX-VERIFY-C41";  // カテゴリ名 prefix
     const { data: sA1 } = await admin.from("stores").select("id, org_id").eq("name", STORE_A1).single();
     const { data: sA2 } = await admin.from("stores").select("id, org_id").eq("name", "NOX-VERIFY-A2").single();
+    // ★起票186: 一括登録の監査の掃除と読みは検査用の会社（NOX-VERIFY-A＝A1 の会社）に絞る（店が見つからない時は何にも当たらない id）
+    const org41 = (sA1?.org_id ?? "00000000-0000-0000-0000-000000000000") as string;
 
     const wipe41 = async () => {
       const { data: ps } = await admin.from("products").select("id").like("name", `${P41}%`);
@@ -510,7 +512,7 @@ async function main() {
       }
       await admin.from("products").delete().like("name", `${P41}%`);
       await admin.from("product_categories").delete().like("name", `${C41}%`);
-      await admin.from("audit_logs").delete().eq("action", "product_bulk_insert");
+      await admin.from("audit_logs").delete().eq("action", "product_bulk_insert").eq("org_id", org41);
     };
     await wipe41();
 
@@ -536,7 +538,7 @@ async function main() {
       const countCats = async () => (await admin.from("product_categories")
         .select("id", { count: "exact", head: true }).eq("store_id", sA1!.id)).count ?? 0;
       const countAudit = async () => (await admin.from("audit_logs")
-        .select("id", { count: "exact", head: true }).eq("action", "product_bulk_insert")).count ?? 0;
+        .select("id", { count: "exact", head: true }).eq("action", "product_bulk_insert").eq("org_id", org41)).count ?? 0;
 
       if (sA1 && sA2) {
         // ── (1) owner 正常系: 新規カテゴリ2＋既存1・商品5件（3 type 混在・cost 有無混在）──
@@ -617,7 +619,7 @@ async function main() {
 
           // (9) audit 1操作1行
           const { data: au } = await admin.from("audit_logs")
-            .select("target, before_json, after_json, store_id").eq("action", "product_bulk_insert");
+            .select("target, before_json, after_json, store_id").eq("action", "product_bulk_insert").eq("org_id", org41);
           check("段41(9) ★audit は1操作1行（商品5件でも1行）", (au ?? []).length === 1, `got ${(au ?? []).length}`);
           const af = (au?.[0]?.after_json ?? {}) as Record<string, unknown>;
           check("段41(9) audit の p_target/p_before は null（単一 target が無いため）",
@@ -747,7 +749,7 @@ async function main() {
             (rows ?? []).length === 8 && (rows ?? []).every((r) => r.hon_pt === 0 && r.back_exempt_from_split === false && r.reorder_point === null),
             JSON.stringify(rows));
           const { data: au } = await admin.from("audit_logs")
-            .select("after_json").eq("action", "product_bulk_insert").order("at", { ascending: false }).limit(1);
+            .select("after_json").eq("action", "product_bulk_insert").eq("org_id", org41).order("at", { ascending: false }).limit(1);
           const cd = ((au?.[0]?.after_json ?? {}) as { category_defaults?: Array<{ category: string; back_rate: number | null; track_stock: boolean }> }).category_defaults;
           check("段41(10) ★監査は 1 操作 1 行のまま・after に当てた既定（category_defaults）＝既定のある 4 カテゴリだけ",
             (await countAudit()) === aBefore + 1 && Array.isArray(cd) && cd.length === 4
@@ -795,7 +797,7 @@ async function main() {
       const { count: leftC } = await admin.from("product_categories")
         .select("id", { count: "exact", head: true }).like("name", `${C41}%`);
       const { count: leftA } = await admin.from("audit_logs")
-        .select("id", { count: "exact", head: true }).eq("action", "product_bulk_insert");
+        .select("id", { count: "exact", head: true }).eq("action", "product_bulk_insert").eq("org_id", org41);
       check("段41（掃除）fixture 商品/カテゴリ/audit すべて0件（固定カウント非汚染）",
         (leftP ?? 0) === 0 && (leftC ?? 0) === 0 && (leftA ?? 0) === 0,
         `products=${leftP} categories=${leftC} audit=${leftA}`);
@@ -816,6 +818,8 @@ async function main() {
     const C42 = "NOX-VERIFY-C42";
     const { data: sA1 } = await admin.from("stores").select("id, org_id").eq("name", STORE_A1).single();
     const { data: sA2 } = await admin.from("stores").select("id, org_id").eq("name", "NOX-VERIFY-A2").single();
+    // ★起票186: 並び替えの監査の掃除と読みは検査用の会社（NOX-VERIFY-A＝A1 の会社）に絞る（店が見つからない時は何にも当たらない id）
+    const org42 = (sA1?.org_id ?? "00000000-0000-0000-0000-000000000000") as string;
 
     const wipe42 = async () => {
       const { data: ps } = await admin.from("products").select("id").like("name", `${P42}%`);
@@ -826,7 +830,7 @@ async function main() {
       }
       await admin.from("products").delete().like("name", `${P42}%`);
       await admin.from("product_categories").delete().like("name", `${C42}%`);
-      await admin.from("audit_logs").delete().eq("action", "product_reorder");
+      await admin.from("audit_logs").delete().eq("action", "product_reorder").eq("org_id", org42);
     };
     await wipe42();
 
@@ -992,10 +996,10 @@ async function main() {
 
         // ── (8) audit ──
         {
-          await admin.from("audit_logs").delete().eq("action", "product_reorder");
+          await admin.from("audit_logs").delete().eq("action", "product_reorder").eq("org_id", org42);
           await own42.rpc("product_reorder", { p_store_id: sA1.id, p_category_id: catX, p_ids: [x2, x1, x3] });
           const { data: au } = await admin.from("audit_logs")
-            .select("target, before_json, after_json, store_id").eq("action", "product_reorder");
+            .select("target, before_json, after_json, store_id").eq("action", "product_reorder").eq("org_id", org42);
           check("段42(8) audit が1行", (au ?? []).length === 1, `got ${(au ?? []).length}`);
           check("段42(8) ★target='products:store:<id>:category:<id>'",
             au?.[0]?.target === `products:store:${sA1.id}:category:${catX}`, String(au?.[0]?.target));
@@ -1007,13 +1011,13 @@ async function main() {
             JSON.stringify({ b: bef?.length, a: aft?.length }));
           check("段42(8) audit の store_id が対象店", au?.[0]?.store_id === sA1.id, String(au?.[0]?.store_id));
           // 未分類スコープの target は :category:null
-          await admin.from("audit_logs").delete().eq("action", "product_reorder");
+          await admin.from("audit_logs").delete().eq("action", "product_reorder").eq("org_id", org42);
           const { data: allNull } = await admin.from("products")
             .select("id").eq("store_id", sA1.id).is("category_id", null);
           await own42.rpc("product_reorder", {
             p_store_id: sA1.id, p_category_id: null, p_ids: (allNull ?? []).map((r) => r.id as string),
           });
-          const { data: au2 } = await admin.from("audit_logs").select("target").eq("action", "product_reorder");
+          const { data: au2 } = await admin.from("audit_logs").select("target").eq("action", "product_reorder").eq("org_id", org42);
           check("段42(8) ★未分類スコープの target は ':category:null'",
             au2?.[0]?.target === `products:store:${sA1.id}:category:null`, String(au2?.[0]?.target));
         }
@@ -1025,7 +1029,7 @@ async function main() {
       const { count: leftC } = await admin.from("product_categories")
         .select("id", { count: "exact", head: true }).like("name", `${C42}%`);
       const { count: leftA } = await admin.from("audit_logs")
-        .select("id", { count: "exact", head: true }).eq("action", "product_reorder");
+        .select("id", { count: "exact", head: true }).eq("action", "product_reorder").eq("org_id", org42);
       check("段42（掃除）fixture 商品/カテゴリ/audit すべて0件（固定カウント非汚染）",
         (leftP ?? 0) === 0 && (leftC ?? 0) === 0 && (leftA ?? 0) === 0,
         `products=${leftP} categories=${leftC} audit=${leftA}`);

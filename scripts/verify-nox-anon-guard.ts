@@ -5101,7 +5101,9 @@ async function mainBody() {
     const { data: castIdA } = castA ? await castA.rpc("auth_cast_id") : { data: null };
 
     // 前回遺物掃除（段内動的 period の行のみ）
-    await admin.from("cast_norms").delete().eq("period", S34_PERIOD);
+    // ★起票186: 掃除と読みは検査用の会社（NOX-VERIFY-A＝A1 の会社）に絞る（店が見つからない時は何にも当たらない id）
+    const org34 = (s34Store?.org_id ?? "00000000-0000-0000-0000-000000000000") as string;
+    await admin.from("cast_norms").delete().eq("period", S34_PERIOD).eq("org_id", org34);
 
     check("段34（準備）店/セッション/castA1a cast_id 解決", !!s34Store && !!owner && !!mgr && !!castA && typeof castIdA === "string");
 
@@ -5182,12 +5184,12 @@ async function mainBody() {
         });
         check("段34 set_cast_norm null = bad shimei_target", has(eN5, "bad shimei_target"), eN5?.message ?? "通ってしまった");
       } finally {
-        await admin.from("cast_norms").delete().eq("period", S34_PERIOD);
+        await admin.from("cast_norms").delete().eq("period", S34_PERIOD).eq("org_id", org34);
         // store A1 settings_json を厳密復元（後続 rls・段31 前提を汚さない）
         await admin.from("stores").update({ settings_json: baseline34 }).eq("id", s34Store.id);
       }
       // 非汚染の物理確認（cast_norms 一時行 0行・settings_json 復元）
-      const { data: nLeft } = await admin.from("cast_norms").select("id").eq("period", S34_PERIOD);
+      const { data: nLeft } = await admin.from("cast_norms").select("id").eq("period", S34_PERIOD).eq("org_id", org34);
       const { data: stFin34 } = await admin.from("stores").select("settings_json").eq("id", s34Store.id).single();
       const fin34 = (stFin34?.settings_json ?? null) as Record<string, unknown> | null;
       check("段34 掃除確認: cast_norms 一時行 0行・store settings_json 復元（固定カウント非汚染）",

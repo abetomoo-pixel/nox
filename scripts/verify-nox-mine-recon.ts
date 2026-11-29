@@ -87,6 +87,15 @@ check("mr(5-4) layout: notices・cast_notice_reads を読み noticeNavLabelOf／
 check("mr(5-5) casts-board: 今月のノルマ節＝★裁定511-9a（#262）で見るだけ（set_cast_quota の入力口なし・cast_norms を読む・ノルマ設定へのリンク）・今月／翌月（quotaMonthOptionsOf）・和文 rpcErrJa／rpc-err 'bad quota'／'bad month'（関数は残る）",
   !cb.includes('supabase.rpc("set_cast_quota"') && cb.includes('supabase.from("cast_norms").select("days_target, dohan_target, sales_target, shimei_target").eq("cast_id", selCastId).eq("period", quotaMonth.slice(0, 7))') && cb.includes("quotaMonthOptionsOf(month)") && !cb.includes('ariaLabel="売上の目標"') && cb.includes("<h3 style={{ ...secTitle, margin: \"0 0 6px\" }}>今月のノルマ</h3>") && cb.includes("{CAST_NORM_READONLY_NOTE}") && cb.includes('data-cast-norm-link="1"')
   && rpcErrJa("bad quota") === "目標は 0 以上の整数で入力してください（空欄＝目標なし）" && rpcErrJa("bad month").startsWith("月の指定が正しくありません"));
+// ★262（裁定511-9a・2026-11-29）: キャスト一覧の達成状況の読み先と、待遇プランの説明の文
+check("mr(5-6) 262 casts-board: 一覧の達成状況の個別の目標も cast_norms（当月・4 つの目標）＝前の置き場 cast_quotas は読まない・写しはマイページと同じ（非 0 だけ・指名 → 本指名・場内は個別なし）",
+  !cb.includes('from("cast_quotas")') && cb.includes('supabase.from("cast_norms").select("cast_id, days_target, dohan_target, sales_target, shimei_target").eq("period", month)') && cb.includes("quotas[r.cast_id] = { hon: pos(r.shimei_target), jonai: null, dohan: pos(r.dohan_target), sales: pos(r.sales_target) };")
+  && cb.includes("resolveQuotaOf(planDefaultQuotaOf(normTargetsOf(pl ?? null), axes), w4.quotas[c.id] ?? null, axes, scope)") && route.includes("const castQ: Partial<Quota> | null = nr ? { hon: pos(nr.shimei_target), jonai: null, dohan: pos(nr.dohan_target), sales: pos(nr.sales_target) } : null;"));
+{
+  const planEd = src("app/(manage)/master/cast-comp/plan/plan-editor.tsx");
+  check("mr(5-7) 262 plan-editor: プラン既定の目標の説明＝個別の目標の置き場は「マスタ › ノルマ設定の「キャスト別の目標」」（説明の文に前の置き場の名前は出さない）",
+    planEd.includes("このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（マスタ › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は「基本」の保存と同じボタンです。") && !planEd.includes("キャスト個別の目標（キャスト詳細「今月のノルマ」）"));
+}
 
 if (fails.length) {
   console.error(`FAIL ${fails.length} 件 / pass ${pass}`);

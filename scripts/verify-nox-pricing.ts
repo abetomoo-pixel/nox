@@ -101,12 +101,14 @@ async function main() {
   const { data: sB1 } = await admin.from("stores").select("id, org_id").eq("name", STORE_B1).single();
   if (!sA1 || !sA2 || !sB1) { console.error("✗ fixture 店が見つからない（seed:f0 実行済みか）"); process.exit(1); }
   const stores = [sA1.id, sA2.id, sB1.id] as string[];
+  // ★起票186: 監査の掃除と読みは検査用の会社（NOX-VERIFY-A／B＝この 3 店の会社）に絞る
+  const verifyOrgs = [...new Set([sA1.org_id, sA2.org_id, sB1.org_id] as string[])];
 
   const wipe = async () => {
     await admin.from("casts").update({ rank_id: null }).in("store_id", stores).not("rank_id", "is", null);
     await admin.from("pricing_rules").delete().in("store_id", stores);
     await admin.from("cast_ranks").delete().in("store_id", stores);
-    await admin.from("audit_logs").delete().in("action", AUDIT_ACTIONS);
+    await admin.from("audit_logs").delete().in("action", AUDIT_ACTIONS).in("org_id", verifyOrgs);
   };
   await wipe();
 
@@ -271,7 +273,7 @@ async function main() {
 
     // ═══ (9) set_pricing_rule CRUD ═══
     {
-      await admin.from("audit_logs").delete().in("action", ["set_pricing_rule"]);
+      await admin.from("audit_logs").delete().in("action", ["set_pricing_rule"]).in("org_id", verifyOrgs);
       const args = {
         p_id: null as string | null, p_store_id: sA1.id, p_fee_kind: "set",
         p_seat_kind: "VIP", p_dow_mask: 127, p_time_from_min: 1200, p_time_to_min: 1380,
@@ -289,7 +291,7 @@ async function main() {
       const { data: row2 } = await admin.from("pricing_rules").select("amount").eq("id", newId as string).single();
       check("段43(9) 正常 update＝amount 反映", !eUpd && row2?.amount === 9500, eUpd?.message ?? `got ${row2?.amount}`);
       const { data: au } = await admin.from("audit_logs")
-        .select("before_json, after_json").eq("action", "set_pricing_rule").order("at");
+        .select("before_json, after_json").eq("action", "set_pricing_rule").in("org_id", verifyOrgs).order("at");
       check("段43(9) audit 2行（insert=before null / update=before 非null）",
         (au ?? []).length === 2 && au![0].before_json === null && au![1].before_json !== null,
         `got ${(au ?? []).length}`);
@@ -311,14 +313,14 @@ async function main() {
       await bad("非 set/extension（dohan）に duration", { p_fee_kind: "dohan", p_duration_min: 60 }, "bad duration");
 
       // ═══ (10) delete_pricing_rule ═══
-      await admin.from("audit_logs").delete().in("action", ["delete_pricing_rule"]);
+      await admin.from("audit_logs").delete().in("action", ["delete_pricing_rule"]).in("org_id", verifyOrgs);
       const { error: eDel } = await owner.rpc("delete_pricing_rule", { p_id: newId as string });
       const { data: gone } = await admin.from("pricing_rules").select("id").eq("id", newId as string);
       check("段43(10) delete＝行が物理削除される", !eDel && (gone ?? []).length === 0, eDel?.message);
       const { error: eNf } = await owner.rpc("delete_pricing_rule", { p_id: newId as string });
       check("段43(10) 二度目は 'not found'", has(eNf, "not found"), eNf?.message ?? "通ってしまった");
       const { data: auD } = await admin.from("audit_logs")
-        .select("before_json, after_json").eq("action", "delete_pricing_rule");
+        .select("before_json, after_json").eq("action", "delete_pricing_rule").in("org_id", verifyOrgs);
       check("段43(10) audit＝before 非null / after null",
         (auD ?? []).length === 1 && auD![0].before_json !== null && auD![0].after_json === null,
         `got ${(auD ?? []).length}`);
@@ -377,7 +379,7 @@ async function main() {
       const { data: c2 } = await admin.from("casts").select("rank_id").eq("id", castId).single();
       check("段43(12) null で解除できる", !eNull && c2?.rank_id === null, eNull?.message);
       const { data: auR } = await admin.from("audit_logs")
-        .select("before_json, after_json").eq("action", "set_cast_rank_of").order("at");
+        .select("before_json, after_json").eq("action", "set_cast_rank_of").in("org_id", verifyOrgs).order("at");
       check("段43(12) set_cast_rank_of の audit＝rank_id のみ（PII なし）",
         (auR ?? []).length >= 2 && Object.keys((auR![0].before_json ?? {}) as object).join(",") === "rank_id",
         JSON.stringify(auR?.[0]));
@@ -563,7 +565,7 @@ async function main() {
         check("段43(18)a owner set_store_biz_cutoff('07:00') 成功", !eA, eA?.message);
         check("段43(18)a settings_json.biz_cutoff_hm = '07:00'", (await cutoffNow()) === "07:00", String(await cutoffNow()));
         const { data: au } = await admin.from("audit_logs")
-          .select("before_json, after_json").eq("action", "set_store_biz_cutoff").order("at", { ascending: false }).limit(1);
+          .select("before_json, after_json").eq("action", "set_store_biz_cutoff").in("org_id", verifyOrgs).order("at", { ascending: false }).limit(1);
         const b0 = (au?.[0]?.before_json ?? {}) as Record<string, unknown>;
         const a0 = (au?.[0]?.after_json ?? {}) as Record<string, unknown>;
         check("段43(18)a audit action='set_store_biz_cutoff'・before 06:00 / after 07:00",

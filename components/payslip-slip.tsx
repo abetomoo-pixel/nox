@@ -46,7 +46,10 @@ export function slipPeriodRangeOf(period: string): string {
   const y = Number(m[1]), mo = Number(m[2]); const last = daysInMonthOf(period); // 月の末日は lib/nox/month に寄せる（x13h）
   return `${y}/${mo}/1〜${mo}/${last}`;
 }
-export default function PayslipSlip({ slip, castName, compact = false, systems = null, okuriModes, store = null, issuedOn = null }: { slip: PayslipRow; castName?: string; compact?: boolean; /** ★M-132 追補: 店舗名（大）・会社名と住所（あれば）＝渡したときだけ新しい見出し（NOX のロゴを外す） */ store?: SlipStore | null; issuedOn?: string | null; /** ★裁定414（S-4 ④）: transport_id → mode（分かるときだけ＝「送り立替」「送り（定額）」に分ける） */ okuriModes?: Record<string, string>; /** ★便 GV-C C-10（GV-53）: 店の sys_*（OFF の制度の行を省く・0 以外は印） */ systems?: Record<string, unknown> | null }) {
+/** ★257（Agoora 2026-11-29 の決め 4）: 確定前の明細（給与の画面の 1 人分の「PDF で保存」とその画面の明細）の見出しに出す印の字。確定済みの明細・全員分の印刷・マイページの明細には出さない */
+export const SLIP_PROVISIONAL_MARK = "見込み";
+const slipProvisionalMark = { fontSize: 13, fontWeight: 900, lineHeight: 1.3, color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: "1px 10px", whiteSpace: "nowrap" } as const; // 印刷は @media print が --ink を #000 に上書き＝白地に黒の枠と字
+export default function PayslipSlip({ slip, castName, compact = false, systems = null, okuriModes, store = null, issuedOn = null, provisional = false }: { slip: PayslipRow; castName?: string; compact?: boolean; /** ★257: 確定前（見込み）の明細＝見出しに「見込み」の印を出し、発行日を出さない。渡さなければ今までと 1 字も同じ */ provisional?: boolean; /** ★M-132 追補: 店舗名（大）・会社名と住所（あれば）＝渡したときだけ新しい見出し（NOX のロゴを外す） */ store?: SlipStore | null; issuedOn?: string | null; /** ★裁定414（S-4 ④）: transport_id → mode（分かるときだけ＝「送り立替」「送り（定額）」に分ける） */ okuriModes?: Record<string, string>; /** ★便 GV-C C-10（GV-53）: 店の sys_*（OFF の制度の行を省く・0 以外は印） */ systems?: Record<string, unknown> | null }) {
   const pay = payOf(slip.breakdown_json);
   const extras = extrasOf(slip.breakdown_json);
   const ar = deductTotal(slip.breakdown_json, "ar");
@@ -93,8 +96,9 @@ export default function PayslipSlip({ slip, castName, compact = false, systems =
             <span className="ps-name" style={{ fontSize: 16, fontWeight: 800 }}>{castName ? `${castName} 様` : slip.period}</span>
           </span>
           <span className="ps-meta" style={{ display: "grid", justifyItems: "end", gap: 4, fontSize: 12, color: "var(--sub)" }}>
+            {provisional && <span data-slip-provisional="1" style={slipProvisionalMark}>{SLIP_PROVISIONAL_MARK}</span>}{/* ★257: 確定前の印（紙の右上） */}
             <span className="num" data-slip-period-range="1">対象期間 {slipPeriodRangeOf(slip.period)}</span>
-            {issuedOn && <span className="num" data-slip-issued="1">発行日 {issuedOn.replace(/-/g, "/")}</span>}
+            {issuedOn && !provisional && <span className="num" data-slip-issued="1">発行日 {issuedOn.replace(/-/g, "/")}</span>}{/* ★257: 確定前は発行日を出さない */}
             {taxMode && (<span className="ps-tax" style={{ fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "2px 9px", border: "1px solid var(--line2)", color: "var(--champ)" }}>{taxMode}</span>)}
           </span>
         </div>
@@ -112,6 +116,7 @@ export default function PayslipSlip({ slip, castName, compact = false, systems =
       <div className="ps-hd" style={t.slipHd}>{/* ★裁定366（GV-14・便 GV-A）: 名前 22px 左・月と契約区分チップ 右 */}
         <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}><BrandLogo height={22} print /><span className="ps-name" style={t.slipName}>{castName ?? slip.period}</span></span>{/* ★便 SH-UI-a A-2: 明細 PDF にロゴ（画面 dark・印刷 light） */}
         <span className="ps-meta" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--sub)" }}>
+          {provisional && <span data-slip-provisional="1" style={slipProvisionalMark}>{SLIP_PROVISIONAL_MARK}</span>}{/* ★257: 店の見出しが読めていないときの形でも印を出す（この形に発行日は無い） */}
           {castName ? <span className="num">{slip.period}</span> : null}
           {taxMode && (<span className="ps-tax" style={{ fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "2px 9px", border: "1px solid var(--line2)", color: "var(--champ)" }}>{taxMode}</span>)}
         </span>

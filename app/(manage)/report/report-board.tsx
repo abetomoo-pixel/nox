@@ -100,6 +100,8 @@ const dowOf = (ymd: string) => {
   const [y, m, d] = ymd.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 };
+// ★297（2026-11-29）: 前の営業日（暦の 1 日前）＝当日サマリの前日比と同じ式。日報を店と日付で読むときに使う
+const prevYmdOf = (ymd: string) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 
 // ★B2-a（裁定205・D6）: 営業時間の表示用（store_business_hours の close_hm は 24h 超表記＝30:00＝翌06:00・
 //   business-hours-panel と同じ規則で「翌HH:MM」へ。open 以下の close も翌日扱い＝表示のみ・保存値は不変）。
@@ -120,6 +122,7 @@ const CANCEL_ACTIONS = [
   "check_void", "check_remove_line", "drink_claim_void", "drink_claim_void_by_line_delete",
   "drink_claim_reject", "adv_cancel", "transport_cancel", "incentive_cancel",
   "daily_report_reclose", "payroll_reopen", "shift_wish_withdraw", "trial_reject",
+  "approval_approve", "approval_direct", "receipt_issue_void", "report_reopen", "daily_pay_cancel", // ★315（Agoora 2026-11-29 の決め 5）: 監査の名簿（audit-board.tsx の VIEW_DEFS「取消・巻き戻し」）に足した 5 つと同じ字・同じ並び
 ];
 // ★C層③（設計書 v1 §4・相談役ブロック 2026-09-10）: 解除型 RPC（report_reopen／daily_report_reclose／cash_diff_approve）の
 //   raise 文言の写像。RPC が本体＝UI は翻訳のみ（隠さない）。先勝ち＝already_reopened／not_reopened は "reopened" より前に置く。
@@ -160,6 +163,11 @@ export default function ReportBoard({
   const [bizDate, setBizDate] = useState(bizDateOf(new Date().toISOString(), cutoff));
   const [preview, setPreview] = useState<Preview | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
+  // ★297（2026-11-29）(b): 選んだ営業日とその前の日の日報＝店と日付で別に読んだ行（営業日 → 行）。下の一覧（新しい 14 行）に無い古い日でも、締め済みかが分かる。
+  //   一覧にある日は一覧の行をそのまま使う（今までと同じ行）＝ここを見るのは一覧に無い日だけ。旗 false・店なし＝読まない（空のまま＝今までどおり）
+  const [dayRows, setDayRows] = useState<Record<string, Report>>({});
+  const bizDateRef = useRef(bizDate); // loadReports が「今選んでいる営業日」を知るための控え（書くのは pickBizDate だけ）
+  const pickSeq = useRef(0);          // 続けて日を選んだとき、後の日を勝たせるための番号
   const [msg, setMsg] = useState<string | null>(null);
   const [expense, setExpense] = useState(0);
   const [payout, setPayout] = useState(0);
@@ -322,21 +330,34 @@ export default function ReportBoard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId, cutoff, cardTaxRate]);
 
+  // ★297（2026-11-29）(b): 日報を店と日付で読む（その営業日と前の日＝2 行まで）。旗 false・店なし・読めなかったとき＝空（今までどおり一覧だけで判定）
+  const readDayRows = useCallback(async (d: string): Promise<Report[]> => {
+    if (!(mig0203On() && storeId)) return [];
+    const { data } = await supabase.from("daily_reports").select("*").eq("store_id", storeId).in("biz_date", [d, prevYmdOf(d)]);
+    return (data ?? []) as Report[];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const loadReports = useCallback(async () => {
-    const { data } = await supabase
-      .from("daily_reports").select("*").order("biz_date", { ascending: false }).limit(14);
+    // ★297（2026-11-29）(a): 店で絞ってから新しい 14 行に切る（前は会社の新しい 14 行に切った後で店を絞った＝店が 2 つ以上ある会社のオーナーは、1 店ぶんが 14 行より少なくなった）。旗 false・店なし＝今のまま（絞らない）
+    const listQ = supabase.from("daily_reports").select("*");
+    const [{ data }, extra] = await Promise.all([
+      (mig0203On() && storeId ? listQ.eq("store_id", storeId) : listQ).order("biz_date", { ascending: false }).limit(14),
+      readDayRows(bizDateRef.current), // ★297 (b): 今選んでいる営業日と前の日
+    ]);
     const rows = ((data ?? []) as (Report & { closed_by: string | null; store_id?: string })[]).filter((r) => !(mig0203On() && storeId) || r.store_id === storeId); // ★0203（■2-e）: 今見ている店の日報だけ（旗 false＝今のまま）
     setReports(rows as Report[]);
+    if (extra.length) setDayRows((m) => ({ ...m, ...Object.fromEntries(extra.map((r) => [r.biz_date, r] as const)) }));
+    const nameRows = [...rows, ...extra]; // ★297 (b): 別に読んだ行の締め担当・解除した人の名前も一緒に引く
     // ★C層③: 解除者／再締め者／承認者は memberships.id ＝ memberships → user_id を 1 クエリで引き（表示専用・+1）、
     //   下の users クエリ（E8-2 #8 の締め担当名）へ相乗りして名前にする＝users クエリは従来どおり 1 本。
-    const mids = [...new Set(rows.flatMap((r) => [r.reopened_by, r.reclosed_by, r.diff_approved_by]).filter(Boolean))] as string[];
+    const mids = [...new Set(nameRows.flatMap((r) => [r.reopened_by, r.reclosed_by, r.diff_approved_by]).filter(Boolean))] as string[];
     let mrows: { id: string; user_id: string }[] = [];
     if (mids.length) {
       const { data: ms } = await supabase.from("memberships").select("id, user_id").in("id", mids);
       mrows = (ms ?? []) as { id: string; user_id: string }[];
     }
     // E8-2 #8: 締め担当名（closed_by → users.name・表示専用の1クエリ）
-    const uids = [...new Set([...rows.map((r) => r.closed_by), ...mrows.map((m) => m.user_id)].filter(Boolean))] as string[];
+    const uids = [...new Set([...nameRows.map((r) => r.closed_by), ...mrows.map((m) => m.user_id)].filter(Boolean))] as string[];
     if (uids.length) {
       const { data: us } = await supabase.from("users").select("id, name").in("id", uids);
       const nameOf = Object.fromEntries(((us ?? []) as { id: string; name: string }[]).map((u) => [u.id, u.name]));
@@ -528,7 +549,20 @@ export default function ReportBoard({
   const [payoutNames, setPayoutNames] = useState<Record<string, string>>({});
 
   // 段L2: 表示中の営業日が締め済みか（既に取得済みの reports から引くだけ＝新規取得なし）
-  const closedReport = reports.find((r) => r.biz_date === bizDate) ?? null;
+  // ★297（2026-11-29）(b): 一覧（新しい 14 行）に無い日は、店と日付で別に読んだ行（dayRows）で判定する＝15 日以上前の締めた日も「締め済み」と出る。一覧にある日は今までと同じ行
+  const closedReport = reports.find((r) => r.biz_date === bizDate) ?? dayRows[bizDate] ?? null;
+  // ★297 (b): 営業日の切り替えはここを通す。一覧にある日＝今までどおりすぐ切り替える（前の日の行だけ後から読む）。
+  //   一覧に無い日＝その日の日報を読んでから切り替える（切り替えた時点で締め済みかが分かっている＝締めの欄の写し・釣銭準備金の既定の判定は、今までの effect のまま働く）。続けて選んだときは後の日が勝つ
+  async function pickBizDate(d: string) {
+    const seq = ++pickSeq.current;
+    const inList = reports.some((r) => r.biz_date === d);
+    if (inList) { bizDateRef.current = d; setBizDate(d); }
+    const extra = await readDayRows(d);
+    if (extra.length) setDayRows((m) => ({ ...m, ...Object.fromEntries(extra.map((r) => [r.biz_date, r] as const)) }));
+    if (seq !== pickSeq.current) return;
+    if (!inList) { bizDateRef.current = d; setBizDate(d); }
+    if (extra.some((r) => !reports.some((x) => x.id === r.id))) void loadReports(); // 一覧に無い行を読んだとき＝締め担当・解除した人の名前を引き直す
+  }
   // ★#70: 再締めできる日（flag on＝解除中／flag off＝締め済み＝現行の上書き再集計）を選んだら、その日報の値を締め欄へ写す。
   //   再締めは締め欄の値で daily_report_reclose に送る（既存値で送る行ボタンの経路は撤去＝#70）。ユーザー編集は日付切替まで保持（切り替えたら下の effect が切り替えた先の日の値にする）。
   const recloseTarget = closedReport && (!reopenFlag || isReopened(closedReport)) ? closedReport : null;
@@ -670,7 +704,7 @@ export default function ReportBoard({
   }
   // ★#70: 表の「再締め」は締め欄へ誘導（行の営業日を選び、締め欄へスクロール＋諸経費にフォーカス）。値は送らない
   function scrollToClose(biz: string) {
-    setBizDate(biz);
+    void pickBizDate(biz); // ★297 (b)
     window.setTimeout(() => {
       closeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       // ★便 GV-C C-14b（GV-61）: 値の入った欄へ自動フォーカスしない（スクロールだけ）
@@ -1113,7 +1147,7 @@ export default function ReportBoard({
           const d = new Date(bizDate + "T00:00:00Z");
           d.setUTCDate(d.getUTCDate() - 1);
           const prevDate = d.toISOString().slice(0, 10);
-          const prev = reports.find((r) => r.biz_date === prevDate) ?? null;
+          const prev = reports.find((r) => r.biz_date === prevDate) ?? dayRows[prevDate] ?? null; // ★297 (b): 一覧に無い前の日は別に読んだ行
           const prevSales = prev ? prev.cash + prev.card_gross + prev.uri + prev.other : null;
           const delta = prevSales != null && prevSales > 0
             ? Math.round(((previewSales - prevSales) / prevSales) * 100) : null;
@@ -1261,7 +1295,7 @@ export default function ReportBoard({
         </h3>
         <div className="nox-rep-prevhead" style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }} data-report-prevhead="1">{/* ★M-112（2026-11-06・便 F）: 375 幅はラベル（nowrap）＋ピッカー／営業日切替／営業時間を縦積み 3 行に（globals.css） */}
           <span className="lbl" style={{ fontSize: 13, color: "var(--v2-text)", whiteSpace: "nowrap" }}>営業日</span>
-          <DatePicker value={bizDate} onChange={setBizDate} ariaLabel="営業日" />{/* ★M-82 */}
+          <DatePicker value={bizDate} onChange={(d) => void pickBizDate(d)} ariaLabel="営業日" />{/* ★297 (b) */}{/* ★M-82 */}
           {/* ★裁定150（v2.1 D7）: 「区切り」→モック語「営業日切替 翌HH:MM」（値は settings_json.biz_cutoff_hm のまま） */}
           <span className="sw" style={{ ...t.sub, fontSize: 12 }}>営業日切替 翌{cutoff}（範囲: 当日{cutoff}〜翌日{cutoff}）</span>
           {/* ★B2-a（裁定205・D6）: 表示中営業日の曜日の営業時間（store_business_hours・行が無い店は非表示） */}
@@ -1627,7 +1661,7 @@ export default function ReportBoard({
         {reports.slice(0, 7).map((r) => (
           <div key={`h-${r.id}`} className="nox-histrow" style={{ cursor: "pointer" }}
             title="クリックでこの営業日を表示"
-            onClick={() => { setBizDate(r.biz_date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            onClick={() => { void pickBizDate(r.biz_date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{/* ★297 (b) */}
             <span className="d num">{r.biz_date.slice(5).replace("-", "/")}（{DOW[dowOf(r.biz_date)]}）</span>
             <span style={{ color: "var(--v2-muted)", fontSize: 12 }}>
               {r.slips}組・現金 {yen(r.cash)} / カード {yen(r.card_gross)}

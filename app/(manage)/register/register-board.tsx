@@ -1760,7 +1760,7 @@ export default function RegisterBoard({
     // ★便 ON-4（裁定427・0182）: 席種が変わる移動＝料金が変わる（①セット行の差し替え／②延長パターンの再凍結／③サ率は移動時点から・④下位は残す・⑤入金済みは不変）＝フラグ true のときだけ確認を挟む
     if (seatMovePricingOn()) {
       const fromKind = seats.find((s) => s.id === check.seat_id)?.kind ?? null, toKind = seats.find((s) => s.id === seatId)?.kind ?? null;
-      const text = seatMoveConfirmTextOf({ change: seatKindChangeOf(fromKind, toKind), hasExtension: seatMoveInExtensionOf({ hasExtensionLine: lines.some((l) => l.fee_kind === "extension"), timeMode, timeEnd: check.time_end, extFee: check.ext_fee, startedAtMs: new Date(check.started_at).getTime(), nowMs: Date.now(), setMin: check.set_min }), paid: payments.length > 0, toKind, serviceRateTo: null }); // ★#154: 自動延長の店でセットの時間を過ぎていれば、延長の行がまだ無くても「延長中」の文
+      const text = seatMoveConfirmTextOf({ change: seatKindChangeOf(fromKind, toKind), hasExtension: seatMoveInExtensionOf({ hasExtensionLine: lines.some((l) => l.fee_kind === "extension"), timeMode, timeEnd: check.time_end, extFee: check.ext_fee, startedAtMs: new Date(check.started_at).getTime(), nowMs: Date.now(), setMin: check.set_min }), paid: payments.length > 0, toKind, serviceRateTo: null, firstVisit: check.first_visit === true, timeMode }); // ★#154: 自動延長の店でセットの時間を過ぎていれば、延長の行がまだ無くても「延長中」の文 // ★#155・#156: 初回料金の区分で開いた卓（セットを差し替えない）と、延長中の文の言い分け（自動延長＝進行中の延長・手動＝最後に足した延長）
       if (text && !confirm(text)) return;
     }
     const warn = await reservedNote(seatId);
@@ -3306,12 +3306,12 @@ export default function RegisterBoard({
             フリーの行＝分配率の欄なし・「分配に入りません」・着卓の時刻と「離席」をその行に。合計と「均等に分配」は一覧の下。計算・保存する値・RPC は不変（分配の対象＝nomSelected のまま）。 */}
         {!orderOnly && (<>{/* ★0231（相談役 11/27 12:10）: 段階 1 は「この卓のキャスト」（種別・同伴・分配・×・離席）を出さない */}
         {(nomSelected.length > 0 || seatRowsNow.length > 0) && (
-          <div className="nox-cardtop" style={card} data-nom-cards="1" data-table-casts="1">{/* ★裁定359（GV-7・便 GV-A）: キャスト 1 人＝1 カード（写真・名前・ランク 左／区分の切替 右）・選択中は金塗り・左帯＝区分色（本＝金／場内＝青／フリー＝灰）・常時表示は合計バーと「均等に分配」だけ・3 注記は ⓘ に畳む・自動加算は区分ボタン下に「¥3,000」のみ・341 の切替確認は行内のまま見出し「<名前> → 本指名」・同伴チップと % は右端・行の高さは従来の半分以下 */}
+          <div className="nox-cardtop" style={{ ...card, overflow: "visible" }} data-nom-cards="1" data-table-casts="1">{/* ★裁定359（GV-7・便 GV-A）: キャスト 1 人＝1 カード（写真・名前・ランク 左／区分の切替 右）・選択中は金塗り・左帯＝区分色（本＝金／場内＝青／フリー＝灰）・常時表示は合計バーと「均等に分配」だけ・3 注記は ⓘ に畳む・自動加算は区分ボタン下に「¥3,000」のみ・341 の切替確認は行内のまま見出し「<名前> → 本指名」・同伴チップと % は右端・行の高さは従来の半分以下 */}
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
               <h3 style={{ ...t.cardTitle, margin: 0 }}>この卓のキャスト</h3>
               <details className="nox-infofold" data-nom-info="1" style={{ fontSize: 11, color: "var(--sub)" }}>
                 <summary aria-label="分配率の注記" title="料金と実績を分離・件数換算は目安・変更時点で明細を同期" style={{ cursor: "pointer", listStyle: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, borderRadius: 999, border: "1px solid var(--line2)", fontWeight: 800 }}>ⓘ</summary>
-                <div className="nox-inset" style={{ padding: "9px 12px", margin: "6px 0 0", lineHeight: 1.7, position: "absolute", zIndex: 5, maxWidth: 360 }}>
+                <div className="nox-inset" style={{ padding: "9px 12px", margin: "6px 0 0", lineHeight: 1.7 }}>{/* ★331 幅（相談役 11/29 21:55）: 置き場所と幅は globals.css の .nox-infofold > .nox-inset（包む箱＝このカード・幅 min(360px, カードの幅 − 30px)）。カードは overflow を visible にして小窓を切らない（theme.card の hidden のままだとカードの下の端で切れる） */}
                   <p style={{ margin: "0 0 4px" }}>{SEAT_FREE_INFO}</p>
                   <p style={{ margin: 0 }}><b>料金と実績を分離</b>＝指名本数は種別ごとに1人1件で計上します。％は売上とバック金額の取り分にのみ効きます。</p>
                   <p style={{ margin: "4px 0 0" }}>「本／場内／同伴」を変更した時点で実績と料金明細を同期します。注文タブの明細で指名料の行を「削除」すると、そのキャストは「この卓のキャスト」からも外れ、指名本数と指名バックが付かなくなります（同じキャストの同伴料の行が残っているときは外れません）。指名を残して指名料を無料にする店は、料金・会計 › 料金マスタ で指名料を 0 円にしてください。</p>{/* ★331（Agoora 2026-11-29・裁定557-3／111-4 の置き換え）: 取消すと名簿からも外れる・無料にして指名を残すときは料金の設定で 0 円＝文を実際の動きに合わせた（新しい操作は作らない） */}

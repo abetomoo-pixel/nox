@@ -81,3 +81,6 @@ export const PAY_RATE_BACK_HOLD_NOTE = "据え置きの段ではバック率は�
 /** ★2026-11-18 夜（相談役 ⑥ C-5）: 下げる額は金額に効かない（計算は directionOf で「査定」の印にだけ使う＝canonOutcomeOf は額を引かない）＝欄の横と入れた段に注記 */
 export const PAY_RATE_DOWN_NOTE = "下げる額は金額には効きません（入れた段を査定の扱いにする印です）";
 export const payRateRowDownSetOf = (r: PayRateTierRow): boolean => String(r.down ?? "").trim() !== "";
+/** ★263（Agoora 2026-11-29 の決め 8）: 報酬率の段の「適用」の入口は今は作らない＝段の画面と初期設定の文を実際に合わせる。
+ *  実際＝計算（canonOutcomeOf）は、その期の slide_decisions に適用の印がある人だけ UP・査定・バック率を効かせる。その印を書く画面（提案と適用／除外）はまだ無い＝段を作っても金額は変わらない */
+export const PAY_RATE_NOT_APPLIED_NOTE = "今は段を作っても金額には効きません（店が「適用」する画面は、まだありません）";

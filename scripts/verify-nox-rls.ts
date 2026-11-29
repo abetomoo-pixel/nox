@@ -3221,6 +3221,8 @@ async function main() {
     const { data: sts } = await admin.from("stores").select("id, org_id, name").in("name", [STORE_A1, STORE_A2]);
     const a1 = (sts ?? []).find((s) => s.name === STORE_A1)!;
     const a2 = (sts ?? []).find((s) => s.name === STORE_A2)!;
+    // ★起票186: 監査の掃除と読みは検査用の会社（NOX-VERIFY-A＝A1 の会社）に絞る（店が見つからない時は何にも当たらない id）
+    const scpOrg = (a1?.org_id ?? "00000000-0000-0000-0000-000000000000") as string;
     const mk = async (storeId: string, name: string, extra: Record<string, unknown> = {}) => {
       const { data, error } = await admin.from("casts")
         .insert({ org_id: a1.org_id, store_id: storeId, name, is_active: true, joined_on: "2026-01-01", ...extra })
@@ -3265,13 +3267,13 @@ async function main() {
       chk9("段SCP-8 joined_on > left_on＝'bad joined_on'", has(e8, "bad joined_on"), e8?.message ?? "通ってしまった");
       // 9 変更なし再送＝no-op（audit_logs が増えない・update もしない）
       const cntOf = async () => (await admin.from("audit_logs").select("id", { count: "exact", head: true })
-        .eq("action", "set_cast_profile")).count ?? 0;
+        .eq("action", "set_cast_profile").eq("org_id", scpOrg)).count ?? 0;
       const n0 = await cntOf();
       const { error: e9 } = await mgr.rpc("set_cast_profile", { p_cast_id: p1, p_name: "NOX-VERIFY-prof1", p_joined_on: "2026-03-01" });
       const n1 = await cntOf();
       chk9("段SCP-9 変更なし再送＝no-op（audit_log 不増）", !e9 && n1 === n0, e9?.message ?? `audit ${n0}→${n1}`);
     } finally {
-      await admin.from("audit_logs").delete().eq("action", "set_cast_profile");
+      await admin.from("audit_logs").delete().eq("action", "set_cast_profile").eq("org_id", scpOrg);
       await admin.from("casts").delete().like("name", "NOX-VERIFY-prof%");
     }
   }

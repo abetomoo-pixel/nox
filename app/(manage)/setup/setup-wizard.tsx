@@ -28,6 +28,7 @@ import {
   PUNCH_ROUND_CONSENT_LABEL, PUNCH_ROUND_CONSENT_REQUIRED, PUNCH_ROUND_CONSENT_TEXT, punchRoundConsentMissingOf, // ★2026-11-24 丸めの同意
   type V5Cast, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, trialDaysOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE } from "@/lib/nox/setup/v5";
 import { castStepFailTextOf } from "@/lib/nox/setup/cast-errors"; // ★起票143（■1-c）
+import { PAY_RATE_NOT_APPLIED_NOTE } from "@/lib/nox/comp/pay-rate-tiers"; // ★263: 報酬率の段は今は金額に効かない（段の画面と同じ文）
 import { mig0190On, mig0191On, mig0197On, mig0202bOn } from "@/lib/nox/rules-0175/flag"; // ★0190／0191 のフラグ true 便: 器が入った項目は「後で（マスタから）」を出さない
 import type { ProductRow } from "@/lib/nox/setup/template-plan";
 import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203（■2-b）
@@ -588,7 +589,9 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           {p.slide === "rate" && <p style={{ ...note, color: "var(--champ)", fontWeight: 700 }} data-setup-rate-later="1">{RATE_SLIDE_TIERS_LATER}（初期設定では報酬の軸だけを保存します）。段を入れる場所：<a href={PAY_RATE_TIERS_HREF} target="_blank" rel="noreferrer" className="nox-link">待遇プラン → スライド・ポイント → 報酬率の段</a></p>}{/* ★2026-11-17（相談役 2）→★夜（Y3b）: 行き先 */}
           {p.slide !== "none" && (<>
             <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>判定の単位</span><SegSelect value={S.slidePeriod} onChange={(v) => up((s) => { s.slidePeriod = v as "month" | "half"; })} options={[["month", "月単位（前月の実績で今月の時給）"], ["half", "半月単位（前の半月の実績で次の半月）"]] as const} ariaLabel="判定の単位" wrap /></div>
-            <p style={note}>判定は「期」ごと。段の変更は自動では確定せず、給与の「要対応」に提案として出て店が適用／除外します。</p>
+            {p.slide === "rate"
+              ? <p style={note} data-setup-rate-not-applied="1">判定は「期」ごと。{PAY_RATE_NOT_APPLIED_NOTE}。</p>/* ★263（Agoora 2026-11-29 の決め 8）: 報酬率スライドのときは「提案として出て店が適用／除外します」と言わない（その画面が無い） */
+              : <p style={note}>判定は「期」ごと。段の変更は自動では確定せず、給与の「要対応」に提案として出て店が適用／除外します。</p>}
             <div style={{ display: "grid", gap: 6, marginTop: 6 }}>{S.slideTiers.map((tr, i) => (
               <div key={i} className="nox-tierrow" data-slide-tier={i}>{/* ★便 M5b M-53: 1 段 1 行＝n段｜しきい値［単位］→ 時給［¥］｜削除（右端）。しきい値の単位＝売上スライド＝売上（¥）・ポイント＝pt・報酬率＝% */}<span className="n">{i + 1}段</span><Money value={tr[0]} unit={p.slide === "point" ? "pt" : p.slide === "rate" ? "%" : undefined} pre={p.slide === "sales"} onChange={(n) => up((s) => { s.slideTiers[i][0] = n; })} width={p.slide === "sales" ? 110 : 70} /><span className="u">→ 時給</span><Money value={tr[1]} unit="円" pre onChange={(n) => up((s) => { s.slideTiers[i][1] = n; })} width={80} />
                 {S.slideTiers.length > 1 ? <button type="button" className="del" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => up((s) => { s.slideTiers.splice(i, 1); })}>削除</button> : <span className="del" />}</div>))}</div>

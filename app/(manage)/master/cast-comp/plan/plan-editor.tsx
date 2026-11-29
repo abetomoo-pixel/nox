@@ -569,12 +569,12 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
             <input placeholder="プラン名" value={draft.name} onChange={(e) => d({ name: e.target.value })} style={{ ...t.input, width: 240, maxWidth: "100%" }} disabled={!isOwner} /></label></div>
         )}
         {/* ★裁定338＋追補1（0168・便 P168）: 判定期間＝3 択（月次（既定）／半月／日次）・owner・保存は set_comp_plan 23 引数。青ピルと説明文は期間で切替（翌日反映の語は使わない）。判定基準・対象（C5）は準備中のまま */}
-        <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span>判定期間:</span>
           <SegSelect value={draft.slidePeriod} disabled={!isOwner} ariaLabel="スライドの判定期間" onChange={(v) => d({ slidePeriod: v as SlidePeriod })} options={[["monthly", "月次（既定）"], ["half", "半月"], ["daily", "日次"]] as const} />{/* ★M-82 */}
           <span className="nox-stpill" data-slide-period-pill="1" style={{ whiteSpace: "normal", maxWidth: "100%", lineHeight: 1.45 }} /* ★夜便 2 2026-11-20（相談役 §8-12）: 375 でカードの右にはみ出す＝札だけ折り返す（nox-stpill の nowrap を上書き） */>{slidePillOf(draft.slidePeriod, effApply === "next")}</span>
           <span>対象: <b style={{ color: "var(--v2-text)" }}>時給</b>（固定）</span>
-        </p>
+        </div>{/* ★束 H（#418・相談役 11/29 21:55 の 5）: <p> の中に <SegSelect>（div）＝サーバの HTML とブラウザの最初の描画が合わない（React 418）＝<div> に替えた・style は同じ */}
         {rules0175On() && draft.id && (/* ★便 P175-prep P-3（裁定412 追補・0175 v2 ★12 comp_plan_ext_set）: 報酬の軸はプラン単位（null＝店の軸を引き継ぐ）。保存済みプランだけ。フラグ false＝DOM 差分 0 */
           /* ★2026-11-16 夜（相談役・Agoora 18:10「報酬スライドがなくなっている」）: 便 M5 M-36（11/02 ca58b45d）で外したラジオを元の形（P175-prep 6426fd10）に戻す。
              スライドの方式は 3 つ（売上・ポイント・報酬＝報酬率）＋店の軸に従う。保存＝comp_plan_ext_set（owner・reward_axis）。式・RPC は不変。 */
@@ -700,7 +700,7 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
           <h2 style={{ ...secTitle, margin: 0, fontSize: 16 }}>
             ノルマ（プラン既定の目標）<span style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
           </h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 0" }}>このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（キャスト詳細「今月のノルマ」）があればそちらが優先されます。保存は「基本」の保存と同じボタンです。</p>
+          <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 0" }}>このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（マスタ › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は「基本」の保存と同じボタンです。</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
           {NORM_AXES.filter((k) => normAxesOf(settings)[k]).map((k) => {

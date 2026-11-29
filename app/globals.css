@@ -2792,7 +2792,10 @@ body {
 .nox-nomcard .rateapply { grid-area: ra; }
 .nox-nomcard .nox-inset[role="dialog"] { grid-area: dlg; }
 .nox-seg.gold button.on { background: var(--gold); color: #000; font-weight: 800; }
-.nox-infofold { position: relative; }
+/* ★331（相談役 11/29 21:55）: ⓘ の小窓の幅。前は包む箱が ⓘ の印（details・幅 20px）で、幅を持たない絶対配置の小窓が 20px に縮み、1〜2 字ずつ縦に並んだ（10/15 の f594df98 から同じ形）。
+   details は位置を持たず（static）、包む箱を外のカード（theme.card＝position:relative）にする＝小窓はカードの左の余白（15px）にそろえ、幅はカードの幅 − 30px と 360px の小さい方（右の端もカードの中に収まる）。 */
+.nox-infofold { position: static; }
+.nox-infofold > .nox-inset { position: absolute; z-index: 5; left: 15px; width: min(360px, calc(100% - 30px)); }
 .nox-infofold > summary::-webkit-details-marker { display: none; }
 @media (max-width: 641px) { .nox-nomcard { grid-template-columns: auto 1fr auto; grid-template-areas: "av nm kind" "right right right" "ra ra ra" "dlg dlg dlg"; } }
 

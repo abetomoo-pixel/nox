@@ -244,6 +244,17 @@ export default function CastsBoard({
   const [wageFilter, setWageFilter] = useState<string>("");
   const [sortKey, setSortKey] = useState<"name" | "wage" | "rate">("name");
   const selCastId = sel?.kind === "cast" ? sel.id : null;
+  // ★184（2026-11-29）: 選んだキャストに税務の行（cast_tax_profiles）があるか。行が無い人は set_withholding_kind が 'not found' で断る＝
+  //   源泉区分のボタンの代わりに案内を出す（0183 の (b)＝区分は「税務情報を保存」で行を作った後）。読めるまで・読めなかったとき（null）は今までどおりボタン
+  const [taxRowOf, setTaxRowOf] = useState<{ castId: string; has: boolean } | null>(null);
+  useEffect(() => {
+    if (!mig0183On() || !selCastId) { setTaxRowOf(null); return; }
+    let alive = true;
+    void supabase.from("cast_tax_profiles").select("cast_id").eq("cast_id", selCastId).maybeSingle().then(({ data, error }) => {
+      if (alive) setTaxRowOf(error ? null : { castId: selCastId, has: !!data });
+    });
+    return () => { alive = false; };
+  }, [supabase, selCastId]);
   // ★0195（裁定447 ④）: キャスト詳細「待遇・バック」の「控除」の節＝店のルールを一覧・使う／使わない・額の上書き（空＝店の額）＝deduction_rule_cast_set／deduction_rule_casts_get
   const [dedRules, setDedRules] = useState<{ id: string; name: string; amount: number; per: string; day_rule: string | null }[]>([]);
   const [dedRuleCasts, setDedRuleCasts] = useState<{ rule_id: string; cast_id: string; enabled: boolean; amount_override: number | null }[]>([]);
@@ -291,7 +302,7 @@ export default function CastsBoard({
   };
 
   useEffect(() => { void resolveOrgId(supabase).then(setOrgId); }, [supabase]);
-  // ★裁定374（GV-B W-4）: 今期の時給＝/api/payroll/preview（当月・給与と同じ純関数）／実績＝get_cast_sales（当月）／個別目標＝cast_quotas・cast_norms（当月）／出勤日数＝in 打刻の営業日
+  // ★裁定374（GV-B W-4）: 今期の時給＝/api/payroll/preview（当月・給与と同じ純関数）／実績＝get_cast_sales（当月）／個別目標＝cast_norms（当月・★裁定511-9a（#262）: 前の置き場 cast_quotas は読まない）／出勤日数＝in 打刻の営業日
   useEffect(() => {
     const storeId = myStoreId || stores[0]?.id || "";
     if (!storeId) return;
@@ -300,20 +311,23 @@ export default function CastsBoard({
       const sj = (stores.find((st) => st.id === storeId)?.settings_json ?? {}) as Record<string, unknown>;
       const cutoff = typeof sj.biz_cutoff_hm === "string" && sj.biz_cutoff_hm ? (sj.biz_cutoff_hm as string) : "06:00";
       const mEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-      const [pv, sr, qr, nr, pr] = await Promise.all([
+      const [pv, sr, nr, pr] = await Promise.all([
         fetch("/api/payroll/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storeId, period: month }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         supabase.rpc(salesRpcOfSettings(sj, mig0201qOn()), { p_store_id: storeId, p_from: `${month}-01`, p_to: mEnd }), /* ★287: 小計の店は get_cast_sales_subtotal（給与の collect と同じ選び方）・鍵の無い店は get_cast_sales のまま */
-        supabase.from("cast_quotas").select("cast_id, hon, jonai, dohan, sales").eq("month", `${month}-01`),
-        supabase.from("cast_norms").select("cast_id, days_target").eq("period", month),
+        supabase.from("cast_norms").select("cast_id, days_target, dohan_target, sales_target, shimei_target").eq("period", month), // ★裁定511-9a（#262）: 一覧の達成状況の個別の目標も、店のノルマ設定の「キャスト別の目標」（cast_norms）から読む＝給与・マイページ・キャスト詳細と同じ置き場（前の置き場 cast_quotas は読まない）
         supabase.from("punches").select("cast_id, punched_at").eq("type", "in").gte("punched_at", `${month}-01T${cutoff}:00+09:00`),
       ]);
       if (!alive) return;
       const pay: Record<string, { pay: Record<string, unknown>; planName: string }> = {};
       for (const r of ((pv as { rows?: { castId: string; breakdown?: { pay?: Record<string, unknown> } }[] } | null)?.rows ?? [])) pay[r.castId] = { pay: r.breakdown?.pay ?? {}, planName: String((r.breakdown?.pay as { plan?: { name?: string } } | undefined)?.plan?.name ?? "") };
+      // ★裁定511-9a（#262）: マイページ（app/api/mine/norm-progress）と同じ写し＝cast_norms の非 0 だけを個別の目標に（指名 → 本指名・場内は個別なし・0／行なし＝個別なし＝プランの既定）
+      const pos = (v: number | string | null | undefined): number | null => { const n = Number(v ?? 0); return Number.isFinite(n) && n > 0 ? n : null; };
       const quotas: Record<string, Partial<Quota>> = {};
-      for (const r of (qr.data ?? []) as { cast_id: string; hon: number | null; jonai: number | null; dohan: number | null; sales: number | null }[]) quotas[r.cast_id] = { hon: r.hon, jonai: r.jonai, dohan: r.dohan, sales: r.sales };
       const norms: Record<string, { days_target: number }> = {};
-      for (const r of (nr.data ?? []) as { cast_id: string; days_target: number }[]) norms[r.cast_id] = { days_target: r.days_target };
+      for (const r of (nr.data ?? []) as { cast_id: string; days_target: number; dohan_target: number | null; sales_target: number | string | null; shimei_target: number | string | null }[]) {
+        norms[r.cast_id] = { days_target: r.days_target };
+        quotas[r.cast_id] = { hon: pos(r.shimei_target), jonai: null, dohan: pos(r.dohan_target), sales: pos(r.sales_target) };
+      }
       const inDays: Record<string, number> = {};
       const seen: Record<string, Set<string>> = {};
       for (const r of (pr.data ?? []) as { cast_id: string; punched_at: string }[]) { const d = bizDateOf(r.punched_at, cutoff); if (d.slice(0, 7) !== month) continue; (seen[r.cast_id] ??= new Set()).add(d); }
@@ -1465,7 +1479,9 @@ export default function CastsBoard({
                         onClick={() => { setEmpMsg(null); setEmpForm({ employment: emp ?? "委託", from: nextPeriodStartOf(today) }); }}>契約区分を変更</button>}
                     </div>
                     <div className="nox-frow" data-cast-withholding-kind="1"><span className="k">源泉区分</span><span className="v">{WITHHOLDING_KIND_SHORT[withholdingKindOf(castWhKind[selCast.id] ?? null, defaultWithholdingKindOf({ subject: "cast", taxMode: castTaxMode[selCast.id] ?? emp ?? "委託" }))]}{(castWhKind[selCast.id] ?? null) === null ? "（既定）" : ""}
-                      {mig0183On() && <span style={{ display: "inline-block", marginLeft: 8 }}><SegSelect value={castWhKind[selCast.id] ?? ""} onChange={(v) => void saveCastKind(selCast.id, v)} disabled={busy} options={[["", "既定"] as const, ...withholdingKindChoices().map((k) => [k, WITHHOLDING_KIND_LABEL[k]] as const)]} ariaLabel="源泉区分（キャスト）" wrap /></span>}</span></div>{/* ★M-82: 源泉区分＝ボタン群 ／ ★便 M3 M-21: 働き方＝契約区分＋源泉区分（人ごと・set_withholding_kind） */}
+                      {mig0183On() && (taxRowOf?.castId === selCast.id && !taxRowOf.has
+                        ? <span data-cast-withholding-norow="1" style={{ display: "block", fontSize: 11, color: "var(--v2-muted)" }}>先に マスタ › 機密・税務情報 で税務情報を保存してください（保存すると区分を選べます）</span>/* ★184: 税務の行が無い人＝ボタンの代わりに案内（押してから「対象が見つかりません」で断るのをやめる） */
+                        : <span style={{ display: "inline-block", marginLeft: 8 }}><SegSelect value={castWhKind[selCast.id] ?? ""} onChange={(v) => void saveCastKind(selCast.id, v)} disabled={busy} options={[["", "既定"] as const, ...withholdingKindChoices().map((k) => [k, WITHHOLDING_KIND_LABEL[k]] as const)]} ariaLabel="源泉区分（キャスト）" wrap /></span>)}</span></div>{/* ★M-82: 源泉区分＝ボタン群 ／ ★便 M3 M-21: 働き方＝契約区分＋源泉区分（人ごと・set_withholding_kind） */}
                     {mig0188On() && <p style={{ ...t.sub, margin: "0 0 4px" }} data-cast-withholding-note="1">{WITHHOLDING_KIND_SELECT_NOTE}</p>}
                     <div className="nox-frow"><span className="k">契約区分</span><span className="v">{emp ?? "未設定（委託として計算）"}{selCast.employment_valid_from ? <span style={{ fontSize: 11, color: "var(--v2-muted)", marginLeft: 6 }}>（{selCast.employment_valid_from} から）</span> : null}</span></div>
                     <div className="nox-frow" data-cast-tax-mode={castTaxMode[selCast.id] ?? "none"}><span className="k">税務の区分</span><span className="v">{castTaxMode[selCast.id] ?? "未登録"}

@@ -24,7 +24,7 @@ const base = { wage: 2000, wHours: 100, timePay: 200000, honBack: 0, jonaiBack: 
 const withCanon = { ...base, canon: { pct: 42.3, tierIdx: 1, direction: "up" as const, applied: false, upAmount: 300, payPct: 100, streak: 1, windowN: 2 } };
 const l1 = breakdownLinesOf({ pay: withCanon }).earn.find((l) => l.key === "slide-rate");
 const l0 = breakdownLinesOf({ pay: base }).earn.find((l) => l.key === "slide-rate");
-check("on2(1-3) 報酬率の行＝canon があるときだけ・「報酬率 42.3% → 段 2（UP +¥300/h）」・副「提案＝店が適用を選ぶ・連続 1／2 期」・金額 0（—）", !!l1 && l1.label === "報酬率 42.3% → 段 2（UP +¥300/h）" && l1.label2 === "提案＝店が適用を選ぶ・連続 1／2 期" && l1.amount === 0 && l1.amountText === "—" && !l0, J(l1));
+check("on2(1-3) 報酬率の行＝canon があるときだけ・「報酬率 42.3% → 段 2（UP +¥300/h）」・副「判定のみ＝今は金額に効きません・連続 1／2 期」（★263）・金額 0（—）", !!l1 && l1.label === "報酬率 42.3% → 段 2（UP +¥300/h）" && l1.label2 === "判定のみ＝今は金額に効きません・連続 1／2 期" && l1.amount === 0 && l1.amountText === "—" && !l0, J(l1));
 const l2 = breakdownLinesOf({ pay: { ...base, canon: { pct: 85, tierIdx: 6, direction: "assess" as const, applied: true, upAmount: 0, payPct: 90, streak: 2, windowN: 2 } } }).earn.find((l) => l.key === "slide-rate");
 check("on2(1-4) 査定＝「報酬率 85% → 段 7（査定 支給率 90%）」・適用済み", !!l2 && l2.label === "報酬率 85% → 段 7（査定 支給率 90%）" && l2.label2 === "適用済み・連続 2／2 期", J(l2));
 

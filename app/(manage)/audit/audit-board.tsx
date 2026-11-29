@@ -62,6 +62,7 @@ const VIEW_DEFS: Array<{ key: string; label: string; actions: string[] | null }>
       "check_void", "check_remove_line", "drink_claim_void", "drink_claim_void_by_line_delete",
       "drink_claim_reject", "adv_cancel", "transport_cancel", "incentive_cancel",
       "daily_report_reclose", "payroll_reopen", "shift_wish_withdraw", "trial_reject",
+      "approval_approve", "approval_direct", "receipt_issue_void", "report_reopen", "daily_pay_cancel", // ★315（Agoora 2026-11-29 の決め 5）: 値引き・無料の承認と即時適用・領収書の取消・日報の締めの解除・日払いの取消（字は関数の監査の呼び出しと同じ。report-board.tsx の CANCEL_ACTIONS と同じ並びに保つ）
     ],
   },
   {

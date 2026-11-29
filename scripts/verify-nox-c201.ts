@@ -45,6 +45,15 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
   const rb = src("app/(manage)/report/report-board.tsx");
   check("c201(2-1) M-157 差異の承認と再締め＝canApproveDiff（店長以上 ∨ 締め権限のスタッフ＝cash_diff_approve／daily_report_reclose と同じ・キャストを含まない）",
     rb.includes("const canApproveDiff = isManagerUp || staffPerm.close;") && rb.includes('canApproveDiff && <button style={{ ...btnLight, marginLeft: 6 }} data-diff-approve="1"') && rb.includes("{canApproveDiff && <button style={btnLight} onClick={() => scrollToClose(r.biz_date)}>再締め</button>}") && !/canClose && <button[^\n]*差異を承認/.test(rb));
+  // ★297（2026-11-29）: 15 日以上前の締めた日も「締め済み」と分かる読み（一覧は店で絞ってから 14 行・選んだ営業日と前の日は店と日付で別に読む）
+  check("c201(2-2) 297 (a) 締め済み日報の一覧＝店で絞ってから新しい 14 行（旗 false・店なしは絞らない）・前の形（会社の 14 行に切ってから店で絞る）は無い",
+    rb.includes('const listQ = supabase.from("daily_reports").select("*");') && rb.includes('(mig0203On() && storeId ? listQ.eq("store_id", storeId) : listQ).order("biz_date", { ascending: false }).limit(14)') && !rb.includes('.from("daily_reports").select("*").order("biz_date", { ascending: false }).limit(14)') && rb.includes(".filter((r) => !(mig0203On() && storeId) || r.store_id === storeId)"));
+  check("c201(2-3) 297 (b) 選んだ営業日と前の日＝店と日付で別に読む（旗 false・店なしは読まない）・締め済みの判定と前日比は、一覧に無い日だけその行を使う",
+    rb.includes("if (!(mig0203On() && storeId)) return [];") && rb.includes('supabase.from("daily_reports").select("*").eq("store_id", storeId).in("biz_date", [d, prevYmdOf(d)])') && rb.includes("readDayRows(bizDateRef.current)")
+    && rb.includes("const closedReport = reports.find((r) => r.biz_date === bizDate) ?? dayRows[bizDate] ?? null;") && rb.includes("const prev = reports.find((r) => r.biz_date === prevDate) ?? dayRows[prevDate] ?? null;"));
+  check("c201(2-4) 297 (b) 営業日の切り替えは pickBizDate を通す（一覧に無い日は読んでから切り替える・後から選んだ日が勝つ・直に setBizDate する所は pickBizDate の中の 2 つだけ）",
+    rb.includes("onChange={(d) => void pickBizDate(d)}") && rb.includes("void pickBizDate(biz);") && rb.includes("void pickBizDate(r.biz_date);") && !rb.includes("onChange={setBizDate}") && rb.split("setBizDate(").length - 1 === 2
+    && rb.includes("if (inList) { bizDateRef.current = d; setBizDate(d); }") && rb.includes("if (seq !== pickSeq.current) return;") && rb.includes("if (!inList) { bizDateRef.current = d; setBizDate(d); }"));
 }
 // (3)
 {

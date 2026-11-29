@@ -53,7 +53,7 @@ function relTime(iso: string): string {
   return `${dt.getMonth() + 1}/${dt.getDate()}`;
 }
 
-const ROLE_LABEL: Record<string, string> = { owner: "管理者", manager: "店長", staff: "スタッフ" };
+const ROLE_LABEL: Record<string, string> = { owner: "管理者", admin: "管理者（請求なし）", manager: "店長", staff: "スタッフ", cast: "キャスト" }; // ★束 H（相談役 11/29 19:40 の C6）: 閲覧履歴の役の字＝キャスト本人の閲覧が「cast」と英字で出ていた＝共通の名簿 lib/nox/rules-0175/roles.ts の ROLE_LABEL_0193 と同じ字にそろえる
 
 // ★F193-4（0193・相談役 11/04 承認・2026-11-04 実装）: 店長にも機密の入力欄を開く。
 //   店長（自店）＝本名・生年月日・住所・電話・振込先の入力と閲覧（get／set_cast_sensitive_ext・get／set_cast_sensitive は 0193 で店長 自店 可）・

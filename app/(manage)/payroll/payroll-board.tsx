@@ -8,7 +8,7 @@ import MoneyInput from "@/components/ui/money-input"; // ★便 X-11-6: 金額�
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { buildPayrollCsv, type PayrollCsvRow, type PayrollCsvPay } from "@/lib/nox/payroll/csv";
-import PayslipSlip, { type PayslipRow } from "@/components/payslip-slip";
+import PayslipSlip, { SLIP_PROVISIONAL_MARK, type PayslipRow } from "@/components/payslip-slip";
 import { slipPdfTitleOf } from "@/lib/nox/payroll/list"; // ★M-132: PDF のファイル名
 import CastAvatar from "@/components/ui/cast-avatar";
 import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
@@ -164,11 +164,12 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
   // ★U-1 是正B: 右パネルの「明細プレビュー」（PayslipSlip 全体）の開閉
   const [slipPreview, setSlipPreview] = useState(false);
   // ★M-132（2026-11-10）: 明細プレビューの「PDF で保存」＝その 1 人の明細だけを印刷（ブラウザ印刷 → PDF 保存）。印刷中はこの節だけを .nox-print に（他は隔離で落ちる）・ファイル名＝document.title
-  const [slipPrint, setSlipPrint] = useState<{ castName: string; slip: PayslipRow } | null>(null);
+  const [slipPrint, setSlipPrint] = useState<{ castName: string; slip: PayslipRow; provisional: boolean } | null>(null);
+  const slipProvisional = !(runInfo && (runInfo.status === "finalized" || runInfo.status === "paid")); // ★257（Agoora 2026-11-29 の決め 4）: 確定前（run なし／下書き）＝明細に「見込み」の印を出し発行日を出さない。判定は期ヘッダーの「暫定」の札と同じ式
   useEffect(() => {
     if (!slipPrint) return;
     const prevTitle = document.title;
-    document.title = slipPdfTitleOf(slipPrint.castName, slipPrint.slip.period, slipStore?.name ?? null); // ★M-183
+    document.title = slipPdfTitleOf(slipPrint.castName, slipPrint.slip.period, slipStore?.name ?? null) + (slipPrint.provisional ? `_${SLIP_PROVISIONAL_MARK}` : ""); // ★M-183 ★257（選べる足し）: 確定前の PDF は名前の末尾にも印（例：給与明細_2026-11_CLUB ACE_ひなの_見込み）。slipPdfTitleOf と確定済みの名前は変えない
     const done = () => { document.title = prevTitle; setSlipPrint(null); };
     window.addEventListener("afterprint", done, { once: true });
     const tm = window.setTimeout(() => window.print(), 50);
@@ -626,7 +627,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
     <div className="nox-printpage">
       {slipPrint && (/* ★M-132: 1 人分の明細の印刷（画面では隠す＝nox-print-only・印刷時はこれだけが残る） */
         <section className="nox-print nox-print-only" data-slip-print={slipPrint.castName}>
-          <PayslipSlip slip={slipPrint.slip} castName={slipPrint.castName} systems={storeSettings} store={slipStore} issuedOn={new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)} />{/* ★M-132 追補: 店舗名（大）＋名前 様・対象期間・発行日・会社名と住所 */}
+          <PayslipSlip slip={slipPrint.slip} castName={slipPrint.castName} systems={storeSettings} store={slipStore} issuedOn={new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)} provisional={slipPrint.provisional} />{/* ★M-132 追補: 店舗名（大）＋名前 様・対象期間・発行日・会社名と住所 ★257: 確定前は「見込み」の印・発行日なし（押した時点の判定） */}
         </section>
       )}
       {/* 段0R 第2陣: ヘッダを新シェルの nox-hero へ（master/home/casts/customers/analytics と同基準・表示のみ）。
@@ -1259,12 +1260,13 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                       <div style={{ marginTop: 10 }}>
                         {/* ★M-132（2026-11-10）: プレビュー上部に「PDF で保存」＝ブラウザ印刷（この 1 人の明細だけ・ファイル名＝キャスト名_YYYY-MM_明細）・スマホのシートも同じ部品 */}
                         <div className="nox-actions" style={{ marginBottom: 8 }} data-slip-pdf-row="1">
-                          <button type="button" style={{ ...t.btnGold, ...t.btnSm }} data-slip-pdf={r.castId} onClick={() => setSlipPrint({ castName: r.castName, slip: previewSlip })}>PDF で保存</button>
+                          <button type="button" style={{ ...t.btnGold, ...t.btnSm }} data-slip-pdf={r.castId} onClick={() => setSlipPrint({ castName: r.castName, slip: previewSlip, provisional: slipProvisional })}>PDF で保存</button>
                         </div>
                         <PayslipSlip systems={storeSettings} /* ★便 GV-C C-10 */
                           castName={r.castName}
                           slip={previewSlip}
                           store={slipStore} issuedOn={new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)} /* ★M-132 追補 6（2026-11-10 Agoora 確定）: 画面の明細も店舗名・名前 様・対象期間・発行日・会社名と住所 */
+                          provisional={slipProvisional} /* ★257: 確定前は「見込み」の印・発行日なし（紙と同じ形を画面にも） */
                         />
                       </div>
                       ); })()}

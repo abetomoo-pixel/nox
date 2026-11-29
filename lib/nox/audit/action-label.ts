@@ -39,6 +39,7 @@ const EXACT: Record<string, string> = {
   set_penalty_config: "罰金・減額の設定を変更", check_remove_seat: "相席を解除",
   adv_issue: "前借りを発行", adv_cancel: "前借りを取り消し", incentive_publish: "出勤奨励を公開", incentive_cancel: "出勤奨励を取り消し", print_enqueue: "印刷を依頼", cast_rejoin: "キャストが再入店", kiosk_logout: "端末でログアウト",
   read_cast_mynumber: "マイナンバーを閲覧", read_cast_mynumber_masked: "マイナンバーを閲覧（伏せ字）", cast_loan_grant: "貸付を発行", cast_loan_repay: "貸付の返済", cast_mynumber_discard: "マイナンバーを廃棄",
+  daily_pay_cancel: "日払いを取り消し", // ★315（選べる足し）: 辞書に無いと「取消・返金・値引き」の枠の種別が「その他の操作」と出る（語の組み合わせに「日払い」が無い）
   staff_labor_mark_paid: "スタッフ給与を支払い済みに", staff_labor_unmark_paid: "スタッフ給与の支払い済みを取り消し", set_user_photo: "写真を変更", staff_attendance_confirm: "スタッフの勤怠を確定",
 };
 const NOUN: [RegExp, string][] = [

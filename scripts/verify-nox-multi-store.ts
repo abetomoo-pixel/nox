@@ -12,7 +12,7 @@ import { ALL_STORES_NO_RANKING, needsSetupOf, pendingSetupStoresOf, pickCurrentS
 import { applyCopyToPlan, copiedPlanIdsOf, copyPartsOf, stripOrgLevelKeys } from "../lib/nox/setup/copy-plan";
 import { STORE_COLUMNS, STORE_SETTING_KEYS, copyColumnsOf, copyKeysOf } from "../lib/nox/ops/store-copy-keys";
 import { MINE_SETTING_KEYS, MINE_SETTINGS_DEFAULT } from "../lib/nox/store/mine-settings";
-import { storeAddErrJa, storeCopyErrJa, STORE_COPY_PARTS } from "../lib/nox/ops/store-add";
+import { storeAddErrJa, storeCopyErrJa, STORE_COPY_LABEL, STORE_COPY_PARTS } from "../lib/nox/ops/store-add";
 import { MIG_0203_APPLIED, MIG_0214_APPLIED } from "../lib/nox/rules-0175/flag";
 import { pgTx } from "./fixtures-pgtx";
 import { applyType, buildV5Plan, monthStartJstOf, v5DefaultState, type V5Step } from "../lib/nox/setup/v5";
@@ -135,6 +135,11 @@ check("(1) ★版 4 シフトの無い打刻（鍵と列）・契約の確認を
   STORE_SETTING_KEYS.punch_require_shift?.part === null && STORE_COLUMNS.punch_require_shift?.part === null && STORE_SETTING_KEYS.contract_ack?.part === null
   && Object.entries(STORE_SETTING_KEYS).filter(([, v]) => !!v.needs && v.part !== null).map(([k]) => k).sort().join(",") === "cast_register_scope,punch_methods,sys_cast_register"
   && !/punch_require_shift = s./.test(mig) && !/'contract_ack'/.test(mig) && !/'punch_require_shift'/.test(mig));
+// ★#285（0213 の決め・版 3）: 「写すもの › 店舗設定」の説明は、写さない物を写すと言わない＝勤務時間の丸め（punch_round_unit／punch_round_mode）は写さないので「丸め」と書かない。打刻の方法（punch_methods）は写すので書く。料金のルールの「丸め」（会計の端数＝round_unit／round_mode）は写すのでそのまま
+check("(1) ★#285 写すものの説明＝店舗設定に「丸め」と書かない（勤務時間の丸めは写さない）・「打刻の方法」は書く（punch_methods は写す）・料金のルールの「丸め」は会計の端数（写す）",
+  !STORE_COPY_LABEL.settings.what.includes("丸め") && STORE_COPY_LABEL.settings.what.includes("・打刻の方法・")
+  && STORE_SETTING_KEYS.punch_methods?.part === "settings" && STORE_COLUMNS.punch_methods?.part === "settings"
+  && STORE_COPY_LABEL.pricing.what.includes("丸め") && STORE_COLUMNS.round_unit?.part === "pricing" && STORE_COLUMNS.round_mode?.part === "pricing", STORE_COPY_LABEL.settings.what);
 
 // (3) DB（読むだけ）
 async function dbPart() {

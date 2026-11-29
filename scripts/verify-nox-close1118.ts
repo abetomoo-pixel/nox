@@ -31,5 +31,19 @@ check("c(3-1) 明細のスライドの行（≤430px）：2 行目は折り返�
   css.includes("@media (max-width: 430px) { .nox-bd-l2 { display: block; margin-left: 0; white-space: normal; overflow-wrap: anywhere; font-size: inherit; } }")
   && css.includes(".nox-bd-row, .nox-bd-l2 { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }") && !css.includes(".nox-bd-l2 { display: block; margin-left: 0; white-space: nowrap; overflow-x: auto; }"));
 
+// ★315（Agoora 2026-11-29 の決め 5）: 監査の「取消・巻き戻し」（＝会計・現金監査の「取消・返金・値引き」の枠）と日報の「取消・巻き戻し」の件数の名簿に 5 つの操作を足す。2 つの名簿は同じ字・同じ並び
+{
+  const ab = fs.readFileSync("app/(manage)/audit/audit-board.tsx", "utf8");
+  const namesOf = (block: string | undefined) => [...(block ?? "").split("\n").map((l) => l.replace(/\/\/.*$/, "")).join("\n").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  const abList = namesOf(/key: "cancel", label: "取消・巻き戻し",\s*actions: \[([\s\S]*?)\],\s*\},/.exec(ab)?.[1]);
+  const rbList = namesOf(/const CANCEL_ACTIONS = \[([\s\S]*?)\];/.exec(rb)?.[1]);
+  const base12 = ["check_void", "check_remove_line", "drink_claim_void", "drink_claim_void_by_line_delete", "drink_claim_reject", "adv_cancel", "transport_cancel", "incentive_cancel", "daily_report_reclose", "payroll_reopen", "shift_wish_withdraw", "trial_reject"];
+  const add5 = ["approval_approve", "approval_direct", "receipt_issue_void", "report_reopen", "daily_pay_cancel"];
+  check("c(4-1) 315 監査の名簿＝今までの 12 個（同じ並び）＋ 5 つ＝17 個・重なり無し", JSON.stringify(abList) === JSON.stringify([...base12, ...add5]) && new Set(abList).size === 17, abList);
+  check("c(4-2) 315 日報の名簿（CANCEL_ACTIONS）は監査の名簿と同じ字・同じ並び・件数の読みは .in(\"action\", CANCEL_ACTIONS) のまま", JSON.stringify(rbList) === JSON.stringify(abList) && rb.includes('.eq("store_id", storeId).in("action", CANCEL_ACTIONS).gte("at", startIso).lt("at", endIso);'), rbList);
+  const migs = fs.readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).map((f) => fs.readFileSync(`supabase/migrations/${f}`, "utf8")).join("\n");
+  check("c(4-3) 315 足した 5 つは、関数の監査の呼び出しの字と同じ（収蔵の mig に audit_log_write('名前' がある）", add5.every((a) => migs.includes(`audit_log_write('${a}'`)), add5.filter((a) => !migs.includes(`audit_log_write('${a}'`)));
+}
+
 if (fails.length) { console.error(`✗ verify:nox-close1118 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-close1118 OK (${pass} checks)`);

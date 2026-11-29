@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import { noticeHomePendingTextOf, noticeUntilLabelOf, rsvpTemplateBodyOf } from "../lib/nox/notices/response";
 import { NOTICE_LINE_RSVP_TAIL, noticeLineTextOf } from "../lib/nox/line/notice-line";
-import { PAY_RATE_DOWN_NOTE, payRateRowDownSetOf } from "../lib/nox/comp/pay-rate-tiers";
+import { PAY_RATE_DOWN_NOTE, PAY_RATE_NOT_APPLIED_NOTE, payRateRowDownSetOf } from "../lib/nox/comp/pay-rate-tiers";
 import { MINE_NEXT_WAGE_NOTE, MINE_WAGE_FORECAST_NOTE } from "../lib/nox/cast/current-wage";
 
 let pass = 0;
@@ -36,6 +36,17 @@ check("n(4-1) 定型文：空の「日時：」「場所：」を外す（値を
 check("n(4-2) 掲載期限＝「11/19（木）」の書き方（キャスト・店の一覧）", noticeUntilLabelOf("2026-11-19") === "掲載期限 11/19（木）" && mn.includes("{noticeUntilLabelOf(n.until as string)}") && nb.includes("{noticeUntilLabelOf(n.until)}"));
 const ed = src("app/(manage)/master/cast-comp/plan/pay-rate-tiers-editor.tsx"), cn = src("lib/nox/rules-0175/canon.ts");
 check("n(5-1) 下げる額の注記（説明の段落と入れた段）・計算は downAmount を使わない", PAY_RATE_DOWN_NOTE.startsWith("下げる額は金額には効きません") && ed.includes("{PAY_RATE_DOWN_NOTE}。") && ed.includes("{payRateRowDownSetOf(r) && <span") && payRateRowDownSetOf({ at: "", up: "", down: "500", back: "", pay: "" } as never) && !payRateRowDownSetOf({ at: "", up: "", down: " ", back: "", pay: "" } as never) && (cn.match(/downAmount/g) ?? []).length === 2);
+// ★263（Agoora 2026-11-29 の決め 8）: 報酬率の段の「適用」の入口は今は作らない＝文を実際に合わせる（段の画面そのものは残す）
+{
+  const sw = src("app/(manage)/setup/setup-wizard.tsx");
+  const uses = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? uses(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) && /slide_decision_(propose|decide)/.test(src(`${dir}/${e.name}`)) ? [`${dir}/${e.name}`] : []);
+  check("n(5-2) 263 段の画面：「店が「適用」すると金額に効きます」と言わない・今は金額に効かない事と「適用」の画面がまだ無い事を言う・段を作る欄と保存は残す",
+    PAY_RATE_NOT_APPLIED_NOTE === "今は段を作っても金額には効きません（店が「適用」する画面は、まだありません）" && !ed.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").includes("すると金額に効きます") && ed.includes('続いたときだけ成立します。ただし、<b data-pay-rate-not-applied="1">{PAY_RATE_NOT_APPLIED_NOTE}</b>。')
+    && ed.includes('data-pay-rate-save="1">報酬率の段を保存</button>') && ed.includes('data-pay-rate-add="1">段を足す</button>'));
+  check("n(5-3) 263 初期設定：報酬率スライドのときは「提案として出て店が適用／除外します」と言わず、段の画面と同じ文を出す（売上・ポイントのスライドの文は今のまま）",
+    sw.includes('? <p style={note} data-setup-rate-not-applied="1">判定は「期」ごと。{PAY_RATE_NOT_APPLIED_NOTE}。</p>') && sw.includes(': <p style={note}>判定は「期」ごと。段の変更は自動では確定せず、給与の「要対応」に提案として出て店が適用／除外します。</p>}') && sw.includes('{p.slide === "rate"\n              ? <p style={note} data-setup-rate-not-applied="1">'));
+  check("n(5-4) 263 文の前提＝「適用」の入口（slide_decision_propose／slide_decision_decide を呼ぶ画面）は app・components・lib に 1 つも無い（入口を作ったら、この検査と 2 つの文を一緒に直す）", [...uses("app"), ...uses("components"), ...uses("lib")].length === 0, [...uses("app"), ...uses("components"), ...uses("lib")]);
+}
 check("n(6-1) ホームの時給：カード（h3 時給）の中・2 つの見込みの違いの 1 行", home.includes('<section className="nox-panel" data-mine-wage-card="1">') && home.includes("{MINE_WAGE_FORECAST_NOTE}") && home.includes("{MINE_NEXT_WAGE_NOTE}") && MINE_WAGE_FORECAST_NOTE.includes("この期") && MINE_NEXT_WAGE_NOTE.includes("次の期"));
 const cb = src("app/(manage)/casts/casts-board.tsx");
 check("n(6-2) アカウントのタブ：見出しの列を固定・左寄せ・ログインと LINE は別の行・狭い画面は 1 列", cb.includes('<div className="nox-acct" data-cast-account-rows="1">') && css.includes(".nox-acct .nox-frow { display: grid; grid-template-columns: 112px minmax(0, 1fr);") && css.includes("@media (max-width: 480px) { .nox-acct .nox-frow { grid-template-columns: minmax(0, 1fr); } }") && cb.indexOf('<span className="k">LINE 連携</span>') > cb.indexOf('<span className="k">ログイン（マイページ）</span>') && cb.slice(cb.indexOf('<span className="k">ログイン（マイページ）</span>'), cb.indexOf('<span className="k">LINE 連携</span>')).includes('<div className="nox-frow">'));

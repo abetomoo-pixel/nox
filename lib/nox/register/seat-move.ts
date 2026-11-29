@@ -16,14 +16,26 @@ export function seatMoveInExtensionOf(p: { hasExtensionLine: boolean; timeMode: 
   if (p.timeMode !== "auto" || (p.timeEnd ?? "extend") !== "extend" || !((p.extFee ?? 0) > 0)) return false;
   return Math.max(0, Math.floor((p.nowMs - p.startedAtMs) / 60000)) > p.setMin;
 }
-/** 確認ダイアログの文（null＝確認なし＝同種間・入金済み） */
-export function seatMoveConfirmTextOf(p: { change: SeatKindChange; hasExtension: boolean; paid: boolean; toKind: string | null | undefined; serviceRateTo: number | null }): string | null {
+/** 確認ダイアログの文（null＝確認なし＝同種間・入金済み）
+ *  ★#155・#156（裁定427 ①②・Agoora 確定 10/26 ①・0210 の初回の卓）: 上へ移すときの文を check_move_seat の動きに合わせる。
+ *   #155 延長中＝VIP の額になるのは「この先の延長」だけでなく、移した時の延長の行も（自動延長の店＝進行中のブロックの行・手動の店＝最後に足した延長の行で、今の額より高いときだけ上げる）。
+ *        VIP 料金の行（vip_charge）は、セット中・延長中・初回の卓のどれでも、この卓に当たるルールがあって行がまだ無ければ 1 行足す（① ② の枝の外）。
+ *   #156 初回料金の区分で開いた卓（checks.first_visit）＝セットの行を VIP のセットに差し替えない・セットの差額を延長に足さない（0210）＝延長が VIP の額になるのは VIP 用の延長パターンが当たるときだけ。
+ *   firstVisit・timeMode は伝票と店の値をそのまま渡す（省くと 初回でない卓・手動の店 の文）。 */
+export function seatMoveConfirmTextOf(p: { change: SeatKindChange; hasExtension: boolean; paid: boolean; toKind: string | null | undefined; serviceRateTo: number | null; firstVisit?: boolean | null; timeMode?: string | null }): string | null {
   if (p.paid || p.change === "same") return null;
   const rate = p.serviceRateTo !== null ? `サービス料は移動時点から ${p.serviceRateTo}%（移動前の分は今の率のまま）。` : "サービス料は移動時点から移動先の率（移動前の分は今の率のまま）。";
   if (p.change === "up") {
+    const to = p.toKind ?? "VIP";
+    const vip = "この卓に当たる VIP 料金のルールがあれば、VIP 料金の行がまだ無いときに 1 行足します。";
+    const cur = p.timeMode === "auto" ? "いま進んでいる延長" : "最後に足した延長（VIP の延長料金のほうが高いとき）";
+    if (p.firstVisit) {
+      const ext = `延長は、この卓に当たる VIP 用の延長パターンがあるときだけ、${p.hasExtension ? `${cur}と` : ""}この先の延長が VIP の延長料金になります（無いときは今の延長料金のまま）。`;
+      return `${to} 席へ移動します。初回料金の区分で開いた卓のため、セット料金の行は VIP のセット料金に差し替えません。${ext}${vip}${rate}よろしいですか？`;
+    }
     return p.hasExtension
-      ? `${p.toKind ?? "VIP"} 席へ移動します。入店時のセット料金はそのまま、この先の延長から VIP の延長料金になります。${rate}よろしいですか？`
-      : `${p.toKind ?? "VIP"} 席へ移動します。セット料金の行を VIP のセット料金に差し替えます（追加ではなく置換）。${rate}よろしいですか？`;
+      ? `${to} 席へ移動します。入店時のセット料金はそのまま、${cur}とこの先の延長が VIP の延長料金になります。${vip}${rate}よろしいですか？`
+      : `${to} 席へ移動します。セット料金の行を VIP のセット料金に差し替えます（追加ではなく置換）。${vip}${rate}よろしいですか？`;
   }
   // ★0242（裁定511-19・#157）: 下へ移した後の延長は移動先の席の単価に戻る（0242 の check_move_seat が延長パターンを移動先の席種で再凍結）。自動延長で延長中なら、いま進行中の延長から移動先の額（裁定514-4・移した時に進行中の延長の行も直す）
   return `${p.toKind ?? "通常"} 席へ移動します。VIP 料金の行はそのまま残ります（返金はありません）。この先の延長は ${p.toKind ?? "通常"} 席の延長料金に戻ります（自動延長で延長中なら、いま進行中の延長から）。${rate}よろしいですか？`;
