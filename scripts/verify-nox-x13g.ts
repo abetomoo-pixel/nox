@@ -18,6 +18,9 @@ import { scheduleOf, daysNormLineOf, daysCountOf } from "../lib/nox/mine/schedul
 import { castPunchOffOf, castPunchMethodsOf } from "../lib/nox/store/ops-profile";
 import { cardGrossSplitOf, cardGrossDefaultOf } from "../lib/nox/register/p173";
 import { cashPayoutWithOtherOf, otherPayoutMemoMissing, noteWithOtherPayoutOf, otherPayoutFromNoteOf, manualPayoutDiffLineOf } from "../lib/nox/report/cash-payout";
+import { extEstimateRowsOf } from "../lib/nox/register/ext-estimate"; // ★332
+import { extGuidePriceOf } from "../lib/nox/register/ext-guide"; // ★332
+import { vipExtPerExtensionOf, vipLineLabelOf } from "../lib/nox/register/vip-ext"; // ★332
 
 let pass = 0; const fails: string[] = [];
 function check(label: string, ok: boolean, detail?: string) { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); }
@@ -182,6 +185,22 @@ check("x13g(20) W-19 ① customers-keep の snapshot は検証 org の範囲・�
   check("x13g(30) live ㉓: 日払いの発行済み一覧＝受け順が Promise の順・月末は翌月 1 日の未満・/mine の指名予約は「様」を重ねない",
     dpf.includes("const [{ data: tp }, { data: cs }, { data: dp }] = await Promise.all([") && dpf.includes('.lt("biz_date", nextMonth)') && !dpf.includes("-31`)")
     && src("app/mine/page.tsx").includes('return name ? (/様$/.test(name) ? name : `${name} 様`) : "お客様";'));
+}
+// ★332（裁定408 追補1・Agoora 2026-11-29「VIP 用の延長パターンがある店では重ねない。無い店だけ足す。」）: VIP 料金の「延長 1 回あたり」の見積と明細の語（DB なし・額を足す権威はサーバ＝vip_ext_332）
+{
+  const S = { service_rate: 20, round_unit: 100, round_mode: "down", business_tax_status: "taxable", price_display: "tax_excluded", tax_rounding: "floor" };
+  const ls = [{ kind: "time", fee_kind: "set", line_total: 5000, tax_category: "taxable_10" }, { kind: "charge", fee_kind: "vip_charge", line_total: 5000, tax_category: "taxable_10" }];
+  const ext = (n: number) => Array.from({ length: n }, () => ({ kind: "time", fee_kind: "extension", line_total: 3000, tax_category: "taxable_10" }));
+  const vip = (n: number) => Array.from({ length: n }, () => ({ kind: "charge", fee_kind: "vip_charge", line_total: 2500, tax_category: "taxable_10" }));
+  const base = { lines: ls, settings: S, referralCustomer: 0, extAmount: 3000, extMin: 30, units: 1, people: 2, perPerson: false, baseBlocks: 0, startedAtMs: 0, setMin: 60 };
+  const r0 = extEstimateRowsOf(base), r1 = extEstimateRowsOf({ ...base, vipExt: 2500 });
+  check("x332(1) 凍結から出す額＝無い・形が違う＝0／卓ごと 2,500／人ごと 2,500×3 名＝7,500", vipExtPerExtensionOf(null, 3) === 0 && vipExtPerExtensionOf(undefined, 3) === 0 && vipExtPerExtensionOf({ amount: 0, unit: "table" }, 3) === 0 && vipExtPerExtensionOf({ amount: 2500, unit: "table" }, 3) === 2500 && vipExtPerExtensionOf({ amount: 2500, unit: "person" }, 3) === 7500);
+  check("x332(2) 見積＝凍結なしは今までと同じ（延長の行だけ）・凍結ありは延長 n 本＋VIP の延長分 n 本を足した伝票の合計と 1 円も同じ", r0.every((r, i) => r.total === groupDueFull([...ls, ...ext(i + 1)], S, 0)) && JSON.stringify(extEstimateRowsOf({ ...base, vipExt: 0 })) === JSON.stringify(r0)
+    && r1.every((r, i) => r.total === groupDueFull([...ls, ...ext(i + 1), ...vip(i + 1)], S, 0)) && r1[0].total > r0[0].total, JSON.stringify([r0.map((r) => r.total), r1.map((r) => r.total)]));
+  check("x332(3) 延長のご案内の額＝引数なしは今までと同じ・凍結ありは延長 1 本＋VIP の延長分 1 本の増分", extGuidePriceOf(ls, S, 0, 3000, 1) === groupDueFull([...ls, ...ext(1)], S, 0) - groupDueFull([...ls], S, 0) && extGuidePriceOf(ls, S, 0, 3000, 1, 2500) === groupDueFull([...ls, ...ext(1), ...vip(1)], S, 0) - groupDueFull([...ls], S, 0));
+  check("x332(4) 明細の語＝入店の行は「VIP 料金」のまま・延長 1 回あたりの行はサーバの名前（自動延長は #n つき）・画面は凍結から出した額を見積とご案内に渡す",
+    vipLineLabelOf("VIP 料金（卓ごと）") === "VIP 料金" && vipLineLabelOf("VIP 料金（延長）") === "VIP 料金（延長）" && vipLineLabelOf("VIP 料金（延長） #2") === "VIP 料金（延長） #2"
+    && reg.includes('{l.fee_kind === "vip_charge" ? vipLineLabelOf(l.name_snapshot) : l.name_snapshot}') && reg.includes("vipExt: vipExtPerExt,") && reg.includes("extGuidePriceOf(glA, sA, refA, item.amount, units, vipExtPerExt") && (reg.match(/data-vip-ext-note="/g) ?? []).length === 3);
 }
 if (fails.length) { console.log(`✗ verify:nox-x13g 失敗 ${fails.length}（成功 ${pass}）`); for (const x of fails) console.log(" - " + x); process.exit(1); }
 console.log(`verify:nox-x13g OK (${pass} checks)`);

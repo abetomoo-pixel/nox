@@ -68,6 +68,8 @@ export type PricingRule = {
   category_id: string | null; // ★mig0128（裁定116-2）: 料金区分（null=全区分）
   billing_unit: string | null; // ★mig0130（裁定118）: 課金単位（'person'/'table'/null=店既定 time_per）
   is_default_ext?: boolean; // ★0173（裁定385・便 P173）: 延長の既定パターン（1 店 1 本・自動延長が自動適用）
+  vip_timing?: string | null; // ★332（裁定408 追補1）: VIPチャージのかかり方（per_set＝セットごと・on_entry＝入店時に 1 回だけ・列の既定は per_set）
+  vip_ext_amount?: number | null; // ★332: セットごとのときの「延長 1 回あたり」（null＝足さない）
 };
 export type CastRank = { id: string; name: string; sort_order: number; is_active: boolean };
 // ★DP-R: 端数処理方法の表示語（pricing-panel の option と同語彙）
@@ -109,6 +111,10 @@ const minToHm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0"
 function ruleErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
   if (msg.includes("first visit shadowed")) return firstVisitErrJa(msg) ?? msg; // ★0216（起票165・相談役 11/26 の便 K1）: 並べ替え（pricing_rule_reorder）と行の保存（set_pricing_rule）も DB が断る＝画面の柵より前に別のタブの古い画面から押したとき
+  // ★332（裁定408 追補1）: set_pricing_rule_vip の止め
+  if (msg.includes("bad vip_ext_amount")) return "延長 1 回あたりの額が不正です（0 以上の整数・「入店時に 1 回だけ」のときは空欄）";
+  if (msg.includes("bad vip_timing")) return "VIPチャージのかかり方の指定が不正です";
+  if (msg.includes("not vip rule")) return "VIPチャージの行ではありません（再読込してください）";
   if (msg.includes("bad fee kind")) return "料金種別が不正です";
   if (msg.includes("bad seat kind")) return "席種が不正です";
   if (msg.includes("bad dow")) return "曜日の指定が不正です（1つ以上選択してください）";
@@ -305,7 +311,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                                 //   省略で null 上書きになる tax_category と同じ罠を構造的に排除。shimei は null 固定）。
     is_default_ext?: boolean;   // ★0173（裁定385・便 P173）: 延長の既定（省略＝false＝常に明示送信・update で既定が外れないよう呼び手は現値を渡す）
   }): Promise<string | null> {
-    const { error } = await supabase.rpc("set_pricing_rule", {
+    const { data, error } = await supabase.rpc("set_pricing_rule", {
       p_id: p.id, p_store_id: storeId, p_fee_kind: p.fee_kind, p_seat_kind: p.seat_kind,
       p_dow_mask: p.dow_mask, p_time_from_min: p.from, p_time_to_min: p.to,
       p_rank_id: p.rank_id, p_amount: p.amount, p_duration_min: p.duration_min,
@@ -317,6 +323,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
       // ★mig0107: name を持つ呼び出しだけ p_name を足す。指名料（saveRankRow）は渡さない＝null のまま。
       ...(p.name !== undefined ? { p_name: p.name } : {}),
     });
+    lastRuleIdRef.current = error ? null : ((data as string | null) ?? p.id); // ★332: 保存した行の番号（新しい行は関数の返り）
     return error ? ruleErrJa(error.message) : null;
   }
 
@@ -337,6 +344,10 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
   const [mUnitSet, setMUnitSet] = useState("");
   const [mUnitExt, setMUnitExt] = useState("");
   const [mUnitVip, setMUnitVip] = useState("");
+  // ★332（裁定408 追補1）: VIPチャージのかかり方（セットごと／入店時に 1 回だけ）と「延長 1 回あたり」（空欄＝足さない）
+  const [mVipTiming, setMVipTiming] = useState("per_set");
+  const [mVipExt, setMVipExt] = useState("");
+  const lastRuleIdRef = useRef<string | null>(null);
   const [mActive, setMActive] = useState(true);
   const [mName, setMName] = useState("");   // ★mig0107（P-1）: 帯の表示名（任意・空＝null 送信）
   const [mTax, setMTax] = useState("taxable_10"); // ★mig0112（C3）: 帯の税区分（UI 露出3値・taxable_8 は準備中＝裁定90-②）
@@ -527,6 +538,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     setEditKey(null); setMSeat(""); setMDays(openDaysOf(closedDows)); // ★M-144 ②: 新しい帯の既定＝定休日以外
     setMFrom(""); setMTo(""); setMSetFee(""); setMSetMin(""); setMExtFee(""); setMExtMin("");
     setMDohan(""); setMVip(""); setMUnitSet(""); setMUnitExt(""); setMUnitVip("");
+    setMVipTiming("per_set"); setMVipExt(""); // ★332
     setMActive(true); setMName(""); setMTax("taxable_10"); setMCat(""); setMErr(null); setModalOpen(true);
   }
   function openEditBand(b: Band) {
@@ -544,6 +556,8 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     setMUnitSet(b.cells.set?.billing_unit ?? "");
     setMUnitExt(b.cells.extension?.billing_unit ?? "");
     setMUnitVip(b.cells.vip_charge?.billing_unit ?? "");
+    setMVipTiming(b.cells.vip_charge?.vip_timing === "on_entry" ? "on_entry" : "per_set"); // ★332: 今の値を見せる（初期設定で入れた値もここで直せる）
+    setMVipExt(b.cells.vip_charge?.vip_ext_amount != null ? String(b.cells.vip_charge.vip_ext_amount) : "");
     setMActive(b.allActive);
     setMName(b.name ?? "");
     setMTax(b.tax_category); // ★mig0112: taxable_8 の既存行も値は保持して見せる（保存も同値なら無害）
@@ -611,6 +625,17 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
         is_default_ext: fk === "extension" ? (existing?.is_default_ext ?? false) : false, // ★0173（裁定385）: 既定は維持（切替は下の「延長パターン」から）
       });
       if (err) { setMErr(`${fk === "set" ? "セット" : fk === "extension" ? "延長" : fk === "dohan" ? "同伴" : "VIPチャージ"}: ${err}`); setBusy(false); await reload(); return; }
+      if (fk === "vip_charge") { // ★332（裁定408 追補1）: かかり方と「延長 1 回あたり」＝今の値と違うときだけ set_pricing_rule_vip（新しい行の今の値＝列の既定＝セットごと・空）
+        const timing = mVipTiming === "on_entry" ? "on_entry" : "per_set";
+        const extN = timing === "per_set" && mVipExt !== "" ? Number(mVipExt) : null;
+        const curTiming = existing ? (existing.vip_timing === "on_entry" ? "on_entry" : "per_set") : "per_set";
+        const curExt = existing ? (existing.vip_ext_amount ?? null) : null;
+        const vid = existing?.id ?? lastRuleIdRef.current;
+        if (vid && (timing !== curTiming || extN !== curExt)) {
+          const { error: vErr } = await supabase.rpc("set_pricing_rule_vip", { p_id: vid, p_vip_timing: timing, p_vip_ext_amount: extN });
+          if (vErr) { setMErr(`VIPチャージ: ${ruleErrJa(vErr.message)}`); setBusy(false); await reload(); return; }
+        }
+      }
     }
     setBusy(false);
     setModalOpen(false);
@@ -2090,6 +2115,28 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             </span>
             {mVip !== "" && mSeat !== "VIP" && <span style={{ display: "block", width: "100%" }} data-field-err="vip-seat"><Message kind="error">{VIP_SEAT_REQUIRED_ERR}</Message></span>}{/* ★裁定511-20（#333） */}
           </div>
+
+          {/* ★332（裁定408 追補1・Agoora 2026-11-29）: VIPチャージのかかり方と「延長 1 回あたり」。VIPチャージの額を入れた帯にだけ出す（保存は set_pricing_rule_vip）。 */}
+          {mVip !== "" && (
+            <div className="nox-field" data-vip-timing="1">
+              <span className="lab">VIPチャージのかかり方</span>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <label style={{ fontSize: 12, color: "var(--sub)" }}>かかるタイミング
+                  <select value={mVipTiming} onChange={(e) => setMVipTiming(e.target.value)} style={{ ...inputLg, width: "100%", marginTop: 4 }} aria-label="VIPチャージのかかるタイミング">
+                    <option value="per_set">セットごと</option>
+                    <option value="on_entry">入店時に 1 回だけ</option>
+                  </select>
+                </label>
+                <label style={{ fontSize: 12, color: "var(--sub)" }}>延長 1 回あたり（空欄＝足さない）
+                  <MoneyInput value={mVipTiming === "on_entry" ? "" : mVipExt} onChange={setMVipExt} disabled={mVipTiming === "on_entry"}
+                    style={{ ...inputLg, marginTop: 4 }} width="100%" placeholder="例 2,500" ariaLabel="VIPチャージ 延長 1 回あたり" />
+                </label>
+              </div>
+              <span className="hint">
+                「セットごと」は、開卓のときの VIPチャージに加えて、延長 1 回ごとに「延長 1 回あたり」の額を別の行で足します（卓ごと／人ごとは VIPチャージの課金単位と同じ）。席種「VIP」の延長料金がある店では足しません（延長の額そのものが VIP の額のため）。開卓時に確定し、以後の変更は既存伝票に影響しません。
+              </span>
+            </div>
+          )}
 
           {/* ★mig0130（裁定118-2）: 課金単位（set/extension/vip_charge のみ・同伴は対象外＝'bad unit kind' の UI 前置）。
               「店の設定に従う」=null＝stores.time_per フォールバック（既存店は挙動不変）。 */}

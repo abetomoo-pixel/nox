@@ -104,6 +104,15 @@ check("pv(5-4) collect: missingOutDates＝raw.out 'noout' ∧ final ok|late の 
     && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }), "2026-10-15") === "11/1 から適用（現在: 実打刻）"
     && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }), "2026-11-02") === "11/1 から適用中（確定シフトどおり）"
     && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "shift" })) === null && payTimeBasisViewOf({ pay_time_basis_next: "shift", pay_time_basis_next_from: "x" }).next === null);
+  { // ★起票272（2026-11-29）: 2 回目の予約の後の表示＝「現在」は予約の手前で効いている基準（履歴の一番新しい行）・履歴が無い店は前と同じ
+    const v = payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2026-11-01", value: "shift" }], pay_time_basis_next: "punch", pay_time_basis_next_from: "2026-12-01" });
+    check("pv(7-4b) ★起票272 2 回目の予約の後: 現在＝確定シフトどおり（今の値の実打刻ではない）・予約＝実打刻（12/1 から）・注記「12/1 から適用（現在: 確定シフトどおり）」→ 到来後「12/1 から適用中（実打刻）」・予約より後の日の履歴は現在に使わない",
+      v.current === "shift" && v.next === "punch" && v.nextFrom === "2026-12-01"
+      && payTimeBasisApplyNoteOf(v, "2026-11-20") === "12/1 から適用（現在: 確定シフトどおり）" && payTimeBasisApplyNoteOf(v, "2026-12-02") === "12/1 から適用中（実打刻）"
+      && payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2026-11-01", value: "shift" }] }).current === "shift"
+      && payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2027-01-01", value: "shift" }], pay_time_basis_next: "punch", pay_time_basis_next_from: "2026-12-01" }).current === "punch"
+      && payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: "x", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }).current === "punch", JSON.stringify(v));
+  }
   check("pv(7-5) ウィザード＝★便 OB-2（v5 の 9 STEP）: 勤務時間の計算基準の選択は v5 に無い（既定 実打刻＝書かない・変更は店舗設定から）・template-plan の 'shift' のときだけ set_store_pay_time_basis(…,'now') は不変", !wz.includes("set_store_pay_time_basis") && wz.includes("buildV5Plan(S, ctx)") /* ★W5-1: 6 ステップ化で buildSetupPlan の引数が増えた・★W5-2a: ops（会計と運用）が増えた・★OB 便: ob（定休日・端数） */ && tp.includes('if (sel.payTimeBasis === "shift") {') && tp.includes('rpc: "set_store_pay_time_basis", args: { p_store_id: s, p_value: "shift", p_apply: "now" }'));
 }
 

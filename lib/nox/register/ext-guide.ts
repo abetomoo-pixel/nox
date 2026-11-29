@@ -30,9 +30,9 @@ export function extGuideRowsOf(snap: readonly ExtSnapItem[] | null | undefined, 
 }
 
 /** その延長を足したときの合計の増分（税・サービス料・丸め込み）＝groupDueFull の差。units＝人数制なら人数 */
-export function extGuidePriceOf(lines: readonly DueLine[], settings: CheckDueSettings, referralCustomer: number, amount: number, units: number): number {
+export function extGuidePriceOf(lines: readonly DueLine[], settings: CheckDueSettings, referralCustomer: number, amount: number, units: number, vipExt = 0 /* ★332: 延長 1 回につき足される VIP 料金の行の額（無い伝票は 0） */): number {
   const before = groupDueFull([...lines], settings, referralCustomer);
-  const after = groupDueFull([...lines, { kind: "time", fee_kind: "extension", line_total: amount * Math.max(1, units), tax_category: "taxable_10" }], settings, referralCustomer);
+  const after = groupDueFull([...lines, { kind: "time", fee_kind: "extension", line_total: amount * Math.max(1, units), tax_category: "taxable_10" }, ...(vipExt > 0 ? [{ kind: "charge", fee_kind: "vip_charge", line_total: vipExt, tax_category: "taxable_10" }] : [])], settings, referralCustomer);
   return Math.max(0, after - before);
 }
 

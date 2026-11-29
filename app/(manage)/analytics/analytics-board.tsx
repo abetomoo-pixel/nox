@@ -1,6 +1,7 @@
 "use client";
 import { mig0210On } from "@/lib/nox/rules-0175/flag"; // ★0210 版 3（相談役 11/25 の便 G【G4】④）: 注記に初回料金の 1 文（旗の後ろ）
 import { FIRST_VISIT_ALL_IN_NOTE } from "@/lib/nox/register/first-visit";
+import { SALES_AXIS_NOTE_SUBTOTAL_STORE, SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 
 // 分析ボード（F3b-A 塊3＋B-2 section3）。月セレクタ1つ＋店セレクタ（payroll の期間選択パターン流用）。
 // ①売上貢献＝get_cast_sales（日次・group due 按分ベース）をアプリ側で cast 合算→sales 降順。
@@ -47,7 +48,7 @@ import { castSalesRankingOf, RANK_AXIS_LABEL, type RankAxis } from "@/lib/nox/pa
 
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
-type Store = { id: string; name: string };
+type Store = { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（page が付ける） */ };
 type Cast = { id: string; name: string; store_id: string; is_active: boolean; photo_updated_at: string | null };
 // 段A2: 締め済み日報の日別行（dashboard / month-report と同じ列・同じ売上式）
 //   E8-6 #9: card_tax（手数料スナップショット）を追加取得（既存列の select 追加のみ）
@@ -142,6 +143,7 @@ export default function AnalyticsBoard({
   stores: Store[]; casts: Cast[]; isOwner: boolean;
 }) {
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
+  const salesSubtotal = stores.find((s) => s.id === storeId)?.salesSubtotal === true; // ★287: 選んでいる店が小計の基準か（注の出し分けだけ・数は変えない）
   const thisMonth = jstThisMonth();
   const [period, setPeriod] = useState(thisMonth);
   const [sales, setSales] = useState<SalesRow[]>([]);
@@ -1213,6 +1215,7 @@ export default function AnalyticsBoard({
           ※卓合計（サ料込・丸め後）を在席指名の重みで按分した金額ベース。構成%は按分売上内の割合。
           報酬率＝確定給与（源泉前）÷ 按分売上で、給与確定月のみ表示します。
         </p>
+        {salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="contrib">{SALES_DUE_NOTE}</p>}{/* ★287 */}
       </section>
 
       <section className="nox-panel">
@@ -1280,6 +1283,7 @@ export default function AnalyticsBoard({
         <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>
           {rankAxis === "nom"
             ? "※伝票単位の指名回数（金額とは別軸＝売上貢献の件数と一致しないことがあります）。"
+            : salesSubtotal ? SALES_AXIS_NOTE_SUBTOTAL_STORE /* ★287: 小計の店では「給与と同じ」と言わない */
             : "※売上は給与と同じ按分後の額（卓合計を在席指名の重みで按分）。キャストのマイページには他人の金額は出ません。"}
         </p>
       </section>
@@ -1323,6 +1327,7 @@ export default function AnalyticsBoard({
             </div>
             {castRows.length === 0 && <p style={noneP}>{castQ ? "該当するキャストがいません。" : "在籍のキャストがいません。"}</p>}
             <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>見出しを押すと並べ替え（もう一度で逆順）。報酬＝確定した給与の総支給（未確定の月は「—」）・報酬率＝報酬 ÷ 売上（按分）。</p>
+            {salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="casts">{SALES_DUE_NOTE}</p>}{/* ★287 */}
           </div>
           <aside className="nox-ana-side" data-cast-side="1">{castSel ? castDetail : <p style={noneP}>表の行を押すと、そのキャストがこの月に指名された客の一覧を表示します。</p>}</aside>
         </div>

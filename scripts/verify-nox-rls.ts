@@ -2855,6 +2855,57 @@ async function main() {
         check("B4 payments 有りは apply 拒否（'has payments'）", !!eA?.message?.includes("has payments"), eA?.message ?? "通ってしまった");
         await wipe(cid4);
       }
+
+      // ── ★#154（裁定427 ②・Agoora 確定 10/26 ①・mig move_seat_auto_ext_154）: 自動延長の店で、時間の反映（会計タブ）の前に VIP へ移す ──
+      //   専用の席 3 つ（卓 1・VIP 2）と VIP のルール 2 本（セット ¥9,000・延長 30 分 ¥6,000）を service で足し、この段の finally で消す（A1 の卓のルールは 0 本＝店の基本 60 分 ¥5,000／30 分 ¥2,000）。
+      //   101 分（#1 は済み・#2 が進行中）に、反映を呼ばずに VIP へ：セットの行は ¥5,000 のまま・#1 は卓の ¥2,000・#2 から VIP の ¥6,000（直す前はセット ¥9,000・後の反映で #1 も #2 も ¥6,000）。
+      {
+        const mg = await signIn("managerA1");
+        const { data: so } = await admin.from("stores").select("org_id").eq("id", storeA1Id).single();
+        const org154 = so?.org_id as string;
+        const { data: s154 } = await admin.from("seats").insert([
+          { org_id: org154, store_id: storeA1Id, name: "NOX-154-RLS-卓", kind: "卓" }, { org_id: org154, store_id: storeA1Id, name: "NOX-154-RLS-VIP1", kind: "VIP" }, { org_id: org154, store_id: storeA1Id, name: "NOX-154-RLS-VIP2", kind: "VIP" },
+        ]).select("id, name");
+        const seat154 = (n: string) => (s154 ?? []).find((r) => r.name === n)?.id as string;
+        const { data: r154 } = await admin.from("pricing_rules").insert([
+          { org_id: org154, store_id: storeA1Id, fee_kind: "set", seat_kind: "VIP", amount: 9000, duration_min: 60, priority: 10, is_active: true, name: "NOX-154-RLS セット VIP" },
+          { org_id: org154, store_id: storeA1Id, fee_kind: "extension", seat_kind: "VIP", amount: 6000, duration_min: 30, priority: 10, is_active: true, name: "NOX-154-RLS 延長 VIP" },
+        ]).select("id");
+        const mine154: string[] = [];
+        try {
+          const { error: eT } = await setTP(mg, storeA1Id, [60, 5000, 30, 2000, "auto", "table"]);
+          check("B4 #154 準備: 自動延長 60/5000/30/2000・専用の席 3 つ・VIP のルール 2 本", !eT && (s154 ?? []).length === 3 && (r154 ?? []).length === 2, eT?.message ?? JSON.stringify({ seats: (s154 ?? []).length, rules: (r154 ?? []).length }));
+          const autoLines = async (id: string) => {
+            const { data } = await admin.from("check_lines").select("fee_kind, block_no, line_total").eq("check_id", id).eq("time_auto", true).order("block_no");
+            const L = (data ?? []) as { fee_kind: string; block_no: number | null; line_total: number }[];
+            return { set: L.filter((l) => l.fee_kind === "set").map((l) => l.line_total).join(","), ext: L.filter((l) => l.fee_kind === "extension").map((l) => `${l.block_no}:${l.line_total}`).join(",") };
+          };
+          // (a) 延長中（101 分＝rewind の時計のずれの余裕・#2 の区間は 91〜120 分）に、反映を呼ばずに VIP へ
+          const { data: ca, error: eOa } = await mg.rpc("check_open", { p_seat_id: seat154("NOX-154-RLS-卓"), p_people: 1, p_nom_type: "free" });
+          const cidA = ca as string; if (cidA) { opened.push(cidA); mine154.push(cidA); }
+          await rewind(cidA, 101);
+          const { error: eMa } = await mg.rpc("check_move_seat", { p_check_id: cidA, p_to_seat_id: seat154("NOX-154-RLS-VIP1") });
+          const la = await autoLines(cidA);
+          const { data: cha } = await admin.from("checks").select("set_fee, ext_fee, ext_min").eq("id", cidA);
+          check("B4 ★#154 延長中に VIP へ（反映の前）: セットの行は ¥5,000 のまま・#1 は卓の ¥2,000・#2（進行中）から VIP の ¥6,000・この先の延長は ¥6,000",
+            !eOa && !eMa && la.set === "5000" && la.ext === "1:2000,2:6000" && cha?.[0]?.set_fee === 5000 && cha?.[0]?.ext_fee === 6000 && cha?.[0]?.ext_min === 30, eOa?.message ?? eMa?.message ?? JSON.stringify({ la, chk: cha?.[0] }));
+          const { data: ja, error: eAa } = await mg.rpc("check_time_charge_apply", { p_check_id: cidA });
+          const lb = await autoLines(cidA);
+          check("B4 ★#154 移した後の反映でも変わらない（#1 ¥2,000・#2 ¥6,000・セット ¥5,000・時間料金の計 ¥13,000）",
+            !eAa && lb.set === "5000" && lb.ext === "1:2000,2:6000" && (ja as Record<string, unknown> | null)?.total === 13000, eAa?.message ?? JSON.stringify({ lb, ja }));
+          // (b) セットの時間の中（30 分）に VIP へ＝今までどおり セットの行を VIP のセット料金に差し替える（①）
+          const { data: cb, error: eOb } = await mg.rpc("check_open", { p_seat_id: seat154("NOX-154-RLS-卓"), p_people: 1, p_nom_type: "free" });
+          const cidB = cb as string; if (cidB) { opened.push(cidB); mine154.push(cidB); }
+          await rewind(cidB, 30);
+          const { error: eMb } = await mg.rpc("check_move_seat", { p_check_id: cidB, p_to_seat_id: seat154("NOX-154-RLS-VIP2") });
+          const lc = await autoLines(cidB);
+          check("B4 #154 セットの時間の中に VIP へ: セットの行は VIP の ¥9,000 に差し替え・延長の行なし（① は今までどおり）", !eOb && !eMb && lc.set === "9000" && lc.ext === "", eOb?.message ?? eMb?.message ?? JSON.stringify(lc));
+        } finally {
+          for (const id of mine154) await wipe(id);
+          await admin.from("pricing_rules").delete().in("id", (r154 ?? []).map((r) => r.id as string));
+          await admin.from("seats").delete().in("id", (s154 ?? []).map((r) => r.id as string));
+        }
+      }
     } finally {
       // 依存順で全消し（check_lines→checks は wipe が内包）＋設定 defaults へ復元（service 直・確実）
       for (const id of opened) await wipe(id);

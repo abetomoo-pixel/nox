@@ -45,6 +45,8 @@ import { LAST_PUNCH_PREV_NOTE, lastPunchPrevDayOf } from "@/lib/nox/mine/eta-chi
 import { mineReportStateOf } from "@/lib/nox/shift/cast-report"; // ★便 X13-H H-17 ③ // ★便 ON-3（I-4）: ack_at で「店が確認しました」
 import ContactForm from "./contact-form"; // ★便 ON-3（0176 ★4＝400）: 本人の連絡先
 import NormCard from "./norm-card";
+import { SALES_DUE_NOTE, salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ売上ランキングに「請求額」の注（数は変えない）
+import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287
 import DrinkClaimForm from "./drink-claim-form";
 import MinePayslipPicker from "./payslip-picker"; // ★2026-11-18 夜（相談役 ⑥ C-4）: 期の選択＋印刷は選んでいる期だけ（印刷ボタンはこの中）
 import { slipPdfTitleOf } from "@/lib/nox/payroll/list"; // ★M-183
@@ -524,6 +526,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
               <Link href="/mine/ranking" className="nox-link" style={{ fontSize: 12 }}>一覧 ›</Link>
             </span>
           </div>
+          {mySales && salesBasisOf(storeSj, mig0201qOn()) === "subtotal" && <p style={{ ...noteP, marginTop: 6 }} data-sales-due-note="mine">{SALES_DUE_NOTE}</p>}{/* ★287: ノルマ進捗の売上（小計）と額が違う訳を近くに */}
         </section>
       )}
 

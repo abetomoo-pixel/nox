@@ -13,7 +13,11 @@
  *  T4 カテゴリ（空欄=未分類・lower 重複の集約・先出現順）
  *  T5 上限（300商品・30カテゴリ）
  *  T6 事前照合（停止中同名の衝突・新規カテゴリ判定・type 別件数・同名警告）
+ *  T7 ★141（Agoora 2026-11-29）: 一括でもカテゴリの既定（バック率・在庫の扱い）が当たる＝窓の注・RPC に送る形・当てる式の表
+ *     （RPC が実際にその値で入れる事は verify:nox-inventory の段41(10) が DB で見る＝ここは DB を触らない）
  */
+import { readFileSync } from "node:fs";
+import { productDefaultsOfCategory } from "../lib/nox/master/category-defaults";
 import {
   parseProductBulk,
   checkInactiveCategoryConflicts,
@@ -146,6 +150,33 @@ function check(label: string, ok: boolean, detail?: string) {
   const dup = duplicateWarnings(items, ["a", "既存だけの名前"]);
   check("T6 同名警告＝CSV 内＋既存との合計で2件以上（ブロックはしない）",
     dup.length === 1 && dup[0].name === "a" && dup[0].count === 2, JSON.stringify(dup));
+}
+
+// ── T7 ★141: 一括でもカテゴリの既定が当たる ─────────────────────────
+{
+  const pb = readFileSync("app/(manage)/master/products/products-board.tsx", "utf8");
+  check("T7 一括の窓の注＝バック率と在庫の管理は、表示カテゴリの「新しく足す商品の既定」の値で入る",
+    pb.includes("<br />バック率と在庫の管理は、表示カテゴリの「新しく足す商品の既定」の値で入ります（既定のないカテゴリ・新しく作られるカテゴリ・未分類は、バック 0%・在庫を管理しないで入ります）。")
+    && pb.includes("<br />商品ごとのバック設定と発注点は、登録後に設定してください。"));
+  check("T7 前の注（一括では既定値で入ります）は残っていない", !pb.includes("一括では既定値で入ります"));
+  check("T7 一括の窓が RPC に送るのは 5 つの項目のまま（率・在庫を行ごとに送らない＝当てるのは RPC の側）",
+    pb.includes("category: i.category, name: i.name, type: i.type, price: i.price, cost: i.cost,"));
+  // 当てる式の表＝1 件ずつの窓の純関数。RPC（product_bulk_insert）は同じ表のとおりに入れる（段41(10) が同じ 5 行を DB で見る）
+  const table: Array<[string, number | null, boolean | null, number, boolean]> = [
+    // [場面, default_back_rate, default_track_stock, 入る back_value, 入る track_stock]
+    ["既定あり（30%・管理する）", 30, true, 30, true],
+    ["率だけ（15%）", 15, null, 15, false],
+    ["在庫だけ（管理する）", null, true, 0, true],
+    ["既定 0%・管理しない", 0, false, 0, false],
+    ["既定なし", null, null, 0, false],
+  ];
+  for (const [label, r, t, wantBack, wantTrack] of table) {
+    const d = productDefaultsOfCategory({ default_back_rate: r, default_track_stock: t });
+    check(`T7 当てる式：${label} → バック ${wantBack}%・在庫 ${wantTrack ? "管理する" : "管理しない"}`,
+      (d.backRate ?? 0) === wantBack && d.trackStock === wantTrack, JSON.stringify(d));
+  }
+  check("T7 当てる式：カテゴリなし（未分類・新しく作るカテゴリ）→ バック 0%・在庫 管理しない",
+    (productDefaultsOfCategory(null).backRate ?? 0) === 0 && productDefaultsOfCategory(undefined).trackStock === false);
 }
 
 if (fails.length) {

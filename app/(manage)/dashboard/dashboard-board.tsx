@@ -38,6 +38,7 @@ import { Message } from "@/components/ui/toast";
 import Loading from "@/components/ui/loading"; // ★M-173（M-135 の共通部品）
 import SegSelect from "@/components/ui/seg-select"; // ★裁定363（GV-11・便 GV-A）: ランキングの軸切替
 import { castSalesRankingOf, RANK_AXIS_LABEL, type CastSalesRank, type CastSalesRow, type RankAxis } from "@/lib/nox/payroll/cast-sales"; // ★裁定363: 既定＝売上（按分＝給与の collect と同じ純関数）
+import { SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 import PendingCard from "@/components/nox/pending-card"; // ★便 SH-UI-c2 C2-13: HOME の最上段「要承認 N 件」
 
@@ -78,7 +79,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
   /** ★M-169（2026-11-11）: 見られない画面を直接開いてホームへ戻ったときの 1 行 */
   deniedNote?: string | null;
   /** ★裁定192（B1・M6）: RLS が返す店一覧（owner=org 全店）。2 店以上かつ owner のときだけセレクタを出す */
-  stores?: { id: string; name: string; cutoff: string }[];
+  stores?: { id: string; name: string; cutoff: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true */ }[];
   isOwner?: boolean;
   /** ★N4-3: owner／manager のときだけ保証時給の期限お知らせを読む（staff は cast_plan が 0 行＝読まない） */
   isManagerUp?: boolean;
@@ -382,6 +383,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
             <span className="pt num">¥{r.sales.toLocaleString()}・本指名 {r.hon}</span>
           </div>
         ))}
+        {!allStoresView && rankAxis === "sales" && salesRanking.length > 0 && curStore?.salesSubtotal === true && <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0" }} data-sales-due-note="home">{SALES_DUE_NOTE}</p>}{/* ★287 */}
         {!allStoresView && rankLoaded && rankAxis === "nom" && ranking.length === 0 && <p style={{ fontSize: 12.5, color: "var(--v2-muted)", margin: 0 }}>データがありません</p>}
         {rankAxis === "nom" && ranking.map((r) => (
           <div key={r.cast_id} className="nox-rk">

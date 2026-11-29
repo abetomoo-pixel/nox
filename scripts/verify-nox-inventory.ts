@@ -24,6 +24,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
 import { stockUnitOf } from "../lib/nox/inventory/unit";
+import { productDefaultsOfCategory } from "../lib/nox/master/category-defaults"; // ★141: 一括でも当てるカテゴリの既定の式（段41(10)）
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -689,6 +690,69 @@ async function main() {
           const { data: lc } = await admin.from("products").select("category_id").eq("name", `${P41}-lc`).single();
           check("段41(4) ★商品は既存「Bottle」の id に紐づく（大小異なる表記でも同一カテゴリ）",
             lc?.category_id === bt!.id, `got ${lc?.category_id} want ${bt!.id}`);
+        }
+
+        // ── (10) ★141（Agoora 2026-11-29）: 今あるカテゴリの「新しく足す商品の既定」（バック率・在庫の扱い）を一括でも当てる ──
+        //   式は 1 件ずつの窓の純関数 productDefaultsOfCategory と同じ（verify:nox-product-bulk T7 と同じ 5 行の表）。
+        //   既定の無いカテゴリ・この一括で新しく作るカテゴリ・未分類は今までどおり（率 0%・在庫を管理しない）。
+        {
+          const table: Array<[string, number | null, boolean | null, number, boolean]> = [
+            // [カテゴリ名の尾, default_back_rate, default_track_stock, 入る back_value, 入る track_stock]
+            ["既定あり", 30, true, 30, true],
+            ["率だけ", 15, null, 15, false],
+            ["在庫だけ", null, true, 0, true],
+            ["既定0", 0, false, 0, false],
+            ["既定なし", null, null, 0, false],
+          ];
+          const { error: eCat } = await admin.from("product_categories").insert(table.map(([tail, r, t], k) => ({
+            org_id: sA1.org_id, store_id: sA1.id, name: `${C41}-D-${tail}`, sort_order: 970 + k, is_active: true,
+            default_back_rate: r, default_track_stock: t,
+          })));
+          check("段41(10)（準備）既定つきのカテゴリ 5 つを作れた", !eCat, eCat?.message ?? "");
+          const aBefore = await countAudit();
+          const items = [
+            // 1 行目だけカテゴリ名を小文字で送る（lower 一致で今あるカテゴリに当たる＝既定も当たる）
+            ...table.map(([tail], k) => ({ category: k === 0 ? `${C41}-D-${tail}`.toLowerCase() : `${C41}-D-${tail}`, name: `${P41}-D-${tail}`, type: "drink", price: 1000 })),
+            { category: `${C41}-D-既定あり`, name: `${P41}-D-既定あり-2本目`, type: "bottle", price: 12000, cost: 4000 },
+            { category: `${C41}-D-新規`, name: `${P41}-D-新規`, type: "drink", price: 1000 },
+            { category: "", name: `${P41}-D-未分類`, type: "drink", price: 1000 },
+          ];
+          const { data, error } = await own41.rpc("product_bulk_insert", { p_store_id: sA1.id, p_items: items });
+          const j = (data ?? {}) as Record<string, unknown>;
+          check("段41(10) 既定つきのカテゴリへの一括＝成功・8 件・新しいカテゴリは 1 つだけ",
+            !error && j.products_created === 8 && JSON.stringify(j.categories_created) === JSON.stringify([`${C41}-D-新規`]),
+            error?.message ?? JSON.stringify(j));
+          check("段41(10) 戻りの形は前と同じ（products_created／categories_created／by_type の 3 つだけ）",
+            JSON.stringify(Object.keys(j).sort()) === JSON.stringify(["by_type", "categories_created", "products_created"]), JSON.stringify(Object.keys(j)));
+          const { data: rows } = await admin.from("products")
+            .select("name, type, back_mode, back_value, track_stock, hon_pt, back_exempt_from_split, reorder_point")
+            .like("name", `${P41}-D-%`);
+          const byName = new Map((rows ?? []).map((r) => [r.name as string, r]));
+          for (const [tail, r, t, wantBack, wantTrack] of table) {
+            const row = byName.get(`${P41}-D-${tail}`);
+            const d = productDefaultsOfCategory({ default_back_rate: r, default_track_stock: t });
+            check(`段41(10) ★カテゴリ「${tail}」（既定 率 ${r ?? "なし"}・在庫 ${t ?? "なし"}）→ back_value ${wantBack}・track_stock ${wantTrack}（1 件ずつの窓の式と同じ）`,
+              row?.back_mode === "rate" && row?.back_value === wantBack && row?.track_stock === wantTrack
+              && (d.backRate ?? 0) === wantBack && d.trackStock === wantTrack,
+              JSON.stringify({ row, d }));
+          }
+          const second = byName.get(`${P41}-D-既定あり-2本目`);
+          check("段41(10) 同じカテゴリの 2 行目（ボトル）にも同じ既定が当たる（30%・管理する）",
+            second?.type === "bottle" && second?.back_value === 30 && second?.track_stock === true, JSON.stringify(second));
+          const nw = byName.get(`${P41}-D-新規`), none = byName.get(`${P41}-D-未分類`);
+          check("段41(10) ★この一括で新しく作るカテゴリ・未分類は今までどおり（rate 0・在庫を管理しない）",
+            nw?.back_mode === "rate" && nw?.back_value === 0 && nw?.track_stock === false
+            && none?.back_mode === "rate" && none?.back_value === 0 && none?.track_stock === false, JSON.stringify({ nw, none }));
+          check("段41(10) 既定が当たっても、ほかの既定値は前と同じ（hon_pt 0・exempt false・発注点 null）",
+            (rows ?? []).length === 8 && (rows ?? []).every((r) => r.hon_pt === 0 && r.back_exempt_from_split === false && r.reorder_point === null),
+            JSON.stringify(rows));
+          const { data: au } = await admin.from("audit_logs")
+            .select("after_json").eq("action", "product_bulk_insert").order("at", { ascending: false }).limit(1);
+          const cd = ((au?.[0]?.after_json ?? {}) as { category_defaults?: Array<{ category: string; back_rate: number | null; track_stock: boolean }> }).category_defaults;
+          check("段41(10) ★監査は 1 操作 1 行のまま・after に当てた既定（category_defaults）＝既定のある 4 カテゴリだけ",
+            (await countAudit()) === aBefore + 1 && Array.isArray(cd) && cd.length === 4
+            && JSON.stringify(cd.map((x) => [x.back_rate, x.track_stock])) === JSON.stringify([[30, true], [15, false], [null, true], [0, false]]),
+            JSON.stringify(cd));
         }
 
         // ── (6) 上限 ──

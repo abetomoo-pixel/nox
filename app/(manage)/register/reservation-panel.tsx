@@ -16,7 +16,7 @@
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SegSelect from "@/components/ui/seg-select";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
@@ -31,6 +31,8 @@ import Picker from "@/components/nox/picker";
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★裁定500-3（2026-11-14）: 予約から来店でも定休日の問い（開卓と同じ）
+import { migResvCharge322On } from "@/lib/nox/rules-0175/flag"; // ★322 の 2（Agoora 11/29）: 来店の窓に、付く区分の案内
+import { reservationCategoryGuideOf, type OpenCategory } from "@/lib/nox/register/first-visit"; // ★322 の 2: レジの画面が初めに選ぶ式（defaultOpenCategoryOf）と同じ答え
 import { specialOpenStepOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special";
 type Seat = { id: string; name: string; kind: string | null; store_id: string };
 type Cast = { id: string; name: string };
@@ -175,6 +177,20 @@ export default function ReservationPanel({
   const [vSeat, setVSeat] = useState("");
   const [vNom, setVNom] = useState("");   // ★裁定378（GV-B W-8）: 来店時の指名種別＝4 分割（hon／jonai／dohan／free・「予約どおり」は廃止＝予約の nom_type を初期値に）
   const [vCast, setVCast] = useState(""); // ★裁定378: 来店時のキャスト（予約の担当が初期値・同伴は相手・フリーは非表示）
+  // ★322 の 2（Agoora 2026-11-29）: 来店の窓の案内＝予約から開く伝票にサーバ（reservation_to_check）が付ける区分の名前。窓を開いたときに、レジの画面と同じ道（register_open_categories）で予約の店の区分を 1 回読む。
+  //   区分の無い店・初回料金の区分しか無い店・読めなかったとき（権限なし・通信）は出さない＝来店の操作は止めない。旗 false の間は読まない・出さない（今のまま）
+  const [vCatGuide, setVCatGuide] = useState<{ rid: string; label: string | null } | null>(null);
+  const vCatSeq = useRef(0);
+  async function loadVisitCatGuide(r: Reservation | null) {
+    const seq = ++vCatSeq.current; // 後から開いた窓の読みだけを使う（前の窓の遅い返りを捨てる）
+    setVCatGuide(null);
+    if (!r || !migResvCharge322On()) return;
+    try {
+      const { data, error } = await supabase.rpc("register_open_categories", { p_store_id: r.store_id });
+      if (error || seq !== vCatSeq.current) return;
+      setVCatGuide({ rid: r.id, label: reservationCategoryGuideOf((data ?? []) as OpenCategory[]) });
+    } catch { /* 読めなかったら案内を出さないだけ（来店の操作は止めない） */ }
+  }
 
   // 予約編集（F3b-B 新設・booked のみ・行ごとの展開）
   const [editId, setEditId] = useState<string | null>(null);
@@ -640,11 +656,12 @@ export default function ReservationPanel({
                   {r.status === "booked" && (
                     <button style={{ ...btnDark, minHeight: 48 }} disabled={busy} data-rsv-visit-btn="1"
                       onClick={() => {
-                        if (visitId === r.id) { setVisitId(null); setVSeat(""); setVNom(""); setVCast(""); return; }
+                        if (visitId === r.id) { setVisitId(null); setVSeat(""); setVNom(""); setVCast(""); void loadVisitCatGuide(null); return; }
                         setVisitId(r.id); setEditId(null);
                         // 席予約は予約卓を既定選択（使用中なら空＝候補からも除外され自然に別卓選択）
                         setVSeat(r.seat_id && !openSeats[r.seat_id] ? r.seat_id : "");
                         setVNom(r.nom_type ?? "free"); setVCast(r.cast_id ?? ""); // ★裁定378: 予約の種別・担当が初期値
+                        void loadVisitCatGuide(r); // ★322 の 2: この予約の店の、付く区分の案内を読む（旗 false は読まない）
                       }}>
                       来店済
                     </button>
@@ -711,6 +728,9 @@ export default function ReservationPanel({
                         ))}
                       </div>
                     </>
+                  )}
+                  {vCatGuide && vCatGuide.rid === r.id && vCatGuide.label && (/* ★322 の 2（Agoora 11/29）: 付く区分の案内（段階 1 の開卓の窓の案内と同じ作り＝13px・var(--sub)）。区分の無い店・初回料金の区分しか無い店・読めなかったときは出さない */
+                    <p data-rsv-cat-guide="1" style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>{vCatGuide.label}</p>
                   )}
                   {rsvSp && rsvSp.id === r.id ? (/* ★裁定500-3: 開卓のモーダルと同じ文（相談役の固定）＝臨時営業にするか → 料金の曜日 */
                     <div className="nox-inset" data-rsv-special-open-ask={rsvSp.step} style={{ padding: "12px 14px", fontSize: 14, lineHeight: 1.7 }}>

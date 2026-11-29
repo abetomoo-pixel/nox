@@ -17,6 +17,9 @@
  *  (12) client 結線（逐語 grep）: register-board は check_referral_set／remove を呼び check_add_referral・旧 helper import なし／pay.ts に referralTotal なし／
  *       check-calc・receipt に kind 'referral' 除外なし／print route は check_referrals を読む／kiosk-register に入口なし／マスタ「紹介者」ページと nav
  *  (13) anon: 公開 6 本 BLOCKED（permission denied for function）
+ *  (14) ★食い違い 233（Agoora の決め 2026-11-29・案 A）: 締めた日（締め解除フローの旗 ON・解除していない）の当日現金は 'day closed'（1 件・一括とも・行は unpaid のまま・監査なし）／月締めは通る／
+ *       役の照合と冪等の返しが先（cast・他 org は forbidden・締める前に払った行の同じキーの送り直しは成功）／解除中は通る→再締めで日報に入る／再締めの後は再び 'day closed'／
+ *       旗 OFF の店は締めた日でも通る（C③-2＝関所を評価しない・今のまま）／締めていない日（旗 ON）は通る。画面の断りの文（lib/nox/master/referral-pay.ts）の pin は (12-4)。
  *  逆テスト（手動・各 1 回）: lib/nox/check-calc.ts の `+ referralCustomer` を外す→re(2-4) 赤／lib/nox/receipt.ts の refIdx 合算を外す→re(11-1) 赤・戻して緑。
  */
 import { createClient } from "@supabase/supabase-js";
@@ -27,6 +30,7 @@ import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
 import { pgTx } from "./fixtures-pgtx";
 import { groupDueFull, type DueLine } from "../lib/nox/check-calc";
 import { buildReceiptXml, referralTargetIndex, type ReceiptInput, type ReceiptLine } from "../lib/nox/receipt";
+import { referralPayErrJa, REFERRAL_PAY_DAY_CLOSED_TEXT, REFERRAL_PAY_BULK_NONE_TEXT } from "../lib/nox/master/referral-pay";
 
 const env = loadEnvOrExit(["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_DB_URL"]);
 
@@ -242,6 +246,53 @@ async function main() {
       check(`re(10-1) RLS: cast 0 行・manager A1 は自店の全行（${liveRef}＝本 tx の 3 行を含む）・他 org 0 行・anon は permission denied for table`, rlsC.ok && rlsC.rows[0].n === 0 && rlsM.ok && rlsM.rows[0].n === liveRef && liveRef >= 3 && rlsB.ok && rlsB.rows[0].n === 0 && !rlsA.ok && rlsA.err.includes("permission denied for table"), `${JSON.stringify([rlsC, rlsM, rlsB].map((r) => (r.ok ? r.rows[0].n : r.err)))} ${errOf(rlsA)}`);
       const badKind = await T.call(`insert into public.check_lines (org_id, store_id, check_id, kind, name_snapshot, unit_price_snapshot, qty, line_total) values ($1,$2,$3,'referral','x',1,1,1)`, [orgA, A1.id, chk]);
       check("re(10-2) kind='referral' の insert は CHECK 違反（0152 で除去）", !badKind.ok && badKind.err.includes("check_lines_kind_check"), errOf(badKind));
+
+      // ── (14) ★食い違い 233（Agoora の決め 2026-11-29・案 A）: 締めた日の当日現金 ──
+      //   (9) で今日の営業日（today）を締めてある。締め解除フローの旗は店の行で切り替える（tx の中だけ・ROLLBACK で戻る）。
+      if (!drc.ok) check("re(14-0) (9) の締めが通っている（締めた日の場面の土台）", false, errOf(drc));
+      else {
+        const reportId = drc.rows[0].id as string;
+        const setFlow = async (on: boolean) => {
+          const ff = await one<{ id: string } | undefined>(`select id from public.feature_flags where store_id = $1 and key = 'reopen_flow'`, [A1.id]);
+          if (ff) await db.query(`update public.feature_flags set enabled = $2 where id = $1`, [ff.id, on]);
+          else await db.query(`insert into public.feature_flags (org_id, store_id, key, enabled) values ($1,$2,'reopen_flow',$3)`, [orgA, A1.id, on]);
+        };
+        const stOf = async (id: string) => one<{ s: string; v: string | null }>(`select status s, paid_via v from public.referral_payouts where id = $1`, [id]);
+        const auOf = async (id: string) => (await one<{ n: number }>(`select count(*)::int n from public.audit_logs where action = 'referral_payout_pay' and target = $1`, ["referral_payouts:" + id])).n;
+        const refCashOf = async () => (await one<{ r: number } | undefined>(`select referral_cash_payout r from public.daily_reports where store_id = $1 and biz_date = $2`, [A1.id, today]))?.r ?? null;
+        const PAY1 = (via: string) => `select public.referral_payout_pay($1,'${via}',$2) id`, BULK = (via: string) => `select public.referral_payouts_pay_bulk($1,'${via}',$2) n`;
+        await setFlow(false); // 旗 OFF＝締めた日でも開卓できる（mk の check_open が関所を通る）
+        const g1 = await mk(1100, refN), g2 = await mk(1200, refN), g3 = await mk(1300, refN), g4 = await mk(1400, refN), g5 = await mk(1500, refN);
+        const ref0 = await refCashOf();
+        const bkey = randomUUID();
+        const off1 = await as(mgr, BULK("cash_daily"), [[g5], bkey]);
+        check("re(14-1) 旗 OFF の店は、締めた日でも当日現金が通る（C③-2＝関所を評価しない・今のまま）・日報の控えは動かない（再締めまで）", off1.ok && off1.rows[0].n === 1 && (await stOf(g5)).s === "paid" && (await refCashOf()) === ref0, `${errOf(off1)} ref ${ref0}→${await refCashOf()}`);
+        await setFlow(true);
+        const d1 = await as(mgr, PAY1("cash_daily"), [g1, randomUUID()]);
+        const st1 = await stOf(g1);
+        check("re(14-2) ★締めた日（旗 ON・解除していない）の当日現金は 'day closed'・行は unpaid のまま・監査 0 行", !d1.ok && d1.err.includes("day closed") && st1.s === "unpaid" && st1.v === null && (await auOf(g1)) === 0, `${errOf(d1)} ${JSON.stringify(st1)}`);
+        const d2 = await as(mgr, PAY1("monthly"), [g2, randomUUID()]);
+        const st2 = await stOf(g2);
+        check("re(14-3) 同じ締めた日でも月締め（monthly）は通る（日報に入らない払い方＝止めない）", d2.ok && st2.s === "paid" && st2.v === "monthly", `${errOf(d2)} ${JSON.stringify(st2)}`);
+        const b1 = await as(mgr, BULK("cash_daily"), [[g3, g4], randomUUID()]);
+        const b2 = await as(mgr, BULK("cash_daily"), [[g5, g3], bkey]); // g5＝同じキーの送り直し（通る）→ g3 で止まる＝全部戻る
+        check("re(14-4) ★一括の当日現金も 'day closed'・2 件とも unpaid のまま／1 件目が送り直しで通っても 2 件目で止まれば全部戻る（g3 は unpaid・g5 は前のまま paid・監査は増えない）",
+          !b1.ok && b1.err.includes("day closed") && !b2.ok && b2.err.includes("day closed") && (await stOf(g3)).s === "unpaid" && (await stOf(g4)).s === "unpaid" && (await stOf(g5)).s === "paid" && (await auOf(g3)) === 0 && (await auOf(g5)) === 1, `${errOf(b1)} | ${errOf(b2)}`);
+        const fc = await as(castU, PAY1("cash_daily"), [g3, randomUUID()]), fb = await as(mgrB, PAY1("cash_daily"), [g3, randomUUID()]);
+        const rp1 = await as(mgr, PAY1("cash_daily"), [poId, pidem]), rp2 = await as(mgr, PAY1("cash_daily"), [poId, randomUUID()]), rp3 = await as(mgr, BULK("cash_daily"), [[g5], bkey]);
+        check("re(14-5) ★順番：cast・他 org は 'forbidden'（役の照合が先）／締める前に払った行（(5) の poId）の同じキーの送り直しは締めた後も成功・別のキーは 'already paid'（'day closed' にならない）・一括の送り直しも 1",
+          !fc.ok && fc.err.includes("forbidden") && !fb.ok && fb.err.includes("forbidden") && rp1.ok && rp1.rows[0].id === poId && !rp2.ok && rp2.err.includes("already paid") && rp3.ok && rp3.rows[0].n === 1, `${errOf(fc)} | ${errOf(fb)} | ${errOf(rp1)} | ${errOf(rp2)} | ${errOf(rp3)}`);
+        const ro = await as(mgr, `select public.report_reopen($1,$2,'verify 233') id`, [A1.id, today]);
+        const d5 = await as(mgr, PAY1("cash_daily"), [g1, randomUUID()]);
+        const rc = await as(mgr, `select public.daily_report_reclose(p_report_id => $1, p_force => true, p_idem_key => $2) id`, [reportId, randomUUID()]);
+        const ref1 = await refCashOf();
+        check(`re(14-6) ★解除中は当日現金が通る → 再締めで日報の紹介料(現金)に入る（${ref0} → ${(ref0 ?? 0) + 1500 + 1100}＝旗 OFF の間に払った 1,500 ＋ 解除中に払った 1,100）`, ro.ok && d5.ok && rc.ok && ref0 !== null && ref1 === ref0 + 1500 + 1100 && (await stOf(g1)).v === "cash_daily" && (await auOf(g1)) === 1, `${errOf(ro)} | ${errOf(d5)} | ${errOf(rc)} ref ${ref0}→${ref1}`);
+        const d6 = await as(mgr, PAY1("cash_daily"), [g3, randomUUID()]);
+        check("re(14-7) 再締めの後は再び 'day closed'", !d6.ok && d6.err.includes("day closed") && (await stOf(g3)).s === "unpaid", errOf(d6));
+        await db.query(`delete from public.daily_reports where store_id = $1 and biz_date = $2`, [A1.id, today]); // 締めていない日にする（tx の中だけ）
+        const d7 = await as(mgr, BULK("cash_daily"), [[g3, g4], randomUUID()]);
+        check("re(14-8) 締めていない日（旗 ON・日報の行なし）は当日現金の一括が通る（2 件・paid）", d7.ok && d7.rows[0].n === 2 && (await stOf(g3)).s === "paid" && (await stOf(g4)).v === "cash_daily", errOf(d7));
+      }
     } finally {
       await T.asPg();
       await db.query("rollback");
@@ -278,6 +329,15 @@ async function main() {
   check("re(12-1) register-board: check_referral_set／remove を呼ぶ・p_idem_key＝crypto.randomUUID()・check_add_referral なし・旧 helper import なし・groupDueFull に第 3 引数・'no people' の和文", rb.includes('supabase.rpc("check_referral_set"') && rb.includes('supabase.rpc("check_referral_remove"') && rb.includes("p_idem_key: crypto.randomUUID()") && !rb.includes("check_add_referral") && !rb.includes("lib/nox/register/referral") && rb.includes("groupDueFull(gl, dueSettingsOf(check, estStore, rules0175On()), refCustomer)") /* ★便 SH-UI-c2 C2-16: 第 3 引数は不変・丸めは dueSettingsOf（フラグ true） */ && rb.includes("人数を先に入力してください"));
   check("re(12-2) pay.ts／payroll に referralTotal なし・check-calc／receipt に kind 'referral' 除外なし・第 3 引数 referralCustomer・receipt は referralTargetIndex・print route は check_referrals を読み groupDueFull を使う", !payTs.includes("referralTotal") && !cc.includes('kind !== "referral"') && cc.includes("referralCustomer") && rc.includes("referralTargetIndex") && !rc.includes('kind !== "referral"') && pr.includes('from("check_referrals")') && pr.includes("groupDueFull(") && !fs.existsSync("lib/nox/register/referral.ts"));
   check("re(12-3) kiosk-register に紹介の入口なし・マスタ「紹介者」ページと nav 行", !kiosk.includes("check_referral") && !kiosk.includes("紹介") && fs.existsSync("app/(manage)/master/referrers/referrers-board.tsx") && nav.includes('href: "/master/referrers"'));
+  // ★食い違い 233: 支払の断りの文は lib/nox/master/referral-pay.ts（共通の写像 rpc-err の 'day closed' は変えない）。画面は 1 件・一括とも referralPayErrJa を通す（一括は bulk＝true）
+  const rfb = fs.readFileSync("app/(manage)/master/referrers/referrers-board.tsx", "utf8");
+  const rpe = fs.readFileSync("lib/nox/ui/rpc-err.ts", "utf8");
+  check("re(12-4) ★233: 'day closed' → 「日報の締めを解除してから」の文（1 件）・一括は「1 件も支払っていません」を足す・ほかの語は共通の写像のまま・画面の 2 か所が referralPayErrJa を呼ぶ・rpc-err の 'day closed' は前のまま",
+    referralPayErrJa("day closed") === REFERRAL_PAY_DAY_CLOSED_TEXT && REFERRAL_PAY_DAY_CLOSED_TEXT.includes("日報の締めを解除してから支払ってください") && REFERRAL_PAY_DAY_CLOSED_TEXT.includes("当日現金では支払えません")
+    && referralPayErrJa("day closed", true) === REFERRAL_PAY_DAY_CLOSED_TEXT + REFERRAL_PAY_BULK_NONE_TEXT && REFERRAL_PAY_BULK_NONE_TEXT === "選んだ紹介料は 1 件も支払っていません。"
+    && referralPayErrJa("already paid") === "この紹介料は支払済みです" && referralPayErrJa("already paid", true) === "この紹介料は支払済みです" && referralPayErrJa(null) === "処理できませんでした"
+    && rfb.includes("text: referralPayErrJa(error.message) }") && rfb.includes("text: referralPayErrJa(error.message, true) }") && rfb.split("referralPayErrJa(").length === 3
+    && rpe.includes('[/^day closed$/, "この営業日は締め済みです"]'));
 
   // ── (13) anon: 公開 6 本 BLOCKED ──
   const anon = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });

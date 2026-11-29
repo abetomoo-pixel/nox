@@ -141,7 +141,7 @@ const reopenErrJa = (m: string) => REOPEN_ERR_JA.find(([k]) => m.includes(k))?.[
 export default function ReportBoard({
   storeId, cutoff, cardTaxRate, isManagerUp, isOwner, stores,
   isCast = false,
-}: { storeId: string; cutoff: string; cardTaxRate: number; isManagerUp: boolean; isOwner: boolean; stores: { id: string; name: string }[]; isCast?: boolean }) {
+}: { storeId: string; cutoff: string; cardTaxRate: number; isManagerUp: boolean; isOwner: boolean; stores: { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（月報へそのまま渡す） */ }[]; isCast?: boolean }) {
   const supabase = createClient();
   const [tab, setTab] = useState<"day" | "month" | "ar">("day"); // A4: 日報/月報 タブ＋B6: 売掛タブ（案7-A・owner/manager のみ）
   const [arPolicy, setArPolicy] = useState<string | null>(null); // ★0201h（裁定485）: 売掛の方針の列＝「給与天引き」は cast_liability_allowed の店だけ

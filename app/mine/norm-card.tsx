@@ -7,9 +7,10 @@
 //   店の sys_norms OFF は /mine 側の isSectionOn("mineNormCard") で本カードごと非マウント（裁定269-4・据え置き）。
 import { useEffect, useState } from "react";
 import * as t from "@/lib/nox/ui/theme";
+import { SALES_SUBTOTAL_AXIS_LABEL } from "@/lib/nox/payroll/sales-basis"; // ★287: 小計の店は売上の軸を「売上（小計）」と出す
 import { QUOTA_EMPTY_NOTE, QUOTA_PROGRESS_NOTE, cardAxesOf, cardFmt, type CardActual, type CardQuota } from "@/lib/nox/mine/quota"; // ★裁定347 追補2（便 N1014 A-4）: 採用軸すべて（出勤日数を含む）＝cardAxesOf（quotaAxesOf と同じ規則）
 
-type NormProgress = { period: string; quota: CardQuota | null; actual: CardActual };
+type NormProgress = { period: string; quota: CardQuota | null; actual: CardActual; salesBasis?: "subtotal" /* ★287: 小計の店だけ */ };
 
 export default function NormCard() {
   const [data, setData] = useState<NormProgress | null>(null);
@@ -33,7 +34,7 @@ export default function NormCard() {
       {axes.map((a) => (
         <div key={a.key} style={{ marginBottom: 10 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 13 }}>
-            <span style={{ fontWeight: 700 }}>{a.label}</span>
+            <span style={{ fontWeight: 700 }}>{a.key === "sales" && data.salesBasis === "subtotal" ? SALES_SUBTOTAL_AXIS_LABEL : a.label}</span>{/* ★287 */}
             <span style={{ ...t.num, marginLeft: "auto" }}>
               {cardFmt(a.key, a.actual)} <span style={{ color: "var(--sub)" }}>/ {cardFmt(a.key, a.target)}</span>
               <span style={{ marginLeft: 8, fontWeight: 700, color: a.done ? "var(--gold)" : "var(--ink)" }}>{a.rate}%</span>

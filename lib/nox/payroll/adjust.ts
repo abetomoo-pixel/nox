@@ -4,7 +4,8 @@
 //  - 258-3 before_withholding=true は源泉の前（gross から引き源泉対象額が減る）／false は源泉の後（net 式で引く）。
 //  - 格納形は rate_bp（整数ベーシスポイント 0..10000・20%=2000）。丸めは money.ts の roundYen（新定義しない）。
 //  - 264-3 控除計の式は totalDeductionsOf 1 本に集約（slip／右パネル／CSV／board の各自式を置換・新キーはここにだけ足す）。
-//  - 264-11 net 0 床の超過額は PayResult.adjustOverflow（pay.ts）＝恒等式 net = gross − totalDeductionsOf(pay) + adjustOverflow。
+//  - 264-11 net 0 床の超過額は PayResult.adjustOverflow（pay.ts）＝恒等式 net = gross − totalDeductionsOf(pay) − dailyPaidOf(pay) + adjustOverflow。
+//  - ★251（Agoora 2026-11-29・案 B）: 日払い済み（pay.dailyPaidGross＝支給後控除・309-6）は控除計に入れない＝dailyPaidOf で別に読み、一覧・上の合計・CSV は「日払い済み」の列で見せる。
 
 import { roundYen } from "../money";
 
@@ -143,16 +144,23 @@ export type DeductionParts = {
   advanceDeduct?: number;
   okuriDeduct?: number;
   normPenalty?: number;
-  // 裁定264-3: 新キーはここにだけ足す（旧 payslip は欠落＝0）
+  // 裁定264-3: 新キーはここにだけ足す（旧 payslip は欠落＝0）。★251: 日払い済み（dailyPaidGross）は足さない＝控除計の外（dailyPaidOf）
   adjBefore?: number;
   adjAfter?: number;
 };
 
 /** 控除計（264-3 集約）＝ fixedDed + fine + withholding + arDeduct + advanceDeduct + okuriDeduct + normPenalty + adjBefore + adjAfter。
- *  ★率計算も丸め直しも整合補正もしない（欠落キーは 0）。恒等: net = gross − totalDeductionsOf(pay) + adjustOverflow。 */
+ *  ★率計算も丸め直しも整合補正もしない（欠落キーは 0）。恒等: net = gross − totalDeductionsOf(pay) − dailyPaidOf(pay) + adjustOverflow（★251: 日払い済みはこの式に入れない）。 */
 export function totalDeductionsOf(p: DeductionParts): number {
   const z = (v: number | undefined) => v ?? 0;
   return z(p.fixedDed) + z(p.fine) + z(p.withholding) + z(p.arDeduct)
     + z(p.advanceDeduct) + z(p.okuriDeduct) + z(p.normPenalty)
     + z(p.adjBefore) + z(p.adjAfter) + z(p.employeeDeductionTotal); // ★裁定432 ③
+}
+
+/** ★251（Agoora 2026-11-29・案 B）: 日払い済み＝pay.ts が差引から引いた額（PayResult／凍結 pay の dailyPaidGross・日払いの無い人と旧 payslip は欠落＝0）。
+ *  控除計（totalDeductionsOf）には入れない。一覧・上の合計・明細 CSV はこの値を「日払い済み」の列で別に見せる（払う額＝pay.ts の式は変えない・読むだけ）。
+ *  調整の超過（adjustOverflow）が無い人は 総支給 − 控除計 − 日払い済み ＝ 差引。 */
+export function dailyPaidOf(p: { dailyPaidGross?: number | null } | null | undefined): number {
+  return typeof p?.dailyPaidGross === "number" ? p.dailyPaidGross : 0;
 }

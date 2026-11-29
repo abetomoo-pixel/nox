@@ -18,7 +18,7 @@ import BottomSheet, { useNarrow } from "@/components/ui/bottom-sheet"; // ★便
 import { OPS_DEFAULT, opsProfileOf, type OpsProfile } from "@/lib/nox/store/ops-profile"; // ★0164（便 W5-2b）: 支払日・内税表示 // ★X-13-28（便 P168）: 期間＝select（当月＋過去 12 か月・確定の印・もっと前…）。旧 picker（便 X-5・テキスト＋▾）は撤去
 import { finalizedPeriodsOf } from "@/lib/nox/payroll/list-periods"; // ★X-13-28: 確定済みの月の印
 //残す）
-import { totalDeductionsOf, frozenAdjustmentKeys, type FrozenAdjustment } from "@/lib/nox/payroll/adjust";
+import { totalDeductionsOf, dailyPaidOf, frozenAdjustmentKeys, type FrozenAdjustment } from "@/lib/nox/payroll/adjust"; // ★251: 日払い済みは控除計の外（dailyPaidOf）
 import { breakdownLinesOf, hoursCellOf , type BreakdownPayLike, type PriorMonthLine } from "@/lib/nox/payroll/breakdown-lines"; // ★裁定303: 支給／控除の行は PayslipSlip と同じ単一関数・一覧の「打刻なし」 // 裁定264-3: 控除計の式は 1 本に集約／264-10: 明細プレビューの凍結形
 import Modal from "@/components/ui/modal"; // ★裁定265: 調整行の削除理由はモーダル（window.prompt は使わない）
 import { PAYMENT_METHODS, paymentMethodLabelOf, type PaymentMethod } from "@/lib/nox/payroll/payment-method"; // ★裁定340（便 X-13d-2a）: 支払ダイアログの方法
@@ -144,7 +144,7 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
   //       控除計 = fixedDed + fine + withholding + arDeduct + advanceDeduct + okuriDeduct + normPenalty
   //       うち源泉 = withholding ／ 差引 = payslips.net（凍結・extras 込み）
   //   プレビュー（未確定）では凍結値が無いので出さない＝従来の net 合計バーのまま。
-  const [sum4, setSum4] = useState<{ gross: number; ded: number; wh: number; net: number; n: number } | null>(null);
+  const [sum4, setSum4] = useState<{ gross: number; ded: number; wh: number; net: number; n: number; daily: number } | null>(null); // ★251: daily＝日払い済みの和（控除計 ded には入れない）
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
   const [castIdOf, setCastIdOf] = useState<Record<string, string>>({});
   // E8-5 payroll#5（T1）: 未支払＝Σnet−Σpaid（PaymentPanel と同じ payment_records 直読）・
@@ -158,6 +158,7 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
   // E8-5 payroll#3: 行タップ→個別内訳（preview breakdown の再掲・選択中 castId）
   const [detailCast, setDetailCast] = useState<string | null>(null);
   const narrow = useNarrow(1024); // ★便 M3 M-25
+  const under1280 = useNarrow(1280); // ★251: 一覧の「日払い済み」の列は 1,280px 以上だけ表に足す（未満は差引支給の下に小さく）。globals.css の v365 は 1,279px 以下で列を番号（nth-child）で隠す・見出しを付ける＝列を DOM に足すと番号がずれるため、幅で出し分ける
   const [settle, setSettle] = useState<{ castId: string; castName: string } | null>(null); // ★0154 D4
   const [sanct, setSanct] = useState<{ castId: string; castName: string } | null>(null); // ★0154 D5
   // ★U-1 是正B: 右パネルの「明細プレビュー」（PayslipSlip 全体）の開閉
@@ -619,6 +620,8 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
   // ★裁定491（2026-11-12）: 売掛（settings_json.ar_enabled）・送り（okuri_mode none）を使わない店は列ごと出さない。値の残る行（設定を切る前の分）があれば出す
   const arColOn = storeSettings.ar_enabled === true || (rows ?? []).some((r) => !!r.arDeductTotal || !!r.arCarriedTotal);
   const okuriColOn = okuriModeOf(storeSettings) !== "none" || (rows ?? []).some((r) => !!r.okuriDeductTotal);
+  // ★251（Agoora 2026-11-29・案 B）: 日払い済みは「控除計」に入れず、列を分けて出す（総支給 − 控除計 − 日払い済み ＝ 差引支給）。日払い済みの人が 1 人もいない月は列ごと出さない（裁定491 と同じ考え方）
+  const dailyColOn = !under1280 && (rows ?? []).some((r) => dailyPaidOf(r.breakdown?.pay) > 0);
   return (
     <div className="nox-printpage">
       {slipPrint && (/* ★M-132: 1 人分の明細の印刷（画面では隠す＝nox-print-only・印刷時はこれだけが残る） */
@@ -744,6 +747,10 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
               <div className="l">控除合計（源泉含む）</div>
               <div className="v num">{kpi ? (kpi.ded > 0 ? `−¥${kpi.ded.toLocaleString()}` : "¥0") : "—"}</div>
               <div className="l" style={{ marginTop: 2 }}>うち源泉 <span className="num">{kpi ? `¥${kpi.wh.toLocaleString()}` : "—"}</span></div>
+              {/* ★251（Agoora 2026-11-29・案 B）: 日払い済みは控除合計に入れず、別の 1 行で出す（支給総額 − 控除合計 − 日払い済み ＝ 差引支給額）。0 の月は出さない・説明は下の注に 1 文 */}
+              {kpi && kpi.daily > 0 && (
+                <div className="l" style={{ marginTop: 2 }} data-kpi-daily-paid={kpi.daily}>日払い済み <span className="num">−¥{kpi.daily.toLocaleString()}</span></div>
+              )}
             </div>
             <div className="nox-paycard net">
               <div className="l">差引支給額</div>
@@ -780,6 +787,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
               {isFrozen
                 ? "※確定時に凍結された明細の合計です（画面側での再計算はしていません）。"
                 : "※プレビュー（参考値）の合計です。確定時点で再計算した値が正となります。"}
+              {kpi.daily > 0 && <span data-kpi-daily-note="1">日払い済みは控除合計に入れていません（差引支給額から別に引いています）。</span>}{/* ★251 */}
             </p>
           )}
 
@@ -942,6 +950,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                 <th className="fold" style={{ ...t.th, textAlign: "right" }}>日数</th>
                 <th className="fold" style={{ ...t.th, textAlign: "right" }}>総支給</th>
                 <th className="fold" style={{ ...t.th, textAlign: "right" }}>控除計</th>
+                {dailyColOn && <th className="fold" style={{ ...t.th, textAlign: "right" }} title="控除計には入れていません（差引支給から別に引いています）" data-daily-paid-head="1">日払い済み</th>}{/* ★251（Agoora 2026-11-29・案 B）: 1,280px 以上・日払い済みの人がいる月だけ */}
                 {arColOn && <th className="fold" style={{ ...t.th, textAlign: "right" }}>売掛</th>}{/* ★裁定491: 売掛を使わない店は列ごと出さない（値が残る行があれば出す） */}
                 <th className="fold" style={{ ...t.th, textAlign: "right" }}>貸付返済</th>{/* ★裁定458 ①④: 前借り（貸付）の返済 */}
                 {okuriColOn && <th className="fold" style={{ ...t.th, textAlign: "right" }}>{okuri4wayOn() ? OKURI_HEAD[okuriModeOf(storeSettings)] : "送り"}</th>}{/* ★便 P175-prep P-7（裁定414）: 0177 後は方式を見出しに（実費／定額／店負担＝控除なし） */}
@@ -958,6 +967,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                 const pay = r.breakdown?.pay;
                 const gross = pay ? z(pay.gross) : null; // ★裁定303 追補1: 総支給＝gross（extras は内在＝裁定26・足さない）
                 const ded = pay ? totalDeductionsOf(pay) : null; // 裁定264-3（旧: z(fixedDed)+…+z(normPenalty) の 7 項）
+                const daily = dailyPaidOf(pay); // ★251: 日払い済み（控除計 ded には入れない・pay.ts が差引から引いた額＝下書きも凍結も pay.dailyPaidGross）
                 return (
                 <tr key={r.castId} onClick={() => { setSlipPreview(false); setDetailCast((v) => (v === r.castId ? null : r.castId)); }}
                   style={{ cursor: "pointer", background: detailCast === r.castId ? "var(--card2)" : undefined }}>
@@ -976,11 +986,12 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                   <td className="fold c-days" style={{ ...t.td, ...t.num, textAlign: "right" }}>{Array.isArray(pay?.wdays) ? `${pay.wdays.length}日` : "-"}</td>
                   <td className="fold" style={{ ...t.td, ...t.num, textAlign: "right" }}>{gross != null ? gross.toLocaleString() : "-"}</td>
                   <td className="fold" style={{ ...t.td, ...t.num, textAlign: "right", color: ded ? "var(--bad)" : "var(--sub)" }}>{ded ? `−${ded.toLocaleString()}` : "-"}</td>
+                  {dailyColOn && <td className="fold" style={{ ...t.td, ...t.num, textAlign: "right", color: daily ? "var(--bad)" : "var(--sub)" }} data-daily-paid={daily}>{daily ? `−${daily.toLocaleString()}` : "-"}</td>}{/* ★251 */}
                   {arColOn && dedCell(r.arDeductTotal, r.arCarriedTotal, "fold")}
                   {advCell(r.advDeductTotal, r.advCarriedTotal, "fold")}
                   {okuriColOn && dedCell(r.okuriDeductTotal, undefined, "fold")}
                   {/* net＝読む情報の最重要値ゆえ白太（値そのものは r.net のまま・書式も toLocaleString で不変） */}
-                  <td className="c-net" style={{ ...t.td, ...t.num, textAlign: "right", fontWeight: 700, color: "var(--v2-text)" }}>{r.net.toLocaleString()}{r.arDeductTotal ? <small className="nox-payar">売掛 −{r.arDeductTotal.toLocaleString()}</small> : null}</td>
+                  <td className="c-net" style={{ ...t.td, ...t.num, textAlign: "right", fontWeight: 700, color: "var(--v2-text)" }}>{r.net.toLocaleString()}{r.arDeductTotal ? <small className="nox-payar">売掛 −{r.arDeductTotal.toLocaleString()}</small> : null}{daily ? <small className="nox-paydaily" data-daily-paid-sub={daily}>日払い済み −{daily.toLocaleString()}</small> : null}{/* ★251: 1,280px 未満は列の代わりに差引支給の下（売掛と同じ置き方） */}</td>
                   <td className="fold" style={{ ...t.td, ...t.num, textAlign: "right", color: r.anomalyCount ? "var(--bad)" : "var(--sub)" }}>{r.anomalyCount || "-"}</td>
                   {(() => {
                     // ★U-1（裁定99-②）→★便 X-7: run の status と整合＝paid なら「支払済」・部分払いは「一部 ¥残」・それ以外「未払」（未支払カードと同じ元＝net − 支払記録合計）。draft/run なし＝未確定
@@ -1098,6 +1109,12 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 800, borderTop: "1px solid var(--line2)", marginTop: 4, paddingTop: 4 }}>
                       <span>控除合計</span><span className="num" style={{ color: dedTotal > 0 ? "var(--bad)" : undefined }}>{dedTotal > 0 ? `−¥${dedTotal.toLocaleString()}` : "¥0"}</span>
                     </div>
+                    {/* ★251（Agoora 2026-11-29・案 B）: 右の「控除合計」は日払い済みの行を含む・一覧の「控除計」と上の「控除合計（源泉含む）」は含まない＝同じ言葉が違う数を指すので、日払い済みの人にだけ注を出す */}
+                    {dailyPaidOf(pay) > 0 && (
+                      <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-ded-daily-note="1">
+                        ※この「控除合計」は日払い済み ¥{dailyPaidOf(pay).toLocaleString()} を含みます。一覧の「控除計」と上の「控除合計（源泉含む）」は日払い済みを含まず、「日払い済み」として分けて出しています。
+                      </p>
+                    )}
                     {/* ★264-11: net 0 床の超過額（当 run では回収されない・繰越消費は 0147）。明細（(c)）には出さない */}
                     {z(pay.adjustOverflow) > 0 && (
                       <p style={{ fontSize: 12, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }}>

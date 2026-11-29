@@ -5,6 +5,7 @@
 //   (4) 札と柵：10 分前に黄色・0 分で赤・無制限は数えない・延長の柵と切り替え・既定の区分・来店の注意・行の名前
 //   (5) 配線：旗 false の既定・旗の後ろでだけ新しい関数を呼ぶ
 //   ★0210 版 2（相談役 11/25 の便 F【F5】）: (2-12〜14) 通常分が手数料だけなら丸めない・(3-6) 案 R1 は旗 FIRST_VISIT_RECEIPT_R1 の後ろ・(6) 当たらない並びの判定と保存の柵・(7) 2 店目への写しの鍵
+//   (12) ★322 の 2（Agoora 2026-11-29「来店の窓に、付く区分の案内を出す」）: 予約を「来店」にする窓の案内の文＝サーバ（resv_charge_322 の reservation_to_check）が付ける区分＝レジの画面が初めに選ぶ区分・出さない場面・旗の後ろでだけ読む
 import fs from "node:fs";
 import { groupDue, roundAmount, taxRound, groupDueFull, dueBreakdownOf, type DueLine, type CheckDueSettings, type CheckRoundSettings, type DueBreakdown } from "../lib/nox/check-calc";
 import { buildReceiptXml, type ReceiptInput, type ReceiptLine } from "../lib/nox/receipt";
@@ -13,6 +14,8 @@ import { openEstimateOf, type EstimateRule } from "../lib/nox/register/open-esti
 import { firstVisitBadgeOf, setLineNameOf, canExtendOf, canSwitchToExtendOf, extButtonsOf, defaultOpenCategoryOf, visitNoteOf, overdueTablesOf, firstVisitErrJa, FIRST_VISIT_WARN_MIN, firstVisitShadowsOf, firstVisitShadowBlockOf, ruleCoversOf, FIRST_VISIT_SHADOW_JA, firstVisitPartialShadowsOf, FIRST_VISIT_PARTIAL_NOTE_JA, FIRST_VISIT_ALL_IN_NOTE, type ShadowRule } from "../lib/nox/register/first-visit";
 import { FIRST_VISIT_SALES_NOTE } from "../lib/nox/payroll/sales-basis";
 import { MIG_0210_APPLIED, mig0210On, FIRST_VISIT_RECEIPT_R1, firstVisitReceiptR1On, MIG_0216_APPLIED, mig0216On } from "../lib/nox/rules-0175/flag";
+import { reservationCategoryGuideOf, type OpenCategory } from "../lib/nox/register/first-visit"; // ★322 の 2
+import { MIG_RESV_CHARGE_322_APPLIED, migResvCharge322On, __setResvCharge322ForTest } from "../lib/nox/rules-0175/flag"; // ★322 の 2
 import { createHash } from "node:crypto";
 import { STORE_SETTING_KEYS } from "../lib/nox/ops/store-copy-keys";
 import { roundYen } from "../lib/nox/money";
@@ -264,6 +267,44 @@ ok("(11-1) 収蔵＝本体と同じ指紋（02af65e7…b2f0）・begin;／commit
 ok("(11-2) 旗 MIG_0216_APPLIED は true（0216 の適用の後）", (MIG_0216_APPLIED as boolean) === true && mig0216On() === true);
 ok("(11-3) 料金のマスタ：並べ替えと行の保存の DB の例外も同じ日本語（ruleErrJa が firstVisitErrJa を引く）",
   boardSrc.includes('if (msg.includes("first visit shadowed")) return firstVisitErrJa(msg) ?? msg;') && /function ruleErrJa[\s\S]{0,200}first visit shadowed/.test(boardSrc));
+
+// (12) ★322 の 2（Agoora 2026-11-29「来店の窓に、付く区分の案内を出す」）: 予約を「来店」にする窓の案内。予約から開く伝票にはサーバ（resv_charge_322 の reservation_to_check）が
+//      「有効で初回料金でない区分のうち sort・name の先頭」を付ける＝レジの画面が初めに選ぶ区分（defaultOpenCategoryOf）と同じ答え。案内はその名前だけ（「料金区分: ○○」）
+const G322 = reservationCategoryGuideOf;
+ok("(12-1) 案内の文＝「料金区分: 」＋初回料金でない区分の先頭の名前（初回料金の区分が先頭でも選ばない・印が無い区分は初回でない）", G322([{ id: "f", name: "初回", first_visit: true }, { id: "n", name: "通常", first_visit: false }, { id: "v", name: "VIP" }]) === "料金区分: 通常" && G322([{ id: "a", name: "A" }, { id: "b", name: "B" }]) === "料金区分: A",
+  [G322([{ id: "f", name: "初回", first_visit: true }, { id: "n", name: "通常", first_visit: false }, { id: "v", name: "VIP" }]), G322([{ id: "a", name: "A" }, { id: "b", name: "B" }])]);
+ok("(12-2) 出さない場面＝区分の無い店（0 件）・初回料金の区分しか無い店・一覧が読めなかったとき（null／undefined）は null＝今と同じ画面", G322([]) === null && G322([{ id: "f", name: "初回", first_visit: true }]) === null && G322([{ id: "f", name: "初回", first_visit: true }, { id: "g", name: "初回 2", first_visit: true }]) === null && G322(null) === null && G322(undefined) === null);
+{ // サーバの式の写し（resv_charge_322）＝ where is_active and not coalesce(first_visit, false) order by sort, name limit 1。画面は register_open_categories の返り（有効な区分を sort・name の順）に当てる
+  let seed322 = 322; const rnd = () => { seed322 = (seed322 * 1103515245 + 12345) & 0x7fffffff; return seed322 / 0x7fffffff; };
+  let bad = 0, withCat = 0, noCat = 0; const N322 = 2000;
+  for (let i = 0; i < N322; i++) {
+    const len = Math.floor(rnd() * 6); // 0〜5 件
+    const cats = Array.from({ length: len }, (_, k) => ({ id: "c" + i + "_" + k, name: "N" + String(Math.floor(rnd() * 900) + 100) + "_" + k, sort: Math.floor(rnd() * 3), first_visit: rnd() < 0.4 ? true : rnd() < 0.5 ? false : null }));
+    const ordered: OpenCategory[] = [...cats].sort((x, y) => x.sort - y.sort || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)); // register_open_categories の返りの並び
+    const server = ordered.find((c) => !(c.first_visit ?? false)); // サーバが付ける区分（無ければ区分なし）
+    const want = server ? "料金区分: " + server.name : null;
+    if (server) withCat++; else noCat++;
+    if (G322(ordered) !== want || (defaultOpenCategoryOf(ordered) || null) !== (server?.id ?? null)) bad++;
+  }
+  ok("(12-3) 案内の区分＝サーバの式（有効で初回料金でない区分のうち sort・name の先頭）の写し＝レジの画面が初めに選ぶ区分（乱数 2,000 件・0〜5 件の区分・区分が付く場面も付かない場面も通る・食い違い 0）", bad === 0 && withCat > 200 && noCat > 200, { bad, withCat, noCat });
+}
+const rp322 = fs.readFileSync("app/(manage)/register/reservation-panel.tsx", "utf8");
+{
+  const iRpc = rp322.indexOf('supabase.rpc("register_open_categories", { p_store_id: r.store_id })');
+  const iWin = rp322.indexOf('data-rsv-visit="1"'), iGuide = rp322.indexOf('data-rsv-cat-guide="1"'), iOpen = rp322.indexOf('data-rsv-open="1"');
+  ok("(12-4) 配線：来店の窓は区分の一覧をレジの画面と同じ道（register_open_categories・予約の店）で読む＝旗の後ろで 1 か所だけ・読めなかったら出さない（error は捨てる）・表を直に読まない",
+    iRpc > 0 && rp322.split('"register_open_categories"').length - 1 === 1 && /if \(!r \|\| !migResvCharge322On\(\)\) return;/.test(rp322.slice(Math.max(0, iRpc - 200), iRpc))
+    && rp322.slice(iRpc, iRpc + 400).includes("if (error || seq !== vCatSeq.current) return;") && rp322.includes("reservationCategoryGuideOf((data ?? []) as OpenCategory[])")
+    && !/from\("pricing_categories"\)/.test(rp322), [iRpc, rp322.split('"register_open_categories"').length - 1]);
+  ok("(12-5) 配線：案内は来店の窓の中（卓・指名種別・キャストの後・「伝票を開く」の前）に 1 か所・その予約の読みで文があるときだけ・色と字の大きさは段階 1 の開卓の窓の案内と同じ（13px・var(--sub)）",
+    iWin > 0 && iGuide > iWin && iOpen > iGuide && rp322.split('data-rsv-cat-guide="1"').length - 1 === 1
+    && rp322.includes('{vCatGuide && vCatGuide.rid === r.id && vCatGuide.label && (') && rp322.includes('<p data-rsv-cat-guide="1" style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>{vCatGuide.label}</p>')
+    && board.includes('<p data-order-only-cat="1" style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: '), [iWin, iGuide, iOpen]);
+}
+__setResvCharge322ForTest(true); const on322 = migResvCharge322On(); __setResvCharge322ForTest(false); const off322 = migResvCharge322On(); __setResvCharge322ForTest(null);
+ok("(12-6) 旗 MIG_RESV_CHARGE_322_APPLIED の読み口は差し替えられる・外すと定数に戻る（値は見ない＝mig を当てた後の便で true）", on322 === true && off322 === false && migResvCharge322On() === (MIG_RESV_CHARGE_322_APPLIED as boolean));
+const sql322 = fs.existsSync("docs/tmp/resv_charge_322_1129/resv_charge_322.sql") ? fs.readFileSync("docs/tmp/resv_charge_322_1129/resv_charge_322.sql", "utf8") : null;
+ok("(12-7) mig の本体の式と同じ語（本体があるときだけ）＝予約の店の・有効で初回料金でない区分・sort・name の先頭", sql322 === null || (sql322.includes("pc.store_id = v_res.store_id and pc.is_active and not coalesce(pc.first_visit, false)") && sql322.includes("order by pc.sort, pc.name limit 1")));
 
 if (fails.length) { console.error(fails.join("\n")); console.error(`verify:nox-first-visit NG ${fails.length}／${n}`); process.exit(1); }
 console.log(`verify:nox-first-visit OK ${n}`);

@@ -64,6 +64,22 @@ check("sf(11-3) next 'shift'・next_from 2026-11-01: 期の初日 10/01 → 'pun
   && payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }, "2026-11-01") === "shift"
   && payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }, "2026-12-01") === "shift");
 check("sf(11-4) next_from が不正／欠損なら next を無視・next が不正なら現行", payTimeBasisOf({ pay_time_basis: "shift", pay_time_basis_next: "punch", pay_time_basis_next_from: "x" }, "2026-11-01") === "shift" && payTimeBasisOf({ pay_time_basis: "shift", pay_time_basis_next: "punch" }, "2026-11-01") === "shift" && payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_next: "daily", pay_time_basis_next_from: "2026-01-01" }, "2026-11-01") === "punch");
+// ★起票272（2026-11-29）: 2 回目の予約の例＝今の値 実打刻・10 月に「確定シフト」を予約（11/1 から）→ 11 月に「実打刻」へ戻す予約（12/1 から）。関数は切り替わり済みの予約（11/1・shift）を履歴 pay_time_basis_hist に残す
+const TB272 = { pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2026-11-01", value: "shift" }], pay_time_basis_next: "punch", pay_time_basis_next_from: "2026-12-01" };
+check("sf(11-5) ★起票272 2 回目の予約の後: 10/01 → 'punch'（履歴より前＝今の値）・11/01 → 'shift'（履歴・未確定の月が前の基準に戻らない）・12/01 → 'punch'（予約）・履歴を外すと 11/01 は 'punch'（直す前の答え）",
+  payTimeBasisOf(TB272, "2026-10-01") === "punch" && payTimeBasisOf(TB272, "2026-11-01") === "shift" && payTimeBasisOf(TB272, "2026-12-01") === "punch" && payTimeBasisOf(TB272, "2027-01-01") === "punch"
+  && payTimeBasisOf({ ...TB272, pay_time_basis_hist: undefined }, "2026-11-01") === "punch");
+const TB272c = { pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2026-12-01", value: "punch" }, { from: "2026-11-01", value: "shift" }], pay_time_basis_next: "shift", pay_time_basis_next_from: "2027-01-01" };
+check("sf(11-6) ★起票272 3 回目の予約の後（履歴 2 行・並びが逆でも同じ）: 10/01 punch・11/01 shift・12/01 punch・1/01 shift・予約が無くても履歴は引く",
+  ["2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01"].map((d) => payTimeBasisOf(TB272c, d)).join() === "punch,shift,punch,shift"
+  && payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_hist: TB272c.pay_time_basis_hist }, "2026-11-01") === "shift" && payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_hist: TB272c.pay_time_basis_hist }, "2027-03-01") === "punch");
+check("sf(11-7) ★起票272 履歴の形が違う物は無い物（配列でない・行が null・値が不正・日付が不正）＝履歴なしと同じ答え・期の初日が不正なら今の値",
+  [{ from: "2026-11-01", value: "shift" } as unknown, "x", null, [null, 1, { from: "2026-11-01", value: "daily" }, { from: "11/1", value: "shift" }, { value: "shift" }]].every((h) =>
+    ["2026-10-01", "2026-11-01", "2026-12-01"].every((d) => payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_hist: h, pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-12-01" }, d) === payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-12-01" }, d)))
+  && payTimeBasisOf(TB272, "x") === "punch" && payTimeBasisOf({ ...TB272, pay_time_basis: "shift" }, "") === "shift");
+check("sf(11-8) ★起票272 履歴と予約が同じ日なら予約が勝つ・履歴が無い店は前と同じ答え（sf(11-3) の 3 つ）",
+  payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2026-12-01", value: "shift" }], pay_time_basis_next: "punch", pay_time_basis_next_from: "2026-12-01" }, "2026-12-01") === "punch"
+  && ["2026-10-01", "2026-11-01", "2026-12-01"].map((d) => payTimeBasisOf({ pay_time_basis: "punch", pay_time_basis_hist: [], pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }, d)).join() === "punch,shift,shift");
 // (12) payOf の payTimeBasis: 出勤日（hours>0）だけ確定シフト時間に置き換え・欠勤日（hours 0）は 0 のまま・シフトが無い日は実働のまま
 const golden = payOf(REINA_INPUT);
 const punch = payOf({ ...REINA_INPUT, payTimeBasis: "punch" });

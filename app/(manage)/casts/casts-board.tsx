@@ -56,6 +56,8 @@ import { isSystemOn } from "@/lib/nox/store-systems";
 import { firstInLastOut, isTodayWorking, todayStateOf, type TodayState } from "@/lib/nox/shift/today-row"; // ★裁定353（便 N1014 A-2）: 今日の状態＝今日タブと同じ純関数
 import { bizDateOf } from "@/lib/nox/biz-date";
 import { NORM_STATUS_LABEL, castNormStatusOf, currentWageOf, monthElapsedOf, normRateOf, wageTiersOf, type CurrentWage, type NormStatus } from "@/lib/nox/cast/current-wage"; // ★裁定374（GV-B W-4）: 今期の時給（プレビューと同じ純関数）・達成状況
+import { SALES_SUBTOTAL_AXIS_LABEL, salesRpcOfSettings } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 達成状況の売上＝給与の判定と同じ売上（小計の店は小計）
+import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
 import { sumCastSales, type CastSalesRow } from "@/lib/nox/payroll/cast-sales"; // ★裁定374: 実績＝/mine と同じ合算（get_cast_sales 月レンジ）
 import { CAST_NORM_READONLY_NOTE, CAST_NORM_SETTINGS_HREF, NORM_AXES, NORM_AXIS_LABEL, NORM_AXIS_UNIT, normAxesOf, normTargetsOf, planDefaultQuotaOf, resolveQuotaOf, shimeiScopeOf, resolveNormTargetsOf } from "@/lib/nox/store/norm-axes"; // ★裁定347／GV-2（0171・便 P171）: 継承・上書き・採用軸 // ★GV-3（便 N1013b B-8）: sys_norms OFF＝今月のノルマの入力口を出さない
 import { TRIAL_KIND, TRIAL_PLAN_NAME, isTrialCastOf, trialDaysLeftChipOf, trialGuaranteeRangeOf, trialPlanWarnOf, trialSettingsOf } from "@/lib/nox/cast/trial-flow"; // ★便 GV-C C-14f（GV-65・裁定396）: 体入の一括操作
@@ -300,7 +302,7 @@ export default function CastsBoard({
       const mEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
       const [pv, sr, qr, nr, pr] = await Promise.all([
         fetch("/api/payroll/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storeId, period: month }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        supabase.rpc("get_cast_sales", { p_store_id: storeId, p_from: `${month}-01`, p_to: mEnd }),
+        supabase.rpc(salesRpcOfSettings(sj, mig0201qOn()), { p_store_id: storeId, p_from: `${month}-01`, p_to: mEnd }), /* ★287: 小計の店は get_cast_sales_subtotal（給与の collect と同じ選び方）・鍵の無い店は get_cast_sales のまま */
         supabase.from("cast_quotas").select("cast_id, hon, jonai, dohan, sales").eq("month", `${month}-01`),
         supabase.from("cast_norms").select("cast_id, days_target").eq("period", month),
         supabase.from("punches").select("cast_id, punched_at").eq("type", "in").gte("punched_at", `${month}-01T${cutoff}:00+09:00`),
@@ -782,6 +784,9 @@ export default function CastsBoard({
   // ★裁定374（GV-B W-4）: 今期の時給＝プレビューの PayResult から（currentWageOf）・達成状況＝/mine と同じ cardAxesOf（個別＞プラン既定＞なし・採用軸だけ）
   const calToday = jstToday();
   const salesByCast = sumCastSales(w4.sales);
+  // ★287: 小計の店は達成状況の売上の軸を「売上（小計）」と出す（上の読みと同じ店の鍵）。請求額の店は今までの呼び名のまま
+  const w4SalesSubtotal = salesRpcOfSettings((stores.find((st) => st.id === (myStoreId || stores[0]?.id))?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "get_cast_sales_subtotal";
+  const w4AxisLabelOf = (a: CardAxis): string => (a.key === "sales" && w4SalesSubtotal ? SALES_SUBTOTAL_AXIS_LABEL : a.label);
   const wageOf = (c: CastLogin): CurrentWage | null => { const pv = w4.pay[c.id]; if (!pv) return null; const a = castPlanOf[c.id]; const pl = a ? (plansById[a.planId] as unknown as { slide_period?: unknown; slide_apply?: unknown } | undefined) : undefined; return currentWageOf(pv.pay as never, { planName: pv.planName || (a ? plansById[a.planId]?.name : null) || null, slidePeriod: pl?.slide_period, slideApply: pl?.slide_apply ?? null, today: calToday, planBase: a ? plansById[a.planId]?.base ?? null : null, rows: planRowsOf[c.id] ?? [] /* ★便 P174 T-5（GV-55／56）: wageNowOf で時給・接尾・保証を 1 本に */ }); };
   const normAxesOfCast = (c: CastLogin): CardAxis[] => {
     const sj = stores.find((st) => st.id === c.store_id)?.settings_json ?? null;
@@ -1093,7 +1098,7 @@ export default function CastsBoard({
                   <div style={{ fontSize: 10.5, color: "var(--sub)" }}>ノルマ <b style={{ color: normStatusOf(c) === "done" ? "var(--ok)" : normStatusOf(c) === "behind" ? "var(--bad)" : "var(--champ)" }}>{NORM_STATUS_LABEL[normStatusOf(c)]}</b></div>
                   {axes.map((a) => (
                     <div key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 10.5 }}>
-                      <span style={{ color: "var(--sub)" }}>{a.label}</span>
+                      <span style={{ color: "var(--sub)" }}>{w4AxisLabelOf(a)}</span>
                       <span style={{ height: 5, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: a.done ? "var(--ok)" : "var(--gold)" }} /></span>
                       <span className="num">{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}</span>
                     </div>
@@ -1262,7 +1267,7 @@ export default function CastsBoard({
                       <b style={{ fontSize: 12 }}>{NORM_STATUS_LABEL[normStatusOf(selCast)]}</b>
                       {axes.map((a) => (
                         <span key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 11 }}>
-                          <span style={{ color: "var(--sub)" }}>{a.label}</span>
+                          <span style={{ color: "var(--sub)" }}>{w4AxisLabelOf(a)}</span>
                           <span style={{ height: 6, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: a.done ? "var(--ok)" : "var(--gold)" }} /></span>
                           <span className="num">{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}（{a.pct}%）</span>
                         </span>

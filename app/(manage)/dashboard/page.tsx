@@ -7,7 +7,8 @@ import { deniedNoteOf } from "@/lib/nox/nav/denied"; // ★M-169
 import PinSelfCard from "@/components/nox/pin-self-card"; // ★0201（M-133）
 import Link from "next/link";
 import { myStaffScheduleOf } from "@/lib/nox/staff/my-shift-server"; // ★M-160
-import { mig0201On, mig0203On } from "@/lib/nox/rules-0175/flag";
+import { mig0201On, mig0201qOn, mig0203On } from "@/lib/nox/rules-0175/flag";
+import { salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287: 小計の店だけ売上ランキングに「請求額」の注
 import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★相談役 11/26 の便 M の M2-7
 import { managePageGate } from "@/lib/nox/nav/page-gate";
 
@@ -89,7 +90,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
       storeId={store?.id ?? ""}
       storeName={store?.name ?? ""}
       cutoff={cutoffOf(store)}
-      stores={((stores ?? []) as { id: string; name: string; settings_json: unknown }[]).map((s) => ({ id: s.id, name: s.name, cutoff: cutoffOf(s) }))}
+      stores={((stores ?? []) as { id: string; name: string; settings_json: unknown }[]).map((s) => ({ id: s.id, name: s.name, cutoff: cutoffOf(s), ...(salesBasisOf((s.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "subtotal" ? { salesSubtotal: true } : {}) /* ★287 */ }))}
       isOwner={role === "owner"}
       isManagerUp={isManagerUp} // ★N4-3
       casts={(casts ?? []) as { id: string; name: string; photo_updated_at: string | null; store_id: string }[]}

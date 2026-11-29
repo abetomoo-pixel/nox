@@ -59,6 +59,15 @@ export function defaultOpenCategoryOf(cats: readonly OpenCategory[]): string {
   const normal = cats.find((c) => !c.first_visit);
   return normal ? normal.id : "";
 }
+/** ★322 の 2（Agoora 2026-11-29「来店の窓に、付く区分の案内を出す」）: 予約を「来店」にする窓の案内の文。
+ *  予約から開く伝票にはサーバ（reservation_to_check）が「有効で初回料金でない区分のうち sort・name の先頭」を付ける＝レジの画面が初めに選ぶ区分（defaultOpenCategoryOf）と同じ答え。
+ *  cats＝register_open_categories の返り（有効な区分・sort・name の順）。区分の無い店・初回料金の区分しか無い店・一覧が読めなかったとき（null）は null＝案内を出さない（今と同じ画面）。 */
+export function reservationCategoryGuideOf(cats: readonly OpenCategory[] | null | undefined): string | null {
+  if (!cats || cats.length === 0) return null;
+  const id = defaultOpenCategoryOf(cats);
+  const name = id ? cats.find((c) => c.id === id)?.name : undefined;
+  return name ? `料金区分: ${name}` : null;
+}
 /** 来店の記録がある客で初回の区分を選んだときの注意（止めない） */
 export function visitNoteOf(i: { categoryFirstVisit: boolean; lastVisitAt: string | null | undefined }): string | null {
   return i.categoryFirstVisit && i.lastVisitAt ? "この方は来店の記録があります（初回料金でよいか確かめてください）" : null;

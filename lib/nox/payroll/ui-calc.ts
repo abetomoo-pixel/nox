@@ -3,7 +3,7 @@
 // allocateCategory / sanctionWarningsOf と同じ建付け）。
 // 欠落キーは 0 円扱い（2026-07-28 既定＝payroll-board の確定期 sum4 と同一の既定・率計算も整合補正もしない）。
 
-import { totalDeductionsOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約
+import { totalDeductionsOf, dailyPaidOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約 ★251: 日払い済みは控除計の外（dailyPaidOf）
 import { listGrossOf } from "./list"; // ★足し 8: 総支給の式は 1 本
 
 export type DraftKpiRow = {
@@ -12,26 +12,28 @@ export type DraftKpiRow = {
     pay: {
       gross?: number; fixedDed?: number; fine?: number; withholding?: number;
       arDeduct?: number; advanceDeduct?: number; okuriDeduct?: number; normPenalty?: number;
+      dailyPaidGross?: number; // ★251: 日払い済み（日払いのある人だけ）
     };
     extras?: { amount?: number }[];
   };
 };
 
-export type Kpi4 = { gross: number; ded: number; wh: number; net: number; n: number };
+export type Kpi4 = { gross: number; ded: number; wh: number; net: number; n: number; /** ★251: 日払い済みの和（控除計 ded には入れない） */ daily: number };
 
 // 裁定99-③: draft 期の KPI 4種＝プレビュー rows から表示層で合算（確定期の sum4 と逐語同一の定義＝
 //   総支給 = pay.gross（★足し 8・2026-11-27: extras は内在＝足さない）／控除計 = 7項目の和（源泉含む）／うち源泉 = withholding／差引 = row.net）。
 export function kpiOfDraftRows(rows: DraftKpiRow[]): Kpi4 {
   const z = (v: number | undefined) => v ?? 0;
-  let gross = 0, ded = 0, wh = 0, net = 0;
+  let gross = 0, ded = 0, wh = 0, net = 0, daily = 0;
   for (const r of rows) {
     const pay = r.breakdown?.pay ?? {};
     gross += listGrossOf(r.breakdown); // ★決めの足し 8（#21 と同じ根・裁定515 で push 可）: extras は pay.gross に内在（裁定303 追補1）＝足さない＝確定の後の合計（runSummaryOf）・一覧・CSV と同じ 1 本の式
     ded += totalDeductionsOf(pay); // 裁定264-3（旧: z(fixedDed)+z(fine)+z(withholding)+z(arDeduct)+z(advanceDeduct)+z(okuriDeduct)+z(normPenalty)）
     wh += z(pay.withholding);
     net += r.net;
+    daily += dailyPaidOf(pay); // ★251（Agoora 2026-11-29・案 B）: 控除計とは別に足す＝総支給 − 控除計 − 日払い済み ＝ 差引（調整の超過が無いとき）
   }
-  return { gross, ded, wh, net, n: rows.length };
+  return { gross, ded, wh, net, n: rows.length, daily };
 }
 
 // 裁定99-②: キャスト別表の支払状態（確定単位は run のまま＝キャスト単位確定は作らない）。

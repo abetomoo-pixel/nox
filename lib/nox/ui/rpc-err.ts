@@ -1,3 +1,4 @@
+import { BAD_CALC_PERIOD_NOTE } from "@/lib/nox/payroll/finalize-guard"; // ★起票183 の続き: 文は 1 か所に持つ
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 // ★夜間便 N2-2（2026-09-18・裁定281 の周辺）: 生の RPC 語（'bad name'／'exceeds balance'…）を利用者向けの日本語に写す共通写像（純関数・DB を知らない）。
 //   各画面の rpcErrJa（時間帯・シフト・レジ等の専用写像）はそのまま。ここは「写像を持たない画面が error.message をそのまま出していた 28 箇所」の受け皿。
@@ -88,7 +89,7 @@ const MAP: Array<[RegExp, string]> = [
   [/^no basis for average wage$/, "確定済みの給与が無いため平均賃金を計算できません（懲戒減給は登録できません）"],
   [/^sanction cap$/, "上限を超えています（1 件は平均賃金の半額・当期合計は賃金総額の 1/10 まで）"],
   [/^bad employment$/, "契約区分は「委託」か「雇用」です"],
-  [/^bad calc period$/, "計算期間が給与の期間の範囲外です"],
+  [/^bad calc period$/, BAD_CALC_PERIOD_NOTE], // ★起票183 の続き（相談役 2026-11-29 14:10）: 確定の route が出す和文（lib/nox/payroll/finalize-guard）と同じ 1 文にそろえる（旧＝「計算期間が給与の期間の範囲外です」）
   [/^run not draft$/, "この給与は確定済みのため変更できません"],
   [/^bad mode$/, "調整の方式が正しくありません"],
   // ★0155（裁定309／追補1・2026-09-28・便 S）: 売掛の店設定・マイナンバー廃棄・顧客匿名化

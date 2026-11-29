@@ -572,11 +572,13 @@ function ovDraftFrom(json: Record<string, number | string> | null | undefined): 
   };
 }
 
-export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload, storeId, norms }: {
+export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload, storeId, norms, salesRpc = "get_cast_sales" }: {
   plans: Plan[]; casts: CastRow[]; castPlans: CastPlan[]; isManagerUp: boolean;
   setMsg: (m: string) => void; reload: () => Promise<void>;
   /** ★裁定106 B2: 進捗列（当月 sales_target ÷ get_cast_sales 暦月実績）。両方渡されたときだけ列を出す。 */
   storeId?: string; norms?: Norm[];
+  /** ★287（Agoora 11/29・案 B）: 進捗の列の売上を読む RPC＝給与の判定と同じ売上（小計の店は get_cast_sales_subtotal）。渡さない＝get_cast_sales（今まで） */
+  salesRpc?: "get_cast_sales" | "get_cast_sales_subtotal";
 }) {
   const supabase = createClient();
   // ★裁定106: 当月（暦月）の実績＝get_cast_sales（owner=org 全店/manager=自店・実績なし＝0）。
@@ -588,7 +590,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
     if (!storeId) return;
     void (async () => {
       const last = daysInMonthOf(ym); // ★便 X13-H H-9: 末日は ym の月で（今月の日数を使っていた）
-      const { data: gs } = await supabase.rpc("get_cast_sales", {
+      const { data: gs } = await supabase.rpc(salesRpc, { /* ★287: 小計の店は get_cast_sales_subtotal（同じ引数・同じ列） */
         p_store_id: storeId, p_from: `${ym}-01`, p_to: `${ym}-${String(last).padStart(2, "0")}`,
       });
       const mp = new Map<string, number>();
@@ -722,7 +724,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
       <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
       <table className="nox-table" style={{ marginBottom: 10 }}>
         <thead><tr>{(showProgress
-          ? ["キャスト", "プラン", "進捗（当月売上）", "適用開始日", "上書き", ""]
+          ? ["キャスト", "プラン", salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）" /* ★287 */, "適用開始日", "上書き", ""]
           : ["キャスト", "プラン", "適用開始日", "上書き", ""]).map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>
           {casts.map((c) => {

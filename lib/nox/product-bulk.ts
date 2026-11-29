@@ -13,6 +13,8 @@
  *    保存前に UI 側で照合して案内する（checkInactiveCategoryConflicts）。
  *  ★NOX 固有③: バック設定（back_mode/back_value/hon_pt/unit4）は CSV に持たせない。
  *    RPC が rate/0/0 の既定値で入れる＝金に効く設定は店が後から明示設定する（裁定4）。
+ *    ★141（Agoora 2026-11-29）: 今あるカテゴリに「新しく足す商品の既定」（default_back_rate・default_track_stock）があれば、
+ *    RPC がその値で入れる（1 件ずつの窓と同じ式＝lib/nox/master/category-defaults.ts）。既定の無いカテゴリ・新しく作るカテゴリ・未分類は今までどおり。
  *
  *  既定値（lock）: 原価 空欄=null（product_costs 行を作らない）。
  *  同名商品は許容（DB に unique なし）＝警告のみ（duplicateWarnings）。

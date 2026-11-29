@@ -9,6 +9,7 @@ import SalesBasisRows from "../components/nox/sales-basis-rows";
 // tsx は tsconfig の jsx:"preserve" を classic 変換で落とす＝部品の描画に React をグローバルへ置く（suite 内のみ・mine-recon と同型）
 (globalThis as { React?: typeof React }).React = React;
 import { SALES_BASIS_CONFIRM_LINES_OF, SALES_BACK_DEFAULT_CONFIRM_LINES_OF, SALES_BASIS_CHOICE_LABEL, SALES_BASIS_ROW_NOTE, SALES_BACK_DEFAULT_ROW_NOTE } from "../lib/nox/payroll/sales-basis";
+import { salesBasisOf, salesRpcOf, salesRpcOfSettings, SALES_SUBTOTAL_AXIS_LABEL, SALES_DUE_NOTE, SALES_AXIS_NOTE_SUBTOTAL_STORE } from "../lib/nox/payroll/sales-basis"; // ★287
 
 let n = 0, bad = 0;
 const check = (name: string, ok: boolean, info = "") => { n++; if (!ok) { bad++; console.log(`NG ${name} ${info}`); } else console.log(`ok ${name}`); };
@@ -40,6 +41,23 @@ check("sb(3-3) 鍵の無い店＝請求額・既定を使う（今までと同�
 
 const col = src("lib/nox/payroll/collect.ts");
 check("sb(4-1) 計算の式は触らない（collect は今までどおり鍵を読むだけ）", col.includes("salesRpcOf(salesBasisOf(") && !col.includes("sales-basis-rows"));
+
+// ★287（Agoora 11/29・案 B）: 給与の判定を見せる 3 か所（マイページのノルマ進捗・キャスト一覧の達成状況・プランの割当の進捗の列）だけ、店の鍵で売上の関数を選ぶ（給与の collect と同じ選び方）。
+//   ほかの画面（分析・ホーム・月報・マイページの売上ランキング）は請求額の関数のまま・小計の店だけ「請求額」の注。請求額の店は関数も文も今までと同じ。
+{
+  const cnt = (s: string, needle: string) => s.split(needle).length - 1;
+  const cases: Array<[Record<string, unknown> | null, boolean]> = [[null, true], [{}, true], [{ sales_basis: "due" }, true], [{ sales_basis: "subtotal" }, true], [{ sales_basis: "subtotal" }, false], [{ sales_basis: "SUBTOTAL" }, true]];
+  check("sb(5-1) 選び方＝salesRpcOf(salesBasisOf(…))（collect と同じ合成）・'subtotal'（旗 true）だけ get_cast_sales_subtotal", cases.every(([s, on]) => salesRpcOfSettings(s, on) === salesRpcOf(salesBasisOf(s, on))) && cases.filter(([s, on]) => salesRpcOfSettings(s, on) === "get_cast_sales_subtotal").length === 1 && salesRpcOfSettings({ sales_basis: "subtotal" }, true) === "get_cast_sales_subtotal");
+  const route = src("app/api/mine/norm-progress/route.ts"), card = src("app/mine/norm-card.tsx"), cb = src("app/(manage)/casts/casts-board.tsx"), cs = src("app/(manage)/master/cast-comp/comp-sections.tsx"), pbd = src("app/(manage)/master/cast-comp/plan/plan-board.tsx");
+  check("sb(5-2) マイページのノルマ進捗：本人のセッションで読んだ店の鍵で選ぶ・小計の店だけ返りに salesBasis（請求額の店の返りの行は今までの字）・カードは小計の店だけ「売上（小計）」", route.includes("const salesRpc = salesRpcOfSettings(settings, mig0201qOn());") && route.includes("await supabase.rpc(salesRpc, { p_store_id: storeId, p_from: win.periodStart, p_to: win.periodEnd });") && route.includes('if (salesRpc === "get_cast_sales_subtotal") return NextResponse.json({ period, quota, source, actual: { days: daysActual, ...actual }, salesBasis: "subtotal" });') && route.includes("    return NextResponse.json({ period, quota, source, actual: { days: daysActual, ...actual } });") && card.includes('{a.key === "sales" && data.salesBasis === "subtotal" ? SALES_SUBTOTAL_AXIS_LABEL : a.label}') && SALES_SUBTOTAL_AXIS_LABEL === "売上（小計）");
+  check("sb(5-3) キャスト一覧の達成状況：店の鍵で選ぶ・呼び名は同じ鍵で決めてカードと詳細の 2 か所", cb.includes("supabase.rpc(salesRpcOfSettings(sj, mig0201qOn()), { p_store_id: storeId, p_from: `${month}-01`, p_to: mEnd })") && cb.includes('(a.key === "sales" && w4SalesSubtotal ? SALES_SUBTOTAL_AXIS_LABEL : a.label)') && cnt(cb, "{w4AxisLabelOf(a)}") === 2 && cnt(cb, "{a.label}") === 0);
+  check("sb(5-4) プランの割当の進捗の列：渡された関数で読む（渡さない＝get_cast_sales）・見出しは小計の店だけ「進捗（当月売上・小計）」・plan-board が店の設定で選んで渡す", cs.includes('storeId, norms, salesRpc = "get_cast_sales" }: {') && cs.includes("await supabase.rpc(salesRpc, {") && cs.includes('salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）"') && pbd.includes("salesRpc={salesRpcOfSettings((settings ?? null) as Record<string, unknown> | null, mig0201qOn())}"));
+  const ab = src("app/(manage)/analytics/analytics-board.tsx"), db = src("app/(manage)/dashboard/dashboard-board.tsx"), mr = src("app/(manage)/report/month-report.tsx"), mp = src("app/mine/page.tsx"), rp = src("app/mine/ranking/page.tsx");
+  check("sb(5-5) 3 か所と給与のほかは請求額の関数のまま（分析・ホーム・月報＝get_cast_sales／マイページの順位＝get_cast_sales_rank）", [route, cb, cs].every((s) => cnt(s, 'rpc("get_cast_sales"') === 0) && [ab, db, mr].every((s) => cnt(s, '.rpc("get_cast_sales",') === 1 && cnt(s, "get_cast_sales_subtotal") === 0) && [mp, rp].every((s) => cnt(s, '.rpc("get_cast_sales_rank",') === 1));
+  check("sb(5-6) 注の文（請求額と言う・「給与と同じ」と言わない・内部の言葉を出さない）", SALES_DUE_NOTE === "※ここの売上は請求額（税・サービス料込み）です。給与の計算（歩合・スライド・ノルマ）には小計（サービス料を足す前の額）を使います。" && SALES_AXIS_NOTE_SUBTOTAL_STORE.startsWith("※売上は請求額（税・サービス料込み）を按分した額") && SALES_AXIS_NOTE_SUBTOTAL_STORE.endsWith("キャストのマイページには他人の金額は出ません。") && ![SALES_DUE_NOTE, SALES_AXIS_NOTE_SUBTOTAL_STORE, SALES_SUBTOTAL_AXIS_LABEL].some((l) => /給与と同じ|sales_|subtotal|due|rpc|mig|0201/i.test(l)));
+  check("sb(5-7) 注は小計の店のときだけ出す（分析 2 か所＋売上の軸の注の差し替え・ホーム・月報・マイページ・マイページのランキング）", cnt(ab, "{salesSubtotal && <p ") === 2 && ab.includes(": salesSubtotal ? SALES_AXIS_NOTE_SUBTOTAL_STORE") && db.includes('curStore?.salesSubtotal === true && <p ') && mr.includes("{salesSubtotal && <p ") && mp.includes('{mySales && salesBasisOf(storeSj, mig0201qOn()) === "subtotal" && <p ') && rp.includes('=== "subtotal" && <p ') && [ab, db, mr, mp, rp].map((s) => cnt(s, "{SALES_DUE_NOTE}")).join(",") === "2,1,1,1,1");
+  check("sb(5-8) 請求額の店の今までの文はそのまま残る（分析の売上の軸の注・ホームの見出し・割当の見出し）", ab.includes('"※売上は給与と同じ按分後の額（卓合計を在席指名の重みで按分）。キャストのマイページには他人の金額は出ません。"') && db.includes("`売上ランキング（今月 ${month}・按分）`") && cs.includes('"進捗（当月売上）"'));
+}
 
 if (bad) { console.log(`verify:nox-sb-ui NG ${bad}/${n}`); process.exit(1); }
 console.log(`verify:nox-sb-ui OK (${n} checks)`);

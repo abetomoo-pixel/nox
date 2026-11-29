@@ -1,5 +1,6 @@
 // ★0201c（M-146・2026-11-12）: 商品カテゴリの既定（product_categories.default_back_rate・default_track_stock）＝新しく足す商品の既定。
 //   既定の当て方は client（このファイル）＝新しい商品でカテゴリを選んだらバック率（%）の欄に入れる・登録の後に在庫の管理を既定どおりにする。
+//   ★141（Agoora 2026-11-29）: 一括登録（product_bulk_insert）は RPC の側で同じ式を当てる（率は null でなければ当てる・在庫は true のときだけ管理する）＝この式を変えるときは RPC も合わせる。
 //   書く RPC＝set_product_category_defaults(p_category_id, p_back_rate, p_track_stock)。純関数（DB を知らない）。
 import { mig0201cOn } from "@/lib/nox/rules-0175/flag";
 

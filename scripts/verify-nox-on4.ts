@@ -11,7 +11,7 @@ import { slideAt } from "../lib/nox/pay";
 import { canonOutcomeOf, type CanonCtx, type PayRateTier } from "../lib/nox/rules-0175/canon";
 import { canonNextWageOf, nextWageLineOf, nextWageOfPay, slideNextWageOf } from "../lib/nox/payroll/next-wage";
 import { breakdownLinesOf } from "../lib/nox/payroll/breakdown-lines";
-import { seatKindChangeOf, seatMoveConfirmTextOf, serviceRateForSeatOf } from "../lib/nox/register/seat-move";
+import { seatKindChangeOf, seatMoveConfirmTextOf, seatMoveInExtensionOf, serviceRateForSeatOf } from "../lib/nox/register/seat-move";
 import { SEAT_MOVE_PRICING_APPLIED, seatMovePricingOn } from "../lib/nox/rules-0175/flag";
 import { bulkHeadOf } from "../components/nox/issue-bulk-form";
 import { shiftAddedBody, shiftProposedBody } from "../lib/nox/people/notify-text";
@@ -52,6 +52,20 @@ check("on4(2-3) /mine＝今期の時給の下に data-mine-next-wage（wage-serv
 
 // ── (3) C2-23 ──
 check("on4(3-1) 席種の変化＝卓／カウンター＝同格・VIP＝上位・確認文（上位セット中＝置換／上位延長中＝この先の延長から／下位＝残す）・同種間と入金済みは確認なし", seatKindChangeOf("卓", "VIP") === "up" && seatKindChangeOf("VIP", "カウンター") === "down" && seatKindChangeOf("卓", "カウンター") === "same" && (seatMoveConfirmTextOf({ change: "up", hasExtension: false, paid: false, toKind: "VIP", serviceRateTo: 35 }) ?? "").includes("差し替えます（追加ではなく置換）") && (seatMoveConfirmTextOf({ change: "up", hasExtension: true, paid: false, toKind: "VIP", serviceRateTo: null }) ?? "").includes("この先の延長から") && (seatMoveConfirmTextOf({ change: "down", hasExtension: false, paid: false, toKind: "卓", serviceRateTo: 30 }) ?? "").includes("返金はありません") && seatMoveConfirmTextOf({ change: "same", hasExtension: false, paid: false, toKind: "卓", serviceRateTo: 30 }) === null && seatMoveConfirmTextOf({ change: "up", hasExtension: false, paid: true, toKind: "VIP", serviceRateTo: 35 }) === null && serviceRateForSeatOf({ VIP: 35 }, "VIP", 30) === 35 && serviceRateForSeatOf({ vip: "35" }, "VIP", 30) === 35 && serviceRateForSeatOf({}, "VIP", 30) === 30);
+// ★#154（裁定427 ②）: 「延長中」の判定＝延長の行がある・または自動延長の店でセットの時間を過ぎている（行は会計タブを開くまで無い）。数え方はサーバと同じ（経過は完了した分・セットの時間ちょうどはセットの中）
+{ const T0 = Date.UTC(2026, 10, 29, 12, 0, 0), at = (min: number, sec = 0) => T0 + min * 60000 + sec * 1000;
+  const base = { hasExtensionLine: false, timeMode: "auto", timeEnd: "extend", extFee: 3000, startedAtMs: T0, setMin: 60 };
+  check("on4(3-4) #154 延長中の判定＝自動延長でセットの時間を過ぎていれば行が無くても延長中（60 分ちょうど・60 分 59 秒はセットの中／61 分から延長中）・延長の行があればいつでも延長中",
+    !seatMoveInExtensionOf({ ...base, nowMs: at(30) }) && !seatMoveInExtensionOf({ ...base, nowMs: at(60) }) && !seatMoveInExtensionOf({ ...base, nowMs: at(60, 59) }) && seatMoveInExtensionOf({ ...base, nowMs: at(61) }) && seatMoveInExtensionOf({ ...base, nowMs: at(100) })
+    && seatMoveInExtensionOf({ ...base, hasExtensionLine: true, timeMode: "manual", nowMs: at(10) }) && !seatMoveInExtensionOf({ ...base, nowMs: at(-5) }));
+  check("on4(3-5) #154 行が出来ない卓は行の有無だけ＝手動の店・時間で終わり／時間無制限の卓・延長の単価 0 の卓は、セットの時間を過ぎていても延長中にしない（サーバが行を作らない＝セットの差し替えの文のまま）・time_end が空は extend と同じ",
+    !seatMoveInExtensionOf({ ...base, timeMode: "manual", nowMs: at(100) }) && !seatMoveInExtensionOf({ ...base, timeMode: null, nowMs: at(100) }) && !seatMoveInExtensionOf({ ...base, timeEnd: "end", nowMs: at(100) }) && !seatMoveInExtensionOf({ ...base, timeEnd: "unlimited", nowMs: at(100) })
+    && !seatMoveInExtensionOf({ ...base, extFee: 0, nowMs: at(100) }) && !seatMoveInExtensionOf({ ...base, extFee: null, nowMs: at(100) }) && seatMoveInExtensionOf({ ...base, timeEnd: null, nowMs: at(100) }) && seatMoveInExtensionOf({ ...base, timeEnd: undefined, nowMs: at(100) }));
+  const rb154 = src("app/(manage)/register/register-board.tsx");
+  check("on4(3-6) #154 配線＝レジの席移動の確認は seatMoveInExtensionOf を通す（行の有無だけで見る形が残っていない）・伝票の凍結値（time_end・ext_fee・set_min・started_at）と店の time_mode を渡す",
+    rb154.includes('hasExtension: seatMoveInExtensionOf({ hasExtensionLine: lines.some((l) => l.fee_kind === "extension"), timeMode, timeEnd: check.time_end, extFee: check.ext_fee, startedAtMs: new Date(check.started_at).getTime(), nowMs: Date.now(), setMin: check.set_min })')
+    && !rb154.includes('hasExtension: lines.some('));
+}
 const fm = src("scripts/demo/rules-0175-flag.mjs"), rb = src("app/(manage)/register/register-board.tsx"), m182 = src("supabase/migrations/0182_check_move_seat_pricing.sql");
 check("on4(3-2) フラグ SEAT_MOVE_PRICING_APPLIED＝true（★便 0182 2026-10-27 手貼り後）・mjs と同値・register は seatMovePricingOn() のときだけ確認を挟む", SEAT_MOVE_PRICING_APPLIED === true && seatMovePricingOn() && /SEAT_MOVE_PRICING_APPLIED = true/.test(fm) && rb.includes("if (seatMovePricingOn()) {") && rb.includes("if (text && !confirm(text)) return;"));
 check("on4(3-3) 0182 の形＝単一トランザクション・貼り先証明・checks.service_pre・check_group_due＝凍結額＋増分×現在率・check_move_seat＝①置換②延長行の VIP 化（確定 ①）④⑤・ACL", m182.includes("\nbegin;\nselect 'nox-project-proof', count(*) from public.orgs;") && m182.includes("\ncommit;\n") && m182.includes("alter table public.checks add column if not exists service_pre jsonb not null default '{}'::jsonb;") && m182.includes("v_sv     := v_pre_amt + round(greatest(0, v_net - v_pf - v_pre_base) * v_rate / 100.0)::int;") && m182.includes("if v_from_kind is distinct from v_to_kind and v_paid = 0 then") && m182.includes("name_snapshot = name_snapshot || '（VIP）'") && m182.includes("revoke all on function public.check_group_due(uuid, text, boolean) from public, anon, authenticated, service_role;") && m182.includes("grant execute on function public.check_move_seat(uuid, uuid) to authenticated;") && fs.existsSync("docs/demo/handpaste_0182.md"));

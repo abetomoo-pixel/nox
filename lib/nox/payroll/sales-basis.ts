@@ -7,6 +7,15 @@ export function salesBasisOf(settings: Record<string, unknown> | null | undefine
 }
 /** 売上を読む RPC＝小計の店は get_cast_sales_subtotal（0201q）・ほかは get_cast_sales（今まで） */
 export const salesRpcOf = (basis: SalesBasis): "get_cast_sales" | "get_cast_sales_subtotal" => (basis === "subtotal" ? "get_cast_sales_subtotal" : "get_cast_sales");
+/** ★287（Agoora 11/29・案 B）: 店の設定から売上を読む RPC を選ぶ＝給与の集める側（collect.ts の salesRpcOf(salesBasisOf(…))）と同じ選び方を 1 本に。
+ *  給与の判定（ノルマの達成・達成ボーナスの進捗）を見せる 3 か所（マイページのノルマ進捗・キャスト一覧の達成状況・プランの割当の進捗の列）だけが使う。鍵の無い店は get_cast_sales のまま */
+export const salesRpcOfSettings = (settings: Record<string, unknown> | null | undefined, on: boolean): "get_cast_sales" | "get_cast_sales_subtotal" => salesRpcOf(salesBasisOf(settings, on));
+/** ★287: 小計の店で、給与の判定と同じ小計を出す 3 か所の「売上」の呼び名（請求額の店は今までの呼び名のまま＝この定数を使わない） */
+export const SALES_SUBTOTAL_AXIS_LABEL = "売上（小計）";
+/** ★287: 小計の店で、請求額のまま出す画面（分析・ホーム・月報・マイページの売上ランキング）に足す注。請求額の店には出さない（文は 1 字も変わらない） */
+export const SALES_DUE_NOTE = "※ここの売上は請求額（税・サービス料込み）です。給与の計算（歩合・スライド・ノルマ）には小計（サービス料を足す前の額）を使います。";
+/** ★287: 分析のキャストランキング（売上の軸）の注＝小計の店の形（請求額の店は今までの文「※売上は給与と同じ按分後の額…」のまま） */
+export const SALES_AXIS_NOTE_SUBTOTAL_STORE = "※売上は請求額（税・サービス料込み）を按分した額（卓合計を在席指名の重みで按分）。給与の計算（歩合・スライド・ノルマ）には小計（サービス料を足す前の額）を使います。キャストのマイページには他人の金額は出ません。";
 /** 既定の売上歩合（3〜10%）を止めるか（店の鍵 sales_back_default_off＝true）。各種バック（sys_backs）の OFF とは別＝明細の行は隠さない */
 export const salesBackDefaultOffOf = (settings: Record<string, unknown> | null | undefined, on: boolean): boolean => on && settings?.sales_back_default_off === true;
 

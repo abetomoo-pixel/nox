@@ -25,8 +25,9 @@ import { finalRunOf, laborCostOf, laborRatePct, type LaborRun, type LaborSlip } 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { monthLastDayOf } from "@/lib/nox/month";
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 臨時営業の日の印
+import { SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { DOW_JA } from "@/lib/nox/business-hours-special"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
-type Store = { id: string; name: string };
+type Store = { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（page が付ける） */ };
 type DR = { biz_date: string; cash: number; card_gross: number; uri: number; other: number; slips: number; guests: number; dohan_checks: number; drink_sales: number };
 type Split = { sales: number; groups: number; guests: number; dohan: number; drink: number; shimei: number };
 type Labor = { state: "final" | "draft" | "none"; gross: number };
@@ -56,6 +57,7 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp }: {
   const [days, setDays] = useState<Array<{ d: string; sales: number }>>([]);
   // E8-2 #10: キャスト別売上 TOP5（get_cast_sales の月合算・owner/manager のみ）
   const [castTop, setCastTop] = useState<Array<{ name: string; sales: number }>>([]);
+  const salesSubtotal = stores.find((s) => s.id === storeId)?.salesSubtotal === true; // ★287: 選んでいる店が小計の基準か（TOP5 の注の出し分けだけ・数は変えない）
   // E8-2 #11: KPI 追加材料（売掛残高・前年同月売上）
   const [arBalance, setArBalance] = useState(0);
   const [prevYearSales, setPrevYearSales] = useState<number | null>(null);
@@ -314,6 +316,7 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp }: {
                 <span className="num" style={{ fontSize: 11.5, width: 90, textAlign: "right", color: "var(--ink)" }}>{yen(x.sales)}</span>
               </div>
             ))}
+            {salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="month">{SALES_DUE_NOTE}</p>}{/* ★287 */}
           </div>
         );
       })()}

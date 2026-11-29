@@ -77,6 +77,8 @@ for (const t of ["cabaret", "girlsbar", "snack", "lounge", "bar", "host"] as con
 const unclassPatch = [...allPatchKeys].filter((k) => !(k in STORE_SETTING_KEYS));
 check(`(1) ★版 2 初期設定（業態 6）が店舗設定に書く鍵（${allPatchKeys.size}）はすべて名簿にある`, unclassPatch.length === 0 && allPatchKeys.size > 30, unclassPatch);
 check("(1) ★版 2 マイページの鍵（MINE_SETTING_KEYS）はすべて名簿にある", MINE_SETTING_KEYS.every((k) => k in STORE_SETTING_KEYS), MINE_SETTING_KEYS.filter((k) => !(k in STORE_SETTING_KEYS)));
+check("(1) ★起票272 時間の基準の切替の履歴（pay_time_basis_hist）は名簿にあり、写さない（今の値・予約・切替日の 3 つは待遇で写すまま）",
+  STORE_SETTING_KEYS.pay_time_basis_hist?.part === null && ["pay_time_basis", "pay_time_basis_next", "pay_time_basis_next_from"].every((k) => STORE_SETTING_KEYS[k]?.part === "comp") && !copyKeysOf("comp").includes("pay_time_basis_hist"));
 const s3 = stripOrgLevelKeys(steps);
 check("(1) ★裁定507（支払日は店ごと）: 初期設定は 2 店目も支払日をその店に書く（stripOrgLevelKeys を呼ばない）・関数は残す（外す形の pin）", !src("app/(manage)/setup/setup-wizard.tsx").includes("stripOrgLevelKeys(steps0)") && !("pay_day" in ((s3[0].args!.p_patch) as Record<string, unknown>)) && ((s3[0].args!.p_patch) as Record<string, unknown>).receipt_tel === "1" && s3.length === steps.length);
 check("(1) 写す part は 5 つ・知らない値は落とす・語（二重に写さない・デモ不可）", STORE_COPY_PARTS.length === 5 && JSON.stringify(copyPartsOf(["pricing", "casts", "hours"])) === JSON.stringify(["pricing", "hours"]) && storeCopyErrJa("not empty: pricing").includes("二重に写しません") && storeAddErrJa("forbidden (demo)") === "デモの会社には足せません");

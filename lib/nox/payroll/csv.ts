@@ -6,8 +6,9 @@
 // 総支給 = pay.gross のみ（★裁定303 追補1・2026-09-25: extras は gross に内在＝裁定26・二重加算の是正。旧「pay.gross + Σextras」は 2026-07-22 の
 //   外側加算モデルの名残＝裁定26 で extras が payOf の gross に入ったあとは 1,000 円の extras が総支給に 2,000 円で出ていた）。
 //   「控除計 = 総支給 − 差引」と「時給計＋バック計＋加算計 = 総支給」は gross 内在モデルでそのまま恒等成立する（verify:nox-payroll-csv が係留）。
+//   ★251（Agoora 2026-11-29・案 B）: 日払い済みのある人は「控除計 = 総支給 − 差引 − 日払い済み」（控除計には入れない＝終わりの「日払い済み」の列に分けて出す）。
 
-import { totalDeductionsOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約
+import { totalDeductionsOf, dailyPaidOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約 ★251: 日払い済みは控除計の外（dailyPaidOf）
 
 // 凍結 payslips.breakdown_json.pay（PayResult のうち CSV が使う部分集合）
 export type PayrollCsvPay = {
@@ -21,6 +22,7 @@ export type PayrollCsvPay = {
   arDeduct: number; advanceDeduct: number; okuriDeduct: number;
   normPenalty: number;
   gross: number;
+  dailyPaidGross?: number; // ★251: 日払い済み（日払いのある人だけキーを持つ＝無ければ 0）
 };
 
 export type PayrollCsvRow = {
@@ -78,12 +80,17 @@ export function guaranteeCellOf(g: GuaranteeLike | undefined): string {
 /** ★裁定432 ③: 社員の控除のセル＝入れた項目だけ「社会保険料 ¥15000／住民税 ¥8000」 */
 type EmpDedLike = { label: string; amount: number }[] | undefined;
 export const employeeDeductionCellOf = (rows: EmpDedLike): string => (rows ?? []).filter((r) => r.amount > 0).map((r) => `${r.label} ¥${r.amount}`).join("／");
+/** ★251（Agoora 2026-11-29・案 B）: 日払い済みの列の見出し。固定の 11 列と「時給内訳」「社員の控除」の後ろ＝いちばん終わりに足す（今ある列の位置を 1 つも動かさない）。
+ *  日払い済みの人が 1 人も無ければ列を足さない（従来と 1 バイト同値）。値は円の整数（無い人は 0）。総支給 − 控除計 − 日払い済み ＝ 差引（調整の超過が無い人）。 */
+export const PAYROLL_CSV_DAILY_PAID_HEADER = "日払い済み";
 export function buildPayrollCsv(rows: PayrollCsvRow[]): string {
   const withG = rows.some((r) => !!(r.pay as { guarantee?: GuaranteeLike }).guarantee);
   const withE = rows.some((r) => ((r.pay as { employeeDeductions?: EmpDedLike }).employeeDeductions ?? []).length > 0); // ★裁定432: 1 人も無ければ列を足さない（従来と 1 バイト同値）
-  const head: string[] = [...PAYROLL_CSV_HEADER, ...(withG ? ["時給内訳"] : []), ...(withE ? ["社員の控除"] : [])];
+  const withD = rows.some((r) => dailyPaidOf(r.pay) > 0); // ★251: 1 人も無ければ列を足さない（従来と 1 バイト同値）
+  const head: string[] = [...PAYROLL_CSV_HEADER, ...(withG ? ["時給内訳"] : []), ...(withE ? ["社員の控除"] : []), ...(withD ? [PAYROLL_CSV_DAILY_PAID_HEADER] : [])];
   const lines: (string | number)[][] = [head, ...rows.map((r) => [...payrollCsvCells(r),
     ...(withG ? [guaranteeCellOf((r.pay as { guarantee?: GuaranteeLike }).guarantee)] : []),
-    ...(withE ? [employeeDeductionCellOf((r.pay as { employeeDeductions?: EmpDedLike }).employeeDeductions)] : [])])];
+    ...(withE ? [employeeDeductionCellOf((r.pay as { employeeDeductions?: EmpDedLike }).employeeDeductions)] : []),
+    ...(withD ? [dailyPaidOf(r.pay)] : [])])]; // ★251
   return "﻿" + lines.map((r) => r.map(csvEsc).join(",")).join("\r\n");
 }

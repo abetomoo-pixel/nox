@@ -16,6 +16,8 @@ import { sumCastSales, type CastSalesRow } from "@/lib/nox/payroll/cast-sales"; 
 import { createAdminClient } from "@/lib/supabase/admin"; // ★裁定347（0171）: プラン既定と店設定の読取（cast の RLS は comp_plans を読めない）
 import { normAxesOf, normTargetsOf, planDefaultQuotaOf, resolveNormTargetsOf, resolveQuotaOf, shimeiScopeOf } from "@/lib/nox/store/norm-axes";
 import type { Quota } from "@/lib/nox/mine/quota";
+import { salesRpcOfSettings } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 給与の判定と同じ売上（小計の店は小計）
+import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
 
 export async function GET() {
   try {
@@ -49,8 +51,11 @@ export async function GET() {
     const win = await resolvePayrollWindow(supabase, storeId, period);
 
     // hon/jonai/dohan/sales = get_cast_sales 月レンジ合算（cast=本人スコープは RPC 内で物理保証）
-    const { data: salesRows, error: eSales } = await supabase.rpc("get_cast_sales", { p_store_id: storeId, p_from: win.periodStart, p_to: win.periodEnd });
-    if (eSales) return NextResponse.json({ error: `get_cast_sales failed: ${eSales.message}` }, { status: 500 });
+    // ★287（Agoora 11/29・案 B）: 売上の基準が小計の店は get_cast_sales_subtotal（給与の collect と同じ選び方・同じ引数・同じ列・cast＝本人だけも同じ）＝ノルマの進捗が給与の判定と同じ売上になる。
+    //   鍵の無い店（請求額）は get_cast_sales のまま＝返りも止まったときの文も今までと同じ。店の settings_json は上で本人のセッションで読んだ行（stores_select＝自店の 1 行）
+    const salesRpc = salesRpcOfSettings(settings, mig0201qOn());
+    const { data: salesRows, error: eSales } = await supabase.rpc(salesRpc, { p_store_id: storeId, p_from: win.periodStart, p_to: win.periodEnd });
+    if (eSales) return NextResponse.json({ error: `${salesRpc} failed: ${eSales.message}` }, { status: 500 });
     // ★裁定346（便 N1013b）: 合算は給与の collect と同じ純関数（sumCastSales）＝ランキングの売上軸と同じ額。本人行だけに絞る（RPC が本人限定だが念のため照合）
     const actual = sumCastSales(((salesRows ?? []) as CastSalesRow[]).filter((r) => r.cast_id === castId)).get(castId) ?? { hon: 0, jonai: 0, dohan: 0, sales: 0 };
 
@@ -78,6 +83,7 @@ export async function GET() {
     const quota = { days: axes.days ? daysT.value.days : null, ...resolved.quota };
     const source = { days: axes.days ? daysT.source.days : null, ...resolved.source };
 
+    if (salesRpc === "get_cast_sales_subtotal") return NextResponse.json({ period, quota, source, actual: { days: daysActual, ...actual }, salesBasis: "subtotal" }); // ★287: 小計の店だけ salesBasis を足す（カードが売上の軸を「売上（小計）」と出す）。請求額の店は下の行＝返りは今までと同じ
     return NextResponse.json({ period, quota, source, actual: { days: daysActual, ...actual } });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

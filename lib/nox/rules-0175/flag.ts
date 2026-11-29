@@ -443,3 +443,11 @@ export const MIG_0245_APPLIED = true; // ★0245 を当てた後で true（当�
 let override0245: boolean | null = null;
 export function mig0245On(): boolean { return override0245 ?? MIG_0245_APPLIED; }
 export function __set0245ForTest(v: boolean | null): void { override0245 = v; }
+
+/** ★322 の 2（Agoora 2026-11-29「来店の窓に、付く区分の案内を出す」・mig＝resv_charge_322＝番号は当てる便で振る）。予約から開く伝票にサーバが初めの料金の区分を付ける mig の後の画面。
+ *  true＝予約を「来店」にする窓に、付く区分の名前の案内（「料金区分: ○○」）を出す（窓を開いたときに register_open_categories を予約の店で 1 回読む）。
+ *  false＝今のまま（読まない・出さない＝mig の前は予約から開く伝票に区分が付かないので、案内を出すと食い違う）。resv_charge_322 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_RESV_CHARGE_322_APPLIED = true; // ★resv_charge_322（mig 0256 の中の 322）を本番に適用＝2026-11-29 19:30:32 JST（検証 34 行とも ok・相談役 11/29 19:40 の合図）
+let overrideResvCharge322: boolean | null = null;
+export function migResvCharge322On(): boolean { return overrideResvCharge322 ?? MIG_RESV_CHARGE_322_APPLIED; }
+export function __setResvCharge322ForTest(v: boolean | null): void { overrideResvCharge322 = v; }

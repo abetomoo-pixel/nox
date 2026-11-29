@@ -53,6 +53,7 @@ export const STORE_SETTING_KEYS: Readonly<Record<string, CopyClass>> = {
   default_plan_id: { part: "comp", why: "既定のプラン（写した後の ID に付け替える）" },
   first_visit_in_sales: { part: "comp", why: "★0210 v2 初回料金の税・サ込みの額をホストの報酬の売上に数えるか（待遇の部分で写す＝相談役 11/25 の便 F【F5】）" },
   pay_time_basis: { part: "comp", why: "時給の時間の基準" }, pay_time_basis_next: { part: "comp", why: "時間の基準の次の値" }, pay_time_basis_next_from: { part: "comp", why: "時間の基準の切替日" },
+  pay_time_basis_hist: { part: null, why: "★起票272 時間の基準の切替の履歴＝写さない（その店の過ぎた月の基準を引く並び・2 店目は今の値と予約だけで始まる）" },
   withholding_default_cast: { part: "comp", why: "キャストの源泉の既定" }, withholding_default_staff: { part: "comp", why: "スタッフの源泉の既定" },
   mid_pay: { part: "comp", why: "途中払い" },
   sales_norm_enabled: { part: "comp", why: "売上ノルマ（旧鍵）" }, shimei_norm_enabled: { part: "comp", why: "指名ノルマ（旧鍵）" }, shimei_norm_scope: { part: "comp", why: "指名の数え方" },

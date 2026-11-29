@@ -16,6 +16,7 @@ import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
 import MasterPageHead from "../master-page-head";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
+import { referralPayErrJa } from "@/lib/nox/master/referral-pay"; // ★食い違い 233: 締めた日の当日現金の断りの文（'day closed'）
 import { daysInMonthOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 
 export type Referrer = { id: string; kind: string; membership_id: string | null; name: string; contact: string | null; withholding_category: string; is_active: boolean };
@@ -111,14 +112,14 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
     const { data } = await supabase.from("referral_payouts").select("id, amount, withholding").in("id", ids);
     const rs = (data ?? []) as { id: string; amount: number; withholding: number }[];
     const amt = rs.reduce((a, r) => a + r.amount, 0), wh = rs.reduce((a, r) => a + r.withholding, 0);
-    setPayMsg({ kind: "success", text: `支払を確定しました: ${rs.length} 件・額面 ${yen(amt)}・源泉 ${yen(wh)}・渡す額 ${yen(amt - wh)}${paidVia === "cash_daily" ? "（当日現金＝日報の「紹介料(現金)」に集計）" : ""}` });
+    setPayMsg({ kind: "success", text: `支払を確定しました: ${rs.length} 件・額面 ${yen(amt)}・源泉 ${yen(wh)}・渡す額 ${yen(amt - wh)}${paidVia === "cash_daily" ? "（当日現金＝今日の営業日の日報の「紹介料(現金)」に入ります。日報を締めた後に支払ったときは、その日の再締めで入ります）" : ""}` });
     await loadUnpaid();
   }
   async function payOne(id: string) {
     if (payBusy) return; setPayBusy(true); setPayMsg(null);
     const { error } = await supabase.rpc("referral_payout_pay", { p_payout_id: id, p_paid_via: paidVia, p_idem_key: crypto.randomUUID() });
     setPayBusy(false);
-    if (error) { setPayMsg({ kind: "error", text: rpcErrJa(error.message) }); return; }
+    if (error) { setPayMsg({ kind: "error", text: referralPayErrJa(error.message) }); return; }
     await afterPay([id]);
   }
   async function payBulk() {
@@ -127,7 +128,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
     setPayBusy(true); setPayMsg(null);
     const { error } = await supabase.rpc("referral_payouts_pay_bulk", { p_payout_ids: ids, p_paid_via: paidVia, p_idem_key: crypto.randomUUID() });
     setPayBusy(false);
-    if (error) { setPayMsg({ kind: "error", text: rpcErrJa(error.message) }); return; }
+    if (error) { setPayMsg({ kind: "error", text: referralPayErrJa(error.message, true) }); return; }
     await afterPay(ids);
   }
   const selTotal = (unpaid ?? []).filter((u) => sel.has(u.payout_id)).reduce((a, u) => a + u.amount, 0);
@@ -170,7 +171,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
         <h3 style={t.cardTitle}>紹介料の支払（未払一覧）</h3>
         <p style={{ ...t.sub, fontSize: 12, margin: "0 0 8px", lineHeight: 1.7 }}>
           会計確定で未払が 1 件できます。支払を確定すると源泉（外交員報酬＝同月の支払累計が 120,000 円を超える部分の 10.21%）を DB が計算します。
-          当日現金で支払った分は日報の「紹介料(現金)」に集計され、実査差異の式で引かれます。給与には載りません。
+          当日現金で支払った分は、支払った営業日の日報の「紹介料(現金)」に集計され、実査差異の式で引かれます。日報を締めた後の営業日は、締めを解除してから支払ってください（締め解除フローを使わない店は、支払った後にその日を再締めすると入ります）。給与には載りません。
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8 }}>
           <label style={{ fontSize: 12 }}>営業日 <input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} style={input} /></label>

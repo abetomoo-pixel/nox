@@ -232,7 +232,7 @@ async function main() {
       check("ro(3b-5) ★prosrc: check_open は v_seat.store_id 版が 1 本・v_store なし（0141）",
         !!open && open.src.split(PERFORM_OPEN).length === 2 && !open.src.includes("v_store"), open ? "v_seat 版でない" : "check_open に perform なし");
       const callers = await q<{ n: number }>(`select count(*)::int as n from pg_proc where pronamespace='public'::regnamespace and proname <> 'assert_day_open' and prosrc like '%assert_day_open%'`);
-      check("ro(3b-6) prosrc: assert_day_open の呼出関数 = 19（0152 check_referral_set／remove 込み・★0173 check_set_ext_rule）", callers[0].n === 20 /* ★0210 版 3（2026-11-25 22:39）: check_set_time_end で 19→20 */, `got ${callers[0].n}`);
+      check("ro(3b-6) prosrc: assert_day_open の呼出関数 = 19（0152 check_referral_set／remove 込み・★0173 check_set_ext_rule）", callers[0].n === 21 /* ★食い違い 233（referral_closed_233・当てた時刻）: referral_payout_pay が関所を呼ぶ＝20→21（check_* の 20 本は前のまま＝ro(3b-4) は動かない） */ /* ★0210 版 3（2026-11-25 22:39）: check_set_time_end で 19→20 */, `got ${callers[0].n}`);
       // 締めのない日（A2・今日）の check_open は flag on でも通る＝0141 の live 実走
       const { data: cOpen, error: eOpen } = await owner.rpc("check_open", { p_seat_id: sA2seat, p_people: 1, p_nom_type: "free" });
       if (typeof cOpen === "string") checkIds.push(cOpen);

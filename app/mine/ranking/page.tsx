@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { bizDateOf } from "@/lib/nox/biz-date";
 import * as t from "@/lib/nox/ui/theme";
 import { mineSettingsOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-8（便 M1-3）: ranking OFF の店は直 URL も /mine へ
+import { SALES_DUE_NOTE, salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
+import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
 import { castRankingModeOf } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: off／self／top
 
 export const dynamic = "force-dynamic";
@@ -93,6 +95,7 @@ export default async function RankingPage({ searchParams }: { searchParams?: Pro
         </table>
         </div>
         {mySales && <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }}>売上の順位: <b className="num">{mySales.rank}位</b> / {allRows.length}人中</p>}
+        {mySales && salesBasisOf((store?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "subtotal" && <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }} data-sales-due-note="mine-ranking">{SALES_DUE_NOTE}</p>}{/* ★287 */}
       </section>
       )}
 

@@ -21,7 +21,8 @@ import PlanEditor from "./plan-editor";
 import { slideBasisOf, slideBasisPillOf } from "@/lib/nox/payroll/slide"; // ★N3b・★裁定343（0170）: 判定基準・対象ランクの印
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { isSectionOn, slidesTabOnWithPayRate, type StoreSettings } from "@/lib/nox/store-systems";
-import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★2026-11-18: 報酬率のプランがある店はスライドのタブを出す // ★裁定269: 使う制度の出し分け
+import { salesRpcOfSettings } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 割当の進捗の列＝給与の判定と同じ売上
+import { mig0201qOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★2026-11-18: 報酬率のプランがある店はスライドのタブを出す // ★裁定269: 使う制度の出し分け
 
 const card: React.CSSProperties = t.card;
 
@@ -223,7 +224,7 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
         <h2 style={secTitle}>キャスト割当（プラン・上書き）</h2>
         <AssignTab plans={data.plans} casts={data.casts} castPlans={data.castPlans}
           isManagerUp={isManagerUp} setMsg={setMsg} reload={data.reload}
-          storeId={storeId} norms={data.norms} />
+          storeId={storeId} norms={data.norms} salesRpc={salesRpcOfSettings((settings ?? null) as Record<string, unknown> | null, mig0201qOn())} />{/* ★287 */}
       </section>
 
       </div>

@@ -14,7 +14,7 @@ export function carriedNoteOf(carried: string | null | undefined): string {
 /** ★起票93（裁定312・便 X-12-2）: 日払いフォームの期の注記。paid＝発行できるが控除先は翌月／finalized＝発行できるが凍結明細には載らない／draft・run なし＝注記なし */
 export function dailyPayPeriodNoteOf(status: string | null | undefined, period: string): { kind: "info" | "warn"; text: string } | null {
   if (!/^\d{4}-\d{2}$/.test(period)) return null;
-  if (status === "paid") { const [y, m] = period.split("-").map(Number); const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; return { kind: "info", text: `この営業日の期（${period}）は支払済みです。発行した日払いは翌月（${next}）の給与から控除します` }; } // ★2026-11-29: この注記の文は前のまま（carriedNoteOf の文を変えたので、ここは字をじかに書く＝出る文は 1 字も同じ）。月を出すかは相談役の返事待ち（起票の案 369）
+  if (status === "paid") return { kind: "info", text: `この営業日の期（${period}）は支払済みです。発行した日払いは、次の確定していない月の給与から控除します` }; // ★2026-11-29（起票の案 369 の残り）: 0239c の後は、翌月も確定済みならその次の確定していない月で引く＝「翌月（YYYY-MM）」の決め打ちをやめ、確定済みの期の文と同じ言い方にする
   if (status === "finalized") return { kind: "warn", text: `この営業日の期（${period}）は確定済みです。発行した日払いは、次の確定していない月の給与から控除します` }; // ★2026-11-29（相談役 00:40・起票の案 369）: 0239c の後は確定の解除なしで次の確定していない月の給与に載る（daily_pay_issue の settle_period＝payroll_carry_period_of）＝文だけ直した（kind は warn のまま）
   return null;
 }

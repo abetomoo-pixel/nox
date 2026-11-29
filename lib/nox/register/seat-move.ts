@@ -8,6 +8,14 @@ export function seatKindChangeOf(fromKind: string | null | undefined, toKind: st
   const a = rankOf(fromKind), b = rankOf(toKind);
   return a === b ? "same" : b > a ? "up" : "down";
 }
+/** ★#154（裁定427 ②・Agoora 確定 10/26 ①）: 確認の文で「延長中」と見るか＝延長の行がある、または自動延長の店でセットの時間を過ぎている。
+ *  自動延長の店の延長の行は会計タブを開くまで無い（席移動の関数が、移す前にその時点までの行を作る）＝行の有無だけで見ると「セット料金を差し替えます」と出てしまう。
+ *  数え方はサーバ（check_time_charge_apply）と同じ：経過は完了した分・セットの時間ちょうどはセットの中。延長しない卓（時間で終わり・時間無制限）と延長の単価 0 の卓は行が出来ない＝行の有無だけ。 */
+export function seatMoveInExtensionOf(p: { hasExtensionLine: boolean; timeMode: string | null | undefined; timeEnd: string | null | undefined; extFee: number | null | undefined; startedAtMs: number; nowMs: number; setMin: number }): boolean {
+  if (p.hasExtensionLine) return true;
+  if (p.timeMode !== "auto" || (p.timeEnd ?? "extend") !== "extend" || !((p.extFee ?? 0) > 0)) return false;
+  return Math.max(0, Math.floor((p.nowMs - p.startedAtMs) / 60000)) > p.setMin;
+}
 /** 確認ダイアログの文（null＝確認なし＝同種間・入金済み） */
 export function seatMoveConfirmTextOf(p: { change: SeatKindChange; hasExtension: boolean; paid: boolean; toKind: string | null | undefined; serviceRateTo: number | null }): string | null {
   if (p.paid || p.change === "same") return null;

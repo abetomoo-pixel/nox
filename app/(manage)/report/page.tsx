@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
+import { mig0201qOn, mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203・★287
+import { salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287: 小計の店だけ月報のキャスト別売上に「請求額」の注
 import { currentStoreIdOf } from "@/lib/nox/store/current-server";
 import { getSessionRole } from "@/lib/nox/auth";
 import ReportBoard from "./report-board";
@@ -33,7 +34,7 @@ export default async function ReportPage() {
       isManagerUp={role === "owner" || role === "manager"}
       isOwner={role === "owner"}
       isCast={role === "cast"} /* ★便 P173（裁定389）: ON のキャスト＝通常の締めだけ（layout が入口を制御・RPC が真の防御） */
-      stores={(stores ?? []).map((s) => ({ id: s.id as string, name: s.name as string }))}
+      stores={(stores ?? []).map((s) => ({ id: s.id as string, name: s.name as string, ...(salesBasisOf((s.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "subtotal" ? { salesSubtotal: true } : {}) /* ★287 */ }))}
     />
   );
 }

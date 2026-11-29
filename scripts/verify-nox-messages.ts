@@ -306,9 +306,9 @@ check("ms(2-23) 裁定312／316: 繰り下げの注記「YYYY-MM の給与から
 
 // ★起票93（裁定312・便 X-12-2）: 日払いフォームは支払済みの期でも発行できる＝「読取のみ」を撤去し、期の注記（paid＝翌月へ・finalized＝凍結明細に載らない）
 const dpf2 = fs.readFileSync("components/nox/daily-pay-form.tsx", "utf8");
-check("ms(2-24) 起票93: dailyPayPeriodNoteOf（paid＝info・翌月の文言は carriedNoteOf と同文／finalized＝warn／draft・null・不正な期＝null）・フォームに「読取のみ」の文言と readOnly prop が無い・payroll_runs を読んで Message で出す",
-  dailyPayPeriodNoteOf("paid", "2026-09")?.kind === "info" && dailyPayPeriodNoteOf("paid", "2026-09")?.text === "この営業日の期（2026-09）は支払済みです。発行した日払いは翌月（2026-10）の給与から控除します"
-  && dailyPayPeriodNoteOf("paid", "2026-12")?.text.includes("翌月（2027-01）") === true && dailyPayPeriodNoteOf("finalized", "2026-09")?.kind === "warn" && dailyPayPeriodNoteOf("draft", "2026-09") === null && dailyPayPeriodNoteOf(null, "2026-09") === null && dailyPayPeriodNoteOf("paid", "x") === null
+check("ms(2-24) 起票93: dailyPayPeriodNoteOf（paid＝info・次の確定していない月（月を決め打ちしない＝起票の案 369）／finalized＝warn／draft・null・不正な期＝null）・フォームに「読取のみ」の文言と readOnly prop が無い・payroll_runs を読んで Message で出す",
+  dailyPayPeriodNoteOf("paid", "2026-09")?.kind === "info" && dailyPayPeriodNoteOf("paid", "2026-09")?.text === "この営業日の期（2026-09）は支払済みです。発行した日払いは、次の確定していない月の給与から控除します"
+  && dailyPayPeriodNoteOf("paid", "2026-12")?.text.includes("翌月") === false && dailyPayPeriodNoteOf("finalized", "2026-09")?.kind === "warn" && dailyPayPeriodNoteOf("draft", "2026-09") === null && dailyPayPeriodNoteOf(null, "2026-09") === null && dailyPayPeriodNoteOf("paid", "x") === null
   && !dpf2.includes("読取のみ") && !dpf2.includes("readOnly") && dpf2.includes('from("payroll_runs").select("status")') && dpf2.includes("{periodNote && <Message kind={periodNote.kind}>{periodNote.text}</Message>}"));
 
 // ★起票94（便 X-12-3）: 歯車・自分の情報のポップオーバー＝ヘッダー直下に固定（上方向へ出さない）・高さ上限＝viewport−ヘッダー−余白×2（内部スクロール）・≤899 はシート

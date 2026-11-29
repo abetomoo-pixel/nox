@@ -27,17 +27,20 @@ export type ExtEstimateInput = {
   startedAtMs: number;            // 着席
   setMin: number;                 // セット時間（checks.set_min）
   max?: number;
+  vipExt?: number;                // ★332: 延長 1 回につき足される VIP 料金の行の額（checks.vip_ext_snap の単価 × 単位・無い伝票は 0＝省略）
 };
 
 /** 延長 1 回ぶんの行＝check_extension_add と同じ形 */
 export const extEstimateLineOf = (extAmount: number, units: number): DueLine => ({ kind: "time", fee_kind: "extension", line_total: extAmount * Math.max(1, units), tax_category: "taxable_10" });
+/** ★332: 延長 1 回ぶんの VIP 料金の行＝check_extension_add／check_time_charge_apply が足す行と同じ形（kind charge・fee_kind vip_charge）。0 以下は行なし */
+export const vipExtEstimateLinesOf = (vipExt: number | undefined): DueLine[] => ((vipExt ?? 0) > 0 ? [{ kind: "charge", fee_kind: "vip_charge", line_total: vipExt as number, tax_category: "taxable_10" }] : []);
 
 export function extEstimateRowsOf(p: ExtEstimateInput): ExtEstimateRow[] {
   const max = Math.max(1, Math.min(EXT_ESTIMATE_MAX, p.max ?? EXT_ESTIMATE_MAX));
   const rows: ExtEstimateRow[] = [];
   let prev = groupDueFull([...p.lines], p.settings, p.referralCustomer);
   for (let i = 1; i <= max; i++) {
-    const extra = Array.from({ length: i }, () => extEstimateLineOf(p.extAmount, p.units));
+    const extra = Array.from({ length: i }, () => [extEstimateLineOf(p.extAmount, p.units), ...vipExtEstimateLinesOf(p.vipExt)]).flat(); // ★332: VIP 料金の「延長 1 回あたり」も 1 回ごとに
     const total = groupDueFull([...p.lines, ...extra], p.settings, p.referralCustomer);
     const n = p.baseBlocks + i;
     rows.push({

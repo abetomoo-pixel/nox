@@ -15,6 +15,7 @@ import { dueBreakdownOf } from "@/lib/nox/check-calc"; // ★便 X13-G W-15: 合
 import { discountArgsOf, discountRateTextOf, payDiscountBaseOf, payDiscountKeyOf, payDiscountModesFor, payDiscountPreviewOf, payDiscountRatesOf, payDiscountRowTextOf, payReceiveOf, PAY_DISCOUNT_BASE_SHORT } from "@/lib/nox/rules-0175/pay-discount"; // ★0187（便 CASH・M-17・2026-10-27 夜）: 入金ごとの割引と受け取る額（フラグ配下）
 import { extGuideLabelOf, extGuidePriceOf, extGuideRowsOf, type ExtSnapItem } from "@/lib/nox/register/ext-guide";
 import ExtEstimateTable from "@/components/nox/ext-estimate-table"; // ★便 B M-70（2026-11-04）: 延長シミュレーション（表）
+import { vipExtEstimateNoteOf, vipExtPerExtensionOf, vipLineLabelOf, type VipExtSnap } from "@/lib/nox/register/vip-ext"; // ★332: VIP 料金の「延長 1 回あたり」（見積と明細の語）
 import { EXT_ESTIMATE_TITLE, extAddedBlocksOf, extEstimatePatternsOf } from "@/lib/nox/register/ext-estimate"; // ★便 B M-70: 延長 1〜3 回後の合計（会計と同じ関数） // ★0187（便 EXT）: 延長のご案内（お客様向け全画面・フラグ配下）
 import Fold from "@/components/ui/fold"; // ★M-136: 折りたたみの共通部品（カスタム明細・割引・無料）
 import ReceiptPrintSheet from "@/components/nox/receipt-print"; // ★便 GV-C C-13: 領収書の印字実体（共用）
@@ -49,7 +50,7 @@ import { orderLines, twoClassSumsOf, payFeeRatesOf, payFeeNoteOf, payFeeKeyOf, s
 import { payFeeOf } from "@/lib/nox/register/p173"; // ★連続便 3 追補 P-8
 import { dueSettingsOf } from "@/lib/nox/rules-0175/rounding"; // ★便 SH-UI-c2 C2-16（裁定424 候補）: 丸めは凍結しない（フラグ true）
 import { mig0187On, mig0224On, rules0175On, seatMovePricingOn } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-8／P-10 // ★便 ON-4（裁定427・0182）: 席移動の料金はフラグ
-import { seatKindChangeOf, seatMoveConfirmTextOf } from "@/lib/nox/register/seat-move"; // ★便 ON-4（裁定427＝C2-23）: 席種が変わる移動の確認文
+import { seatKindChangeOf, seatMoveConfirmTextOf, seatMoveInExtensionOf } from "@/lib/nox/register/seat-move"; // ★便 ON-4（裁定427＝C2-23）: 席種が変わる移動の確認文
 import { drinkCountBackOn } from "@/lib/nox/rules-0175/settings"; // ★便 ON-2（CANON ⑨）: ドリンクバック（本数）OFF の店
 import { PAY_FEE_MODE_LABEL, feeAmountArgOf, feeRateEffectiveOf, feeRateInputOf, feeRateStepOf, feeRateTextOf, payFeeModeButtonLabelOf, noteModeOf, payFeeModesFor, payFeeNoteWithModeOf, payFeeRowTextOf, type PayFeeMode } from "@/lib/nox/rules-0175/pay-fee"; // ★連続便 3 追補 P-8（裁定393 追補4）
 import StepBtn from "@/components/ui/step-button"; // ★便 2 M-17 追補: 率の −／＋（長押しで連続＝C2-8 と同じ部品）
@@ -110,6 +111,7 @@ type CheckRow = {
   ext_menu_snap: { rule_id: string; duration_min: number; amount: number; label: string; is_default?: boolean }[] | null; // ★0173（裁定385）: is_default＝既定パターン
   set_frozen?: boolean; // ★0173（裁定386）: セット終了後に人数が変わった伝票＝セット料金は引き直さない
   opened_by_membership?: string | null; // ★0173（裁定389）: 操作者の membership（cast 含む）
+  vip_ext_snap?: VipExtSnap | null; // ★332: VIP 料金の「延長 1 回あたり」の凍結（null＝足さない・mig の前は列が無い＝undefined）
 };
 // check_time_charge_apply の返値 jsonb（サーバ再計算の内訳・表示専用）
 // mig0089 行分離: 返り値は line_id → set_line_id/ext_line_id（額0/blocks0 の側は null）
@@ -1758,7 +1760,7 @@ export default function RegisterBoard({
     // ★便 ON-4（裁定427・0182）: 席種が変わる移動＝料金が変わる（①セット行の差し替え／②延長パターンの再凍結／③サ率は移動時点から・④下位は残す・⑤入金済みは不変）＝フラグ true のときだけ確認を挟む
     if (seatMovePricingOn()) {
       const fromKind = seats.find((s) => s.id === check.seat_id)?.kind ?? null, toKind = seats.find((s) => s.id === seatId)?.kind ?? null;
-      const text = seatMoveConfirmTextOf({ change: seatKindChangeOf(fromKind, toKind), hasExtension: lines.some((l) => l.fee_kind === "extension"), paid: payments.length > 0, toKind, serviceRateTo: null });
+      const text = seatMoveConfirmTextOf({ change: seatKindChangeOf(fromKind, toKind), hasExtension: seatMoveInExtensionOf({ hasExtensionLine: lines.some((l) => l.fee_kind === "extension"), timeMode, timeEnd: check.time_end, extFee: check.ext_fee, startedAtMs: new Date(check.started_at).getTime(), nowMs: Date.now(), setMin: check.set_min }), paid: payments.length > 0, toKind, serviceRateTo: null }); // ★#154: 自動延長の店でセットの時間を過ぎていれば、延長の行がまだ無くても「延長中」の文
       if (text && !confirm(text)) return;
     }
     const warn = await reservedNote(seatId);
@@ -1938,11 +1940,13 @@ export default function RegisterBoard({
   // ★便 B M-70（2026-11-04）: 延長シミュレーション＝延長 1〜3 回後の合計（会計と同じ関数 groupDueFull・伝票の凍結値 ext_fee／ext_min・人数制は人数倍）。
   //   自動店は実時計の回数（timeStatusOf）から・手動店は追加済みの延長の行数から続ける。表示だけ（権威はサーバ）。
   //   ★Agoora 指摘（20:59）: 延長パターンごと（平日通常／週末通常／VIP 延長＝ext_menu_snap の全行）に表を出す。snap が無い旧伝票は既定 1 つ
+  const vipExtPerExt = check ? vipExtPerExtensionOf(check.vip_ext_snap, check.people) : 0; // ★332: 延長 1 回につき足される VIP 料金の行の額（凍結が無い伝票は 0＝今までどおり）
   const extEstimatePatterns = check && check.status === "open" ? extEstimatePatternsOf(check.ext_menu_snap, { extMin: check.ext_min, extAmount: check.ext_fee, ruleId: (check as { ext_rule_id?: string | null }).ext_rule_id ?? null }, {
     lines: lines.filter((l) => l.pay_group === "A"), settings: dueSettingsOf(check, estStore, rules0175On()), referralCustomer: referral?.burden === "customer" ? referral.amount : 0,
     units: check.time_per === "person" ? (check.people ?? 1) : 1, people: check.people, perPerson: check.time_per === "person",
     baseBlocks: timeMode === "auto" ? timeStatusOf(new Date(check.started_at).getTime(), nowMs, check.set_min, check.ext_min).blocks : extAddedBlocksOf(lines),
     startedAtMs: new Date(check.started_at).getTime(), setMin: check.set_min,
+    vipExt: vipExtPerExt, // ★332
   }) : [];
   // 段0R 第1陣: planA .sumrow（注文タブの伝票サマリ）用の伝票全体合計。
   // ★会計タブ「会計（伝票グループ別）」が描いている groupInfo を group 横断で足すだけ＝
@@ -2932,6 +2936,7 @@ export default function RegisterBoard({
         <Modal onClose={() => setExtEstimateOpen(false)} maxWidth={520}>
           <h3 style={{ margin: "0 0 10px" }}>{EXT_ESTIMATE_TITLE}（セット {check.set_min}分・{timeMode === "auto" ? "自動延長" : "手動延長"}）</h3>
           <ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />
+          {vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="popover">{vipExtEstimateNoteOf(vipExtPerExt)}</p>}{/* ★332 */}
           <div className="nox-actions" style={{ marginTop: 10 }}><button type="button" style={btnLight} onClick={() => setExtEstimateOpen(false)}>閉じる</button></div>
         </Modal>
       )}
@@ -2943,9 +2948,9 @@ export default function RegisterBoard({
         return (
           <div className="nox-extguide" role="dialog" aria-modal="true" aria-label="延長のご案内" data-ext-guide="1">
             <h2 className="nox-extguide-h">延長のご案内</h2>
-            <p className="nox-extguide-sub">{units > 1 ? `${units}名さま・` : ""}税・サービス料込みの金額です</p>
+            <p className="nox-extguide-sub">{units > 1 ? `${units}名さま・` : ""}税・サービス料込みの金額です{vipExtPerExt > 0 ? "（VIP 料金を含みます）" : ""}</p>{/* ★332 */}
             <div className="nox-extguide-rows">
-              {extGuideRows.map(({ item, duration }) => { const price = extGuidePriceOf(glA, sA, refA, item.amount, units); return (
+              {extGuideRows.map(({ item, duration }) => { const price = extGuidePriceOf(glA, sA, refA, item.amount, units, vipExtPerExt /* ★332 */); return (
                 <button key={item.rule_id} type="button" className="nox-extguide-row" data-ext-guide-row={duration} disabled={!canAdd} onClick={() => setExtGuideConfirm({ item, duration, price })}>
                   <span className="d">{extGuideLabelOf(duration)}</span><span className="p">{yen(price)}</span>
                 </button>); })}
@@ -3309,7 +3314,7 @@ export default function RegisterBoard({
                 <div className="nox-inset" style={{ padding: "9px 12px", margin: "6px 0 0", lineHeight: 1.7, position: "absolute", zIndex: 5, maxWidth: 360 }}>
                   <p style={{ margin: "0 0 4px" }}>{SEAT_FREE_INFO}</p>
                   <p style={{ margin: 0 }}><b>料金と実績を分離</b>＝指名本数は種別ごとに1人1件で計上します。％は売上とバック金額の取り分にのみ効きます。</p>
-                  <p style={{ margin: "4px 0 0" }}>「本／場内／同伴」を変更した時点で実績と料金明細を同期します。料金をサービスしたい場合は、会計タブの明細から当該行の「取消」または値引きを行ってください（取り消した料金行は種別を変えても復活しません）。</p>
+                  <p style={{ margin: "4px 0 0" }}>「本／場内／同伴」を変更した時点で実績と料金明細を同期します。注文タブの明細で指名料の行を「削除」すると、そのキャストは「この卓のキャスト」からも外れ、指名本数と指名バックが付かなくなります（同じキャストの同伴料の行が残っているときは外れません）。指名を残して指名料を無料にする店は、料金・会計 › 料金マスタ で指名料を 0 円にしてください。</p>{/* ★331（Agoora 2026-11-29・裁定557-3／111-4 の置き換え）: 取消すと名簿からも外れる・無料にして指名を残すときは料金の設定で 0 円＝文を実際の動きに合わせた（新しい操作は作らない） */}
                   <p style={{ margin: "4px 0 0" }}>※件数換算は表示上の目安です（バック金額は比率で分配・指名本数の集計は在席キャストに計上）。※延長しても指名本数は増えません（延長指名料を設定している店舗のみ、延長時に料金だけ自動追加します）。</p>
                 </div>
               </details>
@@ -3675,7 +3680,7 @@ export default function RegisterBoard({
               </div>
             )}
             {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 延長シミュレーション（自動店＝実時計の回数から・パターンごと） */
-              <div style={{ marginTop: 10 }} data-ext-estimate-card="auto"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} /></div>
+              <div style={{ marginTop: 10 }} data-ext-estimate-card="auto"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="auto">{vipExtEstimateNoteOf(vipExtPerExt)}</p>}{/* ★332 */}</div>
             )}
             {timeMsg && <Toast msg={timeMsg} style={{ margin: "8px 0 0" }} />}
           </div>
@@ -3750,7 +3755,7 @@ export default function RegisterBoard({
               </div>
             )}
             {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 延長シミュレーション（手動店＝追加済みの回数からの続き・パターンごと） */
-              <div style={{ marginTop: 10 }} data-ext-estimate-card="manual"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} /></div>
+              <div style={{ marginTop: 10 }} data-ext-estimate-card="manual"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="manual">{vipExtEstimateNoteOf(vipExtPerExt)}</p>}{/* ★332 */}</div>
             )}
             {extBtn.extend && mig0187On() && extGuideRows.length > 0 && (/* ★0187（便 EXT）: お客様に見せる全画面＝今の時間帯の延長時間を全部・タップで追加（確認 1 回）・主ボタン中央 */
               <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={btnLight} data-ext-guide-open="1" onClick={() => { setExtGuideConfirm(null); setExtGuide(true); }}>延長のご案内（お客様向け）</button></div>
@@ -4040,7 +4045,7 @@ export default function RegisterBoard({
                       )}
                     </td>
                     <td className="nm" style={{ padding: 6, color: isDisc ? "var(--bad)" : "var(--ink)" }}>
-                      {l.fee_kind === "vip_charge" ? "VIP 料金" : l.name_snapshot}{/* ★便 X13-G W-14 ④: 明細の語＝VIP 料金 */}
+                      {l.fee_kind === "vip_charge" ? vipLineLabelOf(l.name_snapshot) : l.name_snapshot}{/* ★便 X13-G W-14 ④: 明細の語＝VIP 料金 ★332: 延長 1 回あたりの行は「VIP 料金（延長）」（自動延長は #n つき） */}
                       {/* R-2a-1: 指名料行は**対象キャスト名を併記**＝同じキャストに2行あるのか、
                           別々のキャストに1行ずつなのかを明細だけで判別できるようにする（表示のみ）。
                           ★同伴料行（fee_kind='dohan'）は cast_id=null で名前を出せない＝R-2b で紐づける。 */}
