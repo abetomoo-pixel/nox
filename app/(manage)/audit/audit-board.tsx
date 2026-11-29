@@ -66,7 +66,7 @@ const VIEW_DEFS: Array<{ key: string; label: string; actions: string[] | null }>
   },
   {
     key: "sensitive", label: "機微アクセス",
-    actions: ["read_cast_sensitive", "read_cast_mynumber_masked", "cast_create_sensitive"],
+    actions: ["read_cast_sensitive", "read_cast_mynumber_masked", "read_cast_mynumber", "cast_create_sensitive"], // ★#258
   },
   {
     key: "perm", label: "権限・端末",
@@ -146,10 +146,18 @@ export default function AuditBoard({ users, stores }: {
   async function exportCsv() {
     const e = auditExportErrorOf(exFrom, exTo, exPurpose); if (e) { setExMsg({ kind: "error", text: e }); return; }
     setExMsg(null);
-    const { data, error } = await supabase.from("audit_logs").select("id, store_id, actor_user_id, action, target, before_json, after_json, at, ip, reason")
-      .gte("at", `${exFrom}T00:00:00+09:00`).lte("at", `${exTo}T23:59:59+09:00`).order("at", { ascending: true }).limit(20000);
+    // ★#314（段イ）: API の 1 回の上限（既定 1,000 行）で黙って切れないよう 1,000 行ずつ読み足す（customers-board の M-60 と同じ形）。並びは (at, id)＝境で抜けも重なりも出ない。
+    //   20,000 行を超える期間は出さない（今の .limit(20000) と同じ上限・黙って切らずに断る）。
+    const rows: Log[] = []; let error: { message: string } | null = null;
+    for (let from = 0; ; from += 1000) {
+      const r = await supabase.from("audit_logs").select("id, store_id, actor_user_id, action, target, before_json, after_json, at, ip, reason")
+        .gte("at", `${exFrom}T00:00:00+09:00`).lte("at", `${exTo}T23:59:59+09:00`).order("at", { ascending: true }).order("id", { ascending: true }).range(from, from + 999);
+      if (r.error) { error = r.error; break; }
+      const chunk = (r.data ?? []) as Log[]; rows.push(...chunk);
+      if (chunk.length < 1000) break;
+      if (rows.length >= 20000) { setExMsg({ kind: "error", text: "20,000 件を超える期間です。期間を短くして出力してください（出力していません）" }); return; }
+    }
     if (error) { setExMsg({ kind: "error", text: `読み込みに失敗: ${errJa(error.message)}` }); return; }
-    const rows = (data ?? []) as Log[];
     const { error: eR } = await supabase.rpc("audit_export_record", { p_from: exFrom, p_to: exTo, p_purpose: exPurpose.trim(), p_rows: rows.length, p_format: "csv" });
     if (eR) { setExMsg({ kind: "error", text: `出力の記録に失敗しました（出力していません）: ${eR.message}` }); return; }
     const csv = auditCsvOf(rows, (u) => userName(u), (s) => storeName(s ?? null));

@@ -8,6 +8,8 @@
 import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★便 M5b M-51 追補: 日をまたぐ時刻は「翌02:00」
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
 import { REGISTER_DAY_GRANT_LABEL, REGISTER_DAY_GRANT_NOTE, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
+import { shiftTimeChangeNoteOf } from "@/lib/nox/shift/time-change-note"; // ★#189（R05）: 時刻変更の注記を店の設定で出し分け
+import { payTimeBasisOf } from "@/lib/nox/payroll/time-basis"; // ★#189: 確定シフトどおりの店か（シフトの月の 1 日で判定）
 import { mig0196On, mig0197On, mig0198On, mig0201On, mig0201dOn, mig0201uOn, mig0208On } from "@/lib/nox/rules-0175/flag";
 import { mig0214On } from "@/lib/nox/rules-0175/flag"; // ★起票170（便 M の M2-8）: 今日タブの「休憩中」
 import { ON_BREAK_BADGE, onBreakCastIdsOf } from "@/lib/nox/punch/break-view"; // ★起票170
@@ -1259,6 +1261,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   }, [storeId, todayDate, cutoff]);
   useEffect(() => { void loadTodayRsv(); const on = () => void loadTodayRsv(); window.addEventListener("nox:reservation-decided", on); return () => window.removeEventListener("nox:reservation-decided", on); }, [loadTodayRsv]);
   const [punchStore, setPunchStore] = useState(false); // ★便 E（0197 用＝裁定455）: 打刻しない店＝今日タブに「今日だけ許可」
+  const [storeSj, setStoreSj] = useState<Record<string, unknown> | null>(null); // ★#189: 時刻変更の注記（勤務時間の計算基準）に使う店の設定
   const [dayGrants, setDayGrants] = useState<Set<string>>(new Set()); // 当日の register_day_grants（cast）
   useEffect(() => {
     if (!storeId || !punchStore || !mig0197On()) { setDayGrants(new Set()); return; }
@@ -1289,7 +1292,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     void (async () => {
       const { data } = await supabase.from("stores").select("settings_json, punch_methods").eq("id", storeId).maybeSingle(); // ★0164（便 W5-2b）: punch_methods（代行の出し分け）
       const sj = (data?.settings_json ?? {}) as Record<string, unknown>;
-      if (alive) { const om = okuriModeOf(sj); setOkuriMode(om); setOkuriActual(okuriAsks(om)); setOkuriBase(sj.okuri_base_amount ?? null); setOkuriTiers(okuriTiersOn() ? okuriTiersInEffectOf(sj) : []); /* ★0236 決め d: 定額の店だけ */ /* ★0236（#64） */ setProxyPunchOn(opsProfileOf(data as Record<string, unknown> | null).punch_methods.proxy); setStoreDecides(sj.shift_request_mode === "store"); /* ★M-96 */ setPunchStore(storeDecidesPunchOf(sj)); /* ★便 E（0197） */ }
+      if (alive) { const om = okuriModeOf(sj); setOkuriMode(om); setOkuriActual(okuriAsks(om)); setOkuriBase(sj.okuri_base_amount ?? null); setOkuriTiers(okuriTiersOn() ? okuriTiersInEffectOf(sj) : []); /* ★0236 決め d: 定額の店だけ */ /* ★0236（#64） */ setProxyPunchOn(opsProfileOf(data as Record<string, unknown> | null).punch_methods.proxy); setStoreDecides(sj.shift_request_mode === "store"); /* ★M-96 */ setPunchStore(storeDecidesPunchOf(sj)); /* ★便 E（0197） */ setStoreSj(sj); /* ★#189 */ }
     })();
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3136,9 +3139,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 </div>
               </div>
               <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
-                {adjTarget.status === "confirmed"
-                  ? `状態（${SHIFT_ST_LABEL[adjTarget.status] ?? adjTarget.status}）は変わりません。時間だけを直します。打刻は変わりません・給与は動きません。`
-                  : "確定するか、キャストへ送り返して確認を待つかを選びます。打刻は変わりません・給与は動きません。"}{/* ★裁定380 */}
+                {shiftTimeChangeNoteOf({ confirmed: adjTarget.status === "confirmed", statusLabel: SHIFT_ST_LABEL[adjTarget.status] ?? adjTarget.status, punchStore, payTimeShift: payTimeBasisOf(storeSj, `${adjTarget.date.slice(0, 7)}-01`) === "shift" })}{/* ★裁定380 ★#189: 店の設定で出し分け（打刻しない店・確定シフトどおりの店は給与が動く） */}
               </p>
               {aHours.status === "closed" && (
                 <p style={{ fontSize: 11.5, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }}>

@@ -55,7 +55,10 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
   const storeId = (store?.id as string | undefined) ?? "";
   // settings_json は printer プロファイル（レシート・プリンタ タブ）で使用する。
   const sj = store?.settings_json as Record<string, unknown> | null;
-  const { data: allStores } = await supabase.from("stores").select("id, name").order("name");
+  const { data: allStores0 } = await supabase.from("stores").select("id, name").order("name");
+  // ★食い違い #5（相談役 11/26 22:10 の段イ）: KioskDevicePanel・KioskPinPanel・SensitiveTaxPanel の初めの店は stores[0]＝店名順の先頭（左上の店と食い違った）。
+  //   今見ている店（storeId＝currentStoreRowsOf）を先頭に並べ替える＝初めの店が左上の店になる・ほかの店は枠の中で今までどおり選べる（PIN の KPI の全店の数え方は変えない）
+  const allStores = [...(allStores0 ?? [])].sort((x, y) => Number(y.id === storeId) - Number(x.id === storeId));
   // 機密・税務パネル用の cast 一覧（RLS で自店のみ・manager+ 可視）。
   const { data: casts } = await supabase
     .from("casts").select("id, name, user_id").eq("store_id", storeId).eq("is_active", true).order("name");

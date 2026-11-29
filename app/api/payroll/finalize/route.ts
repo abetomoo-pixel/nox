@@ -10,6 +10,7 @@ import { payslipsOfDraft } from "@/lib/nox/payroll/finalize-payslips"; // ★X-1
 import { resolvePayrollWindow } from "@/lib/nox/payroll/window";
 import { bizDateOf } from "@/lib/nox/biz-date";
 import { BAD_CALC_PERIOD, BAD_CALC_PERIOD_NOTE, finalizeGuardOf, notEndedMessageOf, PERIOD_NOT_ENDED } from "@/lib/nox/payroll/finalize-guard"; // ★裁定316（便 X-8-13）
+import { shortfallSyncRowsOf } from "@/lib/nox/payroll/shortfall-sync"; // ★#243（R05）: 確定でも不就労控除の行を同期（preview と同じ行の形）
 
 export async function POST(req: Request) {
   const g = await guardPayroll(req);
@@ -27,9 +28,24 @@ export async function POST(req: Request) {
     const run = ((rc ?? []) as { id: string; status: string }[])[0];
     if (!run) return NextResponse.json({ error: "run_create failed" }, { status: 500 });
     if (run.status === "paid") return NextResponse.json({ error: "already paid", runId: run.id }, { status: 409 });
+    // ★#244（相談役 11/26・R05／R11）: 前期繰越（前の月に引き切れなかった分）の行を、計算の前に同期する（preview と同じ RPC・冪等・draft の run だけ）。
+    //   旧＝同期は preview が下書きの run を見つけたときだけ＝翌月に run の無いまま確定すると前期繰越が入らなかった。
+    if (run.status === "draft") {
+      const { error: eCo } = await g.supabase.rpc("payroll_carryover_sync", { p_run_id: run.id });
+      if (eCo) return NextResponse.json({ error: `前期繰越の行を作れませんでした: ${eCo.message}` }, { status: 500 });
+    }
 
     // 確定時点で再読み・再計算（プレビュー値は使わない＝A）。strict＝税区分/プラン未設定は行を作らない。
     let draft = await computePayrollDraft(g.admin, g.supabase, g.storeId, g.period, { previewDefaults: false });
+    // ★#243（相談役 11/26・R05）: 確定シフトどおりの店は、確定の前に不就労控除（委託は報酬調整）の行を同期して計算し直す
+    //   （旧＝同期は preview が下書きの run を見つけたときだけ＝給与の画面を開かずに確定すると遅刻・早上がりが引かれなかった）。
+    //   preview と同じ RPC・同じ行（shortfallSyncRowsOf）・ユーザー文脈（audit の actor）。draft の run だけ（確定済みの再送＝冪等の戻りは触らない）。
+    //   税区分・プランの不足（blockers）があるときは同期しない（下で 422＝preview が作った行を消さない）。
+    if (draft.payTimeBasis === "shift" && run.status === "draft" && draft.blockers.length === 0) {
+      const { data: nSf, error: eSf } = await g.supabase.rpc("payroll_shortfall_sync", { p_run_id: run.id, p_rows: shortfallSyncRowsOf(draft.shortfall ?? []) });
+      if (eSf) return NextResponse.json({ error: `不就労控除の行を作れませんでした: ${eSf.message}` }, { status: 500 });
+      if (Number(nSf) > 0) draft = await computePayrollDraft(g.admin, g.supabase, g.storeId, g.period, { previewDefaults: false });
+    }
     // ★便 M-7（Agoora 確定 10/26 ⑥・0183）: ノルマ未達の「適用」の意思＝確定時に最新の提案額で精算調整の行を書き、計算し直す（適用後に額が変わっても再適用は要らない）
     if (mig0183On() && draft.blockers.length === 0) {
       const { data: its } = await g.admin.from("norm_shortfall_intents").select("cast_id, action").eq("run_id", run.id).eq("action", "apply");

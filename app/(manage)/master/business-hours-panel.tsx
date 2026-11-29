@@ -259,6 +259,10 @@ export default function BusinessHoursPanel({
             <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0" }}>
               この時刻より前の伝票・打刻は前日の営業日に含めます。締め済みの日報には影響しません。
             </p>
+            {/* ★#84（相談役 11/26・R44）: 変えたときに数え直す物（0106 の注記＝伝票・打刻・給与の窓・予約の可否は新しい時刻で読み直す・日報と確定の明細は凍結・スタッフの打刻は押した時の営業日を保存）。動きは変えない＝文だけ */}
+            <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0" }} data-cutoff-recount-note="1">
+              変えると、締めていない日の伝票・キャストの打刻・給与の勤怠・予約の可否は新しい時刻で数え直されます（締めた日報と確定した給与は変わりません・スタッフの打刻は押した時の営業日のままです）。変えるのは日報を全部締めた後にしてください。
+            </p>
           </div>
           {isOwner ? (
             <SegSelect value={cutoffHm} disabled={cutoffBusy || !storeSel} onChange={(v) => void saveCutoff(v)} options={CUTOFF_OPTIONS.map((hm) => [hm, hm] as const)} ariaLabel="営業日の切替時刻" /> /* ★M-82: 4 択＝ボタン群 */

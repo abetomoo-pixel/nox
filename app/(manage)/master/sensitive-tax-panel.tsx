@@ -116,7 +116,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
     if (!isOwner) return;
     let alive = true;
     void supabase.from("audit_logs").select("id, action, target, at, actor_user_id, store_id")
-      .in("action", ["read_cast_sensitive", "read_cast_mynumber_masked"])
+      .in("action", ["read_cast_sensitive", "read_cast_mynumber_masked", "read_cast_mynumber"]) /* ★#258: 全桁の閲覧（「表示」と支払調書 CSV）も履歴に出す */
       .order("at", { ascending: false }).limit(10)
       .then(({ data }) => { if (alive) setViewAudit((data ?? []) as typeof viewAudit); });
     void supabase.from("memberships").select("user_id, role, is_active")

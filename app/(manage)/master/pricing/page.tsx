@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { currentStoreRowsOf } from "@/lib/nox/store/current-server"; // ★食い違い #5（相談役 11/26 22:10 の段イ）
 import { getSessionRole } from "@/lib/nox/auth";
 import PricingBoard from "./pricing-board";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
@@ -24,9 +25,8 @@ export default async function MasterPricingPage() {
   if (!isManagerUp) redirect("/dashboard");
 
   const supabase = await createClient();
-  const { data: stores } = await supabase.from("stores")
-    .select("id, name, settings_json, hon_fee, jonai_fee, dohan_fee, service_rate, card_tax_rate, round_unit, round_mode, set_min, set_fee, ext_min, ext_fee, time_mode, time_per, business_tax_status, price_display, invoice_status, invoice_reg_no, tax_rounding, card_surcharge_rate, ext_shimei_enabled, dohan_auto_hon")
-    .order("name").limit(1);
+  // ★食い違い #5（相談役 11/26 22:10 の段イ）: 店名の順の先頭の 1 店に固定していた＝2 店以上のオーナーは左上で選んだ店と違う店の料金を直すおそれ。ほかのマスタと同じ currentStoreRowsOf（■2-e・旗 false＝今のまま＝店名順の先頭）
+  const { data: stores } = await currentStoreRowsOf(supabase, "id, name, settings_json, hon_fee, jonai_fee, dohan_fee, service_rate, card_tax_rate, round_unit, round_mode, set_min, set_fee, ext_min, ext_fee, time_mode, time_per, business_tax_status, price_display, invoice_status, invoice_reg_no, tax_rounding, card_surcharge_rate, ext_shimei_enabled, dohan_auto_hon");
   const store = stores?.[0];
   const storeId = (store?.id as string | undefined) ?? "";
   if (!storeId) redirect("/master");

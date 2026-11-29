@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★食い違い #5（同じ型）
+import { mig0203On } from "@/lib/nox/rules-0175/flag";
 import { getSessionRole } from "@/lib/nox/auth";
 import BusinessHoursPanel from "../business-hours-panel";
 import StaffShiftPanel from "../staff-shift-panel"; // ★C層② 面 a（設計書 v1 §4・flag off＝節ごと不在）
@@ -33,7 +35,12 @@ export default async function MasterBusinessHoursPage() {
   if (!isManagerUp) redirect("/dashboard");
 
   const supabase = await createClient();
-  const { data: allStores } = await supabase.from("stores").select("id, name").order("name");
+  const { data: allStores0 } = await supabase.from("stores").select("id, name").order("name");
+  // ★食い違い #5（相談役 11/26 22:10 の段イ）: 枠（BusinessHoursPanel・StaffShiftPanel）の初めの店は stores[0]＝店名順の先頭＝左上の店と食い違った（特別営業日・臨時休業の枠も BusinessHoursPanel の中）。
+  //   店舗設定（M2-7）と同じく、旗 0203 の後で 2 店以上なら今見ている店の 1 店だけを渡す（店は左上で切り替える）
+  const all0 = (allStores0 ?? []) as { id: string; name: string }[];
+  const curId = mig0203On() && all0.length > 1 ? await currentStoreIdOf(supabase) : null;
+  const allStores = curId && all0.some((s) => s.id === curId) ? all0.filter((s) => s.id === curId) : all0;
 
   return (
     <div className="nox-mv1">

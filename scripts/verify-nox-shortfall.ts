@@ -94,6 +94,15 @@ check("sf(14-2) isRpcMissing: PGRST202／'Could not find the function'／schema 
 const prevSrc = fs.readFileSync("app/api/payroll/preview/route.ts", "utf8");
 const coreSrc = fs.readFileSync("lib/nox/payroll/core.ts", "utf8");
 check("sf(14-3) preview route（★P-4＝0159 適用後）: 'shift' かつ draft run のときだけ rpc(\"payroll_shortfall_sync\") を 1 回・失敗は 500（probe＝isRpcMissing の素通りは撤去）・core は masters.payTimeBasis==='shift' のときだけ shortfallRowsOf（hourly＝pay.wdays）", (prevSrc.match(/rpc\("payroll_shortfall_sync"/g) ?? []).length === 1 && prevSrc.includes('if (draft.payTimeBasis === "shift" && runRow && runRow.status === "draft") {') && prevSrc.includes("if (eSf) return NextResponse.json({ error: `payroll_shortfall_sync:") && !prevSrc.includes("isRpcMissing") && coreSrc.includes('if (masters.payTimeBasis === "shift" && c.shortfallDays?.length) {') && coreSrc.includes("for (const w of pay.wdays) hourlyByDate["));
+// ★#243／#244（相談役 11/26・R05）: 確定の route も draft の run なら前期繰越 → 計算 → 'shift' の店は不就労控除（blockers 0 のとき）を同期して計算し直す → ノルマの適用 → blockers の 422（preview を開かずに確定しても入る）
+const finSrc = fs.readFileSync("app/api/payroll/finalize/route.ts", "utf8");
+const ix = (s: string) => finSrc.indexOf(s);
+check("sf(14-4) finalize route: run_create → payroll_carryover_sync（draft だけ）→ 計算 → 'shift'・draft・blockers 0 で payroll_shortfall_sync（shortfallSyncRowsOf）→ 変わったら計算し直す → ノルマ → 422 の順・各 1 回",
+  (finSrc.match(/rpc\("payroll_shortfall_sync"/g) ?? []).length === 1 && (finSrc.match(/rpc\("payroll_carryover_sync"/g) ?? []).length === 1
+  && ix('rpc("payroll_run_create"') < ix('rpc("payroll_carryover_sync"') && ix('rpc("payroll_carryover_sync"') < ix("let draft = await computePayrollDraft(")
+  && ix("let draft = await computePayrollDraft(") < ix('if (draft.payTimeBasis === "shift" && run.status === "draft" && draft.blockers.length === 0) {')
+  && finSrc.includes("p_rows: shortfallSyncRowsOf(draft.shortfall ?? [])") && finSrc.includes("if (Number(nSf) > 0) draft = await computePayrollDraft(")
+  && ix('rpc("payroll_shortfall_sync"') < ix('from("norm_shortfall_intents")') && ix('from("norm_shortfall_intents")') < ix("if (draft.blockers.length > 0) {"));
 
 if (fails.length) {
   console.log(`FAIL ${fails.length} 件 / pass ${pass}`);

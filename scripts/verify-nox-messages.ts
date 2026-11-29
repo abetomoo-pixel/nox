@@ -27,6 +27,7 @@ import { keptLineIdsOf } from "../lib/nox/register/kept-lines"; // ★裁定314�
 import { carriedBulkNoteOf, carriedNoteOf, dailyPayPeriodNoteOf, dailyPayOverNoteOf } from "../lib/nox/payroll/advance-okuri"; // ★裁定312（便 AB-8）・起票93（便 X-12-2）
 import { notEndedMessageOf } from "../lib/nox/payroll/finalize-guard"; // ★裁定316（便 AB-9）
 import { popoverBoxOf, HEADER_H, POP_GAP } from "../lib/nox/ui/popover"; // ★起票94（便 X-12-3）
+import { shiftTimeChangeNoteOf } from "../lib/nox/shift/time-change-note"; // ★#189（R05）: 時刻変更の注記の出し分け
 
 let pass = 0;
 const fails: string[] = [];
@@ -112,7 +113,11 @@ const shiftSrc = fs.readFileSync("app/(manage)/shift/shift-board.tsx", "utf8");
 check("ms(2-3) shift-board: 期間フォームの成否はカード内（pMsg→Message）・タブ切替で共有 msg と pMsg を消す（281-3／281-4）", /useEffect\(\(\) => \{ setMsg\(null\); setPMsg\(null\); \}, \[tab\]\)/.test(shiftSrc) && /\{pMsg && <Message kind=\{pMsg\.kind\}/.test(shiftSrc) && /overlappingPeriods\(/.test(shiftSrc));
 
 // ★裁定310（2026-09-28・便 X-2）: /shift 今日タブの「調整」モーダル＝タブ①出退勤（既定）／②確定シフトの時間。注記 2 文。行の「出勤を修正／退勤を修正」リンクは廃止（0）
-check("ms(2-4) shift-board: 調整モーダルはタブ 2 つ（出退勤／確定シフトの時間）・注記『給与に反映されます』『打刻は変わりません・給与は動きません』・行の『を修正』リンク 0・修正は PunchCorrectionForm", /確定シフトの時間を調整/.test(shiftSrc) && /給与に反映されます/.test(shiftSrc) && /打刻は変わりません・給与は動きません/.test(shiftSrc) && !/{KIND_LABEL[k]}を修正/.test(shiftSrc) && !/PunchCorrectionModal/.test(shiftSrc) && /<PunchCorrectionForm/.test(shiftSrc) && /role="tablist" aria-label="調整の対象"/.test(shiftSrc));
+// ★#189（相談役 11/26・R05）: 時刻変更の注記は店の設定で出し分け（打刻しない店・確定シフトどおりの店は「給与も変わります」・打刻で数える店は「時給は打刻で数えます」・どの店も遅刻の判定と確定済みの明細は不変）＝「給与は動きません」は 0
+const tcn = (punchStore: boolean, payTimeShift: boolean) => shiftTimeChangeNoteOf({ confirmed: true, statusLabel: "確定", punchStore, payTimeShift });
+check("ms(2-4) shift-board: 調整モーダルはタブ 2 つ（出退勤／確定シフトの時間）・注記『給与に反映されます』・時刻変更の注記は shiftTimeChangeNoteOf（★#189: 打刻しない店／確定シフトどおりの店は『給与（時給…）も変わります』・打刻の店は『時給は打刻で数えます』・3 つとも遅刻の判定と『確定済みの月の給与の明細は変わりません』・『給与は動きません』は 0）・行の『を修正』リンク 0・修正は PunchCorrectionForm", /確定シフトの時間を調整/.test(shiftSrc) && /給与に反映されます/.test(shiftSrc) && !/給与は動きません/.test(shiftSrc) && shiftSrc.includes("shiftTimeChangeNoteOf({ confirmed: adjTarget.status === \"confirmed\"")
+  && tcn(true, false).includes("打刻の無い日は確定シフトの時間がそのまま実働になり、給与（時給）も変わります") && tcn(false, true).includes("勤務時間を確定シフトどおりに数えるため、給与（時給・不就労控除）も変わります") && tcn(false, false).includes("打刻は変わりません・時給は打刻で数えます")
+  && [tcn(true, false), tcn(false, true), tcn(false, false)].every((s) => s.startsWith("状態（確定）は変わりません。時間だけを直します。") && s.includes("遅刻の判定") && s.endsWith("確定済みの月の給与の明細は変わりません。") && !s.includes("給与は動きません")) &&!/{KIND_LABEL[k]}を修正/.test(shiftSrc) && !/PunchCorrectionModal/.test(shiftSrc) && /<PunchCorrectionForm/.test(shiftSrc) && /role="tablist" aria-label="調整の対象"/.test(shiftSrc));
 // ★便 X-7（2026-09-28）: キャスト行「状態」＝run の status と整合（paid→支払済・部分払い→一部 ¥残・他→未払・cp なし→未確定）
 check("ms(2-5) payStatusCellOf: paid→支払済／一部 ¥残（net−Σpaid）／未払／未確定／全額→支払済", payStatusCellOf("paid", { net: 100, paid: 0 }).label === "支払済" && payStatusCellOf("finalized", { net: 10000, paid: 4000 }).label === "一部 ¥6,000" && payStatusCellOf("finalized", { net: 100, paid: 0 }).label === "未払" && payStatusCellOf("draft", null).label === "未確定" && payStatusCellOf("finalized", { net: 100, paid: 100 }).label === "支払済" && payStatusCellOf("finalized", { net: 10000, paid: 4000 }).tone === "part");
 
