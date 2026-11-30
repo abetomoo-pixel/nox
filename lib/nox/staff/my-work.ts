@@ -6,6 +6,7 @@ import type { DayAdj } from "../punch/day-window"; // ★0213／0214
 import { STAFF_DAY_STATUS_LABEL, isStaffDayStatus, staffDayPayOf, staffDayRowsOf, staffPayHeadOf, type StaffDayStatus } from "./kintai";
 import { attachStaffAllowances, hmOf, staffHoursOf, staffPayOf, type StaffAllowanceRow, type StaffContract, type StaffPunch } from "./pay";
 import { STAFF_PAY_METHOD_LABEL, type StaffPayMethod } from "./labor-payment";
+import { staffShiftMinutesByDateOf, staffStoreModeDayRowsOf, staffStoreModeDaysOf, type StaffShiftRow, type StaffStoreModeDay } from "./store-mode-hours"; // ★#273（裁定511-15）: 打刻しない店＝確定シフトの時間（給与の画面と同じ関数）
 
 export const STAFF_MY_WORK_RPC = "staff_my_work";
 export const STAFF_MY_WORK_HIDDEN_NOTE = "店の端末では金額を表示しません（自分のスマホで開くと見られます）。";
@@ -32,7 +33,7 @@ export type StaffMyWorkView = {
 };
 
 /** staff_my_work の返り → 画面の形（month＝'YYYY-MM'・todayBiz＝営業日の今日） */
-export function staffMyWorkViewOf(raw: unknown, month: string, todayBiz: string, dayAdj?: ((bizDate: string) => DayAdj | null) | null /* ★0213／0214: 自分の丸めと休憩 */): StaffMyWorkView {
+export function staffMyWorkViewOf(raw: unknown, month: string, todayBiz: string, dayAdj?: ((bizDate: string) => DayAdj | null) | null /* ★0213／0214: 自分の丸めと休憩 */, storeModeShifts?: readonly StaffShiftRow[] | null /* ★#273: 打刻しない店だけ＝本人の確定シフト（打刻する店・旗 false は渡さない＝今と同じ） */): StaffMyWorkView {
   const r = (raw && typeof raw === "object" ? raw : {}) as Raw;
   const mid = typeof r.membership_id === "string" ? r.membership_id : "";
   const hidden = r.amounts_hidden === true;
@@ -42,8 +43,12 @@ export function staffMyWorkViewOf(raw: unknown, month: string, todayBiz: string,
   const monthPunches = punches.filter((p) => p.biz_date.startsWith(month));
   const contractRaw = !hidden && r.contract && typeof r.contract === "object" ? ({ ...r.contract, membership_id: mid } as unknown as StaffContract) : null;
   const contract = contractRaw ? attachStaffAllowances([contractRaw], (r.allowances ?? []).map((a) => ({ membership_id: mid, name: a.name, amount: a.amount })) as StaffAllowanceRow[])[0] : null;
-  const rows = staffDayRowsOf(monthPunches, todayBiz, status, dayAdj).map((d) => ({ ...d, statusLabel: status[d.bizDate] ? STAFF_DAY_STATUS_LABEL[status[d.bizDate]] : null, dayPay: contract ? staffDayPayOf(contract, d) : null }));
-  const hours = staffHoursOf(monthPunches, dayAdj);
+  // ★#273（相談役 11/29 17:30 ウ）: 打刻しない店＝打刻の時間が無い確定シフトの日は、確定シフトの長さ（当欠 0・営業日の今日まで）。日数・実働・見込み・日ごとの行を同じ日の並びから作る
+  const smShifts = storeModeShifts ? storeModeShifts.filter((s) => s.biz_date.startsWith(month)) : null;
+  const punchHours = staffHoursOf(monthPunches, dayAdj);
+  const hours: readonly StaffStoreModeDay[] = smShifts ? staffStoreModeDaysOf(punchHours, staffShiftMinutesByDateOf(smShifts, mid, todayBiz), new Set(Object.keys(status).filter((d) => status[d] === "absent"))) : punchHours;
+  const rows0 = staffDayRowsOf(monthPunches, todayBiz, status, dayAdj);
+  const rows = (smShifts ? staffStoreModeDayRowsOf(rows0, hours, smShifts, mid, todayBiz) : rows0).map((d) => ({ ...d, statusLabel: status[d.bizDate] ? STAFF_DAY_STATUS_LABEL[status[d.bizDate]] : null, dayPay: contract ? staffDayPayOf(contract, d) : null }));
   const minutes = hours.reduce((s, d) => s + d.minutes, 0);
   const gross = contract ? staffPayOf(contract, hours).gross : null;
   const cf = (r.confirmed ?? []).find((c) => c.period === month) ?? null;

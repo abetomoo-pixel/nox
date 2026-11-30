@@ -393,8 +393,10 @@ export default function ReservationPanel({
     }
     if (error) { setBusy(false); setMsg(`来店処理に失敗: ${rpcErrJa(error.message)}`); return; }
     // ★裁定378（GV-B W-8）: 選んだキャストが予約の担当と違う／種別を変えた→開いた伝票の名簿を check_set_nominations で上書き（RPC 不変・1 件）
+    // ★裁定511-22（#323・2026-11-26）: 同伴は「フリー＋同伴」で送る＝本指名にするかは店の「同伴の本指名自動付与」（check_set_nominations が stores.dohan_auto_hon を読む）どおり。
+    //   前は画面が「本指名＋同伴」で上書きしていた＝選び直したかどうかで指名料と本指名の本数が変わった（予約どおりの来店は reservation_to_check が同じ「フリー＋同伴」で送る）
     if (vCast && vNom && vNom !== "free" && typeof checkId === "string" && (vCast !== r.cast_id || (r.nom_type ?? "free") !== vNom)) {
-      const { error: eN } = await supabase.rpc("check_set_nominations", { p_check_id: checkId, p_nominations: [{ cast_id: vCast, weight: 1, nom_kind: vNom === "dohan" ? "hon" : vNom, is_dohan: vNom === "dohan", ...(vNom === "dohan" ? { dohan_count: 1 } : {}) }] });
+      const { error: eN } = await supabase.rpc("check_set_nominations", { p_check_id: checkId, p_nominations: [{ cast_id: vCast, weight: 1, nom_kind: vNom === "dohan" ? "free" : vNom, is_dohan: vNom === "dohan", ...(vNom === "dohan" ? { dohan_count: 1 } : {}) }] });
       if (eN) setMsg(`伝票は開きましたが指名の設定に失敗: ${rpcErrJa(eN.message)}`);
     }
     setBusy(false);
@@ -721,6 +723,7 @@ export default function ReservationPanel({
                   {vNom && vNom !== "free" && (
                     <>
                       <span style={t.fieldLabel}>{vNom === "dohan" ? "同伴の相手" : "キャスト"}</span>
+                      {vNom === "dohan" && <span style={{ fontSize: 11, color: "var(--sub)" }} data-rsv-dohan-note="1">本指名にするかは店の「同伴の本指名自動付与」の設定どおりです。</span>}{/* ★裁定511-22 ★裁定558-4: 「店の「同伴の本指名自動付与」の設定どおり」（「店舗設定の」と書かない＝この設定は料金の画面にある） */}
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-rsv-casts="1">
                         {casts.map((c) => (
                           <button key={c.id} type="button" aria-pressed={vCast === c.id} onClick={() => setVCast(c.id)}

@@ -15,6 +15,11 @@ import { payTimeBasisOf, PAY_TIME_BASIS_DEFAULT } from "../lib/nox/payroll/time-
 import { buildPayInput, type CastRaw, type StoreMasters } from "../lib/nox/payroll/assemble";
 import { REINA_INPUT } from "./fixtures-pay";
 import { isRpcMissing, shortfallSyncRowsOf } from "../lib/nox/payroll/shortfall-sync"; // ★便 L-2-4
+import { staffShiftMinutesByDateOf, staffShiftSpanMinOf, staffStoreModeDayRowsOf, staffStoreModeDaysOf } from "../lib/nox/staff/store-mode-hours"; // ★#273（裁定511-15・v2）: 打刻しない店のスタッフの時間
+import { staffPayOf } from "../lib/nox/staff/pay";
+import { spanMinutes } from "../lib/nox/shift-time";
+import { staffMyWorkViewOf } from "../lib/nox/staff/my-work"; // ★#273（ウ）: 本人のホーム
+import { staffLaborOf } from "../lib/nox/staff/labor"; // ★#273（ウ）: 月報の人件費
 
 let pass = 0;
 const fails: string[] = [];
@@ -119,6 +124,72 @@ check("sf(14-4) finalize route: run_create → payroll_carryover_sync（draft �
   && ix("let draft = await computePayrollDraft(") < ix('if (draft.payTimeBasis === "shift" && run.status === "draft" && draft.blockers.length === 0) {')
   && finSrc.includes("p_rows: shortfallSyncRowsOf(draft.shortfall ?? [])") && finSrc.includes("if (Number(nSf) > 0) draft = await computePayrollDraft(")
   && ix('rpc("payroll_shortfall_sync"') < ix('from("norm_shortfall_intents")') && ix('from("norm_shortfall_intents")') < ix("if (draft.blockers.length > 0) {"));
+
+// ★#273（裁定511-15・v2＝相談役 11/29 17:30）: 打刻しない店のスタッフ＝確定シフトの長さ（正本 spanMinutes）。日をまたぐ枠は終了を 0〜47 時（「26:00」）で持つ＝19:00–26:00 は 420 分・20:00–29:00 は 540 分。「終了≦開始は 0 分」の枝は無い
+{
+  const sm = (start_hm: string, end_hm: string) => staffShiftSpanMinOf({ start_hm, end_hm });
+  const sh = (biz_date: string, start_hm: string, end_hm: string, status = "confirmed", staff_id = "m1") => ({ staff_id, store_id: "s1", biz_date, start_hm, end_hm, status });
+  const hourly = { membership_id: "m1", contract_kind: "parttime" as const, hourly: 1500, fixed_allowance: 0, tax_class: "乙" as const };
+  const daily = { ...hourly, hourly: 0, pay_kind: "daily", daily: 12000 };
+  const line = (ds: readonly { bizDate: string; minutes: number; fromShift?: true }[]) => ds.map((x) => `${x.bizDate}:${x.minutes}:${x.fromShift ? "s" : "p"}`).join(",");
+  const smSrc = fs.readFileSync("lib/nox/staff/store-mode-hours.ts", "utf8");
+  check("sf(16-1) #273 1 枠の長さ＝spanMinutes（正本）: 19:00–26:00＝420・20:00–29:00＝540・19:00–25:00＝360・22:30–25:15＝165・17:00–22:00＝300（日をまたがない）・source に Math.max(0, hm2min の枝が無い",
+    sm("19:00", "26:00") === 420 && sm("20:00", "29:00") === 540 && sm("19:00", "25:00") === 360 && sm("22:30", "25:15") === 165 && sm("17:00", "22:00") === 300
+    && sm("19:00", "26:00") === spanMinutes("19:00", "26:00") && !smSrc.includes("Math.max(0, hm2min(") && smSrc.includes("spanMinutes(s.start_hm, s.end_hm)"));
+  const d3 = staffStoreModeDaysOf([], staffShiftMinutesByDateOf([sh("2026-11-03", "19:00", "26:00"), sh("2026-11-04", "19:00", "26:00"), sh("2026-11-05", "19:00", "26:00")], "m1", "2026-11-26"), new Set());
+  const d2 = staffStoreModeDaysOf([], staffShiftMinutesByDateOf([sh("2026-11-06", "20:00", "29:00"), sh("2026-11-07", "20:00", "29:00")], "m1", "2026-11-26"), new Set());
+  check("sf(16-2) #273 時給 1,500・打刻なし: 19:00–26:00 × 3 日＝1,260 分・31,500 円／20:00–29:00 × 2 日＝1,080 分・27,000 円（どちらも 0 円ではない）",
+    staffPayOf(hourly, d3).minutes === 1260 && staffPayOf(hourly, d3).gross === 31500 && staffPayOf(hourly, d3).days === 3 && staffPayOf(hourly, d2).minutes === 1080 && staffPayOf(hourly, d2).gross === 27000, JSON.stringify([d3, d2]));
+  const end = [sh("2026-11-30", "19:00", "26:00"), sh("2026-12-01", "20:00", "29:00")];
+  check("sf(16-3) #273 月の末日をまたぐ枠＝営業日の 1 日に丸ごと（11/30 の 19:00–26:00 は 11/30 の 420 分・12/1 に割らない）・12/1 の枠は 12/1 の 540 分",
+    line(staffStoreModeDaysOf([], staffShiftMinutesByDateOf(end, "m1", "2026-11-30"), new Set())) === "2026-11-30:420:s"
+    && line(staffStoreModeDaysOf([], staffShiftMinutesByDateOf(end, "m1", "2026-12-01"), new Set())) === "2026-11-30:420:s,2026-12-01:540:s");
+  const fut = [sh("2026-11-25", "19:00", "26:00"), sh("2026-11-26", "19:00", "26:00"), sh("2026-11-27", "19:00", "26:00"), sh("2026-11-25", "19:00", "26:00", "confirmed", "m2")];
+  check("sf(16-4) #273 未来の日は数えない（営業日の今日 11/26 まで＝11/25・11/26 の 840 分・11/27 は無い）・ほかの人の枠は数えない",
+    line(staffStoreModeDaysOf([], staffShiftMinutesByDateOf(fut, "m1", "2026-11-26"), new Set())) === "2026-11-25:420:s,2026-11-26:420:s");
+  const mix = [sh("2026-11-03", "19:00", "26:00"), sh("2026-11-04", "19:00", "26:00"), sh("2026-11-05", "19:00", "26:00"), sh("2026-11-06", "19:00", "26:00", "proposed"), sh("2026-11-30", "19:00", "26:00")];
+  const dMix = staffStoreModeDaysOf([{ bizDate: "2026-11-03", minutes: 270, open: false }], staffShiftMinutesByDateOf(mix, "m1", "2026-11-26"), new Set(["2026-11-04"]));
+  check("sf(16-5) #273 混ざった月: 店が時刻を入れた日 270 分はそのまま・当欠の日は 0（日を作らない）・確定シフトのままの日 420 分・未確定と未来は数えない＝690 分・17,250 円",
+    line(dMix) === "2026-11-03:270:p,2026-11-05:420:s" && staffPayOf(hourly, dMix).minutes === 690 && staffPayOf(hourly, dMix).gross === 17250, JSON.stringify(dMix));
+  check("sf(16-6) #273 同じ日に 2 枠（17:00–22:00 と 22:00–26:00）＝足して 540 分・1 日",
+    line(staffStoreModeDaysOf([], staffShiftMinutesByDateOf([sh("2026-11-10", "17:00", "22:00"), sh("2026-11-10", "22:00", "26:00")], "m1", "2026-11-26"), new Set())) === "2026-11-10:540:s");
+  // 表の柵（staff_shifts_hm_order＝end_hm > start_hm）で入らない形が、もし来たとき：終了が開始より前＝翌日の時刻として読む（0 分にしない）・終了＝開始＝日として作らない
+  const odd = staffStoreModeDaysOf([], staffShiftMinutesByDateOf([sh("2026-11-11", "19:00", "02:00"), sh("2026-11-12", "20:00", "05:00"), sh("2026-11-13", "19:00", "19:00")], "m1", "2026-11-26"), new Set());
+  check("sf(16-7) #273 終了が開始以下の行が来ても 0 分にしない: 19:00–02:00＝420（26:00 の形と同じ）・20:00–05:00＝540・終了＝開始（長さの無い枠）は日として作らない（0 分の出勤日なし）",
+    sm("19:00", "02:00") === 420 && sm("19:00", "02:00") === sm("19:00", "26:00") && sm("20:00", "05:00") === 540 && sm("19:00", "19:00") === 0
+    && line(odd) === "2026-11-11:420:s,2026-11-12:540:s" && staffPayOf(hourly, odd).days === 2 && odd.every((x) => x.minutes > 0), JSON.stringify(odd));
+  check("sf(16-8) #273 日給 12,000・打刻なし・確定シフト 3 日＝36,000 円（実働のある日数 × 日額）・当欠の日は日数に入らない＝24,000 円",
+    staffPayOf(daily, d3).gross === 36000 && staffPayOf(daily, d3).days === 3
+    && staffPayOf(daily, staffStoreModeDaysOf([], staffShiftMinutesByDateOf([sh("2026-11-03", "19:00", "26:00"), sh("2026-11-04", "19:00", "26:00"), sh("2026-11-05", "19:00", "26:00")], "m1", "2026-11-26"), new Set(["2026-11-04"]))).gross === 24000);
+  const rows = staffStoreModeDayRowsOf([], d3, [sh("2026-11-03", "19:00", "26:00"), sh("2026-11-04", "19:00", "26:00"), sh("2026-11-05", "19:00", "26:00")], "m1", "2026-11-26");
+  check("sf(16-9) #273 日ごとの表の行: 確定シフトから作った日＝実働 7h・基準 'shift'・シフト 19:00–26:00・出退は無し・未来でない",
+    rows.length === 3 && rows.every((r) => r.hours === 7 && r.basis === "shift" && r.shift?.start === "19:00" && r.shift?.end === "26:00" && r.inHm === null && r.outHm === null && !r.future && r.final === "ok"), JSON.stringify(rows[0]));
+}
+
+// ★#273（ウ＝相談役 11/29 17:30）: 月報の人件費と本人のホームも、給与の画面と同じ関数（staffShiftMinutesByDateOf → staffStoreModeDaysOf）で数える
+{
+  const sh = (biz_date: string) => ({ staff_id: "m1", store_id: "s1", biz_date, start_hm: "19:00", end_hm: "26:00", status: "confirmed" });
+  const shifts = ["2026-11-03", "2026-11-04", "2026-11-05", "2026-11-30", "2026-12-01"].map(sh);
+  const raw = { membership_id: "m1", amounts_hidden: false, contract: { contract_kind: "parttime", pay_kind: "hourly", hourly: 1500, fixed_allowance: 0, tax_class: null },
+    punches: [], attendance: [{ biz_date: "2026-11-04", status: "absent" }], allowances: [], confirmed: [], paid_periods: [] };
+  const v = staffMyWorkViewOf(raw, "2026-11", "2026-11-26", null, shifts);
+  const v0 = staffMyWorkViewOf(raw, "2026-11", "2026-11-26");
+  check("sf(17-1) #273 本人のホーム（打刻しない店）: 確定シフト 19:00–26:00 の 11/3・11/5＝2 日・14:00・見込み 21,000 円（当欠 11/4 は 0・未来 11/30 と次の月は数えない）・日ごとの行 3 つ（シフトの日は 7h・日計 10,500 円・当欠の行は残る）／確定シフトを渡さない（打刻する店）＝今と同じ 0 日・0 円",
+    v.days === 2 && v.minutesLabel === "14:00" && v.gross === 21000 && v.rows.map((r) => `${r.bizDate}:${r.hours}:${r.basis}:${r.dayPay}:${r.statusLabel ?? ""}`).join(",") === "2026-11-03:7:shift:10500:,2026-11-04:0:punch:0:当欠,2026-11-05:7:shift:10500:"
+    && v0.days === 0 && v0.minutesLabel === "0:00" && v0.gross === 0 && v0.rows.length === 1, JSON.stringify([v.days, v.minutesLabel, v.gross, v.rows.map((r) => [r.bizDate, r.hours, r.basis, r.dayPay, r.statusLabel])]));
+  const days = staffStoreModeDaysOf([], staffShiftMinutesByDateOf(shifts, "m1", "2026-11-26"), new Set(["2026-11-04"]));
+  const biz = ["2026-11-03", "2026-11-04", "2026-11-05"];
+  check("sf(17-2) #273 月報の人件費（打刻しない店）: 時給 1,500＝21,000 円（給与の画面の見込みと同じ額）・日給 12,000＝24,000 円／打刻だけで数える今の式は 0 円",
+    staffLaborOf({ pay_kind: "hourly", hourly: 1500, fixed_allowance: 0 }, days, new Set(["2026-11-04"]), biz).total === 21000
+    && staffLaborOf({ pay_kind: "hourly", hourly: 1500, fixed_allowance: 0 }, days, new Set(["2026-11-04"]), biz).total === staffPayOf({ membership_id: "m1", contract_kind: "parttime", hourly: 1500, fixed_allowance: 0, tax_class: null }, days).gross
+    && staffLaborOf({ pay_kind: "daily", hourly: 0, fixed_allowance: 0, daily: 12000 }, days, new Set(["2026-11-04"]), biz).total === 24000
+    && staffLaborOf({ pay_kind: "hourly", hourly: 1500, fixed_allowance: 0 }, [], new Set(["2026-11-04"]), biz).total === 0);
+  const mrSrc = fs.readFileSync("app/(manage)/report/month-report.tsx", "utf8"), mwSrc = fs.readFileSync("app/(manage)/staff/me/staff-my-work.tsx", "utf8"), mvSrc = fs.readFileSync("lib/nox/staff/my-work.ts", "utf8");
+  check("sf(17-3) #273 月報とホームの source: 打刻しない店のときだけ確定のスタッフのシフトを読み、同じ関数に渡す（月報＝店の確定の行・ホーム＝本人の確定の行）",
+    mrSrc.includes("staffStoreModeDaysOf(pd, staffShiftMinutesByDateOf(smShifts, mid, smToday), absentOf(mid))") && mrSrc.includes('supabase.from("staff_shifts").select("staff_id, store_id, biz_date, start_hm, end_hm, status").eq("store_id", storeId).eq("status", "confirmed").gte("biz_date", start).lte("biz_date", end)')
+    && mwSrc.includes('.eq("staff_id", mid).eq("status", "confirmed").gte("biz_date", from).lte("biz_date", to)') && mwSrc.includes("adjF(mid, bd) : null, smShifts));")
+    && mvSrc.includes("staffStoreModeDayRowsOf(rows0, hours, smShifts, mid, todayBiz)") && mvSrc.includes("staffStoreModeDaysOf(punchHours, staffShiftMinutesByDateOf(smShifts, mid, todayBiz)"));
+}
 
 if (fails.length) {
   console.log(`FAIL ${fails.length} 件 / pass ${pass}`);

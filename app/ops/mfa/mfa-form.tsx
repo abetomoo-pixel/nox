@@ -7,13 +7,15 @@ import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import Loading from "@/components/ui/loading";
 import { mig0209On } from "@/lib/nox/rules-0175/flag";
+import { opsLandOf, opsNextOf } from "@/lib/nox/ops/ops-next";
 
 export type OpsMfaPhase = { kind: "loading" } | { kind: "enroll"; factorId: string; qr: string; secret: string } | { kind: "verify"; factorId: string } | { kind: "error"; text: string };
 
 type Phase = OpsMfaPhase;
 
 // ★2026-11-21 夕: initial＝配色の検査（verify:nox-ops-contrast）が各段の見た目を静的に描くための口。画面（page.tsx）は渡さない＝今までどおり loading から。
-export default function OpsMfaForm({ initial }: { initial?: OpsMfaPhase }) {
+// ★裁定559 の小さい直し: next＝6 桁の後に戻る先（page が opsNextOf に通した物・ここでももう一度通す）。無ければ今までどおり /ops。
+export default function OpsMfaForm({ initial, next = null }: { initial?: OpsMfaPhase; next?: string | null }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>(initial ?? { kind: "loading" });
   const [code, setCode] = useState("");
@@ -44,7 +46,7 @@ export default function OpsMfaForm({ initial }: { initial?: OpsMfaPhase }) {
     const v = await mfa.verify({ factorId: phase.factorId, challengeId: ch.data.id, code });
     setBusy(false);
     if (v.error) { setErr("コードが違います"); return; }
-    router.replace("/ops");
+    router.replace(opsLandOf(opsNextOf(next)));
     router.refresh();
   }
   return (

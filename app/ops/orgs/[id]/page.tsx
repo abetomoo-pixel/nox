@@ -16,8 +16,8 @@ import type { OpsBilling, OpsStoreSetup } from "@/lib/nox/ops/view"; // ★起�
 export const dynamic = "force-dynamic";
 
 export default async function OpsOrgPage({ params }: { params: Promise<{ id: string }> }) {
-  const op = await requireOperatorPage();
   const { id } = await params;
+  const op = await requireOperatorPage({ next: `/ops/orgs/${id}` });   // ★裁定559 の小さい直し: ログインと 6 桁の後にこの会社の 1 件へ戻す（id が uuid の形でなければ opsNextOf が通さない＝今までどおり）
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const admin = createAdminClient();
   const { data: rows } = await admin.rpc("ops_org_list", { p_ops: op.authUserId });

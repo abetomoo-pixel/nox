@@ -30,9 +30,12 @@ import { effectivePayKindOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } fr
 import { mig0200On } from "@/lib/nox/rules-0175/flag"; // ★M-130（裁定471・0200）: 支払い済み
 import { STAFF_PAID_UNLOCK_NOTE, STAFF_PAY_METHOD_LABEL, staffPayMarkableOf, staffUnlockableOf, type StaffLaborPayment, type StaffPayMethod } from "@/lib/nox/staff/labor-payment"; // ★M-130
 import { isStaffLaborPayMismatch, staffLaborMismatchJa, staffLaborRowOf, type StaffLaborRow } from "@/lib/nox/staff/labor"; // ★0194（裁定445 ①②）: 月の確定と同時に送る確定額の行（内訳つき） ★決め 3（2026-11-28）: 断られたときの文
+import { staffListedMemsOf } from "@/lib/nox/staff/listed"; // ★#109（決め 11/29 の 3）: 表と月の確定に並べる人（在籍中＋解除した人のうちその月に打刻か確定額の行がある人）
 import Withholding432Panel from "@/components/nox/withholding-432-panel";
 import { WITHHOLDING_ADVICE_NOTE, WITHHOLDING_KIND_LABEL, WITHHOLDING_KIND_SELECT_NOTE, WITHHOLDING_KIND_SHORT, PAYMENT_REPORT_NOTE, defaultWithholdingKindOf, staffWithholdingKindChoicesOf, withholdingKindOf, type EmployeeDeductionKind, type EmployeeDeductionRow } from "@/lib/nox/payroll/withholding-kind";
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { punchModeOf } from "@/lib/nox/shift/punch-mode"; // ★#273（裁定511-15）: 打刻しない店の判定（旗 false＝常に打刻する店）
+import { staffShiftMinutesByDateOf, staffStoreModeDayRowsOf, staffStoreModeDaysOf, staffStoreModeNoteOf, staffStoreModeShiftMemIdsOf, type StaffShiftRow } from "@/lib/nox/staff/store-mode-hours"; // ★#273: スタッフの時間を確定シフトから
 
 type Mem = { id: string; user_id: string; store_id: string; role: string; is_active: boolean };
 type UserRow = { id: string; name: string | null };
@@ -74,6 +77,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
   // ★M-130（裁定471・MIG_0200 配下）: スタッフ給与の支払い記録（店×月 1 行）と「支払い済みにする」の入力（支払日・方法）
   const [paidByStore, setPaidByStore] = useState<Record<string, StaffLaborPayment>>({});
   const [payForm, setPayForm] = useState<{ storeId: string; paidOn: string; method: StaffPayMethod; idem: string } | null>(null);
+  // ★#273（裁定511-15）: 打刻しない店（punch_mode 'store'）の店 id・その月のスタッフの確定シフト・当欠の日（membership → 営業日）。打刻しない店が無ければ null＝今と同じ
+  const [storeMode, setStoreMode] = useState<{ storeIds: Set<string>; shifts: StaffShiftRow[]; absent: Map<string, Set<string>> } | null>(null);
 
   const load = useCallback(async () => {
     setErr(null);
@@ -98,6 +103,20 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     const { data: al } = mig0195On() ? await supabase.from("staff_allowances").select("membership_id, name, amount, sort").eq("is_active", true).order("sort") : { data: null }; // ★0195: 名称つきの固定手当＝見込み（staffPayOf）と確定（staffLaborRowOf の allowances）に
     setContracts(Object.fromEntries(attachStaffAllowances((cc.data ?? []) as StaffContract[], al as StaffAllowanceRow[] | null).map((c) => [c.membership_id, c])));
     setPunches((pp.data ?? []) as StaffPunch[]);
+    { // ★#273（裁定511-15）: 打刻しない店＝スタッフの時間は確定シフトから（打刻・店の修正がある日はそのまま・当欠は 0）。旗 false・打刻する店だけなら読まない＝今と同じ
+      const sids = [...new Set(rows.map((m) => m.store_id))];
+      const { data: sts } = sids.length ? await supabase.from("stores").select("id, settings_json").in("id", sids) : { data: [] };
+      const modeIds = ((sts ?? []) as { id: string; settings_json: Record<string, unknown> | null }[]).filter((s) => punchModeOf(s.settings_json) === "store").map((s) => s.id);
+      if (modeIds.length) {
+        const [sh, ab] = await Promise.all([
+          supabase.from("staff_shifts").select("staff_id, store_id, biz_date, start_hm, end_hm, status").in("store_id", modeIds).eq("status", "confirmed").gte("biz_date", from).lte("biz_date", to),
+          supabase.from("staff_attendance_days").select("membership_id, biz_date").eq("status", "absent").gte("biz_date", from).lte("biz_date", to),
+        ]);
+        const absent = new Map<string, Set<string>>();
+        for (const a of (ab.data ?? []) as { membership_id: string; biz_date: string }[]) (absent.get(a.membership_id) ?? absent.set(a.membership_id, new Set()).get(a.membership_id)!).add(a.biz_date);
+        setStoreMode({ storeIds: new Set(modeIds), shifts: (sh.data ?? []) as StaffShiftRow[], absent });
+      } else setStoreMode(null);
+    }
     if (mig0213On() || mig0214On()) { // ★0213／0214（相談役 11/25）: 店ごとの丸めの履歴と休憩（スタッフは確定シフトの基準を持たない＝いつも当てる）。旗 false＝読まない
       const storeIds = [...new Set(rows.map((m) => m.store_id))];
       const fs = await Promise.all(storeIds.map(async (sid) => [sid, dayAdjOfSource(await loadDayAdjSource(supabase, sid, from, to), {})] as const));
@@ -135,14 +154,16 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     const byMem = new Map<string, StaffPunch[]>();
     for (const p of punches) (byMem.get(p.membership_id) ?? byMem.set(p.membership_id, []).get(p.membership_id)!).push(p);
     // 本人画面＝RLS で自分の membership 行だけが読める（memberships_select）＝scope "me" は読めた行をそのまま使う
-    return mems.filter((m) => m.is_active).map((m) => {
+    const listedIds = new Set<string>([...byMem.keys(), ...(storeMode ? staffStoreModeShiftMemIdsOf(storeMode.shifts, todayBiz, (mid, bd) => storeMode.absent.get(mid)?.has(bd) ?? false) : [])]); // ★#109-8（決めの問い 109-8＝はい）: 打刻しない店は、その月に確定シフトから数える日（営業日の今日まで・当欠でない）がある人も、打刻のある人と同じに並べる（在籍を解除した人も）
+    return (scope === "store" ? staffListedMemsOf(mems, listedIds, new Set(Object.keys(frozen))) : mems.filter((m) => m.is_active)).map((m) => { // ★#109（決め 11/29 の 3）: 店の表は、在籍を解除した人も、その月に打刻か確定額の行があれば並べる（月の確定に送る行もこの rows から作る＝下の confirmMonth）。本人の画面は今と同じ
       const c = contracts[m.id] ?? null;
-      const days = staffHoursOf(byMem.get(m.id) ?? [], staffAdj ? (bd: string) => staffAdj(m.id, bd) : null);
+      const punchDays = staffHoursOf(byMem.get(m.id) ?? [], staffAdj ? (bd: string) => staffAdj(m.id, bd) : null);
+      const days = storeMode?.storeIds.has(m.store_id) ? staffStoreModeDaysOf(punchDays, staffShiftMinutesByDateOf(storeMode.shifts, m.id, todayBiz), storeMode.absent.get(m.id) ?? new Set<string>()) : punchDays; // ★#273: 打刻しない店は確定シフトの時間（打刻の日はそのまま）
       const kind = c && mig0183On() ? withholdingKindOf(w432.kind[m.id] ?? null, defaultWithholdingKindOf({ subject: "staff", contractKind: c.contract_kind })) : null; // ★裁定432
       return { m, name: users[m.user_id]?.name ?? "—", store: stores.find((s) => s.id === m.store_id)?.name ?? "—", contract: c, days, kind,
         pay: c ? staffPayOf(c, days, kind ? { kind, override: w432.ov[m.id] ?? null, deductions: w432.ded[m.id] ?? [] } : undefined) : null };
     }).sort((a, b) => a.store.localeCompare(b.store) || a.name.localeCompare(b.name));
-  }, [mems, users, contracts, punches, stores, w432, staffAdj]);
+  }, [mems, users, contracts, punches, stores, w432, staffAdj, storeMode, todayBiz, frozen, scope]);
   // ★便 M3 M-21: 働き方の欄＝雇用形態・給与の形・額＝staff_contract_set（0176・patch）。源泉区分は下の既存の欄（雇用形態から既定）
   const CONTRACT_KIND_OPTS = [["contractor", "業務委託"], ["parttime", "アルバイト・パート"], ["employee", "正社員"]] as const;
   const PAY_KIND_OPTS = [["hourly", "時給"], ["daily", "日給"], ["monthly", "月給"]] as const;
@@ -201,6 +222,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
       </div>
       {err && <Message kind="error" style={{ margin: "0 0 10px" }}>{err}</Message>}
       {loaded && rows.length === 0 && <p style={{ ...t.sub, margin: 0 }}>対象のスタッフがいません。</p>}
+      {scope === "store" && storeMode && (() => { const note = staffStoreModeNoteOf(stores.filter((s) => storeMode.storeIds.has(s.id)).map((s) => ({ name: s.name, confirmedShifts: storeMode.shifts.filter((x) => x.store_id === s.id).length })), stores.length); return note && (/* ★#273（裁定511-15）: 打刻しない店で、その月にスタッフの確定シフトが無い＝店が勤怠を付ける案内 */
+        <p className="nox-inset" style={{ padding: "8px 12px", margin: "0 0 10px", fontSize: 12.5 }} role="status" data-staff-store-mode-note="1">{note}</p>); })()}
       {rows.length > 0 && (
         <ResponsiveTable>
           <table className="nox-table" style={{ width: "100%" }}>
@@ -208,7 +231,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
           <tbody>
             {rows.map((r) => (
               <Fragment key={r.m.id}><tr data-staff-work-row={r.m.id} onClick={daily ? () => setDailyMem((v) => (v === r.m.id ? null : r.m.id)) : scope === "store" ? () => setOpenMem((v) => (v === r.m.id ? null : r.m.id)) : undefined} style={daily || scope === "store" ? { cursor: "pointer", background: dailyMem === r.m.id ? "var(--card2)" : undefined } : undefined}>
-                <td>{r.name}<span style={{ ...t.sub, marginLeft: 6 }}>{t.roleLabelJa(r.m.role)}</span></td>
+                <td>{r.name}<span style={{ ...t.sub, marginLeft: 6 }}>{t.roleLabelJa(r.m.role)}</span>{!r.m.is_active && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: "var(--bad)" }} data-staff-work-inactive={r.m.id}>解除</span>}</td>{/* ★#109: 在籍を解除した人の行の印（スタッフ一覧 staff-board.tsx の「解除」と同じ字・同じ色） */}
                 {scope === "store" && <td>{r.store}</td>}
                 <td>{r.contract ? <ContractChip text={staffContractLineOf(r.contract)} dataKey="data-staff-work-contract" /> : <span style={t.sub}>契約未登録</span>}</td>{/* ★便 D M-99: 共通の契約チップ */}
                 <td className="num">{r.days.length}</td>
@@ -255,7 +278,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
       {daily && dailyMem && (() => { /* ★便 M3 M-23 ①③: 1 人 1 か月の日ごとの勤怠＝キャストと同じ部品（KintaiHead／KintaiRow・withPay なし）＋時給分／日計（時給制だけ）・月給は — */
         const r = rows.find((x) => x.m.id === dailyMem); if (!r) return null;
         const statusOfMem = Object.fromEntries(Object.entries(dayStatus).filter(([key]) => key.startsWith(`${r.m.id}|`)).map(([key, v]) => [key.slice(r.m.id.length + 1), v])); // ★0192 ★1
-        const dayRows = staffDayRowsOf(punches.filter((p) => p.membership_id === r.m.id), todayBiz, statusOfMem, staffAdj ? (bd: string) => staffAdj(r.m.id, bd) : null);
+        const dayRows0 = staffDayRowsOf(punches.filter((p) => p.membership_id === r.m.id), todayBiz, statusOfMem, staffAdj ? (bd: string) => staffAdj(r.m.id, bd) : null);
+        const dayRows = storeMode?.storeIds.has(r.m.store_id) ? staffStoreModeDayRowsOf(dayRows0, r.days, storeMode.shifts, r.m.id, todayBiz) : dayRows0; // ★#273: 確定シフトから作った日も表に（サマリの実働と時給分を揃える）
         const att = mig0192On() && scope === "store"; // ★0192 ★1／M-38: 店の修正・確定・退勤の取消
         const paid = paidByStore[r.m.store_id] ?? null; // ★M-130: この店・この月の支払い記録（0200）
         // ★0200 フラグ便（2026-11-10）: 支払い済みの月は確定済みと同じに扱う（DB も 'paid period' で解除・再確定を拒む）。
@@ -316,7 +340,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
         const title = <>{r.name} の勤怠（{r.store}・{month.replace("-", "/")}）<span className="nox-stpill" style={{ marginLeft: 6 }} data-staff-pay-head="1">{staffPayHeadOf(c)}</span></>;
         const table = (
           <div data-staff-daily={r.m.id}>
-            <p className="num" style={{ ...t.sub, margin: "0 0 6px" }} data-staff-daily-total={`${r.days.length}:${r.days.reduce((a, d) => a + d.minutes, 0)}`}>出勤 {dayRows.filter((d) => d.inHm).length} 日・実働 {hmOf(r.days.reduce((a, d) => a + d.minutes, 0))}{hourly ? <>・時給分 {yen(timePay)}</> : <>・時給分 —（{staffPayHeadOf(c)}）</>}</p>
+            <p className="num" style={{ ...t.sub, margin: "0 0 6px" }} data-staff-daily-total={`${r.days.length}:${r.days.reduce((a, d) => a + d.minutes, 0)}`}>出勤 {dayRows.filter((d) => d.inHm || d.basis === "shift").length} 日・実働 {hmOf(r.days.reduce((a, d) => a + d.minutes, 0))}{hourly ? <>・時給分 {yen(timePay)}</> : <>・時給分 —（{staffPayHeadOf(c)}）</>}</p>
             <div className="nox-kintai-scroll" style={{ overflowX: "auto", maxWidth: "100%" }}><table className="nox-table nox-kintai-table" style={{ width: "100%" }}>
               <KintaiHead withPay={false} wageOnly={hourly} />{/* ★便 A M-68: 時給制だけ「時給分」列（キャストの金額列と同じ位置） */}
               <tbody>{dayRows.map((d) => <KintaiRow key={d.bizDate} r={d} withBy={false} withPay={false} wageCell={hourly ? staffDayPayOf(c, d) : undefined} onEdit={att && !monthLocked ? (row) => openDay(row) : null} onFix={null} onConfirmShift={null} />)}</tbody>

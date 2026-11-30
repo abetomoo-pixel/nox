@@ -9,6 +9,7 @@ import PrinterPanel from "../printer-panel";
 import { mig0194On } from "@/lib/nox/rules-0175/flag"; // ★0194（裁定444 ①②）
 const isOwner0194 = (role: string | null | undefined): boolean => role === "owner" || (mig0194On() && role === "manager");
 import SensitiveTaxPanel from "../sensitive-tax-panel";
+import { canPickRetiredSensitiveOf, sensitivePickerNameOf } from "@/lib/nox/mynumber/retired-picker"; // ★#259（裁定559-1）: 退店した人を選べるのは管理者だけ
 import SupportGrantPanel from "@/components/nox/support-grant-panel"; // ★枝 night1121-ops-v2（0202b 版 4・旗の後ろ）
 import { mig0202bOn } from "@/lib/nox/rules-0175/flag";
 import { SUPPORT_TAB_KEY, supportMissingNoteOf } from "@/lib/nox/support/grant-entry"; // ★起票152: ?tab=support で開く・無いときの 1 行
@@ -60,8 +61,10 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
   //   今見ている店（storeId＝currentStoreRowsOf）を先頭に並べ替える＝初めの店が左上の店になる・ほかの店は枠の中で今までどおり選べる（PIN の KPI の全店の数え方は変えない）
   const allStores = [...(allStores0 ?? [])].sort((x, y) => Number(y.id === storeId) - Number(x.id === storeId));
   // 機密・税務パネル用の cast 一覧（RLS で自店のみ・manager+ 可視）。
-  const { data: casts } = await supabase
-    .from("casts").select("id, name, user_id").eq("store_id", storeId).eq("is_active", true).order("name");
+  // ★#259（裁定559-1）: 退店した人も選べるのは管理者だけ（マイナンバーの廃棄のため・名前に（退店）を付ける）。店長は今までどおり在籍の人だけ＝退店した人の機密の入口を店長に開かない
+  const castsQ = supabase.from("casts").select("id, name, user_id, is_active").eq("store_id", storeId);
+  const { data: casts } = await (canPickRetiredSensitiveOf(role) ? castsQ : castsQ.eq("is_active", true))
+    .order("is_active", { ascending: false }).order("name");
 
   // ★DP-R 第3弾（教訓26＝構造照合）: モックの KPI帯4枚。**数えられるものだけ数える**。
   //   ・登録端末: kiosk_devices は **deny-all**（owner でも直 SELECT 不可・管理用の読み口は
@@ -144,7 +147,7 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
   // ★裁定330（便 MC2）: 機能の公開は「店舗設定 ＞ 利用機能」（/master/store-profile?tab=features）へ移した＝ここにはタブを置かない（ページ上部に案内行）。
   tabs.push({
     key: "secrets", label: "▰ 機密・税務情報",
-    node: <SensitiveTaxPanel casts={(casts ?? []) as { id: string; name: string }[]}
+    node: <SensitiveTaxPanel casts={((casts ?? []) as { id: string; name: string; is_active: boolean }[]).map((c) => ({ id: c.id, name: sensitivePickerNameOf(c) }))}
       stores={(allStores ?? []) as { id: string; name: string }[]} isOwner={isOwner} isManager={role === "manager"} />, // ★F193-4: 店長にも機密の入力欄（0193）
   });
   // ★枝 night1121-ops-v2（0202b 版 4・旗 MIG_0202B_APPLIED の後ろ）: オーナーだけ「サポート許可」（1／3／7 日・取り消し）と「導入完了にする」

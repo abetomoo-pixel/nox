@@ -26,6 +26,7 @@ import { daysCountOf, daysNormLineOf, scheduleOf, type ScheduleShift, type Sched
 import { dohanSeatsOf, dohanMarkTextOf, DOHAN_LATE_EXEMPT_NOTE } from "@/lib/nox/shift/dohan-mark"; // ★便 PR-1 R-4（裁定417）: 今日の同伴＝伝票が正本
 import { daysNormTargetsOf } from "@/lib/nox/mine/days-norm-server";
 import { castRankingModeOf } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: off／self／top
+import { rankTotalOf, rankTotalSuffixOf } from "@/lib/nox/mine/rank-total"; // ★279
 import * as t from "@/lib/nox/ui/theme";
 import PunchActions from "./punch-actions";
 import PunchPending from "./punch-pending"; // ★2026-11-13（相談役【3】a）: 打刻の直後の古い行を「反映中…」に
@@ -182,6 +183,8 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
   const pKintai = meId && sId ? buildKintaiSheet(createAdminClient(), supabase, sId, month, { castId: meId }).catch(() => null) : null;
   const pRank = sId ? go(supabase.rpc("get_cast_ranking", { p_store_id: sId, p_period: month })) : null;
   const pSales = sId ? go(supabase.rpc("get_cast_sales_rank", { p_store_id: sId, p_period: month })) : null;
+  // ★279（裁定559-6）: 「自分の順位のみ」の店では get_cast_ranking がキャストに自分の 1 行だけを返す（mig cast_ranking_scope_279 の後）＝「N 人中」の人数だけをサーバで数える（自店の在籍キャストの数・head: true＝行は読まない）
+  const pCastCount = sId && castRankingModeOf(ms) === "self" ? go(createAdminClient().from("casts").select("id", { count: "exact", head: true }).eq("store_id", sId).eq("is_active", true)) : null;
   const pDays = vis.normDays && meId && sId ? daysNormTargetsOf(meId, sId, [month, nextPeriodOf(month)], bizToday) : null;
   // 先に投げた throw しうる読取は、待つ前に落ちても「未処理」と数えない（待つ所では今までどおり throw する）
   void pWage?.catch(() => {}); void pDays?.catch(() => {});
@@ -257,6 +260,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
   type MyRank = { rank: number; hon_count: number; jonai_count: number; dohan_count: number; is_self: boolean };
   const rankRows = (rankAll ?? []) as MyRank[];
   const myRank = rankRows.find((r) => r.is_self) ?? null;
+  const castTotal = rankTotalOf(castRankingModeOf(ms), rankRows.length, pCastCount ? (await pCastCount).count : null); // ★279: 「N 人中」の人数（上位も出す店＝行数・自分の順位のみの店＝数えた数）
 
   // 自分指名の予約（F3a-3・read-only）。RLS が cast_id=auth_cast_id() の行のみ返す＝可視性の物理保証（段19-11）。
   // 表示は今営業日（06:00 起点）以降の booked のみ＝cast は予約に行動できないため過去/確定状態は出さない。
@@ -516,7 +520,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
               <>
                 <span className={`nox-medal ${mySales.rank === 1 ? "g1" : mySales.rank === 2 ? "g2" : mySales.rank === 3 ? "g3" : "gx"}`}>{mySales.rank}</span>
                 <div>
-                  <div className="t num">{mySales.rank}位 / {Math.max(rankRows.length, mySales.rank)}人中</div>
+                  <div className="t num">{mySales.rank}位{rankTotalSuffixOf(castTotal, mySales.rank)}</div>{/* ★279 */}
                   <div className="n num">自分の売上 {yen(mySales.sales)}</div>
                 </div>
               </>

@@ -15,9 +15,9 @@ export const dynamic = "force-dynamic";
 type Lead = { id: string; created_at: string; page: string; name: string; email: string; store_name: string | null; topic: string; message: string };
 
 export default async function OpsLeadPage({ params }: { params: Promise<{ id: string }> }) {
-  const op = await requireOperatorPage();
-  if (!mig0245On()) notFound();
   const { id } = await params;
+  const op = await requireOperatorPage({ next: `/ops/leads/${id}` });   // ★裁定559 の小さい直し: ログインと 6 桁の後にこの 1 件へ戻す（id が uuid の形でなければ opsNextOf が通さない＝今までどおり）
+  if (!mig0245On()) notFound();
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const admin = createAdminClient();
   const { data } = await admin.from("lp_inquiries").select("id, created_at, page, name, email, store_name, topic, message").eq("id", id).maybeSingle();

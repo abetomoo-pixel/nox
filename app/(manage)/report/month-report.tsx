@@ -13,10 +13,14 @@ import AllStoresMonth from "@/components/nox/all-stores-month"; // ★0203
 import { bizDaysOfMonth, staffLaborOf, type StaffLaborContract } from "@/lib/nox/staff/labor"; // ★便 M6
 import { attachStaffAllowances, type StaffAllowanceRow } from "@/lib/nox/staff/pay"; // ★0195: 名称つきの固定手当
 import { staffHoursOf, type StaffPunch } from "@/lib/nox/staff/pay";
+import { mig0197On } from "@/lib/nox/rules-0175/flag"; // ★#273
+import { punchModeOf } from "@/lib/nox/shift/punch-mode"; // ★#273（裁定511-15）: 打刻しない店の判定
+import { staffShiftMinutesByDateOf, staffStoreModeDaysOf, staffStoreModeShiftMemIdsOf, type StaffShiftRow } from "@/lib/nox/staff/store-mode-hours"; // ★#273: 給与の画面（スタッフの勤怠・報酬）と同じ関数
 import { mig0192On, mig0194On, mig0195On, mig0200On } from "@/lib/nox/rules-0175/flag";
 import { NOT_IN_PROFIT_MARK, monthExpenseRowsOf, type ExpenseRow, type StaffLaborPayment } from "@/lib/nox/staff/labor-payment"; // ★M-130（裁定471）: 経費一覧（支払い記録は利益に含めない）
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { staffListedMemsOf } from "@/lib/nox/staff/listed"; // ★#109: 給与の画面（スタッフの勤怠・報酬）と同じ関数で人を選ぶ
 import * as t from "@/lib/nox/ui/theme";
 import PeriodSelect from "@/components/nox/period-select"; // ★X-13-28（便 P168）
 // ★B6-4（2026-09-11）: 人件費式は純関数 labor-cost（analytics-board と共用）。率は小数 1 桁 %（旧 Math.round(x*100) の整数 % から統一）
@@ -141,8 +145,8 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp }: {
     // ★便 M6（決定 11/02・台帳の候補 439）: スタッフ給与のコスト＝月給は営業日で日割り・時給は実働×時給（0192 の修正は打刻として反映）・日給は出勤日・当欠は 0・社保の事業主負担は載せない。確定済みの月は「確定」
     let sl: { total: number; confirmed: boolean } | null = null;
     if (isManagerUp) {
-      const [mm, cc, pp, ab, lk, bh, sd] = await Promise.all([
-        supabase.from("memberships").select("id").eq("store_id", storeId).in("role", ["staff", "manager"]).eq("is_active", true),
+      const [mmAll, cc, pp, ab, lk, bh, sd] = await Promise.all([
+        supabase.from("memberships").select("id, is_active").eq("store_id", storeId).in("role", ["staff", "manager"]), // ★#109: 在籍を解除した人の所属も読む（見込みに入れる人は下の mm で選ぶ）
         supabase.from("staff_contracts").select("membership_id, pay_kind, hourly, fixed_allowance, monthly, daily").eq("store_id", storeId),
         supabase.from("staff_punches").select("membership_id, biz_date, kind, punched_at").eq("store_id", storeId).gte("biz_date", start).lte("biz_date", end).order("punched_at"),
         mig0192On() ? supabase.from("staff_attendance_days").select("membership_id, biz_date").eq("store_id", storeId).eq("status", "absent").gte("biz_date", start).lte("biz_date", end) : Promise.resolve({ data: [] as { membership_id: string; biz_date: string }[] }),
@@ -159,7 +163,20 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp }: {
       const punches = (pp.data ?? []) as StaffPunch[];
       const absentOf = (mid: string) => new Set(((ab.data ?? []) as { membership_id: string; biz_date: string }[]).filter((x) => x.membership_id === mid).map((x) => x.biz_date));
       const adjF = mig0213On() || mig0214On() ? dayAdjOfSource(await loadDayAdjSource(supabase, storeId, start, end), {}) : null; // ★0213／0214: 給与と同じ丸めと休憩
-      const total = ((mm.data ?? []) as { id: string }[]).reduce((a, m) => a + staffLaborOf(contracts.get(m.id) ?? null, staffHoursOf(punches.filter((x) => x.membership_id === m.id), adjF ? (bd: string) => adjF(m.id, bd) : null).map((d) => ({ bizDate: d.bizDate, minutes: d.minutes })), absentOf(m.id), bizDays).total, 0);
+      // ★#273（裁定511-15・相談役 11/29 17:30 ウ）: 打刻しない店＝スタッフの時間は確定シフトから（給与の画面と同じ関数＝打刻・店の修正がある日はそのまま・当欠 0・営業日の今日まで）。旗 false・打刻する店は確定シフトを読まない＝今と同じ数字
+      const stS = mig0197On() ? (await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle()).data : null;
+      const [smR, tbR] = punchModeOf((stS?.settings_json ?? null) as Record<string, unknown> | null) === "store" ? await Promise.all([
+        supabase.from("staff_shifts").select("staff_id, store_id, biz_date, start_hm, end_hm, status").eq("store_id", storeId).eq("status", "confirmed").gte("biz_date", start).lte("biz_date", end),
+        supabase.rpc("biz_date_of", { p_store_id: storeId, p_at: new Date().toISOString() }),
+      ]) : [null, null];
+      const smShifts = smR ? ((smR.data ?? []) as StaffShiftRow[]) : null;
+      const tbS: unknown = tbR ? tbR.data : null;
+      const smToday = typeof tbS === "string" ? tbS : new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
+      // ★#109（決め 11/29 の 3 にそろえる）: 見込みに入れる人＝在籍中の人＋在籍を解除した人のうち、この月に打刻がある人（給与の画面と同じ関数。確定の後は下で確定額の行の合計に差し替わる＝確定額の行は見ない）。額の式は変えない
+      // ★#109-8（決めの問い 109-8＝はい）: 打刻しない店は、この月に確定シフトから数える日（営業日の今日まで・当欠でない）がある人も入れる（給与の画面と同じ関数）。打刻する店・旗 false は smShifts が null＝今と同じ人
+      const mm = { data: staffListedMemsOf((mmAll.data ?? []) as { id: string; is_active: boolean }[], new Set<string>([...((pp.data ?? []) as { membership_id: string }[]).map((x) => x.membership_id), ...(smShifts ? staffStoreModeShiftMemIdsOf(smShifts, smToday, (mid, bd) => absentOf(mid).has(bd)) : [])]), new Set<string>()) };
+      const staffDaysOf = (mid: string): readonly { bizDate: string; minutes: number }[] => { const pd = staffHoursOf(punches.filter((x) => x.membership_id === mid), adjF ? (bd: string) => adjF(mid, bd) : null); return smShifts ? staffStoreModeDaysOf(pd, staffShiftMinutesByDateOf(smShifts, mid, smToday), absentOf(mid)) : pd; };
+      const total = ((mm.data ?? []) as { id: string }[]).reduce((a, m) => a + staffLaborOf(contracts.get(m.id) ?? null, staffDaysOf(m.id).map((d) => ({ bizDate: d.bizDate, minutes: d.minutes })), absentOf(m.id), bizDays).total, 0);
       sl = { total, confirmed: ((lk.data ?? []) as unknown[]).length > 0 };
       if (mig0194On() && sl.confirmed) { // ★0194（裁定445 ④）: 確定後は凍結額（staff_labor_confirmed）を表示して再計算しない（凍結の行が無い＝0192 の確定だけの月は見込みの式）
         const { data: fr } = await supabase.from("staff_labor_confirmed").select("amount").eq("store_id", storeId).eq("period", period);

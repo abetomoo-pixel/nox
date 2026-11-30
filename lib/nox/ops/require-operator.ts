@@ -12,6 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { mig0202aOn, mig0209On } from "@/lib/nox/rules-0175/flag";
 import { opsApiStatusOf, opsGateOf, type OpsGate } from "./labels";
 import { isOpsAdminRole, opsSessionStaleOf, type OpsAmr } from "./operators";
+import { opsLoginPathOf, opsMfaPathOf, opsNextOf } from "./ops-next";
 
 export type Operator = { authUserId: string; email: string; name: string; role: string; /** ★0209: 認証アプリのリセットを記録した日時（旗 false の間は null） */ mfaResetAt?: string | null };
 
@@ -38,14 +39,17 @@ export async function operatorGate(): Promise<{ gate: OpsGate; op: Operator | nu
   return { gate: opsGateOf({ hasUser: true, isOperator: !!op, aal: currentLevel, stale }), op };
 }
 
-/** 画面用：通らなければ redirect／404（MFA の画面自身は allowMfa で aal1 を通す） */
-export async function requireOperatorPage(opts: { allowMfa?: boolean } = {}): Promise<Operator> {
+/** 画面用：通らなければ redirect／404（MFA の画面自身は allowMfa で aal1 を通す）
+ *  ★裁定559 の小さい直し: next＝ログインと 6 桁の後に戻る先（ページが自分のパスを渡す）。opsNextOf を通った 5 種類のページだけを ?next= に付ける。
+ *    渡さない・通らないときは今までどおり（/ops/login・/ops/login?again=1・/ops/mfa）。判定（gate）は 1 字も変えていない。 */
+export async function requireOperatorPage(opts: { allowMfa?: boolean; next?: string | null } = {}): Promise<Operator> {
   if (!mig0202aOn()) notFound();
   const { gate, op } = await operatorGate();
-  if (gate === "login") redirect("/ops/login");
-  if (gate === "relogin") redirect("/ops/login?again=1");   // ★0209: 今のセッションは使わせない（MFA の画面も通さない）
+  const next = opsNextOf(opts.next);
+  if (gate === "login") redirect(opsLoginPathOf({ next }));
+  if (gate === "relogin") redirect(opsLoginPathOf({ again: true, next }));   // ★0209: 今のセッションは使わせない（MFA の画面も通さない）
   if (gate === "notfound") notFound();
-  if (gate === "mfa" && !opts.allowMfa) redirect("/ops/mfa");
+  if (gate === "mfa" && !opts.allowMfa) redirect(opsMfaPathOf(next));
   return op!;
 }
 

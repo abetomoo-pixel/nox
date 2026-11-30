@@ -123,9 +123,9 @@ check("(2) ★版 2 列の写し（料金・店舗設定）は lib の列の名�
 check("(2) ★版 2 ランク＝写し先に有れば名前で結ぶ・結べなければ not empty: ranks・slide_rank_ids は付け替えられない ID を残さない・デモの会社は会社の支払日を書かない",
   mig.includes("raise exception 'not empty: ranks';") && mig.includes("join _nox_copy_map m2 on m2.old = x), '{}'::uuid[])") && !mig.includes("coalesce((select m2.new from _nox_copy_map m2 where m2.old = x), x)")
   && mig.includes("if exists (select 1 from public.orgs where id = v_org and is_demo) then raise exception 'forbidden (demo)'; end if;") && src("app/(manage)/master/store-profile-panel.tsx").includes("const orgPay: number | null = null;") /* ★裁定507（支払日は店ごと）: 店舗設定の支払日は今見ている店だけに書く（set_org_pay_day を呼ばない） */);
-check("(2) ★版 2 の ■3 体験入店は写したとき結ばない＝完了の画面でオーナーが選ぶ（選ばずに体入を登録すると行を作る前に止める）",
-  src("app/(manage)/setup/setup-wizard.tsx").includes('data-setup-trial-pick="1"') && src("app/(manage)/setup/setup-wizard.tsx").includes("if (isTrial && trialChoices && !planIds.trial && !trialPick) {")
-  && src("app/(manage)/setup/setup-wizard.tsx").indexOf("if (isTrial && trialChoices && !planIds.trial && !trialPick) {") < src("app/(manage)/setup/setup-wizard.tsx").indexOf("const steps = castPlanOf(c, store.id, { ...planIds, trial: planIds.trial ?? (trialPick || null) }"));
+check("(2) ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 完了の画面から体入の人を作らない＝体験入店のプランを選ぶ欄（版 2 の ■3）は無い・体入の人は行を作る前に断る（TRIAL_NOT_HERE）",
+  !src("app/(manage)/setup/setup-wizard.tsx").includes("data-setup-trial-pick") && src("app/(manage)/setup/setup-wizard.tsx").includes('data-setup-trial-note="1"') && src("app/(manage)/setup/setup-wizard.tsx").includes('if (c.st === "体入" || c.plan === "体験入店") { setCastMsg(')
+  && src("app/(manage)/setup/setup-wizard.tsx").indexOf('if (c.st === "体入" || c.plan === "体験入店") { setCastMsg(') < src("app/(manage)/setup/setup-wizard.tsx").indexOf("const steps = castPlanOf(c, store.id, planIds,"));
 
 check("(2) ★版 2 画面は写した後の 2 店目の登録番号と領収書の下の文を読んで、領収書の段に渡す（住所と電話は 2 店目の入力）", src("app/(manage)/setup/setup-wizard.tsx").includes("applyCopyToPlan(planAll.steps, copyParts, copiedReceiptRef.current)") && src("app/(manage)/setup/setup-wizard.tsx").includes("copiedReceiptRef.current = { invoice_reg_no:"));
 

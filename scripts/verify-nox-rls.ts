@@ -1056,6 +1056,18 @@ async function main() {
   {
     const period = bizDateOf(new Date().toISOString(), "06:00").slice(0, 7);
     const RANK_KEYS = ["rank", "cast_id", "cast_name", "hon_count", "jonai_count", "dohan_count", "is_self"].sort();
+    // ★279（mig cast_ranking_scope_279 の後・裁定559-6）: get_cast_ranking はキャストのログインに、店の設定どおりの行だけを返す（出さない＝0 行／自分の順位のみ＝自分の 1 行／上位も出す＝全員）。
+    //   下のゴールデン（キャストに 2 行）は「上位も出す」の設定で見る。店 A1 の設定はこの段の中だけ書き換え、終わりに読んだ時の値へ戻す（finally）。書き換えるのは settings_json の 2 つの鍵だけ（ほかの鍵は読んだ値のまま）。
+    const admin279 = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: st279, error: eSt279 } = await admin279.from("stores").select("settings_json").eq("id", storeA1Id).single();
+    if (eSt279 || !st279) throw new Error(`F1f 279: A1 の設定が読めない ${eSt279?.message ?? ""}`);
+    const setRank279 = async (patch: Record<string, unknown>) => {
+      const rest = Object.fromEntries(Object.entries((st279.settings_json ?? {}) as Record<string, unknown>).filter(([k]) => k !== "ranking" && k !== "ranking_show_others"));
+      const { error } = await admin279.from("stores").update({ settings_json: { ...rest, ...patch } }).eq("id", storeA1Id);
+      if (error) throw new Error(`F1f 279: 店の設定の書き換え ${error.message}`);
+    };
+    await setRank279({ ranking: "on", ranking_show_others: "on" });
+    try {
     {
       const c = await signIn("castA1a");
       const { data: rows, error } = await c.rpc("get_cast_ranking", { p_store_id: storeA1Id, p_period: period });
@@ -1105,6 +1117,44 @@ async function main() {
       const { data: rows, error: eR } = await s.rpc("get_cast_ranking", { p_store_id: storeA1Id, p_period: period });
       check("F1f staffA1 ranking 自店成功", !eR && (rows ?? []).length === 2, eR?.message ?? `got ${(rows ?? []).length}`);
       await s.auth.signOut();
+    }
+    // ★279: 店の設定ごとの返り（キャストだけが絞られる・スタッフと店長は今までどおり全員）
+    {
+      type R279 = Record<string, unknown>;
+      const a = await signIn("castA1a"), b = await signIn("castA1b"), st = await signIn("staffA1"), mg = await signIn("managerA1");
+      const rank = async (c: typeof a, per = period) => { const { data, error } = await c.rpc("get_cast_ranking", { p_store_id: storeA1Id, p_period: per }); return { rows: (data ?? []) as R279[], err: error?.message ?? null }; };
+      // ★279 h2（決めの問い 279-2＝はい・同じ mig）: 売上の順位 get_cast_sales_rank も、出さない店のキャストには 0 行（自分の順位のみ・上位も出す店は自分の 1 行・店長は全員・スタッフは forbidden＝今のまま）
+      const sales = async (c: typeof a, per = period) => { const { data, error } = await c.rpc("get_cast_sales_rank", { p_store_id: storeA1Id, p_period: per }); return { rows: (data ?? []) as R279[], err: error?.message ?? null }; };
+      // 自分の順位のみ（ranking on・ranking_show_others off）
+      await setRank279({ ranking: "on", ranking_show_others: "off" });
+      const sa = await rank(a), sb = await rank(b), ss = await rank(st), sm = await rank(mg);
+      check("F1f 279 自分の順位のみ: castA1a は自分の 1 行だけ（rank=1・is_self・7 列のまま）", !sa.err && sa.rows.length === 1 && sa.rows[0].cast_id === castIdA && sa.rows[0].rank === 1 && sa.rows[0].is_self === true && JSON.stringify(Object.keys(sa.rows[0]).sort()) === JSON.stringify(RANK_KEYS), sa.err ?? JSON.stringify(sa.rows));
+      check("F1f 279 自分の順位のみ: castA1b は自分の 1 行だけ・順位は全員の中の 2 位のまま（絞ってから付け直さない）・件数も同じ（hon=1）", !sb.err && sb.rows.length === 1 && sb.rows[0].cast_id === castIdB && sb.rows[0].rank === 2 && sb.rows[0].hon_count === 1 && sb.rows[0].is_self === true, sb.err ?? JSON.stringify(sb.rows));
+      check("F1f 279 自分の順位のみ: スタッフと店長は今までどおり全員（2 行・is_self は全部 false）", !ss.err && ss.rows.length === 2 && !sm.err && sm.rows.length === 2 && [...ss.rows, ...sm.rows].every((r) => r.is_self === false), ss.err ?? sm.err ?? `got ${ss.rows.length}/${sm.rows.length}`);
+      const ya = await sales(a), yb = await sales(b), ys = await sales(st), ym = await sales(mg);
+      check("F1f 279-2 自分の順位のみ: 売上の順位＝キャスト a・b は自分の 1 行（is_self）・店長は全員（2 行）・スタッフは forbidden（今のまま）", !ya.err && ya.rows.length === 1 && ya.rows[0].cast_id === castIdA && ya.rows[0].is_self === true && !yb.err && yb.rows.length === 1 && yb.rows[0].cast_id === castIdB && !ym.err && ym.rows.length === 2 && !!ys.err?.includes("forbidden"), ya.err ?? yb.err ?? ym.err ?? `got ${ya.rows.length}/${yb.rows.length}/${ym.rows.length} staff=${ys.err}`);
+      // 出さない（字の 'off'／鍵が無い／字の 'on' でない値＝真偽値の true）
+      const offs: [string, Record<string, unknown>][] = [["ranking が字の off（ranking_show_others は on）", { ranking: "off", ranking_show_others: "on" }], ["鍵が無い（既定）", {}], ["真偽値の true（字の on でない）", { ranking: true, ranking_show_others: true }]];
+      for (const [nm, patch] of offs) {
+        await setRank279(patch);
+        const oa = await rank(a), ob = await rank(b), os = await rank(st), om = await rank(mg);
+        check(`F1f 279 出さない（${nm}）: キャストは 0 行（エラーにはしない）`, !oa.err && oa.rows.length === 0 && !ob.err && ob.rows.length === 0, oa.err ?? ob.err ?? `got ${oa.rows.length}/${ob.rows.length}`);
+        check(`F1f 279 出さない（${nm}）: スタッフと店長は今までどおり全員（2 行）`, !os.err && os.rows.length === 2 && !om.err && om.rows.length === 2, os.err ?? om.err ?? `got ${os.rows.length}/${om.rows.length}`);
+        const za = await sales(a), zb = await sales(b), zm = await sales(mg);
+        check(`F1f 279-2 出さない（${nm}）: 売上の順位＝キャストは 0 行（エラーにしない）・店長は今までどおり全員（2 行）`, !za.err && za.rows.length === 0 && !zb.err && zb.rows.length === 0 && !zm.err && zm.rows.length === 2, za.err ?? zb.err ?? zm.err ?? `got ${za.rows.length}/${zb.rows.length}/${zm.rows.length}`);
+      }
+      // 出さない店でも、今ある柵の順は同じ（期の形が先）
+      const bp = await rank(a, "2026-13");
+      check("F1f 279 出さない店でも 'bad period' は前と同じ（柵の順は変えていない）", !!bp.err?.includes("bad period"), bp.err ?? "通ってしまった");
+      const bq = await sales(a, "2026-13");
+      check("F1f 279-2 出さない店でも売上の順位の 'bad period' は前と同じ（柵の順は変えていない）", !!bq.err?.includes("bad period"), bq.err ?? "通ってしまった");
+      await a.auth.signOut(); await b.auth.signOut(); await st.auth.signOut(); await mg.auth.signOut();
+    }
+    } finally {
+      // ★279: 店 A1 の設定を読んだ時の値に戻す（残さない＝教訓123）
+      const { error: eBack } = await admin279.from("stores").update({ settings_json: st279.settings_json }).eq("id", storeA1Id);
+      const { data: now279 } = await admin279.from("stores").select("settings_json").eq("id", storeA1Id).single();
+      check("F1f 279 店 A1 の設定を元に戻した", !eBack && JSON.stringify(now279?.settings_json) === JSON.stringify(st279.settings_json), eBack?.message ?? JSON.stringify(now279?.settings_json));
     }
   }
 

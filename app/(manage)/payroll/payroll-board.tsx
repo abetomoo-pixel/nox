@@ -50,6 +50,7 @@ import PayrollAttentions from "@/components/nox/payroll-attentions"; // ★裁�
 import type { AttentionCarry } from "@/lib/nox/payroll/attention";
 import { PAY_TIME_BASIS_SHORT, payTimeBasisOf, type PayTimeBasis } from "@/lib/nox/payroll/time-basis"; // ★裁定324（0159・便 C-3）: 期ヘッダーの「計算基準」
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★0156（便 V-3）: 控除上書き RPC の raise 語（run not draft／bad deduction／bad enabled）の日本語化
+import LoanRepayList from "./loan-repay-list"; // ★裁定512-18b（#137）: 未回収の貸付を現金で返してもらう（cast_loan_repay・貸倒の画面は作らない）
 import { monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 
 type Store = { id: string; name: string };
@@ -1338,7 +1339,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
         <section className="nox-cardtop" style={t.card}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 4px" }}>貸付残高一覧（前借り（貸付）の未回収）</h3>
           <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }}>
-            open の前借り（額−天引き済み）の合計。年を越しても同じ行で天引きを続けます。貸倒にする場合は「控除・送り」の当日一覧から取消（理由必須）してください。
+            open の前借り（額−天引き済み）の合計。年を越しても同じ行で天引きを続けます。現金で返してもらったときは下の「現金で返してもらう」で記録します（貸倒にする画面はありません）。{/* ★裁定512-18b（#137）: 当日一覧の取消（理由必須）は 1 円でも天引きした行を断る＝年を越した貸付の道にならない */}
           </p>
           {openBal === null ? (
             <Loading />
@@ -1357,6 +1358,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
               <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }}>合計 <span className="num">¥{openBal.reduce((s, b) => s + b.open_total, 0).toLocaleString()}</span></p>
             </div>
           )}
+          {mig0198On() && <LoanRepayList storeId={storeId} today={bizToday(cutoffHm)} onDone={() => void loadRun()} />}{/* ★裁定512-18b（#137）: 未回収の貸付（件数の制限なし）＝現金で返してもらう */}
           {mig0198On() && loanLedger !== null && (/* ★M-123（裁定464 付帯①）: 貸付台帳（直近 30 件）＝日付・キャスト（同意未）・額・返済・残・状態（返済済／未回収／取消）・本人確認（PIN／立会い） */
             <div style={{ marginTop: 10 }} data-loan-ledger={String(loanLedger.length)}>
               <h4 style={{ fontSize: 12.5, fontWeight: 800, color: "var(--champ)", margin: "0 0 4px" }}>{LOAN_LEDGER_HEAD}</h4>

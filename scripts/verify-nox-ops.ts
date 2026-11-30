@@ -24,14 +24,14 @@ check("o1(2) API＝401／404／403／通す", opsApiStatusOf("login") === 401 &&
 const ro = rd("lib/nox/ops/require-operator.ts");
 check("o1(3) requireOperator＝getUser → ops_operators（有効）→ aal（mfa.getAuthenticatorAssuranceLevel）・画面は redirect／notFound・API は 401／404／403",
   ro.includes("supabase.auth.getUser()") && ro.includes('.from("ops_operators")') && ro.includes("data.is_active !== true") && ro.includes("supabase.auth.mfa.getAuthenticatorAssuranceLevel()")
-  && ro.includes('redirect("/ops/login")') && ro.includes("notFound()") && ro.includes('redirect("/ops/mfa")') && ro.includes("opsApiStatusOf(gate)"));
+  && ro.includes('if (gate === "login") redirect(opsLoginPathOf({ next }));') && ro.includes("notFound()") && ro.includes('if (gate === "mfa" && !opts.allowMfa) redirect(opsMfaPathOf(next));') && ro.includes("opsApiStatusOf(gate)")); // ★裁定559 の小さい直し: 行き先は ops-next の関数が作る（next が無ければ /ops/login・/ops/mfa のまま＝verify:nox-login-land (6)）
 
 // ── o2 ──
 check("o2(1) 旗 MIG_0202A_APPLIED＝true（★0202a 本番適用 2026-11-21 12:06）・layout と API は旗 false なら 404 の枝を持つ", MIG_0202A_APPLIED === true && mig0202aOn() === true
   && rd("app/ops/layout.tsx").includes("if (!mig0202aOn()) notFound();") && ro.includes('if (!mig0202aOn()) return { op: null, res: NextResponse.json({ error: "not found" }, { status: 404 }) };'));
 const pages = ["app/ops/page.tsx", "app/ops/orgs/new/page.tsx", "app/ops/orgs/[id]/page.tsx"];
-check("o2(2) 一覧・追加・詳細の画面は requireOperatorPage()（MFA を済ませた運営者だけ）", pages.every((p) => rd(p).includes("await requireOperatorPage();")));
-check("o2(3) MFA の画面は aal1 を通す（requireOperatorPage({ allowMfa: true })）・済んでいれば /ops", rd("app/ops/mfa/page.tsx").includes("await requireOperatorPage({ allowMfa: true });") && rd("app/ops/mfa/page.tsx").includes('if (gate === "ok") redirect("/ops");'));
+check("o2(2) 一覧・追加・詳細の画面は requireOperatorPage()（MFA を済ませた運営者だけ・★裁定559 の小さい直し: 詳細は自分のパスを戻り先に渡す）", pages.every((p) => rd(p).includes(p === "app/ops/orgs/[id]/page.tsx" ? "await requireOperatorPage({ next: `/ops/orgs/${id}` });" : "await requireOperatorPage();")));
+check("o2(3) MFA の画面は aal1 を通す（requireOperatorPage({ allowMfa: true })）・済んでいれば /ops", rd("app/ops/mfa/page.tsx").includes("await requireOperatorPage({ allowMfa: true, next });") && rd("app/ops/mfa/page.tsx").includes('if (gate === "ok") redirect(opsLandOf(next));')); // ★裁定559 の小さい直し: next が無ければ /ops のまま
 const apis = ["app/api/ops/orgs/route.ts", "app/api/ops/orgs/[id]/invite/route.ts", "app/api/ops/orgs/[id]/agency/route.ts", "app/api/ops/orgs/[id]/onboarding/route.ts"];
 check("o2(4) /api/ops/* の全部が requireOperatorApi を最初に", apis.every((p) => { const s = rd(p); const i = s.indexOf("const g = await requireOperatorApi();"); return i > 0 && s.indexOf("if (g.res) return g.res;") > i && s.indexOf("createAdminClient()", i) > i; }));
 check("o2(5) 関数には運営者の auth id（p_ops）を渡す＝関数の中でも ops_operator_ok（二重）", apis.every((p) => rd(p).includes("p_ops: g.op.authUserId")));
@@ -56,7 +56,7 @@ check("o4(3) 確かめの文・指定の 2 文（紹介コードの欄・経路�
 { const lf = rd("app/ops/login/login-form.tsx");
   check("o4(3b) ★M2-1 運営者でない人＝404 にせずログインの画面に留める（/api/auth/ops-self で確かめ・違えば scope local で消して同じ文）・運営者だけ /ops/mfa",
     lf.includes("if (error) { setBusy(false); setErr(LOGIN_FAIL_TEXT); return; }") && lf.includes("fetch(\"/api/auth/ops-self\", { cache: \"no-store\" })") && lf.includes("isOps = r.ok && j.ops === true;")
-    && lf.includes("await sb.auth.signOut({ scope: \"local\" });") && lf.indexOf("signOut({ scope: \"local\" })") < lf.indexOf("router.replace(\"/ops/mfa\")") && lf.split("setErr(LOGIN_FAIL_TEXT)").length - 1 === 2
+    && lf.includes("await sb.auth.signOut({ scope: \"local\" });") && lf.indexOf("signOut({ scope: \"local\" })") < lf.indexOf("router.replace(opsMfaPathOf(opsNextOf(next)))") /* ★裁定559 の小さい直し */ && lf.split("setErr(LOGIN_FAIL_TEXT)").length - 1 === 2
     && ro.includes("if (gate === \"notfound\") notFound();")); }
 check("o4(4) 例外の文の写し", opsErrJa("dup email") === "このメールはもう使われています" && opsErrJa("P0001: dup org") === "同じ名前の会社があります" && opsErrJa("cannot reopen") === "導入完了から導入中には戻せません" && opsErrJa("??").startsWith("うまくいきませんでした"));
 const nf = rd("app/ops/orgs/new/new-org-form.tsx"), cr = rd("app/api/ops/orgs/route.ts");

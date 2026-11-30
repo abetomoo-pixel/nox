@@ -4,11 +4,13 @@
  *  rk(1) sumCastSales: 行順に依存しない合算・空は空 Map・collect の salesByCast と同値
  *  rk(2) castSalesRankingOf: 売上降順・同額は名前昇順→id・rank 1 起点
  *  rk(3) castRankingModeOf: ranking off→off・on＋show_others off→self（既定）・on＋on→top
+ *  rk(5) ★279（裁定559-6・2026-11-29）: キャストの画面の「N 人中」の人数の出どころ（get_cast_ranking がキャストに店の設定どおりの行だけを返す形に合わせる＝行数をそのまま人数にしない）
  *  rk(4) 配線: collect（sumCastSales）・norm-progress（sumCastSales）・analytics（castSalesRankingOf・軸切替 SegSelect・売上列）・/mine/ranking（self＝自分の行だけ）・/mine（off 以外はカード）・mine-settings-panel の説明
  */
 import fs from "node:fs";
 import { CAST_RANKING_MODE_LABEL, RANK_AXIS_LABEL, castRankingModeOf, castSalesRankingOf, sumCastSales, type CastSalesRow } from "../lib/nox/payroll/cast-sales";
 import { mineSettingsOf } from "../lib/nox/store/mine-settings";
+import { rankTotalOf, rankTotalSuffixOf } from "../lib/nox/mine/rank-total"; // ★279
 
 let pass = 0;
 const fails: string[] = [];
@@ -62,6 +64,24 @@ const rows: CastSalesRow[] = [
   check("rk(4-5) /mine: off 以外は自分の順位カード", mp.includes('{castRankingModeOf(ms) !== "off" && (mySales || myRank) && (' /* ★便 X13-G W-22 ④: 売上が既定 */));
   const panel = src("app/(manage)/master/mine-settings-panel.tsx");
   check("rk(4-6) 店舗設定の説明＝top／self・他の人の金額はどちらでも出さない（本人の売上は出る）", panel.includes("ランキングに上位の名前も出します。OFF は自分の順位のみ。他の人の金額はどちらでも出しません（本人の売上は出ます") /* ★便 X13-G W-9: 画面の文言から top／self を外した ★2026-11-26（食い違い 309）: マイページは本人の売上の額を出す＝文を合わせた */);
+}
+
+// rk(5) ★279（裁定559-6）
+{
+  check("rk(5-1) rankTotalOf: 上位も出す店＝返った行数（数えた値は使わない）・自分の順位のみの店＝数えた値（行数の 1 は使わない）・数えられない（null／undefined／0／小数）は null・出さない店は null",
+    rankTotalOf("top", 12, null) === 12 && rankTotalOf("top", 12, 30) === 12 && rankTotalOf("self", 1, 12) === 12 && rankTotalOf("self", 12, 12) === 12 && rankTotalOf("self", 1, null) === null && rankTotalOf("self", 1, undefined) === null && rankTotalOf("self", 1, 0) === null && rankTotalOf("self", 1, 1.5) === null && rankTotalOf("off", 0, 12) === null);
+  check("rk(5-2) rankTotalSuffixOf: 「 / 12人中」・人数なしは空・下限（自分の順位）より小さくは出さない", rankTotalSuffixOf(12) === " / 12人中" && rankTotalSuffixOf(null) === "" && rankTotalSuffixOf(null, 3) === "" && rankTotalSuffixOf(2, 3) === " / 3人中" && rankTotalSuffixOf(12, 3) === " / 12人中");
+  const rp = src("app/mine/ranking/page.tsx"), mp = src("app/mine/page.tsx");
+  const COUNT = '.from("casts").select("id", { count: "exact", head: true })';
+  check("rk(5-3) /mine/ranking: 人数は castTotal（返った行数をそのまま「N 人中」にしない）・数えるのは「自分の順位のみ」の店だけ・行は読まない（head: true）・自店の在籍だけ",
+    rp.includes("const castTotal = rankTotalOf(rankMode, allRows.length, castCount);") && rp.includes('const { count: castCount } = rankMode === "self" && store') && rp.includes(`await createAdminClient()${COUNT}.eq("store_id", store.id).eq("is_active", true)`)
+    && rp.includes('rankMode === "self" ? `（自分の順位のみ${castTotal === null ? "" : `・${castTotal}人中`}）` : ""') && rp.includes('売上の順位: <b className="num">{mySales.rank}位</b>{rankTotalSuffixOf(castTotal)}</p>}')
+    && !rp.includes("allRows.length}人中") && rp.split("createAdminClient()").length - 1 === 1);
+  check("rk(5-4) /mine: 順位カードの人数も castTotal（下限＝自分の順位）・数えるのは「自分の順位のみ」の店だけ",
+    mp.includes(`const pCastCount = sId && castRankingModeOf(ms) === "self" ? go(createAdminClient()${COUNT}.eq("store_id", sId).eq("is_active", true)) : null;`)
+    && mp.includes("const castTotal = rankTotalOf(castRankingModeOf(ms), rankRows.length, pCastCount ? (await pCastCount).count : null);") && mp.includes('<div className="t num">{mySales.rank}位{rankTotalSuffixOf(castTotal, mySales.rank)}</div>') && !mp.includes("rankRows.length, mySales.rank"));
+  check("rk(5-5) 画面は自分の行を is_self で取る（関数が全員を返しても 1 行でも同じ）・出さない店は関数を呼ぶ前に /mine へ", rp.includes('const rows = rankMode === "self" ? allRows.filter((r) => r.is_self) : allRows;') && rp.includes("allRows.find((r) => r.is_self)?.cast_name") && mp.includes("const myRank = rankRows.find((r) => r.is_self) ?? null;")
+    && rp.indexOf('if (rankMode === "off") redirect("/mine");') > 0 && rp.indexOf('if (rankMode === "off") redirect("/mine");') < rp.indexOf('supabase.rpc("get_cast_ranking"'));
 }
 
 if (fails.length) { console.error(`✗ verify:nox-ranking 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }

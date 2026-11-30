@@ -13,6 +13,9 @@ const pct100 = (n: number): number => Math.max(0, Math.min(100, Math.round(n || 
 export const intIn = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Number.isInteger(n) ? n : Math.trunc(Number(n) || 0)));
 export const payDayOf = (S: { payroll: { payday: number } }): number => intIn(S.payroll.payday || 1, 1, 31);
 export const trialDaysOf = (S: { pay: { trialDays: number } }): number => intIn(S.pay.trialDays || 1, 1, 90);
+/** ★324 v2（裁定559-2・Agoora 2026-11-29 16:58「体入の時給 0 円の雛形は、0 を書き込まない」）: 店の体入の設定に書く体入の時給。0 円（ホストクラブの雛形＝時給 0・売上歩合）のときは鍵ごと送らない＝店の体入の時給は「未設定」のまま
+ *  （給与は今の読み方＝lib/nox/payroll/trial.ts の trialWageOf が null → 体入の式を当てない＝プランの時給で計算・「体入の時給が未設定」の注意）。1 円以上のときだけ書く（0〜100,000 の整数に寄せるのは前と同じ） */
+export const trialWagePatchOf = (S: { pay: { trial: number } }): { trial_wage?: number } => { const w = intIn(S.pay.trial, 0, 100000); return w > 0 ? { trial_wage: w } : {}; };
 export const autoConfirmHoursOf = (S: { shift: { auto: number } }): number => intIn(S.shift.auto || 0, 0, 168);
 export const cashFloatOf = (S: { float: number }): number => intIn(S.float || 0, 0, 9_999_999);
 export const svcVipOf = (S: { svcVip: number }): number => intIn(S.svcVip, 0, 100);
@@ -279,13 +282,15 @@ export function csvAdultOf(birthday: string, today: string): boolean {
 }
 export const PIN_RE = /^\d{4,6}$/;
 export const genPin = (): string => String(Math.floor(1000 + Math.random() * 9000));
+/** ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 体験入店の人の登録の入口は、キャストの画面の「体入を追加」（開始日つき）だけ＝初期設定の完了画面と CSV からは作らない。CSV の行は断る（黙って在籍に変えない） */
+export const TRIAL_NOT_HERE = "体験入店の人は、初期設定の後にキャストの画面の「体入を追加」から登録します（開始日を入れます）";
 export function parseCsv(text: string, today: string = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)): V5CsvRow[] {
   const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim()); if (!lines.length) return [];
   if (/源氏名/.test(lines[0])) lines.shift();
   return lines.map((l) => { let c: string[] = [], cur = "", q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (ch === '"') { q = !q; continue; } if (ch === "," && !q) { c.push(cur); cur = ""; continue; } cur += ch; } c.push(cur);
     while (c.length < CSV_COLS) c.push(""); c = c.slice(0, CSV_COLS).map((v) => v.trim());
-    if (!c[2]) c[2] = "在籍"; if (!c[3]) c[3] = "業務委託"; if (!c[4]) c[4] = c[2] === "体入" ? "体験入店" : "基本プラン";
-    let err = !c[0] ? "源氏名が空" : (["在籍", "体入"].indexOf(c[2]) < 0 ? "在籍区分が不正" : (["業務委託", "雇用"].indexOf(c[3]) < 0 ? "契約区分が不正" : ""));
+    if (!c[2]) c[2] = "在籍"; if (!c[3]) c[3] = "業務委託"; if (!c[4]) c[4] = "基本プラン";
+    let err = !c[0] ? "源氏名が空" : c[2] === "体入" || c[2] === "体験入店" || c[4] === "体験入店" ? TRIAL_NOT_HERE /* ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: この行は取り込まない */ : (c[2] !== "在籍" ? "在籍区分が不正" : c[4] !== "基本プラン" ? "待遇プランが不正" : (["業務委託", "雇用"].indexOf(c[3]) < 0 ? "契約区分が不正" : ""));
     if (!err && c[7] && !PIN_RE.test(c[7])) err = "PIN は 4〜6 桁の数字"; if (!err && c[8] && ["近", "中", "遠"].indexOf(c[8]) < 0) err = "送り距離は 近／中／遠";
     if (!err) { const b = csvBirthdayOf(c[9]); if (!c[9]) err = "生年月日が空"; else if (!b) err = "生年月日は 2000/1/1 の形"; else { c[9] = b; if (!csvAdultOf(b, today)) err = "18 歳未満は登録できません"; } }
     return { c, err }; });
@@ -341,7 +346,10 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     join_mode: S.join === "join" ? "join_set" : "extend_only",
     sys_drink_count_back: S.drinkBack, sales_split: S.salesSplit, bonus_tier_mode: S.bonusMode,
     settlement_cycle: S.payroll.period === "month" ? "monthly" : S.payroll.period === "half" ? "half" : "daily", pay_day: payDayOf(S) /* ★2026-11-13 夜（相談役■2 d） */, mid_pay: S.payroll.advance ? "advance" : "none",
-    trial_guarantee_days: trialDaysOf(S), // ★2026-11-13 夜（相談役■2 d）
+    // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1・相談役 20:10 の ■2）: 体入の時給と日数は、店の体入の設定（settings_json.trial_wage・trial_guarantee_days＝裁定480 の 1）へ。
+    //   **新しい店（setupDone=false）のときだけ書く**＝やり直し（済んだ店）では今の値を上書きしない（端数の丸め v5RoundModeOf と同じ考え方・357 の直しと同じ向き）。前＝日数だけを毎回書いていた（★2026-11-13 夜・相談役■2 d）
+    //   ★324 v2（裁定559-2）: 体入の時給が 0 円のときは trial_wage を書かない（trialWagePatchOf＝1 円以上のときだけ）。日数は前と同じに書く
+    ...(ctx.setupDone === false ? { trial_guarantee_days: trialDaysOf(S), ...trialWagePatchOf(S) } : {}),
     shift_auto_confirm_hours: autoConfirmHoursOf(S), // ★2026-11-13 夜（相談役■2 d）
     punch_methods: { self: S.punch.how === "any", proxy: true, kiosk: true },
     punch_round_unit: S.punch.round, punch_round_mode: S.punch.roundMode ?? "nearest", // ★0213: 向きも選べる（既定は今と同じ四捨五入）
@@ -426,12 +434,12 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     p_norm_days_target: S.pay.norma && S.normaAxes.days ? S.normaGoal.days : null, p_norm_dohan_target: S.pay.norma && S.normaAxes.dohan ? S.normaGoal.dohan : null, p_norm_sales_target: S.pay.norma && S.normaAxes.sales ? S.normaGoal.sales : null, p_norm_shimei_target: S.pay.norma && S.normaAxes.hon ? S.normaGoal.hon : null,
     p_slide_apply: "next", p_slide_method: null, p_pt_rules: S.pay.slide === "point" ? { hon: S.pt.hon, jonai: S.pt.jo, dohan: S.pt.dohan, sales_yen_per_pt: S.pt.salesPer } : null });
   push({ key: "comp_0", group: "comp", label: `待遇プラン「基本プラン」時給 ¥${S.pay.base}`, rpc: "set_comp_plan", guard: "plans_empty", args: planArgs("基本プラン", S.pay.base, true) });
-  push({ key: "comp_1", group: "comp", label: `待遇プラン「体験入店」時給 ¥${S.pay.trial}（${S.pay.trialDays} 日）`, rpc: "set_comp_plan", guard: "plans_empty", args: planArgs("体験入店", S.pay.trial, false) });
+  // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 待遇プラン「体験入店」は作らない（裁定480 の 2＝廃止・テンプレからも外す）。体入の時給と日数は店の体入の設定（上の trial_wage・trial_guarantee_days）。今ある店の「体験入店」プランには触れない
   if (S.type === "host") { // ★2026-11-21 夜（3）: host_standard＝VESPER の「新人」（月の最低保証 160,000 円）と売上歩合の段（自由設計のバック 6 行＝小計の 40%＋段ごとに 5%）。新しい店（プラン 0）のときだけ
     push({ key: "comp_2", group: "comp", label: "待遇プラン「新人」（月の最低保証つき）", rpc: "set_comp_plan", guard: "plans_empty", args: planArgs("新人", S.pay.base, false) });
     push({ key: "comp_2_guarantee", group: "comp", label: "「新人」の月の最低保証 ¥160,000", rpc: "set_comp_component", useResult: { from: "comp_2", as: "p_plan_id" }, args: { p_id: null, p_kind: "guarantee_min", p_mode: "amount", p_amount: 160000, p_rate: null, p_params: {}, p_priority: 100, p_is_active: true } });
     if (mig0202fOn()) {   // ★0202f（枝 night1122-host-core）: 売上歩合の段はプランの段の表（commission_tiers）＝基本プラン・体験入店・新人に同じ表（相談役 11/22 2:35 の答え 2）・自由設計のバックは作らない
-      for (const from of ["comp_0", "comp_1", "comp_2"]) push({ key: `${from}_tiers`, group: "comp", label: `「${from === "comp_0" ? "基本プラン" : from === "comp_1" ? "体験入店" : "新人"}」の歩合の段の表（小計の 40〜65%・6 段）`, rpc: "comp_plan_ext_set", useResult: { from, as: "p_plan_id" }, args: { p_patch: { commission_tiers: HOST_COMMISSION_TIERS } } });
+      for (const from of ["comp_0", "comp_2"]) push({ key: `${from}_tiers`, group: "comp", label: `「${from === "comp_0" ? "基本プラン" : from === "comp_1" ? "体験入店" : "新人"}」の歩合の段の表（小計の 40〜65%・6 段）`, rpc: "comp_plan_ext_set", useResult: { from, as: "p_plan_id" }, args: { p_patch: { commission_tiers: HOST_COMMISSION_TIERS } } });
     } else HOST_SALES_BACKS.forEach((b, i) => push({ key: `custom_back_${i}`, group: "comp", label: `売上歩合「${b.name}」`, rpc: "set_custom_back_def", guard: "plans_empty", args: { p_id: null, p_store_id: s, p_name: b.name, p_basis: "sales", p_value: b.value, p_cond: b.cond, p_is_active: true } }));
   }
   // ★2026-11-17（相談役 2・Agoora「初期設定からいる」）: 報酬率スライドを選んだら、基本プランに報酬の軸（pay_rate）だけ保存する（comp_plan_ext_set・owner）。段は保存しない＝段を入れるまで計算は基本の時給
@@ -472,10 +480,11 @@ export const monthStartJstOf = (now: Date): string => new Date(now.getTime() + 9
 /** 完了画面＝キャスト 1 人の登録計画（cast_create→区分→プラン→PIN→送り距離・招待は route） */
 export function castPlanOf(c: V5Cast, storeId: string, planIds: { basic: string | null; trial: string | null }, okuriFixed: boolean, now: Date = new Date()): V5Step[] {
   const out: V5Step[] = []; const k = `cast_${c.g}`;
-  out.push({ key: k, group: "cast", label: `キャスト ${c.g}`, rpc: "cast_create", args: { p_store_id: storeId, p_name: c.g, p_birthday: c.birthday || null, p_real_name: c.n?.trim() || null, p_kind: c.st === "体入" ? "体入" : null } });
+  if (c.st === "体入" || c.plan === "体験入店") return out; // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 体入の人はここで作らない（1 段も返さない＝黙って在籍にしない・画面が TRIAL_NOT_HERE を出す）
+  out.push({ key: k, group: "cast", label: `キャスト ${c.g}`, rpc: "cast_create", args: { p_store_id: storeId, p_name: c.g, p_birthday: c.birthday || null, p_real_name: c.n?.trim() || null, p_kind: null /* ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 体入の区分はここから付けない */ } });
   out.push({ key: `${k}_emp`, group: "cast", label: `${c.g} の契約区分（${c.kind}）`, rpc: "set_cast_employment", useResult: { from: k, as: "p_cast_id" }, args: { p_employment: c.kind === "雇用" ? "雇用" : "委託", p_valid_from: monthStartJstOf(now) } }); // ★起票143（相談役 11/23 16:40 の ■1-a）: 今月の 1 日（JST）＝使い始めた最初の月を登録した契約区分で計算する（DB は給与期の初日だけ受ける＝今日だと 1 日以外は bad valid_from）
-  const pid = c.st === "体入" || c.plan === "体験入店" ? planIds.trial : planIds.basic;
-  if (pid) out.push({ key: `${k}_plan`, group: "cast", label: `${c.g} の待遇プラン（${c.st === "体入" || c.plan === "体験入店" ? "体験入店" : "基本プラン"}）`, rpc: "set_cast_plan", useResult: { from: k, as: "p_cast_id" }, args: { p_plan_id: pid, p_overrides: {} } });
+  const pid = planIds.basic; // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 完了画面から作る人は基本プランだけ（planIds.trial は使わない）
+  if (pid) out.push({ key: `${k}_plan`, group: "cast", label: `${c.g} の待遇プラン（基本プラン）`, rpc: "set_cast_plan", useResult: { from: k, as: "p_cast_id" }, args: { p_plan_id: pid, p_overrides: {} } });
   out.push({ key: `${k}_pin`, group: "cast", label: `${c.g} の PIN`, rpc: "set_cast_pin", useResult: { from: k, as: "p_cast_id" }, args: { p_pin: (mig0191On() ? PIN_RE : /^\d{4}$/).test(c.pin) ? c.pin : genPin() } });   // ★0191 ★3
   if (okuriFixed && c.dist) out.push({ key: `${k}_okuri`, group: "cast", label: `${c.g} の送りの距離区分`, rpc: "set_cast_okuri_tier", useResult: { from: k, as: "p_cast_id" }, args: { p_tier: DIST_CODE[c.dist] ?? "mid" } });
   return out;
@@ -496,7 +505,7 @@ export const V5_SAVE_MAP: readonly V5SaveMap[] = [
   { step: 4, item: "指名区分ごとの商品バック（本指名の値＋店の割合）", dest: "商品ごと＝products.unit4_json{hon,jonai,free}（円のとき）／店の割合 3 列＝なし", has: mig0191On() },
   { step: 4, item: "商品ごとの個別 場内・フリー（%）", dest: "なし（products に率の区分別列が無い）", has: mig0191On() },
   { step: 5, item: "ドリンク本数バック ON／OFF", dest: "settings sys_drink_count_back（0175）", has: true },
-  { step: 5, item: "時給・体入・体入日数", dest: "set_comp_plan「基本プラン」「体験入店」／settings trial_guarantee_days", has: true },
+  { step: 5, item: "時給・体入・体入日数", dest: "set_comp_plan「基本プラン」／settings trial_wage・trial_guarantee_days", has: true },
   { step: 5, item: "スライド 3 種（売上・ポイント・報酬率）", dest: "comp_plans.sales_slide／point_slide（＋pt_rules）／pay_rate_tiers（報酬率の段の写像は画面で）", has: true },
   { step: 5, item: "ノルマ 4 軸と減額（提案型）", dest: "set_store_norm_axes／set_comp_plan{norm_*_target}／set_penalty_config", has: true },
   { step: 5, item: "達成ボーナス（段の数え方）", dest: "settings sys_bonus／bonus_tier_mode", has: true },

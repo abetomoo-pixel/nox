@@ -24,7 +24,7 @@ import { Message } from "@/components/ui/toast";
 import CastProvisionalsPanel from "@/components/nox/cast-provisionals-panel"; // ★枝 night1121-ops-v2
 import { assistedMarksOf } from "@/lib/nox/ops/assist";
 import {
-  CSV_HEADER, PIN_RE, V5_STEPS, V5_TYPES, WD, applyType, buildV5Plan, castPlanOf, clone, genPin, kindVal, menuCount, normRule, parseCsv, rebuildBack, seatNames, slideTiersFor, v5CheckSelectorOf, v5Checks, v5DefaultState, v5TypeName, v5ZeroPriceItems,
+  CSV_HEADER, PIN_RE, TRIAL_NOT_HERE, V5_STEPS, V5_TYPES, WD, applyType, buildV5Plan, castPlanOf, clone, genPin, kindVal, menuCount, normRule, parseCsv, rebuildBack, seatNames, slideTiersFor, v5CheckSelectorOf, v5Checks, v5DefaultState, v5TypeName, v5ZeroPriceItems,
   PUNCH_ROUND_CONSENT_LABEL, PUNCH_ROUND_CONSENT_REQUIRED, PUNCH_ROUND_CONSENT_TEXT, punchRoundConsentMissingOf, // ★2026-11-24 丸めの同意
   type V5Cast, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, trialDaysOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE } from "@/lib/nox/setup/v5";
 import { castStepFailTextOf } from "@/lib/nox/setup/cast-errors"; // ★起票143（■1-c）
@@ -33,7 +33,7 @@ import { mig0190On, mig0191On, mig0197On, mig0202bOn } from "@/lib/nox/rules-017
 import type { ProductRow } from "@/lib/nox/setup/template-plan";
 import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203（■2-b）
 import { STORE_COPY_LABEL, STORE_COPY_NEVER, STORE_COPY_PARTS, storeCopyErrJa, type StoreCopyPart } from "@/lib/nox/ops/store-add";
-import { applyCopyToPlan, copiedPlanIdsOf, copyPartsOf, stripOrgLevelKeys, TRIAL_PICK_NOTE, type CopiedReceipt } from "@/lib/nox/setup/copy-plan";
+import { applyCopyToPlan, copiedPlanIdsOf, copyPartsOf, stripOrgLevelKeys, type CopiedReceipt } from "@/lib/nox/setup/copy-plan";
 import StoreSwitcher from "@/components/nox/store-switcher"; // ★2026-11-26（食い違い 283）
 
 const DRAFT_KEY = (storeId: string) => `nox.setup.v5.draft.${storeId}`;
@@ -131,8 +131,8 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   const [copyParts, setCopyParts] = useState<StoreCopyPart[]>(() => copyPartsOf(copy?.parts)); // ★0203（■2-b）
   const copiedPlansRef = useRef<{ basic: string | null; trial: string | null } | null>(null); // ★12:00 の ■2-b
   const copiedReceiptRef = useRef<CopiedReceipt | null>(null); // ★0203 版 2（■2-a）: 写した登録番号と領収書の下の文（領収書の段に渡す）
-  const [trialChoices, setTrialChoices] = useState<{ id: string; name: string }[] | null>(null); // ★0203 版 2（■3）: 写したときは体験入店のプランをオーナーが選ぶ
-  const [trialPick, setTrialPick] = useState("");
+  // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 体験入店のプランを選ぶ欄（0203 版 2 ■3）は外した＝完了画面から体入の人を作らない
+  // // ★0203 版 2（■3）: 写したときは体験入店のプランをオーナーが選ぶ
 
   // ── 自動保存（localStorage・店ごと）: 復元は hydration 後・変更ごとに保存・完了で消す ──
   useEffect(() => {
@@ -269,8 +269,6 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
     let ids2 = { basic: typeof basic === "string" ? basic : null, trial: typeof trial === "string" ? trial : null };
     if (!ids2.basic && copiedPlansRef.current) { // ★12:00 の ■2-b: 写したときは名前で探さない・★版 2（■3）: 体験入店は結ばない＝オーナーが選ぶ
       ids2 = copiedPlansRef.current;
-      const { data: pl } = await supabase.from("comp_plans").select("id, name").eq("store_id", store.id).eq("is_active", true).order("name");
-      setTrialChoices((pl ?? []) as { id: string; name: string }[]);
     }
     if (!ids2.basic) { const { data } = await supabase.from("comp_plans").select("id, name").eq("store_id", store.id); const rows = (data ?? []) as { id: string; name: string }[]; ids2 = { basic: rows.find((x) => x.name === "基本プラン")?.id ?? rows[0]?.id ?? null, trial: rows.find((x) => x.name === "体験入店")?.id ?? null }; }
     setPlanIds(ids2);
@@ -281,10 +279,9 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   }
   // ── 完了画面＝キャストの登録（1 人ずつ／CSV）＝castPlanOf を即時実行・招待は route ──
   async function addCast(c: V5Cast) {
-    const isTrial = c.st === "体入" || c.plan === "体験入店";
-    if (isTrial && trialChoices && !planIds.trial && !trialPick) { setCastMsg(`${c.g} の登録に失敗: ${TRIAL_PICK_NOTE}`); return false; } // ★0203 版 2（■3）: 行を作る前に止める
+    if (c.st === "体入" || c.plan === "体験入店") { setCastMsg(`${c.g} の登録に失敗: ${TRIAL_NOT_HERE}`); return false; } // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 体入の人はここから作らない（古い下書きに残っていた選択も断る・行を作る前に止める）
     setCastBusy(true); setCastMsg(null);
-    const steps = castPlanOf(c, store.id, { ...planIds, trial: planIds.trial ?? (trialPick || null) }, S.payroll.okuriMode === "fixed");
+    const steps = castPlanOf(c, store.id, planIds, S.payroll.okuriMode === "fixed");
     const resume = pendingCastRef.current.get(c.g);
     const r = await runSteps(steps, { created0: resume?.created, skipKeys: resume?.done });
     if (!r.ok) { // ★起票143（■1-c）: だれの・どの段で止まったかを日本語で 1 行（英字の理由を出さない）。作れた段は覚えて、押し直したら続きから
@@ -591,7 +588,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>判定の単位</span><SegSelect value={S.slidePeriod} onChange={(v) => up((s) => { s.slidePeriod = v as "month" | "half"; })} options={[["month", "月単位（前月の実績で今月の時給）"], ["half", "半月単位（前の半月の実績で次の半月）"]] as const} ariaLabel="判定の単位" wrap /></div>
             {p.slide === "rate"
               ? <p style={note} data-setup-rate-not-applied="1">判定は「期」ごと。{PAY_RATE_NOT_APPLIED_NOTE}。</p>/* ★263（Agoora 2026-11-29 の決め 8）: 報酬率スライドのときは「提案として出て店が適用／除外します」と言わない（その画面が無い） */
-              : <p style={note}>判定は「期」ごと。段の変更は自動では確定せず、給与の「要対応」に提案として出て店が適用／除外します。</p>}
+              : <p style={note} data-setup-slide-auto="1">判定は「期」ごと。前の期の実績で、次の期の時給が自動で決まります（給与の画面で店が適用を選ぶ操作はありません）。</p>/* ★263-3（決めの問い 263-3＝はい・2026-11-29）: 売上・ポイントのスライドは前の期の実績で次の期の時給が自動で決まる（初期設定は slide_apply "next"）＝「要対応に提案として出て店が適用／除外」と言わない */}
             <div style={{ display: "grid", gap: 6, marginTop: 6 }}>{S.slideTiers.map((tr, i) => (
               <div key={i} className="nox-tierrow" data-slide-tier={i}>{/* ★便 M5b M-53: 1 段 1 行＝n段｜しきい値［単位］→ 時給［¥］｜削除（右端）。しきい値の単位＝売上スライド＝売上（¥）・ポイント＝pt・報酬率＝% */}<span className="n">{i + 1}段</span><Money value={tr[0]} unit={p.slide === "point" ? "pt" : p.slide === "rate" ? "%" : undefined} pre={p.slide === "sales"} onChange={(n) => up((s) => { s.slideTiers[i][0] = n; })} width={p.slide === "sales" ? 110 : 70} /><span className="u">→ 時給</span><Money value={tr[1]} unit="円" pre onChange={(n) => up((s) => { s.slideTiers[i][1] = n; })} width={80} />
                 {S.slideTiers.length > 1 ? <button type="button" className="del" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => up((s) => { s.slideTiers.splice(i, 1); })}>削除</button> : <span className="del" />}</div>))}</div>
@@ -807,26 +804,18 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           {S.castTab === "one" ? (
             <section style={{ ...card, marginTop: 10 }} data-setup-cast-one="1">
               <h3 style={h3}>キャストを 1 人ずつ登録</h3>
-              {trialChoices && !planIds.trial && (/* ★0203 版 2（■3）: 写したときの体験入店のプラン＝1 店目の設定から分からないのでオーナーが選ぶ */
-                <div className="nox-inset" style={{ padding: "8px 12px", marginBottom: 8 }} data-setup-trial-pick="1">
-                  <Field label="体験入店のプラン（この店）"><select value={trialPick} onChange={(e) => setTrialPick(e.target.value)} style={{ ...t.input, width: "auto" }} aria-label="体験入店のプラン">
-                    <option value="">選んでください…</option>{trialChoices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-                  <p style={{ ...note, margin: "4px 0 0" }}>{TRIAL_PICK_NOTE}</p>
-                </div>)}
               <div style={grid(180)}>
                 <Field label="源氏名（必須）"><Text value={f.g} onChange={(v) => up((s) => { s.castForm.g = v; })} placeholder="例：ひなの" width="100%" ariaLabel="源氏名" /></Field>
                 <Field label="本名"><Text value={f.n} onChange={(v) => up((s) => { s.castForm.n = v; })} placeholder="支払調書・源泉に使います" width="100%" ariaLabel="本名" /></Field>
                 <Field label="生年月日（18 歳の確認）"><DatePicker value={f.birthday} onChange={(v) => up((s) => { s.castForm.birthday = v; })} ariaLabel="生年月日" /></Field>{/* ★M-82 */}
-                <div><span style={t.fieldLabel}>在籍区分</span><br /><SegSelect value={f.st} onChange={(v) => up((s) => { s.castForm.st = v; })} options={[["在籍", "在籍"], ["体入", "体験入店"]] as const} ariaLabel="在籍区分" /></div>
                 <div><span style={t.fieldLabel}>契約区分</span><br /><SegSelect value={f.kind} onChange={(v) => up((s) => { s.castForm.kind = v; })} options={[["業務委託", "業務委託"], ["雇用", "雇用"]] as const} ariaLabel="契約区分" /></div>
-                <Field label="待遇プラン"><SegSelect value={f.plan} onChange={(v) => up((s) => { s.castForm.plan = v; })} options={[["基本プラン", "基本プラン"], ["体験入店", "体験入店"]] as const} ariaLabel="待遇プラン" /></Field>
                 <Field label="電話"><Text value={f.tel} onChange={(v) => up((s) => { s.castForm.tel = v; })} width="100%" ariaLabel="電話" /></Field>
                 <Field label="メール（スマホのログイン ID に使います）"><Text value={f.mail} onChange={(v) => up((s) => { s.castForm.mail = v; })} width="100%" ariaLabel="メール" /></Field>
                 <Field label="PIN（店の端末で本人を選んだ後に入れる・4〜6 桁）"><Text value={f.pin} onChange={(v) => up((s) => { s.castForm.pin = v.replace(/\D/g, "").slice(0, 6); })} placeholder="空なら自動で振ります" width="100%" ariaLabel="PIN" /></Field>
                 {S.payroll.okuriMode === "fixed" && <div><span style={t.fieldLabel}>送りの距離区分</span><br /><SegSelect value={f.dist} onChange={(v) => up((s) => { s.castForm.dist = v; })} options={[["near", "近"], ["mid", "中"], ["far", "遠"]] as const} ariaLabel="送りの距離区分" /></div>}
                 <label style={{ display: "flex", gap: 10, alignItems: "center", alignSelf: "end", minHeight: 48 }}><input type="checkbox" checked={f.invite} onChange={(e) => up((s) => { s.castForm.invite = e.target.checked; })} style={{ width: 22, height: 22 }} /><span>メールがあればログイン ID と初期パスワードを出す</span></label>
               </div>
-              <p style={note}>体験入店を選ぶと、待遇プランは「体験入店」（時給 ¥{yen(S.pay.trial)}・{S.pay.trialDays} 日）になります。源泉の区分は契約区分から既定で入ります（業務委託＝{S.payroll.whtCast === "hostess" ? "ホステス報酬" : "対象外"}・雇用＝給与）。生年月日は 18 歳の確認に使います（必須）。</p>
+              <p style={note} data-setup-trial-note="1">{TRIAL_NOT_HERE}。ここで登録する人は在籍・基本プランです。源泉の区分は契約区分から既定で入ります（業務委託＝{S.payroll.whtCast === "hostess" ? "ホステス報酬" : "対象外"}・雇用＝給与）。生年月日は 18 歳の確認に使います（必須）。</p>
               {castMsg && <Message kind={/失敗|止まりました/.test(castMsg) ? "error" : "success"}>{castMsg}</Message>}
               <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGold }} disabled={castBusy || !f.g.trim() || !f.birthday} data-addcast="1" onClick={() => void addCast({ g: f.g.trim(), n: f.n, st: f.st, kind: f.kind, plan: f.st === "体入" ? "体験入店" : f.plan, tel: f.tel, mail: f.mail, pin: PIN_RE.test(f.pin) ? f.pin : genPin(), dist: f.dist, inv: f.invite && !!f.mail.trim(), birthday: f.birthday }).then((ok) => { if (ok) up((s) => { s.castForm = { ...s.castForm, g: "", n: "", st: "在籍", plan: "基本プラン", tel: "", mail: "", pin: "", dist: "mid", birthday: "" }; }); })}>{castBusy ? "登録中…" : "登録して次の人へ"}</button></div>
             </section>
@@ -835,7 +824,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
               <h3 style={h3}>CSV で一括登録</h3>
               <p style={lead}>今の名簿を表計算ソフトで CSV にして取り込みます。1 行目は見出しです。</p>
               <div><span style={t.fieldLabel}>列（この順番）</span><div style={{ ...input, width: "100%", fontFamily: "ui-monospace, monospace", fontSize: 13 }}>{CSV_HEADER}</div></div>
-              <p style={note}>在籍区分＝在籍／体入、契約区分＝業務委託／雇用、待遇プラン＝基本プラン／体験入店（空なら在籍区分から自動）、PIN＝4〜6 桁（空なら自動で振る）、送り距離＝近／中／遠（空なら中）、生年月日＝2000/1/1 の形（必須・18 歳の確認に使います）。メールがある人には、ログイン ID（メール）と初期パスワードをこの画面に出します（メールは送りません）。生年月日が空・18 歳未満の行は赤で示し、登録しません。</p>
+              <p style={note}>在籍区分＝在籍（空なら在籍。「体入」の行は取り込みません＝体験入店の人は後でキャストの画面の「体入を追加」から）、契約区分＝業務委託／雇用、待遇プラン＝基本プラン（空でよい）、PIN＝4〜6 桁（空なら自動で振る）、送り距離＝近／中／遠（空なら中）、生年月日＝2000/1/1 の形（必須・18 歳の確認に使います）。メールがある人には、ログイン ID（メール）と初期パスワードをこの画面に出します（メールは送りません）。生年月日が空・18 歳未満の行は赤で示し、登録しません。</p>
               <div className="nox-actions" style={{ marginTop: 8 }}>
                 <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => { void navigator.clipboard?.writeText(CSV_HEADER); setCastMsg("見出し行をコピーしました"); }}>見出し行をコピー</button>
                 <label style={{ ...t.btnGhost, ...t.btnSm, display: "inline-flex", alignItems: "center", cursor: "pointer" }}>CSV ファイルを選ぶ<input type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e) => { const fl = e.target.files?.[0]; if (!fl) return; const rd = new FileReader(); rd.onload = () => setS((s) => ({ ...s, csvRows: parseCsv(String(rd.result)) })); rd.readAsText(fl, "UTF-8"); }} /></label>

@@ -22,6 +22,7 @@ import { dueSettingsOf, roundingRowShownOf } from "../lib/nox/rules-0175/roundin
 import { cellTextOf, fillOf, LEGEND_FILL, LEGEND_STAGE, noPlacingTextOf, periodMonthLabelOf, queueHeadTextOf, queueTotalTextOf, shortDaysInPeriodsOf } from "../lib/nox/shift/cal-cell"; // ★C2-17〜19
 import { businessHoursStatus } from "../lib/nox/business-hours"; // ★C2-20
 import { castBadgesOf } from "../lib/nox/register/reservation-badges"; // ★C2-20
+import { VIP_SERVICE_RATE_ERR, VIP_SERVICE_RATE_HINT, VIP_SERVICE_RATE_LABEL, VIP_SERVICE_RATE_NOTE, VIP_SERVICE_RATE_OWNER_ONLY, serviceRateBySeatPatchOf, vipServiceRateErrOf, vipServiceRateTextOf } from "../lib/nox/pricing/vip-service-rate"; // ★144
 
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); };
@@ -190,6 +191,21 @@ check("c2(2-8) CSV・印刷用にも同じ列＝従来の 10 列＋時給分｜�
 {
   const pb = src("app/(manage)/master/pricing/pricing-board.tsx"), pp = src("app/(manage)/master/pricing-panel.tsx");
   check("c2(10-1) C2-15 保存ボタンはブロックの直下に 1 つ「税・サービス料を保存」（サ料率＝PricingPanel の save→税設定＝set_store_tax_config の順）・旧「税設定を保存」の別カードは無い・免税＝インボイスの SegSelect を無効・注記はボタンの横・バッジは taxBase.pd", pb.includes('data-tax-save="1"') && pb.includes(">税・サービス料を保存</button>") && !pb.includes(">税設定を保存</button>") && pb.includes("const ok = serviceSaveRef.current ? await serviceSaveRef.current() : true;") && pb.includes('disabled={tBts !== "taxable"} ariaLabel="インボイス"') && pb.includes("税設定の保存は、開卓済みの伝票に影響しません") && pb.includes('data-tax-mode={taxBase.pd === "tax_excluded" ? "excluded" : "included"}') && pb.includes("p_price_display: tPd,") && pp.includes("if (saveRef) saveRef.current = save;") && pp.includes("{!hideSave && <div"));
+  // ★144（Agoora 2026-11-29 の決め 7）: 料金の画面の「VIP 席のサービス料率」の欄（保存は今ある set_store_profile の service_rate_by_seat・オーナーだけ）
+  check("c2(10-1a) 144 純関数：今の値 → 欄の字（VIP → 小文字の vip の順・無ければ空）・誤り（0〜100 の整数・空欄は可）",
+    vipServiceRateTextOf({ VIP: 35 }) === "35" && vipServiceRateTextOf({ vip: 30 }) === "30" && vipServiceRateTextOf({ VIP: 35, vip: 30 }) === "35" && vipServiceRateTextOf({ VIP: 0 }) === "0" && vipServiceRateTextOf({}) === "" && vipServiceRateTextOf(null) === "" && vipServiceRateTextOf({ VIP: 101 }) === "" && vipServiceRateTextOf({ VIP: 12.5 }) === "" && vipServiceRateTextOf([35]) === ""
+    && vipServiceRateErrOf("") === null && vipServiceRateErrOf(" ") === null && vipServiceRateErrOf("0") === null && vipServiceRateErrOf("100") === null && vipServiceRateErrOf("101") === VIP_SERVICE_RATE_ERR && vipServiceRateErrOf("12.5") === VIP_SERVICE_RATE_ERR && vipServiceRateErrOf("-1") === VIP_SERVICE_RATE_ERR && vipServiceRateErrOf("1000") === VIP_SERVICE_RATE_ERR);
+  check("c2(10-1b) 144 送る形＝列を丸ごと置き換える object：ほかの席種（卓・カウンター）は残す・VIP だけ欄の値・空欄＝VIP の鍵を外す・関数が受けない鍵（小文字の vip など）と数でない値は送らない",
+    JSON.stringify(serviceRateBySeatPatchOf({ VIP: 35 }, "30")) === '{"VIP":30}' && JSON.stringify(serviceRateBySeatPatchOf({ "卓": 20, "カウンター": 10, VIP: 35 }, "40")) === '{"卓":20,"カウンター":10,"VIP":40}' && JSON.stringify(serviceRateBySeatPatchOf({ "卓": 20, VIP: 35 }, "")) === '{"卓":20}'
+    && JSON.stringify(serviceRateBySeatPatchOf(null, "25")) === '{"VIP":25}' && JSON.stringify(serviceRateBySeatPatchOf({ VIP: 35 }, "")) === "{}" && JSON.stringify(serviceRateBySeatPatchOf({ vip: 30, x: 1, "卓": "abc" }, "0")) === '{"VIP":0}' && JSON.stringify(serviceRateBySeatPatchOf({ VIP: 35 }, "abc")) === "{}");
+  check("c2(10-1c) 144 字：見出しは決めの字・注は「次に開く伝票から」「開いている伝票は開卓のときの率のまま」「席種の違う席へ移したときは、移した時点の率」・オーナーだけ",
+    VIP_SERVICE_RATE_LABEL === "VIP 席のサービス料率" && VIP_SERVICE_RATE_HINT === "%（空欄＝サービス料率と同じ）" && VIP_SERVICE_RATE_NOTE.includes("次に開く伝票から反映されます") && VIP_SERVICE_RATE_NOTE.includes("開いている伝票は開卓のときの率のまま") && VIP_SERVICE_RATE_NOTE.includes("席種の違う席へ移したときは、移した時点の率になります") && VIP_SERVICE_RATE_OWNER_ONLY === "VIP 席のサービス料率を変えられるのはオーナーだけです。");
+  check("c2(10-1d) 144 配線：欄は「税・サービス料」の区画（fields=service）だけ・オーナーかどうかを渡す・有効な VIP 席がある店か VIP の率が入っている店だけ出す・保存は VIP の率（変えたときだけ・今の列を読み直して set_store_profile）→ 店の率（set_store_pricing）の順・断られたら店の率を送らない・店長は入れられない",
+    pb.includes('<PricingPanel storeId={storeId} fields="service" hideSave saveRef={serviceSaveRef} vipRateOwner={isOwner}') && (pb.match(/vipRateOwner=/g) ?? []).length === 1
+    && pp.includes('const vipOn = fields === "service" && vipRateOwner !== undefined;') && pp.includes('.eq("store_id", storeId).eq("kind", "VIP").eq("is_active", true),') && pp.includes('setVipShow(cur !== "" || (count ?? 0) > 0);')
+    && pp.includes("if (vipOn && vipShow && vipRateOwner && vipRate.trim() !== vipSaved) {") && pp.includes('p_store_id: storeId, p_patch: { service_rate_by_seat: serviceRateBySeatPatchOf((cur as { service_rate_by_seat?: unknown } | null)?.service_rate_by_seat, vipRate) },')
+    && pp.indexOf('supabase.rpc("set_store_profile", {') > 0 && pp.indexOf('supabase.rpc("set_store_profile", {') < pp.indexOf('supabase.rpc("set_store_pricing", {') && pp.includes("の保存に失敗: ${errJa(vipError.message)}`); return false; }")
+    && pp.includes("disabled={!vipRateOwner}") && pp.includes('data-vip-service-rate="1"') && pp.includes('data-vip-service-rate-note="1">{VIP_SERVICE_RATE_NOTE}{!vipRateOwner && VIP_SERVICE_RATE_OWNER_ONLY}</p>}') && pp.includes('if (msg.includes("bad service_rate_by_seat")) return VIP_SERVICE_RATE_ERR;'));
   const inc = groupDueFull([{ line_total: 10_000, kind: "charge" }], { service_rate: 10, round_unit: 1, round_mode: "down", price_display: "tax_included" });
   const exc = groupDueFull([{ line_total: 10_000, kind: "charge" }], { service_rate: 10, round_unit: 1, round_mode: "down", price_display: "tax_excluded", business_tax_status: "taxable" });
   check("c2(10-2) C2-15 新規開卓の伝票＝price_display の凍結値で計算が変わる（内税 11,000／外税 12,100＝税 1,100）・既存の伝票は凍結値のまま（別の行）", inc === 11_000 && exc === 12_100, J([inc, exc]));

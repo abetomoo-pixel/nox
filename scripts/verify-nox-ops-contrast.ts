@@ -97,7 +97,7 @@ try {
     && g.includes("  --primary: #2f7fe7;") && g.includes("button:disabled, .nox-btn:disabled { opacity: .45; cursor: not-allowed; }"));
   check("c(4-3) 配色を OS の設定で変える決まりが無い（prefers-color-scheme が globals.css と app/ops に無い）",
     !/prefers-color-scheme/.test(src("app/globals.css")) && ![shell, login, mfa, src("app/ops/org-list.tsx"), src("app/ops/orgs/new/new-org-form.tsx"), src("app/ops/orgs/[id]/org-detail.tsx")].some((s) => /prefers-color-scheme|colorScheme/.test(s)));
-  check("c(4-4) MFA の initial は検査だけ（page.tsx は渡さない）", src("app/ops/mfa/page.tsx").includes("return <OpsMfaForm />;") && mfa.includes("if (initial) return;"));
+  check("c(4-4) MFA の initial は検査だけ（page.tsx は渡さない）", src("app/ops/mfa/page.tsx").includes("return <OpsMfaForm next={next} />;") && !src("app/ops/mfa/page.tsx").includes("initial") && mfa.includes("if (initial) return;")); // ★裁定559 の小さい直し: page.tsx が渡すのは戻り先だけ
   const ia = src("app/api/auth/invite-accept/route.ts"), sp = src("app/auth/set-password/page.tsx");
   check("c(5-1) invite-accept：パスワードを変えた後に運営者（有効な行）だけ /ops/login・それ以外は /dashboard",
     ia.includes('const { data: op } = await admin.from("ops_operators").select("auth_user_id").eq("auth_user_id", user.id).eq("is_active", true).maybeSingle();')

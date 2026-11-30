@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 type Row = { id: string; created_at: string; page: string; topic: string; store_name: string | null };
 
 export default async function OpsLeadsPage() {
-  const op = await requireOperatorPage();
+  const op = await requireOperatorPage({ next: "/ops/leads" });   // ★裁定559 の小さい直し: ログインと 6 桁の後にこの一覧へ戻す
   if (!mig0245On()) notFound();
   const admin = createAdminClient();
   const [{ data: rows, error }, waiting] = await Promise.all([

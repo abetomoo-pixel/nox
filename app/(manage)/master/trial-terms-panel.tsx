@@ -9,7 +9,7 @@ import Toast from "@/components/ui/toast";
 import SegSelect from "@/components/ui/seg-select";
 import { UnitBox } from "@/components/ui/unit-input";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
-import { TRIAL_BACK_OPTIONS, trialStorePatchOf, trialStoreTermsOf, type TrialBack } from "@/lib/nox/cast/trial-terms";
+import { TRIAL_BACK_NEEDS_WAGE_NOTE, TRIAL_BACK_OPTIONS, trialStorePatchOf, trialStoreTermsOf, type TrialBack } from "@/lib/nox/cast/trial-terms";
 import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（B6）: 補足は項目の横の ⓘ
 
 const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 13 };
@@ -66,7 +66,7 @@ export default function TrialTermsPanel({ stores, isOwner }: { stores: { id: str
           <UnitBox post="日" width="100%"><input type="number" inputMode="numeric" min={1} max={90} value={form.days} disabled={ro} onChange={(e) => setForm((f) => ({ ...f, days: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) }))} style={input} aria-label="体入の日数" /></UnitBox>
         </label>
         <div style={{ minWidth: 0 }}>
-          <span style={label}>体入中のバック</span>
+          <span style={label}>体入中のバック<InfoTip>{TRIAL_BACK_NEEDS_WAGE_NOTE}</InfoTip></span>{/* ★324-2: 体入の時給が未設定の間は「なし」が効かない */}
           <span data-trial-back="1" style={{ display: "block" }}><SegSelect value={form.back} disabled={ro} onChange={(v) => setForm((f) => ({ ...f, back: v === "none" ? "none" : "same" }))} options={TRIAL_BACK_OPTIONS} ariaLabel="体入中のバック" /></span>
         </div>
       </div>

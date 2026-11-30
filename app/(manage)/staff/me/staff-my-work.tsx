@@ -4,6 +4,9 @@
 //   月を選ぶ → 日ごとの出勤・退勤・実働・日計（時給制だけ）→ 月のまとめ（出勤日数・実働・見込み・確定・支払い済み）。読取だけ。
 import { useCallback, useEffect, useState } from "react";
 import { mig0213On, mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0213／0214
+import { mig0197On } from "@/lib/nox/rules-0175/flag"; // ★#273
+import { punchModeOf } from "@/lib/nox/shift/punch-mode"; // ★#273（裁定511-15）: 打刻しない店の判定
+import type { StaffShiftRow } from "@/lib/nox/staff/store-mode-hours"; // ★#273
 import { dayAdjOfSource, loadDayAdjSource } from "@/lib/nox/punch/day-adj-load"; // ★0213／0214
 import { createClient } from "@/lib/supabase/client";
 import Toast from "@/components/ui/toast";
@@ -33,7 +36,16 @@ export default function StaffMyWork({ storeId }: { storeId: string | null }) {
     // ★0213／0214（相談役 11/25）: 自分の店の丸めの履歴と自分の休憩（RLS）＝給与と同じ日の窓。旗 false＝読まない
     const adjF = (mig0213On() || mig0214On()) && storeId ? dayAdjOfSource(await loadDayAdjSource(supabase, storeId, from, to), {}) : null;
     const mid = (data && typeof data === "object" && typeof (data as { membership_id?: unknown }).membership_id === "string") ? (data as { membership_id: string }).membership_id : "";
-    setView(staffMyWorkViewOf(data, month, todayBiz, adjF && mid ? (bd: string) => adjF(mid, bd) : null));
+    // ★#273（相談役 11/29 17:30 ウ）: 打刻しない店＝自分の確定シフト（RLS＝本人の行）を読んで、給与の画面と同じ数え方に。旗 false・打刻する店・店が読めないときは読まない＝今と同じ
+    let smShifts: StaffShiftRow[] | null = null;
+    if (mig0197On() && storeId && mid) {
+      const { data: stS } = await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle();
+      if (punchModeOf((stS?.settings_json ?? null) as Record<string, unknown> | null) === "store") {
+        const { data: sh } = await supabase.from("staff_shifts").select("staff_id, store_id, biz_date, start_hm, end_hm, status").eq("staff_id", mid).eq("status", "confirmed").gte("biz_date", from).lte("biz_date", to);
+        smShifts = (sh ?? []) as StaffShiftRow[];
+      }
+    }
+    setView(staffMyWorkViewOf(data, month, todayBiz, adjF && mid ? (bd: string) => adjF(mid, bd) : null, smShifts));
   }, [month, storeId]);
   useEffect(() => { void load(); }, [load]);
 

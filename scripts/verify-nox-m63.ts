@@ -14,6 +14,7 @@ import { buildV5Plan, v5DefaultState, applyType, ROUND_MODE_LABEL, v5RoundModeOf
 import { MINE_SETTINGS_DEFAULT } from "../lib/nox/store/mine-settings";
 import { STAFF_TABS, STAFF_WORK_HREF, staffTabOf } from "../lib/nox/staff/tabs";
 import { OTHER_204_MANUAL_NOTE } from "../lib/nox/payroll/withholding-kind";
+import { canPickRetiredSensitiveOf, sensitivePickerNameOf } from "../lib/nox/mynumber/retired-picker"; // ★#259（裁定559-1）
 
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: unknown) => { if (ok) pass++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
@@ -94,5 +95,16 @@ check("m63(5-2) F193-4 マイナンバー＝店長は入力と末尾 4 桁（get
   stp.includes('{isOwner && <button onClick={reveal} disabled={!castId} style={btnLight}>表示</button>}') && stp.includes('{mig0193On() && !isOwner && <button type="button" onClick={() => void revealMasked()}') && stp.includes('supabase.rpc("get_cast_mynumber_masked", { p_cast_id: castId })')
   && stp.includes("{isOwner && <button type=\"button\" onClick={() => { setDiscardReason(\"\"); setDiscardOpen(true); }}") && !code(stp).includes("オーナー") && stp.includes("{!canSensitive && <p"));
 
+// ── (5-3) ★#259（裁定559-1・Agoora 2026-11-29 16:58）: 退店した人の機密を開けるのは管理者だけ
+check("m63(5-3) #259 機密・税務情報の選びに退店した人が入るのは管理者（role owner）だけ・店長／スタッフ／キャスト／役なしは在籍の人だけ・退店した人の名前は「{名前}（退店）」・ページは役で読みを分ける（管理者でなければ is_active の人だけ）",
+  canPickRetiredSensitiveOf("owner") === true && ["manager", "staff", "cast", "admin", "", null, undefined].every((r) => canPickRetiredSensitiveOf(r) === false)
+  && sensitivePickerNameOf({ name: "あや", is_active: true }) === "あや" && sensitivePickerNameOf({ name: "あや", is_active: false }) === "あや（退店）"
+  && sys.includes('const castsQ = supabase.from("casts").select("id, name, user_id, is_active").eq("store_id", storeId);')
+  && sys.includes('const { data: casts } = await (canPickRetiredSensitiveOf(role) ? castsQ : castsQ.eq("is_active", true))') && sys.includes('.order("is_active", { ascending: false }).order("name");')
+  && sys.includes(".map((c) => ({ id: c.id, name: sensitivePickerNameOf(c) }))") && code(sys).split('from("casts")').length === 2 && !code(sys).includes('.eq("store_id", storeId).order("is_active"'));
+// ── (5-4) ★#259（決めの問い 259-3＝はい）: アクセス権限の表に「退店した人」の 1 行（管理者だけ）・スタッフの行の後
+check("m63(5-4) #259-3 アクセス権限の表に「退店した人＝機密情報の表示・編集は管理者だけ ●管理者のみ」の 1 行（スタッフの行の後・1 か所）",
+  stp.split("<span style={t.bdKey}>退店した人</span>").length === 2 && stp.includes('<span style={t.bdVal}>機密情報の表示・編集は管理者だけ <b style={{ color: "var(--sub)" }}>●管理者のみ</b></span></div>')
+  && stp.indexOf("<span style={t.bdKey}>スタッフ</span>") < stp.indexOf("<span style={t.bdKey}>退店した人</span>"));
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-m63 ALL PASS (${pass} assertions)`);

@@ -1457,7 +1457,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             <div style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 10 }}>
               <StoreFlagToggle storeId={storeId} flagKey="dohan_auto_hon" isOwner={isOwner} initial={flags.dohan_auto_hon}
                 label="同伴の本指名自動付与"
-                desc="ONにすると、同伴のときフリー（指名なし）を本指名へ自動で昇格します（場内指名はそのまま）。OFF の店は手動で指名を付けます" />
+                desc="予約から同伴で来店したときに効きます。ON の店は、同伴の相手を本指名にして伝票を開きます。OFF の店はフリー（指名なし）＋同伴で開きます（本指名にするときは、レジの「この卓のキャスト」で「本」に切り替えます）" />{/* ★323-1（決めの問い 323-1＝はい・2026-11-29）: 設定の効く場面は予約の来店（裁定511-22）＝レジのフリーの行に「同伴」のチップは出さない（今のまま）・説明をその向きに */}
             </div>
             {mig0217On() && (/* ★0217（起票167・相談役 11/26 の便 L1）: 延長指名は「セット・延長」の枠からここへ移した・ON のときだけ額の欄 */
               <div style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 10 }}>
@@ -1788,7 +1788,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           {/* ★A2（対応表・移設）: read-only ミラー→編集区画へ置換（RPC set_store_pricing 不変・
               担当外フィールドは保存直前にサーバ現在値で埋める＝PricingPanel fields 分割の仕組み） */}
           <div style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-            <PricingPanel storeId={storeId} fields="service" hideSave saveRef={serviceSaveRef} initial={{
+            <PricingPanel storeId={storeId} fields="service" hideSave saveRef={serviceSaveRef} vipRateOwner={isOwner} /* ★144: VIP 席のサービス料率の欄（オーナーだけ入れられる） */ initial={{
               hon_fee: store.hon_fee, jonai_fee: store.jonai_fee, dohan_fee: store.dohan_fee,
               service_rate: store.service_rate, card_tax_rate: store.card_tax_rate,
               round_unit: store.round_unit, round_mode: store.round_mode,

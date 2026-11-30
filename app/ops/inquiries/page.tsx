@@ -14,7 +14,7 @@ type Row = { id: string; org_id: string; store_id: string; kind: string; subject
 const FILTERS: ReadonlyArray<readonly [string, string]> = [["waiting", "未対応"], ["open", "開いている"], ["all", "全部"]];
 
 export default async function OpsInquiriesPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
-  const op = await requireOperatorPage();
+  const op = await requireOperatorPage({ next: "/ops/inquiries" });   // ★裁定559 の小さい直し: ログインと 6 桁の後にこの一覧へ戻す（絞り ?f= は運ばない＝未対応から）
   if (!mig0212On()) notFound();
   const f = (await searchParams).f ?? "waiting";
   const admin = createAdminClient();

@@ -7,6 +7,8 @@ import { mineSettingsOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-
 import { SALES_DUE_NOTE, salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
 import { castRankingModeOf } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: off／self／top
+import { createAdminClient } from "@/lib/supabase/admin"; // ★279: 「自分の順位のみ」の店の「N 人中」の人数だけをサーバで数える（名前・件数は読まない）
+import { rankTotalOf, rankTotalSuffixOf } from "@/lib/nox/mine/rank-total"; // ★279
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +48,12 @@ export default async function RankingPage({ searchParams }: { searchParams?: Pro
   const allRows = (data ?? []) as RankRow[];
   // ★裁定346: self＝自分の行だけ（他人は名前も出さない）・top＝全員の名前と件数（金額は RPC が構造的に返さない）
   const rows = rankMode === "self" ? allRows.filter((r) => r.is_self) : allRows;
+  // ★279（裁定559-6）: get_cast_ranking は「自分の順位のみ」の店のキャストに自分の 1 行だけを返す（mig cast_ranking_scope_279 の後）＝「N 人中」は行数から取れない。
+  //   人数だけをサーバで数える（自店の在籍キャストの数＝関数が順位を付ける相手と同じ条件・head: true＝行は読まない）。上位も出す店は今までどおり行数。
+  const { count: castCount } = rankMode === "self" && store
+    ? await createAdminClient().from("casts").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("is_active", true)
+    : { count: null };
+  const castTotal = rankTotalOf(rankMode, allRows.length, castCount);
   // ★裁定346 追補1（0171・便 P171）: 売上軸の自分の順位＝get_cast_sales_rank（cast は自分の 1 行だけ＝他人の金額・順位は返らない・売上は給与と同じ按分）
   const { data: salesRank } = store ? await supabase.rpc("get_cast_sales_rank", { p_store_id: store.id, p_period: period }) : { data: null };
   const mySales = ((salesRank ?? []) as { rank: number; cast_name?: string | null; sales: number; is_self: boolean }[]).find((r) => r.is_self) ?? null;
@@ -57,7 +65,7 @@ export default async function RankingPage({ searchParams }: { searchParams?: Pro
     <div>
       <div style={{ margin: "2px 0 14px" }}>
         <h1 style={t.pheadH1}>ランキング（{period}）</h1>
-        <p style={t.pheadP}>{axis === "sales" ? "売上（按分）によるランキングです。" : "指名件数によるランキングです。"}{axis === "sales" ? "表は自分の 1 行だけです（ほかの人の額は出ません）。" : rankMode === "self" ? `（自分の順位のみ・${allRows.length}人中）` : ""}</p>{/* ★裁定363: 既定＝売上 */}{/* ★裁定346: self は他人の名前を出さない */}
+        <p style={t.pheadP}>{axis === "sales" ? "売上（按分）によるランキングです。" : "指名件数によるランキングです。"}{axis === "sales" ? "表は自分の 1 行だけです（ほかの人の額は出ません）。" : rankMode === "self" ? `（自分の順位のみ${castTotal === null ? "" : `・${castTotal}人中`}）` : ""}</p>{/* ★裁定363: 既定＝売上 */}{/* ★裁定346: self は他人の名前を出さない */}
         {/* ★2026-11-18 夜（相談役 ⑥ C-3）: 切り替えは小さいリンクをやめ「売上｜指名」のタブ（.nox-segtabs・URL の ?axis=nom は今までどおり） */}
         <div className="nox-segtabs" role="tablist" aria-label="ランキングの指標" data-rank-axis={axis} style={{ marginTop: 10 }}>
           <Link href="/mine/ranking" role="tab" aria-selected={axis === "sales"} className={axis === "sales" ? "on" : undefined} data-rank-tab="sales">売上</Link>
@@ -94,7 +102,7 @@ export default async function RankingPage({ searchParams }: { searchParams?: Pro
           </tbody>
         </table>
         </div>
-        {mySales && <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }}>売上の順位: <b className="num">{mySales.rank}位</b> / {allRows.length}人中</p>}
+        {mySales && <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }}>売上の順位: <b className="num">{mySales.rank}位</b>{rankTotalSuffixOf(castTotal)}</p>}{/* ★279: 人数は castTotal（自分の順位のみの店＝サーバが数えた数） */}
         {mySales && salesBasisOf((store?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "subtotal" && <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }} data-sales-due-note="mine-ranking">{SALES_DUE_NOTE}</p>}{/* ★287 */}
       </section>
       )}

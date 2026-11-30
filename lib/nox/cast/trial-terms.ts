@@ -9,6 +9,8 @@ export const TRIAL_DECIDE_RPC = "cast_trial_decide";
 export type TrialBack = "same" | "none";
 export const TRIAL_BACK_OPTIONS: ReadonlyArray<readonly [TrialBack, string]> = [["same", "本採用と同じ"], ["none", "なし"]];
 export const TRIAL_WAGE_MAX = 100000;
+/** ★324-2（決めの問い 324-2＝はい・2026-11-29）: 店舗設定「体験入店の条件」の「体入中のバック」の ⓘ。体入の時給が未設定（店にも本人にも無い）の間は体入の式ごと当たらない（lib/nox/payroll/trial.ts の trialRawOf の頭）＝「なし」が効かない事を知らせる。式は変えていない */
+export const TRIAL_BACK_NEEDS_WAGE_NOTE = "体入の時給が店にも本人にも入っていない間は、体入の扱いにならず（プランの時給で計算）、「なし」を選んでもバックは本採用と同じに付きます。バックを付けないときは、体入の時給も入れてください（0 円も入れられます）。";
 
 /** 店の既定（欠損＝時給 未設定・バック 本採用と同じ・日数 3） */
 export function trialStoreTermsOf(sj: Record<string, unknown> | null | undefined): { wage: number | null; back: TrialBack; days: number } {

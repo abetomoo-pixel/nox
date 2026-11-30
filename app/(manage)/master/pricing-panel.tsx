@@ -5,12 +5,13 @@ import GroupedNumberInput from "@/components/ui/grouped-number-input"; // ★便
 // 現在値は stores 列（page が select して渡す）。owner/manager のみ（RPC 側も強制＝二重）。
 // 指名料3種は「charge 明細の既定単価マスタ」＝会計への自動加算はしない（現行の手動明細構造を維持・
 // 自動加算は golden 域＝別裁定）。cardTAX は現状 日報集計のみ適用（#25 値裁定前は会計加算しない）。
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SegSelect from "@/components/ui/seg-select";
 import { createClient } from "@/lib/supabase/client";
 import { errJa as errJaDict } from "@/lib/nox/errors";
 import * as t from "@/lib/nox/ui/theme";
 import Toast, { useToast } from "@/components/ui/toast";
+import { VIP_SERVICE_RATE_ERR, VIP_SERVICE_RATE_HINT, VIP_SERVICE_RATE_LABEL, VIP_SERVICE_RATE_NOTE, VIP_SERVICE_RATE_OWNER_ONLY, serviceRateBySeatPatchOf, vipServiceRateErrOf, vipServiceRateTextOf } from "@/lib/nox/pricing/vip-service-rate"; // ★144
 
 export type Pricing = {
   hon_fee: number; jonai_fee: number; dohan_fee: number;
@@ -23,6 +24,7 @@ const input: React.CSSProperties = { ...t.input, width: 90, padding: "8px 10px",
 function errJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
   if (msg.includes("bad pricing")) return "入力値が範囲外です（率0〜100・丸め単位1〜10000）";
+  if (msg.includes("bad service_rate_by_seat")) return VIP_SERVICE_RATE_ERR; // ★144: set_store_profile の止め
   if (msg.includes("forbidden")) return "権限がありません";
   return errJaDict(msg); // ★2026-11-26（食い違い 55）
 }
@@ -34,12 +36,14 @@ function errJa(msg: string | undefined): string {
  *   RPC は set_store_pricing 7値一括のまま（原則7）＝分割マウント時は**保存直前に stores を
  *   再読し、担当外フィールドをサーバ現在値で埋めて**全値明示送信する（他区画で保存済みの
  *   値を stale な initial で巻き戻さないための必須補正）。 */
-export default function PricingPanel({ storeId, initial, fields = "all", hideSave = false, saveRef }: {
+export default function PricingPanel({ storeId, initial, fields = "all", hideSave = false, saveRef, vipRateOwner }: {
   storeId: string; initial: Pricing; fields?: "all" | "shimei" | "service" | "card_tax" | "round";
   /** ★便 SH-UI-c2 C2-15: 親カードの 1 ボタンでまとめて保存するとき＝自前の保存ボタンを出さない */
   hideSave?: boolean;
   /** ★便 SH-UI-c2 C2-15: 親から save() を呼ぶ口（成功＝true・失敗＝false） */
   saveRef?: React.MutableRefObject<(() => Promise<boolean>) | null>;
+  /** ★144（Agoora 2026-11-29 の決め 7）: fields="service" のときの「VIP 席のサービス料率」の欄。true＝オーナー（入れられる）／false＝店長（見るだけ＝保存の set_store_profile がオーナー限定）／渡さない＝欄を出さない（今までと同じ） */
+  vipRateOwner?: boolean;
 }) {
   const supabase = createClient();
   const { msg, setMsg } = useToast();
@@ -51,10 +55,40 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
   const [unit, setUnit] = useState(initial.round_unit);
   const [mode, setMode] = useState(initial.round_mode);
   const [busy, setBusy] = useState(false);
+  // ★144: VIP 席のサービス料率＝stores.service_rate_by_seat の "VIP"（空欄＝鍵を外す＝店の率と同じ）。欄を出すのは、有効な VIP 席がある店か、VIP の率がもう入っている店だけ
+  const vipOn = fields === "service" && vipRateOwner !== undefined;
+  const [vipShow, setVipShow] = useState(false);
+  const [vipSaved, setVipSaved] = useState("");
+  const [vipRate, setVipRate] = useState("");
+  useEffect(() => {
+    if (!vipOn) return;
+    let alive = true;
+    void (async () => {
+      const [{ data: s }, { count }] = await Promise.all([
+        supabase.from("stores").select("service_rate_by_seat").eq("id", storeId).maybeSingle(),
+        supabase.from("seats").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("kind", "VIP").eq("is_active", true),
+      ]);
+      if (!alive) return;
+      const cur = vipServiceRateTextOf((s as { service_rate_by_seat?: unknown } | null)?.service_rate_by_seat);
+      setVipSaved(cur); setVipRate(cur); setVipShow(cur !== "" || (count ?? 0) > 0);
+    })();
+    return () => { alive = false; };
+  }, [storeId, vipOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save(): Promise<boolean> {
     setMsg(null);
     setBusy(true);
+    // ★144: VIP 席の率（オーナーが欄の値を変えたときだけ）を先に保存＝断られたら店の率も送らない。今の列を読み直し、ほかの席種の鍵は残して VIP だけ置き換える
+    if (vipOn && vipShow && vipRateOwner && vipRate.trim() !== vipSaved) {
+      const vErr = vipServiceRateErrOf(vipRate);
+      if (vErr) { setBusy(false); setMsg(`保存に失敗: ${vErr}`); return false; }
+      const { data: cur } = await supabase.from("stores").select("service_rate_by_seat").eq("id", storeId).maybeSingle();
+      const { error: vipError } = await supabase.rpc("set_store_profile", {
+        p_store_id: storeId, p_patch: { service_rate_by_seat: serviceRateBySeatPatchOf((cur as { service_rate_by_seat?: unknown } | null)?.service_rate_by_seat, vipRate) },
+      });
+      if (vipError) { setBusy(false); setMsg(`${VIP_SERVICE_RATE_LABEL}の保存に失敗: ${errJa(vipError.message)}`); return false; }
+      setVipSaved(vipRate.trim());
+    }
     // 原則7: 全値を明示送信（null を送らない＝coalesce リセットの余地を作らない）
     let vals = {
       hon_fee: hon, jonai_fee: jonai, dohan_fee: dohan,
@@ -111,6 +145,13 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
       {(fields === "all" || fields === "service") && (
         numField("サービス料率", service, setService, "%（会計に加算）")
       )}
+      {vipOn && vipShow && (/* ★144: 店の率の欄の隣。空欄＝店の率と同じ（薄い字で店の率）・店長は見るだけ */
+        <label style={{ fontSize: 12, color: "var(--sub)" }} data-vip-service-rate="1">
+          {VIP_SERVICE_RATE_LABEL}
+          <GroupedNumberInput value={vipRate} onChange={(v) => setVipRate(v === "" ? "" : String(Number(v.slice(0, 3))))} placeholder={String(service)} disabled={!vipRateOwner} style={{ ...input, display: "block", marginTop: 4 }} ariaLabel={VIP_SERVICE_RATE_LABEL} />
+          <span style={{ fontSize: 10.5, display: "block", marginTop: 2 }}>{VIP_SERVICE_RATE_HINT}</span>
+        </label>
+      )}
       {(fields === "all" || fields === "card_tax") && (
         numField("カード手数料（日報集計用）", cardTax, setCardTax, "%（日報集計のみ・伝票請求額には含まれません）")
       )}
@@ -132,6 +173,7 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
       <div>
         <Toast msg={msg} />
         {fieldsRow}
+        {vipOn && vipShow && <p style={{ fontSize: 10.5, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.7 }} data-vip-service-rate-note="1">{VIP_SERVICE_RATE_NOTE}{!vipRateOwner && VIP_SERVICE_RATE_OWNER_ONLY}</p>}{/* ★144 */}
         {!hideSave && <div className="nox-actions" style={{ marginTop: 12 }}>{/* ★裁定244: フォーム直下の保存＝中央 */}
           <button style={{ ...t.btnGold, ...t.btnSm }} disabled={busy} onClick={() => void save()}>
             {fields === "shimei" ? "指名・同伴料金を保存"

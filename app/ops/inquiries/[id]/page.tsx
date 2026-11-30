@@ -12,9 +12,9 @@ import { opsInquiryWaitingCountOf } from "@/lib/nox/ops/inquiry-waiting"; // ★
 export const dynamic = "force-dynamic";
 
 export default async function OpsInquiryPage({ params }: { params: Promise<{ id: string }> }) {
-  const op = await requireOperatorPage();
-  if (!mig0212On()) notFound();
   const { id } = await params;
+  const op = await requireOperatorPage({ next: `/ops/inquiries/${id}` });   // ★裁定559 の小さい直し: ログインと 6 桁の後にこの 1 件へ戻す（id が uuid の形でなければ opsNextOf が通さない＝今までどおり）
+  if (!mig0212On()) notFound();
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const admin = createAdminClient();
   const { data: inq } = await admin.from("ops_inquiries").select("id, org_id, store_id, kind, subject, status, status_at, created_role, store_add, added_store_id, last_from, last_at, store_read_at, created_at").eq("id", id).maybeSingle();

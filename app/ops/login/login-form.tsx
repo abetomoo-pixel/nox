@@ -7,8 +7,9 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import { LOGIN_FAIL_TEXT } from "@/lib/nox/ops/labels";
+import { opsMfaPathOf, opsNextOf } from "@/lib/nox/ops/ops-next";
 
-export default function OpsLoginForm({ again = false }: { /** ★0209（起票155 の 2）: 今のセッションが使えなくなった（認証アプリのリセットの後など）＝もう一度ログイン */ again?: boolean } = {}) {
+export default function OpsLoginForm({ again = false, next = null }: { /** ★0209（起票155 の 2）: 今のセッションが使えなくなった（認証アプリのリセットの後など）＝もう一度ログイン */ again?: boolean; /** ★裁定559 の小さい直し: ログインと 6 桁の後に戻る先（page が opsNextOf に通した物・ここでももう一度通す） */ next?: string | null } = {}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +30,7 @@ export default function OpsLoginForm({ again = false }: { /** ★0209（起票15
       setBusy(false); setErr(LOGIN_FAIL_TEXT); return;
     }
     setBusy(false);
-    router.replace("/ops/mfa");
+    router.replace(opsMfaPathOf(opsNextOf(next)));   // ★裁定559 の小さい直し: 戻り先があれば 6 桁の画面へ運ぶ（無ければ今までどおり /ops/mfa）
     router.refresh();
   }
   return (

@@ -460,6 +460,8 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
                   : <span style={t.bdVal}>閲覧不可（封印） <b style={{ color: "var(--sub)" }}>●制限</b></span>}</div>{/* ★F193-4 */}
               <div style={t.bdRow}><span style={t.bdKey}>スタッフ</span>
                 <span style={t.bdVal}>閲覧不可 <b style={{ color: "var(--sub)" }}>●制限</b></span></div>
+              <div style={t.bdRow}><span style={t.bdKey}>退店した人</span>{/* ★#259（裁定559-1・決めの問い 259-3＝はい）: 退店した人の機密を開けるのは管理者だけ（店長の選びには在籍の人だけ・関数も店長には断る） */}
+                <span style={t.bdVal}>機密情報の表示・編集は管理者だけ <b style={{ color: "var(--sub)" }}>●管理者のみ</b></span></div>
             </div>
             <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               {mig0193On() ? "※ マイナンバーの全桁の表示・廃棄と支払調書（全桁）は管理者だけ。店長の閲覧も操作履歴に残ります。" : "※ 税務設定（雇用区分・インボイス・登録番号）は店長も閲覧・編集できます（機密＝本名・生年月日・マイナンバーのみ封印）。"}

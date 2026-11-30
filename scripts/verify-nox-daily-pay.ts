@@ -47,7 +47,7 @@ async function main() {
     const before = JSON.stringify(await one(snapSql, [A1.id]));
     // masked は不触（md5 6f401f45・戻り text）
     const msk = await one<{ m: string; rt: string }>("select md5(replace(prosrc, E'\\r', '')) m, pg_get_function_result(oid) rt from pg_proc where pronamespace='public'::regnamespace and proname='get_cast_mynumber_masked'");
-    check("dp(5-0) get_cast_mynumber_masked（md5 b9804c26＝★0201f の 3 引数・service だけ・戻り text）＝309 追補2 (f)", msk?.m.slice(0, 8) === "b9804c26" /* ★0201f（2026-11-13）: d44d4f3c→b9804c26 */ /* ★0193（2026-11-04）: 6f401f45→d44d4f3c */ && msk?.rt === "text", JSON.stringify(msk));
+    check("dp(5-0) get_cast_mynumber_masked（md5 9911708e＝★259 v2 の退店した人の断りの 2 行・3 引数・service だけ・戻り text）＝309 追補2 (f)", msk?.m.slice(0, 8) === "9911708e" /* ★259 v2（裁定559-1・mig retired_sensitive_admin_only_259）: b9804c26→9911708e */ /* ★0201f（2026-11-13）: d44d4f3c→b9804c26 */ /* ★0193（2026-11-04）: 6f401f45→d44d4f3c */ && msk?.rt === "text", JSON.stringify(msk));
 
     await db.query("begin");
     try {
@@ -188,6 +188,25 @@ async function main() {
       check("dp(5-2) discard_status 廃棄前: owner／manager 自店／cast 本人＝has_mynumber true・廃棄列 null（1 行）", st1o.ok && st1o.rows.length === 1 && st1o.rows[0].has_mynumber === true && st1o.rows[0].mynumber_deleted_at === null && st1m.ok && st1m.rows[0].has_mynumber === true && st1c.ok && st1c.rows[0].has_mynumber === true, JSON.stringify([st1o, st1m, st1c]));
       check("dp(5-3) discard_status: 他 cast forbidden／他店 manager（B1）forbidden／cast_sensitive 行なし＝0 行", /forbidden/.test(errOf(stOther)) && /forbidden/.test(errOf(stMgrB)) && stNone.ok && stNone.rows.length === 0, [errOf(stOther), errOf(stMgrB)].join(" / "));
       check("dp(5-4) discard_status 廃棄後: has_mynumber false・deleted_at・'overwrite_null'／audit を書かない（呼出 7 回で audit_logs 不変）", st2.ok && st2.rows.length === 1 && st2.rows[0].has_mynumber === false && st2.rows[0].mynumber_deleted_at !== null && st2.rows[0].mynumber_deletion_method === "overwrite_null" && au1 === au0, JSON.stringify([st2, au0, au1]));
+      // ★259 v2（裁定559-1・mig retired_sensitive_admin_only_259 の後だけ積む）: 退店した人（casts.is_active が false）の機密は、店長（自店）でも読めない（3 本）。管理者は読める・在籍の人は前と同じ・在籍に戻すとまた読める
+      const masked259 = async (actor: string, cast: string) => { await T.asPg(); return T.call("select public.get_cast_mynumber_masked($1::uuid, $2::uuid, $3::uuid) v", [A1.org_id, actor, cast]); };
+      await db.query("update public.casts set is_active = false, left_on = (now() at time zone 'Asia/Tokyo')::date where id=$1", [castB]);
+      const ret259m = [await as(mgr, "select public.get_cast_sensitive_ext($1)", [castB]), await as(mgr, "select * from public.get_cast_sensitive($1)", [castB]), await masked259(mgr.id, castB)];
+      const ret259o = [await as(owner, "select public.get_cast_sensitive_ext($1)", [castB]), await as(owner, "select * from public.get_cast_sensitive($1)", [castB]), await masked259(owner.id, castB)];
+      const act259m = [await as(mgr, "select public.get_cast_sensitive_ext($1)", [castA]), await as(mgr, "select * from public.get_cast_sensitive($1)", [castA]), await masked259(mgr.id, castA)];
+      await db.query("update public.casts set is_active = true, left_on = null where id=$1", [castB]);
+      const rej259m = [await as(mgr, "select public.get_cast_sensitive_ext($1)", [castB]), await as(mgr, "select * from public.get_cast_sensitive($1)", [castB]), await masked259(mgr.id, castB)];
+      check("dp(5-5) ★259 v2: 退店した人の機密＝店長（自店）は 3 本とも forbidden・管理者は 3 本とも通る／在籍の人は店長（自店）も 3 本とも通る／在籍に戻すと店長（自店）はまた通る",
+        ret259m.every((r) => /forbidden/.test(errOf(r))) && ret259o.every((r) => r.ok) && act259m.every((r) => r.ok) && rej259m.every((r) => r.ok), JSON.stringify([ret259m.map(errOf), ret259o.map(errOf), act259m.map(errOf), rej259m.map(errOf)]));
+      // ★259 h2（決めの問い 259-2＝はい・同じ mig の書く 2 本）: 退店した人の機密は、店長（自店）でも上書きできない（set_cast_sensitive・set_cast_sensitive_ext）。管理者は書ける・在籍の人は前と同じ・在籍に戻すとまた書ける
+      await db.query("update public.casts set is_active = false, left_on = (now() at time zone 'Asia/Tokyo')::date where id=$1", [castB]);
+      const w259m = [await as(mgr, "select public.set_cast_sensitive_ext($1, $2::jsonb)", [castB, JSON.stringify({ phone: "000-0000-0259" })]), await as(mgr, "select public.set_cast_sensitive($1, $2, $3::date, null)", [castB, "dp259", "1990-01-01"])];
+      const w259o = [await as(owner, "select public.set_cast_sensitive_ext($1, $2::jsonb)", [castB, JSON.stringify({ phone: "000-0000-0259" })]), await as(owner, "select public.set_cast_sensitive($1, $2, $3::date, null)", [castB, "dp259", "1990-01-01"])];
+      const w259a = [await as(mgr, "select public.set_cast_sensitive_ext($1, $2::jsonb)", [castA, JSON.stringify({ phone: "000-0000-0259" })]), await as(mgr, "select public.set_cast_sensitive($1, $2, $3::date, null)", [castA, "dp259", "1990-01-01"])];
+      await db.query("update public.casts set is_active = true, left_on = null where id=$1", [castB]);
+      const w259r = [await as(mgr, "select public.set_cast_sensitive_ext($1, $2::jsonb)", [castB, JSON.stringify({ phone: "000-0000-0259" })]), await as(mgr, "select public.set_cast_sensitive($1, $2, $3::date, null)", [castB, "dp259", "1990-01-01"])];
+      check("dp(5-6) ★259 h2: 退店した人の機密の上書き＝店長（自店）は 2 本とも forbidden・管理者は 2 本とも通る／在籍の人は店長（自店）も 2 本とも通る／在籍に戻すと店長（自店）はまた通る",
+        w259m.every((r) => /forbidden/.test(errOf(r))) && w259o.every((r) => r.ok) && w259a.every((r) => r.ok) && w259r.every((r) => r.ok), JSON.stringify([w259m.map(errOf), w259o.map(errOf), w259a.map(errOf), w259r.map(errOf)]));
     } finally {
       await T.asPg();
       await db.query("rollback");

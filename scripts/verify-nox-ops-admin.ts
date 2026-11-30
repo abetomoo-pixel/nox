@@ -78,7 +78,7 @@ check("(2-3) opsAdminApiRes＝旗 false 404・管理者でなければ 403 'forb
 check("(2-4) requireOperator＝旗の後ろだけ mfa_reset_at を読み stale を渡す・user.factors（毎回 Auth のサーバ）と AMR・relogin は画面 /ops/login?again=1（MFA の画面も通さない）",
   ro.includes('const cols = mig0209On() ? "auth_user_id, email, name, role, is_active, mfa_reset_at" : "auth_user_id, email, name, role, is_active";')
   && ro.includes("const stale = mig0209On() && !!op") && ro.includes("factors: user.factors ?? [], mfaResetAt: op.mfaResetAt ?? null") && ro.includes("aal?.currentAuthenticationMethods")
-  && ro.indexOf('if (gate === "relogin") redirect("/ops/login?again=1");') > 0 && ro.indexOf('if (gate === "relogin") redirect("/ops/login?again=1");') < ro.indexOf('if (gate === "mfa" && !opts.allowMfa)'));
+  && ro.indexOf('if (gate === "relogin") redirect(opsLoginPathOf({ again: true, next }));') > 0 && ro.indexOf('if (gate === "relogin") redirect(opsLoginPathOf({ again: true, next }));') < ro.indexOf('if (gate === "mfa" && !opts.allowMfa)'));
 check("(2-5) 足す＝店のユーザーと運営者のメールを先に見る → 招待（件名は今のテンプレのまま）→ ops_operator_add → 失敗は今回できた auth だけ消す",
   S.add.indexOf('from("users")') < S.add.indexOf("inviteUserByEmail") && S.add.indexOf('from("ops_operators")') < S.add.indexOf("inviteUserByEmail") && S.add.indexOf("inviteUserByEmail") < S.add.indexOf('rpc("ops_operator_add"')
   && S.add.includes("if (fresh) await admin.auth.admin.deleteUser(authUser.id)") && S.add.includes('p_role: f.role') && !/from\("ops_operators"\)\.(insert|update|upsert|delete)/.test(Object.values(S).join("\n")));
