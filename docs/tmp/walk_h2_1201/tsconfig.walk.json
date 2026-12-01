@@ -1,0 +1,1 @@
+{ "extends": "../../../tsconfig.json", "compilerOptions": { "noEmit": true, "incremental": false, "allowImportingTsExtensions": true, "noImplicitAny": false }, "include": ["walk_h2.mts", "../walk_1125_common.mts"] }
