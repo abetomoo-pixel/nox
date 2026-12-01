@@ -10,13 +10,13 @@ import * as t from "@/lib/nox/ui/theme";
 import { hm2min, min2hm } from "@/lib/nox/shift-time";
 import { fmtEnd30 } from "../master/staff-shift-panel";
 import type { Pattern } from "./staff-shift-board";
-import { STAFF_AVAIL_ASK_TEXT, baseTimeDiffersOf, defaultPatternFor, nextOf30h, staffAvailConfirmTextOf, staffAvailNgTextOf, staffBaseTimeLabelOf, type StaffAvailJudge } from "@/lib/nox/shift/staff-place"; // ★M-118
+import { STAFF_AVAIL_ASK_TEXT, STAFF_SHIFT_OVERLAP_NOTE, baseTimeDiffersOf, defaultPatternFor, nextOf30h, staffAvailConfirmTextOf, staffAvailNgTextOf, staffBaseTimeLabelOf, staffShiftOverlapsOf, type StaffAvailJudge } from "@/lib/nox/shift/staff-place"; // ★M-118・★273-b
 
 export type PlaceArgs = { patternId: string; startHm: string; endHm: string };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const input: React.CSSProperties = { ...t.input, width: "auto", padding: "6px 8px", fontSize: 12.5 };
 
-export default function StaffPlaceForm({ staffName, patterns, wishPatternIds, placedPatternIds, disabled = false, busy = false, onPlace, avail = null }: {
+export default function StaffPlaceForm({ staffName, patterns, wishPatternIds, placedPatternIds, placedTimes = [], disabled = false, busy = false, onPlace, avail = null }: {
   /** 選択中のスタッフ名（見出し用） */
   staffName: string;
   /** その日に有効な枠（effectivePatterns 済み） */
@@ -25,6 +25,8 @@ export default function StaffPlaceForm({ staffName, patterns, wishPatternIds, pl
   wishPatternIds: string[];
   /** その人がその日に配置済みの枠 id（同じ枠は再配置できない） */
   placedPatternIds: string[];
+  /** ★273-b（束 H-2・12/01）: その人がその日に配置済みのシフトの時刻（重なりの 1 行の知らせに使う・止めない）。渡さない窓（人起点）は知らせない */
+  placedTimes?: { start_hm: string; end_hm: string }[];
   disabled?: boolean;
   busy?: boolean;
   onPlace: (args: PlaceArgs) => void | Promise<void>;
@@ -46,6 +48,7 @@ export default function StaffPlaceForm({ staffName, patterns, wishPatternIds, pl
   const invalid = endMin <= hm2min(start);
   const adjusted = !!pat && (start !== pat.start_hm || endHm !== pat.end_hm);
   const already = !!patternId && placedPatternIds.includes(patternId);
+  const overlaps = !already && !invalid && staffShiftOverlapsOf(start, endHm, placedTimes); // ★273-b: 止めずに 1 行で知らせる（裁定565-1 の 273-3＝重なった時間も足す）
 
   return (
     <div>
@@ -95,6 +98,7 @@ export default function StaffPlaceForm({ staffName, patterns, wishPatternIds, pl
               : "枠の時刻のまま配置します（配置後の変更は「時刻を上書き」）"}
           </p>
           {already && <p style={{ fontSize: 11, color: "var(--bad)", margin: "6px 0 0" }}>この枠にはすでに配置済みです（別の枠を選ぶか、配置済みの行を取り消してください）。</p>}
+          {overlaps && <p style={{ fontSize: 11, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }} data-staff-shift-overlap="1">{STAFF_SHIFT_OVERLAP_NOTE}</p>}{/* ★273-b */}
           <div className="nox-actions" style={{ marginTop: 10 }}>
             <button type="button" style={btnDark} disabled={disabled || busy || !patternId || invalid || already}
               onClick={() => {

@@ -59,15 +59,26 @@ export function staffStoreModeDaysOf(punchDays: readonly StaffDayHours[], shiftM
 
 /** 日ごとの勤怠の行（staffDayRowsOf の結果）にシフトから作った日を重ねる＝サマリの実働と日ごとの表の時給分を揃える（行の形はキャストの「確定シフト基準」と同じ basis 'shift'） */
 export function staffStoreModeDayRowsOf(rows: readonly AttendanceDayRow[], days: readonly StaffStoreModeDay[], shifts: readonly StaffShiftRow[], membershipId: string, todayBiz: string): AttendanceDayRow[] {
-  const shiftOf = new Map<string, { start: string; end: string }>();
-  for (const s of shifts) if (s.staff_id === membershipId && s.status === "confirmed" && !shiftOf.has(s.biz_date) && staffShiftSpanMinOf(s) > 0) shiftOf.set(s.biz_date, { start: s.start_hm, end: s.end_hm });
+  // ★273-a（束 H-2・12/01・相談役）: 同じ日の確定シフトを全部持つ（開始の早い順・同じなら終了の早い順）。行の shift は最初の 1 本・2 本以上の日だけ shiftAll に全部（実働の hours は前から全部の和）。
+  //   前は最初に出会った 1 本（読む問い合わせの並び＝DB の返す順）だけを shift に入れていた＝時刻は 1 本・時間は和で食い違って見えた。
+  const allOf = new Map<string, { start: string; end: string }[]>();
+  for (const s of shifts) {
+    if (s.staff_id !== membershipId || s.status !== "confirmed" || staffShiftSpanMinOf(s) <= 0) continue;
+    const a = allOf.get(s.biz_date) ?? []; a.push({ start: s.start_hm, end: s.end_hm }); allOf.set(s.biz_date, a);
+  }
+  for (const a of allOf.values()) a.sort((x, y) => x.start.localeCompare(y.start) || x.end.localeCompare(y.end));
+  const shiftsOf = (bizDate: string): { shift: { start: string; end: string } | null; shiftAll?: { start: string; end: string }[] } => {
+    const a = allOf.get(bizDate) ?? [];
+    return a.length >= 2 ? { shift: a[0], shiftAll: a } : { shift: a[0] ?? null };
+  };
   const byDate = new Map(rows.map((r) => [r.bizDate, r]));
   for (const d of days) {
     if (!d.fromShift) continue;
     const hours = Math.round((d.minutes / 60) * 10) / 10;
     const cur = byDate.get(d.bizDate);
-    if (cur) { byDate.set(d.bizDate, { ...cur, shift: shiftOf.get(d.bizDate) ?? cur.shift, hours, basis: "shift", final: cur.final ?? "ok", missingOut: false, working: false }); continue; }
-    byDate.set(d.bizDate, { bizDate: d.bizDate, shift: shiftOf.get(d.bizDate) ?? null, inHm: null, outHm: null, corrections: [], late: false, absent: false, early: false, contactAt: null,
+    const sh = shiftsOf(d.bizDate);
+    if (cur) { byDate.set(d.bizDate, { ...cur, shift: sh.shift ?? cur.shift, ...(sh.shiftAll ? { shiftAll: sh.shiftAll } : {}), hours, basis: "shift", final: cur.final ?? "ok", missingOut: false, working: false }); continue; }
+    byDate.set(d.bizDate, { bizDate: d.bizDate, shift: sh.shift, ...(sh.shiftAll ? { shiftAll: sh.shiftAll } : {}), inHm: null, outHm: null, corrections: [], late: false, absent: false, early: false, contactAt: null,
       hours, basis: "shift", okuri: { n: 0, modes: [] }, note: "", missingOut: false, missingIn: false, working: false, future: d.bizDate > todayBiz, final: "ok",
       inPunchId: null, outPunchId: null, shiftId: null, cancelled: false });
   }

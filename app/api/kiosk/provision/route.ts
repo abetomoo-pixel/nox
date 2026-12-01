@@ -141,7 +141,12 @@ export async function POST(req: Request) {
       const password = genPassword();
       const { data: au, error: eUp } = await admin.auth.admin.updateUserById(dev.auth_user_id as string, { password });
       if (eUp) return NextResponse.json({ error: `auth update failed: ${eUp.message}` }, { status: 500 });
-      return NextResponse.json({ device_id: deviceId, login_email: au.user?.email ?? "", initial_password: password, reissued: true });
+      // ★#121（食い違い 121・決めの問い 121-1／121-2＝はい）: 端末アカウントのログインは、パスワードを替えた時に切れる（本番の読み 11/29）＝残るのは PIN で開いたままの操作担当と、監査が無い事。
+      //   kiosk_reissue_revoke（押した人のログインで呼ぶ＝役・自店・デモの柵は関数の中にも）＝kiosk_sessions（操作担当）を終える・監査「端末の認証情報を再発行」。ログインの仕組み（auth）には触らない。
+      //   発行済みのアクセストークンは期限（本番 1,440 分）まで残る＝閉じない（121-1）＝すぐ止めるのは「無効化」（確かめの文で知らせる）
+      const { data: rv, error: eRv } = await g.supabase.rpc("kiosk_reissue_revoke", { p_device_id: deviceId });
+      if (eRv) return NextResponse.json({ device_id: deviceId, login_email: au.user?.email ?? "", initial_password: password, reissued: true, operator_closed: false, warn: `operator close failed: ${eRv.message}` });
+      return NextResponse.json({ device_id: deviceId, login_email: au.user?.email ?? "", initial_password: password, reissued: true, operator_closed: true, closed: rv ?? null });
     }
 
     // ── reactivate 分岐（★0190 M-29 ⑤: 無効化した端末を「再発行して有効化」＝kiosk_reactivate（is_active=true・上限 3 台・audit）→ auth は unban＋新 PW を同じ updateUserById で。

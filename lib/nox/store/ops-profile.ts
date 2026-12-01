@@ -6,7 +6,7 @@ import { mig0233On } from "@/lib/nox/rules-0175/flag"; // ★0233（裁定511-10
 export type PaymentMethods = { cash: boolean; card: boolean; emoney: boolean; qr: boolean };
 export type PunchMethods = { self: boolean; proxy: boolean; kiosk: boolean; cast_kiosk?: boolean }; // ★0233（裁定511-10）: cast_kiosk＝店の端末でキャストが打刻するか（無い＝true・kiosk が OFF なら端末は誰も打刻しない）
 export type OpsProfile = {
-  invoice_registered_on: string; // '' ＝ null（未登録／不明）
+  invoice_registered_on: string; // '' ＝ null（空欄＝登録日での判定をしない＝★119。未登録かどうかは 料金・会計 の invoice_status）
   pay_day: string;               // 入力中は文字列（保存時に Number）
   tax_inclusive_display: boolean;
   use_vip: boolean;

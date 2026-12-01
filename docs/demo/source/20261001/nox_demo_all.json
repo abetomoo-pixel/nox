@@ -5895,7 +5895,7 @@
           "rank_id": "NOIR-RANK-default",
           "base_hourly_yen": 4000,
           "shift_request_type": "availability",
-          "joined_on": "2026-09-15",
+          "joined_on": "2026-09-01",
           "employment_contract_type": "not_set",
           "is_active": true,
           "is_demo": true,

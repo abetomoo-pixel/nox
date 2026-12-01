@@ -6,7 +6,7 @@
 //   取消済み＝「取消済み」の印（薄く）。390px＝日付・出／退・日計の 3 列（.opt は隠す）＋行を押して残りを開く（globals.css .nox-kintai）。
 import { useState } from "react";
 import * as t from "@/lib/nox/ui/theme";
-import { BASIS_MARK, correctionTextOf, flagsTextOf, hm47Ja, kintaiOutCellOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet";
+import { BASIS_MARK, correctionTextOf, flagsTextOf, hm47Ja, kintaiOutCellOf, shiftCellOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet"; // ★273-a: shiftCellOf＝同じ日の確定シフトを全部
 import { backsDetailTextOf, yenCellOf } from "@/lib/nox/payroll/daily-pay";
 import { roundedCellOf } from "@/lib/nox/punch/day-window"; // ★0213
 import { hoursMinutesJaOf } from "@/lib/nox/mine/attendance-month"; // ★2026-11-13（相談役【3】b）: 時間は「◯ 時間 ◯ 分」
@@ -51,7 +51,7 @@ export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undef
     <>
       <tr data-kintai-day={r.bizDate} data-missing-out={r.missingOut ? "1" : undefined} data-cancelled={r.cancelled ? "1" : undefined} style={{ cursor: "pointer", ...dim }} onClick={() => setOpen((v) => !v)}>
         <td style={t.td}>{dateCell}{r.cancelled && <span className="nox-stpill" style={{ marginLeft: 6 }} data-kintai-cancelled="1">取消済み</span>}</td>
-        <td className="opt num" style={t.td}>{r.shift ? `${r.shift.start}–${hm47Ja(r.shift.end)}` : "—"}</td>
+        <td className="opt num" style={t.td}>{(shiftCellOf(r) || "—")}</td>
         <td className="num" style={t.td}>{r.missingIn ? (onFix
             ? <button type="button" className="nox-link" style={{ color: "var(--bad)", fontWeight: 700 }} data-kintai-fix="in" onClick={(e) => { e.stopPropagation(); onFix(r, "in"); }} title="出勤の時刻を入れる">出勤記録なし</button>
             : <span style={{ color: "var(--bad)", fontWeight: 700 }}>出勤記録なし</span>) : (r.adj?.inRoundedHm && r.inHm ? <span data-kintai-rounded-in={r.adj.inRoundedHm}>{roundedCellOf(r.inHm, r.adj.inRoundedHm, hm47Ja)}</span> : hm47Ja(r.inHm))}{/* ★0213: 丸めた日は「20:07→20:15」 */}{r.inHm && !r.shift && !r.cancelled && (/* ★便 M-10（確定 ⑧）→★便 M-14 ②: シフト無し出勤＝「シフトとして確定」（採用・確定のシフトを作って時給分を付ける） */
@@ -89,7 +89,7 @@ export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undef
       </tr>
       {open && (
         <tr className="nox-kintai-more" data-kintai-more={r.bizDate}><td colSpan={9 + (withPay ? KINTAI_PAY_HEADS.length : 0)} style={{ ...t.td, fontSize: 12, color: "var(--sub)" }}>
-          確定シフト {r.shift ? `${r.shift.start}–${hm47Ja(r.shift.end)}` : "—"}／実働 {hoursTxt}{r.hours > 0 ? `（${BASIS_MARK[r.basis]}）` : ""}／{flags || "遅刻・当欠・早退なし"}／送り {r.okuri.n > 0 ? `${r.okuri.n}（${r.okuri.modes.join("・")}）` : "なし"}／{r.corrections.length > 0 ? r.corrections.map((c) => correctionTextOf(c, withBy)).join(" / ") : "店の修正なし"}{r.note ? `／${r.note}` : ""}
+          確定シフト {(shiftCellOf(r) || "—")}／実働 {hoursTxt}{r.hours > 0 ? `（${BASIS_MARK[r.basis]}）` : ""}／{flags || "遅刻・当欠・早退なし"}／送り {r.okuri.n > 0 ? `${r.okuri.n}（${r.okuri.modes.join("・")}）` : "なし"}／{r.corrections.length > 0 ? r.corrections.map((c) => correctionTextOf(c, withBy)).join(" / ") : "店の修正なし"}{r.note ? `／${r.note}` : ""}
           {bv && <><br /><span data-kintai-more-break={bv.totalMin}>{breakDaySummaryOf(bv)}：{bv.spans.map(breakSpanTextOf).join("・")}</span></>}{/* ★起票170: 390px は休憩の列が隠れる＝開いた行に出す */}
           {withPay && p && <><br />時給分 {yenCellOf(p.wage)}{p.hourly ? `（¥${p.hourly.toLocaleString("en-US")}/h × ${hoursMinutesJaOf(p.hours)}）` : ""}／バック {yenCellOf(p.backs.total)}{p.backs.total !== 0 ? `（${backsDetailTextOf(p.backs)}）` : ""}／罰金・減額 {yenCellOf(p.fine, { neg: true })}{p.fineNotes.length ? `（${p.fineNotes.join("・")}）` : ""}／控除 {yenCellOf(p.ded, { neg: true })}{p.dedNotes.length ? `（${p.dedNotes.join("・")}）` : ""}／日計 {yenCellOf(p.total)}</>}
         </td></tr>

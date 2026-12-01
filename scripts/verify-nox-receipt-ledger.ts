@@ -22,6 +22,7 @@
  *   (12) staff-register 発行可・cast 'forbidden'・他店 manager 'forbidden'
  *   (12b) ★起票181: 元の行つき（p_reissue_of）・取引日つき（p_biz_date）の発行は owner と自店の manager だけ＝staff（can_register・出勤中）は 'forbidden'・元の行は有効のまま・自店の manager は通る
  *   (13) billing locked（org_billing 一時 canceled）＝issue/void とも 'billing locked' →復元
+ *   (14) ★119（mig receipt_regdate_119 の後・裁定559-7）: 店のインボイス登録日より前の会計の領収書は、発行者の写しの登録番号が空（鍵は残る・公開の返りも空）・登録日の当日は番号あり・登録日が空の店は判定しない（前と同じ）
  *
  * fixture: P56 接頭辞・seed 不触・closed 伝票は admin 直 insert（段53 型・seat は既存流用）。
  *   stores.name / org_billing.status は snapshot→finally 復元＋自己 assert。
@@ -66,6 +67,9 @@ async function main() {
   const { data: sA1row } = await admin.from("stores").select("id, org_id, name").eq("name", STORE_A1).single();
   const sA1 = sA1row as { id: string; org_id: string; name: string };
   const origStoreName = sA1.name;
+  // ★119: 店 A1 の課税の形（4 列）を控える＝段56(14) が書き換え、cleanup で読んだ時の値に戻す
+  const { data: origTax } = await admin.from("stores").select("business_tax_status, invoice_status, invoice_reg_no, invoice_registered_on").eq("id", sA1.id).single();
+  const restoreTax = async () => { if (origTax) await admin.from("stores").update(origTax as Record<string, unknown>).eq("id", sA1.id); };
   const { data: origBilling } = await admin.from("org_billing").select("status").eq("org_id", sA1.org_id).maybeSingle();
   const { data: mgrU } = await admin.from("users").select("id").eq("email", FIXTURE_USERS.managerA1.email).single();
   const actorId = (mgrU as { id: string }).id;
@@ -87,6 +91,7 @@ async function main() {
     }
     await admin.from("stores").update({ name: origStoreName }).eq("id", sA1.id);
     if (origBilling) await admin.from("org_billing").update({ status: origBilling.status }).eq("org_id", sA1.org_id);
+    await restoreTax(); // ★119
   };
 
   const mgr = await signIn("managerA1");
@@ -272,8 +277,37 @@ async function main() {
         has(eI, "billing locked") && has(eV, "billing locked"),
         JSON.stringify({ eI: eI?.message, eV: eV?.message }));
     }
+
+    // ═══ (14) ★119（mig receipt_regdate_119 の後・裁定559-7）: 店のインボイス登録日より前の会計の領収書は、発行者の写しの登録番号が空 ═══
+    {
+      const REG = "T1234567890123"; // 検査用の字（本物の番号ではない）
+      const ca = await mkClosed(5000, "2031-05-10T21:00:00+09:00"), cb = await mkClosed(5000, "2031-05-11T21:00:00+09:00"); // 会計の営業日 05-10／05-11
+      const setTax = async (regOn: string | null) => {
+        const { error } = await admin.from("stores").update({ business_tax_status: "taxable", invoice_status: "registered", invoice_reg_no: REG, invoice_registered_on: regOn }).eq("id", sA1.id);
+        if (error) throw new Error(`段56(14) 店の課税の形の書き換え: ${error.message}`);
+      };
+      const regOf = async (checkId: string) => {
+        const { data, error } = await mgr.rpc("receipt_issue", { p_check_id: checkId, p_amount: 1000, p_recipient: null, p_proviso: null });
+        const j = (data ?? {}) as { issuer_snapshot?: Record<string, unknown> | null; token?: string };
+        const { data: pub } = j.token ? await anon.rpc("nox_receipt_public", { p_token: j.token }) : { data: null };
+        const ps = (((pub ?? []) as Record<string, unknown>[])[0]?.issuer_snapshot ?? null) as Record<string, unknown> | null;
+        return { err: error?.message ?? null, hasKey: !!j.issuer_snapshot && "reg_no" in j.issuer_snapshot, reg: (j.issuer_snapshot?.reg_no ?? null) as string | null, pub: (ps?.reg_no ?? null) as string | null };
+      };
+      await setTax("2031-05-11");
+      const a1 = await regOf(ca), b1 = await regOf(cb);
+      check("段56(14-1) ★119 登録日 2031-05-11 の店: 会計の営業日 05-10 の伝票の領収書＝登録番号は空（鍵は残る・公開の返りも空）", !a1.err && a1.hasKey && a1.reg === null && a1.pub === null, JSON.stringify(a1));
+      check("段56(14-2) ★119 同じ店: 会計の営業日 05-11（登録日の当日）の伝票の領収書＝登録番号あり（公開の返りも同じ）", !b1.err && b1.reg === REG && b1.pub === REG, JSON.stringify(b1));
+      await setTax(null);
+      const a2 = await regOf(ca);
+      check("段56(14-3) ★119 登録日が空の店: 前と同じ＝「登録済み」なら番号あり（登録日では判定しない）", !a2.err && a2.reg === REG && a2.pub === REG, JSON.stringify(a2));
+      await restoreTax();
+    }
   } finally {
     await cleanup();
+    { // ★119: 店 A1 の課税の形が、読んだ時の値に戻っている
+      const { data: nowTax } = await admin.from("stores").select("business_tax_status, invoice_status, invoice_reg_no, invoice_registered_on").eq("id", sA1.id).single();
+      check("段56（掃除）★119 店 A1 の課税の形（4 列）を元に戻した", JSON.stringify(nowTax) === JSON.stringify(origTax), JSON.stringify(nowTax));
+    }
     const { count: leftIss } = await admin.from("receipt_issues")
       .select("id", { count: "exact", head: true }).in("check_id", checkIds.length ? checkIds : ["00000000-0000-0000-0000-000000000000"]);
     const { data: st } = await admin.from("stores").select("name").eq("id", sA1.id).single();

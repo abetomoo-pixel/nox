@@ -56,7 +56,7 @@ import { PAY_FEE_MODE_LABEL, feeAmountArgOf, feeRateEffectiveOf, feeRateInputOf,
 import StepBtn from "@/components/ui/step-button"; // ★便 2 M-17 追補: 率の −／＋（長押しで連続＝C2-8 と同じ部品）
 import { extCurrentOf, extPickerRowsOf, EXT_PICKER_BOX_STYLE, type ExtPickItem } from "@/lib/nox/rules-0175/ext-pattern"; // ★連続便 3 追補 P-10（裁定408 系） ★0224: 多いときの一覧
 import { discountActionOf, feeModesForRoleOf, staffDiscountCapOf, staffDiscountLevelOf } from "@/lib/nox/rules-0175/staff-discount"; // ★追補 2（裁定421 候補・0175 v2 ★24）
-import { receiptDescDefaultOf, printedRegNoOf } from "@/lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補）
+import { receiptDescDefaultOf, printedRegNoOf, regNoForCheckOf, checkBizDateOf, receiptCutoffOf } from "@/lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補） ★119（決めの問い 119-1）: 登録日の 1 条件
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U／AB）: メッセージ表示の共通部品
@@ -577,6 +577,9 @@ export default function RegisterBoard({
   const [keptLineIds, setKeptLineIds] = useState<Set<string>>(new Set());
   const [storeName, setStoreName] = useState("");
   const [invoiceRegNo, setInvoiceRegNo] = useState(""); // 適格請求書の登録番号（★裁定536＝料金・会計の列 stores.invoice_reg_no・「登録済み」のときだけ・空=行を出さない）
+  const [invoiceRegOn, setInvoiceRegOn] = useState<string | null>(null); // ★119: 店のインボイス登録日（stores.invoice_registered_on・空＝比べない）
+  const [rcptCutoff, setRcptCutoff] = useState<string | null>("06:00"); // ★119: 会計の営業日の切替時刻（receipt_issue と同じ読み）
+  const [closeBizDay, setCloseBizDay] = useState<string | null>(null); // ★119: 会計完了の窓の伝票の会計の営業日（閉じた時刻から）
   const [payMethodsOn, setPayMethodsOn] = useState<{ card: boolean; emoney: boolean; qr: boolean }>({ card: true, emoney: false, qr: false }); // ★0164（便 W5-2b）: 入金ボタンの出し分け（現金は常に）
   const [taxInclusive, setTaxInclusive] = useState(false); // ★0164（便 W5-2b）: 内税表示の店＝金額表記の印（計算は不変）
   const [arEnabled, setArEnabled] = useState(false); // ★0155（裁定309-1・便 S-2）: settings_json.ar_enabled＝false の店は支払方法「売掛」を出さない（サーバの 'ar disabled' が本体＝二重防御）
@@ -936,15 +939,31 @@ export default function RegisterBoard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ★119（決めの問い 119-1＝はい・119-2a・119-2b）: 会計完了の窓の伝票の会計の営業日（閉じた時刻＝無ければ開いた時刻を、店の切替時刻で営業日にした日＝receipt_issue と同じ式）＝紙の領収書の登録番号の判定に使う
+  const closeCheckId = closeInfo?.checkId ?? null;
+  useEffect(() => {
+    setCloseBizDay(null);
+    if (!closeCheckId) return;
+    let alive = true;
+    void (async () => {
+      const { data } = await supabase.from("checks").select("closed_at, started_at").eq("id", closeCheckId).maybeSingle();
+      if (alive) setCloseBizDay(checkBizDateOf(data, rcptCutoff));
+    })();
+    return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closeCheckId, rcptCutoff]);
+
   // E8-1b F6→R2-c: 領収書の店名＋適格請求書 登録番号（★裁定536（118）＝列 invoice_reg_no と invoice_status・表示専用・1回取得）
   useEffect(() => {
     if (!storeId) return;
     let alive = true;
     void (async () => {
-      const { data } = await supabase.from("stores").select("name, settings_json, card_surcharge_rate, payment_methods, price_display, invoice_status, invoice_reg_no").eq("id", storeId).single(); // ★0164（便 W5-2b）: 支払い方法・内税表示
+      const { data } = await supabase.from("stores").select("name, settings_json, card_surcharge_rate, payment_methods, price_display, invoice_status, invoice_reg_no, invoice_registered_on").eq("id", storeId).single(); // ★0164（便 W5-2b）: 支払い方法・内税表示 ★119: インボイス登録日
       if (alive) {
         setStoreName((data?.name as string | undefined) ?? "");
         setInvoiceRegNo(printedRegNoOf(data as Record<string, unknown> | null)); // ★裁定536（118）: 「登録済み」の店だけ列の番号（settings_json.invoice_reg_no は読まない）
+        setInvoiceRegOn(typeof data?.invoice_registered_on === "string" ? data.invoice_registered_on : null); // ★119
+        setRcptCutoff(receiptCutoffOf(data?.settings_json)); // ★119
         // ★0155（裁定309-1）: 売掛の店設定（キー無し＝false＝新規店の既定「不可」・ar_policy_ok と同じ読み）
         const ar = (data?.settings_json as Record<string, unknown> | null)?.ar_enabled === true;
         setArEnabled(ar);
@@ -2972,7 +2991,7 @@ export default function RegisterBoard({
           発行済み（rcptIssued）を1枚=1ページで印字。R-番号・発行日＋取引日併記（R2-12）・
           適格請求書事項（登録番号・内税10%＝ePOS 既在項目と同型）・公開 URL の QR。 */}
       {/* ★便 GV-C C-13: 印字実体は共用部品（/receipts の行ごとの印刷と同じ） */}
-      {closeInfo && rcptIssued.length > 0 && <ReceiptPrintSheet items={rcptIssued} storeName={storeName} invoiceRegNo={invoiceRegNo} />}
+      {closeInfo && rcptIssued.length > 0 && <ReceiptPrintSheet items={rcptIssued} storeName={storeName} invoiceRegNo={regNoForCheckOf(invoiceRegNo, invoiceRegOn, closeBizDay)} />}{/* ★119（決めの問い 119-1＝はい）: 会計の営業日が店のインボイス登録日より前なら番号を出さない（receipt_issue と同じ判定） */}
       {check ? (
       /* ── 伝票ビュー（全面）── */
       <div className="nox-checkview">

@@ -112,8 +112,8 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
     const { data } = await supabase.from("referral_payouts").select("id, amount, withholding").in("id", ids);
     const rs = (data ?? []) as { id: string; amount: number; withholding: number }[];
     const amt = rs.reduce((a, r) => a + r.amount, 0), wh = rs.reduce((a, r) => a + r.withholding, 0);
+    await loadUnpaid(); // ★記事 40（束 H-2・12/01）: 読み直しが頭で帯を消す（setPayMsg(null)）ので、先に読み直してから緑の帯を出す
     setPayMsg({ kind: "success", text: `支払を確定しました: ${rs.length} 件・額面 ${yen(amt)}・源泉 ${yen(wh)}・渡す額 ${yen(amt - wh)}${paidVia === "cash_daily" ? "（当日現金＝今日の営業日の日報の「紹介料(現金)」に入ります。日報を締めた後に支払ったときは、その日の再締めで入ります）" : ""}` });
-    await loadUnpaid();
   }
   async function payOne(id: string) {
     if (payBusy) return; setPayBusy(true); setPayMsg(null);

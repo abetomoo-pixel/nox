@@ -3416,6 +3416,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-settings-fold > summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--sub); }
 .nox-settings-save { position: sticky; bottom: calc(var(--nox-bnav-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--card); border-top: 1px solid var(--line); padding: 10px 0; margin-bottom: -4px; }
 @media (min-width: 900px) { .nox-settings-save { bottom: 0; } }
+/* ★束 H-2（12/01・259 の写しの気づき）: 機密情報のアクセス権限の表＝左の役の名前（店長 など）が右の長い字に押されて 2 行に割れないよう、左の札だけ縮めない */
+.nox-access-table > div > span:first-child { flex-shrink: 0; white-space: nowrap; margin-right: 10px; }
 /* ★2026-11-16（Agoora 17:20）: マスタの共通のタブ（リンク）もスマホは 2 列＝横にすべらせない。奇数のときは最後の 1 つを横いっぱい。900 以上は従来の 1 段（横スクロール） */
 @media (min-width: 900px) { .nox-subnav-tabs { overflow-x: auto; } }
 @media (max-width: 899px) {

@@ -342,7 +342,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
           {loaded && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
               {on("opsTax") && <label style={{ display: "block", minWidth: 0 }}>
-                <span style={label}>インボイス登録日<InfoTip>登録日より前の会計には登録番号を印字しません・空欄＝未登録</InfoTip></span>
+                <span style={label}>インボイス登録日<InfoTip>登録日より前の会計の領収書には登録番号を出しません。空欄のときは判定しません（番号を出すかは 料金・会計 › 会計設定 の「インボイス」が「登録済み」かどうかで決まります）</InfoTip></span>{/* ★119（裁定559-7）: 空欄＝未登録ではない＝判定しない */}
                 <DatePicker value={form.ops.invoice_registered_on} disabled={busy} onChange={(v) => setOps({ invoice_registered_on: v })} ariaLabel="インボイス登録日" />{/* ★M-82 */}
               </label>}
               {on("opsPay") && <label style={{ display: "block", minWidth: 0 }}>

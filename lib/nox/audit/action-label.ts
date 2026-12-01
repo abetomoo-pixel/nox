@@ -32,7 +32,7 @@ const EXACT: Record<string, string> = {
   set_store_okuri_mode: "送りの方式を変更", set_store_okuri_base: "送りの基準額を変更", set_store_line_limit: "LINE の送信上限を変更", set_store_line_config: "LINE の設定を変更", set_line_secret: "LINE の鍵を設定",
   set_store_mine_settings: "マイページの設定を変更", set_store_norm_config: "ノルマの設定を変更", set_store_cast_register: "店のキャストのレジ使用", store_sales_target_set: "売上目標を設定",
   set_printer_config: "プリンタの設定", rotate_store_token: "店の公開用の鍵を作り直し", flag_toggle: "機能の ON／OFF", set_referrer: "紹介者を設定",
-  kiosk_login: "端末でログイン", kiosk_lock: "端末をロック", kiosk_provision: "端末を発行", kiosk_device_bind: "端末を固定", kiosk_device_unbind: "端末の固定を解除", kiosk_deactivate: "端末を無効化", kiosk_reactivate: "端末を有効化",
+  kiosk_login: "端末でログイン", kiosk_lock: "端末をロック", kiosk_provision: "端末を発行", kiosk_device_bind: "端末を固定", kiosk_device_unbind: "端末の固定を解除", kiosk_deactivate: "端末を無効化", kiosk_reactivate: "端末を有効化", kiosk_reissue_revoke: "端末の認証情報を再発行", // ★#121: 台帳 M-29 ② の語
   kiosk_qr_open: "QR 打刻を開始", kiosk_qr_claim: "QR で打刻", kiosk_qr_secret: "QR の鍵を更新", kiosk_person_claim: "端末で本人のログイン", kiosk_person_end: "端末の本人のログインを終了",
   notice_create: "お知らせを作成", notice_update: "お知らせを変更", notice_delete: "お知らせを削除", notice_mark_read: "お知らせを既読", line_bind_token_create: "LINE 連携のコードを発行", bind_line: "LINE を連携", line_link_remove: "LINE の連携を解除",
   terms_accept: "利用規約に同意", create_org: "会社を作成（運営）", add_store: "店舗を追加（運営）", "demo.reset": "デモを初期化", seed_marker: "検証用のデータ",

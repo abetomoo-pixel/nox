@@ -451,7 +451,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
           <section className="nox-cardtop" style={card}>
             <h3 style={h3}>アクセス権限</h3>
             <p style={subP}>機密情報を閲覧できる役割（実際の権限設定に基づく表示）</p>
-            <div style={{ display: "grid", gap: 6, fontSize: 12 }}>
+            <div className="nox-access-table" style={{ display: "grid", gap: 6, fontSize: 12 }}>{/* ★束 H-2（12/01・写しの気づき 259）: 左の役の名前が右の長い字に押されて 2 行に割れる＝globals.css の .nox-access-table で左の札だけ縮めない */}
               <div style={t.bdRow}><span style={t.bdKey}>管理者</span>
                 <span style={t.bdVal}>表示・編集・支払調書用の全表示 <b style={{ color: "var(--ok)" }}>●許可</b></span></div>
               <div style={t.bdRow}><span style={t.bdKey}>店長</span>

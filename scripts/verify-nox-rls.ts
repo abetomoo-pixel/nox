@@ -193,6 +193,7 @@ async function main() {
   let stockLogId = "";
   // F1e の日報 id（reclose audit を名指しで引くため・daily_reports は 1881 で毎回消して作り直す＝per-run）
   let f1eReportId = "";
+let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営業日の日報の id＝F1e の 2 つ目の塊の終わりで、f1eReportId と一緒に名指しで消す
   {
     const c = await signIn("managerA1");
     const { data: stores } = await c.from("stores").select("id, name").eq("name", STORE_A1);
@@ -2106,6 +2107,7 @@ async function main() {
       p_counted_cash: null, p_note: null, p_force: false, p_idem_key: randomUUID(),
     });
     check("F1e 翌営業日 close 成功", !eNx && typeof repNext === "string", eNx?.message);
+    if (typeof repNext === "string") f1eNextReportId = repNext; // ★f（束 H-2）
     const { data: repN } = await c.from("daily_reports").select("slips, cash").eq("id", repNext).single();
     check("F1e DB 帰属: 境界外（06:00）は翌営業日 slips=1", repN?.slips === 1 && repN?.cash === 0, JSON.stringify(repN));
 
@@ -2158,6 +2160,13 @@ async function main() {
     const { data: repsC } = await cc.from("daily_reports").select("id");
     check("F1e castA1a daily_reports = 0行（パターン2）", (repsC ?? []).length === 0, `got ${(repsC ?? []).length}`);
     await cc.auth.signOut();
+    // ★起票186 の続き（裁定565-2 の f）: F1e が締めた店 A1 の今日と翌営業日の日報の 2 行を、id で名指しして消す（自分が作った行だけ）。
+    //   残すと、門の後も A1 の今日の営業日が締まった形のまま残る（11/29・11/30 に本番で見えた形）。f1eReportId の読み（reclose の監査）は上で済んでいる。
+    //   ★束 H-2（12/01・開発の CC）: 起草の行は 1 つ目の塊の名前（admin・repNext）を使っていて型が通らない＝翌営業日の id は外の f1eNextReportId に控え、ここで service の client を作る。
+    const svcF = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+    const f1eIds = [f1eReportId, f1eNextReportId].filter((x) => x !== "");
+    const { error: eF1eDel } = await svcF.from("daily_reports").delete().in("id", f1eIds);
+    check("F1e 後片付け：自分が締めた今日と翌営業日の日報 2 行を id で消す（店 A1 を締まった形で残さない）", !eF1eDel && f1eIds.length === 2, eF1eDel?.message ?? JSON.stringify(f1eIds));
   }
 
   // ══════════════════════════════════════════════════════════

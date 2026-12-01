@@ -26,6 +26,8 @@ export type AttendanceDayRow = {
   bizDate: string;
   /** 確定シフト（0-47 域 HH:MM）。無ければ null */
   shift: { start: string; end: string } | null;
+  /** ★273-a（束 H-2・12/01）: 同じ日に確定シフトが 2 本以上ある日だけ、全部（開始の早い順）。shift はその先頭。無い日はキーなし＝今と同じ */
+  shiftAll?: { start: string; end: string }[];
   /** 実打刻 出／退（0-47 域 HH:MM・翌表記は hm47Ja で） */
   inHm: string | null; outHm: string | null;
   /** ★0213／0214: 丸め・休憩が効いた日だけ（丸めた出／退＝丸めのある日だけ・休憩の分・時間に使った分・閉じていない休憩）。無い日はキーなし＝今と同じ */
@@ -205,6 +207,9 @@ export const flagsTextOf = (r: Pick<AttendanceDayRow, "late" | "absent" | "early
 export const correctionTextOf = (c: AttendanceDayRow["corrections"][number], withBy = true): string =>
   `${c.kind === "in" ? "出勤" : "退勤"} ${c.before ?? "（なし）"}→${c.after ?? "（削除）"}${withBy && c.by ? `・${c.by}` : ""}${c.at ? `・${c.at}` : ""}・${c.reason}`;
 
+/** ★273-a（束 H-2・12/01）: 日ごとの行の「確定シフト」の字＝同じ日に 2 本以上あれば全部を「・」でつなぐ（開始の早い順）・1 本なら今と同じ・無ければ空 */
+export const shiftCellOf = (r: Pick<AttendanceDayRow, "shift" | "shiftAll">): string =>
+  (r.shiftAll && r.shiftAll.length >= 2 ? r.shiftAll : r.shift ? [r.shift] : []).map((s) => `${s.start}–${hm47Ja(s.end)}`).join("・");
 /** ②の列（CSV と印刷で同じ順） */
 export const SHEET_COLUMNS = ["日付", "確定シフト", "出勤", "退勤", "店の修正", "遅刻・当欠・早退", "実働h", "基準", "送り", "備考"] as const;
 /** ★0213／0214（相談役 11/25）: 丸め・休憩を使う店の CSV だけ足す列（丸めない店・休憩の無い店の CSV は今と 1 バイト同じ） */
@@ -214,7 +219,7 @@ export function sheetRowCellsOf(r: AttendanceDayRow, opts: { withBy?: boolean; w
   const payCells = opts.withPay ? dailyPayCellsOf(r.pay) : []; // ★便 SH-UI-c2 C2-3: CSV・印刷用にも同じ列
   return [
     r.bizDate,
-    r.shift ? `${r.shift.start}–${hm47Ja(r.shift.end)}` : "",
+    shiftCellOf(r), /* ★273-a: 同じ日の確定シフトを全部 */
     hm47Ja(r.inHm), kintaiOutCellOf(r).text, /* ★便 M-14: 画面と同じ（今日＝勤務中・過去日＝退勤記録なし） */
     r.corrections.map((c) => correctionTextOf(c, opts.withBy ?? true)).join(" / "),
     flagsTextOf(r),

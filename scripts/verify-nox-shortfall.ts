@@ -15,6 +15,8 @@ import { payTimeBasisOf, PAY_TIME_BASIS_DEFAULT } from "../lib/nox/payroll/time-
 import { buildPayInput, type CastRaw, type StoreMasters } from "../lib/nox/payroll/assemble";
 import { REINA_INPUT } from "./fixtures-pay";
 import { isRpcMissing, shortfallSyncRowsOf } from "../lib/nox/payroll/shortfall-sync"; // ★便 L-2-4
+import { shiftCellOf, hm47Ja } from "../lib/nox/payroll/attendance-sheet"; // ★273-a（束 H-2・12/01）
+import { STAFF_SHIFT_OVERLAP_NOTE, staffShiftOverlapsOf } from "../lib/nox/shift/staff-place"; // ★273-b（束 H-2・12/01）
 import { staffShiftMinutesByDateOf, staffShiftSpanMinOf, staffStoreModeDayRowsOf, staffStoreModeDaysOf } from "../lib/nox/staff/store-mode-hours"; // ★#273（裁定511-15・v2）: 打刻しない店のスタッフの時間
 import { staffPayOf } from "../lib/nox/staff/pay";
 import { spanMinutes } from "../lib/nox/shift-time";
@@ -164,6 +166,23 @@ check("sf(14-4) finalize route: run_create → payroll_carryover_sync（draft �
   const rows = staffStoreModeDayRowsOf([], d3, [sh("2026-11-03", "19:00", "26:00"), sh("2026-11-04", "19:00", "26:00"), sh("2026-11-05", "19:00", "26:00")], "m1", "2026-11-26");
   check("sf(16-9) #273 日ごとの表の行: 確定シフトから作った日＝実働 7h・基準 'shift'・シフト 19:00–26:00・出退は無し・未来でない",
     rows.length === 3 && rows.every((r) => r.hours === 7 && r.basis === "shift" && r.shift?.start === "19:00" && r.shift?.end === "26:00" && r.inHm === null && r.outHm === null && !r.future && r.final === "ok"), JSON.stringify(rows[0]));
+  // ★273-a（束 H-2・12/01・相談役）: 同じ日に重なる 2 枠（後から足した 21:00–26:00 が先に来る並び）＝行のシフトは開始の早い順で全部・先頭は 17:00–22:00・実働は和の 10h（裁定565-1 の 273-3＝足す）・1 本の日は shiftAll を持たない
+  const two = [sh("2026-11-29", "21:00", "26:00"), sh("2026-11-29", "17:00", "22:00"), sh("2026-11-28", "19:00", "26:00")];
+  const rows2 = staffStoreModeDayRowsOf([], staffStoreModeDaysOf([], staffShiftMinutesByDateOf(two, "m1", "2026-11-30"), new Set()), two, "m1", "2026-11-30");
+  const r29 = rows2.find((r) => r.bizDate === "2026-11-29"), r28 = rows2.find((r) => r.bizDate === "2026-11-28");
+  check("sf(16-10) #273-a 同じ日の確定シフトを全部・開始の早い順（17:00–22:00・21:00–26:00）・先頭が shift・実働 10h／1 本の日は shiftAll なし・字は「17:00–22:00・21:00–翌2:00」",
+    !!r29 && r29.shift?.start === "17:00" && JSON.stringify(r29.shiftAll) === JSON.stringify([{ start: "17:00", end: "22:00" }, { start: "21:00", end: "26:00" }]) && r29.hours === 10
+    && !!r28 && r28.shiftAll === undefined && r28.shift?.start === "19:00"
+    && shiftCellOf(r29) === `17:00–22:00・21:00–${hm47Ja("26:00")}` && shiftCellOf(r28) === `19:00–${hm47Ja("26:00")}` && shiftCellOf({ shift: null }) === "", JSON.stringify([r29, shiftCellOf(r29 ?? { shift: null })]));
+  // ★273-b（束 H-2・12/01・相談役）: 日から配置する窓＝同じ人・同じ日のほかのシフトと時刻が重なる時に、止めずに 1 行で知らせる
+  const placed = [{ start_hm: "17:00", end_hm: "22:00" }];
+  const spf = fs.readFileSync("app/(manage)/shift/staff-place-form.tsx", "utf8"), spd = fs.readFileSync("app/(manage)/shift/staff-place-day.tsx", "utf8");
+  check("sf(16-11) #273-b 重なりの知らせ＝21:00–26:00 は重なる・22:00–26:00（端が接するだけ）と 12:00–17:00 は重ならない・配置済み無し／長さ無しは重ならない・文は 1 つ・窓は止めない（配置のボタンの止めに overlaps を入れない）・日から配置する窓だけ時刻を渡す",
+    staffShiftOverlapsOf("21:00", "26:00", placed) && !staffShiftOverlapsOf("22:00", "26:00", placed) && !staffShiftOverlapsOf("12:00", "17:00", placed) && staffShiftOverlapsOf("16:00", "18:00", placed)
+    && !staffShiftOverlapsOf("21:00", "26:00", []) && !staffShiftOverlapsOf("21:00", "21:00", placed)
+    && STAFF_SHIFT_OVERLAP_NOTE === "同じ日の別のシフトと時間が重なっています。重なった時間も実働に数えます"
+    && spf.includes('{overlaps && <p style={{ fontSize: 11, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }} data-staff-shift-overlap="1">{STAFF_SHIFT_OVERLAP_NOTE}</p>}')
+    && spf.includes("disabled={disabled || busy || !patternId || invalid || already}") && spd.includes("placedTimes={dayList.filter((s) => s.staff_id === sel.staff.id).map((s) => ({ start_hm: s.start_hm, end_hm: s.end_hm }))}"));
 }
 
 // ★#273（ウ＝相談役 11/29 17:30）: 月報の人件費と本人のホームも、給与の画面と同じ関数（staffShiftMinutesByDateOf → staffStoreModeDaysOf）で数える

@@ -23,7 +23,7 @@ import { keepCallTextOf, keepSearchOf, keepSortOf, keepTagOf, tagLabelDefaultOf 
 import { extButtonTextOf, extCountTextOf, extCurrentOf, extLineNameOf, extMenuShowOf } from "../lib/nox/rules-0175/ext-pattern"; // ★連続便 3 追補 P-10
 import { discountActionOf, feeModesForRoleOf, staffDirectDiscountOf, staffDiscountCapOf, staffDiscountLevelOf } from "../lib/nox/rules-0175/staff-discount"; // ★追補 2（裁定421 候補）
 import { castCanPayOf, castPaymentsOf, castRegisterLevelOf, castRegisterNavOf } from "../lib/nox/rules-0175/cast-register"; // ★追補 2（裁定420）
-import { issuerLinesOf, paymentMethodOf, printedRegNoOf, receiptDescDefaultOf, regNoValidOf, stampNoticeOf, taxBreakdownOf, taxLineTextOf } from "../lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補）
+import { issuerLinesOf, paymentMethodOf, printedRegNoOf, receiptDescDefaultOf, regNoValidOf, stampNoticeOf, taxBreakdownOf, taxLineTextOf, printedRegNoAtOf, regNoForCheckOf, checkBizDateOf, receiptCutoffOf } from "../lib/nox/rules-0175/invoice-receipt"; // ★119: 登録日の 1 条件の 4 つ // ★追補 2 同乗 R-6（裁定422 候補）
 import { kioskIdleSecOf, kioskTilesOf, operatorBarTextOf, unlockNextOf } from "../lib/nox/rules-0175/kiosk"; // ★追補 2 同乗 R-7（裁定423 候補）
 import { counterBytesOf, kioskQrTokenOf, parseKioskQrToken, qrLockOf, tokenWindowOkOf, totpCodeFromHmac, totpCounterOf, totpRemainSecOf } from "../lib/nox/rules-0175/kiosk-qr"; // ★QR 便（裁定423 変更）: 旧向き（noxk・カメラのタブ・replay の鏡）は撤去 // ★追補 2 同乗 R-7 の QR
 import { OWNER_ONLY, ROLE_ORDER, effectiveRoleOf, isOwnerRawOf, ownerOnlyNoteOf, roleChangeTargetsOf, roleChangeTextOf, roleLabelOf, rolePillKindOf, roleRpcErrJaOf, staffListRolesOf } from "../lib/nox/rules-0175/roles"; // ★追補 3 R-8（裁定425 候補）
@@ -238,11 +238,31 @@ check("p175(9-8) 裁定536（決め 11）登録番号＝「登録済み」の店
   const noCom = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   const pr118 = src("app/api/print/poll/[store_token]/route.ts"), rcb118 = src("app/(manage)/receipts/receipts-board.tsx"), rcp118 = src("app/(manage)/receipts/page.tsx"), pp118 = src("app/(manage)/master/printer-panel.tsx"), sys118 = src("app/(manage)/master/system/page.tsx");
   check("p175(9-9) 裁定536（決め 11）配線＝レシートの route・レジ・台帳は printedRegNoOf で読む（settings_json.invoice_reg_no を印字に使わない）・プリンタの欄は読むだけ（入力なし・保存は読み込んだ値をそのまま送り返す＝今ある値を消さない）",
-    pr118.includes('.select("name, settings_json, invoice_status, invoice_reg_no")') && pr118.includes("reg_no: printedRegNoOf(store),") && !noCom(pr118).includes('sjs("invoice_reg_no")')
+    pr118.includes('.select("name, settings_json, invoice_status, invoice_reg_no, invoice_registered_on")') && pr118.includes("reg_no: printedRegNoAtOf(store, checkBizDateOf(chk, receiptCutoffOf(store?.settings_json))),") && !noCom(pr118).includes('sjs("invoice_reg_no")') /* ★119（決めの問い 119-1）: printedRegNoOf → printedRegNoAtOf（登録日の 1 条件）・列に invoice_registered_on */
     && rb.includes("setInvoiceRegNo(printedRegNoOf(data as Record<string, unknown> | null));") && !noCom(rb).includes("invoice_reg_no as string")
-    && rcp118.includes('select("id, name, invoice_status, invoice_reg_no")') && rcb118.includes("const invoiceRegNo = printedRegNoOf(curStore);") && !noCom(rcb118).includes("settings_json")
+    && rcp118.includes('select("id, name, invoice_status, invoice_reg_no, invoice_registered_on, settings_json")') && rcb118.includes("setPrintRegNo(printedRegNoAtOf(curStore, checkBizDateOf(chk, curStore?.cutoff_hm ?? null)));") && !noCom(rcb118).includes("settings_json") /* ★119: 台帳は 1 枚ごとに伝票の会計の営業日で決める・settings_json は page で切替時刻だけにして渡す */
     && sys118.includes("printRegNo={printedRegNoOf(store)}") && pp118.includes('data-regno-readonly="1"') && pp118.includes("p_reg_no: initialProfile.regNo, p_footer: profile.footer,") && !pp118.includes("regNo: e.target.value") && pp118.includes("{printRegNo && <div")
     && pp118.includes('<Link href="/master/pricing?tab=checkout"'));
+  // ★119（裁定559-7・決めの問い 119-1＝はい・119-2a・119-2b＝推奨のとおり）: 紙の領収書・レシート・台帳の印刷も、receipt_issue（mig receipt_regdate_119 の後）と同じ判定
+  const R = { invoice_status: "registered", invoice_reg_no: REG118 };
+  check("p175(9-10) ★119 登録日の 1 条件＝登録日が空なら今までどおり・会計の営業日が登録日より前なら空・当日と後は番号・未登録はいつも空・会計の営業日が分からない時は空（登録日がある時だけ）・切替時刻は関数と同じ読み（空白を落とす・空は 06:00・形が違えば null）・会計の営業日は閉じた時刻（無ければ開いた時刻）",
+    printedRegNoAtOf({ ...R, invoice_registered_on: null }, "2031-05-10") === REG118 && printedRegNoAtOf({ ...R, invoice_registered_on: "" }, null) === REG118
+    && printedRegNoAtOf({ ...R, invoice_registered_on: "2031-05-11" }, "2031-05-10") === "" && printedRegNoAtOf({ ...R, invoice_registered_on: "2031-05-11" }, "2031-05-11") === REG118 && printedRegNoAtOf({ ...R, invoice_registered_on: "2031-05-11" }, "2031-05-12") === REG118
+    && printedRegNoAtOf({ invoice_status: "unregistered", invoice_reg_no: REG118, invoice_registered_on: "2031-05-11" }, "2031-05-12") === "" && printedRegNoAtOf({ ...R, invoice_registered_on: "2031-05-11" }, null) === "" && printedRegNoAtOf(null, "2031-05-12") === ""
+    && regNoForCheckOf(REG118, "2031-05-11T00:00:00", "2031-05-10") === "" && regNoForCheckOf("", null, "2031-05-12") === ""
+    && receiptCutoffOf({ biz_cutoff_hm: " 05:00 " }) === "05:00" && receiptCutoffOf({ biz_cutoff_hm: "" }) === "06:00" && receiptCutoffOf(null) === "06:00" && receiptCutoffOf({}) === "06:00" && receiptCutoffOf({ biz_cutoff_hm: "25:00" }) === null && receiptCutoffOf([]) === "06:00"
+    && checkBizDateOf({ closed_at: "2031-05-10T20:30:00Z", started_at: "2031-05-10T10:00:00Z" }, "06:00") === "2031-05-10" /* JST 05-11 05:30＝切替の前＝前の営業日 */);
+  check("p175(9-10b) ★119 会計の営業日＝JST にして切替時刻を引いた日（0 時台は前の営業日）・閉じた時刻が無ければ開いた時刻・どちらも無い／切替時刻が null なら null",
+    checkBizDateOf({ closed_at: "2031-05-10T15:30:00Z" }, "06:00") === "2031-05-10" && checkBizDateOf({ closed_at: "2031-05-10T21:30:00Z" }, "06:00") === "2031-05-11" && checkBizDateOf({ closed_at: null, started_at: "2031-05-10T12:00:00Z" }, "06:00") === "2031-05-10"
+    && checkBizDateOf({}, "06:00") === null && checkBizDateOf({ closed_at: "2031-05-10T15:30:00Z" }, null) === null && checkBizDateOf(null, "06:00") === null
+    && printedRegNoAtOf({ ...R, invoice_registered_on: "2031-05-11" }, checkBizDateOf({ closed_at: "2031-05-10T15:30:00Z" }, "06:00")) === "" /* 登録日の当日 0 時台に閉じた会計＝前の営業日＝番号なし（119-2b） */);
+  const rbx = src("app/(manage)/register/register-board.tsx");
+  check("p175(9-11) ★119 配線＝レジの会計完了の窓は伝票の閉じた時刻から会計の営業日を取り regNoForCheckOf で番号を決める・台帳の印刷は 1 枚ごとに伝票を読む（取引日ではなく会計の営業日）・レシートの route は伝票の closed_at／started_at と店の登録日",
+    rbx.includes('.select("name, settings_json, card_surcharge_rate, payment_methods, price_display, invoice_status, invoice_reg_no, invoice_registered_on")') && rbx.includes("setRcptCutoff(receiptCutoffOf(data?.settings_json));")
+    && rbx.includes('const { data } = await supabase.from("checks").select("closed_at, started_at").eq("id", closeCheckId).maybeSingle();') && rbx.includes("if (alive) setCloseBizDay(checkBizDateOf(data, rcptCutoff));")
+    && rbx.includes("invoiceRegNo={regNoForCheckOf(invoiceRegNo, invoiceRegOn, closeBizDay)} />") && !noCom(rbx).includes("invoiceRegNo={invoiceRegNo}")
+    && rcb118.includes('const { data: chk } = await supabase.from("checks").select("closed_at, started_at").eq("id", r.check_id).maybeSingle();') && rcb118.includes("invoiceRegNo={printRegNo} />") && !noCom(rcb118).includes("printRegNo(printedRegNoAtOf(curStore, r.biz_date") && rcb118.includes("onClick={() => void printRow(r)}>")
+    && pr118.includes(".select(\"id, store_id, closed_at, started_at, nom_type,") && rcp118.includes(".map(({ settings_json, ...s }) => ({ ...s, cutoff_hm: receiptCutoffOf(settings_json) }));"));
 }
 check("p175(9-7) R-6 0175 v2＝receipt_issues 4 列・stores 3 列・receipt_issue が内訳／発行者／支払方法／sha256 を凍結・再発行は元行を取消して新番号（既存 ★2）・nox_receipt_public は drop→create で anon の ACL 明示・削除 RPC なし（起草ファイルがあるときだけ）", v2 === "" || (v2.includes("alter table public.receipt_issues add column if not exists issued_hash text;") && v2.includes("alter table public.stores add column if not exists receipt_default_desc text;") && v2.includes("update public.receipt_issues set issued_hash = v_hash where id = v_id;") && v2.includes("set voided = true, void_note = '再発行のため取消', voided_at = now(), voided_by = v_actor") && v2.includes("drop function if exists public.nox_receipt_public(uuid);") && v2.includes("grant execute on function public.nox_receipt_public(uuid) to anon, authenticated;") && !/create or replace function public\.receipt_issue_delete/i.test(v2)));
 // ── (10) R-7 キオスク端末の拡張（裁定423 候補・0175 v2 ★27） ──

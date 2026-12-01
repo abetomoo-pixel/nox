@@ -41,7 +41,7 @@ check("n(5-1) 下げる額の注記（説明の段落と入れた段）・計算
   const sw = src("app/(manage)/setup/setup-wizard.tsx");
   const uses = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? uses(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) && /slide_decision_(propose|decide)/.test(src(`${dir}/${e.name}`)) ? [`${dir}/${e.name}`] : []);
   check("n(5-2) 263 段の画面：「店が「適用」すると金額に効きます」と言わない・今は金額に効かない事と「適用」の画面がまだ無い事を言う・段を作る欄と保存は残す",
-    PAY_RATE_NOT_APPLIED_NOTE === "今は段を作っても金額には効きません（店が「適用」する画面は、まだありません）" && !ed.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").includes("すると金額に効きます") && ed.includes('続いたときだけ成立します。ただし、<b data-pay-rate-not-applied="1">{PAY_RATE_NOT_APPLIED_NOTE}</b>。')
+    PAY_RATE_NOT_APPLIED_NOTE === "今は段の UP・査定・バック率・総報酬の率は金額に効きません（店が「適用」する画面は、まだありません）" /* ★#263 の言い過ぎの直し（2026-12-01・束 H-2） */ && !ed.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").includes("すると金額に効きます") && ed.includes('続いたときだけ成立します。ただし、<b data-pay-rate-not-applied="1">{PAY_RATE_NOT_APPLIED_NOTE}</b>。')
     && ed.includes('data-pay-rate-save="1">報酬率の段を保存</button>') && ed.includes('data-pay-rate-add="1">段を足す</button>'));
   check("n(5-3) 263 初期設定：報酬率スライドのときは「提案として出て店が適用／除外します」と言わず、段の画面と同じ文を出す（売上・ポイントのスライドの文は今のまま）",
     sw.includes('? <p style={note} data-setup-rate-not-applied="1">判定は「期」ごと。{PAY_RATE_NOT_APPLIED_NOTE}。</p>') && sw.includes(': <p style={note} data-setup-slide-auto="1">判定は「期」ごと。前の期の実績で、次の期の時給が自動で決まります（給与の画面で店が適用を選ぶ操作はありません）。</p>') && !sw.includes('判定は「期」ごと。段の変更は自動では確定せず、給与の「要対応」に提案として出て店が適用／除外します。') /* ★263-3: 売上・ポイントのスライドの文も実際の動きに（張り替え） */ && sw.includes('{p.slide === "rate"\n              ? <p style={note} data-setup-rate-not-applied="1">'));

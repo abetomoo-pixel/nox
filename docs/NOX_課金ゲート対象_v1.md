@@ -735,6 +735,10 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - 運用除外（日報の「ボトル開栓」の本数を読むだけ＝日報の画面に入れる人と同じ判定・書かない）: daily_report_bottles_opened
 （除外 305→**307**・全数 531→**533**（0255 ＋2＝B +2・今ある関数の作り直しは無い・ゲートを持つ関数は 226 のまま）。0254（起票181）は receipt_issue の作り直し 1 本＝名前不変で本数不動・ゲートは前も後も持つ）
 
+### B(ay). 0264 新設の除外（1本・121・裁定565-1 の 121-2・2026-12-01 本番適用）
+- 運用除外（セキュリティ／縮退＝kiosk_deactivate と同列・支払いが止まった店でも端末を切れる・お金と店の業務のデータを作らない）: kiosk_reissue_revoke（認証情報の再発行の後に、押した人のログインで route が呼ぶ・PIN で開いたままの操作担当を閉じる・監査「端末の認証情報を再発行」・ログインの仕組みには触らない）
+（除外 307→**308**・全数 533→**534**（0264 ＋1＝B +1・今ある関数の作り直しは無い・ゲートを持つ関数は 226 のまま））
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

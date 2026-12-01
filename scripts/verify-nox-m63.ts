@@ -106,5 +106,10 @@ check("m63(5-3) #259 機密・税務情報の選びに退店した人が入る�
 check("m63(5-4) #259-3 アクセス権限の表に「退店した人＝機密情報の表示・編集は管理者だけ ●管理者のみ」の 1 行（スタッフの行の後・1 か所）",
   stp.split("<span style={t.bdKey}>退店した人</span>").length === 2 && stp.includes('<span style={t.bdVal}>機密情報の表示・編集は管理者だけ <b style={{ color: "var(--sub)" }}>●管理者のみ</b></span></div>')
   && stp.indexOf("<span style={t.bdKey}>スタッフ</span>") < stp.indexOf("<span style={t.bdKey}>退店した人</span>"));
+// ── (5-5) ★束 H-2（12/01・259 の写しの気づき）: アクセス権限の表の左の役の名前を 2 行に割らない＝表の入れ物に .nox-access-table・CSS で左の札だけ縮めない
+{ const css63 = fs.readFileSync("app/globals.css", "utf8");
+  check("m63(5-5) アクセス権限の表＝入れ物が .nox-access-table（1 か所・4 行の前）・CSS で左の札は flex-shrink 0・white-space nowrap",
+    stp.split('className="nox-access-table"').length === 2 && stp.indexOf('className="nox-access-table"') < stp.indexOf("<span style={t.bdKey}>管理者</span>")
+    && css63.includes(".nox-access-table > div > span:first-child { flex-shrink: 0; white-space: nowrap; margin-right: 10px; }")); }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-m63 ALL PASS (${pass} assertions)`);

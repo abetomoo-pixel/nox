@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
-import { hm47Ja, isoOfBizHm, kintaiEditPlanOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet"; // ★便 A M-67: hm47OfInput（手打ちの解釈）は使わない
+import { isoOfBizHm, kintaiEditPlanOf, shiftCellOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet"; // ★273-a: hm47Ja は shiftCellOf の中へ // ★便 A M-67: hm47OfInput（手打ちの解釈）は使わない
 import { hm2min, min2hm } from "@/lib/nox/shift-time";
 import { applyAutoPenalty } from "@/lib/nox/payroll/auto-penalty"; // ★便 D 裁定455-3: 遅刻／当欠を付けたら遅刻控除／当欠控除（ひな形の額・0 なら登録しない）
 
@@ -179,7 +179,7 @@ export default function KintaiEdit({ storeId, castId, castName, row, periodStart
     <Modal onClose={() => { if (!busy) onClose(); }} maxWidth={460} scroll>
       <div data-kintai-edit-sheet={add ? "add" : row!.bizDate} style={{ padding: "4px 2px" }}>
         <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }}>{add ? `${castName}：日を追加` : `${castName}：${md(row!.bizDate)} の編集`}</h3>
-        {!add && row!.shift && <p style={{ ...t.sub, margin: "0 0 8px" }}>確定シフト {row!.shift.start}–{hm47Ja(row!.shift.end)}{row!.missingOut ? "・退勤記録なし（退を入れると埋まります）" : ""}</p>}
+        {!add && row!.shift && <p style={{ ...t.sub, margin: "0 0 8px" }}>確定シフト {shiftCellOf(row!) /* ★273-a: 同じ日の確定シフトを全部 */}{row!.missingOut ? "・退勤記録なし（退を入れると埋まります）" : ""}</p>}
         {add && <div style={field}><label style={lbl}>日付</label><DatePicker value={date} min={periodStart} max={todayBiz < periodEnd ? todayBiz : periodEnd} todayYmd={todayBiz} isDisabled={(d) => existingDates.includes(d)} onChange={setDate} ariaLabel="日付" width={200} testId="kintai-add-date" /><span style={t.sub}>確定シフトが無い日は、出〜退でシフトも足します（飛び入り出勤）</span></div>}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <div style={field} data-kintai-in="1"><label style={lbl}>出</label><TimePicker value={inTxt} onChange={setInTxt} step={15} maxHour={23} ariaLabel="出の時刻" width="100%" /></div>{/* ★便 A M-67: 共通の TimePicker */}

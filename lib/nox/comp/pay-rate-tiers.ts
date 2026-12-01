@@ -83,4 +83,5 @@ export const PAY_RATE_DOWN_NOTE = "下げる額は金額には効きません（
 export const payRateRowDownSetOf = (r: PayRateTierRow): boolean => String(r.down ?? "").trim() !== "";
 /** ★263（Agoora 2026-11-29 の決め 8）: 報酬率の段の「適用」の入口は今は作らない＝段の画面と初期設定の文を実際に合わせる。
  *  実際＝計算（canonOutcomeOf）は、その期の slide_decisions に適用の印がある人だけ UP・査定・バック率を効かせる。その印を書く画面（提案と適用／除外）はまだ無い＝段を作っても金額は変わらない */
-export const PAY_RATE_NOT_APPLIED_NOTE = "今は段を作っても金額には効きません（店が「適用」する画面は、まだありません）";
+// ★#263 の言い過ぎの直し（2026-12-01・束 H-2・読み docs/tmp/seq_1130/READ_155_263_1000.md の 2）: 支給可否（days_min・back_gate_pct）は適用の印を見ずにバックを 0 にしうる＝「金額に効かない」は画面で入れられる欄だけを言う形に。支給可否の段は本番 0（12/01 10:21 に読んだ）
+export const PAY_RATE_NOT_APPLIED_NOTE = "今は段の UP・査定・バック率・総報酬の率は金額に効きません（店が「適用」する画面は、まだありません）";

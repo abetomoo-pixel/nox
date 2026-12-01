@@ -725,7 +725,7 @@ async function main() {
     // G20: F4a キオスク打刻（mig0043）— RPC 5本の EXECUTE ACL ＋ deny-all 2表の policy 0本 ＋ source 3値。
     //   auth_kiosk_store_id/org_id の属性/ACL は HELPERS 追加で G4/G4b が自動回帰。
     //   kiosk_devices/cast_pin の RLS 有効・grant 0 は TABLES 追加で G1/G2/G5 が自動回帰＝ここは policy 0本（deny-all）を能動 assert。
-    for (const fn of ["kiosk_provision", "kiosk_deactivate", "set_cast_pin", "kiosk_punch", "kiosk_cast_list"]) {
+    for (const fn of ["kiosk_provision", "kiosk_deactivate", "set_cast_pin", "kiosk_punch", "kiosk_cast_list", "kiosk_reissue_revoke" /* ★0264（121） */]) {
       const roles = await roleOf(fn);
       check(`G20 ${fn} EXECUTE = authenticated（anon/public 不在）`,
         roles.includes("authenticated") && !roles.includes("anon") && !roles.includes("public"),

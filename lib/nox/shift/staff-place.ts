@@ -173,6 +173,16 @@ export function staffAvailJudgeOf(map: StaffAvailMap | null | undefined, staffId
 }
 export const staffAvailNgTextOf = (dowJa: string): string => `基本の働き方では${dowJa}曜は不可です（配置はできますが本人に確認してください）`;
 export const STAFF_AVAIL_ASK_TEXT = "基本の働き方では「相談」の曜日です。本人に確認してから配置してください";
+
+/** ★273-b（束 H-2・12/01・相談役）: 日から配置する窓で、同じ人・同じ日のほかのシフトと時刻が重なる時に、止めずに 1 行で知らせる（裁定565-1 の 273-3＝重なった時間も足す）。 */
+export const STAFF_SHIFT_OVERLAP_NOTE = "同じ日の別のシフトと時間が重なっています。重なった時間も実働に数えます";
+const hmMin = (hm: string): number => { const [h, m] = hm.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+/** 新しく置く時刻（開始・終了＝0〜47 時の形）が、その人のその日の配置済みのどれかと重なるか（端が接するだけ＝17:00–22:00 と 22:00–26:00 は重ならない）。長さの無い時刻は重ならない */
+export function staffShiftOverlapsOf(startHm: string, endHm: string, placed: readonly { start_hm: string; end_hm: string }[]): boolean {
+  const s = hmMin(startHm), e = hmMin(endHm);
+  if (!(e > s)) return false;
+  return placed.some((p) => { const ps = hmMin(p.start_hm), pe = hmMin(p.end_hm); return pe > ps && s < pe && ps < e; });
+}
 export const staffAvailConfirmTextOf = (name: string, dowJa: string): string => `${name} の基本の働き方では${dowJa}曜は不可です。このまま配置しますか？（本人に確認してください）`;
 export const staffBaseTimeLabelOf = (start: string, end: string): string => `本人の基本時間で（${start}〜${end}）`;
 /** 本人の基本時間が枠（今の開始・終了）と違うか（基本時間が無ければ false） */

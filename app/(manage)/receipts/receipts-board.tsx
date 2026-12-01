@@ -19,12 +19,12 @@ import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 import ReceiptPrintSheet, { type ReceiptPrintItem } from "@/components/nox/receipt-print"; // ★便 GV-C C-13
 import { receiptIssuedOnOf, receiptReissueErrJa } from "@/lib/nox/register/receipt-ledger"; // ★起票182: 印刷の発行日＝発行の時刻の JST の暦の日
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★追補 2 同乗 R-6
-import { PAYMENT_METHOD_LABEL, stampNoticeOf, printedRegNoOf } from "@/lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補）
+import { PAYMENT_METHOD_LABEL, stampNoticeOf, printedRegNoAtOf, checkBizDateOf } from "@/lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補） ★119（決めの問い 119-1）: 印刷の登録番号＋登録日の 1 条件
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import DatePicker from "@/components/ui/date-picker"; // ★食い違い 39: 取引日の欄（教訓133＝日付は共通のピッカー）
 import { jstToday } from "@/lib/nox/jst-today"; // ★食い違い 39: 取引日の上限＝JST の今日（関数の 'bad biz_date' と同じ日）
 
-type Store = { id: string; name: string; invoice_status?: string | null; invoice_reg_no?: string | null }; // ★裁定536（118）: 登録番号は料金・会計の列
+type Store = { id: string; name: string; invoice_status?: string | null; invoice_reg_no?: string | null; invoice_registered_on?: string | null; cutoff_hm?: string | null }; // ★裁定536（118）: 登録番号は料金・会計の列 ★119: 登録日と切替時刻
 type Issue = {
   id: string; store_id: string; check_id: string; serial: number; amount: number;
   recipient: string | null; proviso: string | null; store_name_snap: string; biz_date: string;
@@ -54,8 +54,8 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
   const [reForm, setReForm] = useState({ name: "", note: "", bizDate: "" }); // ★食い違い 39: bizDate＝取引日の欄（既定＝元の行の取引日）
   const [reErr, setReErr] = useState<string | null>(null); // ★食い違い 39: 断られた訳は窓の中に出す（裁定281-3）
   const [printItem, setPrintItem] = useState<ReceiptPrintItem | null>(null);
+  const [printRegNo, setPrintRegNo] = useState(""); // ★119: 印刷する 1 枚の登録番号（その領収書の伝票の会計の営業日で決める）
   const curStore = stores.find((st) => st.id === storeId);
-  const invoiceRegNo = printedRegNoOf(curStore); // ★裁定536（118）: 「登録済み」の店だけ列の番号・それ以外は ""（行を出さない＝裁定90）
   useEffect(() => {
     if (!printItem) return;
     const id = window.setTimeout(() => { window.print(); setPrintItem(null); }, 50); // 印字実体の描画後に印刷
@@ -124,10 +124,15 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
     await load(0);
   }
 
-  const printRow = (r: Issue) => setPrintItem({
-    id: r.id, serial: r.serial, amount: r.amount, name: r.recipient ?? "", note: r.proviso ?? "",
-    biz_date: r.biz_date, token: r.token, store_name: r.store_name_snap, issued_on: receiptIssuedOnOf(r.issued_at), // ★起票182: 頭 10 字（UTC の日）ではなく JST の暦の日（公開ページと同じ日）
-  });
+  // ★119（決めの問い 119-1＝はい・119-2a）: 登録番号＝裁定536 の列と「登録済み」＋登録日の 1 条件。比べるのはその領収書の伝票の会計の営業日（取引日を直した領収書でも動かない＝receipt_issue と同じ判定）
+  const printRow = async (r: Issue) => {
+    const { data: chk } = await supabase.from("checks").select("closed_at, started_at").eq("id", r.check_id).maybeSingle();
+    setPrintRegNo(printedRegNoAtOf(curStore, checkBizDateOf(chk, curStore?.cutoff_hm ?? null))); // ★裁定536（118）: 「登録済み」の店だけ列の番号・それ以外は ""（行を出さない＝裁定90）
+    setPrintItem({
+      id: r.id, serial: r.serial, amount: r.amount, name: r.recipient ?? "", note: r.proviso ?? "",
+      biz_date: r.biz_date, token: r.token, store_name: r.store_name_snap, issued_on: receiptIssuedOnOf(r.issued_at), // ★起票182: 頭 10 字（UTC の日）ではなく JST の暦の日（公開ページと同じ日）
+    });
+  };
 
   const publicUrl = (token: string) =>
     (typeof window !== "undefined" ? window.location.origin : "") + `/r/${token}`;
@@ -136,7 +141,7 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
     <div className="nox-mv1 nox-mv1-m nox-printpage">
       <PageHead eyebrow="RECEIPT LEDGER" title="領収書"
         desc="発行台帳（正式領収書＝レジの会計完了から発行）。行ごとに再発行・公開ページ・印刷ができます。取り消すと公開ページも無効になります。" />
-      {printItem && <ReceiptPrintSheet items={[printItem]} storeName={curStore?.name ?? ""} invoiceRegNo={invoiceRegNo} />}
+      {printItem && <ReceiptPrintSheet items={[printItem]} storeName={curStore?.name ?? ""} invoiceRegNo={printRegNo} />}
       <Toast msg={msg} />
 
       {stores.length > 1 && (
@@ -194,7 +199,7 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
                             <a style={{ ...t.btnGhost, ...t.btnSm, textDecoration: "none" }} data-receipt-public="1" href={`/r/${r.token}`} target="_blank" rel="noopener noreferrer">
                               公開ページ
                             </a>
-                            <button style={{ ...t.btnGhost, ...t.btnSm }} data-receipt-print-row="1" onClick={() => printRow(r)}>
+                            <button style={{ ...t.btnGhost, ...t.btnSm }} data-receipt-print-row="1" onClick={() => void printRow(r)}>
                               印刷
                             </button>
                             <button style={{ ...t.btnGhost, ...t.btnSm }}

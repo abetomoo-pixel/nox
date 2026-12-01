@@ -31,7 +31,7 @@ import { mig0190On, mig0192On } from "@/lib/nox/rules-0175/flag"; // ★便 M5 M
 type Store = { id: string; name: string };
 // ★0190: bound＝device_fp の有無（route が boolean に写す・fp そのものは来ない）・bound_at／bound_ua＝初回ログインで束縛した日時と UA
 type Device = { id: string; store_id: string; label: string | null; purpose: string; is_active: boolean; created_at: string; last_seen_at: string | null; bound: boolean; bound_at: string | null; bound_ua: string | null };
-type ProvisionResult = { device_id: string; login_email: string; initial_password: string; reissued?: boolean; reactivated?: boolean };
+type ProvisionResult = { device_id: string; login_email: string; initial_password: string; reissued?: boolean; reactivated?: boolean; operator_closed?: boolean /* ★#121（121-2）: false＝操作担当の解除を終える所だけ失敗（新しいパスワードは出ている） */ };
 const PURPOSE_LABEL: Record<string, string> = { punch: "打刻", register: "レジ" };
 const ROLE_LABEL: Record<string, string> = { owner: "管理者", manager: "店長", staff: "スタッフ" };
 
@@ -75,7 +75,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   useEffect(() => {
     let alive = true;
     void supabase.from("audit_logs").select("id, action, target, at, after_json, actor_user_id")
-      .in("action", ["kiosk_provision", "kiosk_deactivate", "kiosk_reactivate", "kiosk_delete", "kiosk_device_unbind", "kiosk_device_bind"]) // ★0190: 有効化・削除・固定の解除・固定（端末自身が bind＝audit_log_write_service）
+      .in("action", ["kiosk_provision", "kiosk_deactivate", "kiosk_reactivate", "kiosk_delete", "kiosk_device_unbind", "kiosk_device_bind", "kiosk_reissue_revoke"]) // ★0190: 有効化・削除・固定の解除・固定（端末自身が bind＝audit_log_write_service）
       .order("at", { ascending: false }).limit(10)
       .then(({ data }) => { if (alive) setKioskAudit((data ?? []) as typeof kioskAudit); });
     // actor → ロール名（memberships はこの owner の可視範囲・active のみ採用）
@@ -151,14 +151,14 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   // ★便 M3 M-29 ②: 認証情報を再発行（旧い PW は即時無効・新しい ID／PASS を発行時と同じモーダルで 1 回だけ）
   async function reissue(d: Device) {
     if (busy) return;
-    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）の認証情報を再発行しますか？（今のパスワードはすぐ使えなくなります）`)) return;
+    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）の認証情報を再発行しますか？（今のパスワードはすぐ使えなくなり、ログイン中の端末は読み込み直すとログインの画面に戻ります。開いたままの画面では、最大 24 時間ほど打刻が通ることがあります。無くした・盗まれた端末は先に「無効化」してください）`)) return;
     setBusy(true); setMsg("");
     try {
       const res = await fetch("/api/kiosk/provision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reissue", deviceId: d.id }) });
       const j = await res.json();
       if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[d.purpose] ?? d.purpose)); return; }
       setIssued({ ...(j as ProvisionResult), purpose: d.purpose === "register" ? "register" : "punch" }); setCopied(false);
-      setMsg("認証情報を再発行しました（新しいパスワードはこの画面だけ）");
+      setMsg((j as ProvisionResult).operator_closed === false ? "操作担当の解除を終えられませんでした（新しいパスワードは発行済みです）。もう一度「認証情報を再発行」を押すか、「無効化」してください" : "認証情報を再発行しました（新しいパスワードはこの画面だけ）"); // ★#121（121-3）: 操作担当の解除を終える所だけ失敗したときは赤の帯（成功の帯の語で始めない）
       await reload();
     } catch (e) { setMsg(`通信エラー: ${(e as Error).message}`); } finally { setBusy(false); }
   }
@@ -223,6 +223,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
     if (a.action === "kiosk_delete") return "端末を削除";
     if (a.action === "kiosk_device_unbind") return "端末の固定を解除";
     if (a.action === "kiosk_device_bind") return "端末を固定";
+    if (a.action === "kiosk_reissue_revoke") return "端末の認証情報を再発行"; // ★#121: 台帳 M-29 ② の語
     return "端末を無効化";
   };
   // ★0190: 列＝端末／用途／端末の固定（フラグ true のみ）／最終アクセス／状態／操作

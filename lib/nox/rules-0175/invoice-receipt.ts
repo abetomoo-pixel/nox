@@ -2,6 +2,7 @@
 //   税率別の内訳＝RPC receipt_issue が発行時に凍結（1 税率 1 回丸め・受領額を税率の構成比で按分）＝ここは同じ式の鏡（suite で突合）。
 //   登録番号は登録事業者（invoice_status='registered'）のときだけ snapshot に入る＝無ければ行ごと出さない。
 //   RULES_0175_APPLIED=false の間は公開面も発行ダイアログも従来（宛名・但し書きは紙の注記）。
+import { bizDateOf } from "../biz-date"; // ★119（裁定559-7・決めの問い 119-1）: 会計の営業日＝営業日の境の単一ソース（DB の式と同じ）
 export type TaxBreakdownRow = { rate: number; amount_incl: number; tax: number; display: "tax_included" | "tax_excluded" | string };
 export type IssuerSnapshot = { legal_name?: string | null; trade_name?: string | null; store_name?: string | null; address?: string | null; tel?: string | null; reg_no?: string | null };
 export type ReceiptPaymentMethod = "cash" | "card" | "other" | "mixed";
@@ -57,9 +58,35 @@ export function stampNoticeOf(method: ReceiptPaymentMethod | string | null | und
 /** 適格請求書発行事業者の登録番号＝T＋13 桁 */
 export const regNoValidOf = (s: string | null | undefined): boolean => /^T[0-9]{13}$/.test((s ?? "").trim());
 /** ★裁定536（決め 11・食い違い 118・2026-11-28）: 紙の領収書・レシート・台帳の印刷に出す登録番号＝料金・会計の列（stores.invoice_reg_no）を「登録済み」（stores.invoice_status='registered'）のときだけ。
- *  未登録・免税・番号なしは ""（行ごと出さない＝裁定90）。receipt_issue が写す reg_no と同じ式。settings_json.invoice_reg_no（レシート・プリンタの昔の欄）は読まない */
+ *  未登録・免税・番号なしは ""（行ごと出さない＝裁定90）。receipt_issue が写す reg_no の元の式と同じ。settings_json.invoice_reg_no（レシート・プリンタの昔の欄）は読まない。
+ *  ★119（決めの問い 119-1＝はい）: 紙・レシート・台帳の印刷は、この番号に下の printedRegNoAtOf で登録日の 1 条件を足して出す（receipt_issue が写しの番号を空にするのと同じ判定）。ここは店の今の番号だけ（プリンタの画面の表示にも使う） */
 export const printedRegNoOf = (s: { invoice_status?: unknown; invoice_reg_no?: unknown } | null | undefined): string =>
   s?.invoice_status === "registered" && typeof s.invoice_reg_no === "string" ? s.invoice_reg_no.trim() : "";
+/** ★119（裁定559-7・決めの問い 119-1＝はい・119-2a・119-2b＝推奨のとおり・2026-11-29 23:45）: 登録日の 1 条件＝receipt_issue（mig receipt_regdate_119 の後）が写しの番号を空にするのと同じ判定。
+ *  店のインボイス登録日（stores.invoice_registered_on）が入っていて、会計の営業日がそれより前なら ""（行ごと出さない）。登録日の当日の会計には出す。登録日が空の店は比べない（今までどおり）。
+ *  比べるのは会計の営業日（checkBizDateOf）＝領収書の取引日を直していても動かない（119-2a）・暦の日ではなく店の営業日（119-2b）。登録日はあるのに会計の営業日が分からない時は ""（出さない側に倒す） */
+export const regNoForCheckOf = (regNo: string, registeredOn: unknown, checkBizDate: string | null | undefined): string => {
+  if (!regNo) return "";
+  const reg = typeof registeredOn === "string" ? registeredOn.slice(0, 10) : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(reg)) return regNo;
+  if (typeof checkBizDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(checkBizDate)) return "";
+  return checkBizDate < reg ? "" : regNo;
+};
+/** ★119: 紙の領収書・レシート・台帳の印刷に出す登録番号＝printedRegNoOf（裁定536）＋登録日の 1 条件（regNoForCheckOf） */
+export const printedRegNoAtOf = (s: { invoice_status?: unknown; invoice_reg_no?: unknown; invoice_registered_on?: unknown } | null | undefined, checkBizDate: string | null | undefined): string =>
+  regNoForCheckOf(printedRegNoOf(s), s?.invoice_registered_on, checkBizDate);
+/** ★119: 店の切替時刻＝receipt_issue と同じ読み（settings_json.biz_cutoff_hm を前後の空白を除いて・空や無しは 06:00）。形が HH:MM でなければ null（関数は 'bad store settings' で断る形） */
+export const receiptCutoffOf = (settingsJson: unknown): string | null => {
+  const v = settingsJson && typeof settingsJson === "object" && !Array.isArray(settingsJson) ? (settingsJson as Record<string, unknown>).biz_cutoff_hm : undefined;
+  const hm = (typeof v === "string" ? v.trim() : "") || "06:00";
+  return /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hm) ? hm : null;
+};
+/** ★119: 会計の営業日＝receipt_issue の v_cbiz の鏡（閉じた時刻＝無ければ開いた時刻を、店の切替時刻で営業日にした日・bizDateOf＝DB の式と同じ）。分からなければ null */
+export const checkBizDateOf = (chk: { closed_at?: unknown; started_at?: unknown } | null | undefined, cutoffHm: string | null): string | null => {
+  const at = typeof chk?.closed_at === "string" && chk.closed_at ? chk.closed_at : typeof chk?.started_at === "string" && chk.started_at ? chk.started_at : null;
+  if (!at || !cutoffHm || Number.isNaN(new Date(at).getTime())) return null;
+  return bizDateOf(at, cutoffHm);
+};
 export const DEFAULT_RECEIPT_DESC = "ご飲食代として";
 /** 但し書きの既定＝店設定→「ご飲食代として」 */
 export const receiptDescDefaultOf = (storeDefault: string | null | undefined): string => (storeDefault ?? "").trim() || DEFAULT_RECEIPT_DESC;

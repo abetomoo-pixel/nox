@@ -27,7 +27,8 @@ export function seatMoveConfirmTextOf(p: { change: SeatKindChange; hasExtension:
   const rate = p.serviceRateTo !== null ? `サービス料は移動時点から ${p.serviceRateTo}%（移動前の分は今の率のまま）。` : "サービス料は移動時点から移動先の率（移動前の分は今の率のまま）。";
   if (p.change === "up") {
     const to = p.toKind ?? "VIP";
-    const vip = "この卓に当たる VIP 料金のルールがあれば、VIP 料金の行がまだ無いときに 1 行足します。";
+    // ★#155 の追記（2026-12-01・束 H-2・読み docs/tmp/seq_1130/READ_155_263_1000.md の 1）: check_move_seat（0259）は per_set の VIP 料金・VIP 用の延長パターン無し・差額を延長に乗せない卓で、延長 1 回ごとに「VIP 料金（延長）」の行を足す＝その事を 1 文で言う（3 つの枝で同じ文）
+    const vip = "この卓に当たる VIP 料金のルールがあれば、VIP 料金の行がまだ無いときに 1 行足します。VIP 料金が「セットごと」のルールで、VIP 用の延長パターンが無いときは、延長 1 回ごとに「VIP 料金（延長）」の行も足します（移した時に進んでいる延長があれば、その分も）。";
     const cur = p.timeMode === "auto" ? "いま進んでいる延長" : "最後に足した延長（VIP の延長料金のほうが高いとき）";
     if (p.firstVisit) {
       const ext = `延長は、この卓に当たる VIP 用の延長パターンがあるときだけ、${p.hasExtension ? `${cur}と` : ""}この先の延長が VIP の延長料金になります（無いときは今の延長料金のまま）。`;

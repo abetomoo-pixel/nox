@@ -400,7 +400,7 @@
    "sha256": "d21608c3431d8d3d600f81a9447ebd5dc5187143fd22840e8a59f9b0290fef8e"
   },
   "noir": {
-   "bytes": 4153794,
+   "bytes": 4153793,
    "rows": 6871,
    "tables": 46,
    "checks": 1007,
@@ -620,7 +620,7 @@
      ]
     }
    ],
-   "sha256": "70ba54d072a78642babe037dc3e007a451c4419662cb48c0c7cc7509dca26b17"
+   "sha256": "fe74eee28a1ebbdd29f6b2a6cf863a40ad5e01d6413e6e2008bf2e68a0720558"
   },
   "ace": {
    "bytes": 3803617,

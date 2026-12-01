@@ -695,6 +695,7 @@ async function mainBody() {
     ["auth_kiosk_org_id", {}],
     ["kiosk_provision", { p_auth_user_id: null, p_store_id: null, p_label: null }],
     ["kiosk_deactivate", { p_device_id: null }],
+    ["kiosk_reissue_revoke", { p_device_id: null }], // ★0264（121）
     ["set_cast_pin", { p_cast_id: null, p_pin: null }],
     ["kiosk_punch", { p_cast_id: null, p_pin: null, p_type: null, p_okuri: null }], // ★0156: 4 引数化
     ["kiosk_cast_list", {}],

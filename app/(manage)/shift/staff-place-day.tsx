@@ -113,6 +113,7 @@ export default function StaffPlaceDayModal({ day, bizToday, patterns, staff, wis
             <StaffPlaceForm key={`${day}:${sel.staff.id}:${placedTick}`} staffName={sel.staff.name} patterns={eff}
               wishPatternIds={sel.wishes.map((w) => w.pattern_id)}
               placedPatternIds={dayList.filter((s) => s.staff_id === sel.staff.id).map((s) => s.pattern_id)}
+              placedTimes={dayList.filter((s) => s.staff_id === sel.staff.id).map((s) => ({ start_hm: s.start_hm, end_hm: s.end_hm }))} /* ★273-b: 重なりの 1 行の知らせ */
               disabled={past} busy={busy} onPlace={place} avail={judgeOf(sel.staff.id)} /* ★M-118 */ />
           )}
         </div>
