@@ -1,0 +1,7 @@
+fb3186b2907132af3947016888182de246caabb78cc5ec10adb9ac274bd694d1 *walk_h1b.mts
+df57b76899d2b63750766ed0ab0f282b519822a46095aaa128e788b2f4e66ce3 *head_read.sql
+4daab1fe183e13b77e144114d5177978aebd0982210d7e97aef5b37b8b5eb4df *after_check.sql
+36d07be2f59d1bddf3ccc7faeafc5cc0e6fb76db832ad79b77f58587e2f9baae *tsconfig.walk.json
+d53b5af7c13dc4ebbf0c70dc5cf706a675d69fb68b6320a5ff9e215de8a616f1 *WALK_H1B.md
+# 前の値（補助 walkh1b の起草のまま・開発の CC が直す前）: 19e25e8c03692cc5841206039cdae382d1e4530d3f78a2c0f48b1d27f41e443e *walk_h1b.mts
+# 12/01 取り直し（開発の CC）：walk_h1b.mts に 2 か所の直し＝READ_COMMON に pricing_resolve・auth_cast_id（11/30 18:59）／137 の色の比べ（11/30 19:14）。ほかの 4 本は前と同じ値。
