@@ -88,6 +88,7 @@ check("pk(5-6) 雇用の時給は今のまま（時給×実働＋固定手当＋
 
 // (6) 固定手当: 委託の時給は持たない
 check("pk(6-1) staffAllowanceAllowedOf: 雇用の時給だけ true", staffAllowanceAllowedOf("parttime", "hourly") && staffAllowanceAllowedOf("employee", "hourly") && !staffAllowanceAllowedOf("contractor", "hourly") && !staffAllowanceAllowedOf("contractor", "daily") && !staffAllowanceAllowedOf("employee", "monthly"));
+check("pk(6-1b) staffAllowanceAllowedOf: 月額固定と日給も付かない（相談役 12/2 18:15＝雇用の時給だけ付く・委託の時給・月給・日給・月額固定は付かない）", !staffAllowanceAllowedOf("contractor", "monthly_fixed") && !staffAllowanceAllowedOf("employee", "daily") && !staffAllowanceAllowedOf("parttime", "monthly"));
 check("pk(6-2) staffAllowanceDropOf: 委託の時給へは外れる額を出す・雇用の時給は 0・雇用形態を渡さない旧の呼び方は今のまま 0", staffAllowanceDropOf(cH, "hourly", "contractor") === 25000 && staffAllowanceDropOf(cH, "hourly", "parttime") === 0 && staffAllowanceDropOf(cH, "hourly") === 0);
 check("pk(6-3) 確かめの文: 委託の時給は「業務委託の時給には固定手当を足しません」", staffAllowanceDropNoteOf(25000, "hourly").includes("業務委託の時給には固定手当を足しません") && staffAllowanceDropNoteOf(1, "daily").includes("日給には"));
 check("pk(6-4) 編集の窓: 固定手当の欄・行・保存の額は staffAllowanceAllowedOf で（pay_kind === \"hourly\" だけの条件が残っていない）",

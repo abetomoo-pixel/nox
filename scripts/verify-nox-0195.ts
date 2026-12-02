@@ -97,7 +97,7 @@ check("0195(2-11) 語＝単位 4（日ごと／月ごと／報酬の%／売上�
     && bd.includes('await admin.from("line_links").update({ blocked_at: null, updated_at: new Date().toISOString() }).eq("subject_kind", r.subject_kind).eq("subject_id", r.subject_id);')
     && cb.includes('data-cast-line-blocked="1"') && cb.includes('supabase.rpc("line_link_remove", { p_subject_kind: "cast", p_subject_id: c.id })') && cb.includes("window.confirm(`${c.name} の LINE の紐付けを解除しますか？"));
   check("0195(5-7) /staff の固定手当＝名称つきの複数行（staff_allowances_set・全行置換・20 行まで・1 本の額は行に移し fixed_allowance は 0）・フラグ false は従来の 1 本・staff-board／staff-work-panel／month-report が staff_allowances を読む",
-    sws.includes('supabase.rpc("staff_allowances_set", { p_membership_id: memId, p_rows: allowRows })') && sws.includes("if (allowRows) patch.fixed_allowance = 0;") && sws.includes('data-staff-allowance-add="1"') && sws.includes('fixed_allowance: form.pay_kind === "hourly" ? f : 0')
+    sws.includes('supabase.rpc("staff_allowances_set", { p_membership_id: memId, p_rows: allowRows })') && sws.includes("if (allowRows) patch.fixed_allowance = 0;") && sws.includes('data-staff-allowance-add="1"') && sws.includes('fixed_allowance: staffAllowanceAllowedOf(form.contract_kind, form.pay_kind) ? f : 0') /* ★102（0267・2026-12-02）: 業務委託の時給は固定手当を払わない＝雇用形態と給与の形の組で決める（前は pay_kind === "hourly" だけ） */
     && src("app/(manage)/staff/staff-board.tsx").includes('supabase.from("staff_allowances").select("membership_id, name, amount, sort").eq("is_active", true).order("sort")') && src("app/(manage)/staff/staff-work-panel.tsx").includes("attachStaffAllowances((cc.data ?? []) as StaffContract[], al as StaffAllowanceRow[] | null)") && src("app/(manage)/report/month-report.tsx").includes('supabase.from("staff_allowances")'));
 }
 
