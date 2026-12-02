@@ -24,6 +24,8 @@ import KioskPinField, { type StaffPinStatus } from "@/components/nox/kiosk-pin-f
 import StaffWorkSection, { type StaffWorkContract } from "@/components/nox/staff-work-section";
 import { attachStaffAllowances, type StaffAllowanceRow } from "@/lib/nox/staff/pay"; // ★0195: 名称つきの固定手当 // ★便 A M-80: 編集モーダルの「働き方」（給与側と同じ保存先）
 import { staffContractLineOf } from "@/lib/nox/staff/pay"; // ★便 A M-80: 一覧の契約チップ
+import { CONTRACT_KIND_OPTS, payAmountKeyOf, payKindForContractOf, payKindOptsOf } from "@/lib/nox/staff/work"; // ★食い違い 102: 追加の窓の給与の形を雇用形態で絞る
+import { retireAuthFailNoteOf, unbanRedoShownOf, UNBAN_REDO_CONFIRM, UNBAN_REDO_DONE } from "@/lib/nox/staff/retire-auth"; // ★食い違い 111: ログインの止めを外し直す
 import { FieldStack, TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B W-10）・★0172: TelLink（スタッフの電話）
 
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★N7-2 ③
@@ -227,14 +229,17 @@ export default function StaffBoard({
   }
   // ★0190（裁定436 ①c）: 在籍解除＝ban／再雇用＝unban を route に頼む（RPC 成功の後だけ・RPC 側は staff_pin の削除と kiosk_sessions の終了を済ませている）。
   //   失敗は在籍解除を止めない（memberships.is_active=false が真の防御・再実行で ban し直せる）＝メッセージに注記を足すだけ
-  async function retireAuth(membershipId: string, mode: "ban" | "unban") {
-    if (!mig0190On()) return;
+  // ★食い違い 111（2026-12-01）: unban の失敗の文を ban と分ける（前は unban でも「ログインの失効は後で再実行できます」＝言葉が逆で、やり直す道も無かった）。
+  //   やり直す道＝編集の窓の「ログインの止めを外し直す」（在籍中の人・再雇用と同じ幅）。返り＝route が通ったか（旗 0190 false は true＝今のまま何もしない）
+  async function retireAuth(membershipId: string, mode: "ban" | "unban"): Promise<boolean> {
+    if (!mig0190On()) return true;
     let ok = false;
     try {
       const res = await fetch("/api/auth/retire", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "staff", id: membershipId, mode }) });
       ok = res.ok;
     } catch { ok = false; }
-    if (!ok) setMsg((m) => `${m ?? ""}（ログインの失効は後で再実行できます）`);
+    if (!ok) setMsg((m) => `${m ?? ""}${retireAuthFailNoteOf(mode)}`);
+    return ok;
   }
 
   // トグル＝規約7: 4フラグとも明示 boolean を常に全送信（部分更新しない）
@@ -363,7 +368,7 @@ export default function StaffBoard({
         // ★便 M3 M-20／M-21: 働き方（雇用形態・給与の形・額）＝staff_contract_set（額が空なら契約は作らない）
         const n = Number(String(aWork.amount).replace(/[,，\s円¥]/g, ""));
         if (body.membership_id && aWork.amount.trim() !== "" && Number.isInteger(n) && n >= 0) {
-          const { error: eC } = await supabase.rpc("staff_contract_set", { p_membership_id: body.membership_id, p_patch: { contract_kind: aWork.contract_kind, pay_kind: aWork.pay_kind, [aWork.pay_kind]: n } });
+          const { error: eC } = await supabase.rpc("staff_contract_set", { p_membership_id: body.membership_id, p_patch: { contract_kind: aWork.contract_kind, pay_kind: aWork.pay_kind, [payAmountKeyOf(aWork.pay_kind)]: n } }); // ★食い違い 102: 額の列名（月額固定は monthly 列）
           if (eC) setMsg(`働き方の保存に失敗: ${rpcErrJa(eC.message)}（スタッフは追加済み＝勤怠・報酬から入れ直せます）`);
         }
         // ★便 M5 M-35: 「シフトを組める」ON（staff のみ）＝set_staff_perms 7 引数（規約 7＝6 フラグとも明示 boolean・can_shift だけ true）。OFF なら呼ばない（新規は全 OFF が既定）
@@ -633,6 +638,15 @@ export default function StaffBoard({
                 setSel(null);
               }}>再雇用（復帰）</button>
             )}
+            {mig0190On() && unbanRedoShownOf({ isActive: sel.is_active, isSelf: isSelf(sel), isOwner, role: sel.role }) && ( /* ★食い違い 111（2026-12-01）: 再雇用でログインの止めを外せなかった人の、やり直す道（route の unban＝在籍中の人だけ通る・同じ呼び出しを何度しても同じ） */
+              <button style={btnGhost} disabled={busy} data-staff-unban-redo={sel.id} onClick={async () => {
+                if (!confirm(UNBAN_REDO_CONFIRM(users[sel.user_id]?.name ?? ""))) return;
+                setBusy(true); setMsg(null);
+                const ok = await retireAuth(sel.id, "unban");
+                setBusy(false);
+                if (ok) setMsg(UNBAN_REDO_DONE);
+              }}>ログインの止めを外し直す</button>
+            )}
           </div>
         </Modal>
       )}
@@ -788,8 +802,9 @@ export default function StaffBoard({
                   <div data-staff-add-work="1" style={{ display: "grid", gap: 6 }}>{/* ★便 M3 M-20／M-21: 働き方（任意＝額が空なら契約は後で） */}
                     <span style={t.fieldLabel}>働き方（任意・あとで「勤怠・報酬」からも）</span>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                      <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={aWork.contract_kind} onChange={(v) => setAWork({ ...aWork, contract_kind: v })} options={[["contractor", "業務委託"], ["parttime", "アルバイト・パート"], ["employee", "正社員"]] as const} ariaLabel="雇用形態" /></label>
-                      <label style={t.fieldLabel}>給与の形<br /><SegSelect value={aWork.pay_kind} onChange={(v) => setAWork({ ...aWork, pay_kind: v })} options={[["hourly", "時給"], ["daily", "日給"], ["monthly", "月給"]] as const} ariaLabel="給与の形" /></label>
+                      {/* ★食い違い 102（2026-12-01）: 給与の形は雇用形態で絞る（staff_contract_set の 'bad pay_kind for contract' と同じ線＝委託＝日給・月額固定／雇用＝時給・月給）。雇用形態を変えたら合わない形は候補の先頭へ */}
+                      <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={aWork.contract_kind} onChange={(v) => setAWork({ ...aWork, contract_kind: v, pay_kind: payKindForContractOf(v, aWork.pay_kind) })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" /></label>
+                      <label style={t.fieldLabel}>給与の形<br /><SegSelect value={aWork.pay_kind} onChange={(v) => setAWork({ ...aWork, pay_kind: v })} options={payKindOptsOf(aWork.contract_kind)} ariaLabel="給与の形" /></label>
                       <label style={t.fieldLabel}>額<br /><MoneyInput value={aWork.amount} onChange={(d) => setAWork({ ...aWork, amount: d })} placeholder="例: 1,500" width={140} ariaLabel="働き方の額" /></label>
                     </div>
                     <span style={{ ...t.sub, lineHeight: 1.6 }}>源泉区分は雇用形態から既定で入ります（業務委託＝対象外・社員／アルバイト＝給与）。</span>

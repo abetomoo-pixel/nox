@@ -30,8 +30,8 @@ const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const secTitle: React.CSSProperties = t.cardTitle;
 
 // ★0164（裁定334・便 W5-2a）: hiddenKinds＝店設定 use_vip／use_counter が false の席種（lib/nox/floor-kinds）。フィルタと新規追加の選択肢から外すだけ＝登録済みの行・RPC・引数は不変。
-export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds = [] }: {
-  storeId: string; isManagerUp: boolean; initial: Seat[]; hiddenKinds?: string[];
+export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds = [], scoped = false }: {
+  storeId: string; isManagerUp: boolean; initial: Seat[]; hiddenKinds?: string[]; scoped?: boolean; // ★食い違い 58: scoped＝page が今見ている店で絞った
 }) {
   const kindOn = (k: string) => !hiddenKinds.includes(k);
   const supabase = createClient();
@@ -50,9 +50,12 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
   const [seatQ, setSeatQ] = useState("");
   const [seatKind, setSeatKind] = useState("");
 
+  // ★食い違い 58（2026-12-01）: 読み直しも、開いたとき（page.tsx の ★0203＝今見ている店）と同じ店で絞る。
+  //   前は店で絞らず、2 店以上のオーナーは保存・並べ替えの後にほかの店の席が混ざり、seat_reorder が 'forbidden'（「権限がありません」）で断っていた。
+  //   scoped＝page が店で絞ったとき（旗 0203 true かつ店がある）だけ＝旗 false の今のままの形は変えない。
   async function reload() {
-    const { data } = await supabase
-      .from("seats").select("id, name, kind, sort_order, is_active").order("sort_order");
+    const q = supabase.from("seats").select("id, name, kind, sort_order, is_active");
+    const { data } = await (scoped && storeId ? q.eq("store_id", storeId) : q).order("sort_order");
     setSeats((data ?? []) as Seat[]);
   }
 

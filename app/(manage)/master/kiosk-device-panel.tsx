@@ -301,17 +301,17 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                       {d.last_seen_at ? relTime(d.last_seen_at) : "—"}
                     </td>
                     <td style={{ padding: 6, color: d.is_active ? "var(--ok)" : "var(--sub)" }}>{d.is_active ? "有効" : "無効"}</td>
-                    <td style={{ padding: 6 }}>
+                    <td style={{ padding: 6, textAlign: "center" }} data-kiosk-actions="1">{/* ★束の候補（12/01 写し wh_121_3）: 操作の列のボタンの字が 1 字ずつ縦に折れた＝ボタンは折れない形（nowrap）・並びは中央・幅が足りなければボタンごと次の行へ */}
                       {d.is_active && (
-                        <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
-                          <button style={btn} disabled={busy} onClick={() => void reissue(d)} data-kiosk-reissue={d.id}>認証情報を再発行</button>{/* ★便 M3 M-29 ② */}
-                          <button style={btn} disabled={busy} onClick={() => void deactivate(d)}>無効化</button>
+                        <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+                          <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void reissue(d)} data-kiosk-reissue={d.id}>認証情報を再発行</button>{/* ★便 M3 M-29 ② */}
+                          <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void deactivate(d)}>無効化</button>
                         </span>
                       )}
                       {!d.is_active && mig0190On() && (/* ★0190 M-29 ⑤: 無効化した端末＝「再発行して有効化」（kiosk_reactivate＋unban＋新 PW）／「削除」（kiosk_delete＋deleteUser・Danger＝staff-board の在籍を解除と同じ色） */
-                        <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
-                          <button style={btn} disabled={busy} onClick={() => void reactivate(d)} data-kiosk-reactivate={d.id}>再発行して有効化</button>
-                          <button style={{ ...btn, color: "var(--danger)", border: "1px solid var(--danger-bd)" }} disabled={busy} onClick={() => void deleteDevice(d)} data-kiosk-delete={d.id}>削除</button>
+                        <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+                          <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void reactivate(d)} data-kiosk-reactivate={d.id}>再発行して有効化</button>
+                          <button style={{ ...btn, whiteSpace: "nowrap", color: "var(--danger)", border: "1px solid var(--danger-bd)" }} disabled={busy} onClick={() => void deleteDevice(d)} data-kiosk-delete={d.id}>削除</button>
                         </span>
                       )}
                       {/* ★便 M3 M-29 ⑤: RPC が無い（kiosk_reactivate／kiosk_delete＝0190）＝置かない（フラグ false の間だけ） */}

@@ -42,6 +42,7 @@ export default async function MasterSeatsPage() {
       storeId={storeId}
       isManagerUp={isManagerUp}
       hiddenKinds={hiddenKinds}
+      scoped={seatIds !== null} // ★食い違い 58: 読み直し（保存・並べ替えの後）も同じ店で絞る
       initial={(seats ?? []) as { id: string; name: string; kind: string | null; sort_order: number; is_active: boolean }[]}
     />
   );

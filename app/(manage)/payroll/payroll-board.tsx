@@ -44,7 +44,7 @@ import { normFinalizeNoteOf, type NormIntent } from "@/lib/nox/payroll/norm-inte
 import { cancelledLabelOf, isCancelledOf, type CancellableRow } from "@/lib/nox/rules-0175/cancelled"; // ★便 P175-prep P-2（裁定413 I-3）
 import { okuriModeOf, type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★便 P175-prep P-7
 import { issueDateDefaultOf } from "@/lib/nox/payroll/advance-okuri";
-import { finalizeGuardOf, notEndedMessageOf, PERIOD_NOT_ENDED } from "@/lib/nox/payroll/finalize-guard"; // ★裁定316（便 X-8-13）: 確定は期間終了の翌営業日から
+import { beforeJoinedSummaryOf, finalizeGuardOf, notEndedMessageOf, PERIOD_NOT_ENDED } from "@/lib/nox/payroll/finalize-guard"; // ★裁定316（便 X-8-13）: 確定は期間終了の翌営業日から
 import { bizDateOf } from "@/lib/nox/biz-date";
 import PayrollAttentions from "@/components/nox/payroll-attentions"; // ★裁定315（便 AB-2）: 確定後の打刻修正の要対応
 import type { AttentionCarry } from "@/lib/nox/payroll/attention";
@@ -66,6 +66,7 @@ type Row = {
   missingOutDates?: string[]; // ★N3 AV-4: 退勤の記録が無い勤務の営業日（preview が返す・表示のみ）
   openBreakDates?: string[]; // ★0214: 閉じていない休憩のまま退勤がある日（休憩開始〜退勤を休憩にした・表示のみ）
   noShiftDates?: string[]; // ★便 M-10: シフト無し出勤（時給なし）
+  beforeJoinedDates?: string[]; // ★起票255（決め ウ）: 入店日より前の出勤の日（preview が返す・ある行だけ）＝要対応の赤の 1 行・確定のボタンを止める
   frozen?: true; // ★N3 AV-2: 確定済み run の凍結値（payslips）から作った行＝プレビュー（再計算）ではない
   arDeductTotal?: number; arCarriedTotal?: number;
   advDeductTotal?: number; advCarriedTotal?: number; // F2e-2 前借り（繰越あり）
@@ -893,6 +894,8 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
           {anomalyTotal > 0 && (
             <p style={{ fontSize: 12, color: "var(--bad)" }}>打刻の不整合（退勤の記録が無い等）: 計 <span style={t.num}>{anomalyTotal}</span> 件。確定は止まりませんが内容をご確認ください。</p>
           )}
+          {(() => { const bj = beforeJoinedSummaryOf(rows); return bj && (/* ★起票255（決め ウ・Agoora 2026-11-30）: 入店日より前の出勤がある人がいる月＝要対応に警告（赤）の 1 行・確定のボタンも止める（DB は 'work before joined' で断る） */
+            <p className="nox-inset" style={{ padding: "8px 12px", marginBottom: 8, fontSize: 12.5, color: "var(--bad)", fontWeight: 700 }} role="alert" data-before-joined={bj.count}>！ {bj.text}</p>); })()}
           {(() => { const ob = openBreakSummaryOf(rows); return ob && (/* ★0214（相談役 11/25 の D5）: 閉じ忘れの休憩＝要対応に 1 行（休憩開始から退勤までを休憩にした） */
             <p className="nox-inset" style={{ padding: "8px 12px", marginBottom: 8, fontSize: 12.5, color: "var(--gold)" }} role="status" data-open-break={ob.count}>△ {ob.text}</p>); })()}
           {/* ★N3 AV-4（2026-09-24）: 退勤の記録が無い勤務＝既存の punches／attendance（preview の missingOutDates）から。一覧は折りたたみ・出勤板へのリンク */}
@@ -1029,11 +1032,12 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
           {(runInfo?.status ?? "draft") === "draft" && (() => { /* ★相談役 11/26 の夜便 N の N6 a（#17）: 旧 status は 666 行の囲みの外＝ブラウザの window.status（空の文字）を読み、ボタンが一度も出なかった（2026-09-10 の 5d775032 から）。666 行と同じ式に */
             // ★裁定316（便 X-8-13）: 期間終了の翌営業日から確定できる（API も同じ判定で 400・DB は 0158）。プレビュー・内容確認は途中でも可
             const guard = finalizeGuardOf(periodEndOf(period), bizDateOf(new Date().toISOString(), cutoffHm));
-            const why = !guard.ok ? guard.message : blockers.length > 0 ? `要対応 ${blockers.length} 件を解消してください` : rows.length === 0 ? "対象キャストがいません" : "";
+            const bj = beforeJoinedSummaryOf(rows); // ★起票255（決め ウ）: 入店日より前の出勤がある人がいる月は確定のボタンを止める（期間終了の前の止めの次・中央のボタンの隣に赤の 1 行）
+            const why = !guard.ok ? guard.message : bj ? bj.short : blockers.length > 0 ? `要対応 ${blockers.length} 件を解消してください` : rows.length === 0 ? "対象キャストがいません" : "";
             return (
               <div className="nox-actions" style={{ gap: 10, marginTop: 10 /* ★2026-11-27（相談役 14:45）: 合計の枠とのすき間（枠の上と同じ 10） */ }}>{/* ★裁定244: 節直下の実行＝中央（why 注記は隣に残す） */}
-                <button onClick={finalize} disabled={busy || !guard.ok || blockers.length > 0 || rows.length === 0}
-                  title={why || undefined} style={blockers.length ? { ...t.btnGhost } : { ...t.btnGold }}>
+                <button onClick={finalize} disabled={busy || !guard.ok || !!bj || blockers.length > 0 || rows.length === 0}
+                  title={why || undefined} style={blockers.length || bj ? { ...t.btnGhost } : { ...t.btnGold }}>
                   この期間を確定する
                 </button>
                 {why && <span style={{ fontSize: 12, color: "var(--danger-ink)", fontWeight: 700 }}>{why}</span>}

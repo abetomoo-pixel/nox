@@ -9,7 +9,7 @@ import { computePayrollDraft } from "@/lib/nox/payroll/core";
 import { payslipsOfDraft } from "@/lib/nox/payroll/finalize-payslips"; // ★X-13-13: 凍結の形（裁定264-10／0156／0154 D6 の規則をそのまま移動）
 import { resolvePayrollWindow } from "@/lib/nox/payroll/window";
 import { bizDateOf } from "@/lib/nox/biz-date";
-import { BAD_CALC_PERIOD, BAD_CALC_PERIOD_NOTE, finalizeGuardOf, notEndedMessageOf, PERIOD_NOT_ENDED } from "@/lib/nox/payroll/finalize-guard"; // ★裁定316（便 X-8-13）
+import { BAD_CALC_PERIOD, BAD_CALC_PERIOD_NOTE, finalizeGuardOf, notEndedMessageOf, PERIOD_NOT_ENDED, WORK_BEFORE_JOINED } from "@/lib/nox/payroll/finalize-guard"; // ★裁定316（便 X-8-13）
 import { shortfallSyncRowsOf } from "@/lib/nox/payroll/shortfall-sync"; // ★#243（R05）: 確定でも不就労控除の行を同期（preview と同じ行の形）
 
 export async function POST(req: Request) {
@@ -89,6 +89,7 @@ export async function POST(req: Request) {
     // ★裁定316（0158・便 AB-9）: DB のガード（run の凍結 period_end が今日の営業日以降）に当たったときも、API の先行ガードと同じ形で返す
     if (eFin && eFin.message.includes(PERIOD_NOT_ENDED)) return NextResponse.json({ error: PERIOD_NOT_ENDED, message: notEndedMessageOf(win.periodEnd), periodEnd: win.periodEnd }, { status: 400 });
     if (eFin && eFin.message.includes(BAD_CALC_PERIOD)) return NextResponse.json({ error: BAD_CALC_PERIOD_NOTE }, { status: 500 }); // ★起票183（相談役 11/29 02:40）: 画面は error をそのまま出す＝英字ではなく日本語の文を返す（状態 500 と止まる動きは不変）
+    if (eFin && eFin.message.includes(WORK_BEFORE_JOINED)) return NextResponse.json({ error: BAD_CALC_PERIOD_NOTE }, { status: 500 }); // ★起票255（決め ウ）: 入店日より前の出勤がある月の断り（'work before joined'）も同じ和文（状態 500 と止まる動きは 'bad calc period' と同じ）
     if (eFin) return NextResponse.json({ error: eFin.message }, { status: 500 });
     return NextResponse.json({ runId: run.id, castCount: count });
   } catch (e) {

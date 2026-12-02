@@ -184,12 +184,14 @@ const KEEPS = [
 ];
 check("p175(5-2) P-9 検索＝タグ名・顧客名・ボトル名の部分一致（「山崎」2 件・「佐藤」1 件・空＝全件）", keepSearchOf(KEEPS, "山崎").length === 2 && keepSearchOf(KEEPS, "佐藤").length === 1 && keepSearchOf(KEEPS, "H様").length === 1 && keepSearchOf(KEEPS, "").length === 4);
 check("p175(5-3) P-9 並び＝棚→最終利用日（新しい順）・棚なしは末尾（A-1 10/22→A-1 10/1→B-2→なし）", J(keepSortOf(KEEPS).map((k) => k.id)) === J(["4", "2", "1", "3"]), J(keepSortOf(KEEPS).map((k) => k.id)));
-check("p175(5-4) P-9 レジのキープ呼び出し＝「H様 山崎 10/20」・最終利用なしはタグだけ", keepCallTextOf("H様 山崎", "2026-10-20T10:00:00Z") === "H様 山崎 10/20" && keepCallTextOf("H様 山崎", null) === "H様 山崎");
+check("p175(5-4) P-9 レジのキープ呼び出し＝「H様 山崎 10/20」・最終利用なしはタグだけ", keepCallTextOf("H様 山崎", "2026-10-20T10:00:00Z") === "H様 山崎 10/20" && keepCallTextOf("H様 山崎", null) === "H様 山崎"
+    /* ★12/01 相談役: 月日は店の営業日＝JST 10/21 07:00（UTC 10/20 22:00）は切替 06:00 の店で 10/21・JST 10/21 02:00（UTC 10/20 17:00）は前の営業日 10/20・切替 08:00 の店の JST 10/21 07:00 は 10/20 */
+    && keepCallTextOf("H様 山崎", "2026-10-20T22:00:00Z") === "H様 山崎 10/21" && keepCallTextOf("H様 山崎", "2026-10-20T17:00:00Z") === "H様 山崎 10/20" && keepCallTextOf("H様 山崎", "2026-10-20T22:00:00Z", "08:00") === "H様 山崎 10/20");
 check("p175(5-5) P-9 配線＝キープ登録は p_tag_label を rules0175On() のときだけ・顧客管理のタブと KPI・顧客詳細の列と行内編集・レジ呼び出しのタグ名は rules0175On() で包む・一覧部品は mount されない",
   src("app/(manage)/register/bottle-keep-panel.tsx").includes("...(rules0175On() ? { p_tag_label: fTag.trim() || null, p_shelf_no: fShelf.trim() || null } : {})")
   && src("app/(manage)/customers/customers-board.tsx").includes('if (rules0175On() && view === "keeps") {') && src("app/(manage)/customers/customers-board.tsx").includes("const viewTabs = rules0175On() ? (")
   && src("app/(manage)/customers/[id]/customer-detail.tsx").includes("{rules0175On() && <th>タグ名</th>}") && src("app/(manage)/customers/[id]/customer-detail.tsx").includes("p_tag_label: keepEdit.tag.trim()")
-  && src("components/nox/check-customers-card.tsx").includes("{rules0175On() && k.tag_label ? keepCallTextOf(k.tag_label, k.last_used_at) :") && fs.existsSync("components/nox/keep-list.tsx"));
+  && src("components/nox/check-customers-card.tsx").includes("{rules0175On() && k.tag_label ? keepCallTextOf(k.tag_label, k.last_used_at, cutoffHm) :") /* ★12/01: 月日は店の営業日 */ && fs.existsSync("components/nox/keep-list.tsx"));
 check("p175(5-6) P-9 0175 v2＝bottle_keeps.tag_label・bottle_keep_register 11 引数（既定「{顧客名} {ボトル名}」）・update 8 引数（null＝据え置き）・既存行の埋め（起草ファイルがあるときだけ）", v2 === "" || (v2.includes("alter table public.bottle_keeps add column if not exists tag_label text;") && v2.includes("p_status text DEFAULT 'active'::text, p_tag_label text DEFAULT NULL::text)") && v2.includes("p_bottle_name text DEFAULT NULL::text, p_tag_label text DEFAULT NULL::text)") && v2.includes("tag_label = case when p_tag_label is null then tag_label else nullif(trim(p_tag_label), '') end") && v2.includes("where b.tag_label is null;")));
 // ── (6) P-10 延長パターンの選択（裁定408 系・0175 v2 ★23） ──
 const MENU = [{ rule_id: "r1", duration_min: 30, amount: 7000, label: "平日通常 30分", is_default: true }, { rule_id: "r2", duration_min: 30, amount: 4000, label: "週末通常 30分" }, { rule_id: "r3", duration_min: 60, amount: 13000, label: "平日通常 60分" }];

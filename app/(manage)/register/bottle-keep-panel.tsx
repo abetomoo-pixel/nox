@@ -19,6 +19,7 @@ import Toast, { useToast } from "@/components/ui/toast";
 import Modal from "@/components/ui/modal";
 import Picker from "@/components/nox/picker";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
+import { bizDateOf } from "@/lib/nox/biz-date"; // ★12/01: 開けた日は店の営業日
 import { tagLabelDefaultOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
 
 type Product = { id: string; name: string; type: string; price: number };
@@ -39,7 +40,7 @@ function errJa(msg: string | undefined): string {
   return msg;
 }
 
-export default function BottleKeepPanel({ storeId, products, limited = false }: { storeId: string; products: Product[]; limited?: boolean }) {
+export default function BottleKeepPanel({ storeId, products, limited = false, cutoffHm = "06:00" }: { storeId: string; products: Product[]; limited?: boolean; /** ★12/01: 開けた日を店の営業日で出すための切替時刻（店の biz_cutoff_hm・既定 06:00） */ cutoffHm?: string }) {
   const supabase = createClient();
   const { msg, setMsg } = useToast();
   const bottles = products.filter((p) => p.type === "bottle");
@@ -110,7 +111,7 @@ export default function BottleKeepPanel({ storeId, products, limited = false }: 
             <div key={k.id} className="nox-listrow" style={{ padding: "5px 0", fontSize: 12.5 }}>
               <span style={{ width: 140 }}>{customerName(k.customer_id)}</span>
               <span style={{ flex: 1 }}>{productName(k.product_id)}</span>
-              <span style={{ ...t.num, color: "var(--sub)" }}>{k.opened_at.slice(0, 10)}</span>
+              <span style={{ ...t.num, color: "var(--sub)" }}>{bizDateOf(k.opened_at, cutoffHm)}</span>{/* ★12/01 相談役: 開けた日は店の営業日（前は DB の時刻の字＝UTC の頭 10 字） */}
               {k.note && <span style={{ color: "var(--sub)", fontSize: 11.5 }}>{k.note}</span>}
             </div>
           ))}

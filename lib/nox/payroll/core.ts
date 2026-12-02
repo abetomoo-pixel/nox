@@ -68,6 +68,7 @@ export type PreviewRow = {
   missingOutDates: string[]; // ★N3 AV-4: 退勤の記録が無い勤務（表示のみ）
   openBreakDates?: string[]; // ★0214: 閉じていない休憩のまま退勤がある日（ある cast だけ・表示のみ）
   noShiftDates?: string[]; // ★便 M-10: シフト無し出勤（時給なし・ある行だけ）
+  beforeJoinedDates?: string[]; // ★起票255（決め ウ）: 入店日より前の出勤の日（ある行だけ）＝要対応の赤の 1 行と確定の止め
   calcPeriodStart?: string; calcPeriodEnd?: string; // ★0154 D6（294-8）: 計算期間（finalize が payslips.calc_period_* へ写す）
   taxMode: TaxMode;
   arDeducted: ArDeducted[]; // F2e-1: 今期天引きする receivable と額
@@ -346,6 +347,7 @@ export async function computePayrollDraft(
       ...(np4 ? { normProposal: { ...np4, ...(npApplied > 0 ? { applied: npApplied } : {}) } } : {}),
       castId: c.castId, castName: c.castName, net, pay, extras, anomalyCount: c.anomalyCount, missingOutDates: c.missingOutDates ?? [], ...(c.openBreakDates?.length ? { openBreakDates: c.openBreakDates } : {}) /* ★0214 */, taxMode,
       ...(c.noShiftDates?.length ? { noShiftDates: c.noShiftDates } : {}), // ★便 M-10
+      ...(c.beforeJoinedDates?.length ? { beforeJoinedDates: c.beforeJoinedDates } : {}), // ★起票255（決め ウ）
       ...(c.calcPeriod ? { calcPeriodStart: c.calcPeriod.start, calcPeriodEnd: c.calcPeriod.end } : {}), // ★0154 D6
       arDeducted, arCarried, arDeductTotal: arPlan.deduct, arCarriedTotal: arPlan.carriedTotal,
       advDeducted, advCarried, advDeductTotal: advPlan.deduct, advCarriedTotal: advPlan.carriedTotal,

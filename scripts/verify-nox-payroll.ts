@@ -159,7 +159,8 @@ async function main() {
   // ── seed ──────────────────────────────────────────────────────
   const mkCast = async (name: string, active: boolean, storeId = storeA1Id) => {
     // mig0074 CHECK casts_active_left_on_chk: is_active = (left_on is null) ゆえ対で書く（固定日付＝時限装置化しない）。
-    const { data } = await admin.from("casts").insert({ org_id: orgAId, store_id: storeId, name, is_active: active, left_on: active ? null : "2026-01-15" }).select("id").single();
+    // ★0265（起票255 の決め ウ・2026-12-02）: 入店日を書かないと既定＝作った日（mig0074）＝過去の月の打刻が「入店日より前」になり payroll_finalize が 'work before joined' で断る＝入店日を固定の過去の日に（verify-nox-rls.ts:3287 と同じ形・柵は緩めない）
+  const { data } = await admin.from("casts").insert({ org_id: orgAId, store_id: storeId, name, is_active: active, joined_on: "2026-01-01", left_on: active ? null : "2026-01-15" }).select("id").single();
     return data!.id as string;
   };
   const mkSeat = async (name: string, storeId: string) => {
@@ -1762,6 +1763,55 @@ async function main() {
         await pg.query("rollback");
       }
       check("段0154-3 ROLLBACK 後: 2098-09 run が残らない", (await t.one<{ n: number }>(`select count(*)::int n from public.payroll_runs where store_id=$1 and period='2098-09'`, [st.id])).n === 0);
+    } finally {
+      await pg.end().catch(() => undefined);
+    }
+  }
+
+  // ── ★起票255（決め ウ・Agoora 2026-11-30）: payroll_finalize の柵 'work before joined'＝入店日が期の初日より後の人に、その期の中・入店日より前の営業日の in の打刻があれば断る（pg tx → ROLLBACK・2098-09）──
+  //   入店日の当日の打刻・期の初日より前の打刻・入店日が期の初日の人は断らない。入店日が期の末日より後でも、期の中の打刻があれば断る（計算期間のキーを送らない形）。
+  //   逆テスト 1 本（手動・1 回）: 段255-1 の打刻を 2098-09-10 21:00（入店日の当日）に書き換える→赤・戻して緑。
+  {
+    const pg = new PgClient({ connectionString: env.SUPABASE_DB_URL, ssl: { rejectUnauthorized: false } });
+    await pg.connect();
+    const t = pgTx(pg);
+    try {
+      const st = await t.storeA1();
+      const owner = await t.uidOf("ownerA"), castA = await t.uidOf("castA1a"), castB = await t.uidOf("castA1b");
+      const castAId = await t.castOf(st.id, castA.id), castBId = await t.castOf(st.id, castB.id);
+      await pg.query("begin");
+      try {
+        const run9 = (await t.one<{ id: string }>(`insert into public.payroll_runs (org_id, store_id, period, status, period_start, period_end, created_by) values ($1,$2,'2098-09','draft','2000-01-01','2000-01-01',$3) returning id`, [st.org_id, st.id, owner.id])).id;
+        const psIn = (a: string | null) => JSON.stringify([{ cast_id: castAId, net: 1, breakdown: { pay: { gross: 1 }, extras: [] }, ...(a ? { calc_period_start: a } : {}) }, { cast_id: castBId, net: 2, breakdown: { pay: { gross: 2 }, extras: [] } }]);
+        const fin = (a: string | null) => t.call(`select public.payroll_finalize($1,$2,$3,gen_random_uuid(),$4::jsonb) n`, [st.org_id, owner.id, run9, psIn(a)]);
+        const setJoined = (d: string) => pg.query(`update public.casts set joined_on = $1::date where id = $2`, [d, castAId]);
+        const punchIn = async (jst: string) => (await t.one<{ id: string }>(`insert into public.punches (org_id, store_id, cast_id, punched_at, type, source) values ($1,$2,$3,$4::timestamptz,'in','manager') returning id`, [st.org_id, st.id, castAId, jst])).id;
+        const dropPunch = (id: string) => pg.query(`delete from public.punches where id = $1`, [id]);
+        await setJoined("2098-09-10");
+        const p1 = await punchIn("2098-09-05T21:00:00+09:00");
+        const f1 = await fin("2098-09-10");
+        check("段255-1 ★入店日 9/10・9/5 に in の打刻＝'work before joined'（計算期間のキーは期の中＝'bad calc period' には当たらない）", t.errOf(f1) === "work before joined", t.errOf(f1));
+        await dropPunch(p1);
+        const p2 = await punchIn("2098-09-10T21:00:00+09:00"), p3 = await punchIn("2098-08-31T21:00:00+09:00");
+        const f2 = await fin("2098-09-10");
+        check("段255-2 ★入店日の当日（9/10）と期の前（8/31）の打刻だけ＝断らない（確定できる）", f2.ok, t.errOf(f2));
+        await dropPunch(p2); await dropPunch(p3);
+        await pg.query(`update public.payroll_runs set status = 'draft', finalize_idem_key = null, period_start = '2000-01-01', period_end = '2000-01-01' where id = $1`, [run9]);
+        await setJoined("2098-09-01");
+        const p4 = await punchIn("2098-09-01T21:00:00+09:00");
+        const f3 = await fin(null);
+        check("段255-3 ★入店日が期の初日（9/1）＝当たらない（その日の打刻があっても断らない）", f3.ok, t.errOf(f3));
+        await dropPunch(p4);
+        await pg.query(`update public.payroll_runs set status = 'draft', finalize_idem_key = null, period_start = '2000-01-01', period_end = '2000-01-01' where id = $1`, [run9]);
+        await setJoined("2098-10-05");
+        const p5 = await punchIn("2098-09-05T21:00:00+09:00");
+        const f4 = await fin(null);
+        check("段255-4 ★入店日が期の末日より後（10/5）・9/5 に打刻・計算期間のキーなし＝'work before joined'", t.errOf(f4) === "work before joined", t.errOf(f4));
+        await dropPunch(p5);
+      } finally {
+        await pg.query("rollback");
+      }
+      check("段255-5 ROLLBACK 後: 2098-09 run が残らない", (await t.one<{ n: number }>(`select count(*)::int n from public.payroll_runs where store_id=$1 and period='2098-09'`, [st.id])).n === 0);
     } finally {
       await pg.end().catch(() => undefined);
     }

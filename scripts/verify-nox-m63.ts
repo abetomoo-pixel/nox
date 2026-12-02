@@ -110,6 +110,7 @@ check("m63(5-4) #259-3 アクセス権限の表に「退店した人＝機密情
 { const css63 = fs.readFileSync("app/globals.css", "utf8");
   check("m63(5-5) アクセス権限の表＝入れ物が .nox-access-table（1 か所・4 行の前）・CSS で左の札は flex-shrink 0・white-space nowrap",
     stp.split('className="nox-access-table"').length === 2 && stp.indexOf('className="nox-access-table"') < stp.indexOf("<span style={t.bdKey}>管理者</span>")
-    && css63.includes(".nox-access-table > div > span:first-child { flex-shrink: 0; white-space: nowrap; margin-right: 10px; }")); }
+    && css63.includes(".nox-access-table > div > span:first-child { flex-shrink: 0; white-space: nowrap; margin-right: 10px; }")
+    && css63.includes(".nox-access-table > div > span:last-child > b { white-space: nowrap; display: inline-block; }") /* ★12/01: 右の札も折れない */); }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-m63 ALL PASS (${pass} assertions)`);

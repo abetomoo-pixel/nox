@@ -45,6 +45,7 @@ import {
 import { roundYen } from "../lib/nox/money"; // ★0202f
 import fs from "node:fs"; // ★0202f（collect の行の pin）
 import { breakdownLinesOf } from "../lib/nox/payroll/breakdown-lines"; // ★0202f
+import { buildPayInput, calcDaysOf, calcPeriodOf, type CastRaw, type StoreMasters } from "../lib/nox/payroll/assemble"; // ★起票255
 
 // ── assert ────────────────────────────────────────────────────
 let pass = 0;
@@ -602,6 +603,53 @@ eq("補足 castPts（玲奈=308pt）", castPts(REINA, 110), 308);
   eq("T16-14 表なしの 4 通り＝今の main と同じ（止めなし＝既定の表 7%・各種バック OFF か既定の止め＝0）", noT.join("/"), `${roundYen(1_234_567 * 0.07)}/0/0/0`);
   const rg = payOf(REINA_INPUT);
   eq("T16-12 golden 不変（玲奈 5931／125802・commission と guaranteeDay のキー無し）", `${rg.wage}/${rg.withholding}/${"commission" in rg}/${"guaranteeDay" in rg}`, "5931/125802/false/false");
+}
+
+// ── T17 ★起票255（税理士 T1・裁定292-5／294-8）: 月の途中の入店・退店の源泉の日数＝その人の計算期間の暦日数（期の日数ではない）。
+//   collect と同じ道（calcPeriodOf → CastRaw.calcPeriod → buildPayInput → payOf）で控える＝payOf を直に叩く T7 では見えない所。
+//   逆テスト＝assemble.ts の `runPeriodDays: periodDays` を `periodDays` に戻す→T17-2／T17-3／T17-4／T17-7b 赤（源泉が期の 30 日で出る）・
+//            pay.ts の按分の分母を `input.periodDays` に戻す→T17-7 赤・懲戒の暫定式を `input.periodDays` に戻す→T17-8 赤。
+{
+  const WIN = { periodStart: "2026-11-01", periodEnd: "2026-11-30" }; // 30 日の月
+  const RUN_DAYS = 30;
+  const P_W: CompPlan = { id: "p_w", name: "源泉日数", base: 5000, honBack: 0, jonaiBack: 0, dohanBack: 0, salesSlide: [], pointSlide: [] };
+  const M_W: StoreMasters = { penalty: { fineAbsent: 0, fineLate: 0, hoursPerShift: 5 }, normConfig: { on: false, daysFlat: 0, daysPer: 0, dohanFlat: 0, dohanPer: 0 }, deductions: [], customBackDefs: [] };
+  const dailyOf = (from: number, n: number, hours: number) => Array.from({ length: n }, (_, i) => ({ bizDate: `2026-11-${String(from + i).padStart(2, "0")}`, hours, sales: 0 }));
+  const rawOf = (daily: { bizDate: string; hours: number; sales: number }[], x: Partial<CastRaw> = {}): CastRaw => ({ castId: "c", castName: "C", sales: 0, hon: 0, jonai: 0, dohan: 0, honShimeiAmt: 0, jonaiShimeiAmt: 0, daily, productBack: { drink: 0, champ: 0, bottle: 0 }, calculatedBack: 0, pointProducts: 0, champCnt: 0, bottleCnt: 0, days: daily.length, lateN: 0, absentN: 0, anomalyCount: 0, plan: P_W, norm: { days: 0, dohan: 0 }, taxProfileMode: "委託", employment: "委託", avgDailyWage: null, ...x });
+  const wh = (gross: number, days: number) => Math.floor((Math.max(0, gross - 5000 * days) * 1021) / 10000); // 手計算の式（floor((総支給 − 5,000×日数)×10.21%)）
+
+  // 計算期間（collect と同じ関数）
+  const cpJoin = calcPeriodOf(WIN, "2026-11-21", null); // 21 日に入店＝11/21〜11/30
+  const cpLeft = calcPeriodOf(WIN, "2026-01-10", "2026-11-10"); // 10 日に退店＝11/1〜11/10
+  const cpFull = calcPeriodOf(WIN, null, null); // 入店日も退店日も無い＝期のまま
+  eq("T17-1 計算期間の日数：21 日に入店＝10 日・10 日に退店＝10 日・どちらも無い＝30 日", `${calcDaysOf(cpJoin)}/${calcDaysOf(cpLeft)}/${calcDaysOf(cpFull)}`, "10/10/30");
+
+  // 途中入店（委託）：10 日×6h×5,000＝総支給 300,000。源泉＝floor((300,000 − 5,000×10)×10.21%)＝25,525（期の 30 日で引くと 15,315＝10,210 少ない）
+  const inJoin = buildPayInput(rawOf(dailyOf(21, 10, 6), { calcPeriod: cpJoin }), "委託", M_W, RUN_DAYS, 0);
+  const join = payOf(inJoin);
+  eq("T17-2 途中入店（30 日の月の 21 日・総支給 300,000）：源泉の日数＝10 日＝源泉 25,525・手取り 274,475（期の 30 日なら 15,315）", `${inJoin.periodDays}/${join.gross}/${join.withholding}/${join.net}/${wh(300_000, 10)}/${wh(300_000, 30)}`, "10/300000/25525/274475/25525/15315");
+  // 途中入店の境目：総支給 150,000＝5,000×30 ちょうど（期の 30 日なら源泉 0・計算期間の 10 日なら 10,210）
+  const joinB = payOf(buildPayInput(rawOf(dailyOf(21, 5, 6), { calcPeriod: cpJoin }), "委託", M_W, RUN_DAYS, 0));
+  eq("T17-3 途中入店の境目（総支給 150,000）：源泉 10,210（期の 30 日なら 0）・手取り 139,790", `${joinB.gross}/${joinB.withholding}/${joinB.net}`, "150000/10210/139790");
+  // 途中退店（委託）：8 日×5h×5,000＝総支給 200,000。源泉＝floor((200,000 − 5,000×10)×10.21%)＝15,315（期の 30 日なら 5,105）
+  const left = payOf(buildPayInput(rawOf(dailyOf(1, 8, 5), { calcPeriod: cpLeft }), "委託", M_W, RUN_DAYS, 0));
+  eq("T17-4 途中退店（10 日に退店・総支給 200,000）：源泉 15,315（期の 30 日なら 5,105）・手取り 184,685", `${left.gross}/${left.withholding}/${left.net}/${wh(200_000, 30)}`, "200000/15315/184685/5105");
+  // 在籍が期の全部：計算期間＝期＝30 日（直しの前後で同じ額）
+  const full = payOf(buildPayInput(rawOf(dailyOf(21, 10, 6), { calcPeriod: cpFull }), "委託", M_W, RUN_DAYS, 0));
+  eq("T17-5 在籍が期の全部（総支給 300,000）：源泉の日数＝30 日＝15,315（今までと同じ）", `${full.withholding}/${full.net}`, "15315/284685");
+  // 計算期間を渡さない道（fixture・シミュ）：キーを足さない・periodDays は渡した値のまま
+  const inNo = buildPayInput(rawOf(dailyOf(21, 10, 6)), "委託", M_W, RUN_DAYS, 0);
+  eq("T17-6 計算期間なし（fixture・シミュの道）：periodDays＝渡した 30・runPeriodDays と calcPeriodDays のキー無し・源泉 15,315", `${inNo.periodDays}/${"runPeriodDays" in inNo}/${"calcPeriodDays" in inNo}/${payOf(inNo).withholding}`, "30/false/false/15315");
+  // 定額の按分の分母は期の日数のまま（途中入店の雇用・期の定額 300,000＝10/30＝100,000）
+  const inFx = buildPayInput(rawOf(dailyOf(21, 10, 6), { calcPeriod: cpJoin, override: { pay_rule: "fixed", fixed_amount: 300_000 }, taxProfileMode: "雇用", employment: "雇用" }), "雇用", M_W, RUN_DAYS, 0);
+  const fxJ = payOf(inFx);
+  eq("T17-7 定額の按分（途中入店・collect の道）：分子＝計算期間 10 日・分母＝期 30 日＝100,000・明細の 10/30 も同じ（直しの前後で同じ額）", `${fxJ.timePay}/${fxJ.payRule?.calcDays}/${fxJ.payRule?.periodDays}`, "100000/10/30");
+  eq("T17-7b 渡すキー：periodDays＝源泉の日数 10・runPeriodDays＝期の 30・calcPeriodDays＝10", `${inFx.periodDays}/${inFx.runPeriodDays}/${inFx.calcPeriodDays}`, "10/30/10");
+  // 懲戒の上限の暫定式（平均賃金 null）は今の動きのまま＝期の暦日数（floor(300,000/30)＝10,000 と 60% 式 18,000 の高い方＝18,000・1 回の上限 9,000）
+  const sanc = payOf(buildPayInput(rawOf(dailyOf(21, 10, 6), { calcPeriod: cpJoin, taxProfileMode: "雇用", employment: "雇用" }), "雇用", { ...M_W, deductions: [{ id: "s1", name: "減給", amount: 12_000, per: "month", kind: "sanction" }] }, RUN_DAYS, 0));
+  eq("T17-8 懲戒の上限の暫定式（途中入店の雇用）：今までと同じ＝期の暦日数で 平均 18,000・1 回の上限 9,000・引いた額 9,000（計算期間の 10 日で割ると 30,000／15,000／12,000）", `${sanc.sanction?.avgDailyWage}/${sanc.sanction?.capEach}/${sanc.sanction?.applied}/${sanc.sanction?.provisional}`, "18000/9000/9000/true");
+  const reinaW = payOf(REINA_INPUT);
+  eq("T17-9 golden 不変（玲奈 5931／125802・手取り 1,208,848）", `${reinaW.wage}/${reinaW.withholding}/${reinaW.net}`, "5931/125802/1208848");
 }
 
 if (fails.length) {

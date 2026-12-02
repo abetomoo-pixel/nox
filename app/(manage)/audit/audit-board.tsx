@@ -38,7 +38,8 @@ function diffKeys(before: Record<string, unknown> | null, after: Record<string, 
   return out;
 }
 
-const fmtAt = (iso: string) => iso.replace("T", " ").slice(0, 19);
+// ★束の候補（12/01 写し 121）: DB の時刻の字（UTC・…+00:00）をそのまま切っていた＝「2026-12-01 07:28:07」と UTC で出ていた＝JST に直してから切る（lib/nox/audit/alerts.ts:49 と同じ形）
+const fmtAt = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString().replace("T", " ").slice(0, 19);
 // ★DP-R 第4弾: 金額表示（負値も符号つきで出す＝実査差は負が意味を持つ）
 const yen = (n: number) => (n < 0 ? "−¥" + Math.abs(n).toLocaleString() : "¥" + n.toLocaleString());
 
@@ -232,7 +233,7 @@ export default function AuditBoard({ users, stores }: {
   // 段L2: 表示行の絞り込み（取得済み logs に対してのみ＝情報量は現行と同一・増えも減りもしない）
   const shown = logs.filter((l) =>
     (kindFilter === "" || kindOf(l.action) === kindFilter) &&
-    (dateFilter === "" || l.at.slice(0, 10) === dateFilter) &&
+    (dateFilter === "" || fmtAt(l.at).slice(0, 10) === dateFilter) && /* ★12/01: 日付の絞り込みも JST の日付で（UTC の日付だと 0〜9 時の行が前の日になる） */
     (targetQ.trim() === "" || auditSearchTextOf(l, [userName(l.actor_user_id), storeName(l.store_id)]).includes(targetQ.trim().toLowerCase())), // ★M-150: 卓名・領収書番号・キャスト名でも探せる
   );
 

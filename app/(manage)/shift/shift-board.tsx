@@ -138,6 +138,8 @@ const shiftStColor = (st: string) =>
 const PERIOD_ST_LABEL: Record<string, string> = { draft: "作成中", open: "募集中", closed: "締切", published: "公開済み" };
 // ★便 T-5（裁定259）: 状態は 4 値＝素の select ではなく picker
 const PERIOD_ST_OPTIONS = Object.entries(PERIOD_ST_LABEL) as ReadonlyArray<readonly [string, string]>; // ★306-7: 状態は SegSelect（4 択）に統一＝picker を使わない
+// ★Agoora の決め 1（2026-12-01 16:51）: 公開の道は ④「キャストに公開する」だけ＝① の編集と新しい期間の状態の選択肢から「公開済み」を外す（① で公開にすると LINE の知らせが届かない道が残っていた＝READ_shift_publish_1201.md の追記）
+const PERIOD_ST_FORM_OPTIONS = PERIOD_ST_OPTIONS.filter(([k]) => k !== "published");
 
 const bandLabel = (n: { from_min: number; to_min: number }) =>
   n.from_min === 0 && n.to_min === 1440 ? "終日" : `${bandMinLabelOf(n.from_min)}〜${bandMinLabelOf(n.to_min)}`; // ★0189: 24:00 超は「翌02:00」
@@ -2506,7 +2508,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           </div>
           <div className="pf-row">
             <label style={{ fontSize: 12 }}>希望締切 <DatePicker value={pDeadline} onChange={(v) => { setPTouched(true); setPDeadline(v); }} ariaLabel="希望締切" /></label>{/* ★M-82 */}
-            <SegSelect value={pStatus} onChange={(v) => setPStatus(v)} options={PERIOD_ST_OPTIONS} ariaLabel="状態" />
+            {pEditId && pStatus === "published"
+              ? <span style={{ fontSize: 12, alignSelf: "center" }} data-period-status-fixed="published">状態 <b>公開済み</b>（④ で公開した期間・状態はここでは変えられません）</span>/* ★決め 1: 公開済みは字で出すだけ（選び直せない・取り消しの道は決め 2 の起草の問い） */
+              : <SegSelect value={pStatus} onChange={(v) => setPStatus(v)} options={PERIOD_ST_FORM_OPTIONS} ariaLabel="状態" />}
           </div>
           {/* ★便 ON-3（0176 ★5 (a)）: この期間だけの必要人数（曜日別・空欄＝店の既定）＝shift_period_needs_set（保存と同時に全置換） */}
           <div className="pf-row" data-period-needs="1" style={{ flexWrap: "wrap", gap: 6 }}>{/* ★便 A M-76: 店の曜日別の既定を初期表示・定休日は「定休」・−／＋のステッパー＋「名」・既定から変えた曜日だけ上書きを保存（既定に戻した曜日は空＝保存しない） */}

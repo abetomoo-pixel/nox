@@ -1015,7 +1015,7 @@ export function DeductionTab({ deductions, isManagerUp, storeId, setMsg, reload,
               <td className="num">{mig0195On() ? dedAmountLabelOf(d.per, d.amount) : d.per === "rate" ? `${d.amount}%` : `¥${Number(d.amount).toLocaleString("en-US")}`}</td>{/* ★便 A M-74: 額に ¥ と桁区切り */}
               <td data-ded-unit={d.per}>{mig0195On() ? dedUnitLabelOf(d.per, d.day_rule) : (DED_PER_JA[d.per] ?? d.per)}</td>{/* ★便 A M-74: 単位を日本語 ★0195: 日ごとは既定も */}
               {mig0195On() && <td data-ded-target={d.id}>{dedTargetLabelOf(ruleCasts, d.id, castCount)}</td>}
-              <td>{d.basis_confirmed_at ? d.basis_confirmed_at.slice(0, 10) : "—"}</td>
+              <td>{d.basis_confirmed_at ? new Date(new Date(d.basis_confirmed_at).getTime() + 9 * 3600_000).toISOString().slice(0, 10) : "—"}</td>{/* ★12/01 相談役: 基準を確かめた日は JST の暦の日（前は DB の時刻の字＝UTC の頭 10 字） */}
               <td style={{ color: d.is_active ? "var(--ok)" : "var(--sub)" }}>{d.is_active ? "有効" : "無効"}</td>
             </tr>
           ))}

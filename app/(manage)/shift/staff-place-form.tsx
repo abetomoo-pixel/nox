@@ -98,7 +98,7 @@ export default function StaffPlaceForm({ staffName, patterns, wishPatternIds, pl
               : "枠の時刻のまま配置します（配置後の変更は「時刻を上書き」）"}
           </p>
           {already && <p style={{ fontSize: 11, color: "var(--bad)", margin: "6px 0 0" }}>この枠にはすでに配置済みです（別の枠を選ぶか、配置済みの行を取り消してください）。</p>}
-          {overlaps && <p style={{ fontSize: 11, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }} data-staff-shift-overlap="1">{STAFF_SHIFT_OVERLAP_NOTE}</p>}{/* ★273-b */}
+          {overlaps && <p style={{ fontSize: 11, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }} data-staff-shift-overlap="1">{STAFF_SHIFT_OVERLAP_NOTE}</p>}{/* ★273-b・★12/01 写し：警告は赤（金は見出しと飾りだけ） */}
           <div className="nox-actions" style={{ marginTop: 10 }}>
             <button type="button" style={btnDark} disabled={disabled || busy || !patternId || invalid || already}
               onClick={() => {

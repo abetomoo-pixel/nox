@@ -90,6 +90,7 @@ const MAP: Array<[RegExp, string]> = [
   [/^sanction cap$/, "上限を超えています（1 件は平均賃金の半額・当期合計は賃金総額の 1/10 まで）"],
   [/^bad employment$/, "契約区分は「委託」か「雇用」です"],
   [/^bad calc period$/, BAD_CALC_PERIOD_NOTE], // ★起票183 の続き（相談役 2026-11-29 14:10）: 確定の route が出す和文（lib/nox/payroll/finalize-guard）と同じ 1 文にそろえる（旧＝「計算期間が給与の期間の範囲外です」）
+  [/^work before joined$/, BAD_CALC_PERIOD_NOTE], // ★起票255（決め ウ）: 確定の関数の柵（入店日より前の出勤がある月）＝確定の route と同じ 1 文
   [/^run not draft$/, "この給与は確定済みのため変更できません"],
   [/^bad mode$/, "調整の方式が正しくありません"],
   // ★0155（裁定309／追補1・2026-09-28・便 S）: 売掛の店設定・マイナンバー廃棄・顧客匿名化

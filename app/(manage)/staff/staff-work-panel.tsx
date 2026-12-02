@@ -26,7 +26,7 @@ import { Message } from "@/components/ui/toast";
 import { attachStaffAllowances, staffContractLineOf, hmOf, staffHoursOf, staffMonthRangeOf, staffOpenBreakDatesOf, staffPayOf, type StaffAllowanceRow, type StaffContract, type StaffPunch } from "@/lib/nox/staff/pay"; // ★0195: attachStaffAllowances ★0214（G3）: staffOpenBreakDatesOf
 import { openBreakSummaryOf } from "@/lib/nox/payroll/view"; // ★0214（G3）: キャストの給与の画面と同じ要対応の 1 行
 import { mig0183On, mig0188On, mig0192On, mig0194On, mig0195On } from "@/lib/nox/rules-0175/flag"; // ★裁定432（0183 ★4）・★0192 ★1／M-38: スタッフ勤怠の修正・確定・退勤の取消 ★0194: 確定額の凍結
-import { effectivePayKindOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } from "@/lib/nox/staff/work"; // ★M-90 ★決め 3（2026-11-28）: 月給・日給で保存するときに外れる固定手当
+import { CONTRACT_KIND_OPTS, effectivePayKindOf, payAmountKeyOf, payKindForContractOf, payKindOptsOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } from "@/lib/nox/staff/work"; // ★M-90 ★決め 3（2026-11-28）: 月給・日給で保存するときに外れる固定手当
 import { mig0200On } from "@/lib/nox/rules-0175/flag"; // ★M-130（裁定471・0200）: 支払い済み
 import { STAFF_PAID_UNLOCK_NOTE, STAFF_PAY_METHOD_LABEL, staffPayMarkableOf, staffUnlockableOf, type StaffLaborPayment, type StaffPayMethod } from "@/lib/nox/staff/labor-payment"; // ★M-130
 import { isStaffLaborPayMismatch, staffLaborMismatchJa, staffLaborRowOf, type StaffLaborRow } from "@/lib/nox/staff/labor"; // ★0194（裁定445 ①②）: 月の確定と同時に送る確定額の行（内訳つき） ★決め 3（2026-11-28）: 断られたときの文
@@ -165,12 +165,11 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     }).sort((a, b) => a.store.localeCompare(b.store) || a.name.localeCompare(b.name));
   }, [mems, users, contracts, punches, stores, w432, staffAdj, storeMode, todayBiz, frozen, scope]);
   // ★便 M3 M-21: 働き方の欄＝雇用形態・給与の形・額＝staff_contract_set（0176・patch）。源泉区分は下の既存の欄（雇用形態から既定）
-  const CONTRACT_KIND_OPTS = [["contractor", "業務委託"], ["parttime", "アルバイト・パート"], ["employee", "正社員"]] as const;
-  const PAY_KIND_OPTS = [["hourly", "時給"], ["daily", "日給"], ["monthly", "月給"]] as const;
+  // ★食い違い 102（2026-12-01）: 雇用形態と給与の形の候補は lib/nox/staff/work（編集の窓と同じ）＝給与の形は雇用形態で絞る（委託＝日給・月額固定／雇用＝時給・月給＝staff_contract_set と同じ線）
   function openContract(memId: string) {
     const c = contracts[memId] as (StaffContract & { pay_kind?: string | null; monthly?: number | null; daily?: number | null }) | undefined;
     const pk = effectivePayKindOf(c); // ★M-90: pay_kind 'hourly'（列の既定）＋時給 0・月額>0 は月給として開く
-    const amt = pk === "monthly" ? (c?.monthly ?? c?.fixed_allowance ?? 0) : pk === "daily" ? (c?.daily ?? c?.fixed_allowance ?? 0) : (c?.hourly ?? 0);
+    const amt = payAmountKeyOf(pk) === "monthly" ? (c?.monthly /* ★食い違い 102: 月額固定も monthly 列 */ ?? c?.fixed_allowance ?? 0) : pk === "daily" ? (c?.daily ?? c?.fixed_allowance ?? 0) : (c?.hourly ?? 0);
     setContractForm({ mem: memId, contract_kind: c?.contract_kind ?? "parttime", pay_kind: pk, amount: amt ? String(amt) : "" }); setContractMsg(null);
   }
   async function saveContract() {
@@ -183,7 +182,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     const dropAllowance = contractForm.pay_kind !== "hourly";
     const drop = staffAllowanceDropOf(contracts[contractForm.mem], contractForm.pay_kind);
     if (drop > 0 && !window.confirm(staffAllowanceDropNoteOf(drop, contractForm.pay_kind))) return;
-    const patchObj: Record<string, unknown> = { contract_kind: contractForm.contract_kind, pay_kind: contractForm.pay_kind, [contractForm.pay_kind]: n, ...(dropAllowance ? { fixed_allowance: 0 } : {}) };
+    const patchObj: Record<string, unknown> = { contract_kind: contractForm.contract_kind, pay_kind: contractForm.pay_kind, [payAmountKeyOf(contractForm.pay_kind)]: n, ...(dropAllowance ? { fixed_allowance: 0 } : {}) };
     const { error } = await supabase.rpc("staff_contract_set", { p_membership_id: contractForm.mem, p_patch: patchObj });
     if (error) { setContractMsg(`働き方の保存エラー: ${rpcErrJa(error.message)}`); return; }
     if (dropAllowance && mig0195On()) { // 名称つきの行（staff_allowances・0195）も外す＝読み込みが古くても残らないよう、月給・日給の保存のたびに空で置き換える
@@ -248,8 +247,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                       {!contractForm && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => openContract(r.m.id)} data-staff-contract-edit="1">{r.contract ? "働き方を変更" : "働き方を登録"}</button>}</div>
                     {contractForm?.mem === r.m.id && (
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 6 }}>
-                        <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={contractForm.contract_kind} onChange={(v) => setContractForm({ ...contractForm, contract_kind: v })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" /></label>
-                        <label style={t.fieldLabel}>給与の形<br /><SegSelect value={contractForm.pay_kind} onChange={(v) => setContractForm({ ...contractForm, pay_kind: v })} options={PAY_KIND_OPTS} ariaLabel="給与の形" /></label>
+                        <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={contractForm.contract_kind} onChange={(v) => setContractForm({ ...contractForm, contract_kind: v, pay_kind: payKindForContractOf(v, contractForm.pay_kind) })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" /></label>
+                        <label style={t.fieldLabel}>給与の形<br /><SegSelect value={contractForm.pay_kind} onChange={(v) => setContractForm({ ...contractForm, pay_kind: v })} options={payKindOptsOf(contractForm.contract_kind)} ariaLabel="給与の形" /></label>
                         <label style={t.fieldLabel}>額<br /><MoneyInput value={contractForm.amount} onChange={(v) => setContractForm({ ...contractForm, amount: v })} width={140} ariaLabel="働き方の額" /></label>
                         <div className="nox-actions" style={{ width: "100%" }}><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setContractForm(null)}>やめる</button><button type="button" style={{ ...t.btnGold, ...t.btnSm }} onClick={() => void saveContract()} data-staff-contract-save="1">保存する</button></div>
                       </div>)}

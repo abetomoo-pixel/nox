@@ -286,7 +286,10 @@ export type PayInput = {
   //   未指定・'punch'＝従来と 1 バイト同値（golden 不変）。不足分の控除行（shortfall）は別途 payroll_adjustments に積む＝ここでは扱わない。
   payTimeBasis?: "punch" | "shift";
   attendanceDays?: number;                  // 出勤区分（出勤・遅刻・同伴）の回数（per_shift＝回数×額・未指定は cast.days）
-  calcPeriodDays?: number;                  // 計算期間の暦日数（fixed の按分＝calcPeriodDays／periodDays・未指定は periodDays＝按分なし）
+  calcPeriodDays?: number;                  // 計算期間の暦日数（fixed の按分＝calcPeriodDays／期の暦日数・未指定は期の暦日数＝按分なし）
+  // ★起票255: 期（run）の暦日数＝fixed の按分の分母と、懲戒の上限の暫定式（平均賃金 null のとき）の暦日数。源泉の日数（periodDays＝その人の計算期間の暦日数）とは別のキー。
+  //   未指定＝periodDays（計算期間＝期の人・fixture・シミュ＝従来と 1 バイト同値）。buildPayInput は計算期間があるときだけ足す
+  runPeriodDays?: number;
   taxMode: TaxMode; // cast_tax_profiles.mode
   salesBackTable?: SalesBackStep[];
   sim?: { days?: number; dohan?: number }; // シミュレーター上書き（days は timePay を変えない）
@@ -703,6 +706,7 @@ export function payOf(input: PayInput): PayResult {
   // ★0154 D2（裁定291 追補1 B）: 報酬型。actual＝現行式（1 バイト同値）。shift_guarantee＝日ごと max(実働, 確定シフト時間) で時給計算。
   //   fixed＝期の定額（暦日按分）。per_shift＝出勤回数×額。timePay だけを置き換え、バック・控除・源泉の式は不変。
   const rule: PayRule = input.override?.pay_rule ?? "actual";
+  const runDays = input.runPeriodDays ?? input.periodDays; // ★起票255: 期（run）の暦日数（未指定＝periodDays＝従来と同値）
   // ★324-2（便 L-2-3）: 'shift'＝実働（in〜out）がある日の hours を確定シフトの時間に置き換える（打刻が無い日＝hours 0 のまま＝支給なし・シフトが無い日は実働のまま）
   const dailyBase: DailyRecord[] = input.payTimeBasis === "shift"
     ? input.daily.map((r) => (r.hours > 0 && input.shiftHoursByDay?.[r.d] !== undefined ? { ...r, hours: input.shiftHoursByDay[r.d] } : r))
@@ -721,7 +725,7 @@ export function payOf(input: PayInput): PayResult {
     payRule = { rule, timePayActual: wd.timePay, guaranteedHours: wd0.wHours };
   } else if (rule === "fixed") {
     const fixedAmount = Math.max(0, Math.trunc(input.override?.fixed_amount ?? 0));
-    const pd = input.periodDays > 0 ? input.periodDays : 1;
+    const pd = runDays > 0 ? runDays : 1; // ★起票255: 分母＝期の暦日数（periodDays＝源泉の日数は計算期間の暦日数＝分母に使わない）
     const cd = Math.min(pd, Math.max(0, input.calcPeriodDays ?? pd));
     timePayRule = roundYen((fixedAmount * cd) / pd);
     payRule = { rule, timePayActual: wd.timePay, fixedAmount, calcDays: cd, periodDays: pd };
@@ -869,7 +873,7 @@ export function payOf(input: PayInput): PayResult {
       // 労基法91条: 1回 = 平均賃金の半日分・総額 = 一賃金支払期の賃金総額（=gross）の 1/10。
       // 平均賃金 null は暫定式 = max(floor(gross/暦日数), floor(gross/出勤日数×0.6))（整数演算・effDays=0 は前者のみ）。
       const provisional = input.avgDailyWage == null;
-      const principle = Math.floor(gross / input.periodDays);
+      const principle = Math.floor(gross / runDays); // ★起票255: 暫定式の暦日数＝期の暦日数（今までと同じ値・計算期間の日数にするかは決め待ち）
       const avg = input.avgDailyWage
         ?? (effDays > 0 ? Math.max(principle, Math.floor((gross * 3) / (effDays * 5))) : principle);
       const capEach = Math.floor(avg / 2);

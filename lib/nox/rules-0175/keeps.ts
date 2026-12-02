@@ -1,6 +1,7 @@
 // ★連続便 3 追補 P-9（裁定419 候補・0175 v2 ★22）: キープボトルのタグ名（tag_label）と店の全キープ一覧の純関数。
 //   既定のタグ名＝「{顧客名} {ボトル名}」（RPC bottle_keep_register も同じ式で自動生成）。棚＝既存の shelf_no。
 //   RULES_0175_APPLIED=false の間は一覧タブ・タグ欄は出ない（従来の表示）。
+import { bizDateOf } from "../biz-date"; // ★12/01: キープの日付は店の営業日で
 export type KeepStatus = "active" | "pending" | "empty" | "removed";
 export const KEEP_STATUS_LABEL: Record<string, string> = { active: "保管中", pending: "会計前", empty: "空", removed: "返却" };
 export const keepStatusLabelOf = (s: string | null | undefined): string => KEEP_STATUS_LABEL[s ?? ""] ?? "終了";
@@ -32,8 +33,9 @@ export function keepSortOf<T extends { shelf_no: string | null; last_used_at: st
   });
 }
 /** レジのキープ呼び出しの表示＝タグ名で（「H様 山崎 10/23」の型＝tag＋最終利用日の月日） */
-export function keepCallTextOf(tag: string, lastUsedAt: string | null | undefined): string {
+//   ★12/01 17:22 相談役: 月日は店の営業日（biz_date_of と同じ数え方＝lib/nox/biz-date.ts の bizDateOf・切替時刻は店の biz_cutoff_hm・既定 06:00）。前は DB の時刻の字（UTC）の頭 10 字＝JST の 6〜9 時の利用が前の日に出ていた
+export function keepCallTextOf(tag: string, lastUsedAt: string | null | undefined, cutoffHm = "06:00"): string {
   if (!lastUsedAt) return tag;
-  const d = lastUsedAt.slice(0, 10); const m = Number(d.slice(5, 7)), day = Number(d.slice(8, 10));
+  const d = bizDateOf(lastUsedAt, cutoffHm); const m = Number(d.slice(5, 7)), day = Number(d.slice(8, 10));
   return Number.isFinite(m) && Number.isFinite(day) && m > 0 ? `${tag} ${m}/${day}` : tag;
 }

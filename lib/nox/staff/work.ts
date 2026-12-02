@@ -7,6 +7,13 @@ export const CONTRACT_KIND_OPTS = [["contractor", "業務委託"], ["parttime", 
 export const payKindOptsOf = (contractKind: string): ReadonlyArray<readonly [string, string]> =>
   contractKind === "contractor" ? ([["daily", "日給"], ["monthly_fixed", "月額固定"]] as const) : ([["hourly", "時給"], ["monthly", "月給"]] as const);
 
+/** ★食い違い 102（2026-12-01）: 雇用形態を変えたときの給与の形＝今の形が新しい雇用形態の候補にあればそのまま・無ければ候補の先頭（委託＝日給・雇用＝時給）。
+ *  編集の窓（staff-work-section）の式と同じ。追加の窓（staff-board）と 給与 › スタッフ の働き方の欄（staff-work-panel）も、これと payKindOptsOf で絞る */
+export const payKindForContractOf = (contractKind: string, payKind: string): string => {
+  const opts = payKindOptsOf(contractKind);
+  return opts.some(([k]) => k === payKind) ? payKind : opts[0][0];
+};
+
 /** 額の列名（monthly_fixed は monthly 列に入る） */
 export const payAmountKeyOf = (payKind: string): "hourly" | "daily" | "monthly" => (payKind === "daily" ? "daily" : payKind === "hourly" ? "hourly" : "monthly");
 

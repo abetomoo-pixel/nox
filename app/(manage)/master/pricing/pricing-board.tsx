@@ -3,6 +3,7 @@ import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻�
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
 import { rules0175On, mig0208On, mig0210On, mig0217On, mig0224On } from "@/lib/nox/rules-0175/flag"; // ★便 SH-UI-c2 C2-16 ③ ★0224（裁定508（提案））: 延長パターンの上限の撤去
 import { payFeeRatesOf } from "@/lib/nox/register/p173"; // ★便 X13-G W-17: お客様に請求するカード手数料＝pay_fee_rates.card
+import { vipPreviewKindOf, VIP_NON_VIP_HIT_TEXT, vipAllSeatRulesText, vipAllSeatRuleCount, type VipPreviewKind } from "@/lib/nox/master/vip-preview"; // ★#333: 確かめの VIPチャージを開卓の実の当たり方に合わせる
 
 // 料金設定ボード（料金UIレーン C1）。
 // ★正本モック＝mock/pages-2026-08/nox-pricing-settings.html（裁定91・2026-08-28）。
@@ -841,7 +842,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
   const [pvOut, setPvOut] = useState<{
     setAmount: number; setMin: number; setSrc: "rule" | "base"; setRuleId: string | null; setUnit: string | null;
     ext: PvRow; hon: PvRow; jonai: PvRow;
-    vip: PvRow | null;  // null＝VIP 席以外（照会しない）／VIP 席で該当なしは amount 0・src base
+    vip: PvRow; vipKind: VipPreviewKind;  // ★#333: どの席でも照会する（check_open と同じ）＝none（入らない）／vip／non_vip（全席種の行が VIP 以外の席に当たる）
     dohanUnit: number | null; dohanSrc: "rule" | "base"; dohanRuleId: string | null;
     units: number; net: number; svc: number; total: number; cardTax: number;
   } | null>(null);
@@ -891,8 +892,8 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     setPvOut(null);
     const at = new Date(pvAt).toISOString();
     // ★裁定127/128: p_category_id / p_rank_id を送信（mig0130 で 6引数化・whitelist 7種＝#52 消化済み）。
-    //   kind ごとに resolve＝set / extension / hon_shimei / jonai_shimei（常時）・vip_charge（VIP 席のみ＝check_open の
-    //   行生成条件と同じ）・dohan（同伴あり時）。権威は check_open 時のサーバ解決＝ここは同じ RPC の事前照会。
+    //   kind ごとに resolve＝set / extension / hon_shimei / jonai_shimei / vip_charge（常時）・dohan（同伴あり時）。権威は check_open 時のサーバ解決＝ここは同じ RPC の事前照会。
+    //   ★#333: vip_charge は席に関係なく照会する（check_open は席の種類で pricing_resolve_core を呼ぶ＝全席種の行は卓・カウンターにも当たる）。前の「VIP 席のみ照会」は実の当たり方とずれていた。
     const call = (fk: string) => supabase.rpc("pricing_resolve", {
       p_store_id: storeId, p_at: at, p_fee_kind: fk,
       p_seat_kind: pvSeat === "" ? null : pvSeat,
@@ -902,7 +903,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     const none = Promise.resolve({ data: null, error: null });
     const [rs, re, rh, rj, rv, rd] = await Promise.all([
       call("set"), call("extension"), call("hon_shimei"), call("jonai_shimei"),
-      pvSeat === "VIP" ? call("vip_charge") : none,
+      call("vip_charge"),
       pvDohan ? call("dohan") : none,
     ]);
     const firstErr = [rs, re, rh, rj, rv, rd].find((r) => r.error)?.error;
@@ -937,8 +938,8 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
       ext: toRow(extRow, store.ext_fee, store.ext_min),
       hon: toRow(honRow, store.hon_fee, null),
       jonai: toRow(jonaiRow, store.jonai_fee, null),
-      // VIP 席で該当ルールなし＝加算なし（0 円・base）。VIP 席以外は照会しない＝null
-      vip: pvSeat === "VIP" ? toRow(vipRow, 0, null) : null,
+      // 該当ルールなし＝加算なし（0 円・base）。★#333: 席に関係なく照会した結果をそのまま見せる
+      vip: toRow(vipRow, 0, null), vipKind: vipPreviewKindOf(pvSeat, vipRow),
       dohanUnit, dohanSrc: dohanRow ? "rule" : "base", dohanRuleId: dohanRow?.rule_id ?? null,
       units, net, svc, total, cardTax,
     });
@@ -1390,13 +1391,11 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 ) : (
                   <div>同伴 <span style={{ color: "var(--sub)" }}>なし</span></div>
                 )}
-                {/* ★裁定127（P19）: VIPチャージ＝VIP 席のみ resolve("vip_charge")・概算には含めない */}
-                <div>
+                {/* ★裁定127（P19）: VIPチャージ＝概算には含めない。★#333: どの席でも resolve("vip_charge")＝開卓の明細に入るかを実の当たり方で見せる */}
+                <div data-pv-vip={pvOut.vipKind}>
                   VIPチャージ{" "}
-                  {pvOut.vip === null ? (
-                    <span style={{ color: "var(--sub)" }}>なし（VIP 席以外）</span>
-                  ) : pvOut.vip.src === "base" ? (
-                    <span style={{ color: "var(--sub)" }}>なし（VIP 席のチャージルール未設定）</span>
+                  {pvOut.vipKind === "none" ? (
+                    <span style={{ color: "var(--sub)" }}>なし（この席に当たる VIPチャージの行はありません）</span>
                   ) : (
                     <>
                       <span style={t.num}>{yen(pvOut.vip.amount)}</span>
@@ -1405,6 +1404,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                       </span>
                     </>
                   )}
+                  {pvOut.vipKind === "non_vip" && <Message kind="error">{VIP_NON_VIP_HIT_TEXT}</Message>}
                 </div>
                 <div>サービス料 <span style={t.num}>{yen(pvOut.svc)}</span><span style={{ color: "var(--sub)" }}>　({store.service_rate}%)</span></div>
                 <div style={{ fontWeight: 700 }}>
@@ -1583,6 +1583,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             const vipSetN = vipSet.filter((r) => r.fee_kind === "set").length;
             const vipExtN = vipSet.filter((r) => r.fee_kind === "extension").length;
             const vipCharge = rules.filter((r) => r.fee_kind === "vip_charge" && r.is_active).sort(ruleOrder);
+            const vipAllSeatN = vipAllSeatRuleCount(rules); // ★#333: 前からある全席種の VIPチャージ（卓・カウンターにも加算される）
             const statePill = (on: boolean) => (
               <span className="nox-stpill" style={{ color: on ? "var(--v2-text)" : "var(--v2-muted)" }}>{on ? "使用中" : "未使用"}</span>
             );
@@ -1619,6 +1620,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                   </span>
                   {statePill(vipCharge.length > 0)}
                 </div>
+                {vipAllSeatN > 0 && <div data-vip-all-seat={vipAllSeatN}><Message kind="error">{vipAllSeatRulesText(vipAllSeatN)}</Message></div>}{/* ★#333 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
                   <span style={{ fontSize: 11, color: "var(--v2-muted)", flex: 1, minWidth: 0 }}>
                     VIP専用料金とVIPチャージの両方を使う店舗にも対応できます。実際の適用条件は料金適用ルール側で管理します。

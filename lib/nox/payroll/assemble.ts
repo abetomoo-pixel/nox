@@ -50,6 +50,7 @@ export type CastRaw = {
   absentN: number;
   anomalyCount: number; // out 欠損等 S8 anomaly のある日数（表示のみ・論点3）
   noShiftDates?: string[]; // ★便 M-10（2026-10-26）: シフト無し出勤の営業日（打刻 in あり・確定シフトなし・今日まで）＝時給なし・表示と要対応だけ
+  beforeJoinedDates?: string[]; // ★起票255（決め ウ・Agoora 2026-11-30）: 入店日より前の出勤の営業日（期の中・in の打刻・ある cast だけ）＝表示と確定の止めだけ（buildPayInput は読まない＝お金は不変）
   punchRoundNote?: { days: number; unit: number; mode: string }; // ★0213（相談役 11/25 の便 E2）: 丸めが効いた日の数と規則（明細の注記 1 行・0 円）
   punchBreakNote?: { min: number; days: number }; // ★起票170（便 M の M2-8）: 勤務の時間から引いた休憩の分と日数（明細の注記 1 行・0 円）
   openBreakDates?: string[]; // ★0214（休憩・相談役 11/25 の D5）: 閉じていない休憩のまま退勤がある日（休憩開始〜退勤を休憩にした）。ある cast だけ・表示のみ
@@ -308,7 +309,7 @@ export function buildPayInput(
     // ★0154 D2: 報酬型の入力（未指定キーは足さない＝従来と 1 バイト同値）
     ...(raw.shiftHoursByDate ? { shiftHoursByDay: Object.fromEntries(Object.entries(raw.shiftHoursByDate).map(([d, h]) => [dayNum(d), h])) } : {}),
     ...(raw.attendanceDays !== undefined ? { attendanceDays: raw.attendanceDays } : {}),
-    ...(raw.calcPeriod ? { calcPeriodDays: calcDaysOf(raw.calcPeriod), periodDays } : {}),
+    ...(raw.calcPeriod ? { calcPeriodDays: calcDaysOf(raw.calcPeriod), runPeriodDays: periodDays } : {}), // ★起票255: 期の暦日数は別のキーで渡す（ここで periodDays を期の日数に戻すと、上の源泉の日数＝計算期間の暦日数を上書きしてしまう）
     employment: raw.employment, // ★裁定98: sanction 二層ガードの分岐キー
     avgDailyWage: raw.avgDailyWage, // ★裁定98-C: null=暫定式
     taxMode,

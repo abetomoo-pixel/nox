@@ -51,7 +51,8 @@ type StockLog = {
   id: string; product_id: string; delta: number; reason: string | null; by_user_id: string | null; at: string;
 };
 
-const fmtAt = (iso: string) => iso.replace("T", " ").slice(0, 19);
+// ★束の候補（12/01 写し 121 の監査の一覧と同じ形）: DB の時刻の字（UTC）をそのまま切っていた＝JST に直してから切る（lib/nox/audit/alerts.ts:49 と同じ形）
+const fmtAt = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString().replace("T", " ").slice(0, 19);
 
 export type StockInitial = { products: Product[]; stock: Record<string, number> };
 

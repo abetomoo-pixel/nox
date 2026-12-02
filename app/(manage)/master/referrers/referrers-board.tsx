@@ -18,6 +18,7 @@ import MasterPageHead from "../master-page-head";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { referralPayErrJa } from "@/lib/nox/master/referral-pay"; // ★食い違い 233: 締めた日の当日現金の断りの文（'day closed'）
 import { daysInMonthOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
+import { employeeWhCount, employeeWhPayText } from "@/lib/nox/master/referrer-wh"; // ★#234: 「給与側で源泉」の紹介者を払う前に区分を直すよう促す（支払は止めない）
 
 export type Referrer = { id: string; kind: string; membership_id: string | null; name: string; contact: string | null; withholding_category: string; is_active: boolean };
 export type MemberOpt = { id: string; role: string; name: string };
@@ -132,6 +133,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
     await afterPay(ids);
   }
   const selTotal = (unpaid ?? []).filter((u) => sel.has(u.payout_id)).reduce((a, u) => a + u.amount, 0);
+  const employeeN = employeeWhCount(unpaid); // ★#234
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
@@ -201,6 +203,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
                 </tbody>
               </table>
             </div>
+            {employeeN > 0 && <div data-wh-employee={employeeN}><Message kind="error">{employeeWhPayText(employeeN)}</Message></div>}{/* ★#234（裁定512-16a の続き）: 文だけ・支払は止めない */}
             {isManagerUp && (
               <div className="nox-actions" style={{ marginTop: 8, alignItems: "center", gap: 10 }}>
                 <span style={{ fontSize: 12 }}>選択 {sel.size} 件・<span className="num">{yen(selTotal)}</span></span>

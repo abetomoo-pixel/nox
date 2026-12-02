@@ -181,7 +181,7 @@ check("sf(14-4) finalize route: run_create → payroll_carryover_sync（draft �
     staffShiftOverlapsOf("21:00", "26:00", placed) && !staffShiftOverlapsOf("22:00", "26:00", placed) && !staffShiftOverlapsOf("12:00", "17:00", placed) && staffShiftOverlapsOf("16:00", "18:00", placed)
     && !staffShiftOverlapsOf("21:00", "26:00", []) && !staffShiftOverlapsOf("21:00", "21:00", placed)
     && STAFF_SHIFT_OVERLAP_NOTE === "同じ日の別のシフトと時間が重なっています。重なった時間も実働に数えます"
-    && spf.includes('{overlaps && <p style={{ fontSize: 11, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }} data-staff-shift-overlap="1">{STAFF_SHIFT_OVERLAP_NOTE}</p>}')
+    && spf.includes('{overlaps && <p style={{ fontSize: 11, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }} data-staff-shift-overlap="1">{STAFF_SHIFT_OVERLAP_NOTE}</p>}') /* ★12/01: 警告は赤 */
     && spf.includes("disabled={disabled || busy || !patternId || invalid || already}") && spd.includes("placedTimes={dayList.filter((s) => s.staff_id === sel.staff.id).map((s) => ({ start_hm: s.start_hm, end_hm: s.end_hm }))}"));
 }
 

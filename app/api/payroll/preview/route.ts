@@ -40,6 +40,7 @@ export async function POST(req: Request) {
         missingOutDates: r.missingOutDates, // ★N3 AV-4: 退勤の記録が無い勤務（表示のみ）
         ...(r.openBreakDates?.length ? { openBreakDates: r.openBreakDates } : {}), // ★0214: 休憩の終了なしの日（表示のみ）
         ...(r.noShiftDates?.length ? { noShiftDates: r.noShiftDates } : {}), // ★2026-11-17（相談役・通しの確かめ 20）: シフト無し出勤の日を下書きの画面にも渡す（旧＝渡していなかった＝確定前は印が一度も出なかった・計算は不変）
+        ...(r.beforeJoinedDates?.length ? { beforeJoinedDates: r.beforeJoinedDates } : {}), // ★起票255（決め ウ）: 入店日より前の出勤の日を下書きの画面へ（要対応の赤の 1 行・確定のボタンを止める・計算は不変）
         breakdown: { pay: r.pay, extras: r.extras, ...(r.priorMonths?.length ? { prior_months: r.priorMonths } : {}) }, // ★0239（裁定511-8a）: 前の月の分の送り・前借り（ある行だけ＝finalize の凍結形と同じキー）
         arDeductTotal: r.arDeductTotal, // F2e-1 売掛天引き明細
         arCarriedTotal: r.arCarriedTotal,

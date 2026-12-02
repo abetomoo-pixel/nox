@@ -37,7 +37,9 @@ export function checkCustomerErrJa(msg: string | null | undefined): string {
   return errJa(m || "unknown"); // ★裁定467（M-126）
 }
 
-export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _lines, products, onChanged, castIds = [], noRemove = false }: {
+export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _lines, products, onChanged, castIds = [], noRemove = false, cutoffHm = "06:00" }: {
+  /** ★12/01: キープ呼び出しの月日を店の営業日で出すための切替時刻（店の biz_cutoff_hm・既定 06:00） */
+  cutoffHm?: string;
   checkId: string; storeId: string; isOpen: boolean;
   /** ★0231（相談役 11/27 12:10）: 「注文のみ」（段階 1）のキャスト＝「外す」（check_customer_remove）を出さない */
   noRemove?: boolean;
@@ -123,7 +125,7 @@ export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _l
           <div style={{ display: "grid", gap: 6 }}>
             {keeps.map((k) => (
               <div key={k.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
-                <span>{rules0175On() && k.tag_label ? keepCallTextOf(k.tag_label, k.last_used_at) : (k.bottle_name ?? productName(k.product_id))}<span style={{ color: "var(--sub)", marginLeft: 6 }}>{nameOf(k.customer_id)}{k.remaining_pct != null ? `・残 ${k.remaining_pct}%` : ""}{k.shelf_no ? `・棚 ${k.shelf_no}` : ""}</span></span>
+                <span>{rules0175On() && k.tag_label ? keepCallTextOf(k.tag_label, k.last_used_at, cutoffHm) : (k.bottle_name ?? productName(k.product_id))}<span style={{ color: "var(--sub)", marginLeft: 6 }}>{nameOf(k.customer_id)}{k.remaining_pct != null ? `・残 ${k.remaining_pct}%` : ""}{k.shelf_no ? `・棚 ${k.shelf_no}` : ""}</span></span>
                 {isOpen && <button type="button" className="nox-btn" style={{ marginLeft: "auto" }} disabled={busy}
                   onClick={() => void call("キープ出し", "bottle_keep_out", { p_keep_id: k.id, p_check_id: checkId, p_idem_key: crypto.randomUUID() }, `${k.bottle_name ?? productName(k.product_id)} を出しました`)}>出す</button>}
               </div>

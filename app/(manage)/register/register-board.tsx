@@ -3565,7 +3565,7 @@ export default function RegisterBoard({
         </>)}
 
         {/* ★裁定305（mig0153・2026-09-25・D1）: 伝票の顧客（複数）・追加／外す・注文行の「誰の注文」・キープ出し＝共通部品（RPC が二重防御・fetch +1＝3 クエリ並列） */}
-        <CheckCustomersCard checkId={check.id} storeId={storeId} isOpen={check.status === "open"} lines={lines} products={products} onChanged={async () => { await loadCheck(check.id); await loadCustNames(check.id); /* ★便 X13-G W-3: 上部のお客様名も即反映 */ }} castIds={Object.keys(nomWeights)} noRemove={orderOnly} />{/* ★0231（相談役 11/27 12:10）: 段階 1 は「外す」を出さない */}
+        <CheckCustomersCard checkId={check.id} storeId={storeId} cutoffHm={cutoffHm} /* ★12/01: キープ呼び出しの月日は店の営業日 */ isOpen={check.status === "open"} lines={lines} products={products} onChanged={async () => { await loadCheck(check.id); await loadCustNames(check.id); /* ★便 X13-G W-3: 上部のお客様名も即反映 */ }} castIds={Object.keys(nomWeights)} noRemove={orderOnly} />{/* ★0231（相談役 11/27 12:10）: 段階 1 は「外す」を出さない */}
 
         {/* ★0152（裁定280／298／299・2026-09-25）: 紹介の入口＝owner／manager のレジのみ。1 伝票 1 紹介（check_referrals）＝付与 check_referral_set・取消 check_referral_remove。
             紹介者はマスタ「紹介者」（referrers）から選ぶ。客負担（burden='customer'）は請求（A）に乗る＝表示 due は groupDueFull の第 3 引数で鏡像・印字は初回セット行に合算（298-4）。 */}
@@ -4433,7 +4433,7 @@ export default function RegisterBoard({
           onVoided={(text) => { setMsg({ to: MSG_FLOOR, text, kind: "ok" }); void loadOpenMap(); }} />
       )}
       {/* A2（裁定8）: ボトルキープ登録＝checkout フロー内（NOX8 裁定）。会計タブ末尾の全幅カード */}
-      {!orderOnly && <BottleKeepPanel storeId={storeId} products={products} limited={!keepsAll} />}{/* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */}
+      {!orderOnly && <BottleKeepPanel storeId={storeId} products={products} limited={!keepsAll} cutoffHm={cutoffHm} /* ★12/01: 開けた日は店の営業日 */ />}{/* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */}
       </>
       )}
     </div>

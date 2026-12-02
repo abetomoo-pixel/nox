@@ -14,6 +14,7 @@ import { normAxesOf, normTargetsOf, resolveNormTargetsOf, shimeiScopeOf, type No
 import type { CastRaw, StoreMasters, DeductionOverride, DayDeductionRow } from "./assemble"; // ★0195: DayDeductionRow
 import { isSystemOn } from "../store-systems"; // ★便 GV-C C-10（R-5c） // ★0156: DeductionOverride（run 別控除上書き）
 import { calcPeriodOf } from "./assemble"; // ★0154 D6
+import { beforeJoinedDatesOf } from "./finalize-guard"; // ★起票255（決め ウ）
 import { baseOverrideOf } from "./base-override"; // ★便 P174 T-5（R-11 (d)）
 import { attendanceWithDohanOf } from "@/lib/nox/shift/dohan-mark"; // ★便 PR-1 R-4（裁定417）: 同伴の正本＝伝票
 import { payTimeBasisOf } from "./time-basis"; // ★裁定324（便 L-2-3）
@@ -426,7 +427,7 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
     (dohanDatesByCast.get(r.cast_id) ?? dohanDatesByCast.set(r.cast_id, new Set()).get(r.cast_id)!).add(bizDateOf(ck.started_at, win.cutoffHm));
   }
 
-  const result = new Map<string, { noShiftHours: Map<string, number>; noShiftDates: string[]; days: number; lateN: number; absentN: number; anomalyCount: number; missingOutDates: string[]; hoursByDate: Map<string, number>; shiftHoursByDate: Record<string, number>; attendanceDays: number; shortfallDays: ShortfallDay[]; /** ★時間帯の時給: 働いた区間（営業日の分 0〜47 時）＝打刻の日・シフトの区間・シフトの無い日・打刻しない店でシフトの時間にした日 */ win: { punch: Map<string, [number, number]>; shift: Map<string, [number, number]>; noShift: Map<string, [number, number]>; storeShift: Set<string>; /** ★0214: 休憩で割った区間（丸め・休憩が効いた日だけ） */ punchSegs?: Map<string, [number, number][]>; noShiftSegs?: Map<string, [number, number][]> }; /** ★0214: 閉じていない休憩のまま退勤がある日（休憩開始〜退勤を休憩にした・要対応に 1 行） */ openBreakDates: string[]; roundNote: { days: number; unit: number; mode: string } | null; /** ★起票170: 勤務の時間から引いた休憩の分の和と日数（明細の注記・0 円＝表示だけ）。引いた日が無ければキーなし */ breakNote?: { min: number; days: number } }>();
+  const result = new Map<string, { noShiftHours: Map<string, number>; noShiftDates: string[]; /** ★起票255: in の打刻の営業日（期の窓・重複なし・昇順）＝入店日より前の出勤の日を出す元 */ inDates: string[]; days: number; lateN: number; absentN: number; anomalyCount: number; missingOutDates: string[]; hoursByDate: Map<string, number>; shiftHoursByDate: Record<string, number>; attendanceDays: number; shortfallDays: ShortfallDay[]; /** ★時間帯の時給: 働いた区間（営業日の分 0〜47 時）＝打刻の日・シフトの区間・シフトの無い日・打刻しない店でシフトの時間にした日 */ win: { punch: Map<string, [number, number]>; shift: Map<string, [number, number]>; noShift: Map<string, [number, number]>; storeShift: Set<string>; /** ★0214: 休憩で割った区間（丸め・休憩が効いた日だけ） */ punchSegs?: Map<string, [number, number][]>; noShiftSegs?: Map<string, [number, number][]> }; /** ★0214: 閉じていない休憩のまま退勤がある日（休憩開始〜退勤を休憩にした・要対応に 1 行） */ openBreakDates: string[]; roundNote: { days: number; unit: number; mode: string } | null; /** ★起票170: 勤務の時間から引いた休憩の分の和と日数（明細の注記・0 円＝表示だけ）。引いた日が無ければキーなし */ breakNote?: { min: number; days: number } }>();
   // 受給者判定（確認1・裁定）: final∈{ok,late}（確定シフトがある日に出勤）＝raw のみ（no_shift/absent）は含めない。
   const recipientsByDate = new Map<string, string[]>();
   const todayBiz = bizDateOf(new Date().toISOString(), win.cutoffHm); // ★X-13-27: 営業日の今日（store の cutoff）
@@ -484,6 +485,7 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
     // ★便 M-10（Agoora 確定 10/26 ⑧）: シフト無し出勤＝in の打刻がある営業日で確定シフトが無い日（今日まで）。時給は付かない（仕様維持）＝要対応に出して当日追加配置で後追い
     const shiftDates = new Set(raw.shifts.map((s) => s.date));
     const noShiftDates = [...new Set(raw.punches.filter((p) => p.type === "in").map((p) => bizDateOf(p.punched_at, win.cutoffHm)))].filter((d) => !shiftDates.has(d) && d <= todayBiz).sort();
+    const inDates = [...new Set(raw.punches.filter((p) => p.type === "in").map((p) => bizDateOf(p.punched_at, win.cutoffHm)))].sort(); // ★起票255（決め ウ）: in の打刻の営業日（期の窓）＝下の beforeJoinedDates の元
     // ★裁定431 ⑥（Agoora 確定 10/26）: シフト無し出勤の日の打刻時間（その営業日の最初の in〜最後の out）＝雇用だけ時給に入れる（委託は従来どおり時給なし）
     const noShiftHours = noShiftHoursOf(raw.punches, noShiftDates, win.cutoffHm); // ★裁定501-8: 純関数に切り出した（式は同じ）
     for (const d of noShiftDates) { // ★時間帯の時給: noShiftHoursOf と同じ最初の in〜最後の out を 0〜47 時の分で
@@ -504,7 +506,7 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
       // ★0197 フラグ便（裁定456 の 18）: 出勤インセンティブの受給者判定＝確定シフトのある日を出勤扱い（当欠／休みは除く・打刻の final ok／late で既に入っている日は重複させない）
       for (const d of attended) { const list = recipientsByDate.get(d) ?? recipientsByDate.set(d, []).get(d)!; if (!list.includes(cid)) list.push(cid); }
     }
-    result.set(cid, { noShiftHours, noShiftDates, days, lateN, absentN, anomalyCount, missingOutDates, hoursByDate, shiftHoursByDate, attendanceDays, shortfallDays, win: { punch: punchWin, shift: shiftWin, noShift: noShiftWin, storeShift, ...(punchSegs.size ? { punchSegs } : {}), ...(noShiftSegs.size ? { noShiftSegs } : {}) }, openBreakDates: openBreakDates.sort(), roundNote, ...((breakNote as { min: number; days: number } | null) ? { breakNote: breakNote as unknown as { min: number; days: number } } : {}) });
+    result.set(cid, { noShiftHours, noShiftDates, inDates, days, lateN, absentN, anomalyCount, missingOutDates, hoursByDate, shiftHoursByDate, attendanceDays, shortfallDays, win: { punch: punchWin, shift: shiftWin, noShift: noShiftWin, storeShift, ...(punchSegs.size ? { punchSegs } : {}), ...(noShiftSegs.size ? { noShiftSegs } : {}) }, openBreakDates: openBreakDates.sort(), roundNote, ...((breakNote as { min: number; days: number } | null) ? { breakNote: breakNote as unknown as { min: number; days: number } } : {}) });
   }
   // pooled 端数 +1 の順序を確定させるため cast_id 昇順にソート
   for (const [d, list] of recipientsByDate) recipientsByDate.set(d, list.sort());
@@ -1063,6 +1065,7 @@ export async function collectPeriod(
       ...(p ? { shiftHoursByDate: p.shiftHoursByDate, attendanceDays: p.attendanceDays } : {}), // ★0154 D2
       ...(p && p.shortfallDays.length ? { shortfallDays: p.shortfallDays } : {}), // ★324-3（便 L-2-4）: 確定シフトがある日だけ
       ...(calcPeriodById.has(cid) ? { calcPeriod: calcPeriodById.get(cid) } : {}), // ★0154 D6
+      ...(() => { const bj = p && calcPeriodById.has(cid) ? beforeJoinedDatesOf(p.inDates, win, calcPeriodById.get(cid)!.start) : []; return bj.length ? { beforeJoinedDates: bj } : {}; })(), // ★起票255（決め ウ）: 入店日より前の出勤の日（期の初日以上・計算期間の始まり＝入店日より前・ある cast だけ）＝表示と確定の止めだけ（お金の式は読まない）
       plan: planEff, // ★裁定343: 対象外は段なし（base のまま）
       ...(() => { // ★時間帯の時給：プランに帯があり、個別の時給の上書き（override.base）が無い人だけ（上書きが勝つ＝帯を使わない）。体入の日は pay.ts が帯を使わない
         const bands = cp ? hourlyBandsByPlan.get(cp.planId) : undefined;

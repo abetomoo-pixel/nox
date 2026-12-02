@@ -26,6 +26,7 @@ import { okuriSelfPlanOf, okuriResultTextOf, OKURI_PENDING_NOTE } from "../lib/n
 import { keptLineIdsOf } from "../lib/nox/register/kept-lines"; // ★裁定314（便 AB-7）
 import { carriedBulkNoteOf, carriedNoteOf, dailyPayPeriodNoteOf, dailyPayOverNoteOf } from "../lib/nox/payroll/advance-okuri"; // ★裁定312（便 AB-8）・起票93（便 X-12-2）
 import { notEndedMessageOf } from "../lib/nox/payroll/finalize-guard"; // ★裁定316（便 AB-9）
+import { BAD_CALC_PERIOD_NOTE, WORK_BEFORE_JOINED, beforeJoinedDatesOf, beforeJoinedSummaryOf } from "../lib/nox/payroll/finalize-guard"; // ★起票255（決め ウ）
 import { popoverBoxOf, HEADER_H, POP_GAP } from "../lib/nox/ui/popover"; // ★起票94（便 X-12-3）
 import { shiftTimeChangeNoteOf } from "../lib/nox/shift/time-change-note"; // ★#189（R05）: 時刻変更の注記の出し分け
 
@@ -143,7 +144,7 @@ check("ms(2-8) 裁定316: finalizeGuardOf（期末当日＝不可・翌営業日
   g930.ok === false && (g930 as { message: string }).message === "期間終了（9/30）の翌日から確定できます" && g1001.ok === true && finalizeGuardOf("2026-09-30", "2026-09-29").ok === false && mdLabelOf("2026-01-05") === "1/5"
   && messageKindOf(rpcErrJa("period not ended")) === "error" && /翌日から確定できます/.test(rpcErrJa("period not ended"))
   && finSrc.indexOf("finalizeGuardOf(win.periodEnd") > 0 && finSrc.indexOf("finalizeGuardOf(win.periodEnd") < finSrc.indexOf('rpc("payroll_run_create"')
-  && payBoardSrc.includes("disabled={busy || !guard.ok || blockers.length > 0 || rows.length === 0}"));
+  && payBoardSrc.includes("disabled={busy || !guard.ok || !!bj || blockers.length > 0 || rows.length === 0}")); // ★起票255（決め ウ）: 入店日より前の出勤の止め（!!bj）を足した形に張り替え
 // ★裁定314（便 X-8-10）・便 X-8-8／X-8-9: キープ・領収書 QR・取消して分け直す
 const regSrc = fs.readFileSync("app/(manage)/register/register-board.tsx", "utf8");
 const keepSrc = fs.readFileSync("components/nox/line-keep-button.tsx", "utf8");
@@ -333,6 +334,58 @@ check("ms(2-26) L-3-2: dailyPayOverNoteOf（30,000＋10,000 > 35,000 → 文言�
 check("ms(2-27) 0159: rpcErrJa の 6 語（bad row／bad cast／bad shift／runs exist／bad pay_time_basis／bad apply）が和文で error 種別・preview の probe（isRpcMissing）は撤去",
   ["bad row", "bad cast", "bad shift", "runs exist", "bad pay_time_basis", "bad apply"].every((w) => rpcErrJa(w) !== w && messageKindOf(rpcErrJa(w)) === "error")
   && rpcErrJa("runs exist").includes("次の期") && rpcErrJa("bad pay_time_basis").includes("確定シフトどおり") && !fs.readFileSync("app/api/payroll/preview/route.ts", "utf8").includes("isRpcMissing"));
+
+// ★起票255（決め ウ・Agoora 2026-11-30 19:07）: 入店日より前に、その月の出勤（in の打刻）がある人がいる月は確定しない。
+//   日の数え方（純関数 beforeJoinedDatesOf）・要対応の赤の 1 行（beforeJoinedSummaryOf）・確定のボタンを止める・断りの和文（route と rpc-err）・下書きの道（collect→core→preview→画面）。
+//   DB の柵（payroll_finalize の 'work before joined'）の検査は verify-nox-payroll の段255（DB・別 patch）。
+//   逆テスト 1 本（手動・1 回）: beforeJoinedDatesOf の `d < calcStart` を `d <= calcStart` に替える→ms(2-28a) 赤（入店日の当日を数える）・戻して緑。
+{
+  const W = { periodStart: "2026-11-01", periodEnd: "2026-11-30" };
+  const ins = ["2026-10-31", "2026-11-04", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-10", "2026-12-01"];
+  check("ms(2-28a) 起票255: 入店日より前の出勤の日＝期の初日以上・入店日より前（入店日の当日 11/5 は数えない・期の前 10/31 と期の後 12/1 は数えない・重複なし・昇順）",
+    JSON.stringify(beforeJoinedDatesOf(ins, W, "2026-11-05")) === JSON.stringify(["2026-11-03", "2026-11-04"]));
+  check("ms(2-28b) 起票255: 入店日が期の初日以前の人（計算期間の始まり＝期の初日）・入店日なしは無し",
+    beforeJoinedDatesOf(ins, W, "2026-11-01").length === 0 && beforeJoinedDatesOf(ins, W, null).length === 0 && beforeJoinedDatesOf(ins, W, undefined).length === 0 && beforeJoinedDatesOf(["2026-11-01"], W, "2026-10-15").length === 0);
+  check("ms(2-28c) 起票255: 入店日が期の末日より後（12/3）＝期の中の出勤の日は全部（期の後の 12/1 は数えない）",
+    JSON.stringify(beforeJoinedDatesOf(ins, W, "2026-12-03")) === JSON.stringify(["2026-11-03", "2026-11-04", "2026-11-05", "2026-11-10"]));
+  const one = beforeJoinedSummaryOf([{ castName: "玲奈", beforeJoinedDates: ["2026-11-04", "2026-11-03"] }, { castName: "あい" }, { castName: "せな", beforeJoinedDates: [] }]);
+  const two = beforeJoinedSummaryOf([{ castName: "玲奈", beforeJoinedDates: ["2026-11-03"] }, { castName: "あい", beforeJoinedDates: ["2026-11-02"] }]);
+  check("ms(2-28d) 起票255: 要対応の 1 行の文（人と日を並べる・日は M/D の昇順・人は名前の順）・無ければ null・文は error 種別（赤）",
+    one?.text === "入店日より前の出勤がある人がいるため、この月は確定できません：玲奈（11/3・11/4）。キャストの入店日か打刻を直してください" && one?.count === 1
+    && two?.text === "入店日より前の出勤がある人がいるため、この月は確定できません：あい（11/2）、玲奈（11/3）。キャストの入店日か打刻を直してください" && two?.count === 2
+    && two?.short === "入店日より前の出勤がある人が 2 人いるため確定できません"
+    && beforeJoinedSummaryOf([{ castName: "あい" }, { castName: "せな", beforeJoinedDates: [] }]) === null
+    && messageKindOf(one!.text) === "error" && messageKindOf(one!.short) === "error");
+  check("ms(2-28e) 起票255: 断りの和文＝'work before joined' も BAD_CALC_PERIOD_NOTE と同じ 1 文（rpcErrJa・error 種別）",
+    WORK_BEFORE_JOINED === "work before joined" && rpcErrJa("work before joined") === BAD_CALC_PERIOD_NOTE && messageKindOf(rpcErrJa("work before joined")) === "error" && rpcErrJa("bad calc period") === BAD_CALC_PERIOD_NOTE);
+  const finSrc255 = fs.readFileSync("app/api/payroll/finalize/route.ts", "utf8");
+  const rpcSrc255 = fs.readFileSync("lib/nox/ui/rpc-err.ts", "utf8");
+  const iBad = finSrc255.indexOf("if (eFin && eFin.message.includes(BAD_CALC_PERIOD)) return NextResponse.json({ error: BAD_CALC_PERIOD_NOTE }, { status: 500 });");
+  const iWbj = finSrc255.indexOf("if (eFin && eFin.message.includes(WORK_BEFORE_JOINED)) return NextResponse.json({ error: BAD_CALC_PERIOD_NOTE }, { status: 500 });");
+  const iRest = finSrc255.indexOf("if (eFin) return NextResponse.json({ error: eFin.message }, { status: 500 });");
+  const rBad = rpcSrc255.indexOf("[/^bad calc period$/, BAD_CALC_PERIOD_NOTE],"), rWbj = rpcSrc255.indexOf("[/^work before joined$/, BAD_CALC_PERIOD_NOTE],");
+  check("ms(2-28f) 起票255: 確定の route＝'bad calc period' の次・素の英字の前に 1 行（同じ和文・状態 500）／rpc-err＝'bad calc period' の次の行に 1 行",
+    iBad > 0 && iWbj > iBad && iRest > iWbj && rBad > 0 && rWbj > rBad && rpcSrc255.slice(rBad, rWbj).split("\n").length === 2 && /import \{[^}]*WORK_BEFORE_JOINED[^}]*\} from "@\/lib\/nox\/payroll\/finalize-guard"/.test(finSrc255));
+  const pb = fs.readFileSync("app/(manage)/payroll/payroll-board.tsx", "utf8");
+  const iLine = pb.indexOf("const bj = beforeJoinedSummaryOf(rows); return bj && (");
+  const lineSrc = iLine > 0 ? pb.slice(iLine, pb.indexOf("</p>); })()}", iLine)) : "";
+  const iWhy = pb.indexOf("const why = !guard.ok ? guard.message : bj ? bj.short : blockers.length > 0 ?");
+  check("ms(2-28g) 起票255: 画面＝要対応の 1 行は警告の赤（var(--bad)・role=alert・data-before-joined）・確定のボタンは中央（nox-actions）で止める（!!bj・期間終了の前の止めの次）・隣の理由の 1 行は赤（danger-ink）",
+    iLine > 0 && lineSrc.includes('color: "var(--bad)"') && lineSrc.includes('role="alert"') && lineSrc.includes("data-before-joined={bj.count}") && lineSrc.includes(`！ {bj.text}`) /* 記号は error の「！」（messagePrefix）＝隣の △ の行と同じ置き方 */
+    && iWhy > 0 && pb.indexOf("const bj = beforeJoinedSummaryOf(rows); //") > 0 && pb.indexOf("const bj = beforeJoinedSummaryOf(rows); //") < iWhy
+    && pb.indexOf('<div className="nox-actions"', iWhy) > iWhy && pb.indexOf("disabled={busy || !guard.ok || !!bj || blockers.length > 0 || rows.length === 0}", iWhy) > iWhy
+    && pb.indexOf('{why && <span style={{ fontSize: 12, color: "var(--danger-ink)", fontWeight: 700 }}>{why}</span>}', iWhy) > iWhy
+    && pb.includes("beforeJoinedDates?: string[];") && /import \{[^}]*beforeJoinedSummaryOf[^}]*\} from "@\/lib\/nox\/payroll\/finalize-guard"/.test(pb));
+  const co = fs.readFileSync("lib/nox/payroll/collect.ts", "utf8"), core = fs.readFileSync("lib/nox/payroll/core.ts", "utf8"), asm = fs.readFileSync("lib/nox/payroll/assemble.ts", "utf8");
+  const pv = fs.readFileSync("app/api/payroll/preview/route.ts", "utf8"), payTs = fs.readFileSync("lib/nox/pay.ts", "utf8");
+  check("ms(2-28h) 起票255: 下書きの道＝collect（in の打刻の営業日→beforeJoinedDatesOf(…, 計算期間の始まり)・ある人だけ）→assemble の型→core の写し→preview の渡し（noShiftDates と同じ道）・お金の式（pay.ts・buildPayInput）は読まない",
+    co.includes('const inDates = [...new Set(raw.punches.filter((p) => p.type === "in").map((p) => bizDateOf(p.punched_at, win.cutoffHm)))].sort();')
+    && co.includes("beforeJoinedDatesOf(p.inDates, win, calcPeriodById.get(cid)!.start)") && co.includes("return bj.length ? { beforeJoinedDates: bj } : {};")
+    && asm.includes("  beforeJoinedDates?: string[];") && asm.split("beforeJoinedDates").length - 1 === 1
+    && core.includes("...(c.beforeJoinedDates?.length ? { beforeJoinedDates: c.beforeJoinedDates } : {}),") && core.includes("  beforeJoinedDates?: string[];")
+    && pv.includes("...(r.beforeJoinedDates?.length ? { beforeJoinedDates: r.beforeJoinedDates } : {}),")
+    && !payTs.includes("beforeJoined"));
+}
 
 if (fails.length) {
   console.error(`FAIL ${fails.length} 件 / pass ${pass}`);
