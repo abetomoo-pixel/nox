@@ -8,6 +8,10 @@ export const LOAN_ACK_LABEL: Record<string, string> = { none: "—", manager: "�
 export const LOAN_NOT_AGREED = "同意未";
 export const LOAN_NOT_AGREED_NOTE = "待遇プランに「前借り（貸付）の取扱いに同意」がありません（発行は止めません）";
 export const LOAN_LEDGER_HEAD = "貸付台帳（直近）";
+/** ★税の束（#137・税理士の答え 12/2「貸倒れや債務免除を行う場合は、原因に応じて税務上の取扱いを判定する」・決め 3＝3 か所に出す）: 赤の 1 行。
+ *  置き場＝給与の貸付残高一覧の説明の下・未回収の貸付（現金で返してもらう）の説明の下・一括の窓の当日一覧で前借りを「取り消す」確かめの 2 段目。文だけ（操作は増やさない・止めない） */
+export const LOAN_WRITEOFF_TAX_NOTE = "回収できない貸付を貸倒や免除にする時の税務上の扱いは、原因によって変わります。顧問税理士にご確認ください（NOX に貸倒・免除の操作はありません）。";
+export const LOAN_CANCEL_TAX_NOTE = "渡した後の取消は、貸付の免除に当たることがあります。誤って記録した時だけ取り消してください。";
 
 export const loanStatusLabelOf = (status: string | null | undefined): string => LOAN_STATUS_LABEL[status ?? ""] ?? (status ?? "");
 export const loanAckLabelOf = (ack: string | null | undefined, bulk?: boolean): string => (bulk && (ack ?? "none") === "none" ? LOAN_ACK_BULK_LABEL : LOAN_ACK_LABEL[ack ?? "none"] ?? (ack ?? "—"));

@@ -6,28 +6,31 @@
 //   行ごと金額欄（送り実費はベース額プリフィル）・共通メモ 1 欄・「n 人・合計 ¥m」・「一括発行」1 回 → route → bulk RPC（1 tx・件ごと idem）。
 //   フォーム直下に当日（営業日）の発行済み一覧（cast・額・メモ・取消＝既存 adv_cancel／transport_cancel の route）。
 //   メッセージは裁定281 の型（Message・同じカード内・×で消す）。余白は 301-4 の段階（4/8/12/16/24）。取消の確認はインライン 2 段（265: prompt 不使用）。
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-11-6: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import { createClient } from "@/lib/supabase/client";
 import SegSelect from "@/components/ui/seg-select";
 import { OKURI_MODE_LABEL, okuriModeOf, okuriTiersInEffectOf, okuriTierAmountOf } from "@/lib/nox/shift/okuri-mode"; // ★便 ON-4（0177 残り）・★0236（#64）: 距離区分
 import { okuriTiersOn } from "@/lib/nox/rules-0175/flag"; // ★0236（#64）
 
-/** ★便 ON-4（0177 残り・裁定414）: 一括フォームの見出し＝店の送り方式で。なし＝前借りだけ */
-export function bulkHeadOf(mode: string | null | undefined): string {
+/** ★便 ON-4（0177 残り・裁定414）: 一括フォームの見出し＝店の送り方式で。なし＝前借りだけ
+ *  ★税の束 0270（#135【重大】・裁定458 ⑤）: 日次の店（dailyStore）は前借り（貸付）を出さない＝見出しから前借りを外す（第 2 引数を渡さない呼び出しは今と同じ字） */
+export function bulkHeadOf(mode: string | null | undefined, dailyStore = false): string {
   const m = okuriModeOf({ okuri_mode: mode ?? undefined });
+  if (dailyStore) return m === "none" ? "一括発行（日払いの店＝前借りなし・送りは「なし」の店）" : m === "actual" ? "送り（タクシー代の立替）の一括記録" : `送り（${OKURI_MODE_LABEL[m]}）の一括記録`;
   return m === "none" ? "前借り（貸付）の一括発行（送りは「なし」の店）" : m === "actual" ? "前借り（貸付）／送り（タクシー代の立替）の一括発行" : `前借り（貸付）／送り（${OKURI_MODE_LABEL[m]}）の一括発行`;
 }
 import { Message } from "@/components/ui/toast";
 import * as t from "@/lib/nox/ui/theme";
 import { bizDateOf } from "@/lib/nox/biz-date";
-import { ISSUE_DATE_LABEL, ISSUE_LABEL, okuriEnabledOf, carriedBulkNoteOf, type IssueKind } from "@/lib/nox/payroll/advance-okuri";
+import { ISSUE_DATE_LABEL, ISSUE_LABEL, okuriEnabledOf, carriedBulkNoteOf, ADVANCE_DAILY_STORE_BULK_NOTE, type IssueKind } from "@/lib/nox/payroll/advance-okuri";
 import { ATTENDED_STATUSES, bulkBodyOf, bulkErrJa, bulkSuccessTextOf, bulkSummaryOf, candidatesOf, checkAttended, issuedRowsOf, uncheckAll, type BulkRow, type IssuedRow } from "@/lib/nox/payroll/issue-bulk";
+import { LOAN_CANCEL_TAX_NOTE } from "@/lib/nox/payroll/loan-ledger"; // ★税の束（#137・決め 3）: 前借りを取り消す確かめの 2 段目に赤の 1 行
 
 export type BulkCast = { id: string; name: string };
 type IssuedRaw = { id: string; cast_id: string; amount: number; note: string | null; status: string };
 
-export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0, bizCutoffHm = "06:00" }: {
+export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0, bizCutoffHm = "06:00", dailyStore = false }: {
   storeId: string;
   casts: BulkCast[];
   /** 店の送り方式（'actual' のときだけ送り実費を有効化） */
@@ -36,11 +39,13 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
   okuriBase?: number;
   /** 営業日切替（stores.settings_json.biz_cutoff_hm・既定 06:00） */
   bizCutoffHm?: string;
+  /** ★税の束 0270（#135【重大】・裁定458 ⑤）: 精算方式が日次の店（settings_json.settlement_cycle＝'daily'）＝前借り（貸付）を出さない（送りだけ）。当日一覧の前借りの取消は残す */
+  dailyStore?: boolean;
 }) {
   const supabase = createClient();
   const bizToday = bizDateOf(new Date().toISOString(), bizCutoffHm);
   const okuriOn = okuriEnabledOf(okuriMode);
-  const [kind, setKind] = useState<IssueKind>("advance");
+  const [kind, setKind] = useState<IssueKind>(dailyStore ? "transport" : "advance"); // ★税の束 0270: 日次の店は送りから
   const [date, setDate] = useState(bizToday);
   const [q, setQ] = useState("");
   const [attended, setAttended] = useState<string[]>([]);
@@ -147,11 +152,11 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
   return (
     <section className="nox-cardtop" style={{ ...t.card, marginBottom: 0, paddingBottom: 16 }}>
       {/* ★301-4: 見出し→12→ブロック（ラベル→6→入力）→16→…→注記 8→カード下端 16 */}
-      <h3 style={{ fontSize: 13.5, fontWeight: 800, color: "var(--champ)", margin: "0 0 12px" }} data-bulk-head={okuriMode ?? "actual"}>{bulkHeadOf(okuriMode)}</h3>{/* ★便 ON-4（0177 残り・裁定414）: 見出しは店の送り方式で（実費立替／定額徴収／店負担／なし） */}
+      <h3 style={{ fontSize: 13.5, fontWeight: 800, color: "var(--champ)", margin: "0 0 12px" }} data-bulk-head={okuriMode ?? "actual"}>{bulkHeadOf(okuriMode, dailyStore)}</h3>{/* ★便 ON-4（0177 残り・裁定414）: 見出しは店の送り方式で（実費立替／定額徴収／店負担／なし） */}
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
         <div>
           <div style={lbl}>種別</div>
-          <SegSelect value={kind} onChange={(v) => setKind(v as IssueKind)} options={[["advance", "前借り（貸付）"], ["transport", "送り"]]} ariaLabel="発行の種別" />
+          <SegSelect value={kind} onChange={(v) => setKind(v as IssueKind)} options={dailyStore ? [["transport", "送り"]] : [["advance", "前借り（貸付）"], ["transport", "送り"]]} ariaLabel="発行の種別" />{/* ★税の束 0270（#135【重大】）: 日次の店は送りだけ */}
         </div>
         <label style={{ fontSize: 12, color: "var(--sub)", minWidth: 160 }}><span style={{ display: "block", marginBottom: 6 }}>{ISSUE_DATE_LABEL[kind]}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={disabled} style={inp} />
@@ -160,6 +165,7 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="キャスト名で絞り込み" style={inp} />
         </label>
       </div>
+      {dailyStore && <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 16px" }} data-advance-daily-hidden="bulk">{ADVANCE_DAILY_STORE_BULK_NOTE}</p>}{/* ★税の束 0270（#135【重大】・裁定458 ⑤）: 1 人の窓（advance-okuri-form）と同じ扱い */}
       {disabled && <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 16px" }}>※送り方式が「なし」の店では送りを記録できません（控除・送りで切替）。</p>}
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
         <button type="button" style={smallBtn} onClick={() => setRows((rs) => checkAttended(rs))} disabled={disabled}>出勤者を全員チェック</button>
@@ -199,8 +205,8 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
       {issued !== null && !issuedErr && issued.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>本日の発行はありません</p>}
       {issued !== null && !issuedErr && issued.length > 0 && (
         <div style={{ display: "grid", gap: 8 }}>
-          {issued.map((r) => (
-            <div key={`${r.kind}-${r.id}`} className="nox-bulk-issued" style={{ display: "grid", gridTemplateColumns: "72px 1fr auto auto", gap: 8, alignItems: "center", fontSize: 13, opacity: r.status === "cancelled" ? 0.6 : 1 }}>
+          {issued.map((r) => (<Fragment key={`${r.kind}-${r.id}`}>
+            <div className="nox-bulk-issued" style={{ display: "grid", gridTemplateColumns: "72px 1fr auto auto", gap: 8, alignItems: "center", fontSize: 13, opacity: r.status === "cancelled" ? 0.6 : 1 }}>
               <span style={{ fontSize: 11, fontWeight: 800, color: "var(--sub)" }}>{ISSUE_LABEL[r.kind]}</span>
               <span>{nameOf(r.castId)}{r.note && <span style={{ marginLeft: 8, fontSize: 12, color: "var(--sub)" }}>{r.note}</span>}</span>
               <span className="num">¥{r.amount.toLocaleString("en-US")}</span>
@@ -215,7 +221,8 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
                 <button type="button" style={smallBtn} onClick={() => setCancelArm(r.id)}>取消</button>
               )}
             </div>
-          ))}
+            {cancelArm === r.id && r.kind === "advance" && r.status !== "cancelled" && <p style={{ fontSize: 12, color: "var(--bad)", margin: 0 }} data-loan-cancel-tax-note={r.id}>{LOAN_CANCEL_TAX_NOTE}</p>}{/* ★税の束（#137・決め 3）: 取消の確かめの 2 段目＝文だけ（取消は止めない） */}
+          </Fragment>))}
         </div>
       )}
     </section>

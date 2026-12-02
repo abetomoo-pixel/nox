@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { Message } from "@/components/ui/toast"; // ★検査 verify-nox-messages ms(2-1): 文は共通の Message で出す（素の <p> と色の分岐は 0）
+import { LOAN_WRITEOFF_TAX_NOTE } from "@/lib/nox/payroll/loan-ledger"; // ★税の束（#137・決め 3）
 
 type OpenLoan = { id: string; cast_name: string; biz_date: string; amount: number; repaid: number; remaining: number };
 const yen = (n: number) => "¥" + n.toLocaleString();
@@ -50,7 +51,8 @@ export default function LoanRepayList({ storeId, today, onDone }: { storeId: str
   return (
     <div style={{ marginTop: 10 }} data-loan-repay={String(rows.length)}>
       <h4 style={{ fontSize: 12.5, fontWeight: 800, color: "var(--champ)", margin: "0 0 4px" }}>未回収の貸付（現金で返してもらう）</h4>
-      <p style={{ fontSize: 11, color: "var(--sub)", margin: "0 0 4px", lineHeight: 1.6 }}>現金で返してもらったときに記録します（給与の天引きと同じく残りが減り、全額で返済済み）。貸倒にする画面はありません。</p>
+      <p style={{ fontSize: 11, color: "var(--sub)", margin: "0 0 4px", lineHeight: 1.6 }}>現金で返してもらったときに記録します（給与の天引きと同じく残りが減り、全額で返済済み）。</p>
+      <p style={{ fontSize: 11, color: "var(--bad)", margin: "0 0 4px", lineHeight: 1.6 }} data-loan-writeoff-tax-note="repay">{LOAN_WRITEOFF_TAX_NOTE}</p>{/* ★税の束（#137・税理士の答え 12/2・決め 3）: 未回収の一覧の説明の下＝文だけ（「貸倒にする画面はありません」はこの文に含めた） */}
       <div style={{ display: "grid", gap: 2 }}>
         {rows.map((l) => (
           <div key={l.id} data-loan-open={l.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12, borderBottom: "1px solid var(--line)", padding: "3px 0" }}>

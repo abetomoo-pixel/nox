@@ -32,6 +32,7 @@ import { STAFF_PAID_UNLOCK_NOTE, STAFF_PAY_METHOD_LABEL, staffPayMarkableOf, sta
 import { isStaffLaborPayMismatch, staffLaborMismatchJa, staffLaborRowOf, type StaffLaborRow } from "@/lib/nox/staff/labor"; // ★0194（裁定445 ①②）: 月の確定と同時に送る確定額の行（内訳つき） ★決め 3（2026-11-28）: 断られたときの文
 import { staffListedMemsOf } from "@/lib/nox/staff/listed"; // ★#109（決め 11/29 の 3）: 表と月の確定に並べる人（在籍中＋解除した人のうちその月に打刻か確定額の行がある人）
 import Withholding432Panel from "@/components/nox/withholding-432-panel";
+import { jstMonthBoundsOf, staffReferralMonthOf, staffReferralMonthText, type ReferralPaidRow, type StaffReferralMonth, type StaffReferrerRow } from "@/lib/nox/master/referrer-wh"; // ★税の束（#234 (イ)・決め 6-A）: その月に支払った紹介料の合計（読むだけ）
 import { WITHHOLDING_ADVICE_NOTE, WITHHOLDING_KIND_LABEL, WITHHOLDING_KIND_SELECT_NOTE, WITHHOLDING_KIND_SHORT, PAYMENT_REPORT_NOTE, defaultWithholdingKindOf, staffWithholdingKindChoicesOf, withholdingKindOf, type EmployeeDeductionKind, type EmployeeDeductionRow } from "@/lib/nox/payroll/withholding-kind";
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { punchModeOf } from "@/lib/nox/shift/punch-mode"; // ★#273（裁定511-15）: 打刻しない店の判定（旗 false＝常に打刻する店）
@@ -66,6 +67,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
   // ★裁定432: 区分の保存値（null＝既定）・その期の指定額・社員の控除（フラグ true のときだけ読む）
   const [w432, setW432] = useState<{ kind: Record<string, string | null>; ov: Record<string, number>; ded: Record<string, EmployeeDeductionRow[]> }>({ kind: {}, ov: {}, ded: {} });
   const [openMem, setOpenMem] = useState<string | null>(null);
+  const [refMonth, setRefMonth] = useState<Record<string, StaffReferralMonth>>({}); // ★税の束（#234 (イ)・決め 6-A）: 所属ごとのその月に支払った紹介料（区分「スタッフ」の紹介者の分）
   const [kindMsg, setKindMsg] = useState<string | null>(null); // ★便 P174 T-7: staff_payroll_runs（読取のみ・owner／manager）
   // ★0192 ★1: 店が付けた区分（membership|営業日→区分）・確定済みの店（この月）・日の編集フォーム（出退は 0〜47 域の HH:MM）
   const [dayStatus, setDayStatus] = useState<Record<string, StaffDayStatus>>({});
@@ -124,6 +126,14 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
       setStaffAdj(() => (mid: string, bd: string) => byStore.get(storeOfMem.get(mid) ?? "")?.(mid, bd) ?? null);
     }
     if (scope === "store") { const { data: rr } = await supabase.from("staff_payroll_runs").select("status").eq("period", month).limit(1); setRun(((rr ?? []) as { status: string }[])[0] ?? null); }
+    if (scope === "store") { // ★税の束（#234 (イ)・決め 6-A）: その月（paid_at の JST の月＝納付の集計の紹介料の塊と同じ月）に支払済みにした紹介料を、区分「スタッフ」の紹介者の所属ごとに足す（読むだけ・RLS＝owner 全店／manager 自店・cast 0 行）
+      const b = jstMonthBoundsOf(month);
+      const [rf, rp] = await Promise.all([
+        supabase.from("referrers").select("id, kind, membership_id").eq("kind", "staff").not("membership_id", "is", null),
+        supabase.from("referral_payouts").select("referrer_id, amount, withholding, status").eq("status", "paid").gte("paid_at", b.from).lt("paid_at", b.to),
+      ]);
+      setRefMonth(rf.error || rp.error ? {} : staffReferralMonthOf((rf.data ?? []) as StaffReferrerRow[], (rp.data ?? []) as ReferralPaidRow[]));
+    }
     if (stores[0]?.id) { const { data: tb } = await supabase.rpc("biz_date_of", { p_store_id: stores[0].id, p_at: new Date().toISOString() }); if (typeof tb === "string") setTodayBiz(tb); } // ★便 M3 M-23: 営業日の今日（勤務中／退勤記録なしの判定）
     if (mig0192On() && scope === "store") { // ★0192 ★1: 区分と月の確定（RLS＝owner 全店／manager 自店）
       const [ds, ls] = await Promise.all([
@@ -261,6 +271,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                   </label>
                   {mig0188On() && <p style={{ ...t.sub, margin: "0 0 6px" }} data-withholding-kind-note="1">{WITHHOLDING_KIND_SELECT_NOTE}{PAYMENT_REPORT_NOTE[r.kind] ? "・" + PAYMENT_REPORT_NOTE[r.kind] : ""}</p>}{/* ★0188（裁定434 ②③） */}
                   {kindMsg && <Message kind={kindMsg.includes("エラー") ? "error" : "success"} style={{ margin: "0 0 6px" }}>{kindMsg}</Message>}
+                  {r.contract?.contract_kind !== "contractor" && staffReferralMonthText(refMonth[r.m.id]) && <div data-staff-referral-month={r.m.id}><Message kind="error" style={{ margin: "0 0 6px" }}>{/* ★相談役 12/2 21:10: 注意は赤 */}{staffReferralMonthText(refMonth[r.m.id])}</Message></div>}{/* ★税の束（#234 (イ)・決め 6-A）: 雇用の人だけ（業務委託は給与ではない）・読むだけ・額は給与に足さない */}
                   <Withholding432Panel key={`${r.m.id}-${month}`} period={month} subjectKind="staff" subjectId={r.m.id} kind={r.kind}
                     auto={r.pay.withholdingAuto ?? r.pay.withholding} override={typeof r.pay.withholdingOverride === "number" ? r.pay.withholdingOverride : null}
                     deductions={w432.ded[r.m.id] ?? []} editable={(!run || run.status === "open") && !lockedStores.has(r.m.store_id) && !paidByStore[r.m.store_id]} onSaved={async () => { await load(); }} />

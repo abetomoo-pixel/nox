@@ -35,3 +35,6 @@ export type DailyPayKind = "settlement" | "advance";
 export const DAILY_PAY_KIND_LABEL: Record<DailyPayKind, string> = { settlement: "日払い（日次精算）", advance: "前払（仮払）" };
 /** 発行時の控除＝settlement は 1 日分の源泉（RPC と同式）・advance は 0（期の精算で控除） */
 export const dailyPayKindDeductsNow = (kind: DailyPayKind): boolean => kind === "settlement";
+/** ★税の束（#135・2-A＝Agoora の承認待ち・式は税理士の答えまで作らない）: 答えを待つ間、日払いの窓で「前払」を選んだ時に出す 1 行（赤ではない・字だけ）。
+ *  税理士の答え（12/2）「真正な貸付金なら先渡しの時点では原則として源泉徴収しない。報酬の前払いなら、支払時に源泉徴収する」。NOX の前払は渡す時に源泉 0・月末の給与でまとめて引く（今の作り）。 */
+export const ADVANCE_PREPAY_TAX_PENDING_NOTE = "前払は、働いた分の報酬を先に渡すものです。NOX は今、渡す時に源泉を引かず、月末の給与でまとめて引いています。渡す時の源泉の扱いは顧問税理士にご確認ください。";

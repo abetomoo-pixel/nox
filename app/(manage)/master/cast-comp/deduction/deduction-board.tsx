@@ -13,6 +13,7 @@ import Link from "next/link"; // ★便 NR-1: 罰金ひな形への案内
 import DeductionPanel from "../../deduction-panel";
 import { DeductionTab, PenaltyTab, useCompData, secTitle } from "../comp-sections"; // ★便 NR-1: 遅刻・当欠の検知（閾値）をノルマ設定から移設
 import { isSectionOn, type StoreSettings } from "@/lib/nox/store-systems"; // ★裁定269: 使う制度の出し分け
+import { advanceHiddenForStoreOf } from "@/lib/nox/payroll/advance-okuri"; // ★税の束 0270（#135【重大】）: 1 人の窓と同じ判定（settlement_cycle＝'daily'）
 
 const card: React.CSSProperties = t.card;
 
@@ -53,6 +54,7 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
         initialOkuriBase={okuriBase}
         initialOkuriTiers={okuriTiers}
         bizCutoffHm={typeof (settings as Record<string, unknown> | undefined)?.biz_cutoff_hm === "string" ? ((settings as Record<string, unknown>).biz_cutoff_hm as string) : "06:00"} // ★302-1: 一括発行の「当日（営業日）」
+        dailyStore={advanceHiddenForStoreOf(settings)} // ★税の束 0270（#135【重大】・裁定458 ⑤）: 日次の店は一括の窓でも前借り（貸付）を出さない
       />)}{/* ★裁定269-4: deductionPanel */}
 
       {/* ★便 NR-1（裁定428 候補・2026-10-26）: 遅刻・当欠の検知（閾値）＝ノルマ設定（店）から移設（保存先 penalty_config・owner のみ編集）。罰金の既定額は精算調整のひな形（利用機能タブ） */}

@@ -98,7 +98,7 @@ export default function PaymentTaxPanel({ hasUnpaidFinalized }: { hasUnpaidFinal
         <button onClick={() => void load()} disabled={busy} style={{ ...t.btnGhost, ...t.btnSm, marginLeft: "auto" }}>再読込</button>
       </div>
       <p style={{ ...t.sub, margin: "4px 0 0" }}>
-        支払済みの給与（キャスト・スタッフ）・日払い・紹介料から源泉徴収税額を月次で合算します（会社全体・店舗を合算・給与の「源泉所得税」の手入力も含む）。納付期限は「支払済みにする」を押した月（日払いはその営業日の月）の翌月10日です。{/* ★2026-11-16 夜（N2 で発見）: 英語（paid・month）が混ざっていた */}
+        支払済みの給与（キャスト・スタッフ）・日払い・紹介料から源泉徴収税額を月次で合算します（会社全体・店舗を合算・給与の「源泉所得税」の手入力も含む）。納付期限は「支払済みにする」を押した月（日払いは渡した日の月）の翌月10日です。{/* ★2026-11-16 夜（N2 で発見）: 英語（paid・month）が混ざっていた */}{/* ★税の束 0269（#249・決め 1-A 12/2）: 日払いの源泉は渡した日（発行の時刻＝daily_pays.created_at の JST）の月で数える＝mig の後に出す字 */}
         報酬・料金（委託）と給与（雇用）は納付書の様式が別のため、区分ごとに記録します。
       </p>
       {msg && <Toast msg={msg} style={{ margin: "6px 0 0" }} />}

@@ -24,6 +24,7 @@ export default function DeductionPanel({
   initialOkuriMode,
   initialOkuriBase, initialOkuriTiers,
   bizCutoffHm = "06:00",
+  dailyStore = false,
 }: {
   storeId: string;
   casts: Cast[];
@@ -34,6 +35,8 @@ export default function DeductionPanel({
   initialOkuriTiers?: OkuriFlatTier[];
   /** 営業日切替（settings_json.biz_cutoff_hm）＝一括発行の「当日」判定 */
   bizCutoffHm?: string;
+  /** ★税の束 0270（#135【重大】・裁定458 ⑤）: 精算方式が日次の店＝一括の窓で前借り（貸付）を出さない */
+  dailyStore?: boolean;
 }) {
   const supabase = createClient();
   const [okuriMode, setOkuriMode] = useState<OkuriMode>(initialOkuriMode);
@@ -164,7 +167,7 @@ export default function DeductionPanel({
 
       {/* ★裁定302-1／302-3（2026-09-25・mig0157）: 前借り／送り実費の一括発行＝チェックボックス一覧型（出勤者が上・行ごと金額・共通メモ・1 回の発行＝1 tx）＋当日の発行済み一覧。
           送り実費は送り方式が「実費」のときだけ有効（RPC が二重防御）・ベース額をプリフィル（mig0042） */}
-      <IssueBulkForm key={`okuri-${okuriBase}-${okuriMode}`} storeId={storeId} casts={casts} okuriMode={okuriMode} okuriBase={okuriBase} bizCutoffHm={bizCutoffHm} />
+      <IssueBulkForm key={`okuri-${okuriBase}-${okuriMode}`} storeId={storeId} casts={casts} okuriMode={okuriMode} okuriBase={okuriBase} bizCutoffHm={bizCutoffHm} dailyStore={dailyStore} />
     </div>
   );
 }

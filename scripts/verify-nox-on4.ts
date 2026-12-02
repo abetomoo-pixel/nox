@@ -94,7 +94,7 @@ check("on4(3-3) 0182 の形＝単一トランザクション・貼り先証明�
 }
 
 // ── (4)(5) ──
-check("on4(4-1) 一括フォームの見出し＝送り方式で（実費＝タクシー代の立替／定額徴収／店負担／なし＝前借りだけ）", bulkHeadOf("actual") === "前借り（貸付）／送り（タクシー代の立替）の一括発行" && bulkHeadOf("flat") === "前借り（貸付）／送り（定額徴収）の一括発行" && bulkHeadOf("store") === "前借り（貸付）／送り（店負担）の一括発行" && bulkHeadOf("none") === "前借り（貸付）の一括発行（送りは「なし」の店）" && src("components/nox/issue-bulk-form.tsx").includes("data-bulk-head={okuriMode ?? \"actual\"}>{bulkHeadOf(okuriMode)}</h3>"));
+check("on4(4-1) 一括フォームの見出し＝送り方式で（実費＝タクシー代の立替／定額徴収／店負担／なし＝前借りだけ）", bulkHeadOf("actual") === "前借り（貸付）／送り（タクシー代の立替）の一括発行" && bulkHeadOf("flat") === "前借り（貸付）／送り（定額徴収）の一括発行" && bulkHeadOf("store") === "前借り（貸付）／送り（店負担）の一括発行" && bulkHeadOf("none") === "前借り（貸付）の一括発行（送りは「なし」の店）" && src("components/nox/issue-bulk-form.tsx").includes("data-bulk-head={okuriMode ?? \"actual\"}>{bulkHeadOf(okuriMode, dailyStore)}</h3>") /* ★税の束 0270（#135）: 第 2 引数 dailyStore を足した */ && bulkHeadOf("actual", true) === "送り（タクシー代の立替）の一括記録" && bulkHeadOf("none", true).includes("前借りなし"));
 check("on4(5-1) 通知の時刻＝他の画面と同じ「翌02:00」（ON-3 live で 26:00 表記を発見）", shiftAddedBody("2026-10-28", "20:00", "26:00") === "10/28（水） 20:00–翌02:00 のシフトが確定しました" && shiftProposedBody("2026-11-04", "21:00", "26:00").startsWith("11/4（水） 21:00–翌02:00 のシフト案が届きました"));
 
 if (fails.length) { console.error(`verify:nox-on4 FAIL ${fails.length}（pass ${pass}）\n` + fails.map((f) => ` - ${f}`).join("\n")); process.exit(1); }

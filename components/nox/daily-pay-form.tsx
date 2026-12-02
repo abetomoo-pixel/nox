@@ -21,7 +21,7 @@ import { monthRangeOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の�
 import { mig0188On, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep P-2 ★0188
 import { autoWithholdingOf, defaultWithholdingKindOf, withholdingKindOf, WITHHOLDING_KIND_SHORT, type WithholdingKind } from "@/lib/nox/payroll/withholding-kind"; // ★0188（裁定434）: 区分で源泉
 import { settlementCycleOf, type SettlementCycle } from "@/lib/nox/payroll/settlement-cycle"; // ★0188（裁定434 ④）: settlement は daily の店だけ
-import { MID_PAY_NONE_BLOCKED_NOTE, MID_PAY_NONE_RPC_NOTE, MID_PAY_NONE_SETTLEMENT_ONLY_NOTE, midPayNoneSavedOf } from "@/lib/nox/payroll/settlement-cycle"; // ★0250（決め 6・#130）: 「途中払い：なし」の店は前払を出さない
+import { ADVANCE_PREPAY_TAX_PENDING_NOTE, MID_PAY_NONE_BLOCKED_NOTE, MID_PAY_NONE_RPC_NOTE, MID_PAY_NONE_SETTLEMENT_ONLY_NOTE, midPayNoneSavedOf } from "@/lib/nox/payroll/settlement-cycle"; // ★0250（決め 6・#130）: 「途中払い：なし」の店は前払を出さない
 import { DAILY_PAY_KIND_LABEL as DAILY_PAY_KIND_LABEL_0175, activeRowsOf, cancelledLabelOf, isCancelledOf } from "@/lib/nox/rules-0175/cancelled"; // ★便 P175-prep P-2（裁定413 I-3）
 
 type Paid = { id: string; biz_date: string; gross: number; withholding: number; net: number; withholding_category: string; kind: string | null; cancelled_at?: string | null; cancel_reason?: string | null }; // ★0172: +kind ★便 P175-prep P-2: +cancelled_at（0175 v2・フラグ true で読む）
@@ -168,6 +168,7 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
         ) : "金額を入れると源泉と手取りをプレビューします（月次と同じ式・日数 1）。"}
         {mig0188On() ? (whKind === "manual" && <> ※区分が給与のため源泉 0 で渡します（控除は月ごとに手入力）。</>) : (mode === "雇用" && <> ※雇用キャストの日払いは源泉 0 で渡します（税理士に確認中）。</>)}
       </p>
+      {kindEff === "advance" && !blocked && <p style={{ fontSize: 12, color: "var(--sub)", margin: 0, lineHeight: 1.7 }} data-advance-tax-pending="1">{ADVANCE_PREPAY_TAX_PENDING_NOTE}</p>}{/* ★税の束（#135・2-A＝Agoora の承認待ち）: 答えを待つ間の 1 行＝字だけ（赤ではない・式は作らない） */}
       {overNote && <Message kind="warn">{overNote}</Message>}
       {periodNote && <Message kind={periodNote.kind}>{periodNote.text}</Message>}
       {msg && <Toast msg={msg} />}

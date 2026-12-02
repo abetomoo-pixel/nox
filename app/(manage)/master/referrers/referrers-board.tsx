@@ -18,7 +18,7 @@ import MasterPageHead from "../master-page-head";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { referralPayErrJa } from "@/lib/nox/master/referral-pay"; // ★食い違い 233: 締めた日の当日現金の断りの文（'day closed'）
 import { daysInMonthOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
-import { employeeWhCount, employeeWhPayText } from "@/lib/nox/master/referrer-wh"; // ★#234: 「給与側で源泉」の紹介者を払う前に区分を直すよう促す（支払は止めない）
+import { employeeWhCount, employeeWhPayText, employeeWhSelectableOf, WH_EMPLOYEE_ERR, WH_EMPLOYEE_NOTE } from "@/lib/nox/master/referrer-wh"; // ★#234: 「給与側で源泉」の紹介者を払う前に区分を直すよう促す（支払は止めない）★税の束（決め 6-C）: スタッフにだけ戻す
 
 export type Referrer = { id: string; kind: string; membership_id: string | null; name: string; contact: string | null; withholding_category: string; is_active: boolean };
 export type MemberOpt = { id: string; role: string; name: string };
@@ -28,9 +28,9 @@ const KINDS: ReadonlyArray<readonly [string, string]> = [["external", "外部"],
 const WH: ReadonlyArray<readonly [string, string]> = [["none", "源泉なし"], ["salesperson", "外交員報酬（10.21%）"], ["employee", "給与側で源泉"]];
 const PAID_VIA: ReadonlyArray<readonly [string, string]> = [["cash_daily", "当日現金（日報へ）"], ["monthly", "月締め"]];
 const whLabel = (v: string) => WH.find(([k]) => k === v)?.[1] ?? v;
-/** ★裁定512-16a（#234・2026-11-26 Agoora）: 「給与側で源泉」は選べない（給与の計算は紹介料を読まない＝源泉を計算する所が無い）。今その区分の紹介者は表示のまま残し、保存のときに選び直してもらう（関数 set_referrer は変えない） */
+/** ★裁定512-16a（#234・2026-11-26 Agoora）: 「給与側で源泉」は選べない（給与の計算は紹介料を読まない＝源泉を計算する所が無い）。今その区分の紹介者は表示のまま残し、保存のときに選び直してもらう（関数 set_referrer は変えない）
+ *  ★税の束（#234 (イ)・税理士の答え 12/2・決め 6-C＝Agoora の承認待ち）: 区分「スタッフ」で所属を選んだ紹介者にだけ「給与側で源泉」を戻す（NOX は源泉を引かない・給与で手入力）。外部の人・キャスト（雇用）は選べないまま */
 const WH_SELECTABLE = WH.filter(([k]) => k !== "employee");
-const WH_EMPLOYEE_ERR = "「給与側で源泉」は選べなくなりました（給与の計算に紹介料が入らないため）。「源泉なし」か「外交員報酬」を選んでください";
 const yen = (n: number) => "¥" + n.toLocaleString("en-US");
 const monthRange = () => {
   const d = new Date(Date.now() + 9 * 3600_000);
@@ -62,6 +62,9 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
   const [fWh, setFWh] = useState("none");
   const [fActive, setFActive] = useState(true);
   const [busy, setBusy] = useState(false);
+  const memberIds = useMemo(() => members.map((m) => m.id), [members]); // ★税の束（#234・決め 6-C）: 所属の名簿（キャストを除いた名簿＝page.tsx）
+  const whEmployeeOk = employeeWhSelectableOf(fKind, fMember, memberIds);
+  const whOptions = whEmployeeOk ? WH : WH_SELECTABLE; // ★税の束（決め 6-C）: スタッフ（所属を選んだ人）の時だけ「給与側で源泉」を出す
   const [fMsg, setFMsg] = useState<string | null>(null);
 
   const dupName = useMemo(() => fName.trim() !== "" && rows.some((r) => r.id !== fId && r.name === fName.trim()), [rows, fName, fId]);
@@ -80,7 +83,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
     setFMsg(null);
     if (fName.trim() === "") { setFMsg("名前を入力してください"); return; }
     if (fKind === "staff" && !fMember) { setFMsg("スタッフの所属を選んでください"); return; }
-    if (fWh === "employee") { setFMsg(WH_EMPLOYEE_ERR); return; } // ★裁定512-16a
+    if (fWh === "employee" && !employeeWhSelectableOf(fKind, fMember, memberIds)) { setFMsg(WH_EMPLOYEE_ERR); return; } // ★裁定512-16a → ★税の束（#234・決め 6-C）: スタッフ（所属を選んだ人）だけ通す
     setBusy(true);
     const { error } = await supabase.rpc("set_referrer", {
       p_id: fId, p_store_id: storeId, p_kind: fKind, p_membership_id: fKind === "staff" ? fMember : null,
@@ -236,8 +239,9 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
             <input value={fContact} onChange={(e) => setFContact(e.target.value)} placeholder="電話・LINE 等" style={input} maxLength={200} />
           </label>
           <label style={{ fontSize: 12, display: "grid", gap: 4 }}>源泉区分
-            <SegSelect value={fWh} onChange={setFWh} options={WH_SELECTABLE} ariaLabel="源泉区分" />{/* ★裁定512-16a: 「給与側で源泉」は出さない */}
-            {fWh === "employee" && <Message kind="error">{WH_EMPLOYEE_ERR}</Message>}
+            <SegSelect value={fWh} onChange={setFWh} options={whOptions} ariaLabel="源泉区分" />{/* ★裁定512-16a: 「給与側で源泉」は出さない ★税の束（決め 6-C）: スタッフ（所属を選んだ人）の時だけ出す */}
+            {fWh === "employee" && !whEmployeeOk && <Message kind="error">{WH_EMPLOYEE_ERR}</Message>}
+            {fWh === "employee" && whEmployeeOk && <div data-wh-employee-note="1"><Message kind="error">{WH_EMPLOYEE_NOTE}</Message></div>}{/* ★税の束（#234 (イ)）: 源泉は給与で手入力 ★相談役 12/2 21:10: 注意は赤（金は見出しと飾りだけ）＝137 の赤と同じ形 */}
             <span style={{ ...t.sub, fontSize: 11 }}>外交員報酬＝同月の支払累計 120,000 円超の部分に 10.21%（支払時に確定）。源泉の要否は顧問税理士にご確認ください。</span>
           </label>
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>

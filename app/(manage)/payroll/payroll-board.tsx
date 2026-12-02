@@ -37,7 +37,7 @@ import NormProposals from "@/components/nox/norm-proposals"; // ★便 X13-I I-5
 import type { NormProposal } from "@/lib/nox/payroll/norm-proposal"; // ★0154 D5: 懲戒減給（雇用・労基法 91 条）
 import AdvanceOkuriForm from "@/components/nox/advance-okuri-form"; // ★裁定300-2: 前借り／送り実費の入口（cast・期固定・確定後は読取のみ）
 import { mig0183On, mig0198On, okuri4wayOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★0198（M-123）
-import { LOAN_BULK_LABEL, LOAN_LEDGER_HEAD, LOAN_NOT_AGREED, loanAckLabelOf, loanAgreedMapOf, loanAgreedOf, loanStatusLabelOf, type CastPlanRow, type LoanRow } from "@/lib/nox/payroll/loan-ledger"; // ★M-123（裁定464 付帯①）
+import { LOAN_BULK_LABEL, LOAN_LEDGER_HEAD, LOAN_NOT_AGREED, LOAN_WRITEOFF_TAX_NOTE, loanAckLabelOf, loanAgreedMapOf, loanAgreedOf, loanStatusLabelOf, type CastPlanRow, type LoanRow } from "@/lib/nox/payroll/loan-ledger"; // ★M-123（裁定464 付帯①）
 import Withholding432Panel from "@/components/nox/withholding-432-panel"; // ★裁定432（0183 ★4）
 import { missingEmployeeDeductionsOf, type EmployeeDeductionKind, type WithholdingKind } from "@/lib/nox/payroll/withholding-kind"; // ★裁定432
 import { normFinalizeNoteOf, type NormIntent } from "@/lib/nox/payroll/norm-intent"; // ★便 M-7（0183） // ★便 P175-prep P-2／P-7
@@ -1343,8 +1343,9 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
         <section className="nox-cardtop" style={t.card}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 4px" }}>貸付残高一覧（前借り（貸付）の未回収）</h3>
           <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }}>
-            未回収の前借り（額−天引き済み）の合計。{/* ★束 H-2（12/01・写しの気づき）: DB の状態の値「open」を文に出さない */}年を越しても同じ行で天引きを続けます。現金で返してもらったときは下の「現金で返してもらう」で記録します（貸倒にする画面はありません）。{/* ★裁定512-18b（#137）: 当日一覧の取消（理由必須）は 1 円でも天引きした行を断る＝年を越した貸付の道にならない */}
+            未回収の前借り（額−天引き済み）の合計。{/* ★束 H-2（12/01・写しの気づき）: DB の状態の値「open」を文に出さない */}年を越しても同じ行で天引きを続けます。現金で返してもらったときは下の「現金で返してもらう」で記録します。{/* ★裁定512-18b（#137）: 当日一覧の取消（理由必須）は 1 円でも天引きした行を断る＝年を越した貸付の道にならない */}{/* ★税の束（#137・決め 3）: 「貸倒にする画面はありません」は下の赤の 1 行に移した */}
           </p>
+          <p style={{ fontSize: 12, color: "var(--bad)", margin: "0 0 8px", lineHeight: 1.7 }} data-loan-writeoff-tax-note="balance">{LOAN_WRITEOFF_TAX_NOTE}</p>{/* ★税の束（#137・税理士の答え 12/2・決め 3）: 貸付残高一覧の説明の下＝文だけ */}
           {openBal === null ? (
             <Loading />
           ) : openBal.length === 0 ? (

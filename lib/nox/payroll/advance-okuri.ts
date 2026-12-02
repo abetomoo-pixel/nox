@@ -38,6 +38,9 @@ export const ISSUE_DATE_LABEL: Record<IssueKind, string> = { advance: "貸付日
 // ★裁定458 ⑤（夜便レーン 2）: 日払いの店（settlement_cycle='daily'）では前借り（貸付）の入口を出さない（送り実費は残す）
 export const ADVANCE_DAILY_STORE_NOTE = "日払いの店では前借り（貸付）は使えません（日払いで精算します）。送り実費はこの下から。";
 export const advanceHiddenForStoreOf = (settings: Record<string, unknown> | null | undefined): boolean => settlementCycleOf(settings) === "daily";
+// ★税の束 0270（#135【重大】・裁定458 ⑤・決め 2-B 12/2）: 一括の窓（マスタ「控除・送り」）も日次の店では前借り（貸付）を出さない。関数 adv_issue／adv_issue_bulk も 'loan daily store' で断る
+export const ADVANCE_DAILY_STORE_BULK_NOTE = "日払いの店では前借り（貸付）は使えません（日払いで精算します）。ここでは送りだけ記録できます。";
+export const LOAN_DAILY_STORE_ERR = "日払いの店では前借り（貸付）は発行できません（店舗設定の精算方式が日次です）";
 
 export type IssueBody = { storeId: string; castId: string; amount: number; note: string | null } & ({ advancedOn: string } | { bizDate: string });
 
@@ -82,6 +85,7 @@ export function loanErrJa(msg: string | null | undefined): string {
 export function issueErrJa(status: number, msg: string | null | undefined): string {
   const m = msg ?? "";
   if (m.includes("paid period")) return "支払済みの期間には発行できません";
+  if (m.includes("loan daily store")) return LOAN_DAILY_STORE_ERR; // ★税の束 0270（#135【重大】）
   if (m.includes("okuri none")) return "送りの方式が「なし」の店では記録できません（控除・送りで切替）"; // ★裁定414（0177）
   if (m.includes("okuri not actual")) return "この店の送り方式ではまだ記録できません（いまは「実費」の店のみ）"; // ★裁定414: 適用前の DB
   if (m.includes("forbidden") || status === 403) return "権限がありません（owner／manager 自店のみ）";
