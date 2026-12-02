@@ -22,7 +22,9 @@ export default async function RegisterPage() {
   const { role } = await getSessionRole();
   // ★M-159 追記（2026-11-11・外部レビュー 4）: レイアウトは画面の移動で描き直さない＝layout の柵はホームのリンクからの移動で効かなかった（開卓で初めて off duty）。
   //   ページ自体で同じ判定（registerVisibilityServerOf）を通し、出せない人はホームへ（ホームに案内の 1 行）＝卓や人数を選ばせてから止めない。
-  if (role === "staff" && !(await registerVisibilityServerOf(supabase, role)).show) redirect("/dashboard?reg=off");
+  //   ★12/02（相談役）: 行き先のクエリ（reg を off にする札）は dashboard が読まない＝外した（案内の 1 行はホームが regVis.note で自ら出す）。
+  //   直開き・再読み込みは layout の柵（クエリなしで /dashboard）が先に効く。ここはホームのリンクからの移動（layout を描き直さない）で効く柵＝行は残す。
+  if (role === "staff" && !(await registerVisibilityServerOf(supabase, role)).show) redirect("/dashboard");
   const isManagerUp = role === "owner" || role === "manager";
   const { data: seatsAll } = await supabase
     .from("seats")

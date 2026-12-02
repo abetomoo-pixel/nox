@@ -2,6 +2,9 @@
  * verify:nox-paykind-pair — 食い違い 102（2026-12-01）：給与の形を雇用形態で絞るかの係留（DB 不触・純関数とファイルを読むだけ）。
  *   npx tsx scripts/verify-nox-paykind-pair.ts（env 不要）。
  *   線＝staff_contract_set（0176:473・本番の写し live_1129 も同じ）の `(v_kind = 'contractor') <> (v_pk in ('daily','monthly_fixed'))` で 'bad pay_kind for contract'。
+ *   ★問い 102-1（起草・2026-12-01・docs/tmp/r102_1201）: 0268 で線を「委託＝日給・月額固定・時給／雇用＝時給・月給」に改める起草に合わせた（当てるまでは 0176 の線のまま＝この検査は起草の側）。
+ *  (5) お金（式は変えていない・委託の時給の人が今の式でどう動くか）: staffPayOf＝時給×実働（固定手当は足さない）・確定の行（staffLaborRowOf）が 0237 の時給の検算と合う
+ *  (6) 固定手当: 委託の時給は持たない（staffAllowanceAllowedOf・staffAllowanceDropOf・編集の窓と 給与 › スタッフ の欄）
  *
  *  (1) payKindOptsOf: どの雇用形態でも、出す候補はすべて関数の線を通る・関数が通す形はすべて候補にある
  *  (2) payKindForContractOf: 候補にある形はそのまま・無い形は候補の先頭（委託＝日給・雇用＝時給）
@@ -12,8 +15,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { CONTRACT_KIND_OPTS, payAmountKeyOf, payKindForContractOf, payKindOptsOf } from "../lib/nox/staff/work";
-import { inviteContractOf } from "../lib/nox/people/invite";
+import { CONTRACT_KIND_OPTS, payAmountKeyOf, payKindForContractOf, payKindOptsOf, staffAllowanceAllowedOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } from "../lib/nox/staff/work";
+import { INVITE_CONTRACT_PAIR_ERR, inviteContractOf } from "../lib/nox/people/invite";
+import { staffPayOf } from "../lib/nox/staff/pay"; // ★問い 102-1（起草）: 式は変えない・委託の時給の動きを係留
+import { staffLaborRowOf } from "../lib/nox/staff/labor";
 
 let pass = 0;
 const fails: string[] = [];
@@ -21,7 +26,7 @@ function check(label: string, ok: boolean, detail?: string) {
   if (ok) pass++;
   else fails.push(`${label}${detail ? `: ${detail}` : ""}`);
 }
-const dbAllows = (kind: string, pk: string) => (kind === "contractor") === (pk === "daily" || pk === "monthly_fixed"); // 0176:473 の線
+const dbAllows = (kind: string, pk: string) => (kind === "contractor" ? ["daily", "monthly_fixed", "hourly"] : ["hourly", "monthly"]).includes(pk); // 0268（起草）の線＝0176:473 を改める
 const ALL_PK = ["hourly", "monthly", "daily", "monthly_fixed"];
 
 // (1)
@@ -30,7 +35,7 @@ for (const [kind] of CONTRACT_KIND_OPTS) {
   check(`pk(1-1) ${kind}: 候補はすべて関数の線を通る`, opts.every((pk) => dbAllows(kind, pk)), opts.join(","));
   check(`pk(1-2) ${kind}: 関数が通す形はすべて候補にある`, ALL_PK.filter((pk) => dbAllows(kind, pk)).every((pk) => opts.includes(pk)), opts.join(","));
 }
-check("pk(1-3) 委託＝日給・月額固定／雇用＝時給・月給（名前）", JSON.stringify(payKindOptsOf("contractor")) === JSON.stringify([["daily", "日給"], ["monthly_fixed", "月額固定"]]) && JSON.stringify(payKindOptsOf("parttime")) === JSON.stringify([["hourly", "時給"], ["monthly", "月給"]]) && JSON.stringify(payKindOptsOf("employee")) === JSON.stringify([["hourly", "時給"], ["monthly", "月給"]]));
+check("pk(1-3) 委託＝日給・月額固定・時給／雇用＝時給・月給（名前・委託の先頭は日給のまま）", JSON.stringify(payKindOptsOf("contractor")) === JSON.stringify([["daily", "日給"], ["monthly_fixed", "月額固定"], ["hourly", "時給"]]) && JSON.stringify(payKindOptsOf("parttime")) === JSON.stringify([["hourly", "時給"], ["monthly", "月給"]]) && JSON.stringify(payKindOptsOf("employee")) === JSON.stringify([["hourly", "時給"], ["monthly", "月給"]]));
 
 // (2)
 for (const [kind] of CONTRACT_KIND_OPTS) for (const pk of ALL_PK) {
@@ -38,7 +43,7 @@ for (const [kind] of CONTRACT_KIND_OPTS) for (const pk of ALL_PK) {
   const want = dbAllows(kind, pk) ? pk : payKindOptsOf(kind)[0][0];
   check(`pk(2-1) payKindForContractOf(${kind}, ${pk}) = ${want}`, got === want, got);
 }
-check("pk(2-2) 雇用→委託で時給は日給へ・委託→雇用で日給は時給へ", payKindForContractOf("contractor", "hourly") === "daily" && payKindForContractOf("parttime", "daily") === "hourly" && payKindForContractOf("employee", "monthly_fixed") === "hourly");
+check("pk(2-2) 雇用→委託で時給は時給のまま・月給は日給へ・委託→雇用で日給は時給へ", payKindForContractOf("contractor", "hourly") === "hourly" && payKindForContractOf("contractor", "monthly") === "daily" && payKindForContractOf("parttime", "daily") === "hourly" && payKindForContractOf("employee", "monthly_fixed") === "hourly");
 
 // (3)
 for (const [kind] of CONTRACT_KIND_OPTS) for (const [pk] of payKindOptsOf(kind)) {
@@ -61,6 +66,35 @@ check("pk(4-4) 給与 › スタッフ: 候補は payKindOptsOf(contractForm.con
 check("pk(4-5) 給与 › スタッフ: 額の列名は payAmountKeyOf（開くときも保存のときも）", swp.includes("[payAmountKeyOf(contractForm.pay_kind)]: n") && swp.includes('const amt = payAmountKeyOf(pk) === "monthly"'));
 check("pk(4-6) 編集の窓: 今までどおり payKindOptsOf で絞る", sws.includes('options={payKindOptsOf(form.contract_kind)} ariaLabel="給与の形"'));
 check("pk(4-7) 時給・日給・月給を並べた固定の候補が残っていない（3 画面）", !sb.includes(FIXED3) && !swp.includes(FIXED3) && !sws.includes(FIXED3) && !swp.includes("PAY_KIND_OPTS"));
+check("pk(4-8) 招待の道の組の検査は payKindOptsOf 1 か所（委託×時給も通る・委託×月給は断る）・文に月額固定と時給",
+  inviteContractOf({ contract_kind: "contractor", pay_kind: "hourly", amount: "1800" }).contract?.hourly === 1800 && inviteContractOf({ contract_kind: "contractor", pay_kind: "monthly", amount: "1" }).error === INVITE_CONTRACT_PAIR_ERR
+  && inviteContractOf({ contract_kind: "employee", pay_kind: "daily", amount: "1" }).error === INVITE_CONTRACT_PAIR_ERR && INVITE_CONTRACT_PAIR_ERR.includes("「日給」「月額固定」「時給」"));
+
+// (5) お金（式は変えていない）: 委託の時給の人＝時給×実働・固定手当は足さない（0172 からの staffPayOf）・確定の行は 0237 の時給の検算（time_pay＝floor(時給×分÷60)・amount＝time_pay＋fixed・Σallowances＝fixed）と合う
+const days = [{ bizDate: "2026-11-01", minutes: 301, open: false }, { bizDate: "2026-11-02", minutes: 240, open: false }];
+const cH = { membership_id: "m", contract_kind: "contractor" as const, pay_kind: "hourly", hourly: 1800, fixed_allowance: 20000, tax_class: null, allowances: [{ name: "通勤", amount: 5000 }] };
+const pH = staffPayOf(cH, days);
+check("pk(5-1) 委託の時給: gross＝floor(1800×541÷60)＝16230・固定手当は足さない（手当が残っていても 0）", pH.timePay === 16230 && pH.fixed === 0 && pH.gross === 16230 && pH.base === undefined, JSON.stringify(pH));
+check("pk(5-2) 源泉の区分を渡さない旧の呼び方は委託 10.21%（gross に）＝日給・月額固定の委託と同じ道", pH.withholding === Math.floor((16230 * 1021) / 10000) && pH.net === 16230 - pH.withholding, JSON.stringify(pH));
+const pN = staffPayOf(cH, days, { kind: "none" });
+check("pk(5-3) 区分 none（委託スタッフの既定・裁定434 ②）は源泉 0＝給与の形に依らない", pN.withholding === 0 && pN.net === 16230 && pN.gross === 16230, JSON.stringify(pN));
+const rowH = staffLaborRowOf("m", cH, { ...pN, withholdingKind: "none", withholding: 0, net: 16230 });
+check("pk(5-4) 確定の行: pay_kind hourly・time_pay＝floor(時給×分÷60)・fixed 0・allowances []・amount＝time_pay（0237 の時給の検算と同じ式）",
+  rowH.pay_kind === "hourly" && rowH.hourly === 1800 && rowH.minutes === 541 && rowH.time_pay === Math.floor((1800 * 541) / 60) && rowH.fixed === 0 && rowH.allowances.length === 0 && rowH.amount === rowH.time_pay + rowH.fixed, JSON.stringify(rowH));
+const cD = { ...cH, pay_kind: "daily", hourly: 0, daily: 12000, fixed_allowance: 0, allowances: [] };
+check("pk(5-5) 委託の日給は今のまま（日額×実働のある日）", staffPayOf(cD, days).gross === 24000);
+const cE = { ...cH, contract_kind: "parttime" as const };
+check("pk(5-6) 雇用の時給は今のまま（時給×実働＋固定手当＋名称つきの行）", staffPayOf(cE, days).gross === 16230 + 20000 + 5000 && staffPayOf(cE, days).withholding === 0);
+
+// (6) 固定手当: 委託の時給は持たない
+check("pk(6-1) staffAllowanceAllowedOf: 雇用の時給だけ true", staffAllowanceAllowedOf("parttime", "hourly") && staffAllowanceAllowedOf("employee", "hourly") && !staffAllowanceAllowedOf("contractor", "hourly") && !staffAllowanceAllowedOf("contractor", "daily") && !staffAllowanceAllowedOf("employee", "monthly"));
+check("pk(6-2) staffAllowanceDropOf: 委託の時給へは外れる額を出す・雇用の時給は 0・雇用形態を渡さない旧の呼び方は今のまま 0", staffAllowanceDropOf(cH, "hourly", "contractor") === 25000 && staffAllowanceDropOf(cH, "hourly", "parttime") === 0 && staffAllowanceDropOf(cH, "hourly") === 0);
+check("pk(6-3) 確かめの文: 委託の時給は「業務委託の時給には固定手当を足しません」", staffAllowanceDropNoteOf(25000, "hourly").includes("業務委託の時給には固定手当を足しません") && staffAllowanceDropNoteOf(1, "daily").includes("日給には"));
+check("pk(6-4) 編集の窓: 固定手当の欄・行・保存の額は staffAllowanceAllowedOf で（pay_kind === \"hourly\" だけの条件が残っていない）",
+  sws.includes("fixed_allowance: staffAllowanceAllowedOf(form.contract_kind, form.pay_kind) ? f : 0") && sws.includes("{staffAllowanceAllowedOf(form.contract_kind, form.pay_kind) && mig0195On() && (") && sws.includes("{staffAllowanceAllowedOf(form.contract_kind, form.pay_kind) && !mig0195On() && (")
+  && sws.includes("if (staffAllowanceAllowedOf(form.contract_kind, form.pay_kind)) for (const a of form.allow) {") && !sws.includes('form.pay_kind === "hourly"') && !sws.includes('pk === "hourly"'));
+check("pk(6-5) 給与 › スタッフ: 外すかどうかと外れる額は雇用形態も見る",
+  swp.includes("const dropAllowance = !staffAllowanceAllowedOf(contractForm.contract_kind, contractForm.pay_kind);") && swp.includes("staffAllowanceDropOf(contracts[contractForm.mem], contractForm.pay_kind, contractForm.contract_kind)"));
 
 if (fails.length) {
   console.error(`FAIL ${fails.length} 件 / pass ${pass}`);

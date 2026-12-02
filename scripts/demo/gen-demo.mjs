@@ -466,7 +466,8 @@ for (const st of STORES) {
   let extraGuests = Math.max(0, monthly.guests_target - fixedGuests - allChecks.length);
   for (const c of allChecks) {
     const r = c.rule; c.lines.push({ kind: "set", fee_kind: "set", name: `${r.display_group}${r.set_minutes ? ` セット（${r.set_minutes}分）` : ""}`, unit: r.set_price_yen, qty: c.people, line_total: r.set_price_yen * c.people });
-    if (r.vip_surcharge_yen) c.lines.push({ kind: "charge", fee_kind: "vip_charge", name: "VIP 料金", unit: r.vip_surcharge_yen, qty: c.people, line_total: r.vip_surcharge_yen * c.people });
+    // ★2026-12-02（相談役 13:33）: VIP 料金の行は VIP の席の伝票だけ。ACE の元データは席種 'any' のルールに VIP 料金 5,000 円が付く＝前は普通の席の伝票にも足していた（DB のルールは seat_kind 'VIP' で出している＝レジと揃える）
+    if (c.vip && r.vip_surcharge_yen) c.lines.push({ kind: "charge", fee_kind: "vip_charge", name: "VIP 料金", unit: r.vip_surcharge_yen, qty: c.people, line_total: r.vip_surcharge_yen * c.people });
   }
   const dayGross = (day) => day.fixed + day.checks.reduce((a, c) => a + grossOf(c), 0);
   // 固定来店（LU-C001 の 7 件）は先に自分の gross へ（汎用商品で）＝再配分の前

@@ -786,13 +786,30 @@ body {
 .nox-seat.sel { outline: 2px solid var(--gold); outline-offset: -2px; }
 .nox-seat .nm { font-size: 14px; font-weight: 700; color: var(--v2-text); }
 .nox-seat .kind { font-size: 10px; color: var(--v2-muted); }
+/* ★席種の札（Agoora 12/1 19:26）: 枠つきの小さい字（components/nox/seat-kind-tag.tsx）。色で分けない＝字で区別。VIP の席の札だけ上の縁に金の細い線（inset＝大きさを動かさない・busy の枠・sel の outline とぶつからない） */
+.nox-seatkind { display: inline-block; font-size: 10px; line-height: 1.5; font-weight: 700; padding: 0 6px; border: 1px solid currentColor; border-radius: 4px; color: var(--v2-muted); white-space: nowrap; vertical-align: middle; }
+.nox-seatkind.inherit { color: inherit; }
+.nox-seat .kind .nox-seatkind { margin-top: 3px; }
+.nox-seat.vip { box-shadow: inset 0 2px 0 var(--gold); }
 .nox-seat .cust { font-size: 12px; font-weight: 700; color: var(--v2-text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ★便 S（S-5）: 卓タイルのお客様 1 行（長い名前は省略記号） */
 .nox-seat .stay { font-size: 11px; color: var(--v2-muted); margin-top: 4px; }
 .nox-seat .empty { font-size: 11px; color: var(--v2-muted); margin-top: 12px; opacity: .65; }
 /* 会計金額＝読む情報ゆえ白・太（金にしない） */
-.nox-seat .amt { position: absolute; right: 10px; bottom: 8px; font-size: 15px; font-weight: 700; color: var(--v2-text); }
-/* ★M-109（2026-11-06・Agoora 実機）: 375 幅の卓カードで「あと 59 分で延長」と金額が重なる＝480px 以下は金額を自分の行（右寄せ）に折る（M-62 と同じ型＝2 行） */
-@media (max-width: 480px) { .nox-seat .amt { position: static; display: block; text-align: right; margin-top: 4px; } }
+/* ★M-109（2026-11-06・Agoora 実機）: 375 幅の卓カードで「あと 59 分で延長」と金額が重なる＝480px 以下は金額を自分の行（右寄せ）に折る（M-62 と同じ型＝2 行）
+   ★12/2（相談役 17:03・席種のタブの見本 s1／s2 の 1280）: 幅 1280 でも「滞在 NN 分」と金額が重なった＝幅に関わらず金額はいつも自分の行（右寄せ）＝卓の箱の幅で重ならない */
+.nox-seat .amt { position: static; display: block; text-align: right; margin-top: 4px; font-size: 15px; font-weight: 700; color: var(--v2-text); }
+/* ★12/2（相談役 17:03）: 席種のタブ（レジの床・data-seat-tabs）＝字の太さと余白を 1 か所に。幅 480 以下は余白と字を詰めて 4 つまで 1 行に収める。
+   収まらない時（5 つ以上・長い名前）は横に送る＝右端と左端に送れる事が分かる影（背景の local／scroll の重ね＝送った分だけ影が消える） */
+.nox-seattabs button { font-weight: 800; font-size: 13px; padding: 9px 14px; white-space: nowrap; }
+.nox-seattabs {
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.45), transparent) left / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.45), transparent) right / 10px 100% no-repeat scroll;
+  background-color: var(--card); /* 覆いの色と同じ地（覆いが地と同じ色の時だけ影が送った分だけ消えて見える） */
+}
+@media (max-width: 480px) { .nox-seattabs button { font-size: 12px; padding: 8px 8px; letter-spacing: -0.01em; } }
 /* 着卓キャストの顔（重ねて並べる＝席の狭い面積に複数人を出す） */
 .nox-seat .heads { display: flex; margin-top: 6px; }
 .nox-seat .heads > * { margin-right: -6px; border: 1.5px solid #1A1820; }
@@ -2546,6 +2563,8 @@ body {
 .nox-paydaily { display: none; }
 @media (max-width: 1279px) { .nox-paytable.v365 .nox-paydaily { display: block; font-size: 10px; color: var(--bad); } }
 .nox-paytable.v365 td.c-name > span, .nox-paytable.v365 td.c-days { white-space: nowrap; }
+/* ★12/02（相談役・幅 1280）: 給与の明細の表の見出し（税区分・控除計・売掛 など）が 1 字ずつ縦に割れた＝見出しは折らない（幅が足りない分は .nox-tablewrap の横の送り）。≤899 は thead を隠すので効かない */
+.nox-paytable.v365 thead th { white-space: nowrap; }
 @media (max-width: 1279px) {
   .nox-paycols > aside { position: static !important; flex: 1 1 100% !important; }
   .nox-paytable.v365 th:nth-child(2), .nox-paytable.v365 td:nth-child(2), .nox-paytable.v365 th:nth-child(7), .nox-paytable.v365 td:nth-child(7), .nox-paytable.v365 th:nth-child(9), .nox-paytable.v365 td:nth-child(9), .nox-paytable.v365 th:nth-child(11), .nox-paytable.v365 td:nth-child(11) { display: none; }
@@ -3420,6 +3439,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-access-table > div > span:first-child { flex-shrink: 0; white-space: nowrap; margin-right: 10px; }
 /* ★束の候補（12/01 写し 259・幅 375）: 右の札（●許可・●制限・●管理者のみ）が「●管理／者のみ」と途中で折れる＝札は折れない（字が長い時は札ごと次の行へ） */
 .nox-access-table > div > span:last-child > b { white-space: nowrap; display: inline-block; }
+/* ★12/02（写し 259r・幅 375）: 札は折れなくなったが、次の行へ落ちた札（4 行目の●管理者のみ）が行の左端に出て、ほかの行の札（右端）と揃わない＝右の字は右寄せ（落ちた札も右端・1 行に収まる行は今と同じ見え方） */
+.nox-access-table > div > span:last-child { text-align: right; }
 /* ★2026-11-16（Agoora 17:20）: マスタの共通のタブ（リンク）もスマホは 2 列＝横にすべらせない。奇数のときは最後の 1 つを横いっぱい。900 以上は従来の 1 段（横スクロール） */
 @media (min-width: 900px) { .nox-subnav-tabs { overflow-x: auto; } }
 @media (max-width: 899px) {

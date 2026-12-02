@@ -61,7 +61,7 @@ check("m3(29-3) ★食い違い 121（決めの問い 121-1・121-2・121-3）: 
   && route.includes("reissued: true, operator_closed: false, warn: `operator close failed: ${eRv.message}` });") && route.includes("reissued: true, operator_closed: true, closed: rv ?? null });") && !route.includes("sessions_revoked")
   && kdp.includes("の認証情報を再発行しますか？（今のパスワードはすぐ使えなくなり、ログイン中の端末は読み込み直すとログインの画面に戻ります。開いたままの画面では、最大 24 時間ほど打刻が通ることがあります。無くした・盗まれた端末は先に「無効化」してください）`") && !kdp.includes("最大 1 時間"));
 check("m3(29-4) ★食い違い 121 の足し（121-3）: 操作担当の解除を終える所だけ失敗したときは赤の帯（成功の帯の語で始めない）・最近の操作と監査の和文に「端末の認証情報を再発行」",
-  kdp.includes('(j as ProvisionResult).operator_closed === false ? "操作担当の解除を終えられませんでした（新しいパスワードは発行済みです）。もう一度「認証情報を再発行」を押すか、「無効化」してください" : "認証情報を再発行しました（新しいパスワードはこの画面だけ）"')
+  kdp.includes('(j as ProvisionResult).operator_closed === false ? "操作担当の解除を終えられませんでした（新しいパスワードは発行済みです）。もう一度「認証情報を再発行」を押すか、「無効化」してください" : "認証情報を再発行しました。新しいパスワードは、再発行の直後の窓にだけ表示されます。閉じた後は表示できません"') && !kdp.includes("新しいパスワードはこの画面だけ")
   && !/^(端末を無効化しました|認証情報を再発行しました|端末を有効化しました|端末を削除しました|端末の固定を解除しました)/.test("操作担当の解除を終えられませんでした（新しいパスワードは発行済みです）。もう一度「認証情報を再発行」を押すか、「無効化」してください") && kdp.includes('"kiosk_device_bind", "kiosk_reissue_revoke"])') && kdp.includes('if (a.action === "kiosk_reissue_revoke") return "端末の認証情報を再発行";')
   && src("lib/nox/audit/action-label.ts").includes('kiosk_reissue_revoke: "端末の認証情報を再発行",'));
 // M-30

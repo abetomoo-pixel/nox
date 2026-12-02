@@ -13,6 +13,7 @@
 //   ≤900 で可変する3値（幅・角丸・下 padding）は CSS 変数橋渡しで受ける（--wrap-max と同じ流儀・!important 不使用）。
 //   ★>900 の描画は移行前と同値: overlay 基底値／t.card／maxWidth prop すべて据置。
 import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import * as t from "@/lib/nox/ui/theme";
 
 // ── レーン④b-1（2026-08-04）: 右ドロワー variant を追加 ───────────────────────
@@ -31,7 +32,7 @@ import * as t from "@/lib/nox/ui/theme";
 //   ★t.card が inline で overflow:hidden を当てているため CSS では上書きできない。
 //     drawer と同じく inline 対 inline で差し替える（④b-1 の教訓）。
 export default function Modal({
-  onClose, maxWidth = 430, variant = "center", scroll = false, opaque = false, children,
+  onClose, maxWidth = 430, variant = "center", scroll = false, opaque = false, children, dismissible = true, portal = false,
 }: {
   /** overlay クリック時に呼ばれる。閉じない条件（busy 等）は呼び出し側で判定する。 */
   onClose: () => void;
@@ -44,6 +45,10 @@ export default function Modal({
   /** ★2026-11-18 夜（相談役 ⑥ B）: true＝カードの地を不透明（var(--card)）に＝背面の文字が透けない（店の端末の「スタッフでログイン（PIN）」が使う・渡さなければ従来の半透明のグラデのまま）。 */
   opaque?: boolean;
   children: ReactNode;
+  /** ★12/02 相談役 13（端末の認証情報の窓）: false＝外を押しても Esc でも閉じない（onClose を呼ばない）＝窓の中の「閉じる」だけで閉じる。渡さなければ従来どおり（外・Esc で onClose）。 */
+  dismissible?: boolean;
+  /** ★12/02 相談役 13: true＝document.body へ出す（祖先の重ねや位置に左右されず、スクロールの位置に関わらず画面の中に出す）。色の変数は .nox-dark の中にあるため、display:contents の .nox-dark で包む。渡さなければ従来どおり、その場に描く。 */
+  portal?: boolean;
 }) {
   // ★裁定253（A モーダル化・2026-09-14）: Esc で閉じる（背景タップ・× と同じ onClose を呼ぶ＝閉じない条件は呼び出し側の onClose が判定）
   // ★便 X13-G W-1: 開いている間は背面をスクロールさせない（入れ子でも元の値へ戻す）
@@ -53,10 +58,11 @@ export default function Modal({
     return () => { document.body.style.overflow = prev; };
   }, []);
   useEffect(() => {
+    if (!dismissible) return; // ★12/02 相談役 13: 閉じない窓は Esc を聞かない
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, dismissible]);
   const overlayCls = "nox-modal-overlay"
     + (variant === "drawer" ? " nox-modal-drawer" : "")
     + (variant === "top" ? " nox-modal-top" : "")
@@ -79,12 +85,17 @@ export default function Modal({
     //   高さ上限は globals.css の .nox-modal-card（max-height 100dvh−36px・≤900 は 100dvh−safe-area）＝全モーダル 1 か所。ヘッダ（.nox-formmodal-head）と脚（.nox-formmodal-foot）は sticky。
     overflow: "auto" as const,
   };
-  return (
-    <div className={overlayCls} onClick={onClose}>
-      <div className="nox-modal-card nox-cardtop" style={cardStyle} onClick={(e) => e.stopPropagation()}>
+  const node = (
+    <div className={overlayCls} onClick={dismissible ? onClose : undefined} data-modal-dismissible={dismissible ? undefined : "0"}>
+      <div className="nox-modal-card nox-cardtop" style={cardStyle} onClick={(e) => e.stopPropagation()} role={dismissible ? undefined : "dialog"} aria-modal={dismissible ? undefined : true}>
         <div className="nox-modal-handle" aria-hidden="true" />
         {children}
       </div>
     </div>
   );
+  // ★12/02 相談役 13: portal は opt-in（既存の呼び元は渡さない＝その場に描く・出力は従来と同じ）
+  if (portal && typeof document !== "undefined") {
+    return createPortal(<div className="nox-dark" style={{ display: "contents" }} data-modal-portal="1">{node}</div>, document.body);
+  }
+  return node;
 }

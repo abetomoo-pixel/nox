@@ -81,7 +81,21 @@ export async function POST(req: Request) {
     if (mode === "unban") {
       // ★0226（#113 の付け足し）: unban は RPC（cast_rejoin／staff_reactivate）で在籍に戻った後だけ＝ban の 'still active' と対。在籍していない人の ban を店長が解く道を閉じる
       if (!subjectActive) return NextResponse.json({ error: "still inactive" }, { status: 409 });
-      const { error } = await admin.auth.admin.updateUserById(authUserId, { ban_duration: "none" });
+      // ★食い違い 111（2026-12-01・mig staff_auth_unban_111 が先に当たっている前提）: スタッフの unban は、押した人のログインで DB の関数 staff_auth_unban_note を通す＝
+      //   柵（自分の会社・オーナーか自店のスタッフの店長・在籍中・デモ不可）と監査 1 行（staff_auth_unban）を DB で済ませ、返った auth の ID だけを外す。
+      //   再雇用の直後の unban と、編集の窓の「ログインの止めを外し直す」の両方がここを通る。キャスト（cast_rejoin の後）は今のまま。
+      let unbanTarget = authUserId;
+      if (kind === "staff") {
+        const supabase = await createClient();
+        const { data: noted, error: eNote } = await supabase.rpc("staff_auth_unban_note", { p_membership_id: id });
+        if (eNote) {
+          const m = eNote.message ?? "";
+          return NextResponse.json({ error: m }, { status: /forbidden/.test(m) ? 403 : /not found/.test(m) ? 404 : 409 });
+        }
+        if (typeof noted !== "string") return NextResponse.json({ ok: true, banned: false, reason: "no auth user" });
+        unbanTarget = noted;
+      }
+      const { error } = await admin.auth.admin.updateUserById(unbanTarget, { ban_duration: "none" });
       if (error) return NextResponse.json({ error: `auth update failed: ${error.message}` }, { status: 500 });
       return NextResponse.json({ ok: true, banned: false });
     }

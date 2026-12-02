@@ -361,7 +361,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
       </section>
 
       {/* 承認待ちドリンク申告（既存部品の再掲載＝0件なら部品側が非表示にする） */}
-      <DrinkClaimQueue />
+      <DrinkClaimQueue storeId={curStoreId} />
       </div>
       <div>
 

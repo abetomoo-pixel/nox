@@ -27,6 +27,8 @@ import { bizDateOf } from "@/lib/nox/biz-date"; // ★便 M2 M-18: 予約の日�
 import { castBadgesOf } from "@/lib/nox/register/reservation-badges"; // ★便 SH-UI-c2 C2-20 ③
 import { businessHoursStatus, fmtHoursLabel, type BusinessHourRow } from "@/lib/nox/business-hours";
 import Picker from "@/components/nox/picker";
+import SeatKindTag from "@/components/nox/seat-kind-tag"; // ★v2（Agoora 12/1 19:26）: 来店の卓のボタンにも席種の札
+import { isVipSeatOf } from "@/lib/nox/register/seat-tabs"; // ★v2: VIP の席だけ上の縁に金の線
 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
@@ -707,8 +709,9 @@ export default function ReservationPanel({
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 6 }} data-rsv-seats="1">
                     {seatOptions(r).map((s) => (
                       <button key={s.id} type="button" aria-pressed={vSeat === s.id} onClick={() => setVSeat(s.id)}
-                        style={{ ...btnLight, minHeight: 48, justifyContent: "center", ...(vSeat === s.id ? { background: "var(--gold)", color: "#000", border: "1px solid var(--gold)", fontWeight: 800 } : {}) }}>
-                        {s.name}{s.kind ? `（${s.kind}）` : ""}{r.seat_id === s.id ? "・予約卓" : ""}
+                        style={{ ...btnLight, minHeight: 48, justifyContent: "center", gap: 6, ...(isVipSeatOf(s.kind) ? { boxShadow: "inset 0 2px 0 var(--gold)" } : {}), ...(vSeat === s.id ? { background: "var(--gold)", color: "#000", border: "1px solid var(--gold)", fontWeight: 800 } : {}) }}>
+                        {/* ★v2（Agoora 12/1 19:26）: 「（席種）」の字 → 床と同じ札（選ばれて金の地の時は字の色に合わせる） */}
+                        {s.name}<SeatKindTag kind={s.kind} inherit={vSeat === s.id} />{r.seat_id === s.id ? "・予約卓" : ""}
                       </button>
                     ))}
                   </div>

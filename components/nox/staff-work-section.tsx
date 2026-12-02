@@ -20,7 +20,7 @@ import {
   WITHHOLDING_KIND_SELECT_NOTE, WITHHOLDING_KIND_SHORT, defaultWithholdingKindOf, staffWithholdingKindChoicesOf, withholdingKindOf,
   type EmployeeDeductionKind, type EmployeeDeductionRow,
 } from "@/lib/nox/payroll/withholding-kind";
-import { CONTRACT_KIND_OPTS, effectivePayKindOf, monthOfToday, monthShiftOf, payAmountKeyOf, payKindOptsOf } from "@/lib/nox/staff/work"; // 純関数（verify と共有）
+import { CONTRACT_KIND_OPTS, effectivePayKindOf, monthOfToday, monthShiftOf, payAmountKeyOf, payKindOptsOf, staffAllowanceAllowedOf } from "@/lib/nox/staff/work"; // 純関数（verify と共有）
 
 export type StaffWorkContract = StaffContract & { pay_kind?: string | null; monthly?: number | null; daily?: number | null; withholding_kind?: string | null };
 
@@ -34,7 +34,7 @@ const formOf = (c: StaffWorkContract | null): Form => {
   const pk = payKindOptsOf(ck).some(([v]) => v === pk0) ? pk0 : payKindOptsOf(ck)[0][0];
   const key = payAmountKeyOf(pk);
   const amt = key === "hourly" ? (c?.hourly ?? 0) : key === "daily" ? (c?.daily ?? c?.fixed_allowance ?? 0) : (c?.monthly ?? c?.fixed_allowance ?? 0);
-  return { contract_kind: ck, pay_kind: pk, amount: amt ? String(amt) : "", fixed: c?.fixed_allowance && pk === "hourly" ? String(c.fixed_allowance) : "", allow: mig0195On() && pk === "hourly" ? allowanceRowsOf(c) : [] };
+  return { contract_kind: ck, pay_kind: pk, amount: amt ? String(amt) : "", fixed: c?.fixed_allowance && staffAllowanceAllowedOf(ck, pk) ? String(c.fixed_allowance) : "", allow: mig0195On() && staffAllowanceAllowedOf(ck, pk) ? allowanceRowsOf(c) : [] /* ★問い 102-1（起草）: 委託の時給は固定手当を持たない */ };
 };
 
 export default function StaffWorkSection({ memId, contract, canEdit, initialOpen = false, onSaved, storeId = null }: {
@@ -72,7 +72,7 @@ export default function StaffWorkSection({ memId, contract, canEdit, initialOpen
     let allowRows: { name: string; amount: number }[] | null = null;
     if (mig0195On()) {
       allowRows = [];
-      if (form.pay_kind === "hourly") for (const a of form.allow) {
+      if (staffAllowanceAllowedOf(form.contract_kind, form.pay_kind)) for (const a of form.allow) { // ★問い 102-1（起草）: 委託の時給は行を送らない＝空で置き換える
         const nm = a.name.trim(); const raw = String(a.amount).trim();
         if (nm === "" && raw === "") continue;
         const am = raw === "" ? 0 : Number(raw.replace(/[,，\s円¥]/g, ""));
@@ -83,7 +83,7 @@ export default function StaffWorkSection({ memId, contract, canEdit, initialOpen
       if (allowRows.length > 20) { setMsg({ kind: "error", text: "固定手当は 20 行までです" }); return; }
     }
     setBusy(true); setMsg(null);
-    const patch: Record<string, unknown> = { contract_kind: form.contract_kind, pay_kind: form.pay_kind, [payAmountKeyOf(form.pay_kind)]: n, fixed_allowance: form.pay_kind === "hourly" ? f : 0 };
+    const patch: Record<string, unknown> = { contract_kind: form.contract_kind, pay_kind: form.pay_kind, [payAmountKeyOf(form.pay_kind)]: n, fixed_allowance: staffAllowanceAllowedOf(form.contract_kind, form.pay_kind) ? f : 0 }; // ★問い 102-1（起草）: 委託の時給は 0（staffPayOf が委託で時給 >0 の人の手当を払わない式と同じ）
     if (allowRows) patch.fixed_allowance = 0; // ★0195: 1 本の額は staff_allowances の行へ
     const { error } = await supabase.rpc("staff_contract_set", { p_membership_id: memId, p_patch: patch });
     if (error) { setBusy(false); setMsg({ kind: "error", text: `働き方の保存エラー: ${rpcErrJa(error.message)}` }); return; }
@@ -125,7 +125,7 @@ export default function StaffWorkSection({ memId, contract, canEdit, initialOpen
           <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={form.contract_kind} onChange={(v) => setForm({ ...form, contract_kind: v, pay_kind: payKindOptsOf(v).some(([k]) => k === form.pay_kind) ? form.pay_kind : payKindOptsOf(v)[0][0] })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" wrap /></label>
           <label style={t.fieldLabel}>給与の形<br /><SegSelect value={form.pay_kind} onChange={(v) => setForm({ ...form, pay_kind: v })} options={payKindOptsOf(form.contract_kind)} ariaLabel="給与の形" /></label>
           <label style={t.fieldLabel}>額（{payKindOptsOf(form.contract_kind).find(([v]) => v === form.pay_kind)?.[1] ?? "額"}）<br /><MoneyInput value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} width={160} ariaLabel="働き方の額" /></label>
-          {form.pay_kind === "hourly" && mig0195On() && (/* ★0195（M-80 追記②）: 名称つきの複数行＝staff_allowances（名称・月額・＋行・消す） */
+          {staffAllowanceAllowedOf(form.contract_kind, form.pay_kind) && mig0195On() && (/* ★0195（M-80 追記②）: 名称つきの複数行＝staff_allowances（名称・月額・＋行・消す） */
             <div data-staff-allowances={String(form.allow.length)}>
               <span style={t.fieldLabel}>固定手当（月額・任意・名称つきで複数行）</span>
               {form.allow.map((a, i) => (
@@ -140,7 +140,7 @@ export default function StaffWorkSection({ memId, contract, canEdit, initialOpen
               <span style={{ ...t.sub, display: "block", marginTop: 2 }} data-staff-fixed-note="0195">時給分に加えて月ごとに支給します。月の確定で内訳ごと凍結します（20 行まで）。</span>
             </div>
           )}
-          {form.pay_kind === "hourly" && !mig0195On() && (
+          {staffAllowanceAllowedOf(form.contract_kind, form.pay_kind) && !mig0195On() && (
             <label style={t.fieldLabel}>固定手当（月額・任意）<br /><MoneyInput value={form.fixed} onChange={(v) => setForm({ ...form, fixed: v })} width={160} ariaLabel="固定手当（月額）" />
               <span style={{ ...t.sub, display: "block", marginTop: 2 }} data-staff-fixed-note="1">時給分に加えて月ごとに支給します（名称つきの複数行は後の版で）。</span></label>
           )}

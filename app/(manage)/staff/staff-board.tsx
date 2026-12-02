@@ -802,7 +802,7 @@ export default function StaffBoard({
                   <div data-staff-add-work="1" style={{ display: "grid", gap: 6 }}>{/* ★便 M3 M-20／M-21: 働き方（任意＝額が空なら契約は後で） */}
                     <span style={t.fieldLabel}>働き方（任意・あとで「勤怠・報酬」からも）</span>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                      {/* ★食い違い 102（2026-12-01）: 給与の形は雇用形態で絞る（staff_contract_set の 'bad pay_kind for contract' と同じ線＝委託＝日給・月額固定／雇用＝時給・月給）。雇用形態を変えたら合わない形は候補の先頭へ */}
+                      {/* ★食い違い 102（2026-12-01）: 給与の形は雇用形態で絞る（staff_contract_set の 'bad pay_kind for contract' と同じ線＝委託＝日給・月額固定・時給（問い 102-1 の起草＝0268）／雇用＝時給・月給）。雇用形態を変えたら合わない形は候補の先頭へ */}
                       <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={aWork.contract_kind} onChange={(v) => setAWork({ ...aWork, contract_kind: v, pay_kind: payKindForContractOf(v, aWork.pay_kind) })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" /></label>
                       <label style={t.fieldLabel}>給与の形<br /><SegSelect value={aWork.pay_kind} onChange={(v) => setAWork({ ...aWork, pay_kind: v })} options={payKindOptsOf(aWork.contract_kind)} ariaLabel="給与の形" /></label>
                       <label style={t.fieldLabel}>額<br /><MoneyInput value={aWork.amount} onChange={(d) => setAWork({ ...aWork, amount: d })} placeholder="例: 1,500" width={140} ariaLabel="働き方の額" /></label>

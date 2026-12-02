@@ -10,6 +10,8 @@ import { opsProfileOf } from "@/lib/nox/store/ops-profile"; // ★0164（便 W5-
 import { groupDueFull, timeStatusOf } from "@/lib/nox/check-calc";
 import { bizDateOf } from "@/lib/nox/biz-date"; // ★B3 裁定209: attendance の営業日判定（純関数）
 import { checkCustHeadOf } from "@/lib/nox/register/line-groups"; // ★便 X13-G W-3
+import { isVipSeatOf, seatGroupsOf, seatTabsOf, seatTabRestoreOf, seatTabStorageKeyOf, SEAT_TAB_ALL } from "@/lib/nox/register/seat-tabs"; // ★席種のタブ（Agoora 12/1 19:21・v2 19:26＝見出しの群・VIP の線）
+import SeatKindTag from "@/components/nox/seat-kind-tag"; // ★v2（Agoora 12/1 19:26）: 席種の札（床・席を選ぶ窓・伝票の上の帯で使い回す）
 import { bizClockOf, openEstimateOf, taxMarkOf, type EstimateRule, type EstimateStore } from "@/lib/nox/register/open-estimate"; // ★便 X13-G W-14／W-15
 import { dueBreakdownOf } from "@/lib/nox/check-calc"; // ★便 X13-G W-15: 合計の内訳（表示だけ）
 import { discountArgsOf, discountRateTextOf, payDiscountBaseOf, payDiscountKeyOf, payDiscountModesFor, payDiscountPreviewOf, payDiscountRatesOf, payDiscountRowTextOf, payReceiveOf, PAY_DISCOUNT_BASE_SHORT } from "@/lib/nox/rules-0175/pay-discount"; // ★0187（便 CASH・M-17・2026-10-27 夜）: 入金ごとの割引と受け取る額（フラグ配下）
@@ -241,6 +243,7 @@ function claimErrJa(msg: string | undefined): string {
   if (msg.includes("not open")) return "この伝票は締められています";
   if (msg.includes("bad cast")) return "そのキャストは選べません（在籍・自店を確認してください）";
   if (msg.includes("bad line")) return "この明細行にはキャストを付けられません";
+  if (msg.includes("off duty")) return offDutyJa(); // ★裁定472（0268）: drink_claim_submit_proxy／drink_claim_void の打刻の柵（打刻しない店は窓の案内）
   if (msg.includes("forbidden")) return "権限がありません";
   return msg;
 }
@@ -374,6 +377,17 @@ export default function RegisterBoard({
       try { window.localStorage.setItem(recentKey, JSON.stringify(next)); } catch { /* 同上 */ }
       return next;
     });
+  };
+  // ★席種のタブ（Agoora 12/1 19:21）: 床の卓を席種で絞る（表示だけ・空席も出す）。選んだタブはこの端末に店ごとに覚える（無い席種を覚えていたら「すべて」）
+  const seatTabKey = seatTabStorageKeyOf(storeId);
+  const [seatTab, setSeatTab] = useState<string>(SEAT_TAB_ALL);
+  useEffect(() => {
+    try { const v = window.localStorage.getItem(seatTabKey); if (v) setSeatTab(v); }
+    catch { /* 保存領域が使えない環境＝「すべて」のまま（表示だけの補助） */ }
+  }, [seatTabKey]);
+  const pickSeatTab = (k: string) => {
+    setSeatTab(k);
+    try { window.localStorage.setItem(seatTabKey, k); } catch { /* 同上 */ }
   };
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
   // ★裁定368／370（便 GV-A）: お客様モーダルの対象行・伝票のお客様名（check_customer_names＝1 クエリ）・ボトル投入直後の自動オープン（この伝票を開いてから増えたボトル行だけ）
@@ -653,7 +667,7 @@ export default function RegisterBoard({
   async function enqueuePrint(checkId: string, g: string) {
     const { data, error } = await supabase.rpc("print_enqueue", { p_check_id: checkId, p_pay_group: g });
     if (error) {
-      setPrintMsg((m) => ({ ...m, [g]: error.message.includes("printer disabled") ? "プリンタが無効です" : `失敗: ${error.message}` }));
+      setPrintMsg((m) => ({ ...m, [g]: error.message.includes("printer disabled") ? "プリンタが無効です" : error.message.includes("off duty") ? offDutyJa() /* ★裁定472（0268）: print_enqueue の打刻の柵 */ : `失敗: ${error.message}` }));
       return;
     }
     const r = data as { is_reprint: boolean; already_queued: boolean };
@@ -1173,7 +1187,7 @@ export default function RegisterBoard({
     if (error) {
       setMsg({ to: MSG_FLOOR, kind: "bad", text: error.message.includes("bad rule")
         ? "選択した料金ルールが使えません（無効化された可能性があります・自動で開卓し直してください）"
-        : error.message.includes("off duty") ? "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）" // ★0190（裁定436 ①a）: check_open の打刻ゲート（店長以上は免除・店設定 duty_gate=false は不問）
+        : error.message.includes("off duty") ? offDutyJa() // ★0190（裁定436 ①a）: check_open の打刻ゲート（店長以上は免除・店設定 duty_gate=false は不問） ★12/02（相談役）: 直書きで打刻しない店にも「打刻してください」が出た＝offDutyJa()（打刻しない店は窓の案内・ほかは前と同じ字）
         : errJa(error.message) }); // ★裁定467（M-126）
       return;
     }
@@ -2066,6 +2080,10 @@ export default function RegisterBoard({
   // タブセグメント（E5a: inline 再発明 segBtn を共通部品 .nox-seg へ。POS のタップ標的維持で
   // flex:1 / fontSize 13 / padding 9px 10px のみローカル上書き＝旧リテラル #1F1B12/#14120C を廃止）
   const segLocal: React.CSSProperties = { flex: 1, fontWeight: 800, fontSize: 13, padding: "9px 10px" };
+  // ★席種のタブ（Agoora 12/1 19:21）: タブ（席種が 1 つの店は []）・今のタブ（無い席種は「すべて」）・床に並べる席（並びは今のまま）
+  const seatTabs = seatTabsOf(seats, openMap);
+  const seatTabNow = seatTabRestoreOf(seatTab, seatTabs);
+  const seatGroups = seatGroupsOf(seats, seatTabNow, seatTabs); // ★v2: 「すべて」は席種ごとの見出しの群・席種のタブとタブの無い店は見出し無しの 1 群
 
   return (
     // E8-1b F6: nox-printpage＝簡易領収書の印刷隔離（.nox-print 以外は印刷時に落ちる・E5b 機構の流用）
@@ -2099,7 +2117,7 @@ export default function RegisterBoard({
       {openSeatTarget && (
         <Modal onClose={() => { if (!openBusy) setOpenSeatTarget(null); }} maxWidth={560}>{/* ★裁定352 改訂（便 N1014 A-1）: BANZEN 形＝中央寄せ・幅 80%（上限 560px・globals.css :has）・文字と余白 1.5 倍 */}
           <div data-open-seat-modal="1" style={{ padding: "6px 4px 2px" }}>
-          <h3 style={{ ...t.cardTitle, fontSize: 21, margin: "0 0 10px" }}>{openSeatTarget.name} を開卓</h3>{/* ★裁定352: 見出し「<卓名> を開卓」 */}
+          <h3 style={{ ...t.cardTitle, fontSize: 21, margin: "0 0 10px" }}><SeatKindTag kind={openSeatTarget.kind} />{" "}{openSeatTarget.name} を開卓</h3>{/* ★裁定352: 見出し「<卓名> を開卓」・★v2（相談役 12/2 10:35 の 3）: 見出しにだけ席種の札（席名の前＝「<卓名> を開卓」の字は今のまま） */}
           <p style={{ fontSize: 15, color: "var(--sub)", margin: "0 0 20px", lineHeight: 1.75 }}>
             開卓するとセット時間が始まり、伝票が作成されます（セット料金は明細に自動で入ります）。
           </p>
@@ -2652,13 +2670,13 @@ export default function RegisterBoard({
             <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>空いている卓だけ表示しています。</p>
             <div className="nox-seatgrid">
               {emptySeats.map((s) => (
-                <button key={s.id} type="button" className="nox-seat"
+                <button key={s.id} type="button" className={isVipSeatOf(s.kind) ? "nox-seat vip" : "nox-seat"}
                   onClick={() => {
                     setSeatPick(null);
                     if (seatPick === "add") void addSeat(s.id); else void moveSeat(s.id);
                   }}>
                   <div className="nm">{s.name}</div>
-                  <div className="kind">{s.kind ?? " "}</div>
+                  <div className="kind"><SeatKindTag kind={s.kind} /></div>{/* ★v2（Agoora 12/1 19:26）: 席を選ぶ窓（相席・席移動）も床と同じ札・VIP は上の縁に金の線 */}
                   <div className="empty">空席</div>
                 </button>
               ))}
@@ -3010,8 +3028,8 @@ export default function RegisterBoard({
           )}
           {/* E8-1 #11: 席種バッジ（モック seatbadge・seats.kind は取得済み） */}
           {(() => {
-            const kind = seats.find((s) => s.id === check.seat_id)?.kind;
-            return kind ? <span style={{ ...t.tag, color: "var(--sub)", borderColor: "var(--line2)" }}>{kind}</span> : null;
+            const seat = seats.find((s) => s.id === check.seat_id);
+            return seat ? <SeatKindTag kind={seat.kind} /> : null; /* ★v2（Agoora 12/1 19:26）: 伝票の上の帯の席種も同じ札（前は t.tag の灰色の札）・席種 null は床と同じく「卓」・床に無い席は出さない */
           })()}
           {/* ★116-UI（O2）: 開栓時凍結の料金区分名（checks.category_name・区分なし開栓は null＝非表示） */}
           {check && <span style={{ ...t.tag, color: "var(--sub)", borderColor: "var(--line2)" }} data-tax-mode={exclTax ? "excluded" : "included"}>{exclTax ? "外税" : "内税"}</span>}{/* ★便 X13-G W-15 ⑤: どちらの店か常に出す */}
@@ -4309,7 +4327,7 @@ export default function RegisterBoard({
       /* ── フロアビュー（全幅）＝承認キュー・レシート印刷・卓・ボトルキープはこちらに残置 ── */
       <>
       {/* F3f: ドリンク申告の承認キュー（pending 0 件 or 権限なしなら自身で非表示＝RLS 任せ） */}
-      <DrinkClaimQueue />
+      <DrinkClaimQueue storeId={storeId} />
       {/* F4b: 会計クローズ後のレシート印刷カード（printer_enabled の店のみ表示＝fail-closed） */}
       {printCard && (
         <section className="nox-cardtop" style={{ ...card, width: "100%" }}>
@@ -4361,8 +4379,31 @@ export default function RegisterBoard({
         })()}
         {/* ★DP1 P2 b#9: フロアの卓グリッドはモック `.tables` の列数規約（8/4/2）へ＝`.floor` 修飾子。
             席選択モーダル（:1259）は素の .nox-seatgrid のまま＝狭い器に 8列を出さない。 */}
-        <div className="nox-seatgrid floor">
-          {seats.map((s) => {
+        {/* ★席種のタブ（Agoora 12/1 19:21）: 「すべて」＋その店にある席種・各タブに 使用中／全部（見出しと同じ数え方）。中央・「卓席・会計｜予約」と同じ .nox-seg・幅が足りなければ横に送る */}
+        {seatTabs.length > 0 && (
+          <div className="nox-seg nox-seattabs" role="tablist" aria-label="席種" data-seat-tabs="1"
+            style={{ width: "fit-content", maxWidth: "100%", margin: "0 auto 10px", overflowX: "auto", overflowY: "hidden" }}>
+            {seatTabs.map((tb) => (
+              <button key={tb.key} type="button" role="tab" aria-selected={seatTabNow === tb.key} data-seat-tab={tb.key}
+                className={seatTabNow === tb.key ? "on" : undefined}
+                onClick={() => pickSeatTab(tb.key)}>{/* ★12/2（相談役 17:03）: 字と余白は globals.css の .nox-seattabs（幅 480 以下は詰める） */}
+                {tb.label} <span className="num">{tb.used} / {tb.total}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {/* ★v2（Agoora 12/1 19:26）: 「すべて」のタブ＝席種ごとの見出し（席種の名前＋使用中 n / m）で区切る・無い席種の見出しは出さない・タブの無い店と席種のタブは見出し無しの 1 群（今のまま）。
+            ★タイルの中身は字下げを変えずに残した（明日の束との当たりを小さくする） */}
+        {seatGroups.map((g, gi) => (
+        <Fragment key={g.key}>
+        {g.head && (
+          <div data-seat-group-head={g.key} style={{ display: "flex", alignItems: "baseline", gap: 8, margin: `${gi === 0 ? 0 : 14}px 0 6px`, fontSize: 12.5, fontWeight: 800, color: "var(--v2-text)" }}>
+            {g.head.label}
+            <span style={{ fontSize: 11.5, fontWeight: 400, color: "var(--v2-muted)" }}>使用中 <span className="num" style={{ color: "var(--v2-text)" }}>{g.head.used}</span> / {g.head.total}</span>
+          </div>
+        )}
+        <div className="nox-seatgrid floor" data-seat-group={g.key}>
+          {g.seats.map((s) => {
             const cid = openMap[s.id];
             const busy = !!(cid || addMap[s.id]);
             const heads = cid ? (openNoms[cid] ?? []) : [];
@@ -4372,12 +4413,12 @@ export default function RegisterBoard({
               <button
                 key={s.id}
                 onClick={() => openSeat(s)}
-                className={["nox-seat", busy ? "busy" : ""].filter(Boolean).join(" ")}
+                className={["nox-seat", busy ? "busy" : "", isVipSeatOf(s.kind) ? "vip" : ""].filter(Boolean).join(" ")}
               >
                 <div className="nm">{s.name}</div>
                 {/* ★便 S（S-5）: 伝票の最初のお客様を 1 行（長い名前は省略記号・未登録は出さない） */}
                 {cid && (openCusts[cid]?.length ?? 0) > 0 && <div className="cust" data-seat-cust="1">{checkCustHeadOf(openCusts[cid])}</div>}
-                <div className="kind">{s.kind ?? " "}</div>
+                <div className="kind"><SeatKindTag kind={s.kind} /></div>{/* ★v2（Agoora 12/1 19:26）: 薄い字 → 枠つきの席種の札 */}
                 {cid ? (
                   <>
                     {/* E8-1 #10: 人数（モック occupants・people は loadOpenMap で取得済み） */}
@@ -4419,6 +4460,8 @@ export default function RegisterBoard({
             );
           })}
         </div>
+        </Fragment>
+        ))}
         {/* R-1a: 描画点＝フロア。会計完了・伝票取消・開卓の失敗がここに出る。
             段2-1: 他4点と同じ基準へ＝色は kind から決める（muted 据置を解除）。 */}
         {msg?.to === MSG_FLOOR && (

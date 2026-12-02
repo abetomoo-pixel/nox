@@ -101,14 +101,14 @@ check("pv(5-4) collect: missingOutDates＝raw.out 'noout' ∧ final ok|late の 
   check("pv(7-4) 店舗設定（C-1）: 節「勤務時間の計算基準」＝2 択 SegSelect・set_store_pay_time_basis(p_value, p_apply)・apply＝runs 0 → 'now'／1 以上 → 'next'・注記「M/1 から適用（現在: 実打刻）」・runs の有無は count 1 回",
     sp.includes(">勤務時間の計算基準</h2>") && sp.includes('rpc("set_store_pay_time_basis", { p_store_id: storeSel, p_value: tbPick, p_apply: apply })') && sp.includes('.from("payroll_runs").select("id", { count: "exact", head: true }).eq("store_id", storeSel)') && (sp.match(/from\("payroll_runs"\)/g) ?? []).length === 1
     && payTimeBasisApplyOf(0) === "now" && payTimeBasisApplyOf(2) === "next"
-    && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }), "2026-10-15") === "11/1 から適用（現在: 実打刻）"
-    && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }), "2026-11-02") === "11/1 から適用中（確定シフトどおり）"
+    && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }), "2026-10-15") === "2026/11/1 から適用（現在: 実打刻）"
+    && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }), "2026-11-02") === "2026/11/1 から適用中（確定シフトどおり）"
     && payTimeBasisApplyNoteOf(payTimeBasisViewOf({ pay_time_basis: "shift" })) === null && payTimeBasisViewOf({ pay_time_basis_next: "shift", pay_time_basis_next_from: "x" }).next === null);
   { // ★起票272（2026-11-29）: 2 回目の予約の後の表示＝「現在」は予約の手前で効いている基準（履歴の一番新しい行）・履歴が無い店は前と同じ
     const v = payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2026-11-01", value: "shift" }], pay_time_basis_next: "punch", pay_time_basis_next_from: "2026-12-01" });
     check("pv(7-4b) ★起票272 2 回目の予約の後: 現在＝確定シフトどおり（今の値の実打刻ではない）・予約＝実打刻（12/1 から）・注記「12/1 から適用（現在: 確定シフトどおり）」→ 到来後「12/1 から適用中（実打刻）」・予約より後の日の履歴は現在に使わない",
       v.current === "shift" && v.next === "punch" && v.nextFrom === "2026-12-01"
-      && payTimeBasisApplyNoteOf(v, "2026-11-20") === "12/1 から適用（現在: 確定シフトどおり）" && payTimeBasisApplyNoteOf(v, "2026-12-02") === "12/1 から適用中（実打刻）"
+      && payTimeBasisApplyNoteOf(v, "2026-11-20") === "2026/12/1 から適用（現在: 確定シフトどおり）" && payTimeBasisApplyNoteOf(v, "2026-12-02") === "2026/12/1 から適用中（実打刻）"
       && payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2026-11-01", value: "shift" }] }).current === "shift"
       && payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: [{ from: "2027-01-01", value: "shift" }], pay_time_basis_next: "punch", pay_time_basis_next_from: "2026-12-01" }).current === "punch"
       && payTimeBasisViewOf({ pay_time_basis: "punch", pay_time_basis_hist: "x", pay_time_basis_next: "shift", pay_time_basis_next_from: "2026-11-01" }).current === "punch", JSON.stringify(v));

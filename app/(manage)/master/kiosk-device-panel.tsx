@@ -119,6 +119,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
       const j = await res.json();
       if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[purpose] ?? purpose)); return; } // ★便 M3 M-29 ③
       setIssued({ ...(j as ProvisionResult), purpose }); setCopied(false); setLabel("");
+      setMsg("端末を発行しました。パスワードは、発行の直後の窓にだけ表示されます。閉じた後は表示できません"); // ★12/02 相談役 13: 発行にも緑の 1 行（再発行・有効化とそろえる）
       await reload();
     } catch (e) {
       setMsg(`通信エラー: ${(e as Error).message}`);
@@ -158,7 +159,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
       const j = await res.json();
       if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[d.purpose] ?? d.purpose)); return; }
       setIssued({ ...(j as ProvisionResult), purpose: d.purpose === "register" ? "register" : "punch" }); setCopied(false);
-      setMsg((j as ProvisionResult).operator_closed === false ? "操作担当の解除を終えられませんでした（新しいパスワードは発行済みです）。もう一度「認証情報を再発行」を押すか、「無効化」してください" : "認証情報を再発行しました（新しいパスワードはこの画面だけ）"); // ★#121（121-3）: 操作担当の解除を終える所だけ失敗したときは赤の帯（成功の帯の語で始めない）
+      setMsg((j as ProvisionResult).operator_closed === false ? "操作担当の解除を終えられませんでした（新しいパスワードは発行済みです）。もう一度「認証情報を再発行」を押すか、「無効化」してください" : "認証情報を再発行しました。新しいパスワードは、再発行の直後の窓にだけ表示されます。閉じた後は表示できません"); // ★#121（121-3）: 操作担当の解除を終える所だけ失敗したときは赤の帯（成功の帯の語で始めない）
       await reload();
     } catch (e) { setMsg(`通信エラー: ${(e as Error).message}`); } finally { setBusy(false); }
   }
@@ -187,7 +188,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
       const j = await res.json();
       if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[d.purpose] ?? d.purpose)); return; }
       setIssued({ ...(j as ProvisionResult), purpose: d.purpose === "register" ? "register" : "punch" }); setCopied(false);
-      setMsg("端末を有効化しました（新しいパスワードはこの画面だけ）");
+      setMsg("端末を有効化しました。新しいパスワードは、有効化の直後の窓にだけ表示されます。閉じた後は表示できません");
       await reload();
     } catch (e) { setMsg(`通信エラー: ${(e as Error).message}`); } finally { setBusy(false); }
   }
@@ -204,6 +205,12 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
       setMsg("端末を削除しました");
       await reload();
     } catch (e) { setMsg(`通信エラー: ${(e as Error).message}`); } finally { setBusy(false); }
+  }
+
+  // ★12/02 相談役 13: 認証情報の窓は「閉じる」だけで閉じる（外・Esc では閉じない）。閉じる前に確かめる＝閉じた後はパスワードを出し直せない
+  function closeIssued() {
+    if (!confirm("閉じると、このパスワードは二度と表示できません。控えましたか？")) return;
+    setIssued(null);
   }
 
   async function copyIssued() {
@@ -276,16 +283,16 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                           width: 24, height: 24, borderRadius: 6, display: "inline-grid", placeItems: "center",
                           background: "var(--bg2)", border: "1px solid var(--line2)", color: "var(--champ)", fontWeight: 800, fontSize: 11,
                         }}>{d.purpose === "register" ? "R" : "T"}</span>
-                        <span>
+                        <span style={{ minWidth: "8.5em" }}>{/* ★12/02 写し 121s（幅 1280）: 端末の名前が 1 行 2〜3 字で 4 行に割れた＝名前の欄に最小の幅（長い名前だけ 2 行） */}
                           <b>{d.label ?? (PURPOSE_LABEL[d.purpose] ?? d.purpose)}</b>
                           <small style={{ display: "block", color: "var(--sub)" }}>{storeName(d.store_id)}</small>
                         </span>
                       </span>
                     </td>
-                    <td style={{ padding: 6, whiteSpace: "nowrap" }} data-kiosk-tiles={mig0192On() ? "all" : d.purpose}>{mig0192On() ? "全タイル（打刻・レジ・シフト・在庫・日報）" : (PURPOSE_LABEL[d.purpose] ?? d.purpose)}</td>{/* ★便 M5 M-47: 既存端末も全タイルに昇格（0192） */}
+                    <td style={{ padding: 6, minWidth: "7em" }} data-kiosk-tiles={mig0192On() ? "all" : d.purpose}>{mig0192On() ? <>全タイル<small style={{ display: "block", color: "var(--sub)" }}>（打刻・レジ・シフト・在庫・日報）</small></> : (PURPOSE_LABEL[d.purpose] ?? d.purpose)}</td>{/* ★便 M5 M-47: 既存端末も全タイルに昇格（0192） ★12/02 写し 121s（幅 1280）: 1 行の長い字（nowrap）が表を枠の外へ押し出し、操作の列が見えなかった＝「全タイル」の下に中身を小さく・折り返し可 */}
                     {/* ★0190（裁定436 ①b）: 端末の固定＝初回ログインで端末が device_fp を束縛（kiosk_device_bind）。別の端末からは 'device bound'。解除は owner（kiosk_device_unbind）＝次のログインで固定し直す */}
                     {mig0190On() && (
-                      <td style={{ padding: 6, whiteSpace: "nowrap" }} data-kiosk-bound={d.bound ? "1" : "0"}>
+                      <td style={{ padding: 6, minWidth: "7em" }} data-kiosk-bound={d.bound ? "1" : "0"}>{/* ★12/02 写し 121s: 「未固定（初回ログインで固定）」も折り返し可（表を枠に収める・操作の列を見せる） */}
                         {d.bound ? (
                           <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }} title={d.bound_ua ?? undefined}>
                             <span>固定済{d.bound_at ? `（${relTime(d.bound_at)}）` : ""}</span>
@@ -321,7 +328,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
               </tbody>
             </table>
           </div>
-          {msg && (/^(端末を無効化しました|認証情報を再発行しました|端末を有効化しました|端末を削除しました|端末の固定を解除しました)/.test(msg) ? <div style={{ margin: "8px 0 0" }}><Message kind="success">{msg}</Message></div> : <div style={{ margin: "8px 0 0" }}><Message kind="error">{msg}</Message></div>)}{/* ★便 M3 M-29: 成功＝緑の帯・失敗＝赤 */}
+          {msg && (/^(端末を無効化しました|端末を発行しました|認証情報を再発行しました|端末を有効化しました|端末を削除しました|端末の固定を解除しました)/.test(msg) ? <div style={{ margin: "8px 0 0" }}><Message kind="success">{msg}</Message></div> : <div style={{ margin: "8px 0 0" }}><Message kind="error">{msg}</Message></div>)}{/* ★便 M3 M-29: 成功＝緑の帯・失敗＝赤 */}
         </section>
 
         {/* ── 右: 発行カード＋最近の操作 ── */}
@@ -390,7 +397,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
 
       {/* 発行結果モーダル（PW は一度だけ表示＝cast 招待と同パターン） */}
       {issued && (
-        <Modal onClose={() => setIssued(null)}>
+        <Modal onClose={closeIssued} dismissible={false} portal>{/* ★12/02 相談役 13: 外・Esc では閉じない／body へ出す（表の下までスクロールした所から押しても画面の中に出る） */}
             <h3 style={h3}>{issued.reactivated ? "端末を再発行して有効化しました" : issued.reissued ? "認証情報を再発行しました" : "キオスク端末を発行しました"}</h3>{/* ★0190: reactivate も同じモーダル */}
             <div style={{ display: "grid", gap: 6, marginBottom: 10 }}>
               <div style={t.bdRow}><span style={t.bdKey}>ログインID</span><span style={{ ...t.bdVal, wordBreak: "break-all" }}>{issued.login_email}</span></div>
@@ -401,7 +408,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
             </p>
             <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
               <button style={btn} onClick={() => void copyIssued()}>{copied ? "コピーしました ✓" : "ID とパスワードをコピー"}</button>
-              <button style={btnOn} onClick={() => setIssued(null)}>閉じる</button>
+              <button style={btnOn} onClick={closeIssued} data-kiosk-issued-close="1">閉じる</button>
             </div>
         </Modal>
       )}

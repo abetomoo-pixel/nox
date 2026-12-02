@@ -612,6 +612,7 @@ async function mainBody() {
     ["staff_change_role", { p_membership_id: null, p_new_role: null }],
     ["staff_deactivate", { p_membership_id: null }],
     ["staff_reactivate", { p_membership_id: null }],
+    ["staff_auth_unban_note", { p_membership_id: null }], // ★0266（111・2026-12-02 適用）
   ];
   for (const [fn, args] of F3A3Q1_RPC_PROBES) {
     const { error } = await anon.rpc(fn, args);
@@ -5596,7 +5597,8 @@ async function mainBody() {
         const { error: eBadG } = await owner.rpc("print_enqueue", { p_check_id: ch1, p_pay_group: "Z" });
         check("段36 不在 pay_group = bad pay_group", has(eBadG, "bad pay_group"), eBadG?.message ?? "通ってしまった");
         const { error: eCast } = await castA.rpc("print_enqueue", { p_check_id: ch1, p_pay_group: "A" });
-        check("段36 cast（can_register off）enqueue forbidden（4枝実測）", forbidden(eCast), eCast?.message ?? "通ってしまった");
+        // ★0268（12/2・裁定472 に合わせる柵・相談役 16:15 の A）: print_enqueue の冒頭に assert_on_duty＝役の柵より前で止まる＝出勤していない cast は 'off duty'（12/2 に単独で流して実測＝前は forbidden）
+        check("段36 cast（can_register off・出勤していない）enqueue は断られる＝off duty（★0268 の柵が役の柵より前・前は forbidden）（4枝実測）", has(eCast, "off duty"), eCast?.message ?? "通ってしまった");
 
         // ═══ e. ★状態遷移: enqueue→already_queued→bad_state→claim→result→idempotent→is_reprint ═══
         type EnqRes = { job_id: string; is_reprint: boolean; already_queued: boolean };

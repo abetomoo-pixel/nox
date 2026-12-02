@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
+import { OFF_DUTY_TEXT_STORE, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★裁定472（0268）: 'off duty' の和文＝盤面の offDutyJa と同じ言い方
 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 type Claim = {
@@ -41,8 +42,16 @@ function previewBack(c: Claim, qty: number, nomKey: string | undefined): number 
   return unit * qty;
 }
 
-export default function DrinkClaimQueue() {
+export default function DrinkClaimQueue({ storeId }: { storeId?: string } = {}) {
   const supabase = createClient();
+  // ★裁定472（0268）: drink_claim_decide の打刻の柵＝'off duty'。打刻しない店（punch_mode 'store'）は窓の案内（盤面 register-board の offDutyJa と同じ字）。
+  //   店の設定は断られた時だけ読む（店長以上は柵を免除＝断られるのは出勤していないスタッフだけ）。
+  const offDutyText = async (): Promise<string> => {
+    const { data: st } = storeId ? await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle() : { data: null };
+    return storeDecidesPunchOf((st?.settings_json ?? null) as Record<string, unknown> | null)
+      ? OFF_DUTY_TEXT_STORE
+      : "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）";
+  };
   const [claims, setClaims] = useState<Claim[]>([]);
   // ★R-2b: 申告キャスト自身の名簿キー（`${check_id}:${cast_id}` → unit4 キー）。無ければ派生サマリへ縮退。
   const [nomKeys, setNomKeys] = useState<Record<string, string>>({});
@@ -90,6 +99,7 @@ export default function DrinkClaimQueue() {
         : error.message.includes("bad qty") ? "杯数の指定を確認してください"
         : error.message.includes("already attributed") ? "同じ伝票の同じ商品が「キャストに付ける」でこのキャストに付いています（同じ杯に 2 回付けないため承認できません・却下してください）" // ★0243（裁定511-21b）
         : error.message.includes("drink back off") ? "この店はドリンクバックを本数で払わない設定のため、キャストドリンクの申告は承認できません（指名の按分で付きます・却下してください）" // ★0243 決め e
+        : error.message.includes("off duty") ? await offDutyText() // ★裁定472（0268）
         : error.message.includes("forbidden") ? "権限がありません"
         : `処理に失敗しました: ${error.message}`,
       );

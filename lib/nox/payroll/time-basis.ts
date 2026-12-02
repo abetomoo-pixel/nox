@@ -50,13 +50,13 @@ export function payTimeBasisViewOf(settings: Record<string, unknown> | null | un
   const cur = before.length ? before[before.length - 1].value : (asBasis(settings?.pay_time_basis) ?? PAY_TIME_BASIS_DEFAULT);
   return { current: cur, next: ok ? next : null, nextFrom: ok ? (from as string) : null };
 }
-/** 'YYYY-MM-DD' → 'M/D' */
-const mdOf = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
-/** 予約の注記「M/1 から適用（現在: 実打刻）」。予約なしは null。すでに到来している（today ≥ nextFrom）予約は「M/1 から適用中」 */
+/** 'YYYY-MM-DD' → 'YYYY/M/D'（★12/02 相談役: 年をまたぐ予約で「1/1」がいつの 1/1 か分からない＝年を出す） */
+const ymdOf = (ymd: string) => `${Number(ymd.slice(0, 4))}/${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
+/** 予約の注記「YYYY/M/1 から適用（現在: 実打刻）」。予約なしは null。すでに到来している（today ≥ nextFrom）予約は「YYYY/M/1 から適用中」 */
 export function payTimeBasisApplyNoteOf(view: PayTimeBasisView, today?: string): string | null {
   if (!view.next || !view.nextFrom) return null;
   const arrived = typeof today === "string" && today >= view.nextFrom;
-  return arrived ? `${mdOf(view.nextFrom)} から適用中（${PAY_TIME_BASIS_LABEL[view.next]}）` : `${mdOf(view.nextFrom)} から適用（現在: ${PAY_TIME_BASIS_LABEL[view.current]}）`;
+  return arrived ? `${ymdOf(view.nextFrom)} から適用中（${PAY_TIME_BASIS_LABEL[view.next]}）` : `${ymdOf(view.nextFrom)} から適用（現在: ${PAY_TIME_BASIS_LABEL[view.current]}）`;
 }
 /** 保存時の apply: 当店に payroll_runs が 1 行以上あれば 'next'（次の暦月の 1 日から）・0 行なら 'now'（即時＝ウィザード STEP 3 と同じ） */
 export const payTimeBasisApplyOf = (runCount: number): "next" | "now" => (runCount > 0 ? "next" : "now");

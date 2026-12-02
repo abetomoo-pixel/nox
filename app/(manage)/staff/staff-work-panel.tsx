@@ -26,7 +26,7 @@ import { Message } from "@/components/ui/toast";
 import { attachStaffAllowances, staffContractLineOf, hmOf, staffHoursOf, staffMonthRangeOf, staffOpenBreakDatesOf, staffPayOf, type StaffAllowanceRow, type StaffContract, type StaffPunch } from "@/lib/nox/staff/pay"; // ★0195: attachStaffAllowances ★0214（G3）: staffOpenBreakDatesOf
 import { openBreakSummaryOf } from "@/lib/nox/payroll/view"; // ★0214（G3）: キャストの給与の画面と同じ要対応の 1 行
 import { mig0183On, mig0188On, mig0192On, mig0194On, mig0195On } from "@/lib/nox/rules-0175/flag"; // ★裁定432（0183 ★4）・★0192 ★1／M-38: スタッフ勤怠の修正・確定・退勤の取消 ★0194: 確定額の凍結
-import { CONTRACT_KIND_OPTS, effectivePayKindOf, payAmountKeyOf, payKindForContractOf, payKindOptsOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } from "@/lib/nox/staff/work"; // ★M-90 ★決め 3（2026-11-28）: 月給・日給で保存するときに外れる固定手当
+import { CONTRACT_KIND_OPTS, effectivePayKindOf, payAmountKeyOf, payKindForContractOf, payKindOptsOf, staffAllowanceAllowedOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } from "@/lib/nox/staff/work"; // ★M-90 ★決め 3（2026-11-28）: 月給・日給で保存するときに外れる固定手当
 import { mig0200On } from "@/lib/nox/rules-0175/flag"; // ★M-130（裁定471・0200）: 支払い済み
 import { STAFF_PAID_UNLOCK_NOTE, STAFF_PAY_METHOD_LABEL, staffPayMarkableOf, staffUnlockableOf, type StaffLaborPayment, type StaffPayMethod } from "@/lib/nox/staff/labor-payment"; // ★M-130
 import { isStaffLaborPayMismatch, staffLaborMismatchJa, staffLaborRowOf, type StaffLaborRow } from "@/lib/nox/staff/labor"; // ★0194（裁定445 ①②）: 月の確定と同時に送る確定額の行（内訳つき） ★決め 3（2026-11-28）: 断られたときの文
@@ -165,7 +165,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     }).sort((a, b) => a.store.localeCompare(b.store) || a.name.localeCompare(b.name));
   }, [mems, users, contracts, punches, stores, w432, staffAdj, storeMode, todayBiz, frozen, scope]);
   // ★便 M3 M-21: 働き方の欄＝雇用形態・給与の形・額＝staff_contract_set（0176・patch）。源泉区分は下の既存の欄（雇用形態から既定）
-  // ★食い違い 102（2026-12-01）: 雇用形態と給与の形の候補は lib/nox/staff/work（編集の窓と同じ）＝給与の形は雇用形態で絞る（委託＝日給・月額固定／雇用＝時給・月給＝staff_contract_set と同じ線）
+  // ★食い違い 102（2026-12-01）: 雇用形態と給与の形の候補は lib/nox/staff/work（編集の窓と同じ）＝給与の形は雇用形態で絞る（委託＝日給・月額固定・時給（問い 102-1 の起草＝0268）／雇用＝時給・月給＝staff_contract_set と同じ線）
   function openContract(memId: string) {
     const c = contracts[memId] as (StaffContract & { pay_kind?: string | null; monthly?: number | null; daily?: number | null }) | undefined;
     const pk = effectivePayKindOf(c); // ★M-90: pay_kind 'hourly'（列の既定）＋時給 0・月額>0 は月給として開く
@@ -179,8 +179,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     // ★決め 3（2026-11-28 Agoora）: 月給・日給の人には固定手当を足さない＝月給・日給で保存するときは、固定手当（契約の 1 本）と名称つきの行を外す（残さない）。
     //   外すのは明示値で渡す（staff_contract_set は鍵の無い項目を変えない＝fixed_allowance: 0 を送る・staff_allowances_set は全行置換＝空の配列を送る）。時給で保存するときは手当に触らない（この欄は手当を持たない）。
     //   外れる額（読み込んだ契約の 1 本＋行）が 0 より大きければ、保存の前に確かめる。
-    const dropAllowance = contractForm.pay_kind !== "hourly";
-    const drop = staffAllowanceDropOf(contracts[contractForm.mem], contractForm.pay_kind);
+    const dropAllowance = !staffAllowanceAllowedOf(contractForm.contract_kind, contractForm.pay_kind); // ★問い 102-1（起草）: 委託の時給も外す（staffPayOf が委託で時給 >0 の人の手当を払わない式と同じ）
+    const drop = staffAllowanceDropOf(contracts[contractForm.mem], contractForm.pay_kind, contractForm.contract_kind);
     if (drop > 0 && !window.confirm(staffAllowanceDropNoteOf(drop, contractForm.pay_kind))) return;
     const patchObj: Record<string, unknown> = { contract_kind: contractForm.contract_kind, pay_kind: contractForm.pay_kind, [payAmountKeyOf(contractForm.pay_kind)]: n, ...(dropAllowance ? { fixed_allowance: 0 } : {}) };
     const { error } = await supabase.rpc("staff_contract_set", { p_membership_id: contractForm.mem, p_patch: patchObj });

@@ -38,7 +38,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
 {
   const rp = src("app/(manage)/register/page.tsx");
   check("c201(1-4) M-159 追記＝/register のページ自体でも同じ判定（レイアウトは画面の移動で描き直さない＝ホームのリンクから入れた）・出せない人はホームへ",
-    rp.includes('if (role === "staff" && !(await registerVisibilityServerOf(supabase, role)).show) redirect("/dashboard?reg=off");'));
+    rp.includes('if (role === "staff" && !(await registerVisibilityServerOf(supabase, role)).show) redirect("/dashboard");') && !rp.includes("reg=off") /* ★12/02: dashboard が読まないクエリを外した */);
 }
 // (2)
 {

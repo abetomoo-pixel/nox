@@ -126,7 +126,7 @@ export const ROUND_UNIT_OF = { muse: 100, luna: 1000, noir: 1000, ace: 1000, lil
 export function billRoundOf(code) { return { round_unit: ROUND_UNIT_OF[code] ?? 1, round_mode: "up" }; }
 /** ★2026-11-18（相談役 B）: 月の売上の目標＝丸めを入れた後の実績に合わせ直した値（payload の store_sales_targets と検査 dp(2-3) ±1% の基準）。源泉の値は SRC_MONTH_GROSS に控える */
 export const SRC_MONTH_GROSS = { muse: 3180000, luna: 7860000, noir: 13680000, ace: 9240000, lily: 5720000, nest: 4060000 };
-export const MONTH_GROSS_TARGET = { muse: 3175700, luna: 7857000, noir: 13678000, ace: 9505000, lily: 5711200, nest: 4053500, host: 22339000 /* ★2026-11-18 夜（相談役 ④）: ホスト＝LUNA の写し × 2.85 の丸めた後の実績 */ }; // 丸めた後の月の実績（2026-11-18 の生成・_report.json monthGross）
+export const MONTH_GROSS_TARGET = { muse: 3175700, luna: 7857000, noir: 13678000, ace: 9268000 /* ★2026-12-02（相談役 13:33）: VIP 料金の行を VIP の席だけにした後の実績（前 9,505,000） */, lily: 5711200, nest: 4053500, host: 22339000 /* ★2026-11-18 夜（相談役 ④）: ホスト＝LUNA の写し × 2.85 の丸めた後の実績 */ }; // 丸めた後の月の実績（2026-11-18 の生成・_report.json monthGross）
 /** ★Y2c: ホストの源泉＝LUNA の源泉を写す（店・人・料金・プラン・伝票の目標など）。名前と料金とバックはここで上書き */
 export const HOST_SOURCE = { from: "DEMO-CAB-01", storeId: "DEMO-HOST", code: "HOST", name: "CLUB VESPER", service_bps: 3000,
   // ★2026-11-18 夜（相談役 ④）: 写真の番号（HOST-CAST-NNN.jpg＝NEST-CAST-NNN.jpg の写し）に合わせる＝001〜005＝ユウキ・カイト・ハヤト・リョウ・シン（NEST の元の写真）／006〜012＝レオ〜ジン（11/18 に Agoora が足した写真）
