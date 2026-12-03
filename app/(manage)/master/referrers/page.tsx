@@ -32,9 +32,13 @@ export default async function MasterReferrersPage() {
     .select("id, role, users(name)")
     .eq("store_id", storeId)
     .eq("is_active", true);
-  const members: MemberOpt[] = ((mems ?? []) as { id: string; role: string; users: { name: string } | { name: string }[] | null }[])
-    .filter((m) => m.role !== "cast")
-    .map((m) => ({ id: m.id, role: m.role, name: Array.isArray(m.users) ? (m.users[0]?.name ?? "") : (m.users?.name ?? "") }))
+  const staffMems = ((mems ?? []) as { id: string; role: string; users: { name: string } | { name: string }[] | null }[]).filter((m) => m.role !== "cast");
+  // ★束 N1（12/3・足し 9）: 働き方（staff_contracts）の有無＝同じセッションの RLS（staff_contracts_select＝owner 全店／manager 自店）で読むだけ
+  // ★束 N1 門の前（12/3 決め 8-6）: 働き方の区分（contract_kind）も同じ 1 回の読みで＝業務委託の人は「給与側で源泉」を選べない（membership_id は unique＝1 人 1 行）
+  const { data: cons, error: consErr } = staffMems.length > 0 ? await supabase.from("staff_contracts").select("membership_id, contract_kind").in("membership_id", staffMems.map((m) => m.id)) : { data: [] };
+  const kindOfMem = new Map(((cons ?? []) as { membership_id: string; contract_kind: string | null }[]).map((c) => [c.membership_id, c.contract_kind ?? null]));
+  const members: MemberOpt[] = staffMems
+    .map((m) => ({ id: m.id, role: m.role, name: Array.isArray(m.users) ? (m.users[0]?.name ?? "") : (m.users?.name ?? ""), hasContract: consErr ? true : kindOfMem.has(m.id) /* 読めない時は今の字（契約ありの案内）のまま */, contractKind: consErr ? null : (kindOfMem.get(m.id) ?? null) /* 読めない時は null＝今の動き（選べる） */ }))
     .sort((a, b) => a.name.localeCompare(b.name, "ja"));
 
   return (

@@ -12,7 +12,7 @@
 //     ★0190（2026-10-30）: kiosk_reactivate／kiosk_delete／kiosk_device_unbind／kiosk_device_bind が増えた＝「端末を有効化」「端末を削除」「端末の固定を解除」「端末を固定」。
 //
 // ★0190（裁定436 ①b／便 K ⑦ M-29 ⑤）: 列「端末の固定」（固定済＋「固定を解除」＝kiosk_device_unbind を owner セッションで直接／未固定）・
-//   無効化した端末の操作＝「再発行して有効化」（route action reactivate＝reissue と同じ 1 回だけのモーダル）／「削除」（route action delete・Danger）・上限 3 台＝kioskDeviceLimit()。
+//   無効化した端末の操作＝「再発行して有効化」（route action reactivate＝reissue と同じ 1 回だけのモーダル）／「削除」（route action delete・Danger）・上限＝kioskDeviceLimit()（★0271 で店ごと 5 台）。
 //   フラグ false の間は従来どおり（列なし・注記のまま・上限 1 台の文言）。
 //
 // 発行/無効化は POST /api/kiosk/provision、一覧は GET 同 route
@@ -26,7 +26,7 @@ import Modal from "@/components/ui/modal";
 
 import { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★便 M3 M-28 ③
-import { kioskErrJa, kioskDeviceLimit } from "@/lib/nox/kiosk/device-errors"; // ★便 M3 M-29 ③: 英語の生文を日本語に // ★0190: 上限は kioskDeviceLimit()（3 台）
+import { kioskErrJa, kioskDeviceLimit, kioskUrlOf, kioskCopyTextOf } from "@/lib/nox/kiosk/device-errors"; // ★便 M3 M-29 ③: 英語の生文を日本語に // ★0190: 上限は kioskDeviceLimit()（3 台 → ★0271 で 5 台）
 import { mig0190On, mig0192On } from "@/lib/nox/rules-0175/flag"; // ★便 M5 M-47（裁定435 追補）: 0192 で用途の廃止 // ★0190（裁定436 ①b／M-29 ⑤）: 端末の固定の列・再発行して有効化・削除
 type Store = { id: string; name: string };
 // ★0190: bound＝device_fp の有無（route が boolean に写す・fp そのものは来ない）・bound_at／bound_ua＝初回ログインで束縛した日時と UA
@@ -181,7 +181,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   // ★0190 M-29 ⑤: 無効化した端末を「再発行して有効化」＝route action reactivate（kiosk_reactivate→unban＋新 PW）。結果は reissue と同じモーダル（PW は 1 回だけ）
   async function reactivate(d: Device) {
     if (busy) return;
-    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）を再発行して有効化しますか？（新しいパスワードを 1 回だけ表示します・上限は店舗×用途ごとに ${kioskDeviceLimit()} 台）`)) return;
+    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）を再発行して有効化しますか？（新しいパスワードを 1 回だけ表示します・上限は店舗ごとに ${kioskDeviceLimit()} 台・無効の端末は数えません）`)) return;
     setBusy(true); setMsg("");
     try {
       const res = await fetch("/api/kiosk/provision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reactivate", deviceId: d.id }) });
@@ -215,7 +215,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
 
   async function copyIssued() {
     if (!issued) return;
-    await navigator.clipboard.writeText(`${issued.login_email}\n${issued.initial_password}`);
+    await navigator.clipboard.writeText(kioskCopyTextOf(issued.login_email, issued.initial_password, kioskUrlOf(window.location.origin))); // ★束 N1 門の前（12/3 決め 8-1）: コピーの字に URL の 1 行を足す（窓の案内と同じ kioskUrlOf の値）
     setCopied(true);
   }
 
@@ -254,7 +254,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
 
   return (
     <div>
-      <div className="nox-2col nox-2col--32">
+      <div className="nox-2col nox-2col--kiosk">{/* ★束 N1 門の前（12/3 相談役 12:45 a）: 表が収まらない幅（1440 未満）は右の「端末アカウントを発行」を表の下に回す（表を全幅に）＝操作のボタンは折らない（nowrap）まま 1024〜1920 ではみ出し 0。1440 以上は今の 3:2 */}
         {/* ── 左: 登録端末（主カード） ── */}
         <section className="nox-cardtop" style={card}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -311,13 +311,13 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                     <td style={{ padding: 6, textAlign: "center" }} data-kiosk-actions="1">{/* ★束の候補（12/01 写し wh_121_3）: 操作の列のボタンの字が 1 字ずつ縦に折れた＝ボタンは折れない形（nowrap）・並びは中央・幅が足りなければボタンごと次の行へ */}
                       {d.is_active && (
                         <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-                          <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void reissue(d)} data-kiosk-reissue={d.id}>認証情報を再発行</button>{/* ★便 M3 M-29 ② */}
+                          <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void reissue(d)} data-kiosk-reissue={d.id}>認証情報を再発行</button>{/* ★便 M3 M-29 ② ★束 N1 門の前（12/3 相談役 12:45 a）: ボタンは折らない（121 の直し＝nowrap を守る）・表の幅は .nox-2col--kiosk（1440 未満は 1 列）で取る */}
                           <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void deactivate(d)}>無効化</button>
                         </span>
                       )}
                       {!d.is_active && mig0190On() && (/* ★0190 M-29 ⑤: 無効化した端末＝「再発行して有効化」（kiosk_reactivate＋unban＋新 PW）／「削除」（kiosk_delete＋deleteUser・Danger＝staff-board の在籍を解除と同じ色） */
                         <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-                          <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void reactivate(d)} data-kiosk-reactivate={d.id}>再発行して有効化</button>
+                          <button style={{ ...btn, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void reactivate(d)} data-kiosk-reactivate={d.id}>再発行して有効化</button>{/* ★束 N1 門の前: 上と同じ（折らない） */}
                           <button style={{ ...btn, whiteSpace: "nowrap", color: "var(--danger)", border: "1px solid var(--danger-bd)" }} disabled={busy} onClick={() => void deleteDevice(d)} data-kiosk-delete={d.id}>削除</button>
                         </span>
                       )}
@@ -337,7 +337,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
               <h3 style={h3}>端末アカウントを発行</h3>
             </div>
-            <p style={sub}>認証情報は発行時に一度だけ表示されます（上限＝{mig0192On() ? "店舗ごとに" : "店舗×用途ごとに"} {kioskDeviceLimit()} 台）</p>{/* ★0190: 3 台（無効は数えない）・★便 M5 M-47: 0192 で店舗ごと */}
+            <p style={sub}>認証情報は発行時に一度だけ表示されます（上限＝{mig0192On() ? "店舗ごとに" : "店舗×用途ごとに"} {kioskDeviceLimit()} 台・無効の端末は数えません）</p>{/* ★0190: 3 台（無効は数えない）・★便 M5 M-47: 0192 で店舗ごと・★0271: 5 台＝無効は数えないことを画面にも */}
             <p style={{ ...t.alert, fontSize: 11.5, margin: "0 0 10px" }}>
               安全な運用：端末ごとに専用アカウントを発行し、共有しないでください。
             </p>
@@ -404,10 +404,10 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
               <div style={t.bdRow}><span style={t.bdKey}>初期パスワード</span><span style={{ ...t.bdVal, color: "var(--champ)", letterSpacing: 1 }}>{issued.initial_password}</span></div>
             </div>
             <p style={{ ...t.alert, marginBottom: 10 }}>
-              このパスワードは再表示できません。端末のブラウザで {"/kiosk"} を開いてログインしてください。
+              <span>このパスワードは再表示できません。端末のブラウザで <b style={{ wordBreak: "break-all" }} data-kiosk-url="1">{kioskUrlOf(window.location.origin)}</b> を開いてログインしてください。</span>{/* ★t.alert は flex＝字と URL を 1 つの span に入れる（入れないと 3 つの列に割れる・見本の写しで見た） ★束 N1（12/3）: 「/kiosk」だけでは開く所が分からない＝URL を全部書く（site 固定の 1 値＝NEXT_PUBLIC_SITE_URL・無ければ今の origin＝casts-board の招待リンクと同じ部品） */}
             </p>
             <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
-              <button style={btn} onClick={() => void copyIssued()}>{copied ? "コピーしました ✓" : "ID とパスワードをコピー"}</button>
+              <button style={btn} onClick={() => void copyIssued()}>{copied ? "コピーしました ✓" : "ID・パスワード・URL をコピー"}</button>
               <button style={btnOn} onClick={closeIssued} data-kiosk-issued-close="1">閉じる</button>
             </div>
         </Modal>

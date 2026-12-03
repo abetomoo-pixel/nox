@@ -1,7 +1,7 @@
 "use client";
 import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
 import { mig0213On, mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0213／0214
-import { dayAdjOfSource, loadDayAdjSource } from "@/lib/nox/punch/day-adj-load"; // ★0213／0214
+import { dayAdjOfSource, loadDayAdjSource, staffDayAdjStoreOf } from "@/lib/nox/punch/day-adj-load"; // ★0213／0214 ★食い違い 274（4b）: staffDayAdjStoreOf
 import AllStoresMonth from "@/components/nox/all-stores-month"; // ★0203
 
 // A4 月報（裁定8 N1-b・裁定12）。会計 write RPC は叩かない・daily_report_aggregate 非改修。
@@ -162,9 +162,9 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp }: {
       const contracts = new Map(attachStaffAllowances((cc.data ?? []) as (StaffLaborContract & { membership_id: string })[], al as StaffAllowanceRow[] | null).map((c) => [c.membership_id, c]));
       const punches = (pp.data ?? []) as StaffPunch[];
       const absentOf = (mid: string) => new Set(((ab.data ?? []) as { membership_id: string; biz_date: string }[]).filter((x) => x.membership_id === mid).map((x) => x.biz_date));
-      const adjF = mig0213On() || mig0214On() ? dayAdjOfSource(await loadDayAdjSource(supabase, storeId, start, end), {}) : null; // ★0213／0214: 給与と同じ丸めと休憩
+      const stS = mig0197On() || mig0213On() || mig0214On() ? (await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle()).data : null; // ★食い違い 274（4b）: 店の設定を先に（丸め・休憩の判定と #273 の打刻しない店の判定）
+      const adjF = mig0213On() || mig0214On() ? dayAdjOfSource(await loadDayAdjSource(supabase, storeId, start, end), staffDayAdjStoreOf((stS?.settings_json ?? null) as Record<string, unknown> | null)) : null; // ★0213／0214: 給与と同じ丸めと休憩 ★食い違い 274（4b）: 打刻しない店は当てない
       // ★#273（裁定511-15・相談役 11/29 17:30 ウ）: 打刻しない店＝スタッフの時間は確定シフトから（給与の画面と同じ関数＝打刻・店の修正がある日はそのまま・当欠 0・営業日の今日まで）。旗 false・打刻する店は確定シフトを読まない＝今と同じ数字
-      const stS = mig0197On() ? (await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle()).data : null;
       const [smR, tbR] = punchModeOf((stS?.settings_json ?? null) as Record<string, unknown> | null) === "store" ? await Promise.all([
         supabase.from("staff_shifts").select("staff_id, store_id, biz_date, start_hm, end_hm, status").eq("store_id", storeId).eq("status", "confirmed").gte("biz_date", start).lte("biz_date", end),
         supabase.rpc("biz_date_of", { p_store_id: storeId, p_at: new Date().toISOString() }),

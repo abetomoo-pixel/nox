@@ -1186,6 +1186,9 @@ body {
 @media (min-width: 900px) { .nox-2col { grid-template-columns: 1fr 380px; } }
 /* ★M-11b 4-f: /master/system の4パネル専用（モックの左右比 3:2）。dashboard/notices/shift の .nox-2col は不変 */
 @media (min-width: 900px) { .nox-2col.nox-2col--32 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+/* ★束 N1 門の前（12/3 相談役 12:45 a）: キオスク端末のパネル専用。表（操作のボタンは nowrap）が 3:2 の左に収まらない幅（1440 未満）は 1 列＝「端末アカウントを発行」は表の下。1440 以上は --32 と同じ 3:2 */
+.nox-2col.nox-2col--kiosk { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1440px) { .nox-2col.nox-2col--kiosk { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 /* ★M5（裁定247・2026-09-18）: シフト追加モーダルの 2 ペイン専用（左 230px 固定＝旧 inline grid と同値・gap 12）。≤899 は .nox-2col の 1 列に積む */
 .nox-2col.nox-2col--side { gap: 12px; }
 @media (min-width: 900px) { .nox-2col.nox-2col--side { grid-template-columns: 230px minmax(0, 1fr); } }
@@ -2565,6 +2568,12 @@ body {
 .nox-paytable.v365 td.c-name > span, .nox-paytable.v365 td.c-days { white-space: nowrap; }
 /* ★12/02（相談役・幅 1280）: 給与の明細の表の見出し（税区分・控除計・売掛 など）が 1 字ずつ縦に割れた＝見出しは折らない（幅が足りない分は .nox-tablewrap の横の送り）。≤899 は thead を隠すので効かない */
 .nox-paytable.v365 thead th { white-space: nowrap; }
+/* ★束 N1（12/3・案 2）: 幅 900 以上は右端の「状態」の列（未払／一部の支払・明細のボタン）を右に貼る＝表が横に送られても切れない。見本の写し（列を全部出した形）で、右の明細と横に並ぶ 1280〜1440 は表 1031／枠 636〜743＝「状態」が 288〜395px 枠の外だった。
+   列の数・並び・nth-child は変えない（≤1279 の 7 列と ≤899 のカードの式はそのまま）。開いた行（is-sel）は行の色と同じ */
+@media (min-width: 900px) {
+  .nox-paytable.v365 thead th:last-child, .nox-paytable.v365 td.c-ops { position: sticky; right: 0; z-index: 1; background: var(--bg); box-shadow: -8px 0 8px -8px rgba(0, 0, 0, .7); }
+  .nox-paytable.v365 tr.is-sel td.c-ops { background: var(--card2); }
+}
 @media (max-width: 1279px) {
   .nox-paycols > aside { position: static !important; flex: 1 1 100% !important; }
   .nox-paytable.v365 th:nth-child(2), .nox-paytable.v365 td:nth-child(2), .nox-paytable.v365 th:nth-child(7), .nox-paytable.v365 td:nth-child(7), .nox-paytable.v365 th:nth-child(9), .nox-paytable.v365 td:nth-child(9), .nox-paytable.v365 th:nth-child(11), .nox-paytable.v365 td:nth-child(11) { display: none; }

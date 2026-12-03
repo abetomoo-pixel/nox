@@ -75,8 +75,8 @@ async function main() {
       const S = applyType(v5DefaultState("2026-11-21"), "host"); S.timeMode = "manual";
       const p = buildV5Plan(S, ctx(null)).steps, pL = buildV5Plan(S, ctx("host")).steps;
       const patchOf = (x: typeof p) => (x.find((y) => y.key === "settings")!.args as { p_patch: Record<string, unknown> }).p_patch;
-      check("s(4-1) 業態の 6 つ目＝ホストクラブ（指名・売上の歩合中心）・雛形＝セット 7,000／60 分・本指名 3,000・場内 2,000・サービス料 30%・卓 7・時給 0・体験入店 0・ランキング off・丸め 切り上げ・税別",
-        V5_TYPES.length === 6 && V5_TYPES[5].id === "host" && V5_TYPES[5].name === "ホストクラブ" && S.rules[0].set === 7000 && S.fees.hon === 3000 && S.fees.jo === 2000 && S.svc === 30 && S.seats.table === 7 && S.pay.base === 0 && S.pay.trial === 0 && S.mine.rank === false && S.roundMode === "up" && S.tax === "ex" && S.menu.reduce((n, c) => n + c.items.length, 0) === 22);
+      check("s(4-1) 業態の 6 つ目＝ホストクラブ（指名・売上の歩合中心）・雛形＝セット 7,000／60 分・本指名 3,000・場内 2,000・サービス料 30%・卓 7・時給 0・★c12: 体験入店＝ない（体入の時給は空欄）・ランキング off・丸め 切り上げ・税別",
+        V5_TYPES.length === 6 && V5_TYPES[5].id === "host" && V5_TYPES[5].name === "ホストクラブ" && S.rules[0].set === 7000 && S.fees.hon === 3000 && S.fees.jo === 2000 && S.svc === 30 && S.seats.table === 7 && S.pay.base === 0 && S.pay.trial === null && S.pay.trialAns === "no" && S.mine.rank === false && S.roundMode === "up" && S.tax === "ex" && S.menu.reduce((n, c) => n + c.items.length, 0) === 22);
       // ★0202f（2026-11-22 03:02 適用・旗 true）: 売上歩合の段は自由設計のバック 6 行から、基本プラン・体験入店・新人の段の表（comp_plan_ext_set の commission_tiers）へ
       const tierSteps = p.filter((x) => x.rpc === "comp_plan_ext_set" && /_tiers$/.test(x.key));
       check("s(4-2) 確定：業態 host・売上の基準 subtotal・既定の売上歩合を止める・段の表 2 つ（基本プラン・新人＝40〜65%・6 段・自由設計のバックは作らない・★324（裁定524）: 待遇プラン「体験入店」は作らない＝その段の表も無い）・新人の月の最低保証 160,000",

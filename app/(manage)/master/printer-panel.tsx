@@ -90,6 +90,7 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
     setBusy(false);
     if (error) { setMsg(`エラー: ${errJa(error.message)}`); return; }
     setIssuedToken(data as string); setCopied(false);
+    setMsg(hasToken ? "受信URLを再発行しました。URL は、再発行の直後の窓にだけ表示されます。閉じた後は、もう表示されません" : "受信URLを発行しました。URL は、発行の直後の窓にだけ表示されます。閉じた後は、もう表示されません"); // ★12/02 夜便 C-9（13 と同じ形）: 窓を閉じた後の緑の 1 行
     await loadCfg();
   }
 
@@ -105,6 +106,12 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
       ? error.message.includes("bad reg_no") ? "エラー: 登録番号は T+13桁で入力してください（例 T1234567890123）" : `エラー: ${error.message}`
       : "レシートヘッダを保存しました");
     setBusy(false);
+  }
+
+  // ★12/02 夜便 C-9（13 と同じ形）: 受信URLの窓は「閉じる」だけで閉じる（外・Esc では閉じない）。閉じる前に確かめる
+  function closeIssued() {
+    if (!confirm("閉じると、この受信URLは二度と表示できません。控えましたか？")) return;
+    setIssuedToken(null);
   }
 
   const pollUrl = (tok: string) => `${location.origin}/api/print/poll/${tok}`;
@@ -235,7 +242,7 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
 
       {/* 受信URL 一度表示モーダル（kiosk PW 同型・再表示不可） */}
       {issuedToken && (
-        <Modal onClose={() => setIssuedToken(null)} maxWidth={520}>
+        <Modal onClose={closeIssued} maxWidth={520} dismissible={false} portal>{/* ★12/02 夜便 C-9（13 と同じ形）: 外・Esc では閉じない／body へ出す */}
             <h3 style={h3}>受信URLを発行しました</h3>
             <div style={{ display: "grid", gap: 6, marginBottom: 10, fontSize: 12 }}>
               <div><span style={t.bdKey}>印刷リクエストURL</span><div style={{ ...t.num, wordBreak: "break-all" }}>{pollUrl(issuedToken)}</div></div>
@@ -244,7 +251,7 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
             <p style={{ ...t.alert, marginBottom: 10 }}>このURLは再表示できません（漏洩時は再発行＝旧URLは即時無効）。プリンタの Server Direct Print 設定に登録してください。</p>
             <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
               <button style={btn} onClick={() => void copyUrls()}>{copied ? "コピーしました ✓" : "URL をコピー"}</button>
-              <button style={btnOn} onClick={() => setIssuedToken(null)}>閉じる</button>
+              <button style={btnOn} onClick={closeIssued} data-printer-issued-close="1">閉じる</button>
             </div>
         </Modal>
       )}

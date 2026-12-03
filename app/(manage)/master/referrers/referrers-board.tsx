@@ -18,10 +18,10 @@ import MasterPageHead from "../master-page-head";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { referralPayErrJa } from "@/lib/nox/master/referral-pay"; // ★食い違い 233: 締めた日の当日現金の断りの文（'day closed'）
 import { daysInMonthOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
-import { employeeWhCount, employeeWhPayText, employeeWhSelectableOf, WH_EMPLOYEE_ERR, WH_EMPLOYEE_NOTE } from "@/lib/nox/master/referrer-wh"; // ★#234: 「給与側で源泉」の紹介者を払う前に区分を直すよう促す（支払は止めない）★税の束（決め 6-C）: スタッフにだけ戻す
+import { employeeWhCount, employeeWhPayText, employeeWhSelectableOf, WH_EMPLOYEE_ERR, WH_EMPLOYEE_NOTE, WH_EMPLOYEE_NOTE_NO_CONTRACT, WH_EMPLOYEE_ERR_CONTRACTOR, employeeWhContractorOf, contractorEmployeeWhCount, contractorEmployeeWhText } from "@/lib/nox/master/referrer-wh"; // ★#234: 「給与側で源泉」の紹介者を払う前に区分を直すよう促す（支払は止めない）★税の束（決め 6-C）: スタッフにだけ戻す
 
 export type Referrer = { id: string; kind: string; membership_id: string | null; name: string; contact: string | null; withholding_category: string; is_active: boolean };
-export type MemberOpt = { id: string; role: string; name: string };
+export type MemberOpt = { id: string; role: string; name: string; hasContract: boolean /* ★束 N1（12/3・足し 9）: staff_contracts の行がある（RLS で読める分＝page.tsx） */; contractKind: string | null /* ★束 N1 門の前（決め 8-6）: staff_contracts.contract_kind（契約なし・読めない＝null） */ };
 type Unpaid = { payout_id: string; referrer_id: string; referrer_name: string; referrer_kind: string; withholding_category: string; check_id: string; biz_date: string; amount: number };
 
 const KINDS: ReadonlyArray<readonly [string, string]> = [["external", "外部"], ["staff", "スタッフ"]];
@@ -63,7 +63,10 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
   const [fActive, setFActive] = useState(true);
   const [busy, setBusy] = useState(false);
   const memberIds = useMemo(() => members.map((m) => m.id), [members]); // ★税の束（#234・決め 6-C）: 所属の名簿（キャストを除いた名簿＝page.tsx）
-  const whEmployeeOk = employeeWhSelectableOf(fKind, fMember, memberIds);
+  const whContractor = employeeWhContractorOf(fKind, fMember, members); // ★束 N1 門の前（12/3 決め 8-6）: 所属のスタッフの働き方が業務委託＝「給与側で源泉」は選べない（外部の人と同じ赤の断り・字は委託の人向け）
+  const whEmployeeOk = employeeWhSelectableOf(fKind, fMember, memberIds) && !whContractor;
+  const whErrText = whContractor ? WH_EMPLOYEE_ERR_CONTRACTOR : WH_EMPLOYEE_ERR;
+  const whNoContract = whEmployeeOk && members.find((m) => m.id === fMember)?.hasContract === false; // ★束 N1（12/3・足し 9）: 所属は選んだが働き方（契約）が無い＝NOX は給与を計算していない
   const whOptions = whEmployeeOk ? WH : WH_SELECTABLE; // ★税の束（決め 6-C）: スタッフ（所属を選んだ人）の時だけ「給与側で源泉」を出す
   const [fMsg, setFMsg] = useState<string | null>(null);
 
@@ -83,7 +86,8 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
     setFMsg(null);
     if (fName.trim() === "") { setFMsg("名前を入力してください"); return; }
     if (fKind === "staff" && !fMember) { setFMsg("スタッフの所属を選んでください"); return; }
-    if (fWh === "employee" && !employeeWhSelectableOf(fKind, fMember, memberIds)) { setFMsg(WH_EMPLOYEE_ERR); return; } // ★裁定512-16a → ★税の束（#234・決め 6-C）: スタッフ（所属を選んだ人）だけ通す
+    if (fWh === "employee" && !employeeWhSelectableOf(fKind, fMember, memberIds)) { setFMsg(WH_EMPLOYEE_ERR); return; }
+    if (fWh === "employee" && employeeWhContractorOf(fKind, fMember, members)) { setFMsg(WH_EMPLOYEE_ERR_CONTRACTOR); return; } // ★束 N1 門の前（決め 8-6）: 業務委託のスタッフは保存の時に断る（保存済みの行は勝手に書き換えない） // ★裁定512-16a → ★税の束（#234・決め 6-C）: スタッフ（所属を選んだ人）だけ通す
     setBusy(true);
     const { error } = await supabase.rpc("set_referrer", {
       p_id: fId, p_store_id: storeId, p_kind: fKind, p_membership_id: fKind === "staff" ? fMember : null,
@@ -137,6 +141,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
   }
   const selTotal = (unpaid ?? []).filter((u) => sel.has(u.payout_id)).reduce((a, u) => a + u.amount, 0);
   const employeeN = employeeWhCount(unpaid); // ★#234
+  const contractorWhN = contractorEmployeeWhCount(rows, members); // ★束 N1 門の前（決め 8-6）: 保存済みの「給与側で源泉」で所属が業務委託の紹介者（書き換えない＝赤の 1 行で直すよう促す）
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
@@ -147,6 +152,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
 
       <div style={card} data-card="1">
         <h3 style={t.cardTitle}>紹介者一覧</h3>
+        {contractorWhN > 0 && <div data-wh-contractor-employee={contractorWhN} style={{ marginBottom: 8 }}><Message kind="error">{contractorEmployeeWhText(contractorWhN)}</Message></div>}{/* ★束 N1 門の前（決め 8-6） */}
         {rows.length === 0 ? (
           <p style={{ ...t.sub, fontSize: 12.5, margin: 0 }}>紹介者はまだ登録されていません。</p>
         ) : (
@@ -159,7 +165,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
                     <td style={t.td}><b>{r.name}</b></td>
                     <td style={t.td}>{r.kind === "staff" ? "スタッフ" : "外部"}</td>
                     <td style={t.td}>{r.kind === "staff" ? (members.find((m) => m.id === r.membership_id)?.name ?? "（退店）") : "—"}</td>
-                    <td style={t.td}>{whLabel(r.withholding_category)}</td>
+                    <td style={t.td}>{whLabel(r.withholding_category)}{r.withholding_category === "employee" && employeeWhContractorOf(r.kind, r.membership_id, members) && <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--bad)" }} data-wh-contractor-row={r.id}>業務委託の人＝直してください</span>}</td>
                     <td style={t.td}>{r.contact ?? "—"}</td>
                     <td style={t.td}>{r.is_active ? "有効" : "無効"}</td>
                     <td style={{ ...t.td, whiteSpace: "nowrap" }}>{isManagerUp && <button type="button" style={btnLight} onClick={() => openEdit(r)}>編集</button>}</td>
@@ -240,8 +246,9 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
           </label>
           <label style={{ fontSize: 12, display: "grid", gap: 4 }}>源泉区分
             <SegSelect value={fWh} onChange={setFWh} options={whOptions} ariaLabel="源泉区分" />{/* ★裁定512-16a: 「給与側で源泉」は出さない ★税の束（決め 6-C）: スタッフ（所属を選んだ人）の時だけ出す */}
-            {fWh === "employee" && !whEmployeeOk && <Message kind="error">{WH_EMPLOYEE_ERR}</Message>}
-            {fWh === "employee" && whEmployeeOk && <div data-wh-employee-note="1"><Message kind="error">{WH_EMPLOYEE_NOTE}</Message></div>}{/* ★税の束（#234 (イ)）: 源泉は給与で手入力 ★相談役 12/2 21:10: 注意は赤（金は見出しと飾りだけ）＝137 の赤と同じ形 */}
+            {fWh === "employee" && !whEmployeeOk && fMsg !== whErrText && <div data-wh-employee-err={whContractor ? "contractor" : "1"}><Message kind="error">{whErrText}</Message></div>}{/* ★束 N1（12/3・足し 10）: 「登録する」で同じ字が下の帯に出たら、欄の下は消す（同じ赤を 2 つ重ねない） */}
+            {fWh === "employee" && whEmployeeOk && !whNoContract && <div data-wh-employee-note="1"><Message kind="error">{WH_EMPLOYEE_NOTE}</Message></div>}
+            {fWh === "employee" && whNoContract && <div data-wh-employee-note="nocontract"><Message kind="error">{WH_EMPLOYEE_NOTE_NO_CONTRACT}</Message></div>}{/* ★束 N1（12/3・足し 9）: 契約の無いスタッフ＝店の給与計算に含めて源泉 */}{/* ★税の束（#234 (イ)）: 源泉は給与で手入力 ★相談役 12/2 21:10: 注意は赤（金は見出しと飾りだけ）＝137 の赤と同じ形 */}
             <span style={{ ...t.sub, fontSize: 11 }}>外交員報酬＝同月の支払累計 120,000 円超の部分に 10.21%（支払時に確定）。源泉の要否は顧問税理士にご確認ください。</span>
           </label>
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>

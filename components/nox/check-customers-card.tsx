@@ -17,6 +17,7 @@ import * as t from "@/lib/nox/ui/theme";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
 import { keepCallTextOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）: 「H様 山崎 10/23」
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { offDutyActionTextOf } from "@/lib/nox/shift/punch-mode"; // ★束 N1 門の前（決め 8-2）
 
 type Named = { customer_id: string; pos: number; name: string; bottle_names: string[] };
 type Cust = { id: string; name: string; furigana: string | null; tel?: string | null };
@@ -37,9 +38,11 @@ export function checkCustomerErrJa(msg: string | null | undefined): string {
   return errJa(m || "unknown"); // ★裁定467（M-126）
 }
 
-export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _lines, products, onChanged, castIds = [], noRemove = false, cutoffHm = "06:00" }: {
+export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _lines, products, onChanged, castIds = [], noRemove = false, cutoffHm = "06:00", offDutyStore = false }: {
   /** ★12/01: キープ呼び出しの月日を店の営業日で出すための切替時刻（店の biz_cutoff_hm・既定 06:00） */
   cutoffHm?: string;
+  /** ★束 N1 門の前（決め 8-2）: 打刻しない店（settings_json.punch_mode='store'）＝キープ出しの 'off duty' の字を窓の案内に（レジの OFF_DUTY_STORE と同じ値） */
+  offDutyStore?: boolean;
   checkId: string; storeId: string; isOpen: boolean;
   /** ★0231（相談役 11/27 12:10）: 「注文のみ」（段階 1）のキャスト＝「外す」（check_customer_remove）を出さない */
   noRemove?: boolean;
@@ -82,7 +85,7 @@ export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _l
     setBusy(true); setMsg(null);
     const { error } = await supabase.rpc(fn, args);
     setBusy(false);
-    if (error) { setMsg({ kind: "error", text: `${label}: ${checkCustomerErrJa(error.message)}` }); return; }
+    if (error) { setMsg({ kind: "error", text: `${label}: ${fn === "bottle_keep_out" && error.message.includes("off duty") ? offDutyActionTextOf(offDutyStore) /* ★束 N1 門の前（12/3 決め 8-2）: キープ出しの打刻の柵（0268）＝ドリンクの申告と同じ「出勤してから操作できます」の部品（打刻しない店は窓の案内） */ : checkCustomerErrJa(error.message)}` }); return; }
     setMsg({ kind: "success", text: okText });
     await load();
     await onChanged();

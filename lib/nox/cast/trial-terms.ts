@@ -10,6 +10,8 @@ export type TrialBack = "same" | "none";
 export const TRIAL_BACK_OPTIONS: ReadonlyArray<readonly [TrialBack, string]> = [["same", "本採用と同じ"], ["none", "なし"]];
 export const TRIAL_WAGE_MAX = 100000;
 /** ★324-2（決めの問い 324-2＝はい・2026-11-29）: 店舗設定「体験入店の条件」の「体入中のバック」の ⓘ。体入の時給が未設定（店にも本人にも無い）の間は体入の式ごと当たらない（lib/nox/payroll/trial.ts の trialRawOf の頭）＝「なし」が効かない事を知らせる。式は変えていない */
+/** ★c12（決めの問い 3）: キャストの画面の「体入を追加」の窓＝店の体入の時給が無い時だけ出す 1 行（赤）。チップと「体入を追加」は隠さない。式は変えていない（読むのは店の settings_json だけ） */
+export const TRIAL_STORE_WAGE_MISSING_NOTE = "店の体入の時給が未設定です（このままだとプランの時給で計算します・店舗設定 › 給与「体験入店の条件」）";
 export const TRIAL_BACK_NEEDS_WAGE_NOTE = "体入の時給が店にも本人にも入っていない間は、体入の扱いにならず（プランの時給で計算）、「なし」を選んでもバックは本採用と同じに付きます。バックを付けないときは、体入の時給も入れてください（0 円も入れられます）。";
 
 /** 店の既定（欠損＝時給 未設定・バック 本採用と同じ・日数 3） */

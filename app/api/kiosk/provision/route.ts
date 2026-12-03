@@ -16,7 +16,7 @@
 //   この route が admin で読んで返す唯一の管理用読み口。master のキオスク管理セクションが使う）。
 // ★0190（裁定436 ①b／便 K ⑦ M-29 ⑤・2026-10-30）:
 //   GET は device_fp を生では返さず bound（boolean）＋bound_at／bound_ua を返す（端末の固定の列・解除は kiosk_device_unbind を panel が直接呼ぶ）。
-//   reactivate: kiosk_reactivate RPC（owner・無効の端末だけ・上限 3 台）→ 同じ updateUserById で unban＋新 PW＝reissue と同じ形で 1 回だけ返す（deactivate の ban の鏡像）。
+//   reactivate: kiosk_reactivate RPC（owner・無効の端末だけ・上限 5 台＝★0271）→ 同じ updateUserById で unban＋新 PW＝reissue と同じ形で 1 回だけ返す（deactivate の ban の鏡像）。
 //   delete: kiosk_delete RPC（owner・無効の端末だけ・kiosk_sessions を先に消す・audit）→ admin.deleteUser（失敗は warn で返す＝行は消えているので再実行は不要・孤児はログ）。
 import { NextResponse } from "next/server";
 import { randomInt } from "node:crypto";
@@ -149,7 +149,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ device_id: deviceId, login_email: au.user?.email ?? "", initial_password: password, reissued: true, operator_closed: true, closed: rv ?? null });
     }
 
-    // ── reactivate 分岐（★0190 M-29 ⑤: 無効化した端末を「再発行して有効化」＝kiosk_reactivate（is_active=true・上限 3 台・audit）→ auth は unban＋新 PW を同じ updateUserById で。
+    // ── reactivate 分岐（★0190 M-29 ⑤: 無効化した端末を「再発行して有効化」＝kiosk_reactivate（is_active=true・上限 5 台＝★0271・audit）→ auth は unban＋新 PW を同じ updateUserById で。
     //    レスポンスは reissue と同じ形（reissued:true）＝panel は同じ 1 回だけのモーダルを出す）──
     if (body.action === "reactivate") {
       const deviceId = body.deviceId;
@@ -241,7 +241,7 @@ export async function POST(req: Request) {
       const m = eRpc.message;
       const status = m.includes("forbidden")
         ? 403
-        : m.includes("already provisioned") || m.includes("device limit") // ★0190: 上限 3 台（店舗×用途・無効は数えない）
+        : m.includes("already provisioned") || m.includes("device limit") // ★0190: 上限 3 台（店舗×用途・無効は数えない）→ ★0192 店ごと → ★0271 5 台
           ? 409
           : m.includes("bad")
             ? 400

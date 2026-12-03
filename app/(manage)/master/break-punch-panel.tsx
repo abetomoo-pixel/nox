@@ -9,14 +9,13 @@ import Toast from "@/components/ui/toast";
 import SegSelect from "@/components/ui/seg-select";
 import { payTimeBasisOf } from "@/lib/nox/payroll/time-basis";
 import { punchModeOf } from "@/lib/nox/shift/punch-mode";
-import { dayAdjAppliesOf } from "@/lib/nox/punch/day-window";
-import { BREAK_PUNCH_NOTE, BREAK_PUNCH_NOT_APPLIED_NOTE, BREAK_PUNCH_OPTIONS, breakPunchErrJa } from "@/lib/nox/punch/break-form";
+import { BREAK_PUNCH_NOTE, BREAK_PUNCH_OPTIONS, breakPunchNotAppliedNoteOf, breakPunchErrJa } from "@/lib/nox/punch/break-form";
 
 type Store = { id: string; name: string };
 export default function BreakPunchPanel({ stores, isOwner = false }: { stores: Store[]; isOwner?: boolean }) {
   const [storeSel, setStoreSel] = useState(stores[0]?.id ?? "");
   const [cur, setCur] = useState<boolean | null>(null);
-  const [applies, setApplies] = useState(true);
+  const [notApplied, setNotApplied] = useState<string | null>(null); // ★食い違い 274（4b）: 効かない店の注記（打刻しない店／確定シフトどおりで文を分ける）
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -25,7 +24,7 @@ export default function BreakPunchPanel({ stores, isOwner = false }: { stores: S
     if (error || !data) { setMsg("読み込みに失敗しました"); return; }
     const sj = (data.settings_json ?? null) as Record<string, unknown> | null;
     setCur(sj?.break_punch === true);
-    setApplies(dayAdjAppliesOf({ payTimeBasis: payTimeBasisOf(sj, new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)), punchMode: punchModeOf(sj) }));
+    setNotApplied(breakPunchNotAppliedNoteOf({ payTimeBasis: payTimeBasisOf(sj, new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)), punchMode: punchModeOf(sj) }));
   }, [storeSel]);
   useEffect(() => { void load(); }, [load]);
   async function save(on: boolean) {
@@ -47,7 +46,7 @@ export default function BreakPunchPanel({ stores, isOwner = false }: { stores: S
       )}
       <SegSelect value={cur === null ? "" : cur ? "on" : "off"} onChange={(v) => { if (isOwner && !busy) void save(v === "on"); }} options={BREAK_PUNCH_OPTIONS} ariaLabel="休憩の打刻" />
       {!isOwner && <p style={{ ...t.sub, margin: "6px 0 0" }}>この設定はオーナーだけが変更できます。</p>}
-      {!applies && <p style={{ ...t.sub, margin: "6px 0 0", color: "var(--gold2)" }} data-break-not-applied="1">{BREAK_PUNCH_NOT_APPLIED_NOTE}</p>}
+      {notApplied && <p style={{ ...t.sub, margin: "6px 0 0", color: "var(--gold2)" }} data-break-not-applied="1">{notApplied}</p>}
       <Toast msg={msg} style={{ margin: "4px 0 0" }} />
     </section>
   );

@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import CastAvatar from "@/components/ui/cast-avatar";
 import PhotoEdit from "@/components/ui/photo-edit"; // ★X-13-4: 名前の横に写真（現在・変更・削除）＝キャスト詳細と同じ部品
-import Toast, { Message } from "@/components/ui/toast";
+import Toast, { Message, messageKindOf } from "@/components/ui/toast";
 import Modal from "@/components/ui/modal";
 import KioskPinField, { type StaffPinStatus } from "@/components/nox/kiosk-pin-field"; // ★M-133: キオスクの PIN 欄（キャストと同じ桁数ルール）
 import StaffWorkSection, { type StaffWorkContract } from "@/components/nox/staff-work-section";
@@ -259,6 +259,7 @@ export default function StaffBoard({
 
   function openEdit(m: Mem, work = false) {
     setEWorkOpen(work); // ★便 A M-80 追記
+    setPwOnce(null); // ★12/02 夜便 C-9: 出し直した初期パスワードは開き直した窓に出さない（1 回だけ）
     setSel(m);
     setEName(users[m.user_id]?.name ?? "");
     setEEmail(users[m.user_id]?.email ?? "");
@@ -285,6 +286,14 @@ export default function StaffBoard({
     setBindUrl(null); setMsg("LINE の紐付けを解除しました"); await load();
   }
 
+  // ★12/02 夜便 C-9（13 と同じ形）: 招待リンクの窓を閉じた後の緑の 1 行（Toast は文言で色を決める＝ERROR_WORDS の語を入れない）
+  const inviteOnceLine = (reissued: boolean) => `${reissued ? "招待リンクを出し直しました。リンクは、出し直しの直後の窓" : "招待リンクを発行しました。リンクは、発行の直後の窓"}にだけ表示されます。閉じた後は、もう表示されません${mig0211On() ? "（見つからないときは招待中の一覧の「リンクを出し直す」）" : ""}`;
+  // ★12/02 夜便 C-9（13 と同じ形）: 招待リンク・初期パスワードを出した追加の窓は「閉じる」だけで閉じる。閉じる前に確かめる（リンクの出し方・期限・送り方は変えない）
+  function closeAdd() {
+    if (aInvite && !confirm("閉じると、この招待リンクは二度と表示できません。控えましたか？")) return;
+    if (!aInvite && aResult?.initial_password && !confirm("閉じると、このパスワードは二度と表示できません。控えましたか？")) return;
+    setAddOpen(false);
+  }
   // ★0211（相談役 11/25 の便 D1）: 出し直し（link／mail）・取り消し
   async function reissueInvite(i: { id: string; email: string; name: string }, mode: "link" | "mail") {
     if (!window.confirm(mode === "mail" ? `${i.email} に新しいリンクをメールで送ります。前のリンクは使えなくなります。` : "新しいリンクを出します。前のリンクは使えなくなります。")) return;
@@ -295,6 +304,7 @@ export default function StaffBoard({
       if (!res.ok || !b.url) { setMsg(inviteErrJa(b.error ?? `出し直せませんでした（${res.status}）`)); return; }
       setCopied(false); setAResult(null);
       setAInvite({ url: b.url, expires_at: b.expires_at ?? null, email: b.email ?? i.email, name: b.name ?? i.name, mail: mode === "mail" ? b.mail ?? null : null, reissued: true, leftToday: b.left_today ?? null });
+      setMsg(inviteOnceLine(true)); // ★12/02 夜便 C-9: 窓を閉じた後の緑の 1 行
       setAddOpen(true); await load();
     } finally { setBusy(false); }
   }
@@ -308,7 +318,14 @@ export default function StaffBoard({
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; password?: string; error?: string };
       if (!res.ok || !b.password) { setMsg(b.error === "has email" ? "メールを登録している人は、本人がログイン画面の「パスワードを忘れた方」から再設定します" : `出し直せませんでした（${res.status}）`); return; }
       setPwOnce({ id: membershipId, pw: b.password });
+      setMsg("初期パスワードを出し直しました。新しいパスワードは、この編集の窓にだけ表示されます。閉じた後は、もう表示されません"); // ★12/02 夜便 C-9（13 と同じ形）: 窓を閉じた後の緑の 1 行
     } finally { setBusy(false); }
+  }
+  // ★12/02 夜便 C-9（13 と同じ形）: 出し直した初期パスワードを出している編集の窓は × だけで閉じる（外・Esc では閉じない）。閉じる前に確かめる
+  function closeEdit() {
+    if (busy) return;
+    if (pwOnce && sel && pwOnce.id === sel.id && !confirm("閉じると、このパスワードは二度と表示できません。控えましたか？")) return;
+    setPwOnce(null); setSel(null);
   }
   async function revokeInvite(i: { id: string; name: string }) {
     if (!window.confirm(`${i.name}さんへの招待を取り消します。送ったリンクは使えなくなります。`)) return;
@@ -341,7 +358,7 @@ export default function StaffBoard({
         const res = await fetch("/api/staff/invite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: aName.trim(), email: aEmail.trim(), storeId: isOwner ? aStore : myStoreId, role: isOwner ? aRole : "staff", ...(w.contract ? { contract: w.contract } : {}) }) });
         const body = (await res.json()) as { url?: string; expires_at?: string | null; email?: string; error?: string };
         if (!res.ok || !body.url) setAErr(inviteErrJa(body.error ?? `招待に失敗しました（${res.status}）`));
-        else { setAInvite({ url: body.url, expires_at: body.expires_at ?? null, email: body.email ?? aEmail.trim(), name: aName.trim(), mail: (body as { mail?: { status: "sent" | "skipped" | "failed"; reason?: string } | null }).mail ?? null }); await load(); }
+        else { setAInvite({ url: body.url, expires_at: body.expires_at ?? null, email: body.email ?? aEmail.trim(), name: aName.trim(), mail: (body as { mail?: { status: "sent" | "skipped" | "failed"; reason?: string } | null }).mail ?? null }); setMsg(inviteOnceLine(false)); await load(); }
       } catch (e) { setAErr((e as Error).message); } finally { setBusy(false); }
       return;
     }
@@ -389,6 +406,7 @@ export default function StaffBoard({
           else pinDigits = aPin.length;
         }
         setAPinMark(pinDigits);
+        if (body.initial_password) { const once = "スタッフを登録しました。初期パスワードは、登録の直後の窓にだけ表示されます。閉じた後は、もう表示されません"; setMsg((m) => (m && messageKindOf(m) === "error" ? `${m}・${once}` : once)); } // ★12/02 夜便 C-9（13 と同じ形）: 窓を閉じた後の 1 行（働き方・権限・PIN の失敗の赤は消さずに後ろへ足す）
         setAResult(body); await load();
       }
     } catch (e) {
@@ -521,10 +539,10 @@ export default function StaffBoard({
       {/* 編集パネル（Q-1 編集5RPC）。★裁定253 R5（2026-09-14）: インラインの nox-panel をやめ共通 Modal へ（器のみ＝5 RPC・引数・confirm は不変）。
           閉じる＝×・背景タップ・Esc（「閉じる」ボタンは × に集約）。脚＝Danger 左端（在籍を解除）・補助（役職変更）・実行 右端（再雇用）＝244。 */}
       {sel && (
-        <Modal onClose={() => !busy && setSel(null)} maxWidth={480} scroll>
+        <Modal onClose={closeEdit} maxWidth={480} scroll dismissible={!(pwOnce && pwOnce.id === sel.id)}>{/* ★12/02 夜便 C-9（13 と同じ形）: 出し直した初期パスワードを出している間は外・Esc で閉じない（× で確かめて閉じる）。body へは出さない＝既に開いている窓の途中で portal に切り替えると中身（写真・Staff0193）が作り直されるため */}
           <div className="nox-formmodal-head">
             <strong>編集: {users[sel.user_id]?.name ?? "—"}</strong>
-            <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={() => !busy && setSel(null)}>×</button>
+            <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={closeEdit} data-staff-edit-close="1">×</button>
           </div>
           <p style={{ ...t.sub, margin: "-8px 0 12px" }}>{storeName(sel.store_id)} / {labelOf(sel.role)} / {sel.is_active ? "在籍" : "解除"}</p>
           {/* ★X-13-4（便 X-13a）: 名前の横に写真（現在・変更・削除）＝共通部品 PhotoEdit（キャスト詳細 X-13-5 と同じ経路）。デモは表示するが無効（裁定328 ④） */}
@@ -690,7 +708,7 @@ export default function StaffBoard({
       )}
       {/* 追加モーダル（Q-2・POST /api/staff/create） */}
       {addOpen && (
-        <Modal onClose={() => !busy && !aResult && !aInvite && setAddOpen(false)}>
+        <Modal onClose={() => !busy && !aResult && !aInvite && setAddOpen(false)} dismissible={!aInvite && !aResult?.initial_password} portal>{/* ★12/02 夜便 C-9（13 と同じ形）: 招待リンク・初期パスワードを出している間は外・Esc で閉じない／body へ出す */}
             {aInvite ? (/* ★便 ON-3（0176 ★2 I-1）: 招待リンク（1 回だけ表示・14 日） */
               <>
                 <h2 style={secTitle}>{aInvite.reissued ? "招待リンクを出し直しました" : "招待リンクを発行しました"}</h2>
@@ -706,7 +724,7 @@ export default function StaffBoard({
                 </div>
                 <p style={{ ...t.sub, lineHeight: 1.7, marginBottom: 10 }}>本人がリンクを開いてパスワードを決めるとログインできます。このリンクは再表示できません（LINE やメールに貼ってから閉じてください）。</p>
                 <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
-                  <button style={btnGhost} onClick={() => setAddOpen(false)}>閉じる</button>
+                  <button style={btnGhost} onClick={closeAdd} data-staff-invite-close="1">閉じる</button>
                 </div>
               </>
             ) : !aResult ? (
@@ -841,7 +859,7 @@ export default function StaffBoard({
                 <p style={{ ...t.alert, marginBottom: 10 }}>このパスワードは再表示できません。スタッフに安全に渡してください。</p>
                 <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
                   <button style={btnGhost} onClick={() => void copyPassword()}>{copied ? "コピーしました ✓" : "ID とパスワードをコピー"}</button>
-                  <button style={btnGold} onClick={() => setAddOpen(false)}>閉じる</button>
+                  <button style={btnGold} onClick={closeAdd} data-staff-pw-close="1">閉じる</button>
                 </div>
               </>
             ) : (

@@ -56,4 +56,9 @@ export const punchRoundSavedMsgOf = (f: PunchRoundForm, r: { effective_from?: st
   `勤務時間の丸めを「${punchRoundLineOf(f)}」にしました${r?.effective_from ? `（${mdOf(r.effective_from)}の営業日から）` : ""}`;
 export const punchRoundHistoryLineOf = (h: { effective_from: string; unit: number; mode: PunchRoundMode }): string => `${mdOf(h.effective_from)}から ${punchRoundLineOf(h)}`;
 export const PUNCH_ROUND_EFFECT_NOTE = "変えた日の営業日から効きます。それより前の日は前の丸めのまま・確定済みの給与は変わりません。同じ日のうちに直したときは、その日の設定を上書きします。";
-export const PUNCH_ROUND_NOT_APPLIED_NOTE = "この店は勤務時間を確定シフトで決めている（または打刻しない）ので、丸めは効きません。";
+// ★食い違い 274（4b・Agoora 12/2 20:52）: 効かない訳を店の形で分ける（打刻しない店＝キャストもスタッフも当てない／確定シフトどおり＝キャストだけ当てない・スタッフは打刻から数える）
+export const PUNCH_ROUND_NOT_APPLIED_NOTE_STORE = "この店は打刻しない（店が勤怠を付ける）ので、丸めは効きません。確定シフトの時間にも、店が入れた時刻にも当てません。";
+export const PUNCH_ROUND_NOT_APPLIED_NOTE_SHIFT = "この店はキャストの勤務時間を確定シフトで決めているので、キャストの時間には丸めは効きません。スタッフの時間は打刻から数えるので、丸めが効きます。";
+/** 店舗設定の丸めの欄に出す注記（効く店は null）。判定は day-window.ts の dayAdjAppliesOf（キャスト）と day-adj-load.ts の staffDayAdjStoreOf（スタッフ）と同じ */
+export const punchRoundNotAppliedNoteOf = (o: { payTimeBasis?: string | null; punchMode?: string | null }): string | null =>
+  o.punchMode === "store" ? PUNCH_ROUND_NOT_APPLIED_NOTE_STORE : o.payTimeBasis === "shift" ? PUNCH_ROUND_NOT_APPLIED_NOTE_SHIFT : null;

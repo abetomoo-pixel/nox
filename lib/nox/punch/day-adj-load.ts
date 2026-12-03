@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mig0213On, mig0214On } from "../rules-0175/flag";
 import { dayAdjAppliesOf, minOfBizDay, roundingAtOf, type BreakSpan, type DayAdj, type RoundRule } from "./day-window";
+import { punchModeOf } from "../shift/punch-mode"; // ★食い違い 274（4b・Agoora 12/2 20:52）
 
 export type DayAdjSource = { rules: RoundRule[]; breaks: { castId: string | null; membershipId: string | null; bizDate: string; startedAt: string; endedAt: string | null }[] };
 export const EMPTY_DAY_ADJ: DayAdjSource = { rules: [], breaks: [] };
@@ -20,6 +21,11 @@ export async function loadDayAdjSource(client: SupabaseClient, storeId: string, 
     breaks: ((bR.data ?? []) as { cast_id: string | null; membership_id: string | null; biz_date: string; started_at: string; ended_at: string | null }[]).map((b) => ({ castId: b.cast_id, membershipId: b.membership_id, bizDate: String(b.biz_date), startedAt: b.started_at, endedAt: b.ended_at })),
   };
 }
+
+/** ★食い違い 274（4b・Agoora 12/2 20:52）: スタッフの時間の dayAdjOfSource の第 2 引数＝打刻の形だけ（計算基準は渡さない）。
+ *  スタッフは計算基準を持たない＝時間はいつも打刻から数える（確定シフトどおりの店でも）＝丸めと休憩を当てる。
+ *  打刻しない店（punch_mode 'store'）は、確定シフトから数えた日も店が「＋ 日を追加・修正」で入れた日も打刻ではない＝当てない（起票159 の線）。 */
+export const staffDayAdjStoreOf = (settings: Record<string, unknown> | null | undefined): { punchMode: string } => ({ punchMode: punchModeOf(settings) });
 
 /** 人（cast_id か membership_id）と営業日 → その日の丸めと休憩。当てない店（確定シフトどおり・打刻しない）・何も無い日は null（今の数え方のまま） */
 export function dayAdjOfSource(src: DayAdjSource, store: { payTimeBasis?: string | null; punchMode?: string | null }): (personId: string, bizDate: string) => DayAdj | null {

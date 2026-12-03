@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"; // ★0224: Fragment＝延長パターンの一覧の見出し
-import { OFF_DUTY_TEXT_STORE, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
+import { OFF_DUTY_TEXT_STORE, offDutyActionTextOf, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-11-6: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
 import SegSelect from "@/components/ui/seg-select";
@@ -243,7 +243,7 @@ function claimErrJa(msg: string | undefined): string {
   if (msg.includes("not open")) return "この伝票は締められています";
   if (msg.includes("bad cast")) return "そのキャストは選べません（在籍・自店を確認してください）";
   if (msg.includes("bad line")) return "この明細行にはキャストを付けられません";
-  if (msg.includes("off duty")) return offDutyJa(); // ★裁定472（0268）: drink_claim_submit_proxy／drink_claim_void の打刻の柵（打刻しない店は窓の案内）
+  if (msg.includes("off duty")) return offDutyActionTextOf(OFF_DUTY_STORE); // ★裁定472（0268）: drink_claim_submit_proxy／drink_claim_void の打刻の柵（打刻しない店は窓の案内） ★束 N1（12/3）: 代行・取消はレジを開く話でない＝「出勤してから操作できます」の向き
   if (msg.includes("forbidden")) return "権限がありません";
   return msg;
 }
@@ -667,7 +667,7 @@ export default function RegisterBoard({
   async function enqueuePrint(checkId: string, g: string) {
     const { data, error } = await supabase.rpc("print_enqueue", { p_check_id: checkId, p_pay_group: g });
     if (error) {
-      setPrintMsg((m) => ({ ...m, [g]: error.message.includes("printer disabled") ? "プリンタが無効です" : error.message.includes("off duty") ? offDutyJa() /* ★裁定472（0268）: print_enqueue の打刻の柵 */ : `失敗: ${error.message}` }));
+      setPrintMsg((m) => ({ ...m, [g]: error.message.includes("printer disabled") ? "プリンタが無効です" : error.message.includes("off duty") ? offDutyActionTextOf(OFF_DUTY_STORE) /* ★裁定472（0268）: print_enqueue の打刻の柵 ★束 N1 門の前（12/3 決め 8-2）: 印刷はレジを開く話でない＝ドリンクの申告と同じ「出勤してから操作できます」の部品（打刻しない店は窓の案内） */ : `失敗: ${error.message}` }));
       return;
     }
     const r = data as { is_reprint: boolean; already_queued: boolean };
@@ -3583,7 +3583,7 @@ export default function RegisterBoard({
         </>)}
 
         {/* ★裁定305（mig0153・2026-09-25・D1）: 伝票の顧客（複数）・追加／外す・注文行の「誰の注文」・キープ出し＝共通部品（RPC が二重防御・fetch +1＝3 クエリ並列） */}
-        <CheckCustomersCard checkId={check.id} storeId={storeId} cutoffHm={cutoffHm} /* ★12/01: キープ呼び出しの月日は店の営業日 */ isOpen={check.status === "open"} lines={lines} products={products} onChanged={async () => { await loadCheck(check.id); await loadCustNames(check.id); /* ★便 X13-G W-3: 上部のお客様名も即反映 */ }} castIds={Object.keys(nomWeights)} noRemove={orderOnly} />{/* ★0231（相談役 11/27 12:10）: 段階 1 は「外す」を出さない */}
+        <CheckCustomersCard checkId={check.id} storeId={storeId} cutoffHm={cutoffHm} /* ★12/01: キープ呼び出しの月日は店の営業日 */ isOpen={check.status === "open"} lines={lines} products={products} onChanged={async () => { await loadCheck(check.id); await loadCustNames(check.id); /* ★便 X13-G W-3: 上部のお客様名も即反映 */ }} castIds={Object.keys(nomWeights)} noRemove={orderOnly} offDutyStore={OFF_DUTY_STORE} /* ★束 N1 門の前（決め 8-2）: キープ出しの 'off duty' の字を打刻しない店で窓の案内に */ />{/* ★0231（相談役 11/27 12:10）: 段階 1 は「外す」を出さない */}
 
         {/* ★0152（裁定280／298／299・2026-09-25）: 紹介の入口＝owner／manager のレジのみ。1 伝票 1 紹介（check_referrals）＝付与 check_referral_set・取消 check_referral_remove。
             紹介者はマスタ「紹介者」（referrers）から選ぶ。客負担（burden='customer'）は請求（A）に乗る＝表示 due は groupDueFull の第 3 引数で鏡像・印字は初回セット行に合算（298-4）。 */}
@@ -3996,7 +3996,7 @@ export default function RegisterBoard({
             <div>
               <h3 style={{ ...t.cardTitle, margin: 0 }}>明細</h3>
               <p style={{ margin: "3px 0 0", fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>
-                この伝票に入っている行。入金後は訂正できません（取消からやり直します）。
+                この伝票に入っている行。入金の後も行は足せます（足した分は残額に入ります）。入金の後は行を消せません（取消からやり直します）。{/* ★束 N1（12/3・74 案 A）: check_add_line は入金の後も通す・check_remove_line は 'has payments'＝字を実際に合わせる（mig 無し） */}
               </p>
             </div>
             {(() => {

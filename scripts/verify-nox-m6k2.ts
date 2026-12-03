@@ -91,7 +91,7 @@ check("m6(4-4) 月報に「スタッフ人件費（見込み／確定）」の�
     swp109.includes('(scope === "store" ? staffListedMemsOf(mems, listedIds, new Set(Object.keys(frozen))) : mems.filter((m) => m.is_active)).map((m) => {') // ★#109-8: 打刻のある所属＋打刻しない店の確定シフトの所属＝listedIds（張り替え）
     && swp109.includes('supabase.from("memberships").select("id, user_id, store_id, role, is_active").in("role", ["staff", "manager"]),')
     && swp109.includes("rows.filter((x) => x.m.store_id === r.m.store_id && x.contract && x.pay).map((x) => staffLaborRowOf(x.m.id, x.contract!, x.pay!))")
-    && swp109.includes("frozen, scope]);") && !src("lib/nox/staff/listed.ts").includes("import "));
+    && swp109.includes("frozen, scope, refMonth]);") /* ★束 N1 門の前（12/3 決め 8-5）: 紹介料だけの月の人（契約なし）も並べる＝依存に refMonth（張り替え） */ && !src("lib/nox/staff/listed.ts").includes("import "));
 }
 
 // (5-8) ★#109-8（決めの問い 109-8＝はい・2026-11-29）: 打刻しない店では、その月に確定シフトから数える日（確定・営業日の今日まで・長さあり・当欠でない）がある解除した人も、表と確定・月報の見込みに並べる

@@ -1,5 +1,5 @@
 /*
- * verify:nox-0190 — 0190 打刻ゲート＋端末の束縛＋便 K（⑥ RLS kiosk 腕・⑦ M-29 上限 3 台・⑧ ロック 10 分）の本番適用後の挙動（2026-10-30）。
+ * verify:nox-0190 — 0190 打刻ゲート＋端末の束縛＋便 K（⑥ RLS kiosk 腕・⑦ M-29 上限 3 台→★0271 で 5 台・⑧ ロック 10 分）の本番適用後の挙動（2026-10-30）。
  *  翻訳元＝docs/tmp/t0190_rollback.mts（BEGIN…ROLLBACK 試走・18 expect）。mig 本体は流さない（適用済み＝本番の定義で試す）。DB 恒久変更 0。
  *  NOX-VERIFY-A1 の fixture（ownerA／managerA1／castA1a／staffA1）で 1 本の BEGIN…ROLLBACK の中だけを動かす＝A1 のデータは触らない:
  *   - 打刻ゲート＝on_duty_of（cast）打刻なし false→in true→out false・assert_on_duty 'off duty'／通る・manager は免除で audit 'off_duty_exempt'・
@@ -8,7 +8,7 @@
  *     kiosk_login／unlock／qr_secret／qr_poll は別 fp・fp なしで 'device bound'・kiosk_device_unbind は owner だけ→別 fp で再束縛・audit bind 2＋unbind 1。
  *   - 退店＝staff_deactivate で staff_pin 削除・kiosk_sessions 'retired'・cast_leave で staff_pin 削除。
  *   - ACL＝入口 4 本（DROP→CREATE）と退店 2 本は authenticated＋service_role・anon なし・内部 3 本は anon／authenticated とも BLOCKED。
- *   - 便 K＝_select_kiosk ポリシー 29・端末ユーザーは自店の seats／stores を読める（他店 0）・kiosk_provision は 1 店 3 台（有効な既存を数えて 3−n0 台だけ発行→次は 'device limit'）・
+ *   - 便 K＝_select_kiosk ポリシー 29・端末ユーザーは自店の seats／stores を読める（他店 0）・kiosk_provision は 1 店 5 台（★0271・元は 3 台・有効な既存を数えて 5−n0 台だけ発行→次は 'device limit'）・
  *     無効化→枠が空く→再発行して有効化は上限で 'device limit'→manager forbidden→有効な端末の削除 'still active'→無効化済みの削除で行が消える・kiosk_login の既定ロック 10 分。
  *   - 教訓128＝関数数はトランザクションの外で前後に数えて両方を印字・不変（394＝0191 後）・0190 の新関数 7 本（duty_gate_of／on_duty_of／assert_on_duty／
  *     kiosk_device_bind／kiosk_device_unbind＋便 K の kiosk_reactivate／kiosk_delete）が各 1 定義。
@@ -149,15 +149,16 @@ async function main() {
       kioskRead = kioskRead ?? { seats: r1.ok ? r1.rows[0] : tx.errOf(r1), stores: r2.ok ? r2.rows[0] : tx.errOf(r2), other: r3.ok ? r3.rows[0] : tx.errOf(r3) };
       expect("⑥ RLS kiosk 腕＝端末ユーザー（解除中）は自店の seats／stores を読める・他店は 0", r1.ok && (r1.rows[0] as { n: number }).n > 0 && r2.ok && (r2.rows[0] as { n: number }).n === 1 && r3.ok && (r3.rows[0] as { n: number }).n === 0, { kioskRead });
     } else expect("⑥ RLS kiosk 腕（レジ端末の発行に失敗＝読取の実測なし）", false, { kprov: tx.errOf(kprov) });
-    // ⑦ 上限 3＝有効な既存（n0）を数えて 3−n0 台だけ発行→次の 1 台が 'device limit'
-    const n0 = (await tx.one<{ n: number }>(`select count(*)::int n from public.kiosk_devices where store_id = $1 and is_active /* ★0192 M-47: 用途を数えない＝店ごと 3 台 */`, [A1.id]))!.n;
+    // ⑦ 上限 5（★0271・Agoora 12/2 18:07＝全店 最大 5 台・元は 3）＝有効な既存（n0）を数えて LIM−n0 台だけ発行→次の 1 台が 'device limit'
+    const LIM = 5;
+    const n0 = (await tx.one<{ n: number }>(`select count(*)::int n from public.kiosk_devices where store_id = $1 and is_active /* ★0192 M-47: 用途を数えない＝店ごと（★0271 で 5 台） */`, [A1.id]))!.n;
     const kps: CallResult[] = [];
-    for (let i = 1; i <= 3 - n0; i++) kps.push(await tx.as(owner, `select public.kiosk_provision(gen_random_uuid(), $1::uuid, $2, 'punch') r`, [A1.id, `t0190-${i}`]));
+    for (let i = 1; i <= LIM - n0; i++) kps.push(await tx.as(owner, `select public.kiosk_provision(gen_random_uuid(), $1::uuid, $2, 'punch') r`, [A1.id, `t0190-${i}`]));
     const kpOver = await tx.as(owner, `select public.kiosk_provision(gen_random_uuid(), $1::uuid, 't0190-over', 'punch') r`, [A1.id]);
-    const punchN = (await tx.one<{ n: number }>(`select count(*)::int n from public.kiosk_devices where store_id = $1 and is_active /* ★0192 M-47: 用途を数えない＝店ごと 3 台 */`, [A1.id]))!.n;
-    expect(`⑦ M-29 上限＝★0192 M-47 から店ごとに 3 台（用途を数えない・既存 ${n0} 台＋発行 ${3 - n0} 台＝3・次の 1 台は 'device limit'・無効は数えない）`, n0 <= 3 && kps.every((k) => k.ok) && punchN === 3 && !kpOver.ok && /device limit/.test(tx.errOf(kpOver)), { n0, kps: kps.map((k) => tx.errOf(k)), kpOver: tx.errOf(kpOver), punchN });
+    const punchN = (await tx.one<{ n: number }>(`select count(*)::int n from public.kiosk_devices where store_id = $1 and is_active /* ★0192 M-47: 用途を数えない＝店ごと（★0271 で 5 台） */`, [A1.id]))!.n;
+    expect(`⑦ M-29 上限＝★0192 M-47 から店ごと・★0271 で ${LIM} 台（用途を数えない・既存 ${n0} 台＋発行 ${LIM - n0} 台＝${LIM}・次の 1 台（${LIM + 1} 台目）は 'device limit'・無効は数えない）`, n0 <= LIM && kps.every((k) => k.ok) && punchN === LIM && !kpOver.ok && /device limit/.test(tx.errOf(kpOver)), { n0, kps: kps.map((k) => tx.errOf(k)), kpOver: tx.errOf(kpOver), punchN });
     const kd1 = kps.length && kps[0].ok ? (kps[0].rows[0] as { r: string }).r : null;
-    const de = kd1 ? await tx.as(owner, `select public.kiosk_deactivate($1::uuid)`, [kd1]) : { ok: false, err: "no device（n0=3＝残留端末あり・発行 0 台）" } as const;
+    const de = kd1 ? await tx.as(owner, `select public.kiosk_deactivate($1::uuid)`, [kd1]) : { ok: false, err: `no device（n0=${n0}＝残留端末あり・発行 0 台）` } as const;
     const kp5 = await tx.as(owner, `select public.kiosk_provision(gen_random_uuid(), $1::uuid, 't0190-5', 'punch') r`, [A1.id]);
     const re1 = kd1 ? await tx.as(owner, `select public.kiosk_reactivate($1::uuid)`, [kd1]) : { ok: false, err: "no device" } as const;
     const de2 = kd1 ? await tx.as(owner, `select public.kiosk_deactivate($1::uuid)`, [kd1]) : { ok: false, err: "no device" } as const;
@@ -167,7 +168,7 @@ async function main() {
     const del1 = kd1 ? await tx.as(owner, `select public.kiosk_delete($1::uuid)`, [kd1]) : { ok: false, err: "no device" } as const;
     const gone = kd1 ? (await tx.one<{ n: number }>(`select count(*)::int n from public.kiosk_devices where id = $1`, [kd1]))!.n : -1;
     const aud = (await tx.one<{ n: number }>(`select count(*)::int n from public.audit_logs where action in ('kiosk_reactivate','kiosk_delete') and target = 'kiosk_devices:' || $1`, [kd1 ?? ""]))!.n;
-    expect("⑦ M-29 無効化→（枠が空く＝5 台目 OK）→再発行して有効化＝上限に達していると 'device limit'→無効化→★0193 自店の manager は forbidden ではない（枠が埋まっていれば device limit）→有効な端末の削除は 'still active'→無効化済みの削除で行が消える・audit 2 行", de.ok && kp5.ok && !re1.ok && /device limit/.test(tx.errOf(re1)) && de2.ok && !/forbidden/.test(tx.errOf(reM)) && (reM.ok ? de3.ok : /device limit/.test(tx.errOf(reM))) /* ★0193: 自店の店長は再開の権限あり（ここでは 5 台目が枠を使っているので上限で止まる） */ && !delA.ok && /still active/.test(tx.errOf(delA)) && del1.ok && gone === 0 && aud >= 1, { de: tx.errOf(de), kp5: tx.errOf(kp5), re1: tx.errOf(re1), de2: tx.errOf(de2), reM: tx.errOf(reM), delA: tx.errOf(delA), del1: tx.errOf(del1), gone, aud });
+    expect("⑦ M-29 無効化→（枠が空く＝★0271 で 6 台目の発行が OK）→再発行して有効化＝上限に達していると 'device limit'→無効化→★0193 自店の manager は forbidden ではない（枠が埋まっていれば device limit）→有効な端末の削除は 'still active'→無効化済みの削除で行が消える・audit 2 行", de.ok && kp5.ok && !re1.ok && /device limit/.test(tx.errOf(re1)) && de2.ok && !/forbidden/.test(tx.errOf(reM)) && (reM.ok ? de3.ok : /device limit/.test(tx.errOf(reM))) /* ★0193: 自店の店長は再開の権限あり（ここでは無効化の後に発行した 1 台が枠を使っているので上限で止まる） */ && !delA.ok && /still active/.test(tx.errOf(delA)) && del1.ok && gone === 0 && aud >= 1, { de: tx.errOf(de), kp5: tx.errOf(kp5), re1: tx.errOf(re1), de2: tx.errOf(de2), reM: tx.errOf(reM), delA: tx.errOf(delA), del1: tx.errOf(del1), gone, aud });
     const lock10 = (await tx.one<{ ok: boolean }>(`select (prosrc like '%''pin_lock_minutes''), '''')::int, 5)%' and prosrc not like '%::int, 10));%') ok from pg_proc where pronamespace='public'::regnamespace and proname = 'kiosk_login'`))!.ok; // ★0201r（2026-11-18 21:57 適用）: 既定 10 分 → 5 分
     expect("⑧ K-1 kiosk_login の既定ロック＝5 分（★0201r で 10→5）", lock10 === true);
     out.md5 = Object.fromEntries((await tx.q<{ proname: string; m: string }>(`select proname, left(md5(replace(prosrc, chr(13), '')), 8) m from pg_proc where pronamespace='public'::regnamespace and proname in ('duty_gate_of','on_duty_of','assert_on_duty','kiosk_device_bind','kiosk_device_unbind','kiosk_login','kiosk_unlock','kiosk_qr_secret','kiosk_qr_poll','cast_leave','staff_deactivate','set_store_profile','check_open','check_add_line','check_pay','check_close','kiosk_provision','kiosk_reactivate','kiosk_delete') order by proname`)).map((r) => [r.proname, r.m]));

@@ -15,7 +15,35 @@ export const payDayOf = (S: { payroll: { payday: number } }): number => intIn(S.
 export const trialDaysOf = (S: { pay: { trialDays: number } }): number => intIn(S.pay.trialDays || 1, 1, 90);
 /** ★324 v2（裁定559-2・Agoora 2026-11-29 16:58「体入の時給 0 円の雛形は、0 を書き込まない」）: 店の体入の設定に書く体入の時給。0 円（ホストクラブの雛形＝時給 0・売上歩合）のときは鍵ごと送らない＝店の体入の時給は「未設定」のまま
  *  （給与は今の読み方＝lib/nox/payroll/trial.ts の trialWageOf が null → 体入の式を当てない＝プランの時給で計算・「体入の時給が未設定」の注意）。1 円以上のときだけ書く（0〜100,000 の整数に寄せるのは前と同じ） */
-export const trialWagePatchOf = (S: { pay: { trial: number } }): { trial_wage?: number } => { const w = intIn(S.pay.trial, 0, 100000); return w > 0 ? { trial_wage: w } : {}; };
+export const trialWagePatchOf = (S: { pay: { trial: number | null } }): { trial_wage?: number } => { const w = intIn(S.pay.trial ?? 0, 0, 100000); return w > 0 ? { trial_wage: w } : {}; };
+/** ★c12（相談役 12/2 17:47・決めの問い 1〜7 は推奨どおり）: ⑤ キャスト待遇の「体験入店はありますか？」＝ある／ない／あとで決める。
+ *  業態ごとの最初の答え＝バー・ホストクラブは「ない」、ほかは「ある」。答えは下書き（V5State）にだけ持つ＝店の設定に鍵を足さない（mig なし・決めの問い 4）。
+ *  本採用のプランは聞かない（本採用にする時にキャストの画面で選ぶ）。お金の式（lib/nox/payroll）と権限の判定には触れない＝書く鍵は今の 3 つ（白名単の中）だけ。 */
+export type V5TrialAns = "yes" | "no" | "later";
+export const TRIAL_ANS_OPTIONS: ReadonlyArray<readonly [V5TrialAns, string]> = [["yes", "ある"], ["no", "ない"], ["later", "あとで決める"]];
+export const trialAnsDefaultOf = (t: V5Type | null): V5TrialAns => (t === "bar" || t === "host" ? "no" : "yes");
+/** 答え（古い下書きに答えが無いときは業態から決める） */
+export const trialAnsOf = (S: { type: V5Type | null; pay: { trialAns?: V5TrialAns } }): V5TrialAns => S.pay.trialAns ?? trialAnsDefaultOf(S.type);
+/** 店の体入の設定へ書く patch（新しい店のときだけ呼ぶ＝裁定524）。ある＝日数・体入中のバック・時給（1 円以上を入れた時だけ＝裁定559-2）／ない・あとで決める＝何も書かない（読み手の既定＝時給 未設定・日数 3・バック 本採用と同じ＝lib/nox/cast/trial-terms.ts） */
+export const trialSetupPatchOf = (S: { type: V5Type | null; pay: { trial: number | null; trialDays: number; trialAns?: V5TrialAns; trialBack?: "same" | "none" } }): { trial_guarantee_days?: number; trial_back?: "same" | "none"; trial_wage?: number } =>
+  trialAnsOf(S) === "yes" ? { trial_guarantee_days: trialDaysOf(S), trial_back: S.pay.trialBack === "none" ? "none" : "same", ...trialWagePatchOf(S) } : {};
+/** 画面の字（注意は赤＝var(--bad)・行き先の呼び名は 店舗設定 › 給与「体験入店の条件」） */
+export const TRIAL_LATER_PLACE = "あとで、店舗設定 › 給与「体験入店の条件」から入れられます";
+export const TRIAL_NO_NOTE = `体入の設定は書きません。${TRIAL_LATER_PLACE}。`;
+export const TRIAL_LATER_NOTE = `この段は止まりません。${TRIAL_LATER_PLACE}。`;
+export const TRIAL_WAGE_EMPTY_NOTE = "時給が空欄のままだと（0 円も同じ）、体入の扱いにならず、プランの時給で計算します（給与に「体入の時給が未設定」と出ます）。";
+export const TRIAL_PLAN_NOTE = "体入の間は店の既定の待遇プランで、時給だけ体入の時給に置き換えます。本採用の後のプランは、本採用にする時にキャストの画面で選びます。";
+export const TRIAL_REDO_NOTE = "設定済みの店は、ここでは書きません（今の店の値です）。変えるときは 店舗設定 › 給与「体験入店の条件」から。";
+/** 確認の画面の「体入」の字（ある＝時給・日数・バック／ない／あとで／やり直しの店＝今の店の値） */
+export function trialConfirmOf(S: { type: V5Type | null; pay: { trial: number | null; trialDays: number; trialAns?: V5TrialAns; trialBack?: "same" | "none" } }, setupDone: boolean, cur?: { wage: number | null; back: "same" | "none"; days: number } | null): string {
+  const yenS = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
+  if (setupDone) return cur ? `${cur.wage === null ? "時給 未設定" : yenS(cur.wage)}（${cur.days} 日）・店舗設定のまま` : "店舗設定のまま";
+  const a = trialAnsOf(S);
+  if (a === "no") return "体入なし";
+  if (a === "later") return "体入はあとで";
+  const w = trialWagePatchOf(S).trial_wage;
+  return `${w === undefined ? "時給 未設定" : yenS(w)}（${trialDaysOf(S)} 日）・バック ${S.pay.trialBack === "none" ? "なし" : "本採用と同じ"}`;
+}
 export const autoConfirmHoursOf = (S: { shift: { auto: number } }): number => intIn(S.shift.auto || 0, 0, 168);
 export const cashFloatOf = (S: { float: number }): number => intIn(S.float || 0, 0, 9_999_999);
 export const svcVipOf = (S: { svcVip: number }): number => intIn(S.svcVip, 0, 100);
@@ -75,7 +103,8 @@ export type V5State = {
   rules: V5Rule[]; fees: { hon: number; jo: number; dohan: number }; svc: number; svcVip: number; tax: "in" | "ex"; join: "join" | "extend";
   vip: { on: boolean; mode: "table" | "person"; amt: number; per: "set" | "once"; ext: number };
   menu: V5Cat[];
-  pay: { base: number; trial: number; trialDays: number; slide: "sales" | "point" | "rate" | "none"; norma: boolean; bonus: boolean };
+  /** ★c12: trial＝体入の時給（null＝空欄＝未設定）・trialAns＝体験入店はありますか？（無い＝古い下書き＝業態から決める）・trialBack＝体入中のバック（無い＝本採用と同じ） */
+  pay: { base: number; trial: number | null; trialDays: number; trialAns?: V5TrialAns; trialBack?: "same" | "none"; slide: "sales" | "point" | "rate" | "none"; norma: boolean; bonus: boolean };
   back: { hon: number; jo: number; dohan: number; drink: number; bottle: number };
   slideTiers: [number, number][]; slidePeriod: "month" | "half"; drinkBack: boolean; kindRate: { hon: number; jo: number; free: number };
   pt: { hon: number; jo: number; dohan: number; salesPer: number };
@@ -149,7 +178,7 @@ export function v5DefaultState(today: string): V5State {
     seats: { counter: 0, table: 10, vip: 2, tp: "A", cp: "C", vp: "V" },
     rules: [], fees: { hon: 0, jo: 0, dohan: 0 }, svc: 0, svcVip: 0, tax: "in", join: "join", vip: { on: false, mode: "table", amt: 5000, per: "set", ext: 2500 },
     menu: [],
-    pay: { base: 3000, trial: 3500, trialDays: 3, slide: "none", norma: false, bonus: false }, back: { hon: 0, jo: 0, dohan: 0, drink: 0, bottle: 0 },
+    pay: { base: 3000, trial: null /* ★c12: 体入の時給は空欄で始める（店舗設定「体験入店の条件」の既定と同じ・Agoora に確認中） */, trialDays: 3, slide: "none", norma: false, bonus: false }, back: { hon: 0, jo: 0, dohan: 0, drink: 0, bottle: 0 },
     slideTiers: [[800000, 3000], [1200000, 3500], [1600000, 4500]], slidePeriod: "month", drinkBack: true, kindRate: { hon: 100, jo: 50, free: 30 }, pt: { hon: 1, jo: 0.5, dohan: 2, salesPer: 10000 },
     normaAxes: { days: true, dohan: true, hon: true, sales: true }, normaGoal: { days: 15, hon: 30, dohan: 4, sales: 800000 },
     normaPen: { days: { m: "per", a: 2000 }, hon: { m: "per", a: 1000 }, dohan: { m: "per", a: 1500 }, sales: { m: "per", a: 1000 } }, bonusMode: "max",
@@ -185,11 +214,11 @@ export function applyType(s: V5State, id: V5Type): V5State {
   n.type = id;
   n.rules = t.rules.map((r) => normRule(r, n.shop)); n.fees = t.fees; n.svc = t.svc; n.svcVip = t.svcVip ?? t.svc; n.join = t.join;
   n.seats.counter = t.seats.counter; n.seats.table = t.seats.table; n.seats.vip = t.seats.vip;
-  n.pay.base = t.pay.base; n.pay.trial = t.pay.base + 500; if (n.pay.slide !== t.pay.slide) n.slideTiers = slideTiersFor(t.pay.slide); /* ★便 M5b M-53: 業態で方式が変わったら段も作り直す（報酬率 40％ の段が売上スライドに残って「¥40」と出ていた） */ n.pay.slide = t.pay.slide; n.pay.norma = t.pay.norma; n.pay.bonus = t.pay.bonus;
+  n.pay.base = t.pay.base; n.pay.trial = null; n.pay.trialAns = trialAnsDefaultOf(id); n.pay.trialBack = "same"; /* ★c12: 体入の時給は空欄（基本時給＋500 円は外した）・最初の答えは業態から（バー・ホストクラブ＝ない） */ if (n.pay.slide !== t.pay.slide) n.slideTiers = slideTiersFor(t.pay.slide); /* ★便 M5b M-53: 業態で方式が変わったら段も作り直す（報酬率 40％ の段が売上スライドに残って「¥40」と出ていた） */ n.pay.slide = t.pay.slide; n.pay.norma = t.pay.norma; n.pay.bonus = t.pay.bonus;
   n.back = t.back; n.reg.castReg = t.reg ? "pay" : "off"; n.vip.on = t.vip[0]; n.vip.amt = t.vip[1]; n.vip.ext = t.vip[2];
   n.menu = V5_MENU[id]();
   n.menu.forEach((c) => { const champ = /シャンパン|スパークリング/.test(c.cat); c.items.forEach((it) => { if (champ) { it.bt = "pct"; it.b = n.back.bottle; } else it.bt = "yen"; }); });
-  if (id === "host") { n.pay.trial = 0; n.mine.rank = false; n.roundMode = "up"; n.tax = "ex"; } // ★2026-11-21 夜（3）: VESPER＝体験入店も時給 0（売上歩合）・ランキングは出さない（ranking＝off）・会計の丸めは切り上げ・価格は税別表示
+  if (id === "host") { n.mine.rank = false; n.roundMode = "up"; n.tax = "ex"; } // ★2026-11-21 夜（3）: VESPER＝（★c12: 体験入店は最初の答え ない・時給 0 の雛形は外した）・ランキングは出さない（ranking＝off）・会計の丸めは切り上げ・価格は税別表示
   n.dirty = false;
   return n;
 }
@@ -253,7 +282,7 @@ export function v5Checks(S: V5State): V5Check[] {
   if (S.pay.slide !== "none") { for (let k = 1; k < S.slideTiers.length; k++) { const asc = S.pay.slide !== "rate"; if (asc ? (+S.slideTiers[k][0] <= +S.slideTiers[k - 1][0]) : (+S.slideTiers[k][0] >= +S.slideTiers[k - 1][0])) W.push([4, `時給スライドの ${k + 1} 段目の順番が前の段と逆です（${asc ? "昇順" : "報酬率は降順"}にしてください）`, `slide:${k}`]); } }
   if (punchRoundConsentMissingOf(S)) W.push([6, PUNCH_ROUND_CONSENT_REQUIRED, "punch:consent"]); // ★2026-11-24: 丸めの同意は必須（無いと確定の 1 件目で止まる）
   if (okuriFlatBaseMissingOf(S)) W.push([4, OKURI_FLAT_BASE_REQUIRED, "payroll:okuriFlat"]); // ★2026-11-16（■6-1）: 定額の店の送りの額は必須
-  if (+S.pay.trial < +S.pay.base) W.push([4, "体験入店の時給が基本時給より低くなっています", "pay:trial"]);
+  { const tw = trialWagePatchOf(S).trial_wage; if (trialAnsOf(S) === "yes" && tw !== undefined && tw < +S.pay.base) W.push([4, "体験入店の時給が基本時給より低くなっています", "pay:trial"]); } // ★c12: 「ある」で時給を入れた時だけ（空欄＝未設定では出さない）
   if (+S.kindRate.jo > +S.kindRate.hon || +S.kindRate.free > +S.kindRate.jo) W.push([4, "商品バックの割合が 本指名 ≥ 場内 ≥ フリー の順になっていません", "kindRate"]);
   // 店の端末の欄は「キオスクを使う」のときだけ画面にある＝使わない店は打刻の場所（STEP 7）へ
   if (S.punch.how === "device" && !S.devReg) W.push(S.reg.kiosk ? [7, "打刻を「店の端末だけ」にしていますが、店の端末が登録されていません", "devReg"] : [6, "打刻を「店の端末だけ」にしていますが、店の端末が登録されていません", "punch:how"]);
@@ -304,7 +333,8 @@ export type V5Ctx = {
   /** ★裁定443 1-①（2026-11-04）: 初期設定が未完（settings_json.setup_done=false）の新しい店だけ、v5 STEP 8 の端数（S.round）を会計の丸め（set_store_pricing の round_mode）にも送る。既存の店（true／不明）は今の値 */
   setupDone?: boolean;
   current: { round_unit: number; round_mode: string; time_mode: string; time_per: string; receipt: { address: string; tel: string; reg_no: string; footer: string }; mine: MineSettings;
-    tax: { business_tax_status: string; price_display: string; invoice_status: string; invoice_reg_no: string | null; tax_rounding: string; card_surcharge_rate: number | null } };
+    tax: { business_tax_status: string; price_display: string; invoice_status: string; invoice_reg_no: string | null; tax_rounding: string; card_surcharge_rate: number | null };
+    /** ★c12（決めの問い 5）: 今の店の体入の条件（trialStoreTermsOf の読み・やり直しの店の ⑤ と確認の画面に出すだけ＝書かない） */ trial?: { wage: number | null; back: "same" | "none"; days: number } };
   /** ★2026-11-21 夜（3）: 店の設定にすでに業態（biz_type）が入っている初回の店＝STEP 1 はその値で固定・確定で biz_type を書かない（運営の追加で入った値を上書きしない） */ lockedType?: V5Type | null;
   /** 端末登録（STEP 8）の idemKey＝下書きに持つ（再送で同じ） */ deviceIdemKey: string;
   /** スタッフ行の idemKey（行ごと） */ staffIdemKeys: string[];
@@ -349,7 +379,8 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1・相談役 20:10 の ■2）: 体入の時給と日数は、店の体入の設定（settings_json.trial_wage・trial_guarantee_days＝裁定480 の 1）へ。
     //   **新しい店（setupDone=false）のときだけ書く**＝やり直し（済んだ店）では今の値を上書きしない（端数の丸め v5RoundModeOf と同じ考え方・357 の直しと同じ向き）。前＝日数だけを毎回書いていた（★2026-11-13 夜・相談役■2 d）
     //   ★324 v2（裁定559-2）: 体入の時給が 0 円のときは trial_wage を書かない（trialWagePatchOf＝1 円以上のときだけ）。日数は前と同じに書く
-    ...(ctx.setupDone === false ? { trial_guarantee_days: trialDaysOf(S), ...trialWagePatchOf(S) } : {}),
+    //   ★c12（相談役 12/2 17:47）: 「体験入店はありますか？」が ある の時だけ書く（日数・体入中のバック・時給は 1 円以上の時だけ）。ない・あとで決める は何も書かない（trialSetupPatchOf）
+    ...(ctx.setupDone === false ? trialSetupPatchOf(S) : {}),
     shift_auto_confirm_hours: autoConfirmHoursOf(S), // ★2026-11-13 夜（相談役■2 d）
     punch_methods: { self: S.punch.how === "any", proxy: true, kiosk: true },
     punch_round_unit: S.punch.round, punch_round_mode: S.punch.roundMode ?? "nearest", // ★0213: 向きも選べる（既定は今と同じ四捨五入）
@@ -505,7 +536,7 @@ export const V5_SAVE_MAP: readonly V5SaveMap[] = [
   { step: 4, item: "指名区分ごとの商品バック（本指名の値＋店の割合）", dest: "商品ごと＝products.unit4_json{hon,jonai,free}（円のとき）／店の割合 3 列＝なし", has: mig0191On() },
   { step: 4, item: "商品ごとの個別 場内・フリー（%）", dest: "なし（products に率の区分別列が無い）", has: mig0191On() },
   { step: 5, item: "ドリンク本数バック ON／OFF", dest: "settings sys_drink_count_back（0175）", has: true },
-  { step: 5, item: "時給・体入・体入日数", dest: "set_comp_plan「基本プラン」／settings trial_wage・trial_guarantee_days", has: true },
+  { step: 5, item: "時給・体入・体入日数", dest: "set_comp_plan「基本プラン」／settings trial_wage・trial_guarantee_days・trial_back（★c12: 体験入店が「ある」の時だけ）", has: true },
   { step: 5, item: "スライド 3 種（売上・ポイント・報酬率）", dest: "comp_plans.sales_slide／point_slide（＋pt_rules）／pay_rate_tiers（報酬率の段の写像は画面で）", has: true },
   { step: 5, item: "ノルマ 4 軸と減額（提案型）", dest: "set_store_norm_axes／set_comp_plan{norm_*_target}／set_penalty_config", has: true },
   { step: 5, item: "達成ボーナス（段の数え方）", dest: "settings sys_bonus／bonus_tier_mode", has: true },

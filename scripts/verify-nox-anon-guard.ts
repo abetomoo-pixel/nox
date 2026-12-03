@@ -142,7 +142,7 @@
  *       wrong_pin（fail_count 実値）→5回目 locked（locked_until）→ロック中は正PINも locked→admin で
  *       locked_until 過去化→正PIN ok＋カウンタ復元。bad_pin（形式不正）は fail_count 非増加・
  *       not_found（他店）・no_pin。audit は actor null の直接 INSERT（audit_log_write 非経由）を実測。
- *       e. provision 負系＝bad target（実在人物 uid）/★0190: 同店 2・3 台目は成功・4 台目 'device limit'（1 店 3 台＝便 K ⑦ M-29・
+ *       e. provision 負系＝bad target（実在人物 uid）/★0190: 同店 2〜5 台目は成功・6 台目 'device limit'（1 店 5 台＝★0271・元は便 K ⑦ M-29 の 3 台・
  *          旧 'already provisioned'（1店1台）は廃止）/manager forbidden・
  *       deactivate 後は kiosk_cast_list 0行＋kiosk_punch forbidden（is_active 失効）。
  *       finally=kiosk punches→cast_pin→kiosk_devices→一時 casts→auth deleteUser の依存順全消し
@@ -5308,23 +5308,25 @@ async function mainBody() {
           p_auth_user_id: ownerUidRow!.auth_user_id, p_store_id: s35A1.id, p_label: "x",
         });
         check("段35 実在人物 auth uid = bad target（人物アカウントの kiosk 化封じ）", has(eBt, "bad target"), eBt?.message ?? "通ってしまった");
-        // ★0190（2026-10-30・便 K ⑦ M-29）: 1店1台 → 打刻端末は 1 店 3 台まで（有効なものだけ数える）。2〜3 台目は成功・4 台目が 'device limit'。
+        // ★0190（2026-10-30・便 K ⑦ M-29）: 1店1台 → 打刻端末は 1 店 3 台まで（有効なものだけ数える）。
+        // ★0271（Agoora 12/2 18:07＝全店 最大 5 台）: 2〜5 台目は成功・6 台目が 'device limit'（店長も 6 台目で device limit）。
         //   ラベルは PREFIX 付き（wipe35 がラベル前置で消す＝'x' のまま通ると残留する。2026-10-30 04:24Z の 'x' 1 行はこれ）。auth_user_id はランダム uuid（auth ユーザーなし）。
-        const { data: dev2, error: eDev2 } = await owner.rpc("kiosk_provision", {
-          p_auth_user_id: randomUUID(), p_store_id: s35A1.id, p_label: `${PREFIX}-dev2`,
-        });
-        const { data: dev3, error: eDev3 } = await owner.rpc("kiosk_provision", {
-          p_auth_user_id: randomUUID(), p_store_id: s35A1.id, p_label: `${PREFIX}-dev3`,
-        });
-        check("段35 ★0190 同店 2・3 台目 = 成功（打刻端末は 1 店 3 台まで）", !eDev2 && typeof dev2 === "string" && !eDev3 && typeof dev3 === "string", eDev2?.message ?? eDev3?.message);
+        const devN: { n: number; id: unknown; err: string | undefined }[] = [];
+        for (let n = 2; n <= 5; n++) {
+          const { data: dv, error: eDv } = await owner.rpc("kiosk_provision", {
+            p_auth_user_id: randomUUID(), p_store_id: s35A1.id, p_label: `${PREFIX}-dev${n}`,
+          });
+          devN.push({ n, id: dv, err: eDv?.message });
+        }
+        check("段35 ★0271 同店 2〜5 台目 = 成功（端末は 1 店 5 台まで）", devN.length === 4 && devN.every((d) => !d.err && typeof d.id === "string"), JSON.stringify(devN.filter((d) => d.err)));
         const { error: eDup } = await owner.rpc("kiosk_provision", {
-          p_auth_user_id: randomUUID(), p_store_id: s35A1.id, p_label: `${PREFIX}-dev4`,
+          p_auth_user_id: randomUUID(), p_store_id: s35A1.id, p_label: `${PREFIX}-dev6`,
         });
-        check("段35 ★0190 同店 4 台目 = device limit（上限 3）", has(eDup, "device limit"), eDup?.message ?? "通ってしまった");
+        check("段35 ★0271 同店 6 台目 = device limit（上限 5）", has(eDup, "device limit"), eDup?.message ?? "通ってしまった");
         const { error: eMgrProv } = await mgr.rpc("kiosk_provision", {
           p_auth_user_id: randomUUID(), p_store_id: s35A1.id, p_label: "x",
         });
-        check("段35 manager kiosk_provision＝★0194（裁定444 ①・2026-11-04）: 店長は自店の端末を発行できる（上限 3 台は不変＝ここでは 4 台目なので device limit・forbidden ではない）", has(eMgrProv, "device limit"), eMgrProv?.message ?? "通ってしまった");
+        check("段35 manager kiosk_provision＝★0194（裁定444 ①・2026-11-04）: 店長は自店の端末を発行できる（上限は ★0271 で 5 台＝ここでは 6 台目なので device limit・forbidden ではない）", has(eMgrProv, "device limit"), eMgrProv?.message ?? "通ってしまった");
 
         // ═══ a. ★遮断マトリクス（kiosk セッション＝auth_org_id() null の構成証明を実測）═══
         for (const tbl of ["casts", "punches", "shifts", "attendance", "cast_norms", "payslips", "checks"]) {

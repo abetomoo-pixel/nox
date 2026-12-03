@@ -26,7 +26,8 @@ import { assistedMarksOf } from "@/lib/nox/ops/assist";
 import {
   CSV_HEADER, PIN_RE, TRIAL_NOT_HERE, V5_STEPS, V5_TYPES, WD, applyType, buildV5Plan, castPlanOf, clone, genPin, kindVal, menuCount, normRule, parseCsv, rebuildBack, seatNames, slideTiersFor, v5CheckSelectorOf, v5Checks, v5DefaultState, v5TypeName, v5ZeroPriceItems,
   PUNCH_ROUND_CONSENT_LABEL, PUNCH_ROUND_CONSENT_REQUIRED, PUNCH_ROUND_CONSENT_TEXT, punchRoundConsentMissingOf, // ★2026-11-24 丸めの同意
-  type V5Cast, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, trialDaysOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE } from "@/lib/nox/setup/v5";
+  TRIAL_ANS_OPTIONS, TRIAL_LATER_NOTE, TRIAL_NO_NOTE, TRIAL_PLAN_NOTE, TRIAL_REDO_NOTE, TRIAL_WAGE_EMPTY_NOTE, trialAnsOf, trialConfirmOf, trialWagePatchOf, // ★c12: 体験入店はありますか？
+  type V5Cast, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE } from "@/lib/nox/setup/v5";
 import { castStepFailTextOf } from "@/lib/nox/setup/cast-errors"; // ★起票143（■1-c）
 import { PAY_RATE_NOT_APPLIED_NOTE } from "@/lib/nox/comp/pay-rate-tiers"; // ★263: 報酬率の段は今は金額に効かない（段の画面と同じ文）
 import { mig0190On, mig0191On, mig0197On, mig0202bOn } from "@/lib/nox/rules-0175/flag"; // ★0190／0191 のフラグ true 便: 器が入った項目は「後で（マスタから）」を出さない
@@ -35,6 +36,7 @@ import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203（■2-b）
 import { STORE_COPY_LABEL, STORE_COPY_NEVER, STORE_COPY_PARTS, storeCopyErrJa, type StoreCopyPart } from "@/lib/nox/ops/store-add";
 import { applyCopyToPlan, copiedPlanIdsOf, copyPartsOf, stripOrgLevelKeys, type CopiedReceipt } from "@/lib/nox/setup/copy-plan";
 import StoreSwitcher from "@/components/nox/store-switcher"; // ★2026-11-26（食い違い 283）
+import { TRIAL_BACK_OPTIONS } from "@/lib/nox/cast/trial-terms"; // ★c12: 体入中のバック（店舗設定「体験入店の条件」と同じ 2 択と注）
 
 const DRAFT_KEY = (storeId: string) => `nox.setup.v5.draft.${storeId}`;
 const card: React.CSSProperties = t.card;
@@ -200,6 +202,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   const zeroItems = useMemo(() => v5ZeroPriceItems(S), [S]); // ★M-141: 確認画面のメニューの段に出す
   const ctx: V5Ctx = useMemo(() => ({ storeId: store.id, current: store.current, setupDone: store.setupDone /* ★裁定443 1-① */, lockedType /* ★2026-11-21 夜（3） */, deviceIdemKey: ids.current.device, staffIdemKeys: S.staff.map((_, i) => { if (!ids.current.staff[i]) ids.current.staff[i] = crypto.randomUUID(); return ids.current.staff[i]; }) }), [store.id, store.current, store.setupDone, lockedType, S.staff]);
   const planAll = useMemo(() => buildV5Plan(S, ctx), [S, ctx]);
+  const trialNoteShown = store.setupDone || trialAnsOf(S) !== "no"; // ★c12（決めの問い 7）: 完了画面の「体入を追加から」の注は、体験入店が「ない」の新しい店では出さない
 
   // ── 実行（この内容で始める）＝計画を順に・route は fetch・useResult は直前の結果を差す・guard は既存データで skip ──
   async function runSteps(steps: V5Step[], opts: { onIssued?: (x: Issued) => void; created0?: Record<string, unknown>; skipKeys?: ReadonlySet<string> }): Promise<{ ok: boolean; created: Record<string, unknown>; error?: string; at?: number; log: string[] }> {
@@ -557,10 +560,32 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           <h3 style={h3}>時給</h3>
           <div style={grid(180)}>
             <Field label="基本時給（在籍）"><Money value={p.base} unit="円／時" pre onChange={(n) => up((s) => { s.pay.base = n; })} /></Field>
-            <span data-setup-field="pay:trial" style={{ display: "contents" }}><Field label="体験入店の時給"><Money value={p.trial} unit="円／時" pre onChange={(n) => up((s) => { s.pay.trial = n; })} /></Field></span>
-            <Field label="体験入店の日数"><Money value={p.trialDays} unit="日" integer min={1} max={90} onChange={(n) => up((s) => { s.pay.trialDays = n; })} width={70} /></Field>
           </div>
-          <p style={note}>体入で登録したキャストは、この時給（保証）で日数分働き、本採用で基本時給とスライドに切り替わります。</p>
+          {/* ★c12（相談役 12/2 17:47・決めの問い 1〜7 は推奨どおり）: 体験入店はありますか？＝ある／ない／あとで決める（最初の答えは業態から＝バー・ホストクラブは ない）。
+              ある の時だけ 時給（空欄で始める）・日数・体入中のバック を聞く。本採用のプランは聞かない。注意の字は赤（var(--bad)）・金は使わない。
+              やり直しの店（setup_done 済み）は書かない＝今の店の値と行き先の 1 行だけ（決めの問い 5） */}
+          {(() => { const ta = trialAnsOf(S); const noWage = trialWagePatchOf(S).trial_wage === undefined; const cur = store.current.trial; return (
+          <div data-setup-trial-ans={store.setupDone ? "redo" : ta}>
+            <h3 style={h3}>体験入店はありますか？</h3>
+            {store.setupDone ? (<>
+              <p style={{ ...note, color: "var(--ink)" }} data-setup-trial-redo="1">今の店の体入の条件：{cur ? `時給 ${cur.wage === null ? "未設定" : `¥${yen(cur.wage)}`}・日数 ${cur.days} 日・体入中のバック ${cur.back === "none" ? "なし" : "本採用と同じ"}` : "—"}</p>
+              <p style={note}>{TRIAL_REDO_NOTE}</p>
+            </>) : (<>
+              <SegSelect value={ta} onChange={(v) => up((s) => { s.pay.trialAns = v === "no" || v === "later" ? v : "yes"; })} options={TRIAL_ANS_OPTIONS} ariaLabel="体験入店はありますか？" />
+              {ta === "yes" ? (<>
+                <div style={{ ...grid(180), marginTop: 10 }}>
+                  <span data-setup-field="pay:trial" style={{ display: "contents" }}><Field label="体入の時給"><UnitInput value={p.trial == null ? "" : String(p.trial)} type="text" inputMode="numeric" pre="¥" unit="／時" placeholder="未設定" width={164} ariaLabel="体入の時給"
+                    onChange={(v) => { const d = String(v).replace(/[^0-9]/g, "").slice(0, 6); up((s) => { s.pay.trial = d === "" ? null : Math.min(100000, Number(d)); }); }} /></Field></span>
+                  <Field label="体入の日数（出勤日数）"><Money value={p.trialDays} unit="日" integer min={1} max={90} onChange={(n) => up((s) => { s.pay.trialDays = n; })} width={70} /></Field>
+                </div>
+                <div style={{ marginTop: 10 }}><span style={t.fieldLabel}>体入中のバック</span>
+                  <div style={{ marginTop: 4 }}><SegSelect value={p.trialBack === "none" ? "none" : "same"} onChange={(v) => up((s) => { s.pay.trialBack = v === "none" ? "none" : "same"; })} options={TRIAL_BACK_OPTIONS} ariaLabel="体入中のバック" /></div></div>
+                <p style={note}>{TRIAL_PLAN_NOTE}</p>
+                {noWage && <p style={{ ...note, color: "var(--bad)" }} data-setup-trial-wage-empty="1">{TRIAL_WAGE_EMPTY_NOTE}</p>}
+              </>) : ta === "no" ? <p style={note} data-setup-trial-no="1">{TRIAL_NO_NOTE}</p>
+                : <p style={{ ...note, color: "var(--bad)" }} data-setup-trial-later="1">{TRIAL_LATER_NOTE}</p>}
+            </>)}
+          </div>); })()}
           <h3 style={h3}>バック</h3>
           <p style={lead}>指名・同伴は 1 本（1 回）あたりの額。ドリンク・ボトルは値段に対する率の既定です。商品ごとに「円」か「%」をメニューで選べます。</p>
           <Opt title="ドリンクの本数バック" sub="ON＝キャストドリンク 1 杯ごとに下の率で返す。OFF＝本数では返さず、ドリンクの売上を売上小計に含めて指名率・スライドで返す（「誰のドリンクか」はレジに出ません）。"><OnOff on={S.drinkBack} onChange={(v) => up((s) => { s.drinkBack = v; })} label="ドリンクの本数バック" /></Opt>
@@ -776,7 +801,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             {box(1, "席・卓", [["カウンター", `${seats.counter} 席`], ["テーブル", `${seats.table} 卓`], ["VIP", `${seats.vip} 卓`]])}
             {box(2, "料金", [["ルール", `${S.rules.length} 件`], ["延長", S.timeMode ? TIME_MODE_LABEL[S.timeMode] : "未選択"], ["端数", `${yen(S.roundUnit)} 円単位・${ROUND_MODE_LABEL[S.roundMode]}`], ["VIP", S.vip.on ? `${S.vip.mode === "table" ? "卓ごと" : "人ごと"} ¥${yen(S.vip.amt)}${S.vip.per === "set" ? "／セット" : "（1 回）"}` : "使わない"], ["本指名・場内・同伴", `¥${yen(S.fees.hon)}・¥${yen(S.fees.jo)}・¥${yen(S.fees.dohan)}`], ["サービス料", `${S.svc}%${seats.vip > 0 ? `／VIP ${S.svcVip}%` : ""}`]])}
             {box(3, "メニュー", [["レジに出す商品", `${menuCount(S)} 品`], ["カテゴリ", `${S.menu.filter((c) => c.on).length} 個`], ...(zeroItems.length ? [["値段 0 円の商品（このまま直せます）", <div key="z" style={{ display: "grid", gap: 6 }} data-setup-zero-list={zeroItems.length}>{zeroItems.map((z) => <div key={`${z.ci}:${z.ii}`} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ minWidth: 0 }}>{z.cat}／{z.n}</span><span data-setup-field={`confirm:menu:${z.ci}:${z.ii}:p`}><Money value={z.p} pre onChange={(n) => up((s) => { s.menu[z.ci].items[z.ii].p = n; })} width={104} /></span></div>)}</div>] as [string, React.ReactNode]] : [])])}
-            {box(4, "キャスト待遇", [["基本時給／体入", `¥${yen(p.base)}／¥${yen(p.trial)}（${trialDaysOf(S)} 日）`], ["バック（本指名・同伴）", `¥${yen(S.back.hon)}・¥${yen(S.back.dohan)}`], ["商品バックの割合（本／場内／フリー）", `${S.kindRate.hon}／${S.kindRate.jo}／${S.kindRate.free}%`], ["時給スライド", p.slide === "rate" ? `${slideLabel}（${RATE_SLIDE_BASE_UNTIL_TIERS}）` : slideLabel], ["ノルマ／達成ボーナス", `${p.norma ? "使う" : "使わない"}／${p.bonus ? "使う" : "使わない"}`], ["給与", `${({ month: "月ごと", half: "半月ごと", daily: "日ごと" } as const)[pr.period]}・支払 ${payDayOf(S)} 日`], ["送りの基本額（保存する額）", okuriBaseOf(S) === null ? "未入力" : `¥${yen(okuriBaseOf(S)!)}${pr.okuriMode === "fixed" ? "（本人の退勤・店の端末で記録する額）" : ""}`] /* ★■6-1: 確認の画面に保存する額 */], true)}
+            {box(4, "キャスト待遇", [["基本時給／体入", `¥${yen(p.base)}／${trialConfirmOf(S, store.setupDone, store.current.trial)}`] /* ★c12: 体入の答えで字を変える（ない＝体入なし・あとで＝体入はあとで・やり直し＝今の店の値） */, ["バック（本指名・同伴）", `¥${yen(S.back.hon)}・¥${yen(S.back.dohan)}`], ["商品バックの割合（本／場内／フリー）", `${S.kindRate.hon}／${S.kindRate.jo}／${S.kindRate.free}%`], ["時給スライド", p.slide === "rate" ? `${slideLabel}（${RATE_SLIDE_BASE_UNTIL_TIERS}）` : slideLabel], ["ノルマ／達成ボーナス", `${p.norma ? "使う" : "使わない"}／${p.bonus ? "使う" : "使わない"}`], ["給与", `${({ month: "月ごと", half: "半月ごと", daily: "日ごと" } as const)[pr.period]}・支払 ${payDayOf(S)} 日`], ["送りの基本額（保存する額）", okuriBaseOf(S) === null ? "未入力" : `¥${yen(okuriBaseOf(S)!)}${pr.okuriMode === "fixed" ? "（本人の退勤・店の端末で記録する額）" : ""}`] /* ★■6-1: 確認の画面に保存する額 */], true)}
             {box(5, "スタッフ", [["登録", `${S.staff.filter((s) => s.n.trim()).length} 人`]])}
             {box(6, "シフト・勤怠", [["集め方", ({ want: "シフト希望", off: "休み希望のみ", store: "店が決める" } as const)[S.shift.mode]], ["必要人数（日〜土）", S.shift.need.map((n, i) => (shop.holidays.includes(WD[i]) ? 0 : n)).join("・")], ["最初の期間", `${S.firstShift.from.slice(5).replace("-", "/")}〜${S.firstShift.to.slice(5).replace("-", "/")}`], ["打刻", `${S.punch.how === "device" ? "店の端末だけ" : "本人のスマホからも"}・丸め ${punchRoundLineOf({ unit: S.punch.round, mode: S.punch.roundMode ?? "nearest" })}`]])}
             {box(7, "会計・レジ", [["キャストのレジ使用", ({ off: "使わない", order: "注文まで", pay: "会計まで" } as const)[r.castReg]], ["カード手数料", `${cardFeePctOf(S)}%`], ["現金割引", S.cashOff ? `${cashRateOf(S)}%（${S.cashBase === "total" ? "合計から" : "小計から"}）` : "使わない"], ["釣銭準備金", `¥${yen(cashFloatOf(S))}`], ...(S.seats.vip > 0 ? [["サービス料（VIP 席）", `${svcVipOf(S)}%`] as [string, string]] : []), ["送り返した時間の自動確定", autoConfirmHoursOf(S) === 0 ? "自動確定しない" : `${autoConfirmHoursOf(S)} 時間後`], ["現金割引", S.cashOff ? `${S.cashRate}%（${S.cashBase === "total" ? "合計" : "小計"}から）` : "なし"], ["領収書", S.receipt.tno ? "登録番号あり" : "登録番号なし"], ["店の端末", r.kiosk ? (S.devReg ? `登録する（${S.devName}）` : "あとで登録") : "使わない"]])}
@@ -815,7 +840,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
                 {S.payroll.okuriMode === "fixed" && <div><span style={t.fieldLabel}>送りの距離区分</span><br /><SegSelect value={f.dist} onChange={(v) => up((s) => { s.castForm.dist = v; })} options={[["near", "近"], ["mid", "中"], ["far", "遠"]] as const} ariaLabel="送りの距離区分" /></div>}
                 <label style={{ display: "flex", gap: 10, alignItems: "center", alignSelf: "end", minHeight: 48 }}><input type="checkbox" checked={f.invite} onChange={(e) => up((s) => { s.castForm.invite = e.target.checked; })} style={{ width: 22, height: 22 }} /><span>メールがあればログイン ID と初期パスワードを出す</span></label>
               </div>
-              <p style={note} data-setup-trial-note="1">{TRIAL_NOT_HERE}。ここで登録する人は在籍・基本プランです。源泉の区分は契約区分から既定で入ります（業務委託＝{S.payroll.whtCast === "hostess" ? "ホステス報酬" : "対象外"}・雇用＝給与）。生年月日は 18 歳の確認に使います（必須）。</p>
+              <p style={note} data-setup-trial-note="1">{trialNoteShown && `${TRIAL_NOT_HERE}。`}{/* ★c12（決めの問い 7）: 体験入店が「ない」の新しい店では出さない（字だけ・登録の断りは今のまま） */}ここで登録する人は在籍・基本プランです。源泉の区分は契約区分から既定で入ります（業務委託＝{S.payroll.whtCast === "hostess" ? "ホステス報酬" : "対象外"}・雇用＝給与）。生年月日は 18 歳の確認に使います（必須）。</p>
               {castMsg && <Message kind={/失敗|止まりました/.test(castMsg) ? "error" : "success"}>{castMsg}</Message>}
               <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGold }} disabled={castBusy || !f.g.trim() || !f.birthday} data-addcast="1" onClick={() => void addCast({ g: f.g.trim(), n: f.n, st: f.st, kind: f.kind, plan: f.st === "体入" ? "体験入店" : f.plan, tel: f.tel, mail: f.mail, pin: PIN_RE.test(f.pin) ? f.pin : genPin(), dist: f.dist, inv: f.invite && !!f.mail.trim(), birthday: f.birthday }).then((ok) => { if (ok) up((s) => { s.castForm = { ...s.castForm, g: "", n: "", st: "在籍", plan: "基本プラン", tel: "", mail: "", pin: "", dist: "mid", birthday: "" }; }); })}>{castBusy ? "登録中…" : "登録して次の人へ"}</button></div>
             </section>
@@ -824,7 +849,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
               <h3 style={h3}>CSV で一括登録</h3>
               <p style={lead}>今の名簿を表計算ソフトで CSV にして取り込みます。1 行目は見出しです。</p>
               <div><span style={t.fieldLabel}>列（この順番）</span><div style={{ ...input, width: "100%", fontFamily: "ui-monospace, monospace", fontSize: 13 }}>{CSV_HEADER}</div></div>
-              <p style={note}>在籍区分＝在籍（空なら在籍。「体入」の行は取り込みません＝体験入店の人は後でキャストの画面の「体入を追加」から）、契約区分＝業務委託／雇用、待遇プラン＝基本プラン（空でよい）、PIN＝4〜6 桁（空なら自動で振る）、送り距離＝近／中／遠（空なら中）、生年月日＝2000/1/1 の形（必須・18 歳の確認に使います）。メールがある人には、ログイン ID（メール）と初期パスワードをこの画面に出します（メールは送りません）。生年月日が空・18 歳未満の行は赤で示し、登録しません。</p>
+              <p style={note}>在籍区分＝在籍（空なら在籍{trialNoteShown ? "。「体入」の行は取り込みません＝体験入店の人は後でキャストの画面の「体入を追加」から" : ""}）、契約区分＝業務委託／雇用、待遇プラン＝基本プラン（空でよい）、PIN＝4〜6 桁（空なら自動で振る）、送り距離＝近／中／遠（空なら中）、生年月日＝2000/1/1 の形（必須・18 歳の確認に使います）。メールがある人には、ログイン ID（メール）と初期パスワードをこの画面に出します（メールは送りません）。生年月日が空・18 歳未満の行は赤で示し、登録しません。</p>
               <div className="nox-actions" style={{ marginTop: 8 }}>
                 <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => { void navigator.clipboard?.writeText(CSV_HEADER); setCastMsg("見出し行をコピーしました"); }}>見出し行をコピー</button>
                 <label style={{ ...t.btnGhost, ...t.btnSm, display: "inline-flex", alignItems: "center", cursor: "pointer" }}>CSV ファイルを選ぶ<input type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e) => { const fl = e.target.files?.[0]; if (!fl) return; const rd = new FileReader(); rd.onload = () => setS((s) => ({ ...s, csvRows: parseCsv(String(rd.result)) })); rd.readAsText(fl, "UTF-8"); }} /></label>

@@ -52,6 +52,10 @@ export function inRegisterWindowOf(shift: { start_hm: string; end_hm: string } |
 }
 export const PUNCH_STORE_OFF_NOTE = "この店では出勤・退勤を店が記録します（打刻はありません）";
 export const OFF_DUTY_TEXT_STORE = "確定シフトの時間内（前後の窓）か、店長の「今日だけ許可」でレジを開けます";
+/** ★束 N1（12/3）: レジを開く話でない所（ドリンクの申告の承認・取消・代行）の 'off duty' の字＝「出勤してから操作できます」の向き。打刻しない店は窓の案内（OFF_DUTY_TEXT_STORE と同じ型・「操作できます」） */
+export const OFF_DUTY_ACTION_TEXT = "出勤してから操作できます（店の端末で出勤の打刻をしてください）";
+export const OFF_DUTY_ACTION_TEXT_STORE = "確定シフトの時間内（前後の窓）か、店長の「今日だけ許可」で操作できます";
+export const offDutyActionTextOf = (storeDecides: boolean): string => (storeDecides ? OFF_DUTY_ACTION_TEXT_STORE : OFF_DUTY_ACTION_TEXT);
 /** 営業時計の今（分・0〜47 時）＝JST の時刻が cutoff より前なら +24h */
 export function bizNowMinOf(nowMs: number, cutoffHm: string): number {
   const d = new Date(nowMs + 9 * 3600_000); const h = d.getUTCHours(), m = d.getUTCMinutes();

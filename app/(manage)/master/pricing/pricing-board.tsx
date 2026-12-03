@@ -43,6 +43,7 @@ import PricingPanel from "../pricing-panel";
 import RankShiftTimeCard from "./rank-shift-time-card"; // ★0208（N6）
 import ExtShimeiCard from "./ext-shimei-card"; // ★0217（起票167）: 延長指名（ON／OFF・額）＝指名・同伴料金の枠の中
 import { extShimeiAmountOf } from "@/lib/nox/pricing/ext-shimei";
+import { priceDisplaySwitchConfirmOf, priceDisplaySwitchNoteOf, taxSavedTextOf } from "@/lib/nox/pricing/price-display-switch"; // ★束 N1（12/3・312 案 A）: 内税⇄外税は換算しない＝切り替える時に確かめる
 import FirstVisitCard from "./first-visit-card"; // ★0210（起票140）: 初回料金（旗の後ろ）
 import { firstVisitErrJa, firstVisitShadowBlockOf } from "@/lib/nox/register/first-visit"; // ★0210 v2（相談役 11/25 の便 F【F5】の決め）: 初回の区分のセットの行が当たらない並びになる保存は止める
 import TimePricingPanel from "../time-pricing-panel";
@@ -432,6 +433,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     if (tInv === "registered" && tBts !== "taxable") { setTaxMsg("インボイス登録は課税事業者のみ選択できます"); return; }
     if (tInv === "registered" && reg === "") { setRegErr("インボイス登録済みの場合は登録番号が必要です"); setTaxMsg("登録番号を入力するか、インボイスを「未登録」にしてください"); return; }
     if (reg !== "" && !/^T[0-9]{13}$/.test(reg)) { setRegErr("登録番号は T＋数字13桁で入力してください"); setTaxMsg("登録番号の形を確認してください"); return; }
+    if (tPd !== taxBase.pd && !confirm(priceDisplaySwitchConfirmOf(taxBase.pd, tPd))) return; // ★束 N1（12/3・312 案 A）: 価格表示を切り替える時だけ＝額は換算しない事を確かめる（やめたら何も送らない）
     const surRate = taxSavedSur; // ★便 X13-G W-17: 旧「お客様へ加算」の器は画面から外した＝保存済みの値をそのまま送る（7 引数全値明示は不変）
     setTaxBusy(true);
     const { error } = await supabase.rpc("set_store_tax_config", {
@@ -447,7 +449,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     if (error) { setTaxMsg(taxErrJa(error.message)); return; }
     setTaxSavedSur(surRate);
     setTaxBase({ bts: tBts, pd: tPd, inv: tInv, reg, rnd: tRnd });
-    setTaxMsg("税設定を保存しました（開卓済みの伝票には影響しません）");
+    setTaxMsg(taxSavedTextOf(rules0175On())); // ★束 N1 門の前（12/3 決め 8-4）: 今の動きどおりの字（丸めは開いている伝票にも効く＝0175 ★29・フラグ false は今の字のまま）
   }
   // ★便 SH-UI-c2 C2-15 ③: 「税・サービス料を保存」＝サ料率（PricingPanel の save＝set_store_pricing）→税設定（set_store_tax_config）の順に 1 ボタンで
   const serviceSaveRef = useRef<(() => Promise<boolean>) | null>(null);
@@ -1806,6 +1808,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             </span>
             <SegSelect value={tPd} onChange={(v) => setTPd(v)}
               options={tBts === "exempt" ? [["tax_included", "内税"]] as const : [["tax_included", "内税"], ["tax_excluded", "外税"]] as const} />{/* ★裁定512-23（#296）: 免税事業者は外税を出さない */}
+            {priceDisplaySwitchNoteOf(taxBase.pd, tPd) && !(tBts === "exempt" && tPd === "tax_excluded") && <span style={{ display: "block", width: "100%", fontSize: 11, color: "var(--sub)", lineHeight: 1.6 }} data-price-display-switch="1">{priceDisplaySwitchNoteOf(taxBase.pd, tPd)}</span>}{/* ★束 N1（12/3・312 案 A）: 切り替えを選んだ時だけの灰色の 1 行 */}
             {tBts === "exempt" && tPd === "tax_excluded" && <span style={{ display: "block", width: "100%" }} data-field-err="exempt-excluded"><Message kind="error">{EXEMPT_EXCLUDED_ERR}</Message></span>}
           </div>
           <div className="nox-listrow nox-setrow">

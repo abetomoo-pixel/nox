@@ -43,7 +43,7 @@ import { issueDateDefaultOf } from "@/lib/nox/payroll/advance-okuri";
 import { okuriModeOf, okuriFlatTiersOf, okuriTierLabelOf } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）・追補（0180）: 送り区分
 import { okuriTiersOn } from "@/lib/nox/rules-0175/flag"; // ★裁定414 追補（0180）
 import { mig0201cOn } from "@/lib/nox/rules-0175/flag"; // ★0201c（裁定480・484）: 体入の条件・本採用／見送り
-import { SET_CAST_TRIAL_RPC, TRIAL_DECIDE_RPC, TRIAL_HIRE_NEXT_PERIOD_NOTE, TRIAL_HIRE_NO_PLAN_NOTE, trialCastArgsOf, trialCastColsOf, trialDecideArgsOf, trialStoreTermsOf } from "@/lib/nox/cast/trial-terms";
+import { SET_CAST_TRIAL_RPC, TRIAL_DECIDE_RPC, TRIAL_HIRE_NEXT_PERIOD_NOTE, TRIAL_HIRE_NO_PLAN_NOTE, TRIAL_STORE_WAGE_MISSING_NOTE, trialCastArgsOf, trialCastColsOf, trialDecideArgsOf, trialStoreTermsOf } from "@/lib/nox/cast/trial-terms";
 const CAST_RELOAD_COLS: string = okuriTiersOn() ? "id, name, user_id, photo_updated_at, is_active, store_id, left_on, rank_id, joined_on, kind, employment, employment_valid_from, shift_request_mode, okuri_tier" : "id, name, user_id, photo_updated_at, is_active, store_id, left_on, rank_id, joined_on, kind, employment, employment_valid_from, shift_request_mode";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep P-4
 import AvailabilityEditor from "@/components/nox/availability-editor"; // ★便 P175-prep P-4（裁定397＋413）: 基本の働き方
@@ -768,12 +768,22 @@ export default function CastsBoard({
       });
       const body = (await res.json()) as InviteResult & { error?: string };
       if (!res.ok) setInvErr(body.error ?? `失敗しました（${res.status}）`);
-      else { setInvResult(body); await reloadLoginCasts(); }
+      else {
+        setInvResult(body);
+        if (body.initial_password) setMsg(invMode === "invite" ? `${invTarget.name} を招待しました。初期パスワードは、招待の直後の窓にだけ表示されます。閉じた後は、もう表示されません` : `${invTarget.name} のパスワードを再発行しました。新しいパスワードは、再発行の直後の窓にだけ表示されます。閉じた後は、もう表示されません`); // ★12/02 夜便 C-9（13 と同じ形）: 窓を閉じた後の緑の 1 行（Toast は文言で色を決める＝ERROR_WORDS の語を入れない）
+        await reloadLoginCasts();
+      }
     } catch (e) {
       setInvErr((e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  // ★12/02 夜便 C-9（13 と同じ形）: パスワードを出した窓は「閉じる」だけで閉じる（外・Esc では閉じない）。閉じる前に確かめる＝閉じた後は出し直せない
+  function closeInvite() {
+    if (invResult?.initial_password && !confirm("閉じると、このパスワードは二度と表示できません。控えましたか？")) return;
+    setInvTarget(null);
   }
 
   async function copyInvite() {
@@ -995,6 +1005,7 @@ export default function CastsBoard({
                           {cands.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                         </select>
                       </label>}
+                  {mig0201cOn() && trialStoreTermsOf(stores.find((s) => s.id === sid)?.settings_json ?? null).wage === null && <p style={{ flexBasis: "100%", margin: 0, fontSize: 12, color: "var(--bad)", lineHeight: 1.6 }} data-trial-add-wage-missing="1">{TRIAL_STORE_WAGE_MISSING_NOTE}</p>}{/* ★c12（決めの問い 3）: 店の体入の時給が無い時だけ 1 行（読むのは持っている settings_json だけ・登録と式は変えない） */}
                 </div>
               );
             })()}
@@ -1724,7 +1735,7 @@ export default function CastsBoard({
 
       {/* 招待/PW再発行モーダル（staff-board の追加モーダル雛形・PW は一度だけ表示） */}
       {invTarget && (
-        <Modal onClose={() => !busy && !invResult && setInvTarget(null)}>
+        <Modal onClose={() => !busy && !invResult && setInvTarget(null)} dismissible={!invResult?.initial_password} portal>{/* ★12/02 夜便 C-9（13 と同じ形）: パスワードを出している間は外・Esc で閉じない／body へ出す */}
             {!invResult ? (
               <>
                 <h2 style={secTitle}>{invMode === "invite" ? `${invTarget.name} を招待` : `${invTarget.name} のパスワード再発行`}</h2>
@@ -1760,7 +1771,7 @@ export default function CastsBoard({
                 <p style={{ ...t.alert, marginBottom: 10 }}>このパスワードは再表示できません。キャストに安全に渡してください。</p>
                 <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
                   <button style={btnGhost} onClick={() => void copyInvite()}>{invCopied ? "コピーしました ✓" : "ID とパスワードをコピー"}</button>
-                  <button style={btnGold} onClick={() => setInvTarget(null)}>閉じる</button>
+                  <button style={btnGold} onClick={closeInvite} data-cast-invite-close="1">閉じる</button>
                 </div>
               </>
             ) : (

@@ -6,7 +6,7 @@
 //   書込（契約の登録・打刻の修正・確定）は器のみ＝RPC は次便・staff_payroll_runs への確定ボタンは置くが無効（第 2 期の注記）。
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { mig0213On, mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0213／0214
-import { dayAdjOfSource, loadDayAdjSource } from "@/lib/nox/punch/day-adj-load"; // ★0213／0214
+import { dayAdjOfSource, loadDayAdjSource, staffDayAdjStoreOf } from "@/lib/nox/punch/day-adj-load"; // ★0213／0214 ★食い違い 274（4b）: staffDayAdjStoreOf
 import type { DayAdj } from "@/lib/nox/punch/day-window";
 import ContractChip from "@/components/nox/contract-chip"; // ★便 D M-99
 import Link from "next/link"; // ★便 M3 M-23 ②: 「日ごとの勤怠を開く」（給与 › 勤怠（スタッフ）へ）
@@ -32,7 +32,7 @@ import { STAFF_PAID_UNLOCK_NOTE, STAFF_PAY_METHOD_LABEL, staffPayMarkableOf, sta
 import { isStaffLaborPayMismatch, staffLaborMismatchJa, staffLaborRowOf, type StaffLaborRow } from "@/lib/nox/staff/labor"; // ★0194（裁定445 ①②）: 月の確定と同時に送る確定額の行（内訳つき） ★決め 3（2026-11-28）: 断られたときの文
 import { staffListedMemsOf } from "@/lib/nox/staff/listed"; // ★#109（決め 11/29 の 3）: 表と月の確定に並べる人（在籍中＋解除した人のうちその月に打刻か確定額の行がある人）
 import Withholding432Panel from "@/components/nox/withholding-432-panel";
-import { jstMonthBoundsOf, staffReferralMonthOf, staffReferralMonthText, type ReferralPaidRow, type StaffReferralMonth, type StaffReferrerRow } from "@/lib/nox/master/referrer-wh"; // ★税の束（#234 (イ)・決め 6-A）: その月に支払った紹介料の合計（読むだけ）
+import { jstMonthBoundsOf, staffReferralMonthOf, staffReferralMonthText, staffReferralNoContractText, staffReferralContractorText, type ReferralPaidRow, type StaffReferralMonth, type StaffReferrerRow } from "@/lib/nox/master/referrer-wh"; // ★税の束（#234 (イ)・決め 6-A）: その月に支払った紹介料の合計（読むだけ）
 import { WITHHOLDING_ADVICE_NOTE, WITHHOLDING_KIND_LABEL, WITHHOLDING_KIND_SELECT_NOTE, WITHHOLDING_KIND_SHORT, PAYMENT_REPORT_NOTE, defaultWithholdingKindOf, staffWithholdingKindChoicesOf, withholdingKindOf, type EmployeeDeductionKind, type EmployeeDeductionRow } from "@/lib/nox/payroll/withholding-kind";
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { punchModeOf } from "@/lib/nox/shift/punch-mode"; // ★#273（裁定511-15）: 打刻しない店の判定（旗 false＝常に打刻する店）
@@ -105,9 +105,11 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     const { data: al } = mig0195On() ? await supabase.from("staff_allowances").select("membership_id, name, amount, sort").eq("is_active", true).order("sort") : { data: null }; // ★0195: 名称つきの固定手当＝見込み（staffPayOf）と確定（staffLaborRowOf の allowances）に
     setContracts(Object.fromEntries(attachStaffAllowances((cc.data ?? []) as StaffContract[], al as StaffAllowanceRow[] | null).map((c) => [c.membership_id, c])));
     setPunches((pp.data ?? []) as StaffPunch[]);
+    const stSettings = new Map<string, Record<string, unknown> | null>(); // ★食い違い 274（4b）: 店の設定（打刻しない店はスタッフの時間に丸め・休憩を当てない）
     { // ★#273（裁定511-15）: 打刻しない店＝スタッフの時間は確定シフトから（打刻・店の修正がある日はそのまま・当欠は 0）。旗 false・打刻する店だけなら読まない＝今と同じ
       const sids = [...new Set(rows.map((m) => m.store_id))];
       const { data: sts } = sids.length ? await supabase.from("stores").select("id, settings_json").in("id", sids) : { data: [] };
+      for (const s of (sts ?? []) as { id: string; settings_json: Record<string, unknown> | null }[]) stSettings.set(s.id, s.settings_json);
       const modeIds = ((sts ?? []) as { id: string; settings_json: Record<string, unknown> | null }[]).filter((s) => punchModeOf(s.settings_json) === "store").map((s) => s.id);
       if (modeIds.length) {
         const [sh, ab] = await Promise.all([
@@ -119,9 +121,9 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
         setStoreMode({ storeIds: new Set(modeIds), shifts: (sh.data ?? []) as StaffShiftRow[], absent });
       } else setStoreMode(null);
     }
-    if (mig0213On() || mig0214On()) { // ★0213／0214（相談役 11/25）: 店ごとの丸めの履歴と休憩（スタッフは確定シフトの基準を持たない＝いつも当てる）。旗 false＝読まない
+    if (mig0213On() || mig0214On()) { // ★0213／0214（相談役 11/25）: 店ごとの丸めの履歴と休憩（スタッフは確定シフトの基準を持たない＝打刻から数える日は当てる）。★食い違い 274（4b）: 打刻しない店は当てない（確定シフトの日も店が入れた日も打刻ではない）。旗 false＝読まない
       const storeIds = [...new Set(rows.map((m) => m.store_id))];
-      const fs = await Promise.all(storeIds.map(async (sid) => [sid, dayAdjOfSource(await loadDayAdjSource(supabase, sid, from, to), {})] as const));
+      const fs = await Promise.all(storeIds.map(async (sid) => [sid, dayAdjOfSource(await loadDayAdjSource(supabase, sid, from, to), staffDayAdjStoreOf(stSettings.get(sid) ?? null))] as const));
       const byStore = new Map(fs); const storeOfMem = new Map(rows.map((m) => [m.id, m.store_id]));
       setStaffAdj(() => (mid: string, bd: string) => byStore.get(storeOfMem.get(mid) ?? "")?.(mid, bd) ?? null);
     }
@@ -165,6 +167,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     for (const p of punches) (byMem.get(p.membership_id) ?? byMem.set(p.membership_id, []).get(p.membership_id)!).push(p);
     // 本人画面＝RLS で自分の membership 行だけが読める（memberships_select）＝scope "me" は読めた行をそのまま使う
     const listedIds = new Set<string>([...byMem.keys(), ...(storeMode ? staffStoreModeShiftMemIdsOf(storeMode.shifts, todayBiz, (mid, bd) => storeMode.absent.get(mid)?.has(bd) ?? false) : [])]); // ★#109-8（決めの問い 109-8＝はい）: 打刻しない店は、その月に確定シフトから数える日（営業日の今日まで・当欠でない）がある人も、打刻のある人と同じに並べる（在籍を解除した人も）
+    if (scope === "store") for (const mid of Object.keys(refMonth)) if (!contracts[mid] && (refMonth[mid]?.total ?? 0) > 0) listedIds.add(mid); // ★束 N1 門の前（12/3 決め 8-5）: 在籍を解除した人で、契約も打刻も無いが、その月に紹介料を受けた人も表に並べる（契約が無い人だけ＝月の確定の p_labor は x.contract の人だけ＝送る行は変わらない・読むだけ）。在籍中の人は今も並ぶ（staffListedOf の is_active）
     return (scope === "store" ? staffListedMemsOf(mems, listedIds, new Set(Object.keys(frozen))) : mems.filter((m) => m.is_active)).map((m) => { // ★#109（決め 11/29 の 3）: 店の表は、在籍を解除した人も、その月に打刻か確定額の行があれば並べる（月の確定に送る行もこの rows から作る＝下の confirmMonth）。本人の画面は今と同じ
       const c = contracts[m.id] ?? null;
       const punchDays = staffHoursOf(byMem.get(m.id) ?? [], staffAdj ? (bd: string) => staffAdj(m.id, bd) : null);
@@ -173,7 +176,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
       return { m, name: users[m.user_id]?.name ?? "—", store: stores.find((s) => s.id === m.store_id)?.name ?? "—", contract: c, days, kind,
         pay: c ? staffPayOf(c, days, kind ? { kind, override: w432.ov[m.id] ?? null, deductions: w432.ded[m.id] ?? [] } : undefined) : null };
     }).sort((a, b) => a.store.localeCompare(b.store) || a.name.localeCompare(b.name));
-  }, [mems, users, contracts, punches, stores, w432, staffAdj, storeMode, todayBiz, frozen, scope]);
+  }, [mems, users, contracts, punches, stores, w432, staffAdj, storeMode, todayBiz, frozen, scope, refMonth]);
   // ★便 M3 M-21: 働き方の欄＝雇用形態・給与の形・額＝staff_contract_set（0176・patch）。源泉区分は下の既存の欄（雇用形態から既定）
   // ★食い違い 102（2026-12-01）: 雇用形態と給与の形の候補は lib/nox/staff/work（編集の窓と同じ）＝給与の形は雇用形態で絞る（委託＝日給・月額固定・時給（問い 102-1 の起草＝0268）／雇用＝時給・月給＝staff_contract_set と同じ線）
   function openContract(memId: string) {
@@ -265,6 +268,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                     {contractMsg && <Message kind={/エラー/.test(contractMsg) ? "error" : "success"} style={{ margin: "6px 0 0" }}>{contractMsg}</Message>}
                   </div>
                   {!daily && <div className="nox-actions" style={{ margin: "0 0 8px" }}><Link href={`/payroll?tab=attendance&who=staff&mem=${r.m.id}`} style={{ ...t.btnGhost, ...t.btnSm, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-staff-daily-link={r.m.id}>日ごとの勤怠を開く</Link></div>}{/* ★便 M3 M-23 ②: 正本（給与 › 勤怠（スタッフ））へ */}
+                  {!r.contract && staffReferralNoContractText(refMonth[r.m.id]) && <div data-staff-referral-month={r.m.id} data-staff-referral-nocontract="1"><Message kind="error" style={{ margin: "0 0 6px" }}>{staffReferralNoContractText(refMonth[r.m.id])}</Message></div>}{/* ★束 N1（12/3・相談役 12:16 の足し 8）: 契約の無い人にも月の紹介料の合計だけ出す（M-80 ② の源泉区分・控除の塊は契約のある人だけのまま・額は読むだけ） */}
                   {r.kind && r.pay && (<>{/* ★便 A M-80 ②: 源泉区分・控除は契約がある人だけ */}
                   <label style={{ ...t.fieldLabel, display: "block", marginBottom: 6 }}>源泉区分{" "}
                     <SegSelect value={w432.kind[r.m.id] ?? ""} onChange={(v) => void setKind(r.m.id, v)} options={[["", `既定（${WITHHOLDING_KIND_SHORT[defaultWithholdingKindOf({ subject: "staff", contractKind: r.contract?.contract_kind })]}）`] as const, ...staffWithholdingKindChoicesOf(w432.kind[r.m.id]).map((k) => [k, WITHHOLDING_KIND_LABEL[k]] as const)]} ariaLabel="源泉区分" wrap />{/* ★M-82: 源泉区分＝ボタン群 ★0188（裁定434 ①）: none／hostess／other_204／manual */}
@@ -272,6 +276,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                   {mig0188On() && <p style={{ ...t.sub, margin: "0 0 6px" }} data-withholding-kind-note="1">{WITHHOLDING_KIND_SELECT_NOTE}{PAYMENT_REPORT_NOTE[r.kind] ? "・" + PAYMENT_REPORT_NOTE[r.kind] : ""}</p>}{/* ★0188（裁定434 ②③） */}
                   {kindMsg && <Message kind={kindMsg.includes("エラー") ? "error" : "success"} style={{ margin: "0 0 6px" }}>{kindMsg}</Message>}
                   {r.contract?.contract_kind !== "contractor" && staffReferralMonthText(refMonth[r.m.id]) && <div data-staff-referral-month={r.m.id}><Message kind="error" style={{ margin: "0 0 6px" }}>{/* ★相談役 12/2 21:10: 注意は赤 */}{staffReferralMonthText(refMonth[r.m.id])}</Message></div>}{/* ★税の束（#234 (イ)・決め 6-A）: 雇用の人だけ（業務委託は給与ではない）・読むだけ・額は給与に足さない */}
+                  {r.contract?.contract_kind === "contractor" && staffReferralContractorText(refMonth[r.m.id]) && <p style={{ ...t.sub, fontSize: 12, margin: "0 0 6px" }} data-staff-referral-month={r.m.id} data-staff-referral-contractor="1">{staffReferralContractorText(refMonth[r.m.id])}</p>}{/* ★束 N1 門の前（12/3 決め 8-6）: 業務委託の人＝給与に含める字は出さない・報酬として支払済み（源泉は紹介者の区分のとおり）＝灰色の 1 行・額は読むだけ */}
                   <Withholding432Panel key={`${r.m.id}-${month}`} period={month} subjectKind="staff" subjectId={r.m.id} kind={r.kind}
                     auto={r.pay.withholdingAuto ?? r.pay.withholding} override={typeof r.pay.withholdingOverride === "number" ? r.pay.withholdingOverride : null}
                     deductions={w432.ded[r.m.id] ?? []} editable={(!run || run.status === "open") && !lockedStores.has(r.m.store_id) && !paidByStore[r.m.store_id]} onSaved={async () => { await load(); }} />

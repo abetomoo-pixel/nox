@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
-import { OFF_DUTY_TEXT_STORE, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★裁定472（0268）: 'off duty' の和文＝盤面の offDutyJa と同じ言い方
+import { offDutyActionTextOf, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★裁定472（0268）: 'off duty' の和文 ★束 N1（12/3）: 「操作できます」の向き（盤面の代行・取消と同じ部品）
 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 type Claim = {
@@ -48,9 +48,7 @@ export default function DrinkClaimQueue({ storeId }: { storeId?: string } = {}) 
   //   店の設定は断られた時だけ読む（店長以上は柵を免除＝断られるのは出勤していないスタッフだけ）。
   const offDutyText = async (): Promise<string> => {
     const { data: st } = storeId ? await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle() : { data: null };
-    return storeDecidesPunchOf((st?.settings_json ?? null) as Record<string, unknown> | null)
-      ? OFF_DUTY_TEXT_STORE
-      : "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）";
+    return offDutyActionTextOf(storeDecidesPunchOf((st?.settings_json ?? null) as Record<string, unknown> | null)); // ★束 N1（12/3）: 承認はレジを開く話でない＝「出勤してから操作できます」の向き（打刻しない店は窓の案内・同じ部品）
   };
   const [claims, setClaims] = useState<Claim[]>([]);
   // ★R-2b: 申告キャスト自身の名簿キー（`${check_id}:${cast_id}` → unit4 キー）。無ければ派生サマリへ縮退。

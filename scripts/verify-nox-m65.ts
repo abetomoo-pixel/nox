@@ -121,7 +121,7 @@ check("m81(14-1) Modal＝常に overflow auto（scroll の有無によらず）�
   && gcss.includes("@media (max-width: 900px) { .nox-modal-card { max-height: calc(100dvh - env(safe-area-inset-top, 0px)); } }") && /\.nox-formmodal-head \{[^}]*position: sticky; top: -15px; z-index: 2;/.test(gcss) && /\.nox-formmodal-foot \{[^}]*position: sticky; bottom:/.test(gcss));
 check("m81(14-2) スタッフ登録モーダル＝題名「スタッフ登録」は .nox-formmodal-head（× つき）・登録する／キャンセルは .nox-formmodal-foot（sticky）・Modal の呼び出しは不変（scroll 不要）",
   sbd.includes('<div className="nox-formmodal-head" data-staff-register-head="1">') && sbd.includes("<strong>スタッフ登録</strong>") && sbd.includes('<div className="nox-formmodal-foot" data-staff-register-foot="1"') && !sbd.includes("<h2 style={secTitle}>スタッフ登録</h2>")
-  && sbd.includes("<Modal onClose={() => !busy && !aResult && !aInvite && setAddOpen(false)}>"));
+  && sbd.includes("<Modal onClose={() => !busy && !aResult && !aInvite && setAddOpen(false)} dismissible={!aInvite && !aResult?.initial_password} portal>") /* ★12/02 夜便 C-9: 招待リンク・初期パスワードを出す間は外・Esc で閉じない／body へ出す（scroll は今も渡さない） */);
 
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-m65 ALL PASS (${pass} assertions)`);

@@ -974,7 +974,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                 const ded = pay ? totalDeductionsOf(pay) : null; // 裁定264-3（旧: z(fixedDed)+…+z(normPenalty) の 7 項）
                 const daily = dailyPaidOf(pay); // ★251: 日払い済み（控除計 ded には入れない・pay.ts が差引から引いた額＝下書きも凍結も pay.dailyPaidGross）
                 return (
-                <tr key={r.castId} onClick={() => { setSlipPreview(false); setDetailCast((v) => (v === r.castId ? null : r.castId)); }}
+                <tr key={r.castId} className={detailCast === r.castId ? "is-sel" : undefined} /* ★束 N1（12/3）: 右に貼った「状態」の列の地を開いた行の色に（globals.css） */ onClick={() => { setSlipPreview(false); setDetailCast((v) => (v === r.castId ? null : r.castId)); }}
                   style={{ cursor: "pointer", background: detailCast === r.castId ? "var(--card2)" : undefined }}>
                   <td className="c-name" style={t.td}>
                     {/* 段0R 第2陣: モック .castcell 逐語（アバター30px・gap9・名前 bold）。表示のみ・値と並びは不変。 */}
