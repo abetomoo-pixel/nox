@@ -87,9 +87,9 @@ export async function POST(req: Request) {
     // マイナンバー（get_cast_mynumber・service・呼ぶ度 audit・未取得は null）。人数分の read_cast_mynumber 監査が出る。
     const csvRows: TaxRow[] = [];
     for (const tgt of targets) {
-      const { data: myn } = await admin.rpc("get_cast_mynumber", { p_org_id: orgId, p_actor: actorId, p_cast_id: tgt.cast_id });
       const sum = taxSumOf(paysByCast.get(tgt.cast_id) ?? []);
-      if (onlyTargets && !isTaxReportTarget(sum.gross)) continue;
+      if (onlyTargets && !isTaxReportTarget(sum.gross)) continue; // ★254（裁定573・束 N2）: 提出対象だけの時は、対象外の人のマイナンバーを読まない（絞りを読む前に）
+      const { data: myn } = await admin.rpc("get_cast_mynumber", { p_org_id: orgId, p_actor: actorId, p_cast_id: tgt.cast_id });
       csvRows.push({
         name: nameById.get(tgt.cast_id) ?? "",
         realName: realById.get(tgt.cast_id) ?? "",

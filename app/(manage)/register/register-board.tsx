@@ -4471,7 +4471,7 @@ export default function RegisterBoard({
       <p style={{ fontSize: 13, color: "var(--sub)", padding: 16 }}>卓を選択してください。</p>
       {/* ★裁定514-2（#63／#39）: 今日の営業日の会計済みの伝票＝領収書を後から出す（窓を開き直す）・取消（店長以上・関数は今のまま・★裁定526＝締めた日も画面では止めず文で知らせる・★裁定527＝領収書を先に取り消してから伝票）。キャスト本人のレジには出さない */}
       {castLevel === null && (
-        <ClosedChecksPanel storeId={storeId} seats={seats} isManagerUp={isManagerUp}
+        <ClosedChecksPanel storeId={storeId} seats={seats} casts={casts} isManagerUp={isManagerUp} /* ★過去の伝票: キャストで絞る・指名の名前（casts は今の読みのまま＝在籍中の人だけ） */
           onReceipt={(id, total, day) => void reopenReceipt(id, total, day)}
           onVoided={(text) => { setMsg({ to: MSG_FLOOR, text, kind: "ok" }); void loadOpenMap(); }} />
       )}

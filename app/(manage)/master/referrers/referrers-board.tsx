@@ -182,7 +182,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
         <h3 style={t.cardTitle}>紹介料の支払（未払一覧）</h3>
         <p style={{ ...t.sub, fontSize: 12, margin: "0 0 8px", lineHeight: 1.7 }}>
           会計確定で未払が 1 件できます。支払を確定すると源泉（外交員報酬＝同月の支払累計が 120,000 円を超える部分の 10.21%）を DB が計算します。
-          当日現金で支払った分は、支払った営業日の日報の「紹介料(現金)」に集計され、実査差異の式で引かれます。日報を締めた後の営業日は、締めを解除してから支払ってください（締め解除フローを使わない店は、支払った後にその日を再締めすると入ります）。給与には載りません。
+          当日現金で支払った分は、支払った営業日の日報の「紹介料(現金)」に集計され、実査差異の式で引かれます。日報を締めた後の営業日は、締めを解除してから支払ってください（締め解除フローを使わない店は、支払った後にその日を再締めすると入ります）。NOX は紹介料を給与に足しません（雇われているスタッフの分は、店の給与計算に含めてください）。
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8 }}>
           <label style={{ fontSize: 12 }}>営業日 <input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} style={input} /></label>

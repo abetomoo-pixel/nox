@@ -16,7 +16,7 @@ import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・�
 import { PUNCH_CHOICE_NOTE, PUNCH_CHOICE_OPTIONS, punchModeOf, registerWindowOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import UnitInput from "@/components/ui/unit-input"; // ★便 M5b M-50
 import { kioskPersonIdleMinutesOf, kioskPersonIdleValidOf } from "@/lib/nox/kiosk/person-login"; // ★0192 M-49 ★2026-11-13（相談役■2 c）
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { okuriAsks, okuriModeOf } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）
 import OnOffSeg from "@/components/ui/on-off"; // ★便 GV-C C-9（GV-52）
 import { createClient } from "@/lib/supabase/client";
@@ -67,6 +67,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
   const [storeSel, setStoreSel] = useState(stores[0]?.id ?? "");
   const [cur, setCur] = useState<Profile>(EMPTY);   // サーバ現値
   const [form, setForm] = useState<Profile>(EMPTY); // 入力中
+  const selfBeforeOff = useRef(false); // ★176（裁定573-5）: 「キャストの打刻」を使わないにする前の本人のスマホ（読み込んだ時に使わないの店は false＝黙って緩めない）
   const [loaded, setLoaded] = useState(false);
   const [arPolicy, setArPolicy] = useState<string | null>(null); // ★0201b の前提: 売掛の列（cast_liability_allowed の店は ON のまま変えない）
   const [adj, setAdj] = useState<PayAdjustMode>("none"); // ★0187（便 CASH）: 支払方法の調整（なし／カード手数料／現金割引／両方）＝読み込み時に現値から決める
@@ -392,7 +393,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                 )}
                 <span style={label}>キャストの打刻</span>{/* ★便 X13-G W-23: 使う／使わない（店が勤怠を記録）＝下の打刻方法（punch_methods）の組合せ */}
                 <div style={{ margin: "0 0 8px" }} data-cast-punch="1">
-                  <SegSelect value={castPunchOffOf(form.ops.punch_methods) ? "off" : "on"} onChange={(v) => setOps({ punch_methods: castPunchMethodsOf(v === "on", form.ops.punch_methods) })}
+                  <SegSelect value={castPunchOffOf(form.ops.punch_methods) ? "off" : "on"} onChange={(v) => { if (v !== "on") selfBeforeOff.current = form.ops.punch_methods.self; setOps({ punch_methods: castPunchMethodsOf(v === "on", form.ops.punch_methods, undefined, v === "on" ? selfBeforeOff.current : undefined) }); }} /* ★176（裁定573-5）: 「使う」に戻す時は「使わない」の前の本人のスマホの値を保つ（読み込んだ時に「使わない」の店は端末だけ＝上の「打刻」で選び直す） */
                     options={[["on", "使う"], ["off", "使わない（店が勤怠を記録）"]] as const} disabled={busy} ariaLabel="キャストの打刻" />
                   <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4, lineHeight: 1.7 }}>{CAST_PUNCH_OFF_NOTE}</span>
                 </div>

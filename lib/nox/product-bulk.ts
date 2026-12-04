@@ -61,10 +61,27 @@ const normPrice = (s: string) => s.replace(/[¥￥,，\s]/g, "");
 const isIntStr = (s: string) => /^\d+$/.test(s);
 
 // 1行をセルへ分割（タブを含む行はタブ区切り・それ以外はカンマ区切り。全セル trim）。
+// ★140（裁定573・束 N2）: カンマ区切りでは "" で囲んだ欄の中の「,」を区切りにしない（"1,480" を 1 つの欄に）。囲みの "" は外す・囲みの中の "" は " 1 字。
 function splitCells(line: string): string[] {
-  const cells = line.includes("\t") ? line.split("\t") : line.split(/[,，]/);
+  if (line.includes("\t")) return line.split("\t").map((c) => c.trim());
+  const cells: string[] = [];
+  let cur = "";
+  let q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch;
+    } else if (ch === '"' && cur.trim() === "") { q = true; cur = ""; }
+    else if (ch === "," || ch === "，") { cells.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  cells.push(cur);
   return cells.map((c) => c.trim());
 }
+/** ★140: カンマ区切りの行で 6 つ目以降の欄に字がある＝価格の「1,480」が割れた形（黙って捨てずに行の誤りにする） */
+/** ★140: カンマ区切りで「価格 1〜3 桁・原価 3 桁で原価が大きい」＝「1,480」が割れた形に見える行（原価を本当に価格より大きくする時は "" で囲むかタブ区切り） */
+export const PRODUCT_BULK_SPLIT_PRICE = "価格の「,」で欄が割れたように見えます（価格が原価より小さい）。価格に「,」を入れるときは、タブ区切りにするか \"1,480\" のように \"\" で囲んでください。";
+export const PRODUCT_BULK_TOO_MANY_CELLS ="欄が 6 つ以上あります。価格に「,」を入れるときは、タブ区切りにするか \"1,480\" のように \"\" で囲んでください。";
 
 export function parseProductBulk(text: string): ParsedProducts {
   const errors: string[] = [];
@@ -79,6 +96,8 @@ export function parseProductBulk(text: string): ParsedProducts {
     if (line.trim() === "") continue;
     const lineNo = idx + 1;
     const cells = splitCells(line);
+    if (!line.includes("\t") && cells.slice(5).some((x) => x !== "")) { errors.push(`${lineNo}行目: ${PRODUCT_BULK_TOO_MANY_CELLS}`); continue; } // ★140: 6 つ目以降を黙って捨てない（行末の空の「,」だけは今までどおり通す）
+    if (!line.includes("\t") && !line.includes('"') && /^\d{1,3}$/.test(cells[3] ?? "") && /^\d{3}$/.test(cells[4] ?? "") && Number(cells[4]) > Number(cells[3])) { errors.push(`${lineNo}行目: ${PRODUCT_BULK_SPLIT_PRICE}`); continue; } // ★140: 「…,1,480」（価格 1・原価 480）の形＝原価が価格より大きい 3 桁＝割れた価格と読む（"" で囲めば通る）
 
     // ヘッダ行（最初の非空行のみ・先頭セルが「カテゴリ」系）は読み飛ばす。
     if (!seenData && /^(表示)?カテゴリ(名)?$/.test(cells[0] ?? "")) continue;

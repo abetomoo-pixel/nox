@@ -27,9 +27,10 @@ export const KIOSK_PUNCH_OFF_WARN = "打刻端末を外すと、スタッフ・�
 export const castPunchOffOf = (pm: PunchMethods): boolean => !pm.self && !(pm.kiosk && pm.cast_kiosk !== false);
 /** 「キャストの打刻」の 2 択 → punch_methods（使わない＝self／kiosk OFF・proxy ON／使う＝self／kiosk ON・proxy は今のまま） */
 //   ★0233（裁定511-10・食い違い #174）: 旗 true は「使わない」＝self と cast_kiosk を OFF・kiosk は今のまま（店の端末のスタッフ・店長の打刻は別に残す）／「使う」＝self・kiosk・cast_kiosk を ON
-export const castPunchMethodsOf = (useCastPunch: boolean, cur: PunchMethods, split: boolean = mig0233On()): PunchMethods => (split
-  ? (useCastPunch ? { self: true, kiosk: true, cast_kiosk: true, proxy: cur.proxy } : { self: false, kiosk: cur.kiosk, cast_kiosk: false, proxy: true })
-  : (useCastPunch ? { self: true, kiosk: true, proxy: cur.proxy } : { self: false, kiosk: false, proxy: true }));
+//   ★176（裁定573-5・束 N2）: 「使う」に戻す時、本人のスマホ（self）を黙って ON にしない＝keepSelf（「使わない」にする前の self）を渡せばその値を保つ（店の端末だけの店は端末だけのまま）。渡さない呼び方は今のまま（self ON）
+export const castPunchMethodsOf = (useCastPunch: boolean, cur: PunchMethods, split: boolean = mig0233On(), keepSelf?: boolean): PunchMethods => (split
+  ? (useCastPunch ? { self: keepSelf ?? true, kiosk: true, cast_kiosk: true, proxy: cur.proxy } : { self: false, kiosk: cur.kiosk, cast_kiosk: false, proxy: true })
+  : (useCastPunch ? { self: keepSelf ?? true, kiosk: true, proxy: cur.proxy } : { self: false, kiosk: false, proxy: true }));
 export const CAST_PUNCH_OFF_NOTE = "使わない店は、キャストの出勤・退勤を店が今日タブで記録します（キャストのマイページと打刻端末にキャストの打刻ボタンを出しません。スタッフ・店長は今までどおり店の端末で打刻します）。勤務時間の計算基準が「実打刻」の店では、店が記録した時刻を実打刻として扱い、遅刻・当欠の判定も店の記録時刻で行います。";
 
 /** stores 行（列 7 つ）→ OpsProfile（欠損は 0164 の既定） */

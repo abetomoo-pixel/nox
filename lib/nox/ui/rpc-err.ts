@@ -129,6 +129,11 @@ const MAP: Array<[RegExp, string]> = [
   [/^already on break$/, "すでに休憩中です"],
   [/^not on break$/, "休憩中ではありません"],
   [/^break disabled$/, "この店は休憩の打刻を使っていません"],
+  // ★0272（束 S・280・333）: 店の設定で止めた申請と、VIP チャージの席種
+  [/^drink claim disabled$/, "この店はドリンク申告を使っていません"],
+  [/^punch correction disabled$/, "この店は打刻の修正申請を使っていません（店長に伝えてください）"],
+  [/^reservation request disabled$/, "この店は予約の申請を使っていません"],
+  [/^vip seat required$/, "VIP チャージは席種「VIP」の行だけに入れられます"],
   [/^outside work$/, "休憩は出勤から退勤のあいだに入れてください"],
   [/^overlap$/, "休憩の時間が重なっています"],
   // ★0160（裁定326-3・便 M2-2）: set_cast_quota（'bad cast' は 0156 の既存行）

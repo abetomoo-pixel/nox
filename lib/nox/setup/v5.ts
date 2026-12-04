@@ -3,7 +3,8 @@
 //   器が無い項目（V5_SAVE_MAP の has=false）は画面に出すが保存は「後で（マスタから）」＝0191 起草（MIG_0191_APPLIED=false の配下）。
 import type { MineSettings } from "../store/mine-settings";
 import { mineSettingsPatchOf } from "../store/mine-settings";
-import { presetsWithAmountsOf } from "../payroll/settlement"; // ★便 D 裁定455-3: 既定 2 件の額は ⑦ の 2 欄から
+import { presetsWithAmountsOf } from "../payroll/settlement";
+import { payAmountKeyOf, payKindOptsOf } from "../staff/work"; // ★#102（初期設定）: 給与の形の候補は staff-board・staff-work-panel と同じ部品（staff_contract_set 0267 の組） // ★便 D 裁定455-3: 既定 2 件の額は ⑦ の 2 欄から
 import { mig0190On, mig0191On, mig0197On, mig0202fOn, mig0224On } from "../rules-0175/flag"; // ★0190／0191 のフラグ true 便: 器なし項目を実保存に（false の間は従来＝「後で（マスタから）」）
 /** ★0191 ★1: 締め日の表記→settlement_close_day（15／20／25／31＝末日） */
 export const CLOSE_DAY_OF: Record<string, 15 | 20 | 25 | 31> = { "15": 15, "20": 20, "25": 25, "末日": 31 };
@@ -362,7 +363,25 @@ export function productTypeOf(cat: string, it: V5Item): "drink" | "champ" | "bot
 }
 export const PAYSLIP_OF: Record<V5State["payroll"]["mypage"], MineSettings["payslip_visibility"]> = { none: "off", net: "net_only", full: "detail" };
 export const KIND_OF: Record<string, "employee" | "parttime" | "contractor"> = { "正社員": "employee", "契約社員": "employee", "アルバイト": "parttime", "業務委託": "contractor" };
-export const PAY_KIND_OF: Record<string, "hourly" | "monthly" | "daily"> = { "時給": "hourly", "月給": "monthly", "日給": "daily" };
+export const PAY_KIND_OF: Record<string, "hourly" | "monthly" | "daily" | "monthly_fixed"> = { "時給": "hourly", "月給": "monthly", "日給": "daily", "月額固定": "monthly_fixed" }; // ★#102: 委託の「月額固定」を足した
+/** ★#102（初期設定のスタッフの欄）: 給与の形の候補を雇用形態で絞る＝payKindOptsOf（委託＝日給・月額固定・時給／雇用＝時給・月給）。値は画面の字 */
+export const setupPayBasisOptsOf = (kind: string): ReadonlyArray<readonly [string, string]> =>
+  payKindOptsOf(KIND_OF[kind] ?? "employee").map(([, l]) => [l, l] as const);
+/** ★#102: 画面の字 → pay_kind。月給⇔月額固定は雇用形態で読み替える。ほかに合わない組（雇用＋日給など）は null＝staff_contract_set に送らない */
+export const setupPayKindOf = (kind: string, basis: string): string | null => {
+  const ck = KIND_OF[kind] ?? "employee";
+  const raw = basis === "月給" && ck === "contractor" ? "monthly_fixed" : basis === "月額固定" && ck !== "contractor" ? "monthly" : PAY_KIND_OF[basis];
+  return raw && payKindOptsOf(ck).some(([k]) => k === raw) ? raw : null;
+};
+/** ★#102: 雇用形態を変えた時の給与の形（画面の字）＝合えばそのまま（月給⇔月額固定は読み替え）・合わなければ候補の先頭（payKindForContractOf と同じ落ち先＝委託は日給・雇用は時給） */
+export const setupPayBasisForKindOf = (kind: string, basis: string): string => {
+  const opts = payKindOptsOf(KIND_OF[kind] ?? "employee");
+  const pk = setupPayKindOf(kind, basis) ?? opts[0][0];
+  return (opts.find(([k]) => k === pk) ?? opts[0])[1];
+};
+/** ★#102 版 2（相談役 12/3 14:30・B2）: 前の下書きに雇用形態と合わない給与の形が残った時の赤の 1 行（合う時は null）。字は見本（N2 の shots）のまま */
+export const setupPayBasisMismatchTextOf = (kind: string, basis: string): string | null =>
+  setupPayKindOf(kind, basis) !== null ? null : `雇用形態「${kind}」では給与の形「${basis}」を選べません。${setupPayBasisOptsOf(kind).map(([, l]) => l).join("か")}を選んでください（選ばないと、この人の働き方は「後で（マスタから）」になります）`;
 export const OKURI_MODE_OF: Record<V5State["payroll"]["okuriMode"], "flat" | "actual" | "store" | "none"> = { fixed: "flat", actual: "actual", store: "store", none: "none" };
 
 export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred: { item: string; note: string }[] } {
@@ -483,8 +502,9 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
   // 8) スタッフ（route＝staff/create→契約→権限→PIN）
   S.staff.forEach((st, i) => { if (!st.n.trim()) return; const k = `staff_${i}`;
     push({ key: k, group: "staff", label: `スタッフ ${st.n.trim()}（${st.role}・${st.perm === "manager" ? "店長" : "スタッフ"}）`, api: { url: "/api/staff/create", body: { name: st.n.trim(), storeId: s, role: st.perm, idemKey: ctx.staffIdemKeys[i] ?? "" }, resultKey: "membership_id" } });
-    const pk = PAY_KIND_OF[st.basis] ?? "hourly";
-    push({ key: `${k}_contract`, group: "staff", label: `${st.n.trim()} の働き方（${st.kind}・${st.basis} ¥${st.amt}）`, rpc: "staff_contract_set", useResult: { from: k, as: "p_membership_id" }, args: { p_patch: { contract_kind: KIND_OF[st.kind] ?? "employee", pay_kind: pk, [pk]: Math.max(0, Math.round(st.amt || 0)) } } });
+    const pk = setupPayKindOf(st.kind, st.basis); // ★#102: 雇用形態に合わない組（前の下書き）は送らない＝初期設定を止めない
+    if (pk) push({ key: `${k}_contract`, group: "staff", label: `${st.n.trim()} の働き方（${st.kind}・${setupPayBasisForKindOf(st.kind, st.basis)} ¥${st.amt}）`, rpc: "staff_contract_set", useResult: { from: k, as: "p_membership_id" }, args: { p_patch: { contract_kind: KIND_OF[st.kind] ?? "employee", pay_kind: pk, [payAmountKeyOf(pk)]: Math.max(0, Math.round(st.amt || 0)) } } });
+    else deferred.push({ item: `${st.n.trim()} の働き方`, note: `雇用形態「${st.kind}」では給与の形「${st.basis}」を選べません。スタッフ管理の編集で働き方を登録してください` });
     if (st.perm === "staff") push({ key: `${k}_perms`, group: "staff", label: `${st.n.trim()} の権限（シフトを組める＝${st.shiftOk ? "ON" : "OFF"}）`, rpc: "set_staff_perms", useResult: { from: k, as: "p_membership_id" }, args: { p_can_register: false, p_can_crm: false, p_can_shift: st.shiftOk, p_can_view_backs: false, p_can_close: false, p_can_reopen: false } });
     push({ key: `${k}_pin`, group: "staff", label: `${st.n.trim()} の PIN`, rpc: "set_staff_pin", useResult: { from: k, as: "p_membership_id" }, args: { p_pin: (mig0191On() ? PIN_RE : /^\d{4}$/).test(st.pin) ? st.pin : genPin() } }); });   // ★0191 ★3: PIN 4〜6 桁
   // 9) シフト（最初の期間・曜日別必要人数）

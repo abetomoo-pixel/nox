@@ -4097,6 +4097,10 @@ async function mainBody() {
         return cid as string;
       };
 
+      // ★0272（280・束 N2）: drink_claim_submit は店の設定「ドリンク申告」が ON の店だけ＝段29 の間だけ s29Store を ON にし、finally で前の値へ戻す
+      const { data: s29Set0 } = await admin.from("stores").select("settings_json").eq("id", s29Store!.id).single();
+      const s29Settings0 = (s29Set0?.settings_json ?? {}) as Record<string, unknown>;
+      await admin.from("stores").update({ settings_json: { ...s29Settings0, drink_claim: "on" } }).eq("id", s29Store!.id);
       try {
         // 卓1: 申告フロー用の open check（nom hon・castA を指名）
         const c1 = await openNom(seat1, "hon", s29CastA);
@@ -4375,6 +4379,7 @@ async function mainBody() {
           check("段29-25d' anon cast_open_checks BLOCKED", isFnBlocked(eA25), eA25?.message ?? "実行できてしまった");
         }
       } finally {
+        await admin.from("stores").update({ settings_json: s29Settings0 }).eq("id", s29Store!.id); // ★0272（280）: 店の設定を前の値へ
         await admin.from("checks").delete().eq("id", a2Chk?.id ?? "");   // A2 check（seatIds 経由でも消えるが明示）
         await s29Wipe();
       }

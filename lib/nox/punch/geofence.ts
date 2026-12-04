@@ -59,8 +59,8 @@ export type PunchDecision = { kind: "ok" | "override" | "blocked"; code: null | 
 export function decidePunch(enforce: boolean, mode: RestrictMode, geo: GeoResult, overrideReason: string | null): PunchDecision {
   const hasReason = !!overrideReason && overrideReason.trim() !== "";
   const ok: PunchDecision = { kind: "ok", code: null, overridable: false };
+  if (geo.terminal_only) return { kind: "blocked", code: "terminal_only", overridable: false }; // 理由でも通さない。★0272（177・裁定573-5）: 店の端末のみはソフトでも断る（RPC punch_self_impl と同じ順）
   if (!enforce) return ok;                                                                // ソフト＝記録だけ残して通す
-  if (geo.terminal_only) return { kind: "blocked", code: "terminal_only", overridable: false }; // 理由でも通さない
   if (!geo.evaluable) return ok;                                                          // 店の範囲が未設定＝素通し（BANZEN と同じ）
   const out = (code: "geofence_blocked" | "geofence_unavailable"): PunchDecision => (hasReason ? { kind: "override", code: null, overridable: true } : { kind: "blocked", code, overridable: true });
   if (mode === "gps") {                                                                   // ★相談役 11/10: 判定できない＝範囲外と同じ

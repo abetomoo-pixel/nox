@@ -112,7 +112,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
         )}
       </div>
       <div style={row}>
-        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定<InfoTip>ソフト＝条件に合わなくても記録を残して通す（勤怠に印）。ハード＝条件に合わないと打刻できない（理由を書けば通し、記録に残す）</InfoTip></div></div>
+        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定<InfoTip>ソフト＝条件に合わなくても記録を残して通す（勤怠に印・判定方法が「店の端末のみ」の時はソフトでも本人のスマホから打刻できない）。ハード＝条件に合わないと打刻できない（理由を書けば通し、記録に残す）</InfoTip></div></div>
         <SegSelect value={form.enforce ? "hard" : "soft"} onChange={(v) => setForm((x) => ({ ...x, enforce: v === "hard" }))} options={[["soft", "ソフト"], ["hard", "ハード"]]} disabled={!canEdit} ariaLabel="判定" />
       </div>
       <div style={row}>

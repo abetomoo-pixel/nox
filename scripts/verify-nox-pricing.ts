@@ -450,6 +450,14 @@ async function main() {
         .select("amount, rank_id").eq("id", ruleD as string).single();
       check("段43(17)d ★据え置き: rank_id 据え置きの amount 更新は通る（3000→4000）",
         !eD && rD?.amount === 4000 && rD?.rank_id === rankR4, eD?.message ?? JSON.stringify(rD));
+
+      // (e) ★0272（61・裁定573-4・束 N2 版 2）: 停止中ランクの行（有効・4000）は料金の解決で外れる＝本指名の見込み（pricing_resolve＝開卓の指名料と同じ pricing_resolve_core）はこの行を返さない
+      const { data: rE, error: eE } = await owner.rpc("pricing_resolve", {
+        p_store_id: sA1.id, p_at: new Date().toISOString(), p_fee_kind: "hon_shimei", p_seat_kind: null, p_rank_id: rankR4, p_category_id: null,
+      });
+      const hitE = ((rE ?? []) as { rule_id: string | null; amount: number | null }[])[0] ?? null;
+      check("段43(17)e ★0272 停止中ランクの行は料金の解決で外れる（R4 の 4000 の行を返さない＝ランクの無い行か店の既定に戻る）",
+        !eE && (hitE === null || hitE.rule_id !== ruleD), eE?.message ?? JSON.stringify(hitE));
     }
 
     // ═══ (13) 認可 ═══

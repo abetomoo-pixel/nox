@@ -10,8 +10,8 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
-import { okuriSelfPlanOf, okuriResultTextOf, OKURI_PENDING_NOTE, OKURI_ZERO_NOTE } from "@/lib/nox/shift/okuri-self";
-import { okuriOutTextOf, type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 方式の 1 文
+import { okuriSelfPlanOf, okuriResultTextOf } from "@/lib/nox/shift/okuri-self";
+import { type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）
 import { PUNCH_STATE_NOTE, punchButtonsOf, punchButtonsShownOf, minePunchStateOf, mineBreakButtonsOf, BREAK_ACTION_LABEL, BREAK_DONE_LABEL, type PunchState } from "@/lib/nox/shift/punch-state";
 import { mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0214（休憩）: 旗 false＝今のまま
 import { PUNCH_PENDING_EVENT, punchStateAfterOf, punchStateShownOf } from "@/lib/nox/shift/punch-pending"; // ★2026-11-13（相談役【3】a）: 打刻の直後に古い状態を見せない
@@ -92,7 +92,7 @@ export default function PunchActions({ okuriMode = "flat", okuriBase = null, oku
       }
     }
     // ★326 追補3: 拒否は和文（327＝すでに出勤打刻があります／本日は退勤済みです／出勤打刻がありません）・成功も拒否も refresh で状態を再読取
-    setMsg(error ? rpcErrJa(error.message) : type === "in" ? `出勤を打刻しました${dedNote}` : okuriResultTextOf(okuriActual && okuri, outcome, plan.amount, plan.mode));
+    setMsg(error ? rpcErrJa(error.message) : type === "in" ? `出勤を打刻しました${dedNote}` : outcome === "issued" ? "退勤を打刻しました" /* ★Agoora 12/3 16:08・16:27: 送り あり の後に額を出さない */ : okuriResultTextOf(okuriActual && okuri, outcome, plan.amount, plan.mode));
     if (!error && type === "out") setOkuri(false);
     setBusy(false);
     if (!error) { setOptimistic({ from: state, to: punchStateAfterOf(type) }); window.dispatchEvent(new CustomEvent(PUNCH_PENDING_EVENT, { detail: true })); }
@@ -108,11 +108,6 @@ export default function PunchActions({ okuriMode = "flat", okuriBase = null, oku
           <button type="button" className={!okuri ? "on" : ""} disabled={busy || !btn.okuriEnabled} onClick={() => setOkuri(false)}>送り なし</button>
           <button type="button" className={okuri ? "on" : ""} disabled={busy || !btn.okuriEnabled} onClick={() => setOkuri(true)}>送り あり</button>
         </div>
-      )}
-      {okuriActual && okuri && btn.okuriEnabled && (
-        <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>
-          {okuriZero ? <span data-okuri-zero="1">{OKURI_ZERO_NOTE}</span> : plan.amount !== null ? <span data-okuri-text={plan.mode}>{okuriOutTextOf(plan.mode, plan.amount)}（金額は店の設定です）</span> : OKURI_PENDING_NOTE}{/* ★裁定414: 方式の 1 文・★0236: 区分の額 0 円 */}
-        </p>
       )}
       {mig0198On() && dayDedApplied !== null && (/* ★0198（裁定461 ②・M-120）: 本人は選べない＝店が付けた今日の控除の表示だけ */
         <p data-mine-day-ded-applied={String(dayDedApplied.length)} style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>{dayDedAppliedTextOf(dayDedApplied)}</p>

@@ -19,6 +19,8 @@ import { CONTRACT_KIND_OPTS, payAmountKeyOf, payKindForContractOf, payKindOptsOf
 import { INVITE_CONTRACT_PAIR_ERR, inviteContractOf } from "../lib/nox/people/invite";
 import { staffPayOf } from "../lib/nox/staff/pay"; // ★問い 102-1（起草）: 式は変えない・委託の時給の動きを係留
 import { staffLaborRowOf } from "../lib/nox/staff/labor";
+import { buildV5Plan, setupPayBasisForKindOf, setupPayBasisMismatchTextOf, setupPayBasisOptsOf, setupPayKindOf, v5DefaultState, type V5Ctx } from "../lib/nox/setup/v5"; // ★束 N2（102 の初期設定）
+import { MINE_SETTINGS_DEFAULT } from "../lib/nox/store/mine-settings";
 
 let pass = 0;
 const fails: string[] = [];
@@ -96,6 +98,30 @@ check("pk(6-4) 編集の窓: 固定手当の欄・行・保存の額は staffAll
   && sws.includes("if (staffAllowanceAllowedOf(form.contract_kind, form.pay_kind)) for (const a of form.allow) {") && !sws.includes('form.pay_kind === "hourly"') && !sws.includes('pk === "hourly"'));
 check("pk(6-5) 給与 › スタッフ: 外すかどうかと外れる額は雇用形態も見る",
   swp.includes("const dropAllowance = !staffAllowanceAllowedOf(contractForm.contract_kind, contractForm.pay_kind);") && swp.includes("staffAllowanceDropOf(contracts[contractForm.mem], contractForm.pay_kind, contractForm.contract_kind)"));
+
+// (7) ★束 N2（102 の残り・初期設定のスタッフの欄）: 候補は payKindOptsOf と同じ組・合わない組は送らず「後で」へ・画面は固定の 3 つをやめる
+{
+  const ctx = { storeId: "11111111-1111-4111-8111-111111111111", current: { round_unit: 100, round_mode: "up", time_mode: "manual", time_per: "person", receipt: { address: "", tel: "", reg_no: "", footer: "" }, mine: { ...MINE_SETTINGS_DEFAULT }, tax: { business_tax_status: "taxable", price_display: "tax_excluded", invoice_status: "unregistered", invoice_reg_no: "", tax_rounding: "floor", card_surcharge_rate: null } } as unknown as V5Ctx["current"], deviceIdemKey: "22222222-2222-4222-8222-222222222222", staffIdemKeys: ["33333333-3333-4333-8333-333333333333"] } as V5Ctx;
+  const planOf = (kind: string, basis: string, amt: number) => { const S = v5DefaultState("2026-12-03"); S.staff = [{ n: "検査 一郎", role: "ホール", perm: "staff", shiftOk: false, kind, basis, amt, pin: "" }]; return buildV5Plan(S, ctx); };
+  const cf = planOf("業務委託", "月給", 200000), bad = planOf("正社員", "日給", 12000), ok = planOf("正社員", "月給", 300000);
+  const cfStep = cf.steps.find((x) => x.rpc === "staff_contract_set");
+  const wz = fs.readFileSync("app/(manage)/setup/setup-wizard.tsx", "utf8");
+  check("pk(7-1) ★N2 初期設定の給与の候補＝委託は日給・月額固定・時給／雇用は時給・月給（payKindOptsOf と同じ）・委託＋月給→monthly_fixed・雇用＋日給→null・雇用形態を変えたら合わない形は候補の先頭へ",
+    JSON.stringify(setupPayBasisOptsOf("業務委託").map(([v]) => v)) === JSON.stringify(payKindOptsOf("contractor").map(([, l]) => l))
+    && JSON.stringify(setupPayBasisOptsOf("正社員").map(([v]) => v)) === JSON.stringify(payKindOptsOf("employee").map(([, l]) => l))
+    && setupPayKindOf("業務委託", "月給") === "monthly_fixed" && setupPayKindOf("正社員", "日給") === null && setupPayKindOf("アルバイト", "時給") === "hourly"
+    && setupPayBasisForKindOf("業務委託", "月給") === "月額固定" && setupPayBasisForKindOf("正社員", "日給") === payKindOptsOf("employee")[0][1]);
+  check("pk(7-2) ★N2 buildV5Plan：委託＋月給 200,000＝staff_contract_set の p_patch が monthly_fixed・monthly 列／正社員＋日給＝働き方の段 0・後で 1／正社員＋月給＝今までどおり 1",
+    JSON.stringify((cfStep?.args as { p_patch?: Record<string, unknown> } | undefined)?.p_patch ?? {}).includes('"pay_kind":"monthly_fixed"') && JSON.stringify((cfStep?.args as { p_patch?: Record<string, unknown> } | undefined)?.p_patch ?? {}).includes('"monthly":200000')
+    && bad.steps.filter((x) => x.rpc === "staff_contract_set").length === 0 && bad.deferred.some((d) => d.item === "検査 一郎 の働き方")
+    && ok.steps.filter((x) => x.rpc === "staff_contract_set").length === 1, JSON.stringify({ cf: cfStep?.args, bad: bad.deferred }));
+  check("pk(7-3) ★N2 setup-wizard：給与の候補は setupPayBasisOptsOf(st.kind)・固定の時給・月給・日給の 3 つは無い",
+    wz.includes("options={setupPayBasisOptsOf(st.kind)}") && !wz.includes('options={[["時給", "時給"], ["月給", "月給"], ["日給", "日給"]] as const}'));
+  check("pk(7-4) ★N2 版 2 前の下書きの合わない組は行の下に赤の 1 行（Message error・字は見本のまま）・合う組は出さない",
+    setupPayBasisMismatchTextOf("正社員", "日給") === "雇用形態「正社員」では給与の形「日給」を選べません。時給か月給を選んでください（選ばないと、この人の働き方は「後で（マスタから）」になります）"
+    && setupPayBasisMismatchTextOf("正社員", "月給") === null && setupPayBasisMismatchTextOf("業務委託", "月給") === null
+    && wz.includes('{setupPayBasisMismatchTextOf(st.kind, st.basis) && <div style={{ gridColumn: "1 / -1" }} data-setup-paykind-mismatch={i}><Message kind="error">{setupPayBasisMismatchTextOf(st.kind, st.basis)}</Message></div>}'));
+}
 
 if (fails.length) {
   console.error(`FAIL ${fails.length} 件 / pass ${pass}`);

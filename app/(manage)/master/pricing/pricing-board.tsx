@@ -434,7 +434,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     if (tInv === "registered" && reg === "") { setRegErr("インボイス登録済みの場合は登録番号が必要です"); setTaxMsg("登録番号を入力するか、インボイスを「未登録」にしてください"); return; }
     if (reg !== "" && !/^T[0-9]{13}$/.test(reg)) { setRegErr("登録番号は T＋数字13桁で入力してください"); setTaxMsg("登録番号の形を確認してください"); return; }
     if (tPd !== taxBase.pd && !confirm(priceDisplaySwitchConfirmOf(taxBase.pd, tPd))) return; // ★束 N1（12/3・312 案 A）: 価格表示を切り替える時だけ＝額は換算しない事を確かめる（やめたら何も送らない）
-    const surRate = taxSavedSur; // ★便 X13-G W-17: 旧「お客様へ加算」の器は画面から外した＝保存済みの値をそのまま送る（7 引数全値明示は不変）
+    const surRate: number | null = null; // ★147（裁定573-8・束 N2）: 旧「お客様へ加算」の率（card_surcharge_rate）は送り返さない＝税設定を保存すると消える（今のカード手数料は pay_fee_rates.card・7 引数全値明示は不変）。前：保存済みの値（taxSavedSur）をそのまま送っていた
     setTaxBusy(true);
     const { error } = await supabase.rpc("set_store_tax_config", {
       p_store_id: storeId,
@@ -1852,6 +1852,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             <span style={{ fontSize: 11.5, color: "var(--sub)", flex: 1, minWidth: 0 }}>
               税設定の保存は、開卓済みの伝票に影響しません（開卓時の設定のまま）。{rules0175On() ? "（丸め設定は開卓済みの伝票にも次の会計から適用）" : ""}{/* ★便 SH-UI-c2 C2-16 ③（裁定424 候補）: 丸めは凍結しない＝フラグ true */}
             </span>
+            {taxSavedSur !== null && <span style={{ fontSize: 11.5, color: "var(--bad)", flex: "1 1 100%", minWidth: 0 }} data-old-surcharge="1">前のカード手数料の率（{taxSavedSur}%）が残っています。ここで保存すると消えます（今のカード手数料は下の「カード手数料」の率です）。</span>}{/* ★147（裁定573-8）: 旧い率が残る店だけ・消す道＝この保存 */}
             {taxDirty && <span className="nox-stpill warn" data-unsaved="tax">未保存</span>}{/* ★便 X13-G W-17 ②: 未保存の印 */}
             {taxMsg && <Toast msg={taxMsg} />}
           </div>

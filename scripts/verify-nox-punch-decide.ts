@@ -59,6 +59,7 @@ async function main() {
     const before = JSON.stringify(await one(snapSql, [A1.id, A1.org_id]));
     await db.query("begin");
     try {
+      await db.query("update public.stores set settings_json = coalesce(settings_json, '{}'::jsonb) || '{\"punch_correction_request\":\"on\"}'::jsonb where id=$1", [A1.id]); // ★0272（280・束 N2）: 本人の申請は店の設定が ON の店だけ（取引の中＝ROLLBACK で戻る）
       const biz = (await one<{ d: string }>(`select public.biz_date_of($1, now())::text d`, [A1.id])).d;
       const afterAt = biz + "T20:00:00+09:00";
       const req = await as(castU, `select public.punch_correction_request($1, null, $2::date, 'in', $3::timestamptz, '打刻忘れ') id`, [castId, biz, afterAt]);

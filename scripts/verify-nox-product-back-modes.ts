@@ -183,7 +183,11 @@ async function main() {
   const rowOf = (rows: BackRow[], castId: string) => rows.find((r) => r.cast_id === castId) ?? null;
   const j = (v: unknown) => JSON.stringify(v);
 
+  // ★0272（280・束 N2）: drink_claim_submit は店の設定「ドリンク申告」が ON の店だけ＝(f) の前に storeA1 を ON にし、finally で前の値へ戻す
+  const { data: stSet0 } = await admin.from("stores").select("settings_json").eq("id", storeA1).single();
+  const settings0 = (stSet0?.settings_json ?? {}) as Record<string, unknown>;
   try {
+    await admin.from("stores").update({ settings_json: { ...settings0, drink_claim: "on" } }).eq("id", storeA1);
     // ── fixture: 商品（price 1000・back rate 20%→unit 200・hon_pt 3）／P2（price 1010・.5 丸め用）・座席・plan 4種・cast 6人 ──
     const prodP = await mkProduct(`${PFX}-drink`, 1000, 3);
     const prodP2 = await mkProduct(`${PFX}-drink1010`, 1010, 0);
@@ -383,6 +387,7 @@ async function main() {
         e2?.message ?? j({ D, r2 }));
     }
   } finally {
+    await admin.from("stores").update({ settings_json: settings0 }).eq("id", storeA1); // ★0272（280）: 店の設定を前の値へ
     await teardown();
   }
 

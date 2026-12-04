@@ -19,7 +19,6 @@ import { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メ
 // ★裁定319／319 追補1（0158・便 AB-4）: 退勤の前に kiosk_punch_state を読み、送りの方式が実費（actual）の店だけ「送り あり／なし」を聞く。
 //   あり＝kiosk_punch(p_okuri=true)→kiosk_transport_issue(punch_id)（金額はサーバが店の基本額で決める）。基本額が未設定の店は発行せず注記のみ。一律（flat）の店は口を出さない。
 import { okuriSelfPlanOf, OKURI_PENDING_NOTE, OKURI_ZERO_NOTE, type OkuriSelfPlan } from "@/lib/nox/shift/okuri-self";
-import { okuriOutTextOf, okuriRecordedTextOf } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 方式の 1 文・「記録」
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★裁定327（0161・便 M1-4）: 順序検査の拒否 3 語は端末にも同じ和文
 import { mig0190On, mig0196On, mig0198On, mig0201On, okuriTiersOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★0236 追補（11/27）: okuriTiersOn
 import { DAY_DED_PICK_HEAD, dayDedPickLabelOf, dayDedPickRowsOf, dayDedAppliedTextOf, type DayDedPickRule, type DayDedApplied } from "@/lib/nox/payroll/day-ded-pick"; // ★便 D M-103 ★0198（裁定461 ②） // ★追補 2 同乗 R-7 ★0190: mig0190On
@@ -213,7 +212,7 @@ export default function KioskPage() {
     if (!error && pj?.ok && type === "out" && okuri) {
       if (okuriPlan?.issue && pj.punch_id) {
         const { data: tId, error: eT } = await supabase.rpc("kiosk_transport_issue", { p_punch_id: pj.punch_id });
-        note = eT ? OKURI_PENDING_NOTE : tId == null ? OKURI_ZERO_NOTE /* ★0236（Agoora の決め 11/26 22:50）: 区分の額 0 円＝行を作らない */ : okuriRecordedTextOf(okuriPlan.mode, okuriPlan.amount ?? 0); // ★裁定414: 方式の 1 文
+        note = eT ? OKURI_PENDING_NOTE : tId == null ? OKURI_ZERO_NOTE /* ★0236（Agoora の決め 11/26 22:50）: 区分の額 0 円＝行を作らない */ : undefined; // ★Agoora 12/3 16:08・16:27: 送り あり の後に額を出さない（記録は前のまま）
       } else note = OKURI_PENDING_NOTE;
     }
     setBusy(false);
@@ -395,9 +394,6 @@ export default function KioskPage() {
           <div style={{ maxWidth: 380, margin: "0 auto" }}>
             <p style={{ textAlign: "center", fontSize: 17, fontWeight: 800, margin: "0 0 4px" }}>{target.cast_name}</p>
             <p style={{ textAlign: "center", ...t.sub, margin: "0 0 14px" }}>送りを使いますか</p>
-            <p style={{ textAlign: "center", fontSize: 14, margin: "0 0 14px" }} data-okuri-text={okuriPlan.mode}>
-              {okuriPlan.amount === 0 ? OKURI_ZERO_NOTE /* ★0236 追補（11/27）: 区分の額 0 円＝記録しない */ : okuriPlan.amount !== null ? okuriOutTextOf(okuriPlan.mode, okuriPlan.amount) : OKURI_PENDING_NOTE}{/* ★裁定414: 方式の 1 文 */}
-            </p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <button disabled={busy} onClick={() => void punch("out", true)}
                 style={{ ...t.btnGold, padding: "20px 0", fontSize: 18, fontWeight: 900, borderRadius: 14 }}>送り あり</button>

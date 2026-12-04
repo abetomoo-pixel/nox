@@ -32,6 +32,7 @@ async function dbChecks() {
     const before = JSON.stringify(await t.one(snapSql, [st.id, st.org_id]));
     await db.query("begin");
     try {
+      await db.query("update public.stores set settings_json = coalesce(settings_json, '{}'::jsonb) || '{\"punch_correction_request\":\"on\"}'::jsonb where id=$1", [st.id]); // ★0272（280・束 N2）: 本人の申請は店の設定が ON の店だけ（取引の中＝ROLLBACK で戻る）
       // fixture（pg・ROLLBACK で消える）: 確定済み run 2098-06（finalized）・2098-07（paid）＝'period finalized' 用・punches 2 本（営業日 bizToday−2）
       for (const [per, stt] of [["2098-06", "finalized"], ["2098-07", "paid"]]) {
         await db.query(`insert into public.payroll_runs (org_id, store_id, period, status, period_start, period_end, created_by) values ($1,$2,$3,$4,($3||'-01')::date,(($3||'-01')::date + interval '1 month' - interval '1 day')::date,$5)`, [st.org_id, st.id, per, stt, owner.id]);
