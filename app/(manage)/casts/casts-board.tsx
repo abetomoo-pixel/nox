@@ -4,6 +4,8 @@
 // 操作は全て RPC 経由＝trial_register/trial_update/trial_hire/trial_reject／cast_create。
 // 真の防御は trials RLS（owner/manager 限定）＋各 RPC ゲート（UI は操作面）。
 import { jstToday, jstThisMonth, bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
+import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）: 切替は月で選ぶ
+import { planMonthDefaultOf, planMonthFromOf, planMonthRangeOf } from "@/lib/nox/cast/plan-switch"; // ★0274 の画面（8／9）
 import { BAN_REDO_CONFIRM, BAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_CAST } from "@/lib/nox/staff/retire-auth"; // ★束 L（12/3）: 食い違い 26・112
 import { mig0201fOn } from "@/lib/nox/rules-0175/flag"; // ★0201f
 import { MYNUMBER_DISCARD_NOTE_0201F, MYNUMBER_IN_SERVICE_LABEL, MYNUMBER_LAST_PAY_YEAR_LABEL } from "@/lib/nox/mynumber/discard-text";
@@ -1462,7 +1464,7 @@ export default function CastsBoard({
                 return (
                   <>
                     <div className="nox-frow"><span className="k">待遇プラン</span><span className="v" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{p.name}{ovCount > 0 && <span style={{ fontSize: 11, color: "var(--gold2)" }}>個別上書きあり</span>}
-                      {!planForm && <button style={btnGhost} disabled={busy} onClick={() => { setPlanMsg(null); setPlanForm({ planId: a!.planId, from: planSwitchFromOf(nextPeriodStartOf(today), planRowsOf[selCast.id]) }); /* ★M-153: 開いた行（保証の後の戻し行）の開始以前だと bad valid_from＝その翌日以降を既定に */
+                      {!planForm && <button style={btnGhost} disabled={busy} onClick={() => { setPlanMsg(null); setPlanForm({ planId: a!.planId, from: planMonthFromOf(planMonthDefaultOf(today, (planRowsOf[selCast.id] ?? []).find((r) => r.valid_to === null)?.valid_from ?? null, planMonthRangeOf(today, mig0205On() ? planMin : null))) }); /* ★0274 の画面（8／9）: 2 つの入口の既定を翌月の 1 日にそろえる（予約してある人はその次の月） */ /* ★M-153: 開いた行（保証の後の戻し行）の開始以前だと bad valid_from＝その翌日以降を既定に */
                         if (mig0205On()) { setPlanMin(null); void supabase.from("payroll_runs").select("period, period_end").eq("store_id", selCast.store_id).in("status", ["finalized", "paid"]).then(({ data }) => setPlanMin(planSwitchMinOf((data ?? []) as { period: string; period_end: string | null }[]))); } /* ★0205 v2: 下限＝最後に確定した期の翌日 */ }}>変更</button>}{/* ★306-13 */}
                     </span></div>
                     {/* ★裁定143（v3.1 K35）: 「保証時給」→「通常時給（プラン基本）」＝comp_plans.base（＋overrides.base）を指す語へ。
@@ -1481,7 +1483,9 @@ export default function CastsBoard({
                   <Picker dense items={activePlans.map((p) => ({ id: p.id, label: p.name }))} value={planForm.planId} onPick={(id) => setPlanForm({ ...planForm, planId: id })} disabled={busy} placeholder="プランを検索" empty="（有効なプランがありません）" />
                   {(() => { const w = trialPlanWarnOf(selCast.kind, activePlans.find((p) => p.id === planForm.planId)?.name); return w ? <Message kind="warn" style={{ margin: "8px 0 0" }}>{w}</Message> : null; })()}{/* ★GV-C C-14f（裁定396）: 在籍キャストへの体験入店は警告 */}
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 12 }}>
-                    <label style={lbl}>適用開始日（既定＝次の給与期の初日）<br /><DatePicker value={planForm.from} min={mig0205On() ? planMin : today} disabled={busy} onChange={(v) => setPlanForm({ ...planForm, from: v })} width={160} ariaLabel="適用開始日" /></label>{/* ★M-82 */}
+                    <label style={lbl}>適用する月（既定＝翌月）<br /><MonthStep value={planForm.from.slice(0, 7)} {...planMonthRangeOf(today, mig0205On() ? planMin : null)} disabled={busy} onChange={(ym) => setPlanForm({ ...planForm, from: planMonthFromOf(ym) })} ariaLabel="適用する月" /></label>{/* ★0274 の画面（裁定573-2＝裁定510 の月の形・8／9）: 日付でなく月で選ぶ（月の途中から始めない＝日付の按分にしない） */}{/* ★M-82 */}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 10 }} data-plan-switch-actions="1">{/* ★版 4（相談役 12/5 04:40 の 2）: 「切り替える／やめる」は左寄せ → 自分の行で中央（ボタンは中央の決め） */}
                     <button style={btnGold} disabled={busy} onClick={() => void savePlan(selCast)}>切り替える</button>
                     <button style={btnGhost} disabled={busy} onClick={() => { setPlanForm(null); setPlanMsg(null); }}>やめる</button>
                   </div>

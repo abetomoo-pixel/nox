@@ -20,7 +20,7 @@ try { process.loadEnvFile(".env.local"); } catch { /* 無ければ env 直指定
 
 let ok = 0; const fails: string[] = [];
 const expect = (label: string, cond: boolean, detail?: unknown) => { if (cond) ok++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
-const FN_PIN = 536 /* ★0273（114・束 L）: 535→536 */; /* ★0266（111・2026-12-02 適用）: 534→535・0267／0268 は作り直しだけ */
+const FN_PIN = 537 /* ★0274（66・束 P）: 536→537 */ /* ★0273（114・束 L）: 535→536 */; /* ★0266（111・2026-12-02 適用）: 534→535・0267／0268 は作り直しだけ */
 const FN_COUNT_SQL = `select count(*)::int n from pg_proc where pronamespace='public'::regnamespace`;
 // 本文の md5（prosrc の CR 抜き・docs/tmp/duty_guard_1202/README.md の 1 節と 2 節の「後」）
 const MD5: Record<string, string> = {

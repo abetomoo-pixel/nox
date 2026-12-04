@@ -257,7 +257,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                   {/* ★便 M3 M-21: 働き方の欄（雇用形態・給与の形・額）＝staff_contract_set */}
                   <div data-staff-contract={r.m.id} style={{ marginBottom: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>働き方</span><span style={{ fontSize: 12.5 }}>{r.contract ? staffContractLineOf(r.contract) : "契約未登録"}</span>
-                      {!contractForm && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => openContract(r.m.id)} data-staff-contract-edit="1">{r.contract ? "働き方を変更" : "働き方を登録"}</button>}</div>
+                      {!contractForm && <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>{/* ★相談役 12/4 16:17 の 3b（N1 の写し）: 「働き方を変更／登録」は左寄せ → 中央（ボタンは中央の決め） */}<button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => openContract(r.m.id)} data-staff-contract-edit="1">{r.contract ? "働き方を変更" : "働き方を登録"}</button></div>}</div>
                     {contractForm?.mem === r.m.id && (
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 6 }}>
                         <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={contractForm.contract_kind} onChange={(v) => setContractForm({ ...contractForm, contract_kind: v, pay_kind: payKindForContractOf(v, contractForm.pay_kind) })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" /></label>
@@ -396,11 +396,11 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                   <Modal onClose={() => { if (!attBusy) setDayEdit(null); }} maxWidth={460} scroll>
                   <div data-staff-day-edit={dayEdit.date || "new"} style={{ display: "grid", gap: 8, padding: "4px 2px" }}>
                     <h3 style={{ ...t.cardTitle, margin: 0 }}>{r.name}：{dayEdit.date ? `${Number(dayEdit.date.slice(5, 7))}/${Number(dayEdit.date.slice(8, 10))} の修正` : "日を追加・修正"}</h3>
-                    <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>営業日</span><DatePicker value={dayEdit.date} onChange={(v) => setDayEdit({ ...dayEdit, date: v })} max={todayBiz} todayYmd={todayBiz} ariaLabel="営業日" width={220} testId="staff-day-date" /></label>
+                    <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>営業日</span><DatePicker value={dayEdit.date} onChange={(v) => setDayEdit({ ...dayEdit, date: v })} min={`${month}-01`} /* ★278（B13）: 表示している月の 1 日から（前の月は月を替えてから直す） */ max={todayBiz} todayYmd={todayBiz} ariaLabel="営業日" width={220} testId="staff-day-date" /></label>
                     <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5 }}><input type="checkbox" checked={dayEdit.punches} onChange={(e) => setDayEdit({ ...dayEdit, punches: e.target.checked })} />打刻を差し替える（下の出勤・退勤で置き換え・空欄は打たない）</label>
                     {dayEdit.punches && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                        <label style={{ display: "grid", gap: 3 }} data-staff-day-in="1"><span style={t.fieldLabel}>出勤</span><TimePicker value={dayEdit.inHm} onChange={(v) => setDayEdit({ ...dayEdit, inHm: v })} step={15} maxHour={23} ariaLabel="出勤" width="100%" /></label>
+                        <label style={{ display: "grid", gap: 3 }} data-staff-day-in="1"><span style={t.fieldLabel}>出勤</span><TimePicker value={dayEdit.inHm} onChange={(v) => setDayEdit({ ...dayEdit, inHm: v })} step={15} maxHour={47} /* ★275（B13）: 0 時以降に始まった勤務＝24〜47 時（退勤と同じ域・営業日の 0:00＋h＝staffHmToIso）。営業日の外は関数が 'bad time' */ ariaLabel="出勤" width="100%" /></label>
                         <label style={{ display: "grid", gap: 3 }} data-staff-day-out="1"><span style={t.fieldLabel}>退勤</span><TimePicker value={dayEdit.outHm} onChange={(v) => setDayEdit({ ...dayEdit, outHm: v })} step={15} maxHour={47} after={dayEdit.inHm || null} ariaLabel="退勤" width="100%" /></label>
                       </div>
                     )}

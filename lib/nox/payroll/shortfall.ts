@@ -14,6 +14,9 @@ export type ShortfallDay = {
   endHm: string;              // 確定終了 'HH:MM'
   inHm: string | null;        // 実打刻 in（営業日基準・無ければ null）
   outHm: string | null;       // 実打刻 out（無ければ null＝早上がりは数えない）
+  /** ★277（B13）→★Q6（Agoora 12/4 18:14）: 遅刻を引かない日＝打刻の照合の最終の区分が late でない日（区分 shukkin・同伴（伝票の同伴も手で付けた dohan も）・absent・off）。
+   *  今日タブの lateForPayOf と同じ規則（区分なし・区分 late の日だけ引く）。早上がりは今のまま。当欠の罰金（lateN／absentN）は別の数え＝変えない */
+  lateOff?: boolean;
 };
 export type ShortfallInput = {
   days: readonly ShortfallDay[];
@@ -49,7 +52,7 @@ export function shortfallRowsOf(input: ShortfallInput): ShortfallRow[] {
   const out: ShortfallRow[] = [];
   for (const d of input.days) {
     if (!d.shiftId || !d.inHm) continue;                                   // 無断欠勤（in なし）＝支給なし・控除行は出さない
-    const late = lateMinutesOf(d.startHm, d.inHm, input.lateGraceMin) ?? 0;
+    const late = d.lateOff ? 0 : (lateMinutesOf(d.startHm, d.inHm, input.lateGraceMin) ?? 0); // ★Q6（Agoora 12/4 18:14）: 区分なし・区分 late の日だけ遅刻を引く
     const early = d.outHm ? (earlyLeaveMinutesOf(d.endHm, d.outHm) ?? 0) : 0;
     if (late <= 0 && early <= 0) continue;
     const hourly = input.hourlyByDate[d.bizDate] ?? 0;

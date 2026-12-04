@@ -46,7 +46,7 @@ export default function BreakPunchPanel({ stores, isOwner = false }: { stores: S
       )}
       <SegSelect value={cur === null ? "" : cur ? "on" : "off"} onChange={(v) => { if (isOwner && !busy) void save(v === "on"); }} options={BREAK_PUNCH_OPTIONS} ariaLabel="休憩の打刻" />
       {!isOwner && <p style={{ ...t.sub, margin: "6px 0 0" }}>この設定はオーナーだけが変更できます。</p>}
-      {notApplied && <p style={{ ...t.sub, margin: "6px 0 0", color: "var(--gold2)" }} data-break-not-applied="1">{notApplied}</p>}
+      {notApplied && <p style={{ ...t.sub, margin: "6px 0 0", color: "var(--bad)" }} data-break-not-applied="1">{notApplied}</p>}{/* ★相談役 12/4 16:17 の 3b（N1 の写し）: 効かない店の注は警告＝赤（金色は見出しと飾りだけ） */}
       <Toast msg={msg} style={{ margin: "4px 0 0" }} />
     </section>
   );

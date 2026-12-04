@@ -6279,6 +6279,15 @@ CC の処置＝M-130（下の節）。
 - 559-10（小さい直し 1 つ・次の束に入れる・A でも B でもない）：運営あてメールのリンク（運営コンソールの相談の 1 件）を、ログインしていない端末で押すと、ログインの後に相談のページへ戻らず、運営コンソールの最初の画面に出る（Agoora のスマホ・11/29 16:48〜16:53）。ログインの後、元のリンクの先へ戻るようにする。戻り先は自分のサイトの中のパスだけに限る（外の URL へは飛ばさない）。まず今の行を読んで、直し方を報告する（読み＝`docs/tmp/ops_next_1129/READ.md`）。
 - 559-11：93 は閉じた（届く側を Agoora が本番で確かめ、相談役が写しを見た）。A の残りは 0。
 
+## 当てる合図 18（2026-12-05 04:40・相談役→CC・Agoora の承認＝この合図が貼られた事・1 本分）束 P 版 3 の 0274 bundle_p を本番に当てた（CC が適用）
+- 相談役が 12/5 04:40 に自分で取った sha256：本体 386fd2ef088f66e053e4260b1da0647b0a4033ac2598932bbf946bc8756669eb／事前確認 95c09bd4a3e18e3566ee415f3f65e71b9afaf05a5ea7febce0043da6e211273d／検証 946bc7e87be68048420d34ae1af7f4dd6d0c9f4e3903e583e2e486825092eba1。CC が当てる直前に取り直して 3 つとも全桁一致。
+- 条件：1（子の表 4 つに行のあるプランで複製の試走＝04:43 全 12 件 OK）が済み・12/5 06:40 の後・門と試走は走っていない。2（p_all.patch 版 4＝プランの切替の「切り替える／やめる」を中央・7f12e27688f7ece1d32edabd73ab40a3ca376fa38a27140e0d0476596ea0efb5）は当てる前に済み。
+- 道具 docs/tmp/apply_1205.mjs（apply_1204b.mjs の写し・替えたのは名簿 docs/tmp/seq_1205/seq.json と合図の字）。ref hiqbfagmkrdpmlqhkmsu・ロール postgres・ほかの CC の接続 0・F0_RUNNING／TRIAL_RUNNING_ なし・lock_timeout 10s。
+- 事前確認（06:41:39）：返り＝貼り先証明（14）＋info 2 行（133 確定済み（未払い）の月の取り消していない日払い・前払＝全店 4／66 名前が「のコピー」で終わるプラン＝全店 0）・NG 0。
+- 0274：12/5 06:41:39 適用（本体 1 回・返り BEGIN／SET／CREATE×4・REVOKE×4・GRANT×4／COMMIT）。検証 14 行＝貼り先証明＋13 行 ok（daily_pay_cancel md5 adc3cbf7…・comp_plan_duplicate md5 1a51e25b…・finalized の柵・SECURITY DEFINER と search_path・ACL authenticated と service_role だけ・staff_pattern_disable md5 f02ad0c0…・staff_pattern_enable md5 3c903137…・関数 537・表 134・ポリシー 152・anon は comp_plan_duplicate を呼べない）。
+- 本番の数（後）：関数 537・表 134・ポリシー 152・mig の最後 0274。収蔵＝supabase/migrations/0274_bundle_p.sql（p_all.patch の中）。ログ＝docs/tmp/apply_0274_1205.log。
+- お金と権限の 4 つ（12/5 の値）：ゴールデン verify-nox-pay ALL PASS 178（wage 5931・源泉 125802）／デモ 7 店の下書き 14 件は p_all 版 4 を重ねる前（p4head1205）と後（p4patched1205）で 14／14・10 月 7／7 が 1 バイト同じ（全体 f5697282…）／お金の式は触れる（Q6＝遅刻の控除は区分なしと遅刻の日だけ・同伴と出勤と欠勤と休みの日は取らない・デモ 14 件で変わる行 0）／権限の判定は触れる（133＝確定済みの月の日払いの取り消しを断る・66＝プランの複製・staff_pattern の 2 本に会社の柵）。
+
 ## 当てる合図 17（2026-12-04 16:17・相談役→CC・Agoora の承認＝この合図が貼られた事・1 本分）束 L 版 2 の 0273 auth_sessions_revoke_114 を本番に当てた（CC が適用）
 - 相談役が 12/4 16:17 に自分で取った sha256：本体 63664c2e333bc12556eb732bdbf97582678bbf28974abd1488527c4ee4e7c81b／事前確認 a3ddd2520113e31fedf227e6b242629f42b36b5504f2f4c517a542df00ae67eb／検証 65dda56fd02f42996c5529ef0bd4ee9d60122fa890d60791c7a5fb00dc27f537／l_all.patch 6ff62995775c4867da9e6eaf7ffa5de610f92f5a330e0701a74cf82b180e1341。CC が当てる直前に取り直して 4 つとも全桁一致。
 - 順：1（N2 の写しの直しと流し直し＝16:26:53 全 66 件 OK・oki は写し用のキャストを消す道が無いので作らずに飛ばした）が済んでから当てた。

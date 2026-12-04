@@ -17,7 +17,7 @@ try { process.loadEnvFile(".env.local"); } catch { /* 無ければ env 直指定
 
 let ok = 0; const fails: string[] = [];
 const expect = (label: string, cond: boolean, detail?: unknown) => { if (cond) ok++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
-const FN_PIN = 536 /* ★0273（114・束 L）: 535→536 */; /* ★0269／0270 は作り直しだけ＝数は変わらない */
+const FN_PIN = 537 /* ★0274（66・束 P）: 536→537 */ /* ★0273（114・束 L）: 535→536 */; /* ★0269／0270 は作り直しだけ＝数は変わらない */
 const FN_COUNT_SQL = `select count(*)::int n from pg_proc where pronamespace='public'::regnamespace`;
 const MD5: Record<string, string> = {
   withholding_monthly_summary: "ab09f9027111a6d34188b0f219192e02",

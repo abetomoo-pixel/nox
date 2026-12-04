@@ -111,8 +111,9 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
   }
   async function duplicate() {
     if (!sel) return;
-    const error = await saveFrom(sel, { id: null, name: `${sel.name}のコピー` });
-    setMsg(error ? rpcErrJaCommon(error.message) : `「${sel.name}」を複製しました（components は複製されません＝個別に追加）`);
+    // ★0274（裁定573-3・66）: 複製は関数 1 本（comp_plan_duplicate）＝列ごと・時間帯の時給・明細の部品・ノルマの段・イベントの賞与も写す。前借りの同意は写さない（新しいプランは「同意未」）
+    const { error } = await supabase.rpc("comp_plan_duplicate", { p_plan_id: sel.id, p_name: `${sel.name}のコピー` });
+    setMsg(error ? rpcErrJaCommon(error.message) : `「${sel.name}」を複製しました（時間帯の時給・明細の部品・ノルマの段も写しました。前借り（貸付）の同意は写していません＝新しいプランで同意を取り直してください）`);
     if (!error) await data.reload();
   }
   async function toggleActive() {

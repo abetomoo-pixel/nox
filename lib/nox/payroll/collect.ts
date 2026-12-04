@@ -473,7 +473,8 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
       const sh = shiftByDate.get(d.bizDate), sid = raw.shiftIds.get(d.bizDate);
       if (sh && sid) shortfallDays.push({ bizDate: d.bizDate, shiftId: sid, startHm: sh.start_hm, endHm: sh.end_hm,
         inHm: d.raw.in.type === "ok" || d.raw.in.type === "late" ? d.raw.in.act : null,
-        outHm: d.raw.out.type === "ok" || d.raw.out.type === "early" || d.raw.out.type === "over" ? d.raw.out.out : null });
+        outHm: d.raw.out.type === "ok" || d.raw.out.type === "early" || d.raw.out.type === "over" ? d.raw.out.out : null,
+        lateOff: d.final.type !== "late" }); // ★Q6（Agoora 12/4 18:14）: 遅刻を引くのは最終の区分が late の日だけ＝区分なし（打刻が遅い）と区分 late。shukkin・同伴（attWithDohan＝伝票の同伴を重ねた区分）・absent・off は引かない＝今日タブの lateForPayOf と同じ
       if (d.final.type === "ok" || d.final.type === "late") { // 受給者判定（出勤インセンティブ）は不変＝final ok／late（打刻がある日）。★裁定342 の射程外（未来日に打刻は無い・payroll suite の fixture は未来月に打刻を置く）
         (recipientsByDate.get(d.bizDate) ?? recipientsByDate.set(d.bizDate, []).get(d.bizDate)!).push(cid);
       }

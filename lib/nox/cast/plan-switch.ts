@@ -20,6 +20,24 @@ export function planSwitchMinOf(runs: { period: string; period_end: string | nul
   const d = new Date(`${last}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
+/** ★0274 の画面（裁定573-2＝裁定510 の月の形・B13 8／9）: 切替は月で選ぶ＝「YYYY 年 M 月分から」・送る日付は月の 1 日（日付の按分にしない）。純関数 */
+export const ymAddOf = (ym: string, n: number): string => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+export const planMonthLabelOf = (ym: string): string => `${Number(ym.slice(0, 4))} 年 ${Number(ym.slice(5, 7))} 月分から`;
+export const planMonthFromOf = (ym: string): string => `${ym}-01`;
+/** 選べる月の下限＝下限の日（planSwitchMinOf の返り＝最後に確定した期の翌日）を含む月（1 日でなければ次の月）・無ければ今月。上限＝今月＋12 */
+export function planMonthRangeOf(todayYmd: string, minYmd: string | null | undefined): { min: string; max: string } {
+  const cur = todayYmd.slice(0, 7);
+  const m = minYmd ? (minYmd.slice(8, 10) === "01" ? minYmd.slice(0, 7) : ymAddOf(minYmd.slice(0, 7), 1)) : cur;
+  return { min: minYmd ? m : cur, max: ymAddOf(cur, 12) };
+}
+/** 既定の月＝翌月（2 つの入口をそろえる）。開いた行が翌月以降に始まる（予約してある）人は、その次の月。下限・上限の中に寄せる */
+export function planMonthDefaultOf(todayYmd: string, openFrom: string | null | undefined, range: { min: string; max: string }): string {
+  let ym = ymAddOf(todayYmd.slice(0, 7), 1);
+  if (openFrom && openFrom.slice(0, 7) >= ym) ym = ymAddOf(openFrom.slice(0, 7), 1);
+  if (ym < range.min) ym = range.min;
+  if (ym > range.max) ym = range.max;
+  return ym;
+}
 /** ★0205 v2: 営業日（YYYY-MM-DD）の月の見出し＝「2026 年 11 月」（日付なしで保存したときに効く月） */
 export const bizMonthLabelOf = (bizDate: string): string => `${Number(bizDate.slice(0, 4))} 年 ${Number(bizDate.slice(5, 7))} 月`;
 /** ★0205 v2（相談役 11/24 4:10 の ■3）: 日付なしで保存したときに効き始める日＝set_cast_plan 版 2 と同じ決まり。

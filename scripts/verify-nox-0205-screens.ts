@@ -50,12 +50,12 @@ __set0205ForTest(null);
 // (D)
 const cb = fs.readFileSync("app/(manage)/casts/casts-board.tsx", "utf8");
 const cs = fs.readFileSync("app/(manage)/master/cast-comp/comp-sections.tsx", "utf8");
-check("D 割当の日付の欄の空＝旗のときキャストごとの効く月（dateLessLabelOf・開いた行の開始日）", cs.includes("const emptyDateLabelOf = (cid: string): string | null => mig0205On() ? dateLessLabelOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null) : null;") && cs.includes("placeholder={emptyDateLabelOf(c.id) ?? \"今すぐ\"}"));
+check("D 割当の日付の欄の空＝旗のときキャストごとの効く月（dateLessLabelOf・開いた行の開始日）", cs.includes("const emptyDateLabelOf = (cid: string): string | null => mig0205On() ? dateLessLabelOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null) : null;") && cs.includes("<MonthStep value={rowDate[c.id] || monthDefaultOf(c.id)} {...monthRange()}") /* ★0274 の画面（裁定573-2・8／9）: 日付の欄は月で選ぶ形に替えた（空＝今月 1 日の形はやめた）＝張り替え */);
 check("D 割当は開いた行の開始日を読む", cs.includes("select(\"cast_id, plan_id, overrides_json, valid_from\").is(\"valid_to\", null)"));
 check("D 割当の締めの時刻は店の settings_json（旗のときだけ読む）", /if \(!mig0205On\(\) \|\| !storeId\) return;\s*void supabase\.from\("stores"\)\.select\("settings_json"\)/.test(cs));
 check("D 報酬型の保存：効く月を保存の前に決め、ボタンの横と保存の文に出す", cb.includes("const ruleFromLabel = ruleEffectLabelOf(c.id);") && cb.includes("{ruleEffectLabelOf(selCast.id)}効きます") && cb.includes("${ruleFromLabel ? `（${ruleFromLabel}）` : \"\"}"));
 check("D 報酬型の効く月は開いた行の開始日と閉じた行の終わりから（dateLessLabelOf）", cb.includes("const ruleEffectLabelOf = (id: string): string | null => mig0205On() ? dateLessLabelOf(today,"));
-check("D プラン切替の日付の下限＝旗のとき最後に確定した期の翌日", cb.includes("min={mig0205On() ? planMin : today}") && cb.includes("...(mig0205On() ? { minFrom: planMin } : {})") && /\.in\("status", \["finalized", "paid"\]\)[^\n]*planSwitchMinOf/.test(cb));
+check("D プラン切替の日付の下限＝旗のとき最後に確定した期の翌日", cb.includes("planMonthRangeOf(today, mig0205On() ? planMin : null)") /* ★0274 の画面（8／9）: 下限は月の形（最後に確定した期の翌日を含む月）＝張り替え */ && cb.includes("...(mig0205On() ? { minFrom: planMin } : {})") && /\.in\("status", \["finalized", "paid"\]\)[^\n]*planSwitchMinOf/.test(cb));
 check("D 今日（today）は営業日・次のシフトも営業日の今日から", cb.includes("const today = bizToday(bizCutoff);") && cb.includes(".gte(\"date\", today)"));
 check("D 旗は true（0205 版 2 を適用した後の便）", MIG_0205_APPLIED === true);
 

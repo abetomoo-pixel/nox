@@ -132,7 +132,7 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
       {cancelTarget && (/* ★裁定443 18-⑦ */
         <ReasonModal title="日払いを取り消す" testId="daily-pay-cancel" danger submitLabel="取り消す" busy={busy}
           lines={[["キャスト", castName], ["営業日", cancelTarget.biz_date], ["金額", yen(cancelTarget.gross)]]}
-          note="行は消さず「取消」の印を付けます（支払済みの期の分は取り消せません）。"
+          note="行は消さず「取消」の印を付けます（確定済み・支払済みの月の分は取り消せません。確定済みの月は、給与の確定を解除してから取り消してください）。" /* ★0274（裁定573-1・133） */
           onCancel={() => setCancelTarget(null)} onSubmit={(reason) => cancelPaid(cancelTarget, reason)} />
       )}
       {/* ★0172（裁定349・便 P172）: 種別＝前払（既定・控除なし・期の精算で控除）／日払い（日次精算＝1 日分の源泉を引いて渡す・期間精算から除外） */}

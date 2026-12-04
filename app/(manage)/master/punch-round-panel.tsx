@@ -90,7 +90,7 @@ export default function PunchRoundPanel({ stores, isOwner = false }: { stores: S
         {!isOwner && <p style={{ ...t.sub, margin: 0 }}>この設定はオーナーだけが変更できます。</p>}
         {mig0213On() && <p style={{ ...t.sub, margin: 0, lineHeight: 1.6 }} data-punch-round-effect="1">{PUNCH_ROUND_EFFECT_NOTE}</p>}
         {mig0213On() && hist.length > 0 && <p style={{ ...t.sub, margin: 0, lineHeight: 1.6 }} data-punch-round-history={hist.length}>{hist.map(punchRoundHistoryLineOf).join("／")}</p>}
-        {notApplied && <p style={{ ...t.sub, margin: 0, lineHeight: 1.6, color: "var(--gold2)" }} data-punch-round-not-applied="1">{notApplied}</p>}
+        {notApplied && <p style={{ ...t.sub, margin: 0, lineHeight: 1.6, color: "var(--bad)" }} data-punch-round-not-applied="1">{notApplied}</p>}{/* ★相談役 12/4 16:17 の 3b（N1 の写し）: 効かない店の注は警告＝赤（金色は見出しと飾りだけ） */}
         <div className="nox-actions" style={{ display: "flex", justifyContent: "center" }}>
           <button type="button" style={{ ...t.btnGold, minWidth: 160 }} disabled={!isOwner || busy || !changed || (needConsent && !consent)} onClick={() => void save()}>{busy ? "保存中…" : "保存"}</button>
         </div>
