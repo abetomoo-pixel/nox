@@ -11,6 +11,19 @@ export const retireAuthFailNoteOf = (mode: "ban" | "unban"): string =>
 export const unbanRedoShownOf = (a: { isActive: boolean; isSelf: boolean; isOwner: boolean; role: string }): boolean =>
   a.isActive && !a.isSelf && (a.isOwner || a.role === "staff");
 
+/** ★食い違い 112（束 L・12/3）: 兼務（キャストとしても在籍中）でログインを止めなかった時に、成功の文の後ろに足す注記（route の banned:false・reason 'other active role'） */
+export const RETIRE_OTHER_ROLE_NOTE_STAFF = "（キャストとしても在籍中のため、ログインは止めていません。キャストとしてのログインは続きます）";
+export const RETIRE_OTHER_ROLE_NOTE_CAST = "（スタッフとしても在籍中のため、ログインは止めていません。スタッフとしてのログインは続きます）";
+/** ★食い違い 112：在籍を解除する前の確かめの文（前＝「ログイン権限が即時に失効します」＝兼務の人は止まらない・出し済みの印は期限まで残る） */
+export const STAFF_RETIRE_CONFIRM = (name: string): string =>
+  `${name} の在籍を解除しますか？（ログインを止めます。開いている画面は、次に読み込んだ時にログインの画面へ戻ります・LINE の連携も外れます・削除はされません。キャストとしても在籍中の人は、キャストとしてのログインは続きます）`;
+/** ★食い違い 26（束 L・12/3）: 在籍していない人の「ログインの止めをやり直す」（route の ban をもう一度・セッションも消す） */
+export const banRedoShownOf = (a: { isActive: boolean; isSelf: boolean; isOwner: boolean; role: string }): boolean =>
+  !a.isActive && !a.isSelf && (a.isOwner || a.role === "staff");
+export const BAN_REDO_CONFIRM = (name: string): string =>
+  `${name} のログインの止めをやり直しますか？（退店・在籍の解除のときに止められなかった人のための操作です。何度押しても同じです）`;
+export const BAN_REDO_DONE = "ログインの止めをやり直しました（開いている画面は、次に読み込んだ時にログインの画面へ戻ります）";
+
 /** 押す前の確かめの文 */
 export const UNBAN_REDO_CONFIRM = (name: string): string =>
   `${name} のログインの止めを外し直しますか？（再雇用のときに外せなかった人のための操作です。在籍中の人なら、何度押しても同じです）`;

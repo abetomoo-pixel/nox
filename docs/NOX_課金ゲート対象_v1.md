@@ -743,6 +743,10 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - 運用除外（ログインの回復＝B(ap) と同じ扱い・再雇用の後に止めが残った時の外し直しの柵と監査の 1 行だけを書き、表を書き換えない・お金と店の業務のデータを作らない・決め 111-2（相談役 12/2 16:20）＝課金の柵は置かない）: staff_auth_unban_note
 （除外 308→**309**・全数 534→**535**（0266 ＋1＝B +1・0267・0268 は作り直しだけ＝名前不変で本数不動・ゲートを持つ関数は 226 のまま）。兄弟の扱い：再雇用そのもの（A10 の staff_reactivate）は拡大操作でゲートを持つ・メール無しのスタッフの初期パスワードの出し直し（B(ap) の staff_password_reissue_note）はログインの回復で除外＝この関数は後者と同じ型）
 
+### B(ba). 0273 新設の除外（1本・114・裁定573-6・束 L・当てる前の下書き＝合図の後に当てた日時を足す）
+- 運用除外（ログインの止め＝退店・在籍解除の後にその人の auth のセッションを消す・柵と監査の 1 行だけ・お金と店の業務のデータを作らない＝B(az) と同じ型・退店は課金の状態に依らず通す）: auth_sessions_revoke
+（除外 309→**310**・全数 535→**536**（0273 ＋1＝B +1）・ゲートを持つ関数は 226 のまま）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

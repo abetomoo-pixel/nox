@@ -26,6 +26,10 @@ export function kioskErrJa(status: number, raw: string | undefined, purposeLabel
   if (/auth create failed|auth update failed/.test(m)) return `認証情報の作成に失敗しました（${m.replace(/^auth (create|update) failed: /, "")}）`;
   return `エラー(${status}): ${m || "不明"}`;
 }
+/** ★食い違い 124（束 L・12/3）: 無効化・削除は通ったが、端末アカウント（auth）のログインの止め・消去に失敗した時の字（赤）。成功の字の頭（「端末を無効化しました」など）で始めない＝画面は赤で出す */
+export const KIOSK_BAN_FAIL_TEXT = "端末は無効化しましたが、端末アカウントのログインを止められませんでした（この端末では打刻もレジもできません）。「ログインの止めをやり直す」を押してください";
+export const KIOSK_AUTH_DELETE_FAIL_TEXT = "端末は削除しましたが、端末アカウントを消せませんでした（ログインは止まっています）。消し直しは運営に連絡してください";
+export const KIOSK_BAN_REDO_LABEL = "ログインの止めをやり直す";
 /** ★束 N1（12/3）: 認証情報の窓の案内の URL＝site 固定の 1 値（NEXT_PUBLIC_SITE_URL・無ければ今の origin）＋ /kiosk（本番＝https://noxapp.jp/kiosk） */
 export const kioskUrlOf = (fallbackOrigin: string): string => `${siteOriginOf(fallbackOrigin)}/kiosk`;
 /** ★束 N1 門の前（12/3 決め 8-1）: 認証情報の窓の「コピー」で写す字＝ログイン ID・初期パスワード・開く URL（kioskUrlOf の値）の 3 行 */

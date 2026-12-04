@@ -26,7 +26,7 @@ import Modal from "@/components/ui/modal";
 
 import { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★便 M3 M-28 ③
-import { kioskErrJa, kioskDeviceLimit, kioskUrlOf, kioskCopyTextOf } from "@/lib/nox/kiosk/device-errors"; // ★便 M3 M-29 ③: 英語の生文を日本語に // ★0190: 上限は kioskDeviceLimit()（3 台 → ★0271 で 5 台）
+import { kioskErrJa, kioskDeviceLimit, kioskUrlOf, kioskCopyTextOf, KIOSK_BAN_FAIL_TEXT, KIOSK_AUTH_DELETE_FAIL_TEXT, KIOSK_BAN_REDO_LABEL } from "@/lib/nox/kiosk/device-errors"; // ★便 M3 M-29 ③: 英語の生文を日本語に // ★0190: 上限は kioskDeviceLimit()（3 台 → ★0271 で 5 台）
 import { mig0190On, mig0192On } from "@/lib/nox/rules-0175/flag"; // ★便 M5 M-47（裁定435 追補）: 0192 で用途の廃止 // ★0190（裁定436 ①b／M-29 ⑤）: 端末の固定の列・再発行して有効化・削除
 type Store = { id: string; name: string };
 // ★0190: bound＝device_fp の有無（route が boolean に写す・fp そのものは来ない）・bound_at／bound_ua＝初回ログインで束縛した日時と UA
@@ -128,9 +128,10 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
     }
   }
 
-  async function deactivate(d: Device) {
+  const [banRetry, setBanRetry] = useState<Device | null>(null); // ★食い違い 124（束 L）: 無効化は通ったがログインを止められなかった端末（やり直しのボタン）
+  async function deactivate(d: Device, redo = false) {
     if (busy) return;
-    if (!confirm(`${storeName(d.store_id)} のキオスク端末${mig0192On() ? "" : `（${PURPOSE_LABEL[d.purpose] ?? d.purpose}）`}を無効化しますか？（この端末では利用できなくなります）`)) return;
+    if (!redo && !confirm(`${storeName(d.store_id)} のキオスク端末${mig0192On() ? "" : `（${PURPOSE_LABEL[d.purpose] ?? d.purpose}）`}を無効化しますか？（この端末では利用できなくなります）`)) return;
     setBusy(true); setMsg("");
     try {
       const res = await fetch("/api/kiosk/provision", {
@@ -140,7 +141,8 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
       });
       const j = await res.json();
       if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[d.purpose] ?? d.purpose)); return; } // ★便 M3 M-29 ③
-      setMsg("端末を無効化しました");
+      if (j.auth_banned === false) { setMsg(KIOSK_BAN_FAIL_TEXT); setBanRetry(d); } // ★食い違い 124（束 L）: route は 200 と warn＝成功だけを出さない
+      else { setMsg("端末を無効化しました"); setBanRetry(null); }
       await reload();
     } catch (e) {
       setMsg(`通信エラー: ${(e as Error).message}`);
@@ -202,7 +204,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
       const res = await fetch("/api/kiosk/provision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete", deviceId: d.id }) });
       const j = await res.json();
       if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[d.purpose] ?? d.purpose)); return; }
-      setMsg("端末を削除しました");
+      setMsg(j.auth_deleted === false ? KIOSK_AUTH_DELETE_FAIL_TEXT : "端末を削除しました"); // ★食い違い 124（束 L）: 端末アカウントを消せなかった時は赤
       await reload();
     } catch (e) { setMsg(`通信エラー: ${(e as Error).message}`); } finally { setBusy(false); }
   }
@@ -329,6 +331,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
             </table>
           </div>
           {msg && (/^(端末を無効化しました|端末を発行しました|認証情報を再発行しました|端末を有効化しました|端末を削除しました|端末の固定を解除しました)/.test(msg) ? <div style={{ margin: "8px 0 0" }}><Message kind="success">{msg}</Message></div> : <div style={{ margin: "8px 0 0" }}><Message kind="error">{msg}</Message></div>)}{/* ★便 M3 M-29: 成功＝緑の帯・失敗＝赤 */}
+          {banRetry && msg === KIOSK_BAN_FAIL_TEXT && <div className="nox-actions" style={{ marginTop: 6 }}><button style={{ whiteSpace: "nowrap", ...btn }} disabled={busy} data-kiosk-ban-redo={banRetry.id} onClick={() => void deactivate(banRetry, true)}>{KIOSK_BAN_REDO_LABEL}</button></div>}{/* ★食い違い 124（束 L）: 同じ route の deactivate をもう一度（無効の端末にも通る＝ban をやり直す） */}
         </section>
 
         {/* ── 右: 発行カード＋最近の操作 ── */}

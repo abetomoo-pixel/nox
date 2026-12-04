@@ -10,7 +10,8 @@
 //      それ以外は updateUserById(ban_duration '876000h' ≈100 年)＝kiosk の deactivate と同値。★deleteUser ではなく ban（履歴・参照先の保全・unban で復旧可）。
 //   ④ unban: ban_duration 'none'（cast_rejoin／staff_reactivate の後）。
 //   ⑤ auth_user_id の無い user（招待前・LINE だけ等）＝{ banned:false, reason:'no auth user' }。
-//   ★既に発行済みのアクセストークンは期限（≤1h）まで有効＝即時の遮断は RLS／RPC の is_active 照合が担う（ban は次のリフレッシュから）。
+//   ★既に発行済みのアクセストークンは期限（本番 1,440 分）まで有効＝即時の遮断は RLS／RPC の is_active 照合が担う（ban は次のリフレッシュから）。
+//   ★0273（食い違い 114）: ban の後に auth_sessions_revoke でセッションを消す＝開いている画面は次の読み込みでログインの画面へ（裁定573-6）。
 //   ★監査: RPC 側の audit_log_write（cast_leave／staff_deactivate）が本体。auth ban は Supabase auth のログ（audit_log_write は内部専用＝route から呼べない）。
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -115,7 +116,13 @@ export async function POST(req: Request) {
       console.error(`[auth/retire] ban 失敗（${kind} は退店済み・再実行でリトライ可） auth_user_id=${authUserId} error=${eBan.message}`);
       return NextResponse.json({ error: `auth update failed: ${eBan.message}` }, { status: 500 });
     }
-    return NextResponse.json({ ok: true, banned: true });
+    // ★0273（食い違い 114・裁定573-6＝裁定436 ①c）: ban の後に、その人の auth のセッションを消す（押した人のログインで DB の関数 auth_sessions_revoke＝柵と監査は関数の中）。
+    //   消すと、開いている画面は次の読み込みでログインの画面へ戻る（店の端末の本人セッションは middleware が /kiosk へ戻す）。出し済みのアクセストークン（本番 1,440 分）は期限まで残る＝中の操作は auth_org_id・auth_role（在籍中の所属だけを見る）で止まる。
+    //   失敗は ban を戻さない（警告で返す・やり直しは「ログインの止めをやり直す」＝同じ route の ban）
+    const supabase = await createClient();
+    const { data: revoked, error: eRv } = await supabase.rpc("auth_sessions_revoke", { p_kind: kind, p_id: id });
+    if (eRv) return NextResponse.json({ ok: true, banned: true, sessions_revoked: null, warn: `sessions revoke failed: ${eRv.message}` });
+    return NextResponse.json({ ok: true, banned: true, sessions_revoked: typeof revoked === "number" ? revoked : 0 });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }

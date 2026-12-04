@@ -613,6 +613,7 @@ async function mainBody() {
     ["staff_deactivate", { p_membership_id: null }],
     ["staff_reactivate", { p_membership_id: null }],
     ["staff_auth_unban_note", { p_membership_id: null }], // ★0266（111・2026-12-02 適用）
+    ["auth_sessions_revoke", { p_kind: null, p_id: null }], // ★0273（114・束 L）: 退店・在籍解除の後にセッションを消す（anon は呼べない）
   ];
   for (const [fn, args] of F3A3Q1_RPC_PROBES) {
     const { error } = await anon.rpc(fn, args);

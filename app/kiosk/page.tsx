@@ -27,7 +27,7 @@ import { KIOSK_FEATURE_READY, KIOSK_NO_TILES_NOTE, KIOSK_PUNCH_OFF_NOTE, kioskTi
 import CastAvatar from "@/components/ui/cast-avatar"; // ★便 M5 M-42: 写真＝本体画面と同じ部品（url は /api/kiosk/photos の署名 URL）
 import { KIOSK_FEATURE_HREF, KIOSK_FEATURE_LABEL, type KioskFeature } from "@/lib/nox/rules-0175/kiosk"; // ★追補 2 同乗 R-7（裁定423 候補）
 import { KIOSK_PERSON_LINK } from "@/lib/nox/kiosk/person-login"; // ★便 M5 M-49: 本人でログイン（店長以上）
-import { startKioskPersonLogin } from "@/lib/nox/kiosk/person-login-client";
+import { leaveKioskPersonLogin, startKioskPersonLogin } from "@/lib/nox/kiosk/person-login-client"; // ★0273（食い違い 114）: leaveKioskPersonLogin
 import PinPad from "@/components/nox/pin-pad"; // ★M-154: PIN 入力の共通部品
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★夜便レーン 1（2026-11-11）: デモの端末だけ名前の下に PIN
 import { demoPinOf } from "@/lib/nox/demo/pin";
@@ -107,6 +107,7 @@ export default function KioskPage() {
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
+      if (!user && new URLSearchParams(window.location.search).get("person_end") === "1") { await leaveKioskPersonLogin(supabase); return; } // ★0273（食い違い 114）: 本人のセッションが消えた端末＝控えた端末のセッションへ戻す（無ければ /login）
       if (!user) { setPhase("login"); return; }
       if (!(await bindDevice())) { setPhase("denied"); return; } // ★0190: 別の端末に固定済み
       setPhase((await loadList()) ? "select" : "denied");

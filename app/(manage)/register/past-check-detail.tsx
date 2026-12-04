@@ -126,7 +126,7 @@ export default function PastCheckDetail({ row, dayLabel, seatName, castName, isM
               ))}
           </>
         )}
-        <div className="nox-actions" style={{ marginTop: 12 }}>
+        <div className="nox-actions nox-actions--stack" style={{ marginTop: 12 }} data-past-actions="1">{/* ★12/4 相談役 14:02 の 3d（束 L）: 幅 375 で 2 段（2＋1）に割れていた＝狭い時は縦に 1 列（globals.css の .nox-actions--stack） */}
           <button type="button" style={t.btnGhost} onClick={onClose}>閉じる</button>
           {isManagerUp && <a href="/receipts" style={{ ...t.btnGhost, textDecoration: "none" }} data-past-ledger="1">領収書の台帳（再発行）</a>}
           {onReceipt && <button type="button" style={t.btnGold} onClick={onReceipt} data-past-receipt="1">領収書を出す</button>}

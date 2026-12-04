@@ -25,7 +25,7 @@ import StaffWorkSection, { type StaffWorkContract } from "@/components/nox/staff
 import { attachStaffAllowances, type StaffAllowanceRow } from "@/lib/nox/staff/pay"; // ★0195: 名称つきの固定手当 // ★便 A M-80: 編集モーダルの「働き方」（給与側と同じ保存先）
 import { staffContractLineOf } from "@/lib/nox/staff/pay"; // ★便 A M-80: 一覧の契約チップ
 import { CONTRACT_KIND_OPTS, payAmountKeyOf, payKindForContractOf, payKindOptsOf } from "@/lib/nox/staff/work"; // ★食い違い 102: 追加の窓の給与の形を雇用形態で絞る
-import { retireAuthFailNoteOf, unbanRedoShownOf, UNBAN_REDO_CONFIRM, UNBAN_REDO_DONE } from "@/lib/nox/staff/retire-auth"; // ★食い違い 111: ログインの止めを外し直す
+import { retireAuthFailNoteOf, unbanRedoShownOf, UNBAN_REDO_CONFIRM, UNBAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_STAFF, STAFF_RETIRE_CONFIRM, banRedoShownOf, BAN_REDO_CONFIRM, BAN_REDO_DONE } from "@/lib/nox/staff/retire-auth"; // ★食い違い 111: ログインの止めを外し直す
 import { FieldStack, TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B W-10）・★0172: TelLink（スタッフの電話）
 
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★N7-2 ③
@@ -237,6 +237,8 @@ export default function StaffBoard({
     try {
       const res = await fetch("/api/auth/retire", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "staff", id: membershipId, mode }) });
       ok = res.ok;
+      const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string };
+      if (ok && mode === "ban" && j.banned === false && j.reason === "other active role") setMsg((m) => `${m ?? ""}${RETIRE_OTHER_ROLE_NOTE_STAFF}`); // ★食い違い 112（束 L）: 兼務の人はキャストとしてのログインが続く
     } catch { ok = false; }
     if (!ok) setMsg((m) => `${m ?? ""}${retireAuthFailNoteOf(mode)}`);
     return ok;
@@ -620,7 +622,7 @@ export default function StaffBoard({
             {sel.is_active && !isSelf(sel) && (isOwner || sel.role === "staff") && ( /* ★0226（#113・裁定511-4）: 店長は自店のスタッフだけ（ほかの店長はオーナーと管理者だけ）＝関数と同じ幅 */
               // ★裁定146（裁定120 適用）: 在籍解除＝取り消し困難な操作＝Danger 系トークン（--bad 系は警告面用・値は同系）
               <button style={{ ...btnGhost, color: "var(--danger)", border: "1px solid var(--danger-bd)" }} disabled={busy} onClick={async () => {
-                if (!confirm(`${users[sel.user_id]?.name ?? ""} の在籍を解除しますか？（ログイン権限が即時に失効します・LINE の連携も外れます・削除はされません）`)) return;
+                if (!confirm(STAFF_RETIRE_CONFIRM(users[sel.user_id]?.name ?? ""))) return; // ★食い違い 112（束 L）: 「即時に失効」をやめ、兼務の人のことを書く
                 const ok = await rpc("在籍を解除", "staff_deactivate", { p_membership_id: sel.id });
                 if (ok) await retireAuth(sel.id, "ban"); // ★0190（裁定436 ①c）
                 setSel(null);
@@ -664,6 +666,15 @@ export default function StaffBoard({
                 setBusy(false);
                 if (ok) setMsg(UNBAN_REDO_DONE);
               }}>ログインの止めを外し直す</button>
+            )}
+            {mig0190On() && banRedoShownOf({ isActive: sel.is_active, isSelf: isSelf(sel), isOwner, role: sel.role }) && ( /* ★食い違い 26（束 L・12/3）: 在籍を解除した人の「ログインの止めをやり直す」＝route の ban をもう一度（セッションも消す） */
+              <button style={btnGhost} disabled={busy} data-staff-ban-redo={sel.id} onClick={async () => {
+                if (!confirm(BAN_REDO_CONFIRM(users[sel.user_id]?.name ?? ""))) return;
+                setBusy(true); setMsg(null);
+                const ok = await retireAuth(sel.id, "ban");
+                setBusy(false);
+                if (ok) setMsg((m) => `${BAN_REDO_DONE}${m ?? ""}`);
+              }}>ログインの止めをやり直す</button>
             )}
           </div>
         </Modal>

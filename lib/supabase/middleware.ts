@@ -3,6 +3,7 @@ import { mustChangeRedirectOf } from "@/lib/nox/auth/must-change"; // ★0211 �
 import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_UNTIL_COOKIE, demoSessionExpired, isDemoAuthUserId, isDemoSessionExemptPath } from "@/lib/nox/demo/session";
 import { loginNextOf } from "@/lib/nox/support/grant-entry"; // ★起票152
+import { KIOSK_PERSON_COOKIE } from "@/lib/nox/kiosk/person-session"; // ★0273（食い違い 114・裁定573-6）: 店の端末の本人セッションが消えた時は /kiosk へ
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -59,6 +60,16 @@ export async function updateSession(request: NextRequest) {
   // middleware は「認証のみ」判定（ロール判定は各エリアの layout ＋ DB 物理保証の2層＝F1f plan §2）。
   const PROTECTED = ["/mine", "/register", "/shift", "/report", "/master", "/dashboard"];
   const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/"));
+  if (!user && isProtected && request.cookies.get(KIOSK_PERSON_COOKIE)?.value) {
+    // ★0273（食い違い 114・裁定573-6）: 店の端末で PIN で入った本人のセッションが消えた（退店・在籍解除）＝ログインの画面ではなく /kiosk へ戻す。
+    //   端末のセッションの戻し（localStorage の控え）は /kiosk の画面が ?person_end=1 を見て行う（leaveKioskPersonLogin と同じ）。本人の印の cookie はここで消す
+    const url = request.nextUrl.clone();
+    url.pathname = "/kiosk"; url.search = "?person_end=1";
+    const redirect = NextResponse.redirect(url);
+    for (const c of response.cookies.getAll()) redirect.cookies.set(c);
+    redirect.cookies.set(KIOSK_PERSON_COOKIE, "", { path: "/", maxAge: 0 });
+    return redirect;
+  }
   if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

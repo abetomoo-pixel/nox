@@ -4,6 +4,7 @@
 // 操作は全て RPC 経由＝trial_register/trial_update/trial_hire/trial_reject／cast_create。
 // 真の防御は trials RLS（owner/manager 限定）＋各 RPC ゲート（UI は操作面）。
 import { jstToday, jstThisMonth, bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
+import { BAN_REDO_CONFIRM, BAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_CAST } from "@/lib/nox/staff/retire-auth"; // ★束 L（12/3）: 食い違い 26・112
 import { mig0201fOn } from "@/lib/nox/rules-0175/flag"; // ★0201f
 import { MYNUMBER_DISCARD_NOTE_0201F, MYNUMBER_IN_SERVICE_LABEL, MYNUMBER_LAST_PAY_YEAR_LABEL } from "@/lib/nox/mynumber/discard-text";
 import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more"; // ★便 M5b M-60
@@ -620,12 +621,25 @@ export default function CastsBoard({
     if (!error && mig0190On()) {
       try {
         const res = await fetch("/api/auth/retire", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "cast", id: c.id, mode: kind === "leave" ? "ban" : "unban" }) });
-        if (!res.ok) retireNote = "（ログインの失効は後で再実行できます）";
-      } catch { retireNote = "（ログインの失効は後で再実行できます）"; }
+        if (!res.ok) retireNote = "（ログインの失効は後で再実行できます。退店したキャストを開いて「ログインの止めをやり直す」から）"; // ★食い違い 26（束 L）: やり直す場所を言う
+        else if (kind === "leave") { const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string }; if (j.banned === false && j.reason === "other active role") retireNote = RETIRE_OTHER_ROLE_NOTE_CAST; } // ★食い違い 112（束 L）: 兼務
+      } catch { retireNote = "（ログインの失効は後で再実行できます。退店したキャストを開いて「ログインの止めをやり直す」から）"; }
     }
     setMsg(error ? (key ? LEAVE_MSG[key] : `${label}に失敗: ${errJa(error.message)}`) : `${label}しました${retireNote}`);
     setBusy(false);
     await reloadLoginCasts();
+  }
+
+  // ★食い違い 26（束 L・12/3）: 退店したキャストの「ログインの止めをやり直す」＝route の ban をもう一度（セッションも消す・関数の柵は在籍していない人だけ）
+  async function castBanRedo(c: CastLogin) {
+    if (!confirm(BAN_REDO_CONFIRM(c.name))) return;
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch("/api/auth/retire", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "cast", id: c.id, mode: "ban" }) });
+      const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string };
+      setMsg(!res.ok ? "ログインの止めをやり直せませんでした（もう一度押してください）" : j.banned === false && j.reason === "other active role" ? `ログインの止めはしていません${RETIRE_OTHER_ROLE_NOTE_CAST}` : BAN_REDO_DONE);
+    } catch { setMsg("ログインの止めをやり直せませんでした（もう一度押してください）"); }
+    setBusy(false);
   }
 
   // ★夜間便 N4-1（裁定287-3・0151 ★3）: 保証時給の設定／延長＝set_cast_guarantee(p_cast_id, p_amount, p_start, p_end)。
@@ -1270,6 +1284,9 @@ export default function CastsBoard({
                     : <button style={btnGhost} disabled={busy} onClick={() => void castLeaveRejoin(selCast, "rejoin")}>復活</button>}
                 </span>
               </div>
+              {!selCast.is_active && mig0190On() && (/* ★食い違い 26（束 L・12/3）・★12/4 相談役 14:02 の 3c: 折り返すと左に落ちる＝自分の行で中央（.nox-actions） */
+                <div className="nox-actions" style={{ marginTop: 6 }} data-cast-ban-redo-row="1"><button style={btnGhost} disabled={busy} data-cast-ban-redo={selCast.id} onClick={() => void castBanRedo(selCast)}>ログインの止めをやり直す</button></div>
+              )}
               {(() => { const w = wageOf(selCast); const axes = normAxesOfCast(selCast); return (<>{/* ★裁定374（GV-B W-4）: 詳細にも今期の時給とノルマ達成状況 */}
                 {w && (
                   <div className="nox-frow" data-w4-detail="wage">

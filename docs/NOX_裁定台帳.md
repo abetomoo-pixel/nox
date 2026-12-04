@@ -6279,6 +6279,15 @@ CC の処置＝M-130（下の節）。
 - 559-10（小さい直し 1 つ・次の束に入れる・A でも B でもない）：運営あてメールのリンク（運営コンソールの相談の 1 件）を、ログインしていない端末で押すと、ログインの後に相談のページへ戻らず、運営コンソールの最初の画面に出る（Agoora のスマホ・11/29 16:48〜16:53）。ログインの後、元のリンクの先へ戻るようにする。戻り先は自分のサイトの中のパスだけに限る（外の URL へは飛ばさない）。まず今の行を読んで、直し方を報告する（読み＝`docs/tmp/ops_next_1129/READ.md`）。
 - 559-11：93 は閉じた（届く側を Agoora が本番で確かめ、相談役が写しを見た）。A の残りは 0。
 
+## 当てる合図 17（2026-12-04 16:17・相談役→CC・Agoora の承認＝この合図が貼られた事・1 本分）束 L 版 2 の 0273 auth_sessions_revoke_114 を本番に当てた（CC が適用）
+- 相談役が 12/4 16:17 に自分で取った sha256：本体 63664c2e333bc12556eb732bdbf97582678bbf28974abd1488527c4ee4e7c81b／事前確認 a3ddd2520113e31fedf227e6b242629f42b36b5504f2f4c517a542df00ae67eb／検証 65dda56fd02f42996c5529ef0bd4ee9d60122fa890d60791c7a5fb00dc27f537／l_all.patch 6ff62995775c4867da9e6eaf7ffa5de610f92f5a330e0701a74cf82b180e1341。CC が当てる直前に取り直して 4 つとも全桁一致。
+- 順：1（N2 の写しの直しと流し直し＝16:26:53 全 66 件 OK・oki は写し用のキャストを消す道が無いので作らずに飛ばした）が済んでから当てた。
+- 道具 docs/tmp/apply_1204b.mjs（apply_1204.mjs の写し・替えたのは名簿 docs/tmp/seq_1204b/seq.json と合図の字）。ref hiqbfagmkrdpmlqhkmsu・ロール postgres・ほかの CC の接続 0・F0_RUNNING／TRIAL_RUNNING_ なし・lock_timeout 10s。
+- 事前確認（16:27:22）：返り＝貼り先証明（14）＋info 1 行（114 在籍の無い人に残る auth のセッション＝全社 0）・NG 0。
+- 0273：12/4 16:27:22 適用（本体 1 回・返り BEGIN／SET／CREATE／REVOKE／GRANT／COMMIT）。検証 10 行＝貼り先証明＋9 行 ok（auth_sessions_revoke 1 本・本文 md5 d5d36e8c328252fd091f4b6fa571a914・SECURITY DEFINER・search_path=public・引数 p_kind text, p_id uuid→integer・ACL authenticated と service_role だけ・関数 536・表 134・ポリシー 152・anon は呼べない）。
+- 本番の数（後）：関数 536・表 134・ポリシー 152・mig の最後 0273。収蔵＝supabase/migrations/0273_auth_sessions_revoke_114.sql（l_all.patch の中）。ログ＝docs/tmp/apply_0273_1204.log。
+- お金と権限の 4 つ（12/4 の値）：ゴールデン verify-nox-pay ALL PASS 178（wage 5931・源泉 125802）／デモ 7 店の下書き 14 件は l_all を重ねる前（lhead1204）と後（lpatched1204）で 14／14・10 月 7／7 が 1 バイト同じ（全体 2cd2b1d9…）／お金の式は触れない／権限の判定は触れる（114＝在籍を外した人の auth のセッションを消す・新しい関数の柵は cast_leave／staff_deactivate と同じ幅）。
+
 ## 当てる合図 16（2026-12-04 14:02・相談役→CC・Agoora の承認＝この合図が貼られた事・1 本分）束 N2 版 3 の 0272 bundle_s を本番に当てた（CC が適用）
 - 相談役が 12/4 14:02 に自分で取った sha256：本体 67bfcd0eabe4d51d7d4845607308bc1baa2059b4ead9a7b0dd2e4ed680fb6df1／事前確認 0e1647fb1874bf5a5f9ae9a26ae9cb8e41b7fd403c319187915b72969a9d632d／検証 8d3f62b5b644d4540d39d36eccd5f30ea516831849fbd3fc56ad6091056667c7／n2_all.patch b0d9d30cfc042c55172b5903c3b59974213870a63b4f114d4fe3f9784d208a93。CC が当てる直前に取り直して全桁一致（okuri_text.patch は CC が 7260d9acb4e723b00b4fecbc6b6fcb48c0f6cb32d7c2f54a2ff35f661990d184 を確かめた）。
 - 道具 docs/tmp/apply_1204.mjs（apply_1203.mjs の写し・替えたのは名簿 docs/tmp/seq_1204/seq.json と合図の字の 3 行）。ref hiqbfagmkrdpmlqhkmsu・ロール postgres・ほかの CC の接続 0・F0_RUNNING／TRIAL_RUNNING_ なし・当てる間は APPLYING_0272・接続に lock_timeout 10s。
