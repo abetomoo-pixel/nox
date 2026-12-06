@@ -16,7 +16,7 @@ const EXACT: Record<string, string> = {
   staff_transfer_store: "スタッフの店舗を移動", set_staff_perms: "スタッフの権限を変更", set_staff_pin: "スタッフの PIN を設定",
   trial_register: "体験入店を登録", trial_hire: "体験入店から本採用", trial_reject: "体験入店を見送り", trial_update: "体験入店を変更",
   shift_set: "シフトを設定", shift_propose: "シフトを提案", shift_bulk_set_daily: "シフトをまとめて設定", shift_confirm_bulk: "シフトをまとめて確定", shift_remove: "シフトを削除",
-  shift_wish_submit: "シフト希望を提出", shift_wish_decide: "シフト希望を判断", shift_period_set: "シフトの期間を設定", shift_period_auto_close: "シフトの期間を自動で締め",
+  shift_wish_submit: "シフト希望を提出", shift_wish_decide: "シフト希望を判断", shift_period_set: "シフトの期間を設定", shift_period_publish: "シフトをキャストに公開", shift_period_auto_close:"シフトの期間を自動で締め",
   staff_shift_propose: "スタッフのシフトを提案", staff_shift_confirm: "スタッフのシフトを確定", staff_shift_cancel: "スタッフのシフトを取り消し", staff_shift_override: "スタッフのシフトを上書き",
   staff_pattern_set: "スタッフの勤務パターン", set_staffing_need: "必要人数を設定", staffing_need_remove: "必要人数を削除", attendance_set: "出欠を設定", attendance_set_self: "本人が出欠を連絡",
   attendance_contact_log: "出欠の連絡を記録", punch_self: "本人のスマホで打刻", punch_proxy: "代理で打刻", kiosk_punch: "端末で打刻", punch_open_attention: "退勤なしの打刻に注意",

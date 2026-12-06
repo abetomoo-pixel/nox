@@ -158,7 +158,7 @@ export default function KintaiEdit({ storeId, castId, castName, row, periodStart
   async function cancelDay() {
     setErr(null);
     if (reason.trim() === "") { setErr("取消の理由を入れてください"); return; }
-    if (!confirm(`${castName} の ${md(row!.bizDate)} を取消しますか？（打刻は削除・シフトは外し・行は「取消済み」で残ります）`)) return;
+    if (!confirm(`${castName} の ${md(row!.bizDate)} を取消しますか？（打刻は削除・シフトは外し・行は「取消済み」で残ります）${row!.shiftId ? "シフトは本人の画面からも消えます。" : ""}`)) return; // ★裁定569（足す 2）: 勤怠の日は今日以前＝本人に見えている日
     setBusy(true);
     try {
       for (const [kind, pid] of [["in", row!.inPunchId], ["out", row!.outPunchId]] as const) {

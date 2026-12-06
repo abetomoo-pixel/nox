@@ -22,7 +22,16 @@ export function stageIndexOf(status: string | null | undefined): number {
   return i < 0 ? 0 : i;
 }
 
-export type PeriodLike = { id: string; start_date: string; end_date: string; wish_deadline: string | null; status: string };
+export type PeriodLike = { id: string; start_date: string; end_date: string; wish_deadline: string | null; status: string; first_published_at?: string | null }; // ★裁定569: 一度公開した日時（0275・null＝一度も公開していない）
+
+/** ★裁定569: 一度公開したか＝first_published_at（0275）。列を読まない呼び方は status で代える（published は戻せない＝同じ値） */
+export function everPublishedOf(p: { status: string; first_published_at?: string | null }): boolean {
+  return !!p.first_published_at || p.status === "published";
+}
+/** ★裁定569-3: 公開済みのまま追加の希望を受け付けているか＝published で締切が today 以後（締切なしは受け付けない・shift_wish_submit と同じ式） */
+export function publishedAcceptingOf(p: { status: string; wish_deadline: string | null }, today: string): boolean {
+  return p.status === "published" && !!p.wish_deadline && p.wish_deadline >= today;
+}
 
 /** 帯の文字列「M/D〜M/D・締切 M/D」（締切なしは「締切 —」） */
 export function periodBandText(p: PeriodLike): string {
@@ -38,8 +47,10 @@ export function periodIndexOfDate(periods: readonly PeriodLike[], ymd: string): 
 export const PERIOD_TONES = ["var(--goldface2)", "var(--primary-soft)", "var(--warning-soft)", "var(--card2)"] as const;
 export const periodToneOf = (index: number): string | null => (index < 0 ? null : PERIOD_TONES[index % PERIOD_TONES.length]);
 
-/** 確定シフトの「未確定」印: その日を含む期間があり、かつ公開済みでないとき true（期間の無い日は印なし＝表示を変えない側） */
-export function isUnpublishedDay(periods: readonly PeriodLike[], ymd: string): boolean {
+/** 確定シフトの「未確定」印: その日を含む期間があり、かつ一度も公開していないとき true（期間の無い日は印なし＝表示を変えない側）。
+ *  ★裁定569-7-c: today（営業日）を渡すと、今日より前の日は false＝本人に見える日（RLS の shift_day_visible_to_cast と同じ式・0275）。 */
+export function isUnpublishedDay(periods: readonly PeriodLike[], ymd: string, today?: string): boolean {
   const i = periodIndexOfDate(periods, ymd);
-  return i >= 0 && periods[i].status !== "published";
+  if (i < 0 || everPublishedOf(periods[i])) return false;
+  return today === undefined || ymd >= today;
 }

@@ -186,7 +186,7 @@ console.log("s4(DB) transport.mode／set_store_okuri_mode の 4 値／RPC の 'o
     && sb.includes('data-shift-close-recruit="1"') && sb.includes('await setPeriodStatus(p, "closed"); openPeriodInStep(p, "queue");'));
   check("shb(5) ③ シフト配置＝配置中の期間切替＋「④ 公開シフトへ」・承認リスト（queue）と月カレンダー（旧 calendar）は ③ の中・④ 公開シフト＝「キャストに公開する」（published→確定シフトへ）＋不足日（dayStat の required>assigned・「③ で配置する」）",
     sb.includes('data-shift-place-head="1"') && sb.includes('data-shift-go-publish="1"') && sb.includes('(tab === "calendar" || tab === "queue" || tab === "publish") && (') && sb.includes('data-shift-publish-btn="1"')
-    && sb.includes('{p.status === "published" ? "公開済み" : "キャストに公開する"}') && sb.includes('data-shift-short-days="1"') && sb.includes("st.required > 0 && st.assigned < st.required") && sb.includes(">③ で配置する</button>"));
+    && sb.includes('{pub ? "公開済み" : "キャストに公開する"}') /* ★0275（束 D）＝張り替え */ && sb.includes('data-shift-short-days="1"') && sb.includes("st.required > 0 && st.assigned < st.required") && sb.includes(">③ で配置する</button>"));
   check("shb(6) 確定シフト＝公開済みの期間を選んでカレンダー（data-shift-fixed-periods）・① の公開ボタンは「④ 公開シフトへ」に（① から published にしない）・実効段＝effectiveStageOf(p, bizToday)",
     sb.includes('data-shift-fixed-periods="1"') && sb.includes('const publishedPeriods = periodsAll.filter((p) => p.status === "published");') && sb.includes(">④ 公開シフトへ</button>") && !sb.includes(">スタッフに公開する</button>") && sb.includes("const stageOfP = (p: Period) => effectiveStageOf(p, bizToday);"));
   check("shb(7) CSS＝.nox-steps（PC 4 列・≤899 2 列・≤600 縦 1 列）・.nox-cta 中央・.nox-ptabs・.nox-kpis3（≤600 1 列）",

@@ -1,6 +1,7 @@
 // ★夜間便 N5（裁定287-2・2026-09-18）: キャスト側（/mine）の「募集中の期間」の案内文と日付の可否＝純関数（DB を知らない）。
-//   入力は RPC shift_open_periods_mine の返り（自店の status='open' の期間・start_date／end_date／wish_deadline・'YYYY-MM-DD' か null）。
-//   DB の真実（0103 裁定43）: 提出可能日＝open 期間内のみ（'period_not_open'）。締切は表示のみ＝過ぎていても DB は拒否しない。
+//   入力は RPC shift_open_periods_mine の返り（自店の受付中の期間・start_date／end_date／wish_deadline・'YYYY-MM-DD' か null）。
+//   ★裁定569-3（0275）: 受付中＝status 'open'、または 'published' で締切が今日（JST）以後（公開済みで締切なしは受け付けない）。公開済みの期間は締切を過ぎると RPC が返さない。
+//   DB の真実（0103 裁定43）: 提出可能日＝受付中の期間内のみ（'period_not_open'）。open の締切は表示のみ＝過ぎていても DB は拒否しない（翌朝の cron が closed へ）。
 //   ここもそれに合わせ、締切超過は「案内」だけで日付の可否は変えない（表示を変えない側の仮決め・夜間便ログに記録）。
 import { mdOf } from "./period";
 

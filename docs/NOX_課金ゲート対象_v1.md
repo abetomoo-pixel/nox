@@ -419,6 +419,11 @@ kiosk_provision（新規 kiosk の追加＝拡大操作）
 - 0274 待遇プランの複製（66）: comp_plan_duplicate（オーナーだけ・列ごとと子の表 4 つを写す）＝冒頭の二重防御の後に課金の述語で 'billing locked'（A 形）。daily_pay_cancel（133）は作り直しだけ＝名前不変で本数不動
 （対象 226→**227**・全数 536→**537**（0273 の後）・live 実測＝billing locked の関数 **227** の見込み）
 
+### A34. 0275（1 本・束 D・裁定569・当てる前の下書き＝合図の後に当てた日時を足す・規則A形でゲート内蔵）
+- 0275 シフトの期間の公開（569-10）: shift_period_publish（公開の唯一の道・一度公開した日時を書く）＝冒頭の二重防御の後に課金の述語で 'billing locked'（A 形）。
+※ shift_period_set・shift_wish_submit・shift_open_periods_mine は作り直しだけ＝名前不変で本数不動（★12/6：検査が名前を拾わないよう注記の行に分けた）
+（対象 227→**228**・全数 537→**539**（0273・0274 の後・0275 は A +1・B +1）・live 実測＝billing locked の関数 **228** の見込み）
+
 ## B. 除外（99本）
 
 ### B(a) 構造除外＝authenticated 実行不可（service/内部・28本）→ ゲート不要（B7 回避型(1)）
@@ -750,6 +755,10 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 ### B(ba). 0273 新設の除外（1本・114・裁定573-6・束 L・当てる前の下書き＝合図の後に当てた日時を足す）
 - 運用除外（ログインの止め＝退店・在籍解除の後にその人の auth のセッションを消す・柵と監査の 1 行だけ・お金と店の業務のデータを作らない＝B(az) と同じ型・退店は課金の状態に依らず通す）: auth_sessions_revoke
 （除外 309→**310**・全数 535→**536**（0273 ＋1＝B +1）・ゲートを持つ関数は 226 のまま）
+
+### B(bb). 0275 新設の除外（1本・569-7・束 D・当てる前の下書き）
+- 読取（キャストにその日の確定と仮を見せるか＝shifts の RLS から呼ぶ STABLE の判定・書かない）: shift_day_visible_to_cast
+（除外 310→**311**・全数 538→**539**（A34 と合わせて 0275 は ＋2））
 
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /

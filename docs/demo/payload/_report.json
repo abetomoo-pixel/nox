@@ -1,7 +1,7 @@
 {
  "stores": {
   "muse": {
-   "bytes": 2608916,
+   "bytes": 2608990,
    "rows": 4447,
    "tables": 46,
    "checks": 559,
@@ -120,10 +120,10 @@
      ]
     }
    ],
-   "sha256": "685342c1e94edccc080ed86b5917df7afa5e25b81a91869af9c31456811e72cc"
+   "sha256": "4586e3e1d6e0e5c2e2258d21acadea1b7dc4652198c141507bd623238a92c8b2"
   },
   "luna": {
-   "bytes": 4357420,
+   "bytes": 4357494,
    "rows": 7423,
    "tables": 45,
    "checks": 919,
@@ -397,10 +397,10 @@
      ]
     }
    ],
-   "sha256": "d21608c3431d8d3d600f81a9447ebd5dc5187143fd22840e8a59f9b0290fef8e"
+   "sha256": "15846d905e4467499477b0bda4b99a48aa4bba9883a2f2cf63a814e6b13c7492"
   },
   "noir": {
-   "bytes": 4153793,
+   "bytes": 4153867,
    "rows": 6871,
    "tables": 46,
    "checks": 1007,
@@ -620,10 +620,10 @@
      ]
     }
    ],
-   "sha256": "fe74eee28a1ebbdd29f6b2a6cf863a40ad5e01d6413e6e2008bf2e68a0720558"
+   "sha256": "189327bb0dc907d802927df31b1ea41d72b399a3878000e8a7967854567ccd55"
   },
   "ace": {
-   "bytes": 3730114,
+   "bytes": 3730188,
    "rows": 6073,
    "tables": 50,
    "checks": 965,
@@ -777,10 +777,10 @@
      ]
     }
    ],
-   "sha256": "c3228fb4d8fc21599ad8ad7b90e4bf0be2fb6009d1c2d1dffa074727467d9b62"
+   "sha256": "76310babec5debb2e88554567c6dd4e741af9b8059722c0fe919807dbc91b1a7"
   },
   "lily": {
-   "bytes": 5776660,
+   "bytes": 5776734,
    "rows": 9797,
    "tables": 47,
    "checks": 1181,
@@ -914,10 +914,10 @@
      ]
     }
    ],
-   "sha256": "682013c714d79822c34e112d30ebed8711ddc950eae6922fda0f3f43ad42a0e6"
+   "sha256": "0510c6615fdd1d58672ad2a5088278a4986e8a1f99835ad632f79fa5a560339e"
   },
   "nest": {
-   "bytes": 5791757,
+   "bytes": 5791831,
    "rows": 9332,
    "tables": 42,
    "checks": 1008,
@@ -1041,10 +1041,10 @@
      ]
     }
    ],
-   "sha256": "7d8223eb17ad2e984f65773d130d084c30176cdc29d849ffd230633af52df40d"
+   "sha256": "8d444bf6455eaf9ad5ce575303c970a167227f55d0ffc5b82353593ed28a9f9e"
   },
   "host": {
-   "bytes": 6573573,
+   "bytes": 6573647,
    "rows": 11044,
    "tables": 46,
    "checks": 941,
@@ -1273,7 +1273,7 @@
      ]
     }
    ],
-   "sha256": "d2537ce9db0b7caed5aa2156a3619ac3b6910588930da6e35a5159691d8894e7"
+   "sha256": "bec182eb3ea53e0eb163e4e428a82e32c5f41681bd8cea4907d893b360e935ee"
   }
  },
  "ids": 0,

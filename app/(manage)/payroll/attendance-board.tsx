@@ -71,7 +71,8 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
   useEffect(() => { void (async () => {
     if (!storeId || !period) return;
     const from = `${period}-01`, to = monthLastDayOf(period); // ★x13h(1-2): 末日は lib/nox/month
-    const { data } = await createClient().from("shift_periods").select("id").eq("store_id", storeId).eq("status", "published").lte("start_date", to).gte("end_date", from).limit(1);
+    // ★裁定569（0275）: 公開の印＝一度公開した日時（first_published_at）＝本人に見せる判定（RLS）と同じ列
+    const { data } = await createClient().from("shift_periods").select("id").eq("store_id", storeId).not("first_published_at", "is", null).lte("start_date", to).gte("end_date", from).limit(1);
     setPublishedMonth((data ?? []).length > 0);
   })(); }, [storeId, period]);
 

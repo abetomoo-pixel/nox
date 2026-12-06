@@ -676,8 +676,8 @@ for (const st of STORES) {
     for (let dow = 0; dow <= 6; dow++) push("staffing_needs", { id: uid(`need:${code}:${dow}`), store_id: storeId, dow, required: dow === 0 && closedSun ? 0 : (dow === 5 || dow === 6 ? SP.fri_sat : SP.base), from_min: 0, to_min: 1440 });
     const endHm = `${pad(Math.floor((openMin + 360) / 60))}:${pad((openMin + 360) % 60)}`; const startHm = hms(openMin).slice(0, 5);
     const perCur = uid(`period:${code}:cur`), perNext = uid(`period:${code}:next`);
-    push("shift_periods", { id: perCur, store_id: storeId, start_date: { $rel: 0 }, end_date: { $rel: 6 }, wish_deadline: { $rel: -5 }, status: "published", created_by: users.manager, created_at: { $rel: -8, t: "12:00:00" }, updated_at: { $rel: -1, t: "12:00:00" } });
-    push("shift_periods", { id: perNext, store_id: storeId, start_date: { $rel: 7 }, end_date: { $rel: 13 }, wish_deadline: { $rel: 3 }, status: "open", created_by: users.manager, created_at: { $rel: -1, t: "12:00:00" }, updated_at: { $rel: -1, t: "12:00:00" } });
+    push("shift_periods", { id: perCur, store_id: storeId, start_date: { $rel: 0 }, end_date: { $rel: 6 }, wish_deadline: { $rel: -5 }, status: "published", first_published_at: { $rel: -1, t: "12:00:00" }, created_by: users.manager, created_at: { $rel: -8, t: "12:00:00" }, updated_at: { $rel: -1, t: "12:00:00" } }); // ★裁定569-8（0275）: 一度公開した日時＝無いと demo_org_reset が null で入れ、今週の確定がデモのキャストのマイページから消える
+    push("shift_periods", { id: perNext, store_id: storeId, start_date: { $rel: 7 }, end_date: { $rel: 13 }, wish_deadline: { $rel: 3 }, status: "open", first_published_at: null /* ★0275（12/6）: 全行の鍵をそろえる（seed.ts の payload の確かめ）＝一度も公開していない */, created_by: users.manager, created_at: { $rel: -1, t: "12:00:00" }, updated_at: { $rel: -1, t: "12:00:00" } });
     // 当日の on_duty（shift_targets）は必ず今日の確定に含める（in 打刻と整合）
     const todayDuty = D("shift_targets").filter((r) => r.store_id === S && r.state_target === "on_duty_target" && CAST[r.person_id]).map((r) => CAST[r.person_id]);
     for (let i = 0; i <= 6; i++) {

@@ -11,8 +11,8 @@ export const FLOW_LABEL: Record<FlowStage, string> = { wish: "希望の受付", 
 export const FLOW_NOTE: Record<FlowStage, string> = {
   wish: "キャストがマイページから希望を出す（期間が「募集中」の間）",
   check: "店が希望を採用・時間を調整（キャストの確認が要る店は本人の確認待ち）",
-  fixed: "店がシフトを確定（まだ本人のマイページには出ない）",
-  public: "期間を「キャストに公開する」で本人のマイページに出る",
+  fixed: "店がシフトを確定（期間を公開するまで、今日以後の日は本人のマイページに出ない・確認待ちは出る）",
+  public: "④ で期間を「キャストに公開する」と本人のマイページに出る（公開は一度だけ・戻せない）",
 };
 export const FLOW_STATE_NAMES: Record<FlowStage, readonly string[]> = {
   wish: [WISH_STATE_LABEL.pending, PERIOD_STAGE_LABEL.draft, PERIOD_STAGE_LABEL.open],
@@ -32,7 +32,8 @@ export function periodFlowStageOf(status: string): FlowStage {
 }
 
 /** 確定したときに出す 1 行（その日を含む期間がまだ公開されていないとき） */
-export const UNPUBLISHED_NOTE = "まだ本人には公開されません（「公開シフト」で「キャストに公開する」と本人のマイページに出ます）";
+// ★裁定569（足す 1）: 事実に合わせた＝一度も公開していない期間の今日以後の確定は、RLS（shifts_select）で本人に見えない・行ごとの知らせも送らない（0275）
+export const UNPUBLISHED_NOTE = "まだ本人には公開されません（この期間を ④ 公開シフトで「キャストに公開する」までは、今日以後の確定は本人のマイページに出ず、知らせも送りません）";
 export function confirmNoteOf(anyUnpublished: boolean): string {
   return anyUnpublished ? `。${UNPUBLISHED_NOTE}` : "";
 }

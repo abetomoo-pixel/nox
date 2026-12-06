@@ -613,6 +613,8 @@ async function mainBody() {
     ["staff_deactivate", { p_membership_id: null }],
     ["staff_reactivate", { p_membership_id: null }],
     ["staff_auth_unban_note", { p_membership_id: null }], // ★0266（111・2026-12-02 適用）
+    ["shift_period_publish", { p_id: null }], // ★0275（569・束 D）: シフトの期間の公開（anon は呼べない）
+    ["shift_day_visible_to_cast", { p_store_id: null, p_date: null }], // ★0275（569・束 D）: キャストにその日を見せるか（RLS から呼ぶ・anon は呼べない）
     ["comp_plan_duplicate", { p_plan_id: null, p_name: null }], // ★0274（66・束 P）: プランの複製（anon は呼べない）
     ["auth_sessions_revoke", { p_kind: null, p_id: null }], // ★0273（114・束 L）: 退店・在籍解除の後にセッションを消す（anon は呼べない）
   ];

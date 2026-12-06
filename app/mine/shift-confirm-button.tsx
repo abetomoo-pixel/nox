@@ -28,6 +28,9 @@ export default function ShiftConfirmButton({ shiftId }: { shiftId: string }) {
         : m);
       return;
     }
+    // ★裁定569-7-a: 店がまだ期間を公開していない日は、確認した後も公開まで本人に見えない（0275 の RLS）＝行が読めなければ 1 行で知らせる
+    const { data: still } = await supabase.from("shifts").select("id").eq("id", shiftId).limit(1);
+    if ((still ?? []).length === 0) window.alert("確認しました。店が公開するとマイページに出ます");
     router.refresh();
   }
 

@@ -30,7 +30,7 @@ check("m77(1-4) LINE 台帳の kind＝shift_published（既存の 4 kind の 1 �
   SHIFT_PUBLISHED_LINE_KIND === "shift_published" && LINE_PUSH_KINDS.includes("shift_published") && linePushKindOfNotif("shift_published") === "shift_published" && linePushKindOfNotif("shift_added") === "shift_changed" && linePushKindOfNotif("other") === "notice");
 const sb = src("app/(manage)/shift/shift-board.tsx"), nt = src("lib/nox/people/notify.ts");
 check("m77(1-5) client＝shift_period_set の成功後（published）に自店の確定シフトを期間で読み（store_id・confirmed）・notifyCasts（kind other・lineKind shift_published・ref shift_periods:id）・文言に人数",
-  sb.includes('if (!error && st === "published") {') && sb.includes('.eq("store_id", storeId).eq("status", "confirmed").gte("date", pe.start_date).lte("date", pe.end_date)')
+  sb.includes('const { error } = await supabase.rpc("shift_period_publish", { p_id: pe.id });') /* ★0275（569-10・束 D）: 公開は shift_period_publish＝張り替え */ && sb.includes('if (error) { setMsg(`公開に失敗:') && sb.includes('.eq("store_id", storeId).eq("status", "confirmed").gte("date", pe.start_date).lte("date", pe.end_date)')
   && sb.includes('(id) => ({ kind: "other", lineKind: SHIFT_PUBLISHED_LINE_KIND, body: shiftPublishedBody(pe, targets.get(id) ?? []), ref: notifRefOf("shift_periods", pe.id) })')
   && nt.includes("kind: p.lineKind ?? p.kind") && nt.includes("lineKind?: string"));
 

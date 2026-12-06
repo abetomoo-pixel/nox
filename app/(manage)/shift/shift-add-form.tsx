@@ -99,8 +99,10 @@ function rpcErrJa(msg: string | undefined): string {
 const SKIP_JA: Record<string, string> = { closed: "定休日", duplicate: "既に登録あり", unavailable: "出勤不可（理由未入力）" };
 
 export default function ShiftAddForm({
-  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {},
+  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, notifyOkOf,
 }: {
+  /** ★裁定569-7-b: その日が本人に見えるか（一度も公開していない期間の今日以後は false＝確定・時刻の変更の知らせを送らない。確認待ちは送る）。無ければ今のとおり送る */
+  notifyOkOf?: (ymd: string) => boolean;
   /** 左ペイン CastPicker の母集団（裁定108: select 禁止＝Picker 維持） */
   casts: Cast[];
   /** ★#51: 署名 URL の Map（casts-board と同一の解決＝親が発行・CastAvatar が onError で頭文字へ） */
@@ -350,9 +352,9 @@ export default function ShiftAddForm({
 
     // ★便 M-13／M-11（Agoora 10/26）: 新規・希望取り込みが採用・確定／確認待ち（キャスト確認）なら本人へ通知（cast_notifications＋LINE・公開済みの期間でも同じ）。時刻だけの編集は shift_changed
     if (selCast && okCount > 0 && (fStatus === "confirmed" || fStatus === "proposed")) {
-      for (const [d, e] of [...newDays, ...wishDays]) await notifyCast(supabase, { castId: selCast.id, kind: fStatus === "confirmed" ? "shift_added" : "shift_proposed", body: fStatus === "confirmed" ? shiftAddedBody(d, e.start, e.end) : shiftProposedBody(d, e.start, e.end) });
+      for (const [d, e] of [...newDays, ...wishDays]) if (fStatus === "proposed" || (notifyOkOf?.(d) ?? true)) await notifyCast(supabase, { castId: selCast.id, kind: fStatus === "confirmed" ? "shift_added" : "shift_proposed", body: fStatus === "confirmed" ? shiftAddedBody(d, e.start, e.end) : shiftProposedBody(d, e.start, e.end) });
     }
-    if (selCast) for (const [d, e] of editDays) { const ex = existOf(d); if (ex && ex.status === "confirmed" && (ex.start_hm !== e.start || ex.end_hm !== e.end)) await notifyCast(supabase, { castId: selCast.id, kind: "shift_changed", body: shiftChangedBody(d, { start: ex.start_hm, end: ex.end_hm }, { start: e.start, end: e.end }) }); }
+    if (selCast) for (const [d, e] of editDays) { const ex = existOf(d); if (ex && ex.status === "confirmed" && (notifyOkOf?.(d) ?? true) && (ex.start_hm !== e.start || ex.end_hm !== e.end)) await notifyCast(supabase, { castId: selCast.id, kind: "shift_changed", body: shiftChangedBody(d, { start: ex.start_hm, end: ex.end_hm }, { start: e.start, end: e.end }) }); }
     setBusy(false);
     setToast(notes);
     if (hardErr) { setMsg(hardErr); return; }

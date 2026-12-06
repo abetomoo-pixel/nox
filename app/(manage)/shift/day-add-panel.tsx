@@ -64,8 +64,10 @@ function rpcErrJa(msg: string | undefined): string {
 }
 
 export default function DayAddPanel({
-  date, casts, photoUrls, bhRows, assignedCastIds, onSaved, onDirtyChange, wishes = [], closed = false, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {},
+  date, casts, photoUrls, bhRows, assignedCastIds, onSaved, onDirtyChange, wishes = [], closed = false, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, notifyOkOf,
 }: {
+  /** ★裁定569-7-b: その日が本人に見えるか（一度も公開していない期間の今日以後は false＝行ごとの知らせを送らない）。無ければ今のとおり送る */
+  notifyOkOf?: (ymd: string) => boolean;
   /** ★便 A M-65: 基本の働き方（cast_id → 曜日 → 可／不可／相談）＝不可は赤「不可」・相談は黄「相談」（希望が優先） */
   availByCast?: Record<string, Partial<Record<number, Avail>>>;
   /** ★M-91: cast_id → 曜日 → 時刻の制限（from_min／to_min） */
@@ -151,12 +153,12 @@ export default function DayAddPanel({
         p_status: "confirmed", p_override_reason: r.needReason ? r.reason.trim() : null, // ★便 M-11: 既定は採用・確定／★便 M2 M-19: 出勤不可は理由つき
       });
       if (error) rest.push({ ...r, err: rpcErrJa(error.message), needReason: r.needReason || error.message.includes("unavailable") });
-      else { ok += 1; void notifyCast(supabase, { castId: r.castId, kind: "shift_added", body: shiftAddedBody(date, r.start, r.end) }); } // ★便 M-13: 本人へ通知
+      else { ok += 1; if (notifyOkOf?.(date) ?? true) void notifyCast(supabase, { castId: r.castId, kind: "shift_added", body: shiftAddedBody(date, r.start, r.end) }); } // ★便 M-13: 本人へ通知
     }
     setRows(rest);
     setBusy(false);
     if (ok > 0) await onSaved();
-    if (rest.length === 0) { setListOpen(false); setMsg(`${ok}件を採用・確定で保存しました（本人に通知）`); }
+    if (rest.length === 0) { setListOpen(false); setMsg(`${ok}件を採用・確定で保存しました（${(notifyOkOf?.(date) ?? true) ? "本人に通知" : "期間がまだ公開前のため本人には見えず、通知もしていません"}）`); }
     else setMsg(`${ok}件を保存しました。${rest.length}件は保存できませんでした（下の行を直して、もう一度保存できます）`);
   }
 

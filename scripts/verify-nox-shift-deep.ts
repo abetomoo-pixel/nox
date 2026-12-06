@@ -420,10 +420,13 @@ async function main() {
 
     // ══ 5 published 拒否 ══
     {
-      const { error: ePub } = await mgr.rpc("shift_period_set", {
+      // ★0275（裁定569-10）: 公開の道は shift_period_publish だけ＝shift_period_set に published を渡すと 'use publish' で断る
+      const { error: eSetPub } = await mgr.rpc("shift_period_set", {
         p_id: periodId, p_store_id: storeA1Id, p_start_date: P_START, p_end_date: P_END, p_wish_deadline: "2026-09-05", p_status: "published",
       });
-      check("段59-5 period を published へ", !ePub, ePub?.message);
+      check("段59-5 shift_period_set で published へは 'use publish'（裁定569-10）", has(eSetPub, "use publish"), eSetPub?.message ?? "通ってしまった");
+      const { data: pubId, error: ePub } = await mgr.rpc("shift_period_publish", { p_id: periodId });
+      check("段59-5 period を published へ（shift_period_publish・裁定569-10）", !ePub && pubId === periodId, ePub?.message);
       // ★0103 後の注記: w1 は段59-12 で withdrawn 済みだが、period published ガードは wish 検証より
       //   前に評価される（0103 でも順序不変）＝本 assert は従来どおり成立する。
       const { error: eApply } = await mgr.rpc("shift_auto_apply", { p_period_id: periodId, p_wish_ids: [w1] });

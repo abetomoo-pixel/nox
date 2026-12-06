@@ -78,16 +78,25 @@ async function dbChecks() {
     check("op(6-0) fixture: A1／B1／cast-a1a／owner-a／staff-a1／manager-b1", !!stA && !!stB && !!castU && !!ownerA && !!staffU && !!mgrB);
     const snap = async () => JSON.stringify((await q(`select (select count(*)::int from public.shift_periods) n`))[0]);
     const before = await snap();
+    const today = (await q<{ t: string }>(`select ((now() at time zone 'Asia/Tokyo')::date)::text t`))[0].t; // ★0275（裁定569-3）: 受付の式の「今日」＝JST の暦の日
+    const yday = (await q<{ t: string }>(`select (((now() at time zone 'Asia/Tokyo')::date) - 1)::text t`))[0].t;
     await db.query("begin");
     try {
       const openP = await q<{ s: string; e: string; w: string | null; status: string }>(`select start_date::text s, end_date::text e, wish_deadline::text w, status from public.shift_periods where store_id = $1 order by start_date`, [stA.id]);
       await db.query(`insert into public.shift_periods (org_id, store_id, start_date, end_date, wish_deadline, status, created_by) values ($1,$2,'2097-01-01','2097-01-15','2096-12-25','draft',$3), ($1,$2,'2097-02-01','2097-02-15','2097-01-25','published',$3), ($1,$2,'2097-03-01','2097-03-15','2097-02-25','closed',$3)`, [stA.org_id, stA.id, ownerA.id]);
       await db.query(`insert into public.shift_periods (org_id, store_id, start_date, end_date, wish_deadline, status, created_by) values ($1,$2,'2097-04-01','2097-04-15','2097-03-25','open',$3)`, [stB.org_id, stB.id, mgrB.id]);
       await db.query(`insert into public.shift_periods (org_id, store_id, start_date, end_date, wish_deadline, status, created_by) values ($1,$2,'2097-05-01','2097-05-15','2097-04-25','open',$3)`, [stA.org_id, stA.id, ownerA.id]);
-      const expOpen = openP.filter((p) => p.status === "open").map((p) => [p.s, p.e, p.w]).concat([["2097-05-01", "2097-05-15", "2097-04-25"]]);
+      // ★0275（裁定569-3）: 境い目の 3 行＝締切が今日の published（返る）・締切が昨日の published（返らない）・締切なしの published（返らない）
+      await db.query(`insert into public.shift_periods (org_id, store_id, start_date, end_date, wish_deadline, status, created_by) values ($1,$2,'2097-06-01','2097-06-15',$4::date,'published',$3), ($1,$2,'2097-07-01','2097-07-15',$5::date,'published',$3), ($1,$2,'2097-08-01','2097-08-15',null,'published',$3)`, [stA.org_id, stA.id, ownerA.id, today, yday]);
+      const accepting = (p: { w: string | null; status: string }) => p.status === "open" || (p.status === "published" && p.w !== null && p.w >= today);
+      const expOpen = openP.filter(accepting).map((p) => [p.s, p.e, p.w])
+        .concat([["2097-02-01", "2097-02-15", "2097-01-25"], ["2097-05-01", "2097-05-15", "2097-04-25"], ["2097-06-01", "2097-06-15", today]])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
       await asUid(castU.auth_user_id);
       const op = await call(`select start_date::text s, end_date::text e, wish_deadline::text w from public.shift_open_periods_mine()`);
-      check(`op(6-1) ★cast: 自店の open 期間だけが 3 列で返る（${expOpen.length} 行・draft／published／closed・他店（B1）の open は返らない）`, op.ok && JSON.stringify(op.rows.map((r) => [r.s, r.e, r.w])) === JSON.stringify(expOpen), op.ok ? JSON.stringify(op.rows) : op.err);
+      check(`op(6-1) ★cast: 自店の受付中（open・締切が今日以後の published＝裁定569-3）だけが 3 列で返る（${expOpen.length} 行・draft／closed・他店（B1）の open は返らない）`, op.ok && JSON.stringify(op.rows.map((r) => [r.s, r.e, r.w])) === JSON.stringify(expOpen), op.ok ? JSON.stringify(op.rows) : op.err);
+      const got = op.ok ? op.rows.map((r) => String(r.s)) : [];
+      check("op(6-1b) ★境い目（裁定569-3）: 締切が今日の published は返る・締切が昨日の published と締切なしの published は返らない", op.ok && got.includes("2097-06-01") && !got.includes("2097-07-01") && !got.includes("2097-08-01"), JSON.stringify(got));
       await asPg();
       const cols = (await q<{ r: string }>(`select pg_get_function_result(oid) r from pg_proc where pronamespace='public'::regnamespace and proname='shift_open_periods_mine'`))[0];
       check("op(6-2) 戻り列＝start_date date, end_date date, wish_deadline date のみ（id／status を返さない）", cols?.r === "TABLE(start_date date, end_date date, wish_deadline date)", cols?.r);
