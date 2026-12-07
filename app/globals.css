@@ -2368,15 +2368,33 @@ body {
   .nox-plantools .nox-seg > button { flex: 1 1 0; white-space: nowrap; }
   .nox-plantools > button { flex: 1 1 0; min-width: 0; }
 }
-.nox-cald .nox-cald-unpub { display: block; font-size: 8.5px; line-height: 1.4; color: var(--v2-muted); text-align: left; }
+/* ★裁定577（束 H）: 「本人に未公開」の印は赤（旧 AU2-3「未確定」は金の帯＝警告に金色は使わない）。字は折り返さない */
+.nox-cald .nox-cald-unpub { display: block; font-size: 8.5px; line-height: 1.4; color: var(--bad); font-weight: 800; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nox-unpub-legend { display: none; }
-.nox-unpub-swatch { display: inline-block; width: 14px; height: 3px; background: var(--gold2); vertical-align: middle; margin-right: 6px; }
+.nox-unpub-swatch { display: inline-block; width: 14px; height: 3px; background: var(--bad); vertical-align: middle; margin-right: 6px; }
 @media (max-width: 899px) {
-  .nox-cald.nox-cald--unpub { border-top: 3px solid var(--gold2); }
+  .nox-cald.nox-cald--unpub { box-shadow: inset 0 -4px 0 var(--bad); } /* ★裁定577: 上端は進行の色帯（.nox-cald-bd）が使う＝印は下端の赤い帯 */
   .nox-cald .nox-cald-unpub { display: none; }
   .nox-unpub-legend { display: block; }
 }
-.nox-periodcard { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+/* ★裁定577（束 H）: 赤い帯（全タブの上・押すと ④）と、始まる 3 日前からの警告（点滅）。動きを減らす端末は点滅を止めて赤の太い枠 */
+.nox-pubbands { display: grid; gap: 6px; margin: 8px 0; }
+.nox-pubband { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--bad); background: var(--danger-soft, rgba(226, 103, 98, 0.14)); color: var(--bad); font-weight: 800; font-size: 13px; text-align: center; cursor: pointer; }
+.nox-pubband-t, .nox-pubband-w, .nox-pubband-go { white-space: nowrap; }
+.nox-pubband-go { text-decoration: underline; text-underline-offset: 3px; }
+a.nox-pubband { text-decoration: none; box-sizing: border-box; } /* ★束 H 版 2: ホームの帯は Link（押すとシフトの ④） */
+/* ★裁定577 Q1（束 H 版 2）: 左のナビ・下のタブの「シフト」の赤い点（数なし・警告中だけ） */
+.nox-nav-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--bad); vertical-align: middle; flex: 0 0 auto; }
+.nox-nav-bottom .nox-nav-dot { position: absolute; top: 4px; left: calc(50% + 10px); margin-left: 0; }
+.nox-pubband--warn { border-width: 2px; }
+@keyframes nox-pubwarn-blink { 0%, 100% { box-shadow: 0 0 0 0 rgba(226, 103, 98, 0); } 50% { box-shadow: 0 0 0 4px rgba(226, 103, 98, 0.85); } }
+.nox-pubband--warn, .nox-cald.nox-cald--pubwarn { animation: nox-pubwarn-blink 1.2s ease-in-out infinite; }
+.nox-cald.nox-cald--pubwarn { outline: 2px solid var(--bad); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .nox-pubband--warn, .nox-cald.nox-cald--pubwarn { animation: none; }
+  .nox-pubband--warn { border-width: 4px; }
+  .nox-cald.nox-cald--pubwarn { outline-width: 4px; outline-offset: -4px; }
+}.nox-periodcard { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .nox-periodcard:last-of-type { border-bottom: 0; }
 .nox-periodcard .pc-main { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; }
 .nox-periodcard .pc-sub { display: inline-flex; gap: 8px; align-items: center; }
@@ -2672,7 +2690,7 @@ body {
 .nox-callegend-col { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nox-callegend-h { font-weight: 800; margin-right: 4px; }
 .nox-callegend-it { display: inline-flex; align-items: center; gap: 4px; }
-.nox-callegend .nox-cald-bd { position: static; font-style: normal; }
+.nox-callegend .nox-cald-bd { position: static; font-style: normal; width: auto; height: auto; margin-right: 0; border: 0; vertical-align: baseline; } /* ★裁定577（束 H・見た目の崩れ 1）: 古い凡例の `.nox-callegend i`（:2094・9px の四角）が札にも当たり、幅 10px に縮んで字が重なっていた＝札では外す */
 .nox-callegend-sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
 .nox-callegend-sw.fill-ok { background: var(--cal-ok-bg); } .nox-callegend-sw.fill-warn { background: var(--cal-warn-bg); } .nox-callegend-sw.fill-ng { background: var(--cal-ng-bg); } .nox-callegend-sw.fill-none { background: var(--cal-none-bg); }
 @media (max-width: 430px) { .nox-callegend { grid-template-columns: 1fr; } .nox-cald.nox-cald2 { min-height: 58px; } .nox-cald2 .nox-cald-ctr { font-size: 11px; } .nox-cald-bd { font-size: 7.5px; padding: 1px 3px; } }

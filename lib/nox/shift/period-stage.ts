@@ -2,6 +2,7 @@
 //   status の実値＝draft／open／closed／published（0101 の CHECK・遷移は shift_period_set の p_status＝自由・planbar は draft⇄published の 2 ボタン）。
 //   語は 4 語固定（裁定274 の 3 タブ語「今日／作る／確定」と衝突しない）: 作成中／募集中／配置中／公開済み（★裁定406 で closed＝「仮シフト調整」→「配置中」）。
 import { mdOf } from "./period";
+import { addDays } from "../biz-date";
 
 export const PERIOD_STAGES = ["draft", "open", "closed", "published"] as const;
 export type PeriodStatus = (typeof PERIOD_STAGES)[number];
@@ -48,9 +49,14 @@ export const PERIOD_TONES = ["var(--goldface2)", "var(--primary-soft)", "var(--w
 export const periodToneOf = (index: number): string | null => (index < 0 ? null : PERIOD_TONES[index % PERIOD_TONES.length]);
 
 /** 確定シフトの「未確定」印: その日を含む期間があり、かつ一度も公開していないとき true（期間の無い日は印なし＝表示を変えない側）。
- *  ★裁定569-7-c: today（営業日）を渡すと、今日より前の日は false＝本人に見える日（RLS の shift_day_visible_to_cast と同じ式・0275）。 */
-export function isUnpublishedDay(periods: readonly PeriodLike[], ymd: string, today?: string): boolean {
+ *  ★裁定569-7-c: today（営業日）を渡すと、今日より前の日は false＝本人に見える日（RLS の shift_day_visible_to_cast と同じ式・0275）。
+ *  ★裁定577 B（束 H・仮 0276）: status に 'confirmed' を渡すと、今日と明日（営業日）の確定も false＝公開していなくても本人に見える（RLS の shift_day_visible_to_cast(store, date, status) と同じ式）。
+ *    店の仮（planned）は今のまま今日以後を隠す・確認待ち（proposed）は呼び出し側が先に通す（RLS と同じ）。 */
+export function isUnpublishedDay(periods: readonly PeriodLike[], ymd: string, today?: string, status?: string): boolean {
   const i = periodIndexOfDate(periods, ymd);
   if (i < 0 || everPublishedOf(periods[i])) return false;
-  return today === undefined || ymd >= today;
+  if (today === undefined) return true;
+  return status === "confirmed" ? ymd > addDays(today, CAST_SEES_CONFIRMED_AHEAD_DAYS) : ymd >= today;
 }
+/** ★裁定577 B: 公開していなくても本人に見える確定の範囲＝今日から何日先まで（1＝今日と明日・営業日で数える） */
+export const CAST_SEES_CONFIRMED_AHEAD_DAYS = 1;

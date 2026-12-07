@@ -98,7 +98,7 @@ check("m2(18-6) 配線＝CastPicker は grouped で状態の文字と色（castS
 
 // ── M-19 ──
 check("m2(19-1) 確定シフトの日モーダル＝その日専用の DayAddPanel（定休日は押せない）・月全体のまとめて追加（setAddModal）を開かない",
-  sb.includes("data-roster-add={selDate}>") && sb.includes("＋ キャストを追加（定休日）") && sb.includes('onSaved={async () => { setMsg("確定シフトに追加しました"); await load(); }}')
+  sb.includes("data-roster-add={selDate}>") && sb.includes("＋ キャストを追加（定休日）") && sb.includes('onSaved={async (ds) => { setMsg("確定シフトに追加しました"); askPublishFor(ds ?? []); await load(); }}') /* ★束 H 版 2（裁定582 Q5）: 足した日を受け、未公開なら聞く窓 */
   && !sb.includes('setAddDate(selDate); setAddStatus("confirmed"); setAddCast(null); setAddModal(true); }}>＋ キャストを追加</button>')
   && src("app/(manage)/shift/day-add-panel.tsx").includes('p_status: "confirmed"'));
 {

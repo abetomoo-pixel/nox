@@ -71,7 +71,15 @@ async function dbPart() {
     const all = [sY, sT, sM, sP, sF, sO];
     const vis = async (auid: string) => { const r = await as(auid, "select id::text id from public.shifts where store_id = $1 and id = any($2::uuid[])", [A1, all]); return new Set(r.ok ? r.rows.map((x) => String(x.id)) : []); };
     const v1 = await vis(c1u.auid);
-    check("sp(3-1) T2：公開前の期間の今日以後の確定は本人に見えない・昨日・店の仮・期間の外は見える", v1.has(sY) && v1.has(sP) && v1.has(sF) && !v1.has(sT) && !v1.has(sM), String(v1.size));
+    // ★0276（裁定577 B・12/7 夜・相談役の許しで 1 対 1 の張り替え）: 公開前の期間でも、確定は今日と明日なら本人に見える。明後日の確定と、今日・明日の店の仮（planned）は見えない。
+    //   明後日の確定と店の仮の材料は、この段の中だけ savepoint の内側で c2 に作り、確かめた後に戻す（ほかの段の材料と数＝店長は 6 行・は変えない）。
+    await c.query("savepoint sp31");
+    const xT = await ins(c2, D0, "planned"), xM = await ins(c2, D1, "planned"), xA = await ins(c2, D2, "confirmed");
+    const r31 = await as(c2u.auid, "select id::text id from public.shifts where store_id = $1 and id = any($2::uuid[])", [A1, [xT, xM, xA, sO]]);
+    const v1b = new Set(r31.ok ? r31.rows.map((x) => String(x.id)) : []);
+    await c.query("rollback to savepoint sp31");
+    check("sp(3-1) T2→0276：公開前の期間で、今日と明日の確定は本人に見える・明後日の確定は見えない・店の仮は今日と明日でも見えない・確認待ち（明後日）・昨日の確定・期間の外は見える",
+      v1.has(sT) && v1.has(sM) && v1.has(sY) && v1.has(sP) && v1.has(sF) && r31.ok && !v1b.has(xA) && !v1b.has(xT) && !v1b.has(xM) && v1b.has(sO), `c1 ${v1.size}・c2 ${[...v1b].length}（${r31.ok ? "" : msg(r31)}）`);
     check("sp(3-2) T3：ほかのキャストの行は見えない", !v1.has(sO));
     const past = (await c.query("select id::text id from public.shifts where cast_id = $1::uuid and status = 'confirmed' and date < $2::date and id = any($3::uuid[])", [c1, today, all])).rows.map((x) => String(x.id));
     check("sp(4-1) 今日より前の確定（給与の側＝collect.ts の confirmed）は全部本人に見える＝マイページの勤怠と給与の見込みがずれない", past.length === 1 && past.every((id) => v1.has(id)), String(past.length));
@@ -95,7 +103,7 @@ async function dbPart() {
     check("sp(3-9) T11・T12：締切＝今日+2 の公開済みの期間は受付中（返りに開始日・終了日・締切の行・希望を出せる）", dl.ok && mine.ok && mine.rows.some((r) => r.s === Dm3 && r.e === D5 && r.w === D2) && wish.ok, `${msg(dl)}・${msg(mine)}・${msg(wish)}`);
     const sf = await as(stf.auid, "select public.shift_period_publish($1::uuid)", [p0]);
     check("sp(3-10) T14：シフトの許可の無いスタッフは forbidden", !sf.ok && /forbidden/.test(msg(sf)), msg(sf));
-    for (const [nm, sql] of [["shift_period_publish", "select public.shift_period_publish(gen_random_uuid())"], ["shift_day_visible_to_cast", "select public.shift_day_visible_to_cast(gen_random_uuid(), current_date)"]] as const) {
+    for (const [nm, sql] of [["shift_period_publish", "select public.shift_period_publish(gen_random_uuid())"], ["shift_day_visible_to_cast", "select public.shift_day_visible_to_cast(gen_random_uuid(), current_date, 'confirmed')" /* ★0276（束 H）: 3 引数 */]] as const) {
       await c.query("savepoint an"); let m = "通った"; try { await c.query("set local role anon"); await c.query(sql); } catch (e) { m = (e as Error).message; } finally { await c.query("rollback to savepoint an"); await c.query("reset role"); }
       check(`sp(3-11) T15：anon は ${nm} を呼べない（permission denied for function）`, /permission denied for function/.test(m), m);
     }

@@ -80,7 +80,7 @@ export default function DayAddPanel({
   /** この日にすでにシフトがあるキャスト（★便 M2 M-19: 一覧に出さない） */
   assignedCastIds: string[];
   /** 1件以上保存できたら呼ぶ（親が load() でカレンダーを更新） */
-  onSaved: () => void | Promise<void>;
+  onSaved: (confirmedDates?: string[]) => void | Promise<void>; // ★裁定577 Q5（束 H 版 2）: 確定で足した日（この窓は確定だけ）
   /** バッファ有無の通知（親の閉じる操作で破棄確認に使う） */
   onDirtyChange: (dirty: boolean) => void;
   /** ★便 M2 M-19: シフト希望（全期間・この日の分だけ使う）＝希望あり（時間の既定）／休み希望（出勤不可） */
@@ -157,7 +157,7 @@ export default function DayAddPanel({
     }
     setRows(rest);
     setBusy(false);
-    if (ok > 0) await onSaved();
+    if (ok > 0) await onSaved([date]); // ★裁定577 Q5
     if (rest.length === 0) { setListOpen(false); setMsg(`${ok}件を採用・確定で保存しました（${(notifyOkOf?.(date) ?? true) ? "本人に通知" : "期間がまだ公開前のため本人には見えず、通知もしていません"}）`); }
     else setMsg(`${ok}件を保存しました。${rest.length}件は保存できませんでした（下の行を直して、もう一度保存できます）`);
   }

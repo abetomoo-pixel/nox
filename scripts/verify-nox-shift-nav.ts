@@ -53,9 +53,9 @@ check("sn(2-5) 306-4: /mine は outOfPeriodNoteOf(active.size, periods, month) �
 // (3) 崩れ
 check("sn(3-1) 306-3／306-8: 配置ツールは .nox-plantools（build と roster の 2 箇所）・CSS ≤899 は seg が全幅 1 行・ボタンは次の行に横並び（★便 M2 M-15: CSV／印刷は横並び各 50%）",
   (sb.match(/className="nox-plantools"|className="nox-noprint nox-plantools"/g) || []).length === 2 && css.includes(".nox-plantools { margin-left: 0; width: 100%; flex-wrap: wrap; align-items: stretch; }") && css.includes(".nox-plantools .nox-seg { flex: 1 1 100%; display: flex; }") && css.includes(".nox-plantools > button { flex: 1 1 0; min-width: 0; }"));
-check("sn(3-2) 306-5: 未確定＝.nox-cald--unpub（≤899 は border-top 3px・.nox-cald-unpub は非表示）・凡例「帯＝未確定」（≤899 のみ）・絶対配置のバッジ 0",
-  sb.includes('unpublished ? "nox-cald--unpub" : ""') && sb.includes('<span className="nox-cald-unpub">未確定</span>') && sb.includes("帯＝未確定（期間が未公開）") && !sb.includes('position: "absolute", top: 3, right: 5')
-  && css.includes(".nox-cald.nox-cald--unpub { border-top: 3px solid var(--gold2); }") && css.includes(".nox-cald .nox-cald-unpub { display: none; }") && css.includes(".nox-unpub-legend { display: block; }"));
+check("sn(3-2) 306-5→★束 H（裁定577）: 本人に未公開＝.nox-cald--unpub（≤899 は下端の赤い帯・.nox-cald-unpub は非表示）・印は「本人に未公開」・凡例「下端の赤い帯＝本人に未公開」（≤899 のみ）・絶対配置のバッジ 0",
+  sb.includes('unpublished ? "nox-cald--unpub" : ""') && sb.includes("data-cell-unpub={unpubK}>{CELL_UNPUB_LABEL}</span>") && sb.includes("下端の赤い帯＝本人に未公開") && !sb.includes('position: "absolute", top: 3, right: 5')
+  && css.includes(".nox-cald.nox-cald--unpub { box-shadow: inset 0 -4px 0 var(--bad); }") && css.includes(".nox-cald .nox-cald-unpub { display: none; }") && css.includes(".nox-unpub-legend { display: block; }"));
 check("sn(3-3) 306-7: 期間カード .nox-periodcard（pc-main 縦 2 段＝pc-sub・pc-acts の 編集／削除は横書き nowrap）・縦書き 0",
   sb.includes('className="nox-periodcard"') && sb.includes('className="pc-sub"') && sb.includes('className="pc-acts"') && css.includes(".nox-periodcard .pc-acts button { writing-mode: horizontal-tb; white-space: nowrap; }") && !/writing-mode:\s*vertical/.test(sb) && !/writing-mode: vertical/.test(css));
 check("sn(3-4) 306-7: 新規フォーム .nox-periodform＝pf-row 3 行（開始／終了・希望締切／状態・必要人数＝ON-3）＋pf-acts（作成は最後・★裁定406 で中央 nox-cta）・状態は SegSelect（PERIOD_ST_OPTIONS）・shift-board に <Picker 0",

@@ -125,7 +125,7 @@ export default function ShiftAddForm({
   open: boolean;
   onClose: () => void;
   /** 登録が成功したときだけ呼ばれる（親が load() を回す） */
-  onSaved: () => void;
+  onSaved: (confirmedDates?: string[]) => void; // ★裁定577 Q5（束 H 版 2）: 確定で足した日（確定の時に聞く窓へ）
 }) {
   const supabase = createClient();
   const [selCast, setSelCast] = useState<Cast | null>(initialCast);
@@ -358,7 +358,7 @@ export default function ShiftAddForm({
     setBusy(false);
     setToast(notes);
     if (hardErr) { setMsg(hardErr); return; }
-    if (okCount > 0) onSaved();
+    if (okCount > 0) onSaved(fStatus === "confirmed" ? [...newDays, ...wishDays].map(([d]) => d) : []); // ★裁定577 Q5
     setMsg(okCount > 0 ? `${okCount}件を保存しました${notes.length ? "（一部は下記のとおり）" : ""}` : notes.length ? "保存できた日がありません（下記）" : null);
     setSel({}); setFocusDay("");
     if (selCast) await loadCastMonth(selCast.id, monthStr);
