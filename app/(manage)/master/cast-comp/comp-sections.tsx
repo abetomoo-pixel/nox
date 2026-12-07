@@ -199,7 +199,7 @@ export function compErrJa(msg: string | undefined): string {
   if (msg.includes("bad kind")) return "控除種別が不正です";
   // ★#77（mig0116 set_cast_plan）: 'bad valid_from'＝過去日（< 今日）または現在行の適用開始日以前
   if (msg.includes("period finalized")) return "確定済みの給与期には適用できません（確定した期の次の日以降を指定してください）"; // ★0205 v2: set_cast_plan の新しい語（今の DB は出さない）
-  if (msg.includes("bad valid_from")) return mig0205On() ? "適用開始日は、現在の適用開始日より後の日付にしてください" : "適用開始日は今日以降で、現在の適用開始日より後の日付にしてください";
+  if (msg.includes("bad valid_from")) return mig0205On() ? "適用する月は、今の割り当ての月より後の月にしてください" /* ★G-4（12/6・9）: 月で選ぶ形の字（0274 の画面） */ : "適用開始日は今日以降で、現在の適用開始日より後の日付にしてください";
   if (msg.includes("bad overrides")) return "上書き値が不正です（0 以上の整数・方式と値はペア）";
   // ★mig0134（裁定113）: 商品販売バック3方式の pair/範囲
   if (msg.includes("bad product_back_mode")) return "商品販売バックの方式が不正です";
@@ -728,8 +728,8 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
       <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
       <table className="nox-table" style={{ marginBottom: 10 }}>
         <thead><tr>{(showProgress
-          ? ["キャスト", "プラン", salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）" /* ★287 */, "適用開始日", "上書き", ""]
-          : ["キャスト", "プラン", "適用開始日", "上書き", ""]).map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+          ? ["キャスト", "プラン", salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）" /* ★287 */, "適用する月" /* ★G-4（12/6・9） */, "上書き", ""]
+          : ["キャスト", "プラン", "適用する月" /* ★G-4（12/6・9） */, "上書き", ""]).map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>
           {casts.map((c) => {
             const cp = cpOf(c.id);
@@ -822,7 +822,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                   <tr>
                     <td colSpan={showProgress ? 6 : 5}>
                       <div style={{ padding: "4px 0" }}>
-                        <div style={{ ...note, marginBottom: 4 }}>適用履歴（適用開始日の新しい順・現在行は「〜現在」）</div>
+                        <div style={{ ...note, marginBottom: 4 }}>適用履歴（新しい順・今のものは「〜現在」）{/* ★G-4（12/6・9） */}</div>
                         {hist.length === 0 ? <span style={note}>履歴がありません</span> : (
                           <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
                           <table className="nox-table" style={{ width: "auto" }}>

@@ -23,7 +23,7 @@ function check(label: string, ok: boolean, detail?: string) {
 }
 
 // (1)
-check("ur(1-1) ban の失敗の注記は今の文のまま", retireAuthFailNoteOf("ban") === "（ログインの失効は後で再実行できます）");
+check("ur(1-1) ban の失敗の注記＝G-2 の字（★12/6・26：失敗の文は赤）", retireAuthFailNoteOf("ban") === "（ログインを止めることができませんでした。スタッフを開いて「ログインの止めをやり直す」からやり直せます）");
 check("ur(1-2) unban の失敗の注記は「止めを外すことができませんでした」とやり直す場所を言う・「失効」と言わない", retireAuthFailNoteOf("unban").includes("ログインの止めを外すことができませんでした") && retireAuthFailNoteOf("unban").includes("「ログインの止めを外し直す」") && !retireAuthFailNoteOf("unban").includes("失効"));
 // ★12/01 17:22 相談役「失敗の文は赤」: 再雇用の成功の文の後ろに付いても、Toast の判定（messageKindOf）は error（赤）
 check("ur(1-3) 「再雇用しました」＋unban の失敗の注記・「ログインの止めを外し直す」の失敗（前の文なし）は、どちらも赤（messageKindOf＝error）", messageKindOf(`再雇用しました${retireAuthFailNoteOf("unban")}`) === "error" && messageKindOf(retireAuthFailNoteOf("unban")) === "error", messageKindOf(`再雇用しました${retireAuthFailNoteOf("unban")}`));

@@ -1,0 +1,37 @@
+/**
+ * verify-nox-g-1206（束 G の小さい直し・12/6・相談役 12/6 21:09 の 3・DB を使わない）:
+ *   G-1 給与の下書きの読み込み：shortfall の同期の前と後で行の中身を比べ、変わったら計算し直す・画面は「調整控除」の一覧を読み直す。
+ *   G-2 26：スタッフのログインの止めに失敗した時の注記を赤に。G-3 66：「同じ名前がすでにあります」を赤に。G-4 9：マスタの待遇の割り当ての古い字 3 つを月の字に。
+ *   DL の足し：① の期間の「編集」で、公開済みの期間の締切は変えない（④ の「締切を延ばす」だけ）。
+ */
+import fs from "node:fs";
+import { messageKindOf } from "../components/ui/toast";
+import { retireAuthFailNoteOf } from "../lib/nox/staff/retire-auth";
+import { rpcErrJa } from "../lib/nox/ui/rpc-err";
+const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
+let pass = 0; const fails: string[] = [];
+const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); };
+
+// G-1
+const pv = src("app/api/payroll/preview/route.ts");
+const iSync = pv.indexOf('rpc("payroll_shortfall_sync"'), iBefore = pv.indexOf("const sfBefore = await sfSig();"), iAfter = pv.indexOf("shortfallChanged = (await sfSig()) !== sfBefore;"), iRe = pv.indexOf("if (shortfallChanged) draft = await computePayrollDraft(");
+check("g(1-1) G-1：同期の前に行の中身を読み、同期の後に比べ、変わった時だけ計算し直す（順＝前の読み→同期→後の読み→計算し直し）", iBefore > 0 && iBefore < iSync && iSync < iAfter && iAfter < iRe, `${iBefore}・${iSync}・${iAfter}・${iRe}`);
+check("g(1-2) G-1：比べる中身＝この run の source 'shortfall' の行（キャスト・日・額・理由・シフト）・draft は let", pv.includes('.select("cast_id, biz_date, amount, reason, target_shift_id").eq("run_id", runRow.id as string).eq("source", "shortfall")') && pv.includes("let draft = await computePayrollDraft("));
+check("g(1-3) G-1：返りに shortfallChanged・画面はそれで「調整控除」の一覧を読み直す", pv.includes("shortfallSynced, shortfallChanged }") && src("app/(manage)/payroll/payroll-board.tsx").includes("if (j.shortfallChanged === true) void loadRun();"));
+check("g(1-4) G-1：確定の route は今のまま（返りの数で見て計算し直す）", src("app/api/payroll/finalize/route.ts").includes("if (Number(nSf) > 0) draft = await computePayrollDraft("));
+// G-2
+const ban = retireAuthFailNoteOf("ban");
+check("g(2-1) G-2：ban の失敗の注記は失敗と言い、やり直す場所を言う・赤（前の文なし・「在籍を解除しました」の後ろのどちらも error）", ban.includes("ログインを止めることができませんでした") && ban.includes("「ログインの止めをやり直す」") && messageKindOf(ban) === "error" && messageKindOf(`在籍を解除しました${ban}`) === "error", messageKindOf(ban));
+// G-3
+const dup = rpcErrJa("duplicate name");
+check("g(3-1) G-3：'duplicate name' の和文は赤（error）", dup === "同じ名前がすでにあります。別の名前にしてください" && messageKindOf(dup) === "error", `${dup}・${messageKindOf(dup)}`);
+// G-4
+const cs = src("app/(manage)/master/cast-comp/comp-sections.tsx");
+check("g(4-1) G-4：列見出しは「適用する月」（2 か所）・「適用開始日」の見出しは無い", (cs.match(/"適用する月" \/\* ★G-4/g) ?? []).length === 2 && !cs.includes('"適用開始日", "上書き"'));
+check("g(4-2) G-4：適用履歴の見出しと断りの字（旗 true）が月の字", cs.includes("適用履歴（新しい順・今のものは「〜現在」）") && cs.includes('mig0205On() ? "適用する月は、今の割り当ての月より後の月にしてください"') && !cs.includes("適用開始日は、現在の適用開始日より後の日付にしてください"));
+// DL の足し
+const sb = src("app/(manage)/shift/shift-board.tsx");
+check("g(5-1) DL：① の編集で公開済みの期間は締切を字で出すだけ（④ の「締切を延ばす」を案内）・未公開の期間は今のまま日付の欄", sb.includes('data-period-deadline-fixed="published"') && sb.includes("（公開済みの期間の締切は ④ の「締切を延ばす」で延ばします）") && sb.includes('<DatePicker value={pDeadline} max={pEnd || null}'));
+
+if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
+console.log(`verify:nox-g-1206 OK ${pass} checks（束 G の小さい直し＝G-1〜G-4・DL の足し）`);

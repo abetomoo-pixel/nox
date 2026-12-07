@@ -17,7 +17,7 @@ export const ERR_DICT: ReadonlyArray<readonly [RegExp, string]> = [
   [/^bad args$/, "入力内容が正しくありません"],
   [/^bad patch$/, "変更内容がありません"],
   [/^bad key$/, "設定できない項目が含まれています"],
-  [/^duplicate$|^duplicate name$/, "同じ名前がすでにあります"],
+  [/^duplicate$|^duplicate name$/, "同じ名前がすでにあります。別の名前にしてください" /* ★G-3（12/6・66）: 断りの字は赤（Toast の種別＝「してください」で error） */],
   [/^overlap$/, "他の期間と重なっています"],
   [/^idem required$|^bad idem$/, "もう一度やり直してください"],
   [/^feature_disabled(:\w+)?$/, "この機能は現在オフになっています"],

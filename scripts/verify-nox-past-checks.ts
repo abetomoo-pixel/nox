@@ -97,6 +97,6 @@ check("past(z-1) お金の式に触れない＝pay.ts を読まない・check_cl
 
 // ★決め 5: f0 の chain の終わりに 1 段
 const f0 = (JSON.parse(src("package.json")) as { scripts: Record<string, string> }).scripts["verify:f0"];
-check("past(f0-1) verify:f0 の終わりが verify:nox-past-checks", f0.trimEnd().endsWith("npm run verify:nox-past-checks"));
+check("past(f0-1) verify:f0 の並びに verify:nox-past-checks（★12/6 束 DL・G：後ろに deadline-extend と g-1206 が続く＝終わりは g-1206）", f0.trimEnd().endsWith("npm run verify:nox-past-checks && npm run verify:nox-deadline-extend && npm run verify:nox-g-1206"));
 if (fails.length) { console.error(`verify:nox-past-checks NG ${fails.length}件\n- ${fails.join("\n- ")}`); process.exit(1); }
 console.log(`verify:nox-past-checks OK ${pass} checks（過去の伝票を見る）`);

@@ -6,7 +6,7 @@
 //   予約用 businessHoursStatus（cutoff 変換）をシフトに使うと深夜帯で1日ズレるため使用禁止。
 //   希望の採否は「採用のみ定休日ブロック・見送りは定休日でも可」の非対称を UI に出す（裁定B-3）。
 import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★便 M5b M-51 追補: 日をまたぐ時刻は「翌02:00」
-import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
+import DatePicker, { dateLabelOf } from "@/components/ui/date-picker"; // ★12/6: dateLabelOf＝締切を延ばす窓の今の締切 // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
 import { REGISTER_DAY_GRANT_LABEL, REGISTER_DAY_GRANT_NOTE, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import { shiftTimeChangeNoteOf } from "@/lib/nox/shift/time-change-note"; // ★#189（R05）: 時刻変更の注記を店の設定で出し分け
 import { payTimeBasisOf } from "@/lib/nox/payroll/time-basis"; // ★#189: 確定シフトどおりの店か（シフトの月の 1 日で判定）
@@ -49,6 +49,7 @@ import { KIND_LABEL, correctionSummaryOf, disputedOf, pendingOf, requestedLabelO
 import { mdDowOf } from "@/lib/nox/shift/staff-place";
 // ★便 AU2／AU3（2026-09-24・週末バックログ 2／3）: 計画期間の進行段・期間ごとの帯と地色・確定シフトの「未確定」印・月セルの名前合成（純関数）
 import { PERIOD_STAGES, effectiveStageOf, everPublishedOf, isUnpublishedDay, periodBandText, periodStageOf, publishedAcceptingOf, stageIndexOf } from "@/lib/nox/shift/period-stage"; // ★裁定569: 一度公開した日時・公開済みの追加受付
+import { DEADLINE_EXTEND_ERR_AT_END, DEADLINE_EXTEND_NOTE, DEADLINE_EXTEND_TITLE, extendErrorOf, extendMinOf, extendableOf } from "@/lib/nox/shift/deadline-extend"; // ★12/6（Agoora「良い形で」）: 公開済みの期間の締切は延ばすだけ
 import ShiftFlow from "@/components/nox/shift-flow"; // ★M-149: シフトの手順図（希望の受付 → 確認 → 確定 → 本人へ公開）
 import Fold from "@/components/ui/fold"; // ★M-149: 手順図は折りたたみ（押すと出る）
 import { confirmNoteOf, periodFlowStageOf, shiftFlowStageOf, FLOW_LABEL } from "@/lib/nox/shift/flow"; // ★M-149
@@ -356,6 +357,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
    // queue=希望の審査（承認待ち・件数バッジ） / roster=確定シフト一覧
   const [tab, setTab] = useState<ShiftTab>("today"); // ★裁定406: 7 キー（旧 5＋submit／publish）。初期値は URL（?tab=make&step=n）から mount 後に
   const [focusPeriodId, setFocusPeriodId] = useState<string | null>(null); // ★裁定406: 手順②〜④・確定シフトで選んでいる期間（URL の period）
+  const [pDlBusy, setPDlBusy] = useState(false); // ★12/6: 締切を延ばす窓の送信中
   const [pubDeadline, setPubDeadline] = useState<{ id: string; v: string } | null>(null); // ★裁定569-2: ④ で公開済みの期間の希望の締切を変える（入力中の値・期間ごと）
   const pendingAddCast = useRef<string | null>(null); // ★便 M-10: ?cast＝casts の読込後に追加モーダルのキャストへ
   const urlTabPending = useRef<ShiftTab | null>(null); // URL から読んだキーが state に反映されるまで URL に書かない（dev StrictMode の二重 effect で ?tab=today に戻る事故の防止）
@@ -870,20 +872,21 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     await load();
     return true;
   }
-  // ★裁定569-2: 公開済みの期間の希望の締切を ④ で変える（上限＝期間の終了日・早めるのも通す＝今日より前にすると追加の受付が止まる）。状態は published のまま（shift_period_set が published の据え置きを通す）
-  async function savePublishedDeadline(pe: Period, v: string) {
+  // ★裁定569-2: 公開済みの期間の希望の締切を ④ で変える（上限＝期間の終了日）。状態は published のまま（shift_period_set が published の据え置きを通す）
+  // ★12/6（Agoora「良い形で」＝BANZEN の「希望の締切を延ばす」）: 延ばすだけ（早める・空にするは画面に置かない）＝窓で選び、柵は lib/nox/shift/deadline-extend.ts
+  async function savePublishedDeadline(pe: Period, v: string): Promise<boolean> {
     setMsg(null);
-    if (v && v > pe.end_date) { setMsg("希望の締切は期間の終了日までの日にしてください"); return; }
-    if (v && v < bizToday && !confirm(`締切を ${mdOf(v)} にします。今日より前なので、キャストはこの期間の希望を出せなくなります。よろしいですか？`)) return;
-    if (!v && !confirm("締切を空にします。公開済みの期間は締切が無いと追加の希望を受け付けません。よろしいですか？")) return;
+    const err = !v ? "新しい締切の日を選んでください" : extendErrorOf(pe.wish_deadline, v, bizToday, pe.end_date);
+    if (err) { setMsg(err); return false; }
     const { error } = await supabase.rpc("shift_period_set", {
       p_id: pe.id, p_store_id: storeId, p_start_date: pe.start_date, p_end_date: pe.end_date,
-      p_wish_deadline: v || null, p_status: "published",
+      p_wish_deadline: v, p_status: "published",
     });
-    setMsg(error ? `締切の変更に失敗: ${rpcErrJa(error.message)}`
-      : v && v >= bizToday ? `締切を ${mdOf(v)} にしました（公開済みのまま、${mdOf(v)} までキャストの追加の希望を受け付けます）` : "締切を変えました（追加の希望は受け付けません）");
+    setMsg(error ? `締切の延長に失敗: ${rpcErrJa(error.message)}`
+      : `締切を ${mdOf(v)} に延ばしました（公開済みのまま、${mdOf(v)} までキャストの追加の希望を受け付けます）`);
     if (!error) setPubDeadline(null);
     await load();
+    return !error;
   }
 
   // ★0125（裁定112-A）: 自動配置（runPreview/applyAuto/clearAuto）と配置ルール保存（saveRules）は
@@ -2310,13 +2313,32 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             {!pub && <div className="nox-actions" style={{ display: "flex", justifyContent: "center", margin: "0 0 8px" }}>
               <button type="button" style={btnLight} data-shift-to-draft="1" title="この期間を作成中に戻します（募集・配置をやり直すとき）" onClick={() => void setPeriodStatus(p, "draft")}>作成中に戻す</button>
             </div>}
-            {/* ★裁定569-2／3／4: 公開済みの期間の希望の締切（上限＝終了日・早めるのも可）。締切が今日以後なら、公開したまま追加の希望を受け付ける（締切なしは受け付けない） */}
+            {/* ★裁定569-2／3／4: 公開済みの期間の希望の締切（上限＝終了日）。締切が今日以後なら、公開したまま追加の希望を受け付ける（締切なしは受け付けない）
+                ★12/6（Agoora「良い形で」＝BANZEN の形）: 「締切を延ばす」の窓で延ばすだけ（早める・空にするは置かない） */}
             {pub && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "center", margin: "0 0 10px" }} data-shift-pub-deadline={p.id}>
-              <span style={{ fontSize: 12.5 }}>希望の締切</span>
-              <DatePicker value={dl} max={p.end_date} onChange={(v) => setPubDeadline({ id: p.id, v })} ariaLabel="希望の締切" />{/* ★M-82: 日付は共通のピッカー */}
-              <button type="button" style={btnLight} disabled={dl === (p.wish_deadline ?? "")} onClick={() => void savePublishedDeadline(p, dl)}>締切を変える</button>
-              <span style={{ fontSize: 12, color: "var(--sub)", width: "100%", textAlign: "center" }}>{publishedAcceptingOf(p, bizToday) ? `公開済みのまま、${mdOf(p.wish_deadline ?? "")} までキャストの追加の希望を受け付けています（届いた希望は ③ へ）。` : "今は追加の希望を受け付けていません。締切を今日以後（終了日まで）にすると、公開したまま受け付けます。"}</span>
+              <span style={{ fontSize: 12.5, width: "100%", textAlign: "center" }}>希望の締切 <b className="num" data-shift-pub-deadline-cur={p.id}>{p.wish_deadline ? dateLabelOf(p.wish_deadline) : "なし"}</b></span>
+              <button type="button" style={btnLight} disabled={!extendableOf(p.wish_deadline, bizToday, p.end_date)} data-shift-deadline-extend-open={p.id}
+                title={extendableOf(p.wish_deadline, bizToday, p.end_date) ? undefined : DEADLINE_EXTEND_ERR_AT_END}
+                onClick={() => { setMsg(null); setPubDeadline({ id: p.id, v: "" }); }}>締切を延ばす</button>
+              <span style={{ fontSize: 12, color: "var(--sub)", width: "100%", textAlign: "center" }}>{publishedAcceptingOf(p, bizToday) ? `公開済みのまま、${mdOf(p.wish_deadline ?? "")} までキャストの追加の希望を受け付けています（届いた希望は ③ へ）。` : extendableOf(p.wish_deadline, bizToday, p.end_date) ? "今は追加の希望を受け付けていません。締切を今日以後（終了日まで）に延ばすと、公開したまま受け付けます。" : "今は追加の希望を受け付けていません（締切は期間の終了日まで延ばしてあります）。"}</span>
             </div>}
+            {pub && pubDeadline?.id === p.id && (() => { const err = extendErrorOf(p.wish_deadline, dl, bizToday, p.end_date); return (
+              <Modal onClose={() => !pDlBusy && setPubDeadline(null)} maxWidth={460}>
+                <div style={{ display: "grid", gap: 10 }} data-shift-deadline-extend={p.id}>
+                  <h2 style={{ ...t.cardTitle, margin: 0 }}>{DEADLINE_EXTEND_TITLE}</h2>
+                  <div><span style={t.fieldLabel}>今の締切</span><p className="num" style={{ margin: "4px 0 0", fontSize: 15 }} data-shift-deadline-extend-cur="1">{p.wish_deadline ? dateLabelOf(p.wish_deadline) : "なし"}</p></div>
+                  <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>新しい締切（その日の終わりまで・期間の終了日 {mdOf(p.end_date)} まで）</span>
+                    <DatePicker value={dl} min={extendMinOf(p.wish_deadline, bizToday)} max={p.end_date} todayYmd={bizToday} onChange={(v) => setPubDeadline({ id: p.id, v })} ariaLabel="新しい締切" /></label>
+                  <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>{DEADLINE_EXTEND_NOTE}</p>
+                  {err && <Message kind="error">{err}</Message>}
+                  <div style={t.btnRow48}>
+                    <button type="button" style={t.btnSecondary48} disabled={pDlBusy} onClick={() => setPubDeadline(null)}>やめる</button>
+                    <button type="button" style={{ ...t.btnSecondary48, ...t.btnGold, minHeight: 48 }} disabled={pDlBusy || !dl || !!err} data-shift-deadline-extend-save={p.id}
+                      onClick={async () => { setPDlBusy(true); try { await savePublishedDeadline(p, dl); } finally { setPDlBusy(false); } }}>{pDlBusy ? "延ばしています…" : "延ばす"}</button>
+                  </div>
+                </div>
+              </Modal>
+            ); })()}
             <h3 style={{ fontSize: 13, margin: "8px 0 6px" }}>不足日 <span className="num" style={{ color: sh.length ? "var(--bad)" : "var(--sub)" }}>{sh.length} 日</span><span style={{ fontSize: 11, color: "var(--sub)", marginLeft: 6 }}>（表示月 {month} の範囲）</span></h3>
             <div style={{ display: "grid", gap: 6 }} data-shift-short-days="1">
               {sh.map((ymd) => { const st = dayStat(ymd); return (
@@ -2563,7 +2585,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             <label style={{ fontSize: 12 }}>終了 <DatePicker value={pEnd} onChange={(v) => { setPTouched(true); setPEnd(v); }} ariaLabel="終了" /></label>{/* ★M-82 */}
           </div>
           <div className="pf-row">
-            <label style={{ fontSize: 12 }}>希望締切 <DatePicker value={pDeadline} max={pEnd || null} onChange={(v) => { setPTouched(true); setPDeadline(v); }} ariaLabel="希望締切" /></label>{/* ★M-82・★裁定569-2: 締切は終了日まで（0275 の shift_period_set が 'bad deadline' で断る） */}
+            {pEditId && pStatus === "published"
+              ? <span style={{ fontSize: 12, alignSelf: "center" }} data-period-deadline-fixed="published">希望締切 <b className="num">{pDeadline ? dateLabelOf(pDeadline) : "なし"}</b>（公開済みの期間の締切は ④ の「締切を延ばす」で延ばします）</span>/* ★12/6（Agoora「良い形で」）: 公開済みの期間は画面では延ばすだけ＝① の編集では締切を変えない（送るのは今の値のまま） */
+              : <label style={{ fontSize: 12 }}>希望締切 <DatePicker value={pDeadline} max={pEnd || null} onChange={(v) => { setPTouched(true); setPDeadline(v); }} ariaLabel="希望締切" /></label>}{/* ★M-82・★裁定569-2: 締切は終了日まで（0275 の shift_period_set が 'bad deadline' で断る） */}
             {pEditId && pStatus === "published"
               ? <span style={{ fontSize: 12, alignSelf: "center" }} data-period-status-fixed="published">状態 <b>公開済み</b>（④ で公開した期間・状態はここでは変えられません）</span>/* ★決め 1: 公開済みは字で出すだけ（選び直せない・取り消しの道は決め 2 の起草の問い） */
               : <SegSelect value={pStatus} onChange={(v) => setPStatus(v)} options={PERIOD_ST_FORM_OPTIONS} ariaLabel="状態" />}

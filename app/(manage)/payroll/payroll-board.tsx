@@ -422,6 +422,7 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
       setBlockers((j.blockers ?? []) as Blocker[]);
       setWarnings((j.warnings ?? []) as Warning[]); // ★裁定98
       setIncentives((j.incentives ?? []) as Incentive[]);
+      if (j.shortfallChanged === true) void loadRun(); // ★G-1（12/6）: 同期で不就労控除の行の中身が変わった＝右の「調整控除」の一覧（直 SELECT）を読み直す（1 回目に開いた時も一覧と手取りがそろう）
       return j.rows as Row[];
     } catch (e) {
       setMsg(`通信エラー: ${(e as Error).message}`);

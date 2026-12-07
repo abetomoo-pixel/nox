@@ -17,18 +17,25 @@ export async function POST(req: Request) {
       if (eCo) return NextResponse.json({ error: `payroll_carryover_sync: ${eCo.message}` }, { status: 500 });
       console.log(`[payroll/preview] payroll_carryover_sync run=${runRow.id} period=${g.period} changed=${String(n)}`);
     }
-    const draft = await computePayrollDraft(g.admin, g.supabase, g.storeId, g.period, { previewDefaults: true });
+    let draft = await computePayrollDraft(g.admin, g.supabase, g.storeId, g.period, { previewDefaults: true }); // ★G-1（12/6）: 同期で行が変われば計算し直す＝let
     // ★裁定324-4／追補2-2（便 L-2-4→P-4）: 店が 'shift' で draft run があるときだけ payroll_shortfall_sync(run_id, p_rows) を 1 回呼ぶ（冪等 upsert＋delete＝0159）。
     //   0159 適用済み（2026-09-30）＝probe（PGRST202 素通り）は撤去・失敗は preview の error（500）＝carryover_sync と同じ扱い。'punch' の店・run なしは呼ばない。
     let shortfallSynced: number | null = null;
+    let shortfallChanged = false; // ★G-1（12/6）: 同期で行の中身が変わったか（画面が「調整控除」の一覧を読み直す合図）
     if (draft.payTimeBasis === "shift" && runRow && runRow.status === "draft") {
+      // ★G-1（12/6）: 同期の前と後で、この run の不就労控除の行（キャスト・日・額・理由）を読み比べる＝関数の返り（upsert＋delete の数）は中身が同じでも行があれば 1 以上のため
+      const sfSig = async () => JSON.stringify((await g.supabase.from("payroll_adjustments").select("cast_id, biz_date, amount, reason, target_shift_id").eq("run_id", runRow.id as string).eq("source", "shortfall").order("cast_id").order("biz_date")).data ?? []);
+      const sfBefore = await sfSig();
       const { data: n, error: eSf } = await g.supabase.rpc("payroll_shortfall_sync", { p_run_id: runRow.id as string, p_rows: shortfallSyncRowsOf(draft.shortfall ?? []) });
       if (eSf) return NextResponse.json({ error: `payroll_shortfall_sync: ${eSf.message}` }, { status: 500 });
       shortfallSynced = Number(n);
+      // ★G-1（12/6・相談役 12/6 21:09 の 3）: 同期で不就労控除の行の中身が変わったら計算し直す（確定＝finalize/route.ts:47 は返りの数で見る・こちらは中身で見る＝読み込みのたびに 2 回計算しない）。同期の前の行で描くと 1 回目の手取りに shortfall が入らない（12/5 の写し plate）
+      shortfallChanged = (await sfSig()) !== sfBefore;
+      if (shortfallChanged) draft = await computePayrollDraft(g.admin, g.supabase, g.storeId, g.period, { previewDefaults: true });
       console.log(`[payroll/preview] payroll_shortfall_sync run=${runRow.id} period=${g.period} changed=${String(n)}`);
     }
     return NextResponse.json({
-      ...(draft.payTimeBasis === "shift" ? { payTimeBasis: "shift", shortfall: draft.shortfall ?? [], shortfallSynced } : {}), // ★324（便 L-2-4）: 'punch' はキーなし
+      ...(draft.payTimeBasis === "shift" ? { payTimeBasis: "shift", shortfall: draft.shortfall ?? [], shortfallSynced, shortfallChanged } : {}), // ★324（便 L-2-4）: 'punch' はキーなし
       period: g.period,
       storeId: g.storeId,
       rows: draft.rows.map((r) => ({
