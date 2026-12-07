@@ -399,6 +399,18 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
     }
   }
 
+  // ★G-1 の直し（12/7・相談役 13:30）: 下書きの読み込みで不就労控除の行が変わった時に、右の「調整控除」の一覧（直 SELECT）だけを読み直す（loadRun と同じ読み・rows や run の状態には触らない）。
+  //   読み始めた時の run の id を控え、読み終わった時に今の run の id と同じ時だけ入れる（読み直しの途中で月や店を切り替えた時に前の月の一覧を入れない）
+  const runIdRef = useRef<string | null>(null);
+  runIdRef.current = runInfo?.id ?? null;
+  async function reloadAdjRows(): Promise<void> {
+    const rid = runIdRef.current;
+    if (!rid) return;
+    const { data: aj } = await supabase.from("payroll_adjustments").select("*").eq("run_id", rid).order("created_at", { ascending: true }).order("id", { ascending: true });
+    if (runIdRef.current !== rid) return;
+    setAdjRows((aj ?? []) as AdjRow[]);
+  }
+
   async function preview(): Promise<Row[] | null> {
     setBusy(true);
     setMsg("");
@@ -422,7 +434,7 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
       setBlockers((j.blockers ?? []) as Blocker[]);
       setWarnings((j.warnings ?? []) as Warning[]); // ★裁定98
       setIncentives((j.incentives ?? []) as Incentive[]);
-      if (j.shortfallChanged === true) void loadRun(); // ★G-1（12/6）: 同期で不就労控除の行の中身が変わった＝右の「調整控除」の一覧（直 SELECT）を読み直す（1 回目に開いた時も一覧と手取りがそろう）
+      if (j.shortfallChanged === true) void reloadAdjRows(); // ★G-1 の直し（12/7・相談役 13:30）: loadRun() は rows を null に戻す（:271）＝返した行が消えて「計算が終わると表示されます」のまま止まった。調整控除の一覧だけを読み直す。★G-1（12/6）: 同期で不就労控除の行の中身が変わった＝右の「調整控除」の一覧（直 SELECT）を読み直す（1 回目に開いた時も一覧と手取りがそろう）
       return j.rows as Row[];
     } catch (e) {
       setMsg(`通信エラー: ${(e as Error).message}`);

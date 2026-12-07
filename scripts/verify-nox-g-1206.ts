@@ -17,7 +17,17 @@ const pv = src("app/api/payroll/preview/route.ts");
 const iSync = pv.indexOf('rpc("payroll_shortfall_sync"'), iBefore = pv.indexOf("const sfBefore = await sfSig();"), iAfter = pv.indexOf("shortfallChanged = (await sfSig()) !== sfBefore;"), iRe = pv.indexOf("if (shortfallChanged) draft = await computePayrollDraft(");
 check("g(1-1) G-1：同期の前に行の中身を読み、同期の後に比べ、変わった時だけ計算し直す（順＝前の読み→同期→後の読み→計算し直し）", iBefore > 0 && iBefore < iSync && iSync < iAfter && iAfter < iRe, `${iBefore}・${iSync}・${iAfter}・${iRe}`);
 check("g(1-2) G-1：比べる中身＝この run の source 'shortfall' の行（キャスト・日・額・理由・シフト）・draft は let", pv.includes('.select("cast_id, biz_date, amount, reason, target_shift_id").eq("run_id", runRow.id as string).eq("source", "shortfall")') && pv.includes("let draft = await computePayrollDraft("));
-check("g(1-3) G-1：返りに shortfallChanged・画面はそれで「調整控除」の一覧を読み直す", pv.includes("shortfallSynced, shortfallChanged }") && src("app/(manage)/payroll/payroll-board.tsx").includes("if (j.shortfallChanged === true) void loadRun();"));
+check("g(1-3) G-1：返りに shortfallChanged・画面はそれで「調整控除」の一覧を読み直す", pv.includes("shortfallSynced, shortfallChanged }") && src("app/(manage)/payroll/payroll-board.tsx").includes("if (j.shortfallChanged === true) void reloadAdjRows();"));
+// G-1 の直し（12/7・相談役 13:30 の 2b）: preview() は loadRun（setRows(null) を持つ関数）を呼ばない＝返した行を消さない
+{
+  const pb = src("app/(manage)/payroll/payroll-board.tsx");
+  const bodyOf = (head: string) => { const i = pb.indexOf(head); if (i < 0) return ""; let d = 0; for (let k = pb.indexOf("{", i + head.length - 1); k < pb.length; k++) { if (pb[k] === "{") d++; else if (pb[k] === "}" && --d === 0) return pb.slice(i, k + 1); } return ""; };
+  const noCmt = (s: string) => s.replace(/\/\/[^\n]*/g, ""); // 行のコメントの字（「loadRun() は rows を…」）を拾わない
+  const lr = noCmt(bodyOf("const loadRun = useCallback(async () => {")), pvb = noCmt(bodyOf("async function preview(): Promise<Row[] | null> {")), ra = noCmt(bodyOf("async function reloadAdjRows(): Promise<void> {"));
+  check("g(1-5) G-1 の直し：preview() の本文から loadRun を呼ばない（loadRun は setRows(null) を持つ）・setRows(null) は失敗の時の 1 か所だけ", lr.includes("setRows(null);") && pvb.length > 0 && !/\bloadRun\s*\(/.test(pvb) && (pvb.match(/setRows\(null\)/g) ?? []).length === 1 && pvb.indexOf("setRows(null)") < pvb.indexOf("return null;"), `loadRun:${lr.length}・preview:${pvb.length}`);
+  // 注（相談役 12/7 15:03 の 3）: reloadAdjRows は run の行がまだ無い時（runInfo が null）は何もしない＝それでよい。route が shortfallChanged を true で返すのは run の行が draft で在る時だけ（preview の route :25）なので、run の行が無いまま一覧を読み直す場面は無い。
+  check("g(1-6) G-1 の直し：reloadAdjRows は調整控除の一覧だけを読み直す（rows・run に触らない）・読み始めの run の id と今の id が同じ時だけ入れる", ra.length > 0 && ra.includes('from("payroll_adjustments")') && ra.includes("setAdjRows(") && !/setRows\(|setRunInfo\(|loadRun\s*\(/.test(ra) && ra.indexOf("if (runIdRef.current !== rid) return;") > 0 && ra.indexOf("if (runIdRef.current !== rid) return;") < ra.indexOf("setAdjRows("), `${ra.length}`);
+}
 check("g(1-4) G-1：確定の route は今のまま（返りの数で見て計算し直す）", src("app/api/payroll/finalize/route.ts").includes("if (Number(nSf) > 0) draft = await computePayrollDraft("));
 // G-2
 const ban = retireAuthFailNoteOf("ban");
