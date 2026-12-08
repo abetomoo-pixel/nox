@@ -20,7 +20,7 @@ try { process.loadEnvFile(".env.local"); } catch { /* 無ければ env 直指定
 
 let ok = 0; const fails: string[] = [];
 const expect = (label: string, cond: boolean, detail?: unknown) => { if (cond) ok++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
-const FN_PIN = 539 /* ★0275（569・束 D・新しい関数 2 本）: 537→539 */ /* ★0274（66・束 P）: 536→537 */ /* ★0273（114・束 L）: 535→536 */; /* ★0266（111・2026-12-02 適用）: 534→535・0267／0268 は作り直しだけ */
+const FN_PIN = 545 /* ★束 E（0278〜0282・関数 +6＝ext_nom_attach・check_group_paid・check_ext_cancel・check_ext_correct・check_leave_share・check_leave_record）: 539→545 */ /* ★0275（569・束 D・新しい関数 2 本）: 537→539 */ /* ★0274（66・束 P）: 536→537 */ /* ★0273（114・束 L）: 535→536 */; /* ★0266（111・2026-12-02 適用）: 534→535・0267／0268 は作り直しだけ */
 const FN_COUNT_SQL = `select count(*)::int n from pg_proc where pronamespace='public'::regnamespace`;
 // 本文の md5（prosrc の CR 抜き・docs/tmp/duty_guard_1202/README.md の 1 節と 2 節の「後」）
 const MD5: Record<string, string> = {
@@ -63,7 +63,7 @@ async function main() {
     const ccn = src.check_customer_names?.s ?? "";
     expect("(1-3) ★6 check_customer_names＝cast の枝が auth_cast_register_active() and public.auth_cast_check_allowed(p_check_id)・auth_cast_can_register() は無い・assert_on_duty は呼ばない", ccn.split("auth_cast_register_active() and public.auth_cast_check_allowed(p_check_id)").length === 2 && !ccn.includes("auth_cast_can_register()") && !ccn.includes("assert_on_duty"), { len: ccn.length });
     const gated = (await tx.one<{ n: string }>(`select count(*)::text n from pg_proc where pronamespace='public'::regnamespace and prosrc like '%assert_on_duty(''%' and proname <> 'assert_on_duty'`))!.n;
-    expect("(1-4) assert_on_duty を呼ぶ関数＝32（0190 の 27＋0268 の 5）", gated === "32", { gated });
+    expect("(1-4) assert_on_duty を呼ぶ関数＝36（0190 の 27＋0268 の 5＋★束 E の 0280・0281 の 4）", gated === "36", { gated });
     // ── 2. ACL ──
     const acl = await tx.q<{ proname: string; an: boolean; pu: boolean; au: boolean }>(`select p.proname, has_function_privilege('anon', p.oid, 'execute') an, has_function_privilege('public', p.oid, 'execute') pu, has_function_privilege('authenticated', p.oid, 'execute') au from pg_proc p where p.pronamespace='public'::regnamespace and p.proname = any($1::text[])`, [Object.keys(MD5)]);
     expect("(2-1) 6 本＝anon と PUBLIC は実行できない・authenticated はできる（各 1 定義）", acl.length === 6 && acl.every((r) => !r.an && !r.pu && r.au), acl);

@@ -2,6 +2,7 @@
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
 import { rules0175On, mig0208On, mig0210On, mig0217On, mig0224On } from "@/lib/nox/rules-0175/flag"; // ★便 SH-UI-c2 C2-16 ③ ★0224（裁定508（提案））: 延長パターンの上限の撤去
+import { mig0282On } from "@/lib/nox/rules-0175/flag"; // ★0282（32／145／149 案 A）: 入金のあった伝票は丸めと手数料を固める＝字 3 か所
 import { payFeeRatesOf } from "@/lib/nox/register/p173"; // ★便 X13-G W-17: お客様に請求するカード手数料＝pay_fee_rates.card
 import { vipPreviewKindOf, VIP_NON_VIP_HIT_TEXT, vipAllSeatRulesText, vipAllSeatRuleCount, type VipPreviewKind } from "@/lib/nox/master/vip-preview"; // ★#333: 確かめの VIPチャージを開卓の実の当たり方に合わせる
 
@@ -398,7 +399,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     if (error) { setFeeMsg(taxErrJa(error.message)); return; }
     if (feeOn && feeSaved === 0 && feeAck && !ackRecorded) { const ok = await recordContractAck(true); if (!ok) return; }
     setFeeSaved(feeNow); setFeeAck(false);
-    setFeeMsg(feeOn ? `お客様への加算（カード ${feeNow}%）を保存しました（次の入金から伝票に加算されます）` : "お客様への加算を無効にしました");
+    setFeeMsg(feeOn ? `お客様への加算（カード ${feeNow}%）を保存しました${mig0282On() ? "（入金のまだ無い伝票は次の入金から。入金のあった伝票は最初の入金の時の率のままです）" : "（次の入金から伝票に加算されます）"}` : "お客様への加算を無効にしました");
   }
   // 税設定の未保存（節の中の値だけ）
   const taxSaved = { bts: store.business_tax_status, pd: store.price_display, inv: store.invoice_status, reg: store.invoice_reg_no ?? "", rnd: store.tax_rounding };
@@ -449,7 +450,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     if (error) { setTaxMsg(taxErrJa(error.message)); return; }
     setTaxSavedSur(surRate);
     setTaxBase({ bts: tBts, pd: tPd, inv: tInv, reg, rnd: tRnd });
-    setTaxMsg(taxSavedTextOf(rules0175On())); // ★束 N1 門の前（12/3 決め 8-4）: 今の動きどおりの字（丸めは開いている伝票にも効く＝0175 ★29・フラグ false は今の字のまま）
+    setTaxMsg(taxSavedTextOf(rules0175On(), mig0282On())); // ★束 N1 門の前（12/3 決め 8-4）: 今の動きどおりの字（丸めは開いている伝票にも効く＝0175 ★29・フラグ false は今の字のまま）
   }
   // ★便 SH-UI-c2 C2-15 ③: 「税・サービス料を保存」＝サ料率（PricingPanel の save＝set_store_pricing）→税設定（set_store_tax_config）の順に 1 ボタンで
   const serviceSaveRef = useRef<(() => Promise<boolean>) | null>(null);
@@ -1850,7 +1851,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
               旧＝価格表示の切替はここ、保存ボタンは 2 枚下の別カード（カード手数料の下）＝サ料の「保存」を押しても価格表示は送られず「保存されない」に見えた。保存後は右上バッジが即時に変わる（taxBase）。 */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "10px 0 2px" }} data-tax-save-row="1">
             <span style={{ fontSize: 11.5, color: "var(--sub)", flex: 1, minWidth: 0 }}>
-              税設定の保存は、開卓済みの伝票に影響しません（開卓時の設定のまま）。{rules0175On() ? "（丸め設定は開卓済みの伝票にも次の会計から適用）" : ""}{/* ★便 SH-UI-c2 C2-16 ③（裁定424 候補）: 丸めは凍結しない＝フラグ true */}
+              税設定の保存は、開卓済みの伝票に影響しません（開卓時の設定のまま）。{rules0175On() ? (mig0282On() ? "（丸め設定は、入金のまだ無い開卓済みの伝票に次の会計から適用。入金のあった伝票は最初の入金の時のまま）" : "（丸め設定は開卓済みの伝票にも次の会計から適用）") : ""}{/* ★便 SH-UI-c2 C2-16 ③（裁定424 候補）: 丸めは凍結しない＝フラグ true */}
             </span>
             {taxSavedSur !== null && <span style={{ fontSize: 11.5, color: "var(--bad)", flex: "1 1 100%", minWidth: 0 }} data-old-surcharge="1">前のカード手数料の率（{taxSavedSur}%）が残っています。ここで保存すると消えます（今のカード手数料は下の「カード手数料」の率です）。</span>}{/* ★147（裁定573-8）: 旧い率が残る店だけ・消す道＝この保存 */}
             {taxDirty && <span className="nox-stpill warn" data-unsaved="tax">未保存</span>}{/* ★便 X13-G W-17 ②: 未保存の印 */}

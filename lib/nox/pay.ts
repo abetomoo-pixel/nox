@@ -55,7 +55,17 @@ export type CompPlan = {
   productBackMode?: "product_rule" | "plan_rate" | "plan_fixed";
   productBackRate?: number | null;  // %（plan_rate のとき非 null）
   productBackFixed?: number | null; // 円／販売数1点あたり（plan_fixed のとき非 null・杯・品も同一計算＝close が Σ数量×固定額を凍結）
+  // ★0279（裁定567-3）: 延長時のバック額（円/回）。null・未指定＝その種別の指名バック（honBack／jonaiBack・override の後）と同額・0＝付けない・数字＝別額。定額（per_count）だけが読む
+  honExtBack?: number | null;
+  jonaiExtBack?: number | null;
 };
+
+/** ★0279（裁定567・568・525）: 延長指名のバックの入力（check_ext_nominations の支給対象の行を集めた物・collect.loadExtNominations）。
+ *  未指定＝延長のバック 0・無料の指名の除外 0（既存の呼び出し・fixture・玲奈 golden は 1 バイト同値）。
+ *  hon100／hon50＝支給対象の回の数を back_pct（100／50）で分けた物（定額＝行ごとに 延長時のバック額×back_pct÷100 を切り捨て＝裁定525-2）。
+ *  honAmt＝支給対象の回の請求した額の和（割合＝請求した額×率・半額をもう一度掛けない＝裁定567-6・567-7）。
+ *  honFree＝刻みが false の伝票で、その子の本指名料の行が全部 0 円の伝票の数（基の指名の定額バックの本数から引く＝裁定568-2・568-7） */
+export type ExtNomInput = { hon100: number; hon50: number; jonai100: number; jonai50: number; honAmt: number; jonaiAmt: number; honFree: number; jonaiFree: number };
 
 /** mig0114: comp_plan_components の行型（v2.0 kind 2種・読み経路段では素通しの器）。 */
 export type CompComponent = {
@@ -133,6 +143,7 @@ export type TrialBackExclude = {
   calculated: number;                                     // 体入の日の calculatedBack（凍結値）
   sales: number;                                          // 体入の日の売上（売上歩合の母数・率は期の合計の段のまま）
   metrics?: Partial<Metrics>;                            // 体入の日の自由設計バックの指標（自由設計バックの計算にだけ使う）
+  ext?: ExtNomInput;                                      // ★0279（R1＝体入中のバックの設定にそろえる・裁定490-2・490 の追記 4）: 体入の日の延長指名の回と無料の伝票（無ければ引かない）
 };
 
 export type WageDetail = {
@@ -239,6 +250,7 @@ export type PayInput = {
     // mig0086: 率バックの母数＝窓内 Σcheck_lines.line_total（fee_kind 別・cast_id=本人・裁定iii/vi）。
     //   per_count 経路では読まれない。未指定（既存呼び出し・fixture）は 0 扱い。
     honShimeiAmt?: number; jonaiShimeiAmt?: number;
+    ext?: ExtNomInput; // ★0279: 延長指名のバック（未指定＝0）
   };
   daily: DailyRecord[]; // 日次（本番は実 punch＋実売上）
   plan: CompPlan;
@@ -350,6 +362,8 @@ export type PayResult = {
   bottleBack: number;
   // ★裁定113/123: 商品販売バックの plan 方式分＝凍結値の Σ（plan_rate／plan_fixed とも・product_rule では 0＝従来と同値）
   calculatedBack: number;
+  extHonBack?: number;   // ★0279（裁定525-7）: 延長本指名バック（入力 ext がある cast だけキーを持つ＝凍結の形は 1 バイト同じ）
+  extJonaiBack?: number; // ★0279: 延長場内指名バック
   sRate: number;
   salesBack: number;
   cbacks: CBack[];
@@ -742,12 +756,25 @@ export function payOf(input: PayInput): PayResult {
   // ★裁定490-4（2026-11-13 Agoora 確定）: バック「なし」＝体入の日の分を母数から引く（trialBackExclude が無ければ母数は従来のまま＝1 バイト同値）
   const tx = input.trialBackExclude;
   const less = (v: number, x: number | undefined): number => (tx ? Math.max(0, v - (x ?? 0)) : v);
+  // ★0279（裁定568-2・568-7）: 無料（0 円）の指名を支給対象に数えない伝票の本数を、定額の本数から引く（ext 未指定＝0＝従来と同じ式）
+  // ★0279（R1・裁定490-2・490 の追記 4）: 体入中のバック「なし」の店は、体入の日の延長指名のバックも 0＝体入の日の回の数と額を引く（体入の日の無料の伝票は tx.hon で既に引かれる＝二重に引かない）
+  const xn0 = cast.ext;
+  const te = tx?.ext;
+  const sub0 = (a: number, b: number | undefined) => Math.max(0, a - (b ?? 0));
+  const xn = xn0 && te ? { hon100: sub0(xn0.hon100, te.hon100), hon50: sub0(xn0.hon50, te.hon50), jonai100: sub0(xn0.jonai100, te.jonai100), jonai50: sub0(xn0.jonai50, te.jonai50),
+    honAmt: sub0(xn0.honAmt, te.honAmt), jonaiAmt: sub0(xn0.jonaiAmt, te.jonaiAmt), honFree: sub0(xn0.honFree, te.honFree), jonaiFree: sub0(xn0.jonaiFree, te.jonaiFree) } : xn0;
   const honBack = eplan.honBackMode === "rate"
     ? roundYen(((less(cast.honShimeiAmt ?? 0, tx?.honShimeiAmt)) * (eplan.honBackRate ?? 0)) / 100)
-    : less(cast.hon, tx?.hon) * eplan.honBack;
+    : less(xn ? Math.max(0, cast.hon - xn.honFree) : cast.hon, tx?.hon) * eplan.honBack;
   const jonaiBack = eplan.jonaiBackMode === "rate"
     ? roundYen(((less(cast.jonaiShimeiAmt ?? 0, tx?.jonaiShimeiAmt)) * (eplan.jonaiBackRate ?? 0)) / 100)
-    : less(cast.jonai, tx?.jonai) * eplan.jonaiBack;
+    : less(xn ? Math.max(0, cast.jonai - xn.jonaiFree) : cast.jonai, tx?.jonai) * eplan.jonaiBack;
+  // ★0279（裁定567-3・567-6・567-7・525-2）: 延長指名のバック。定額＝回ごとに 延長時のバック額×back_pct÷100 を切り捨て（行ごと）・割合＝請求した額の和×率（Σ の後に roundYen 1 回＝指名バックの率と同じ）。
+  //   延長時のバック額＝プランの honExtBack（null＝その種別の指名バックと同額）。体入の日の分は上の xn で引いた後（バック「同じ」の店は tx が無い＝引かない）。
+  const extBackOf = (mode: BackMode | undefined, rate: number | null | undefined, amt: number, n100: number, n50: number, per: number): number =>
+    mode === "rate" ? roundYen((amt * (rate ?? 0)) / 100) : n100 * per + n50 * Math.floor((per * 50) / 100);
+  const extHonBack = xn ? extBackOf(eplan.honBackMode, eplan.honBackRate, xn.honAmt, xn.hon100, xn.hon50, eplan.honExtBack ?? eplan.honBack) : 0;
+  const extJonaiBack = xn ? extBackOf(eplan.jonaiBackMode, eplan.jonaiBackRate, xn.jonaiAmt, xn.jonai100, xn.jonai50, eplan.jonaiExtBack ?? eplan.jonaiBack) : 0;
   // ★裁定490-4: 同伴の時間帯のバック（dohanBandBack＝帯の率×同伴伝票の額）は日で割れない＝体入の日だけの期（同伴が全部体入の日）なら 0・混ざる期は割らずに残す（判断待ち＝trial.backExcluded に入れない）
   const dohanBack = input.rules0175?.dohanBandBack != null
     ? (tx && effDohan > 0 && (tx.dohan ?? 0) >= effDohan ? 0 : input.rules0175.dohanBandBack)
@@ -818,6 +845,8 @@ export function payOf(input: PayInput): PayResult {
     timePayRule +      // ★0154 D2: 報酬型（actual＝wd.timePay と同値）
     honBack +
     jonaiBack +
+    extHonBack +       // ★0279（ext 未指定＝0）
+    extJonaiBack +     // ★0279
     dohanBack +
     drinkBack +
     champBack +
@@ -957,6 +986,7 @@ export function payOf(input: PayInput): PayResult {
     ...(wd.trial || tx ? { trial: { ...(wd.trial ?? { days: 0, hours: 0, pay: 0 }), backNone: !!tx } } : {}), // ★裁定490: 体入の日がある cast だけ（無い cast は従来と 1 バイト同値）
     honBack,
     jonaiBack,
+    ...(xn ? { extHonBack, extJonaiBack } : {}), // ★0279: 入力 ext がある cast だけキーを持つ
     dohanBack,
     drinkBack,
     champBack,

@@ -61,10 +61,13 @@ import { discountActionOf, feeModesForRoleOf, staffDiscountCapOf, staffDiscountL
 import { receiptDescDefaultOf, printedRegNoOf, regNoForCheckOf, checkBizDateOf, receiptCutoffOf } from "@/lib/nox/rules-0175/invoice-receipt"; // ★追補 2 同乗 R-6（裁定422 候補） ★119（決めの問い 119-1）: 登録日の 1 条件
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
+import TimeInput from "@/components/ui/time-input"; // ★束 E: 「途中で帰る」の帰る時刻
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U／AB）: メッセージ表示の共通部品
 import { errJa } from "@/lib/nox/errors";
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
-import { mig0210On } from "@/lib/nox/rules-0175/flag"; // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
+import { mig0210On } from "@/lib/nox/rules-0175/flag";
+import { mig0281On, mig0282On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）
+import { LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
 import { specialOpenStepOf, priceDowChoicesOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 type Seat = { id: string; name: string; kind: string | null; store_id: string };
@@ -267,6 +270,7 @@ function apErrJa(msg: string | undefined): string {
   if (msg.includes("amount exceeds group total")) return "割引額が対象伝票の小計を超えています";
   if (msg.includes("no group total")) return "対象伝票に割引できる金額がありません";
   if (msg.includes("no such group")) return "対象の伝票グループが存在しません";
+  if (msg.includes("group paid")) return "入金のあった会計には値引きできません"; // ★束 E（裁定583・0281）（E-Q6）
   if (msg.includes("not applicable")) return "承認前に伝票が締められたため適用できません";
   if (msg.includes("not open")) return "この伝票は締められています（申請できません）";
   if (msg.includes("already decided")) return "この申請は処理済みです";
@@ -545,6 +549,13 @@ export default function RegisterBoard({
   const payIdemRef = useRef<string | null>(null);
   // E8-1 #9: 人数±（check_set_people・mig0090）
   const [peopleBusy, setPeopleBusy] = useState(false);
+  // ★束 E（裁定583・0281）: 卓の「途中で帰る」の窓（人数・帰る時刻・目安・ボタン 2 つ）と、この伝票の途中で帰った記録（check_leaves）
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaveN, setLeaveN] = useState(1);
+  const [leaveTime, setLeaveTime] = useState("");
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  const [leaveMsg, setLeaveMsg] = useState<string | null>(null);
+  const [leaves, setLeaves] = useState<{ id: string; mode: string; n: number; left_at: string; pay_group: string | null }[]>([]);
   const [peopleMsg, setPeopleMsgRaw] = useState<string | null>(null);
   const setPeopleMsg = useCallback((m: string | null) => setPeopleMsgRaw(m == null ? m : c3ErrJa(m)), []); // ★C層③ 写像
   // E8-1 ⑦: 「＋会計を分ける」で作った未使用グループ（明細に載れば knownGroups へ自然合流）
@@ -730,6 +741,7 @@ export default function RegisterBoard({
   const [surchargeRate, setSurchargeRate] = useState<number | null>(null);
   // ★便 P173（裁定393）: 店設定 pay_fee_rates（card／emoney／other・欠損＝0）。率＞0 の方法は 0173 の check_pay が手数料行を立てる＝旧 card_surcharge_rate の導線はその方法では出さない
   const [payFeeRates, setPayFeeRates] = useState<Record<PayFeeKey, number>>({ card: 0, emoney: 0, other: 0 });
+  const payFeeRatesStore = payFeeRates; // ★0282: 入金の窓の中で伝票に固めた率に差し替える元
   const [joinMode, setJoinMode] = useState<JoinMode | null>(null); // ★決め 7（#166）: 店の途中合流の方式（settings_json.join_mode・読む前は null＝確かめの文を出さない）
   // ★便 P173（裁定389）: 開卓した操作者（checks.opened_by_membership→memberships.role／users.name・RLS で読めないときは null）
   const [openedBy, setOpenedBy] = useState<{ name: string; role: string } | null>(null);
@@ -899,6 +911,7 @@ export default function RegisterBoard({
     setClaims((dcs ?? []) as DrinkClaim[]);
     setDrinkPick(null); // E8-1 ⑤: 伝票再読込時はモーダルを閉じる（旧 claimPick と同じ生存期間）
     setPayments((ps ?? []) as Payment[]);
+    if (mig0281On()) { const { data: lv } = await supabase.from("check_leaves").select("id, mode, n, left_at, pay_group").eq("check_id", checkId).order("left_at"); setLeaves((lv ?? []) as { id: string; mode: string; n: number; left_at: string; pay_group: string | null }[]); } else setLeaves([]); // ★束 E（裁定583・0281）
     setNoms((ns ?? []) as Nom[]);
     setApprovals((aps ?? []) as Approval[]);
     if (c) {
@@ -1527,7 +1540,7 @@ export default function RegisterBoard({
       for (const k of (pk ?? []) as { id: string; remaining_pct: number | null; expires_on: string | null; shelf_no: string | null; note: string | null; bottle_name: string | null; tag_label: string | null }[]) await supabase.rpc("bottle_keep_update", { p_id: k.id, p_remaining_pct: k.remaining_pct, p_expires_on: k.expires_on, p_shelf_no: k.shelf_no, p_status: "removed", p_note: k.note, p_bottle_name: k.bottle_name, p_tag_label: k.tag_label }).then(() => undefined, () => undefined); }
     const { error } = await supabase.rpc("check_remove_line", { p_line_id: lineId });
     if (error) {
-      setMsg({ to: MSG_DETAIL, text: rpcErrJaCommon(error.message), kind: "bad" });
+      setMsg({ to: MSG_DETAIL, text: (mig0281On() ? leaveRemoveErrJa(error.message ?? "") : null) ?? rpcErrJaCommon(error.message), kind: "bad" }); // ★束 E（裁定583・0281）（E-Q5）・★0281（裁定596）: 途中でお帰りの方の会計へ写した分がある行の断り 2 つ（'group paid'・'time line'）
       await loadCheck(check.id);
       return;
     }
@@ -1666,7 +1679,7 @@ export default function RegisterBoard({
     if (!check || dtab !== "pay") { autoTimeKeyRef.current = null; return; }
     if (autoTimeKeyRef.current === check.id) return;
     autoTimeKeyRef.current = check.id;
-    if (check.status === "open" && timeMode === "auto" && payments.length === 0) void applyTimeCharge();
+    if (check.status === "open" && timeMode === "auto" && !aGate) void applyTimeCharge(); // ★束 E（裁定583・0281）: 会計 A に入金が無ければ反映
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dtab, check, timeMode, payments]);
 
@@ -1955,6 +1968,9 @@ export default function RegisterBoard({
   // group 集計（表示用・権威はサーバ＝check_pay/close が最終判定）
   // ★F3c: discount line（kind='discount'・正の値）を小計から減算＝改修 check_group_due と同一規則。
   const groups = Array.from(new Set(lines.map((l) => l.pay_group))).sort();
+  const aGate = mig0281On() ? payments.some((p) => (p.pay_group || "A") === "A") : payments.length > 0; // ★束 E（裁定583・0281）（9 (c)・427 ⑤ の読み替え）: 人数・延長・席の移動は会計 A に入金がある時だけ止める（B〜F の入金＝途中で帰った方の分は止めない）
+  const lineGate = (g: string) => (mig0281On() ? payments.some((p) => (p.pay_group || "A") === (g || "A")) : payments.length > 0); // ★束 E（裁定583・0281）（E-Q5）: 行の削除・付け替えはその行の会計に入金がある時だけ止める
+  const paidFrozen = mig0282On() && payments.length > 0; // ★0282（32／145／149 案 A）: 入金が 1 回でもあった伝票は伝票の丸め（DB check_group_due と同じ）
   const groupInfo = groups.map((g) => {
     const gl = lines.filter((l) => l.pay_group === g);
     const refCustomer = g === "A" && referral?.burden === "customer" ? referral.amount : 0; // ★0152（裁定298-9）: 客負担の紹介料は A の小計に乗る（check_group_due と同式）
@@ -1963,7 +1979,7 @@ export default function RegisterBoard({
     const net = Math.max(0, bx - disc);
     // ★C4 §6-6: 外税店でも表示 due が DB check_group_due と一致するよう完全鏡像へ
     //   （内税/exempt は groupDueFull 内で従来式 groupDue へ委譲＝1バイト同値・権威はサーバ）。
-    const due = check ? groupDueFull(gl, dueSettingsOf(check, estStore, rules0175On()), refCustomer) : 0; // ★0152: 第 3 引数＝客負担の紹介料（A のみ）。★便 SH-UI-c2 C2-16（裁定424 候補）: 丸めは店設定の現在値（開いている伝票・フラグ true）
+    const due = check ? groupDueFull(gl, dueSettingsOf(check, estStore, rules0175On(), paidFrozen), refCustomer) : 0; // ★0152: 第 3 引数＝客負担の紹介料（A のみ）。★便 SH-UI-c2 C2-16（裁定424 候補）: 丸めは店設定の現在値（開いている伝票・フラグ true）
     const paid = payments.filter((p) => p.pay_group === g).reduce((a, p) => a + p.amount, 0);
     return { g, bx, disc, net, due, paid, remaining: Math.max(0, due - paid) };
   });
@@ -1975,7 +1991,7 @@ export default function RegisterBoard({
   //   ★Agoora 指摘（20:59）: 延長パターンごと（平日通常／週末通常／VIP 延長＝ext_menu_snap の全行）に表を出す。snap が無い旧伝票は既定 1 つ
   const vipExtPerExt = check ? vipExtPerExtensionOf(check.vip_ext_snap, check.people) : 0; // ★332: 延長 1 回につき足される VIP 料金の行の額（凍結が無い伝票は 0＝今までどおり）
   const extEstimatePatterns = check && check.status === "open" ? extEstimatePatternsOf(check.ext_menu_snap, { extMin: check.ext_min, extAmount: check.ext_fee, ruleId: (check as { ext_rule_id?: string | null }).ext_rule_id ?? null }, {
-    lines: lines.filter((l) => l.pay_group === "A"), settings: dueSettingsOf(check, estStore, rules0175On()), referralCustomer: referral?.burden === "customer" ? referral.amount : 0,
+    lines: lines.filter((l) => l.pay_group === "A"), settings: dueSettingsOf(check, estStore, rules0175On(), paidFrozen), referralCustomer: referral?.burden === "customer" ? referral.amount : 0,
     units: check.time_per === "person" ? (check.people ?? 1) : 1, people: check.people, perPerson: check.time_per === "person",
     baseBlocks: timeMode === "auto" ? timeStatusOf(new Date(check.started_at).getTime(), nowMs, check.set_min, check.ext_min).blocks : extAddedBlocksOf(lines),
     startedAtMs: new Date(check.started_at).getTime(), setMin: check.set_min,
@@ -1987,7 +2003,7 @@ export default function RegisterBoard({
   // ★便 X13-G W-15: 伝票の外税／内税（開卓時の凍結値）と内訳（groupDueFull と同じ式を分解＝表示だけ）
   const exclTax = check?.price_display === "tax_excluded" && (check?.business_tax_status ?? "taxable") === "taxable";
   const taxMk = check ? taxMarkOf(exclTax) : "";
-  const breakdownOfGroup = (g: string) => { const gl = lines.filter((l) => l.pay_group === g); const ref = g === "A" && referral?.burden === "customer" ? referral.amount : 0; return check ? dueBreakdownOf(gl, dueSettingsOf(check, estStore, rules0175On()), ref) : null; };
+  const breakdownOfGroup = (g: string) => { const gl = lines.filter((l) => l.pay_group === g); const ref = g === "A" && referral?.burden === "customer" ? referral.amount : 0; return check ? dueBreakdownOf(gl, dueSettingsOf(check, estStore, rules0175On(), paidFrozen), ref) : null; };
   const sumBd = groups.map(breakdownOfGroup).reduce((a, b) => (b ? { net: a.net + b.net, service: a.service + b.service, tax: a.tax + b.tax, rounding: a.rounding + b.rounding, due: a.due + b.due, payFee: a.payFee + b.payFee, allIn: a.allIn + (b.allIn ?? 0) } : a), { net: 0, service: 0, tax: 0, rounding: 0, due: 0, payFee: 0, allIn: 0 }); // ★0210 v2（【F5】の確かめ 2）: 税・サ込みの額（allIn）も足す＝内訳の段の和が合計に合う
   const sumBx = groupInfo.reduce((a, gi) => a + gi.bx, 0);
   const sumDisc = groupInfo.reduce((a, gi) => a + gi.disc, 0);
@@ -2423,12 +2439,74 @@ export default function RegisterBoard({
           </div>
         </Modal>
       )}
+      {leaveOpen && check && mig0281On() && (() => { /* ★束 E（裁定583・0281）: 「途中で帰る」の窓（中央・字は 1 行・ボタン 2 つ） */
+        const ppl = check.people ?? 1; const nowMs0 = Date.now();
+        const leftMs = leftAtOf(leaveTime, nowMs0);
+        const startMs = new Date(check.started_at).getTime();
+        const timeOk = leftMs != null && leftMs >= startMs && leftMs <= nowMs0 + 60_000;
+        const est = timeOk ? leaveEstimateOf(lines as unknown as LeaveLine[], check as unknown as LeaveCheck, dueSettingsOf(check, estStore, rules0175On(), paidFrozen), leaveN, leftMs!) : null;
+        const g = leaveGroupOf(groupChoices);
+        const nowrap = { whiteSpace: "nowrap" as const };
+        async function run(mode: "share" | "record") {
+          if (!check || leaveBusy || !timeOk) return;
+          if (dayBlocked()) return;
+          if (!(await tb.flush())) return;
+          setLeaveBusy(true); setLeaveMsg(null);
+          const key = crypto.randomUUID();
+          const leftIso = new Date(leftMs!).toISOString();
+          const { data, error } = mode === "share"
+            ? await supabase.rpc("check_leave_share", { p_check_id: check.id, p_group: g, p_n: leaveN, p_left_at: leftIso, p_idem_key: key })
+            : await supabase.rpc("check_leave_record", { p_check_id: check.id, p_n: leaveN, p_left_at: leftIso, p_idem_key: key });
+          setLeaveBusy(false);
+          if (error) { setLeaveMsg(leaveErrJa(error.message)); return; }
+          setLeaveOpen(false);
+          autoTimeKeyRef.current = null;
+          await loadCheck(check.id); await loadOpenMap();
+          if (mode === "share" && g) {
+            const dueG = Number((data as { due_g?: number } | null)?.due_g ?? 0);
+            setPayGroup(g); setPayAmount(dueG); setPayCardGross(null); setPaySplitN(null); setPayTendered(""); setPayDetail(""); payIdemRef.current = null; setPayModal(true);
+          } else setMsg({ to: MSG_DETAIL, kind: "ok", text: `途中でお帰り ${leaveN}名（${leaveTime}）を記録しました` });
+        }
+        return (
+          <Modal onClose={() => { if (!leaveBusy) setLeaveOpen(false); }} maxWidth={520}>
+            <div data-leave-modal="1" style={{ textAlign: "center" }}>
+              <h3 style={{ ...t.cardTitle, margin: "0 0 16px", ...nowrap }}>{LEAVE_TITLE}</h3>
+              <div style={{ marginBottom: 16 }}>
+                <span style={{ ...t.fieldLabel, display: "block", marginBottom: 8 }}>帰る人数</span>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
+                  <button type="button" aria-label="帰る人数を減らす" data-leave-minus="1" style={{ ...btnLight, padding: "6px 16px", fontWeight: 800, fontSize: 18 }} disabled={leaveBusy || leaveN <= 1} onClick={() => setLeaveN((x) => Math.max(1, x - 1))}>−</button>
+                  <span className="num" data-leave-n={leaveN} style={{ fontSize: 22, fontWeight: 800, minWidth: 56, ...nowrap }}>{leaveN}名</span>
+                  <button type="button" aria-label="帰る人数を増やす" data-leave-plus="1" style={{ ...btnLight, padding: "6px 16px", fontWeight: 800, fontSize: 18 }} disabled={leaveBusy || leaveN >= ppl - 1} onClick={() => setLeaveN((x) => Math.min(ppl - 1, x + 1))}>＋</button>
+                </div>
+                <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0", ...nowrap }}>今 {ppl}名 → 残る方 {ppl - leaveN}名</p>
+              </div>
+              <label style={{ display: "block", marginBottom: 16 }}>
+                <span style={{ ...t.fieldLabel, display: "block", marginBottom: 8 }}>帰る時刻</span>
+                <span data-leave-time={leaveTime} style={{ display: "inline-block" }}><TimeInput value={leaveTime} onChange={setLeaveTime} maxHour={23} nextDayMark={false} disabled={leaveBusy} ariaLabel="帰る時刻" /></span>{/* ★束 E: 時刻の欄は共通部品 TimeInput（m5b） */}
+                {!timeOk && <span style={{ display: "block", fontSize: 12, color: "var(--bad)", marginTop: 6 }} data-leave-time-bad="1">入店（{hhmmOf(startMs)}）から今までの時刻にしてください</span>}
+              </label>
+              <div className="nox-inset" style={{ padding: "12px 14px", marginBottom: 12 }} data-leave-estimate={est?.due ?? ""}>
+                <div style={{ fontSize: 13, color: "var(--sub)", ...nowrap }}>この方の分の目安</div>
+                <div className="num" style={{ fontSize: 26, fontWeight: 800, ...nowrap }}>{est ? yen(est.due) : "—"}</div>
+                <div style={{ fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>{LEAVE_EXCLUDE_NOTE}</div>
+              </div>
+              <p style={{ fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6, margin: "0 0 12px" }}>{LEAVE_RECORD_NOTE}</p>
+              {leaveMsg && <div data-leave-msg="1"><Message kind="error" style={{ margin: "0 0 10px" }}>{leaveMsg}</Message></div>}
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
+                <button type="button" style={{ ...t.btnGold, minHeight: 48, padding: "0 18px", fontWeight: 800, ...nowrap }} data-leave-share="1" disabled={leaveBusy || !timeOk || !g} title={!g ? "会計分けは F までです" : ""} onClick={() => void run("share")}>{LEAVE_SHARE_LABEL}</button>
+                <button type="button" style={{ ...t.btnSecondary48, ...nowrap }} data-leave-record="1" disabled={leaveBusy || !timeOk} onClick={() => void run("record")}>{LEAVE_RECORD_LABEL}</button>
+              </div>
+            </div>
+          </Modal>
+        );
+      })()}
       {/* ── E8-1 ④: 入金モーダル（BANZEN register-table.tsx:360-483 写経・NOX 4値＋detail・
              均等割り2〜6＝ceil(残額÷N) をセットするだけ・お預かりプリセット・お釣り・不足ガード）── */}
       {payModal && check && (() => {
         const g = payGroup || "A";
         const gi = groupInfo.find((x) => x.g === g);
         const due = gi?.due ?? 0;
+        const payFeeRates = mig0282On() && (check as { pay_fee_rates_snap?: unknown }).pay_fee_rates_snap ? payFeeRatesOf({ pay_fee_rates: (check as { pay_fee_rates_snap?: unknown }).pay_fee_rates_snap }) : payFeeRatesStore; // ★0282（32／145／149 案 A）: 入金のあった伝票は伝票に固めた率
         const paid = gi?.paid ?? 0;
         const balance0 = gi?.remaining ?? 0; // ★0187（便 CASH）: 割引前の残額
         // ★0187（便 CASH・事後承認 ①〜④）: 割引の率がある方法（店設定 pay_discount_rates）＝割引欄を出し、残額は割引後（check_pay の割引額＋check_group_due の鏡＝権威は RPC）。フラグ false＝従来（RPC が自動で割引行を立てる・欄なし・残額は割引前）
@@ -2436,7 +2514,7 @@ export default function RegisterBoard({
         const discOn = mig0187On() && discKey !== null && discRate0 > 0;
         const discMode0: PayFeeMode = discOn ? discMode : "auto";
         const discManualN = /^\d+$/.test(discManual) ? Number(discManual) : null; const discRateN = feeRateInputOf(discRateIn);
-        const discPrev = discOn ? payDiscountPreviewOf({ method: payMethod, mode: discMode0, storeRate: discRate0, rateIn: discRateN, manual: discManualN, base: payDiscountBase, due, paid, lines: lines.filter((l) => l.pay_group === g), settings: dueSettingsOf(check, estStore, rules0175On()), referralCustomer: g === "A" && referral?.burden === "customer" ? referral.amount : 0 }) : null;
+        const discPrev = discOn ? payDiscountPreviewOf({ method: payMethod, mode: discMode0, storeRate: discRate0, rateIn: discRateN, manual: discManualN, base: payDiscountBase, due, paid, lines: lines.filter((l) => l.pay_group === g), settings: dueSettingsOf(check, estStore, rules0175On(), paidFrozen), referralCustomer: g === "A" && referral?.burden === "customer" ? referral.amount : 0 }) : null;
         const balance = discPrev ? discPrev.newBalance : balance0; // 割引後の残額＝入金額の上限・既定値・お釣り・均等割りの基準
         // ★便 GV-C C-1（裁定387）: 入金は 1 欄＝現金は「お預かり」（入金額は残額まで自動・差額はお釣り）／現金以外は「入金額」（既定＝残額・超えた分は入金しない）。
         //   送る p_amount は常に残額まで（check_pay の 'exceeds balance' に当てない＝超過エラーを出さない）・p_tendered は現金のお預かり。手数料（393）は入金額に掛かる。
@@ -2463,6 +2541,7 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => setPayModal(false)} scroll>
             <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }}>入金{splitOn ? `（会計${g}）` : ""}</h3>
+            {mig0281On() && (() => { const lv = leaves.find((x) => x.mode === "share" && x.pay_group === g); return lv ? <p data-pay-leave-line="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "-4px 0 10px" }}>{leavePayLineOf(lv.n, lv.left_at)}</p> : null; })()}{/* ★束 E（裁定583・0281）: 入金の窓の 1 行 */}
             {/* 合計／既入金／残額 */}
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
@@ -2980,8 +3059,8 @@ export default function RegisterBoard({
       {extGuide && check && (() => {
         const units = check.time_per === "person" ? (check.people ?? 1) : 1;
         const glA = lines.filter((l) => l.pay_group === "A"); const refA = referral?.burden === "customer" ? referral.amount : 0;
-        const sA = dueSettingsOf(check, estStore, rules0175On());
-        const canAdd = timeMode === "manual" && check.status === "open" && payments.length === 0;
+        const sA = dueSettingsOf(check, estStore, rules0175On(), paidFrozen);
+        const canAdd = timeMode === "manual" && check.status === "open" && !aGate; // ★束 E（裁定583・0281）
         return (
           <div className="nox-extguide" role="dialog" aria-modal="true" aria-label="延長のご案内" data-ext-guide="1">
             <h2 className="nox-extguide-h">延長のご案内</h2>
@@ -3048,18 +3127,23 @@ export default function RegisterBoard({
           {check.status === "open" && !orderOnly && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
               <button type="button" style={{ ...btnLight, padding: "2px 9px", fontWeight: 800 }}
-                disabled={peopleBusy || payments.length > 0 || (check.people ?? 0) <= 1}
+                disabled={peopleBusy || aGate || (check.people ?? 0) <= 1}
                 onClick={() => void setPeopleN(Math.max(1, (check.people ?? 1) - 1))}
                 aria-label="人数を減らす">−</button>
               <span className="num" style={{ fontSize: 13, fontWeight: 700, minWidth: 34, textAlign: "center" }}>
                 {check.people != null ? `${check.people}名` : "—名"}
               </span>
               <button type="button" style={{ ...btnLight, padding: "2px 9px", fontWeight: 800 }}
-                disabled={peopleBusy || payments.length > 0}
+                disabled={peopleBusy || aGate}
                 onClick={() => void setPeopleN((check.people ?? 0) + 1)}
                 aria-label="人数を増やす">＋</button>
             </span>
           )}
+          {mig0281On() && check.status === "open" && !orderOnly && (check.people ?? 0) >= 2 && !aGate && (/* ★束 E（裁定583・0281）: 卓の「途中で帰る」の入口 */
+            <button type="button" style={{ ...btnLight, padding: "2px 10px", fontWeight: 700, whiteSpace: "nowrap" }} data-leave-open="1"
+              disabled={leaveBusy} onClick={() => { setLeaveN(1); setLeaveTime(hhmmOf(Date.now())); setLeaveMsg(null); setLeaveOpen(true); }}>{LEAVE_BTN_LABEL}</button>
+          )}
+          {mig0281On() && leaves.length > 0 && <span className="nox-stpill" data-leave-count={leaves.reduce((a, x) => a + x.n, 0)} title={leaves.map((x) => `${hhmmOf(new Date(x.left_at).getTime())} ${x.n}名${x.mode === "share" ? "（会計" + x.pay_group + "）" : "（記録だけ）"}`).join("・")}>途中でお帰り {leaves.reduce((a, x) => a + x.n, 0)}名</span>}
           {/* ★便 P173（裁定386・0173）: セット終了後の人数変更＝セット料金は引き直さない（＋は店設定 join_mode＝合流セット行／延長のみ・−は不変） */}
           {check.set_frozen && <span className="nox-stpill" data-set-frozen="1" title={setFrozenNoteOf(true) ?? ""}>セット確定</span>}
           {check.status === "open" && (
@@ -3097,7 +3181,7 @@ export default function RegisterBoard({
             <button type="button" style={btnLight} data-ext-guide-open="1" onClick={() => { setExtGuideConfirm(null); setExtGuide(true); }}>延長のご案内</button>
           )}
           {/* ★便 P173（裁定385 追補・0173）: 自動延長の店＝既定パターンを自動適用（選択は出さない）・切替は「延長パターン ▾」（snap 2 件以上）＝check_set_ext_rule（確定ブロックの差額引き直し） */}
-          {extBtn.extend && !orderOnly && timeMode === "auto" && check.status === "open" && payments.length === 0 /* ★#41（0234 と組）: 入金の後は出さない＝関数も 'has payments' で断る（手動の店の延長ボタン・時間料金の反映と同じ） */ && (check.ext_menu_snap?.length ?? 0) >= 2 && (() => { /* ★0231（相談役 11/27 12:10）: 段階 1 は延長パターンを出さない */
+          {extBtn.extend && !orderOnly && timeMode === "auto" && check.status === "open" && !aGate /* ★束 E（裁定583・0281） ★#41（0234 と組）: 入金の後は出さない＝関数も 'has payments' で断る（手動の店の延長ボタン・時間料金の反映と同じ） */ && (check.ext_menu_snap?.length ?? 0) >= 2 && (() => { /* ★0231（相談役 11/27 12:10）: 段階 1 は延長パターンを出さない */
             const menu = check.ext_menu_snap ?? [];
             const cur = rules0175On() ? extCurrentOf(menu, (check as { ext_rule_id?: string | null }).ext_rule_id ?? null, check.ext_min, check.ext_fee) : menu.find((m) => m.duration_min === check.ext_min && m.amount === check.ext_fee); // ★連続便 3 追補 P-10: 選択中＝checks.ext_rule_id（0175 v2 ★23）
             return (
@@ -3142,7 +3226,7 @@ export default function RegisterBoard({
               ★#48b: 分割型＝本体は既定延長（現行）・「▾」は ext_menu_snap（開栓時凍結）の一覧から選択
               →check_extension_add(p_rule_id)。snap null または1種のみは▾非表示。disabled は両方に適用。 */}
           {extBtn.extend && !orderOnly && timeMode === "manual" && check.status === "open" && (() => { /* ★0231（相談役 11/27 12:10）: 段階 1 は延長を出さない */
-            const extDisabled = payments.length > 0;
+            const extDisabled = aGate; // ★束 E（裁定583・0281）
             const menu = check.ext_menu_snap ?? [];
             const curExt = rules0175On() ? extCurrentOf(menu, (check as { ext_rule_id?: string | null }).ext_rule_id ?? null, check.ext_min, check.ext_fee) : null; // ★連続便 3 追補 P-10: パターン名の併記
             return (
@@ -3519,7 +3603,7 @@ export default function RegisterBoard({
               );
             })}
             {/* ★2026-11-17（N1）: フリーの行＝同じ形の行（左帯は灰）。分配率の欄は無く「分配に入りません」・着卓の時刻と「離席」／「再着席」をその行に（旧「席」の枠の中身＝ハンドラは不変） */}
-            {seatRowsNow.length > 0 && (() => { const lockSeat = feeBusy || check.status !== "open" || payments.length > 0; return (
+            {seatRowsNow.length > 0 && (() => { const lockSeat = feeBusy || check.status !== "open" || aGate; /* ★束 E（裁定583・0281）: 席の移動は会計 A の入金で止める（③ check_move_seat） */ return (
             <div data-seat-rows="1">
             {seatRowsNow.map((r) => (
               <div key={r.castId} className="nox-nomcard" data-kind="free" data-seat-free={r.castId} data-active={r.active ? "1" : undefined}>
@@ -3760,8 +3844,8 @@ export default function RegisterBoard({
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {rows.filter((r) => r.group === g).map(({ item: m, bandText }) => (
                           <button key={m.rule_id} onClick={() => void addExtension(m.rule_id)} style={{ ...btnDark, opacity: g === "other" ? 0.75 : 1 }}
-                            disabled={payments.length > 0}
-                            title={payments.length > 0 ? "入金後は追加できません" : ""}>
+                            disabled={aGate}
+                            title={aGate ? "入金後は追加できません" : ""}>
                             {m.label}{bandText ? `（${bandText}）` : ""}{m.is_default ? "（既定）" : ""}{units > 1 ? `（×${units}名 ${yen(m.amount * units)}）` : ""}
                           </button>
                         ))}
@@ -3776,8 +3860,8 @@ export default function RegisterBoard({
                   const units = check.time_per === "person" ? (check.people ?? 1) : 1;
                   return (
                     <button key={m.rule_id} onClick={() => void addExtension(m.rule_id)} style={btnDark}
-                      disabled={payments.length > 0}
-                      title={payments.length > 0 ? "入金後は追加できません" : ""}>
+                      disabled={aGate}
+                      title={aGate ? "入金後は追加できません" : ""}>
                       {m.label}{m.is_default ? "（既定）" : ""}{units > 1 ? `（×${units}名 ${yen(m.amount * units)}）` : ""}{/* ★便 P173（裁定385）: 手動延長はパターン選択（既定に印） */}
                     </button>
                   );
@@ -3785,8 +3869,8 @@ export default function RegisterBoard({
               </div>
             ) : (
               <div className="nox-actions">{/* ★裁定244: 節直下の実行＝中央 */}
-                <button onClick={() => void addExtension()} style={btnDark} disabled={payments.length > 0}
-                  title={payments.length > 0 ? "入金後は追加できません" : ""}>
+                <button onClick={() => void addExtension()} style={btnDark} disabled={aGate}
+                  title={aGate ? "入金後は追加できません" : ""}>
                   延長を追加（{yen(check.ext_fee * (check.time_per === "person" ? (check.people ?? 1) : 1))} / {check.ext_min}分{(() => { const c = rules0175On() ? extCurrentOf(check.ext_menu_snap, (check as { ext_rule_id?: string | null }).ext_rule_id ?? null, check.ext_min, check.ext_fee) : null; return c && (check.ext_menu_snap?.length ?? 0) >= 2 ? `・${c.label}` : ""; })()}）{/* ★連続便 3 追補 P-10 */}
                 </button>
               </div>
@@ -3996,7 +4080,7 @@ export default function RegisterBoard({
             <div>
               <h3 style={{ ...t.cardTitle, margin: 0 }}>明細</h3>
               <p style={{ margin: "3px 0 0", fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>
-                この伝票に入っている行。入金の後も行は足せます（足した分は残額に入ります）。入金の後は行を消せません（取消からやり直します）。{/* ★束 N1（12/3・74 案 A）: check_add_line は入金の後も通す・check_remove_line は 'has payments'＝字を実際に合わせる（mig 無し） */}
+                この伝票に入っている行。{mig0281On() ? "入金の後も行は足せます（足した分は残額に入ります）。入金のあった会計の行は消せません（取消からやり直します）。" : "入金の後も行は足せます（足した分は残額に入ります）。入金の後は行を消せません（取消からやり直します）。"}{/* ★束 E（裁定583・0281）（E-Q5）: 旗 true は会計ごと */}{/* ★束 N1（12/3・74 案 A）: check_add_line は入金の後も通す・check_remove_line は 'has payments'＝字を実際に合わせる（mig 無し） */}
               </p>
             </div>
             {(() => {
@@ -4065,7 +4149,7 @@ export default function RegisterBoard({
                     {/* E8-1 ⑦ → E8-1b F5: バッジタップで付け替え（mig0091・time_auto/discount/入金後は非活性） */}
                     <td className="g" style={{ padding: 6 }}>
                       {splitOn && (
-                        l.time_auto || isDisc || payments.length > 0 || check?.status !== "open" || orderOnly ? ( /* ★0231（相談役 11/27 12:10）: 段階 1 は付け替えない（印だけ） */
+                        l.time_auto || isDisc || lineGate(l.pay_group) || check?.status !== "open" || orderOnly ? ( /* ★0231（相談役 11/27 12:10）: 段階 1 は付け替えない（印だけ） */
                           <span style={{ ...t.tag, fontSize: 10, color: "var(--sub)", borderColor: "var(--line2)" }}
                             title={l.time_auto ? "時間料金は会計Aから動かせません" : ""}>
                             会計{l.pay_group}
@@ -4174,8 +4258,8 @@ export default function RegisterBoard({
                       ) : orderOnly ? null /* ★0231（相談役 11/27 12:10）: 段階 1 は行を消さない（自分が入れた行だけ消せる形は後の mig＝ADDED_BY.md） */ : (
                         <button
                           onClick={() => removeLine(l.id) /* ★便 GV-C C-4: 集約行は最後の 1 行を消す（×N→×N−1） */}
-                          disabled={payments.length > 0}
-                          title={payments.length > 0 ? "入金後の訂正は取消（void）で" : ""}
+                          disabled={lineGate(l.pay_group)}
+                          title={lineGate(l.pay_group) ? (mig0281On() ? LEAVE_REMOVE_PAID_JA : "入金後の訂正は取消（void）で") : ""}
                           style={{ ...btnLight, padding: "2px 8px", fontSize: 12 }}
                         >
                           削除

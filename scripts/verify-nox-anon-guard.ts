@@ -390,6 +390,11 @@ async function mainBody() {
     const { error } = await anon.rpc(fn, args);
     check(`anon ${fn} BLOCKED`, isFnBlocked(error), error?.message ?? "実行できてしまった");
   }
+  // ★束 E（0280・0281）: 新しい公開 RPC 4 本 anon BLOCKED（延長の回の取消・訂正／途中で帰る＝記録して入金・記録だけ）
+  for (const [fn, args] of [["check_ext_cancel", { p_ext_id: null, p_reason: null }], ["check_ext_correct", { p_ext_id: null, p_rule_id: null, p_reason: null }], ["check_leave_share", { p_check_id: null, p_group: null, p_n: null, p_left_at: null, p_idem_key: null }], ["check_leave_record", { p_check_id: null, p_n: null, p_left_at: null, p_idem_key: null }]] as Array<[string, Record<string, unknown>]>) {
+    const { error } = await anon.rpc(fn, args);
+    check(`anon ${fn} BLOCKED（束 E）`, isFnBlocked(error), error?.message ?? "実行できてしまった");
+  }
 
   // ── 段6a: F1d RPC 9本 anon BLOCKED ──
   const F1D_RPC_PROBES: Array<[string, Record<string, unknown>]> = [

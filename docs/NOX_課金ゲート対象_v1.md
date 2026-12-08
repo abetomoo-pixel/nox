@@ -424,6 +424,16 @@ kiosk_provision（新規 kiosk の追加＝拡大操作）
 ※ shift_period_set・shift_wish_submit・shift_open_periods_mine は作り直しだけ＝名前不変で本数不動（★12/6：検査が名前を拾わないよう注記の行に分けた）
 （対象 227→**228**・全数 537→**539**（0273・0274 の後・0275 は A +1・B +1）・live 実測＝billing locked の関数 **228** の見込み）
 
+### A35. 0280（2 本・束 E・延長指名 ③・当てる前の下書き＝合図の後に当てた日時を足す・規則A形でゲート内蔵）
+
+- check_ext_cancel
+- check_ext_correct
+
+### A36. 0281（2 本・束 E・裁定583 途中で帰る・当てる前の下書き・規則A形でゲート内蔵）
+
+- check_leave_share
+- check_leave_record
+
 ## B. 除外（99本）
 
 ### B(a) 構造除外＝authenticated 実行不可（service/内部・28本）→ ゲート不要（B7 回避型(1)）
@@ -800,3 +810,10 @@ A **94** ＋ B **94** ＝ **188** ＝ live pg_proc 実列挙（mig0099 後）と
 
 ★**現在値（2026-10-16・mig0173／0174 追随後）**: A **160** ＋ B **154** ＝ **314** ＝ live pg_proc 実列挙と一致（0173＝A1 +1（check_set_ext_rule）・0174＝B(c) +1（staff_punch）・B(d) +1（kiosk_staff_list）。verify:nox-billing 段47-1 の pin＝対象 160／除外 154／ゲート済み 160／述語参照 161／挿入行の形 160／kiosk 腕 20）。
 ★旧値（2026-10-16・mig0172 追随後）: A 159 ＋ B 152 ＝ 311（0172＝A10 +1（set_cast_dependents_form）・B(f) +1（terms_accepted_version_ok）・B(m) +1（terms_accept））。
+
+### B(bc). 0279 新設の除外（2本・束 E・内部専用＝4 ロール revoke・grant なし・当てる前の下書き）
+
+- ext_nom_attach
+- check_group_paid
+
+（対象 228→**232**・除外 311→**313**・全数 539→**545**（0278〜0282 で ＋6））

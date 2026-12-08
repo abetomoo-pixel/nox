@@ -220,7 +220,7 @@ check("c2(2-8) CSV・印刷用にも同じ列＝従来の 10 列＋時給分｜�
   const bd = dueBreakdownOf(lines, sOn);
   check("c2(11-1) C2-16 丸め 100・切り上げ＝既存伝票の合計 ¥38,500・端数調整 ¥62 の行・丸め 1 なら行なし・入金ダイアログの請求額＝明細の合計（同じ due）・フラグ false と closed は凍結値のまま", groupDueFull(lines, sOn) === 38_500 && bd.rounding === 62 && roundingRowShownOf(bd.rounding) && !roundingRowShownOf(dueBreakdownOf(lines, sOff).rounding) && groupDueFull(lines, sOff) === 38_438 && sOff === frozen && sClosed.round_unit === 1, J({ on: groupDueFull(lines, sOn), bd, off: groupDueFull(lines, sOff) }));
   const rb = src("app/(manage)/register/register-board.tsx"), sql = src("docs/tmp/0175_rules_bundle_v2_draft.sql");
-  check("c2(11-2) C2-16 配線＝レジの due と内訳は dueSettingsOf(check, estStore, rules0175On())・0175 v2 ★29＝check_group_due が開いている伝票で stores の丸めを読む（closed は凍結値）", rb.includes("groupDueFull(gl, dueSettingsOf(check, estStore, rules0175On()), refCustomer)") && rb.includes("dueBreakdownOf(gl, dueSettingsOf(check, estStore, rules0175On()), ref)") && sql.includes("from public.checks c join public.stores s on s.id = c.store_id\n   where c.id = p_check_id and c.status = 'open';") && sql.includes("★29 0175 v2（裁定424 候補"));
+  check("c2(11-2) C2-16 配線＝レジの due と内訳は dueSettingsOf(check, estStore, rules0175On(), paidFrozen)・0175 v2 ★29＝check_group_due が開いている伝票で stores の丸めを読む（closed は凍結値）", rb.includes("groupDueFull(gl, dueSettingsOf(check, estStore, rules0175On(), paidFrozen), refCustomer)") && rb.includes("dueBreakdownOf(gl, dueSettingsOf(check, estStore, rules0175On(), paidFrozen), ref)") && sql.includes("from public.checks c join public.stores s on s.id = c.store_id\n   where c.id = p_check_id and c.status = 'open';") && sql.includes("★29 0175 v2（裁定424 候補"));
 }
 
 // ── (12)(13)(14) C2-17／C2-18／C2-19 シフト ──

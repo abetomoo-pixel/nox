@@ -96,6 +96,7 @@ export const STORE_COLUMNS: Readonly<Record<string, CopyClass>> = {
   set_min: { part: "pricing", why: "セットの分" }, set_fee: { part: "pricing", why: "セットの料金" }, ext_min: { part: "pricing", why: "延長の分" }, ext_fee: { part: "pricing", why: "延長の料金" },
   time_mode: { part: "pricing", why: "延長の付け方" }, time_per: { part: "pricing", why: "時間の数え方" }, dohan_auto_hon: { part: "pricing", why: "同伴を本指名に" }, ext_shimei_enabled: { part: "pricing", why: "延長の指名" },
   service_rate_by_seat: { part: "pricing", why: "席種ごとのサービス料" },
+  free_nom_back: { part: "pricing", why: "★0279（裁定568-2・568-4）: 無料（0 円）の指名をバックの支給対象に数えるか（store_copy_settings が写す）" },
   business_tax_status: { part: "settings", why: "課税事業者（同じ法人）" }, price_display: { part: "settings", why: "税込・税別の表示" }, invoice_status: { part: "settings", why: "インボイス（同じ法人）" },
   invoice_reg_no: { part: "settings", why: "登録番号（同じ法人）" }, invoice_registered_on: { part: "settings", why: "登録日（同じ法人）" }, tax_rounding: { part: "settings", why: "税の端数" },
   card_surcharge_rate: { part: "settings", why: "カードの上乗せ" }, receivable_policy: { part: "settings", why: "売掛" }, tax_inclusive_display: { part: "settings", why: "税込の表示（旧）" },

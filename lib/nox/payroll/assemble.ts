@@ -37,6 +37,7 @@ export type CastRaw = {
   //   collect.ts が 0 埋めで必ず格納（per_count プランでは payOf が読まない）。
   honShimeiAmt: number;
   jonaiShimeiAmt: number;
+  ext?: import("../pay").ExtNomInput; // ★0279（裁定567・568・525）: 延長指名のバック・無料の指名の除外（旗 mig0279On() が true のときだけ collect が格納）
   daily: { bizDate: string; sales: number; hours: number }[];
   /** ★時間帯の時給（旗 HOURLY_BANDS_ON の後ろ・帯のあるプランで上書きの無い人だけ）: 営業日→帯で切った区切り・シフトの区間で切った区切り・シフトの開始と終了の時刻の帯の額 */
   hourlyBands?: { byDay: Record<string, import("./hourly-bands").BandSeg[]>; shiftByDay: Record<string, import("./hourly-bands").BandSeg[]>; edges: Record<string, [number | null, number | null]> };
@@ -271,6 +272,7 @@ export function buildPayInput(
     cast: {
       hon: raw.hon, jonai: raw.jonai, dohan: raw.dohan, days: raw.days, sales: raw.sales,
       honShimeiAmt: raw.honShimeiAmt, jonaiShimeiAmt: raw.jonaiShimeiAmt, // mig0086
+      ...(raw.ext ? { ext: raw.ext } : {}), // ★0279: 無ければキーを持たない（1 バイト同値）
     },
     daily: raw.daily.map((d) => ({ d: dayNum(d.bizDate), hours: d.hours, sales: d.sales })),
     plan: raw.plan,

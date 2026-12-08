@@ -18,7 +18,7 @@ import { beforeJoinedDatesOf } from "./finalize-guard"; // ★起票255（決め
 import { baseOverrideOf } from "./base-override"; // ★便 P174 T-5（R-11 (d)）
 import { attendanceWithDohanOf } from "@/lib/nox/shift/dohan-mark"; // ★便 PR-1 R-4（裁定417）: 同伴の正本＝伝票
 import { payTimeBasisOf } from "./time-basis"; // ★裁定324（便 L-2-3）
-import { mig0183On, mig0197On, mig0201lOn, rules0175On, mig0202fOn } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep: 0175 v2 の列・表を読むのはフラグ true のときだけ（false＝従来と 1 バイト同値）
+import { mig0183On, mig0197On, mig0201lOn, rules0175On, mig0202fOn, mig0279On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep: 0175 v2 の列・表を読むのはフラグ true のときだけ（false＝従来と 1 バイト同値）
 import { loadCanonCtx, loadCastMeta0175, loadRateHistory, loadRules0175Store } from "./rules-0175-collect"; // ★便 P175-prep P-1／P-5
 import type { ShortfallDay } from "./shortfall"; // ★裁定324-3（便 L-2-4）: 不就労控除の入力（営業日ごとの確定シフト×打刻）: 勤務時間の計算基準（store 設定・期の初日で解決）
 /** ★0154 D2: 'HH:MM'（0-47 域）→ 分（shift-time.hm2min と同式・collect 内で閉じる） */
@@ -116,7 +116,7 @@ export type CollectResult = {
 // periodEnd は period_bounds 由来の 'YYYY-MM-DD'（win.periodEnd・写像単一ソース＝Date 非経由）。
 async function loadMasters(admin: SupabaseClient, storeId: string, period: string, periodEnd: string, runPeriodStart?: string) {
   const [plansR, castPlanR, penR, dedR, cbR, normR, taxR, compR, stR] = await Promise.all([
-    admin.from("comp_plans").select("norm_days_target, norm_dohan_target, norm_sales_target, norm_shimei_target, id, name, base, hon_back, jonai_back, dohan_back, sales_slide, point_slide, hon_back_mode, hon_back_rate, jonai_back_mode, jonai_back_rate, dohan_back_mode, dohan_back_rate, product_back_mode, product_back_rate, product_back_fixed, slide_period, slide_basis, slide_rank_ids, slide_apply" + (mig0202fOn() ? ", commission_tiers" : "")) /* ★0202f: 歩合の段の表は旗の後ろ（列が無い間は読まない） */.eq("store_id", storeId), // ★便 P174 T-4（裁定395・0174 ★4）: slide_apply（null＝店設定）・★裁定343（0170）: 判定基準・対象
+    admin.from("comp_plans").select("norm_days_target, norm_dohan_target, norm_sales_target, norm_shimei_target, id, name, base, hon_back, jonai_back, dohan_back, sales_slide, point_slide, hon_back_mode, hon_back_rate, jonai_back_mode, jonai_back_rate, dohan_back_mode, dohan_back_rate, product_back_mode, product_back_rate, product_back_fixed, slide_period, slide_basis, slide_rank_ids, slide_apply" + (mig0202fOn() ? ", commission_tiers" : "") + (mig0279On() ? ", hon_ext_back, jonai_ext_back" : "")) /* ★0202f: 歩合の段の表は旗の後ろ（列が無い間は読まない） */.eq("store_id", storeId), // ★便 P174 T-4（裁定395・0174 ★4）: slide_apply（null＝店設定）・★裁定343（0170）: 判定基準・対象
     // ★裁定97: 適用行の選択は3段（期間と重なる行を全部読み、下の castPlanByCast 構築で選ぶ）。
     //   a) 期首（period-01）時点で有効な行があればそれ＝裁定96-④ 不変（期中変更は翌期から）。
     //   b) 無ければ期間内（期首 < valid_from ≤ 期末）で最も早い valid_from の行＝backfill 導入月の救済。日割りなし。
@@ -183,6 +183,7 @@ async function loadMasters(admin: SupabaseClient, storeId: string, period: strin
       productBackMode: (p.product_back_mode ?? "product_rule") as CompPlan["productBackMode"],
       productBackRate: (p.product_back_rate ?? null) as number | null,
       productBackFixed: (p.product_back_fixed ?? null) as number | null,
+      ...(mig0279On() && (p.hon_ext_back != null || p.jonai_ext_back != null) ? { honExtBack: (p.hon_ext_back ?? null) as number | null, jonaiExtBack: (p.jonai_ext_back ?? null) as number | null } : {}), // ★0279（裁定567-3）: 旗 false の間はキーを持たない・★版 4（drafts14 の 1 バイト比べ）: 2 つとも null のプランもキーを持たない（null＝その種別の指名バックと同額＝キーが無い時と同じ式）
       ...(mig0202fOn() && Array.isArray(p.commission_tiers) && (p.commission_tiers as unknown[]).length > 0 ? { commissionTiers: (p.commission_tiers as { at: number; rate: number }[]).map((t) => ({ at: Number(t.at), rate: Number(t.rate) })) } : {}), // ★0202f: 表があるプランだけキーを持つ（無いプランは今と 1 バイト同値）
     });
   }
@@ -387,6 +388,55 @@ async function loadShimeiAmounts(admin: SupabaseClient, storeId: string, win: Pa
     byCast.set(r.cast_id, cur);
     const ck = Array.isArray(r.checks) ? r.checks[0] : r.checks;
     if (ck?.started_at) { const d = bizDateOf(ck.started_at, win.cutoffHm); const m = byCastDate.get(r.cast_id) ?? byCastDate.set(r.cast_id, new Map()).get(r.cast_id)!; const x = m.get(d) ?? m.set(d, { hon: 0, jonai: 0 }).get(d)!; if (r.fee_kind === "hon_shimei") x.hon += r.line_total; else x.jonai += r.line_total; }
+  }
+  return Object.assign(byCast, { byDate: byCastDate });
+}
+
+// ★0279（裁定567・568・525）: 延長指名のバックの入力（cast 別）。旗 mig0279On() が false の間は呼ばない（表が無い）。
+//   窓と除外は loadShimeiAmounts と同じ（伝票の started_at が窓の中・void と merged を除く・open の伝票も乗る）。
+//   ① 回ごとのキャストの支給対象の行（back_eligible）＝取り消した回（check_extensions.status='cancelled'）は除く。back_pct 100／50 で数を分け、請求した額（fee_amount）を足す。
+//   ② 無料の指名（裁定568-7）＝刻み checks.free_nom_back が false の伝票で、その子のその種別の指名料の行（hon_shimei／jonai_shimei）が全部 0 円＝その伝票を 1 本と数える（定額の本数から引く）。
+//   ★R1（相談役 12/2 17:37＝体入中のバックの設定にそろえる・裁定490-2・490 の追記 4）: 営業日ごとの値も持つ（byDate）＝バック「なし」の店で trial.ts が体入の日の分を引く。
+async function loadExtNominations(admin: SupabaseClient, storeId: string, win: PayrollWindow) {
+  const [nomR, freeR] = await Promise.all([
+    admin.from("check_ext_nominations")
+      .select("cast_id, nom_kind, fee_amount, check_extensions!inner(back_pct, status), checks!inner(started_at, status)")
+      .eq("store_id", storeId).eq("back_eligible", true)
+      .eq("check_extensions.status", "active")
+      .not("checks.status", "in", "(void,merged)")
+      .gte("checks.started_at", win.startTs).lt("checks.started_at", win.endTs),
+    admin.from("check_lines")
+      .select("check_id, cast_id, fee_kind, line_total, checks!inner(started_at, status, free_nom_back)")
+      .eq("store_id", storeId).in("fee_kind", ["hon_shimei", "jonai_shimei"]).not("cast_id", "is", null)
+      .eq("checks.free_nom_back", false)
+      .not("checks.status", "in", "(void,merged)")
+      .gte("checks.started_at", win.startTs).lt("checks.started_at", win.endTs),
+  ]);
+  if (nomR.error) throw new Error(`延長指名: ${nomR.error.message}`);
+  if (freeR.error) throw new Error(`無料の指名: ${freeR.error.message}`);
+  type X = import("../pay").ExtNomInput;
+  const zero = (): X => ({ hon100: 0, hon50: 0, jonai100: 0, jonai50: 0, honAmt: 0, jonaiAmt: 0, honFree: 0, jonaiFree: 0 });
+  const byCast = new Map<string, X>();
+  const byCastDate = new Map<string, Map<string, X>>(); // ★0279（R1）: 体入の日の分を引くための営業日ごとの値（loadShimeiAmounts と同じ形）
+  const cur = (cid: string) => byCast.get(cid) ?? byCast.set(cid, zero()).get(cid)!;
+  const curD = (cid: string, at: string | undefined): X | null => { if (!at) return null; const d = bizDateOf(at, win.cutoffHm); const m = byCastDate.get(cid) ?? byCastDate.set(cid, new Map()).get(cid)!; return m.get(d) ?? m.set(d, zero()).get(d)!; };
+  type CkS = { started_at?: string } | { started_at?: string }[] | null | undefined;
+  const at = (c: CkS) => (Array.isArray(c) ? c[0] : c)?.started_at;
+  for (const r of (nomR.data ?? []) as { cast_id: string; nom_kind: string; fee_amount: number; check_extensions?: { back_pct?: number } | { back_pct?: number }[] | null; checks?: CkS }[]) {
+    const e = Array.isArray(r.check_extensions) ? r.check_extensions[0] : r.check_extensions; const pct = e?.back_pct ?? 0;
+    for (const x of [cur(r.cast_id), curD(r.cast_id, at(r.checks))]) {
+      if (!x) continue;
+      if (r.nom_kind === "hon") { if (pct === 100) x.hon100 += 1; else if (pct === 50) x.hon50 += 1; x.honAmt += r.fee_amount; }
+      else { if (pct === 100) x.jonai100 += 1; else if (pct === 50) x.jonai50 += 1; x.jonaiAmt += r.fee_amount; }
+    }
+  }
+  const maxBy = new Map<string, { m: number; at?: string }>(); // 伝票×子×種類 → その伝票の指名料の行の最大（0＝全部 0 円）と伝票の開始
+  for (const r of (freeR.data ?? []) as { check_id: string; cast_id: string; fee_kind: string; line_total: number; checks?: CkS }[]) {
+    const k = `${r.check_id}|${r.cast_id}|${r.fee_kind}`; const p = maxBy.get(k); maxBy.set(k, { m: Math.max(p?.m ?? 0, r.line_total), at: p?.at ?? at(r.checks) });
+  }
+  for (const [k, v] of maxBy) {
+    if (v.m !== 0) continue; const [, cid, fk] = k.split("|");
+    for (const x of [cur(cid), curD(cid, v.at)]) { if (!x) continue; if (fk === "hon_shimei") x.honFree += 1; else x.jonaiFree += 1; }
   }
   return Object.assign(byCast, { byDate: byCastDate });
 }
@@ -865,6 +915,7 @@ export async function collectPeriod(
     loadShimeiAmounts(admin, storeId, win), // mig0086: 率バック母数
     loadAvgDailyWage(admin, storeId, win.period), // ★裁定98-C: 平均賃金（直近3確定期）
   ]);
+  const extNomByCast = mig0279On() ? await loadExtNominations(admin, storeId, win) : null; // ★0279: 旗 false＝読まない
   const { byCast: punchByCast, recipientsByDate } = await loadPunch(admin, storeId, win, grace);
   // ★時間帯の時給（旗 HOURLY_BANDS_ON＝false の間は読まない＝今と 1 バイト同じ）: プランの時給の帯（plan_rate_bands target 'hourly'・有効な行）
   const hourlyBandsByPlan = new Map<string, RateBand[]>();
@@ -1036,6 +1087,7 @@ export async function collectPeriod(
     const trialRaw = range ? trialRawOf(range, wage, masters0201l.trialBack, daily, {
       sales: salesRows.filter((x) => x.cast_id === cid).map((x) => ({ bizDate: x.biz_date, sales: x.sales, hon: x.hon, jonai: x.jonai, dohan: x.dohan })),
       shimeiAmt: shimeiAmtByCast.byDate.get(cid) ?? new Map(), backs: acct.backByCastDate.get(cid) ?? new Map(), champBottle: acct.champBottleByCastDate.get(cid) ?? new Map(),
+      ...(extNomByCast?.byDate.has(cid) ? { ext: extNomByCast.byDate.get(cid)! } : {}), // ★0279（R1）: 旗 false＝キーを持たない・★版 4: 延長指名の回も無料の伝票も無い cast もキーを持たない（無い＝0＝同じ式）
     }) : null;
     const trialWageUnset = !!range && wage === null && trialTouchesOf(range, daily);
     casts.push({
@@ -1048,6 +1100,7 @@ export async function collectPeriod(
       // mig0086: 率バック母数（指名料行なし=0＝rate プランでもバック0円が正・裁定vi）
       honShimeiAmt: shimeiAmtByCast.get(cid)?.hon ?? 0,
       jonaiShimeiAmt: shimeiAmtByCast.get(cid)?.jonai ?? 0,
+      ...(extNomByCast?.has(cid) ? { ext: extNomByCast.get(cid)! } : {}), // ★0279: 旗 false＝キーを持たない・★版 4（drafts14 の 1 バイト比べ）: 延長指名の回も無料の伝票も無い cast もキーを持たない（無い＝全部 0＝payOf の同じ式・凍結の形は今と 1 バイト同じ）
       daily,
       productBack: { drink: back.drink, champ: back.champ, bottle: back.bottle },
       calculatedBack: back.calc, // ★裁定113

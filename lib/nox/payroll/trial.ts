@@ -58,6 +58,7 @@ export type TrialDaySource = {
   shimeiAmt: Map<string, { hon: number; jonai: number }>;                                        // bizDate → 指名料（率バックの母数）
   backs: Map<string, { drink: number; champ: number; bottle: number; pt: number; calc: number }>;   // bizDate → 商品バック・pt 商品・calculatedBack
   champBottle: Map<string, { champCnt: number; bottleCnt: number }>;                               // bizDate → 本数
+  ext?: Map<string, import("../pay").ExtNomInput>;                                                // ★0279（R1）: bizDate → 延長指名の回と無料の伝票（旗 mig0279On() が true のときだけ）
 };
 
 export type TrialRaw = {
@@ -93,7 +94,13 @@ export function trialRawOf(
     for (const [d, v] of src.backs) if (inR(d)) { x.drink += v.drink; x.champ += v.champ; x.bottle += v.bottle; x.calculated += v.calc; m.pt! += v.pt; }
     for (const [d, v] of src.champBottle) if (inR(d)) { m.champCnt! += v.champCnt; m.bottleCnt! += v.bottleCnt; }
     m.hon = x.hon; m.jonai = x.jonai; m.dohan = x.dohan; m.sales = x.sales;
-    exclude = { ...x, metrics: m };
+    // ★0279（R1＝裁定490-2・490 の追記 4 にそろえる）: バック「なし」は延長指名のバックも 0＝体入の期間の営業日の回と額と無料の伝票を引く材料（src.ext が無ければキーを持たない＝1 バイト同値）
+    let ext: import("../pay").ExtNomInput | undefined;
+    if (src.ext) {
+      ext = { hon100: 0, hon50: 0, jonai100: 0, jonai50: 0, honAmt: 0, jonaiAmt: 0, honFree: 0, jonaiFree: 0 };
+      for (const [d, v] of src.ext) if (inR(d)) { for (const k of Object.keys(ext) as (keyof typeof ext)[]) ext[k] += v[k]; }
+    }
+    exclude = { ...x, ...(ext ? { ext } : {}), metrics: m };
   }
   if (dates.length === 0 && !exclude) return null;
   return { wage, dates, ...(exclude ? { exclude } : {}) };

@@ -117,7 +117,9 @@ const sqlArr = (name: string): string[] => { const m = copyMig.match(new RegExp(
 const copyKeysNow = (pt: "pricing" | "comp" | "settings" | "hours") => copyKeysOf(pt).filter((k) => has0210 || k !== "first_visit_in_sales");
 const keyDiff = (["pricing", "comp", "settings", "hours"] as const).filter((pt) => JSON.stringify(sqlArr(`v_${pt}_keys`)) !== JSON.stringify(copyKeysNow(pt)));
 check("(2) ★版 2 SQL の写す鍵の名簿（料金・待遇・店舗設定・営業時間）は lib の名簿と同じ・除く鍵の名簿（v_never_keys）は無い", keyDiff.length === 0 && !mig.includes("v_never_keys") && !copyMig.includes("v_never_keys"), keyDiff);
-const setCols = (part: string): string[] => { const body = part === "pricing" ? mig.slice(mig.indexOf("update public.stores d set hon_fee"), mig.indexOf("from public.stores s where s.id = p_src and d.id = p_dst;", mig.indexOf("update public.stores d set hon_fee")))
+// ★0279（延長指名の作り替え ②）: 料金の列の写しは 0279 の store_copy_settings（free_nom_back を足した版）があればそれで読む（無ければ 0203）
+const mig0279 = fs.existsSync("supabase/migrations/0279_ext_nom_bill_567.sql") ? src("supabase/migrations/0279_ext_nom_bill_567.sql") : mig;
+const setCols = (part: string): string[] => { const body = part === "pricing" ? mig0279.slice(mig0279.indexOf("update public.stores d set hon_fee"), mig0279.indexOf("from public.stores s where s.id = p_src and d.id = p_dst;", mig0279.indexOf("update public.stores d set hon_fee")))
   : mig.slice(mig.indexOf("update public.stores d set settings_json = coalesce(d.settings_json, '{}'::jsonb) || v_sj,"), mig.indexOf("from public.stores s where s.id = p_src and d.id = p_dst;", mig.indexOf("update public.stores d set settings_json = coalesce(d.settings_json, '{}'::jsonb) || v_sj,")));
   return [...body.matchAll(/([a-z_]+) = s\.([a-z_]+)/g)].filter((m) => m[1] === m[2]).map((m) => m[1]).sort(); };
 check("(2) ★版 2 列の写し（料金・店舗設定）は lib の列の名簿と同じ・屋号は 2 店目の店名・LINE と位置と席の有無は写さない",

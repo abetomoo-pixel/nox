@@ -477,7 +477,7 @@ async function main() {
       // ★0153（裁定305）: 列集合＝customers 18（+4）／bottle_keeps 15（+2）／check_lines 21（+customer_id）／check_customers 8・kind CHECK 11 値
       const c153 = await db.query(`select table_name, count(*)::int n from information_schema.columns where table_schema='public' and table_name in ('customers','bottle_keeps','check_lines','check_customers') group by 1 order by 1`);
       const n153 = Object.fromEntries(c153.rows.map((r) => [r.table_name, r.n]));
-      check("G9 0153 列集合: customers 18／bottle_keeps 17（★0158: +check_line_id・★0175 +tag_label）／check_lines 22（★0175 +fee_rate）／check_customers 8", n153.customers === 18 && n153.bottle_keeps === 17 && n153.check_lines === 23 /* ★0210 版 3（2026-11-25 22:39 CC 適用）: +all_in */ && n153.check_customers === 8, JSON.stringify(n153));
+      check("G9 0153 列集合: customers 18／bottle_keeps 17（★0158: +check_line_id・★0175 +tag_label）／check_lines 22（★0175 +fee_rate）／check_customers 8", n153.customers === 18 && n153.bottle_keeps === 17 && n153.check_lines === 24 /* ★0210 版 3（2026-11-25 22:39 CC 適用）: +all_in */ /* ★束 E（0278〜0282・2026-12-08 14:17〜14:20 CC が適用）・0281: +leave_src_line_id（uuid・check_lines(id) を参照）: 23→24 */ && n153.check_customers === 8, JSON.stringify(n153));
       const k153 = await db.query(`select pg_get_constraintdef(oid) d from pg_constraint where conname='check_lines_kind_check'`);
       check("G9 0153 check_lines_kind_check＝11 値（+keep_out）", (k153.rows[0]?.d as string).includes("'keep_out'") && ((k153.rows[0]?.d as string).match(/::text/g) || []).length === 11, k153.rows[0]?.d);
       // ★0155（裁定309-3）: cast_sensitive 11 列（+mynumber_deleted_at／mynumber_deleted_by／mynumber_deletion_method・別表なし）
@@ -1177,7 +1177,7 @@ async function main() {
       // ★mig0148（裁定272・2026-09-18）: check_add_referral（check_add_line の冒頭〜role 判定を逐語＝kiosk 腕あり）で 18→19・20→21・18→19。
       // ★mig0152（裁定298／299・2026-09-25）: check_add_referral を drop・check_referral_set／remove（同じ冒頭を逐語＝kiosk 腕あり）で 19→20・21→22・19→20。
       check("G31 register helper を使う会計RPC = 20本（0057 の12＋0084 shimei/dohan＋0089 extension＋0090 set_people＋0091 line_set_group＋0131 pricing_categories_for_register＋0152 check_referral_set／remove）",
-        reg.rows[0].n === 30 /* ★0231・0247（2026-11-28 12:36 CC 適用・先の 8 本）: assert_cast_register_level2（冒頭の null guard）と auth_cast_order_only（端末の店を解決）で 28→30 */ /* ★0210 版 3（2026-11-25 22:39）: register_open_categories（開卓の区分を読む・端末の店を auth_kiosk_register_store_id で解決）で 27→28 */ /* ★0201d（2026-11-13 夜）: register_special_open（端末の操作者が店長以上なら臨時営業を登録＝auth_kiosk_register_store_id で店を解決）で 26→27 */ /* ★0195（2026-11-05）: cast_day_deductions_set（kiosk 腕＝auth_kiosk_register_store_id で店を解決）で 25→26 */, `got ${reg.rows[0].n}`); // ★0194（裁定445 ③・2026-11-04）: kiosk_stock_levels（在庫タイルの読取＝auth_kiosk_register_store_id）で 24→25 // ★0190（裁定436）: assert_on_duty（kiosk 腕＝auth_kiosk_register_store_id で店を解決）で 23→24 // ★mig0173（裁定385 追補）: check_set_ext_rule（kiosk 腕）で 22→23 // ★mig0153（裁定305-7）: bottle_keep_out（kiosk 腕）で 20→21 // ★mig0155（裁定309-10）: kiosk_check_keeps（kiosk 腕・読取）で 21→22
+        reg.rows[0].n === 35 /* ★束 E（0278〜0282・2026-12-08 CC が適用・GRANTS_DIFF_1208.md）: check_ext_cancel・check_ext_correct・check_leave_share・check_leave_record（手本と同じ柵）＋ext_nom_attach（内部専用・grant なし）で 30→35 */ /* ★0231・0247（2026-11-28 12:36 CC 適用・先の 8 本）: assert_cast_register_level2（冒頭の null guard）と auth_cast_order_only（端末の店を解決）で 28→30 */ /* ★0210 版 3（2026-11-25 22:39）: register_open_categories（開卓の区分を読む・端末の店を auth_kiosk_register_store_id で解決）で 27→28 */ /* ★0201d（2026-11-13 夜）: register_special_open（端末の操作者が店長以上なら臨時営業を登録＝auth_kiosk_register_store_id で店を解決）で 26→27 */ /* ★0195（2026-11-05）: cast_day_deductions_set（kiosk 腕＝auth_kiosk_register_store_id で店を解決）で 25→26 */, `got ${reg.rows[0].n}`); // ★0194（裁定445 ③・2026-11-04）: kiosk_stock_levels（在庫タイルの読取＝auth_kiosk_register_store_id）で 24→25 // ★0190（裁定436）: assert_on_duty（kiosk 腕＝auth_kiosk_register_store_id で店を解決）で 23→24 // ★mig0173（裁定385 追補）: check_set_ext_rule（kiosk 腕）で 22→23 // ★mig0153（裁定305-7）: bottle_keep_out（kiosk 腕）で 20→21 // ★mig0155（裁定309-10）: kiosk_check_keeps（kiosk 腕・読取）で 21→22
       const op = await db.query(
         `select count(*)::int as n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
          where ns.nspname = 'public' and p.prokind = 'f'
@@ -1185,7 +1185,7 @@ async function main() {
            and p.proname not in ('auth_kiosk_operator','kiosk_register_state','kiosk_check_detail')`,
       );
       check("G31 operator を使う関数 = 22本（write-arm 系 20＝0131 for_register・0152 check_referral_set／remove 込み＋audit_log_write＋drink_claims_on_line_delete）",
-        op.rows[0].n === 32 /* ★0247（2026-11-28 12:36 CC 適用・先の 8 本）: auth_cast_order_only（端末で操作中の人がキャストかを見る）で 31→32 */ /* ★0210 版 3（2026-11-25 22:39）: register_open_categories（端末の操作者の在籍を見る）で 30→31 */ /* ★0201d（2026-11-13 夜）: register_special_open（端末の操作者＝auth_kiosk_operator の在籍を見る）で 29→30 */ /* ★0198（2026-11-09 ★6）: kiosk_punch が auth_kiosk_operator() を見る（p_day_deductions のゲート）で 28→29 */ /* ★0195: cast_day_deductions_set（操作担当＝auth_kiosk_operator）で 27→28 */, `got ${op.rows[0].n}`); // ★0194（裁定445 ③）: kiosk_stock_levels（操作担当の解除あり＝auth_kiosk_operator）で 26→27 // ★0190（裁定436）: assert_on_duty（auth_kiosk_operator＝操作担当の本人解決）で 25→26 // ★mig0173: check_set_ext_rule で 24→25 // ★mig0153: bottle_keep_out で 22→23 // ★mig0155: kiosk_check_keeps で 23→24
+        op.rows[0].n === 36 /* ★束 E（0278〜0282・2026-12-08 CC が適用・GRANTS_DIFF_1208.md）: 上の 4 本（記録に残す人を operator で決める）で 32→36 */ /* ★0247（2026-11-28 12:36 CC 適用・先の 8 本）: auth_cast_order_only（端末で操作中の人がキャストかを見る）で 31→32 */ /* ★0210 版 3（2026-11-25 22:39）: register_open_categories（端末の操作者の在籍を見る）で 30→31 */ /* ★0201d（2026-11-13 夜）: register_special_open（端末の操作者＝auth_kiosk_operator の在籍を見る）で 29→30 */ /* ★0198（2026-11-09 ★6）: kiosk_punch が auth_kiosk_operator() を見る（p_day_deductions のゲート）で 28→29 */ /* ★0195: cast_day_deductions_set（操作担当＝auth_kiosk_operator）で 27→28 */, `got ${op.rows[0].n}`); // ★0194（裁定445 ③）: kiosk_stock_levels（操作担当の解除あり＝auth_kiosk_operator）で 26→27 // ★0190（裁定436）: assert_on_duty（auth_kiosk_operator＝操作担当の本人解決）で 25→26 // ★mig0173: check_set_ext_rule で 24→25 // ★mig0153: bottle_keep_out で 22→23 // ★mig0155: kiosk_check_keeps で 23→24
       const cv = await db.query(
         `select count(*)::int as n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
          where ns.nspname = 'public' and p.prokind = 'f' and p.proname = 'check_void'
@@ -1198,7 +1198,7 @@ async function main() {
            and pg_get_functiondef(p.oid) ilike '%auth_kiosk_operator() is not null)) is not true then%'`,
       );
       check("G31 ★kiosk ゲート fail-closed = 20本が (OR連鎖) is not true 形（0058・0084・0089・0090・0091・0131・0152 も同形）",
-        fixed.rows[0].n === 24 /* ★0210 版 3: register_open_categories（同形）で 23→24 */, `got ${fixed.rows[0].n}`); // ★mig0173: check_set_ext_rule（同形）で 22→23 // ★mig0153: bottle_keep_out（同形の OR 連鎖）で 20→21 // ★mig0155: kiosk_check_keeps（同形）で 21→22
+        fixed.rows[0].n === 28 /* ★束 E（0278〜0282・2026-12-08 CC が適用・GRANTS_DIFF_1208.md）: 上の 4 本（同形の fail-closed）で 24→28 */ /* ★0210 版 3: register_open_categories（同形）で 23→24 */, `got ${fixed.rows[0].n}`); // ★mig0173: check_set_ext_rule（同形）で 22→23 // ★mig0153: bottle_keep_out（同形の OR 連鎖）で 20→21 // ★mig0155: kiosk_check_keeps（同形）で 21→22
       const openGate = await db.query(
         `select count(*)::int as n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
          where ns.nspname = 'public' and p.prokind = 'f'
@@ -1419,7 +1419,7 @@ async function main() {
       // ★mig0112（C3）: 末尾に p_tax_category text DEFAULT 'taxable_10' を足して 13→14 引数（旧13引数は drop 済）
       // ★mig0128（裁定116-2）: 末尾に p_category_id uuid DEFAULT NULL を足して 14→15 引数（旧14引数は drop 済）
       // ★mig0130（裁定118）: 末尾に p_billing_unit text DEFAULT NULL を足して 15→16 引数（旧15引数は drop 済）
-      ["set_pricing_rule", "(uuid,uuid,text,text,integer,integer,integer,uuid,integer,integer,integer,boolean,text,text,uuid,text,boolean)", true, "v"] /* ★0173（裁定385・便 P173）: 17 引数＝+p_is_default_ext */,
+      ["set_pricing_rule", "(uuid,uuid,text,text,integer,integer,integer,uuid,integer,integer,integer,boolean,text,text,uuid,text,boolean,smallint,smallint)", true, "v"] /* ★束 E（0278〜0282・2026-12-08 14:17〜14:20 CC が適用）・0279: 19 引数＝+p_ext_fee_pct・+p_ext_back_pct */ /* ★0173（裁定385・便 P173）: 17 引数＝+p_is_default_ext */,
       ["delete_pricing_rule", "(uuid)", true, "v"],
       ["pricing_rule_reorder", "(uuid,text,uuid[])", true, "v"],
       ["set_cast_rank", "(uuid,uuid,text,boolean)", true, "v"],
@@ -1458,7 +1458,7 @@ async function main() {
     );
     check("G37b set_pricing_rule はオーバーロードなし＝17引数1本のみ（旧16引数 drop 済＝mig0173・旧15引数 drop 済＝mig0130）",
       ov.rowCount === 1
-      && String(ov.rows[0].sig) === "set_pricing_rule(uuid,uuid,text,text,integer,integer,integer,uuid,integer,integer,integer,boolean,text,text,uuid,text,boolean)",
+      && String(ov.rows[0].sig) === "set_pricing_rule(uuid,uuid,text,text,integer,integer,integer,uuid,integer,integer,integer,boolean,text,text,uuid,text,boolean,smallint,smallint)" /* ★束 E（0278〜0282・2026-12-08 14:17〜14:20 CC が適用）・0279: 17→19 */,
       JSON.stringify(ov.rows.map((r) => r.sig)));
   }
 
@@ -1570,7 +1570,7 @@ async function main() {
     const spr = r.rows.filter((x) => x.proname === "set_pricing_rule");
     const stc = r.rows.filter((x) => x.proname === "set_store_tax_config");
     check("G42 set_pricing_rule が1本のみ＝17引数（旧16／15引数署名の残骸なし・overload 罠封じ＝mig0173／0130）",
-      spr.length === 1 && Number(spr[0].pronargs) === 17 && spr[0].prosecdef === true /* ★0173: 16→17 */
+      spr.length === 1 && Number(spr[0].pronargs) === 19 && spr[0].prosecdef === true /* ★0173: 16→17 */ /* ★束 E（0278〜0282・2026-12-08 14:17〜14:20 CC が適用）・0279: 17→19 */
       && Array.isArray(spr[0].proconfig) && (spr[0].proconfig as string[]).includes("search_path=public"),
       JSON.stringify(spr.map((x) => ({ sig: x.sig, n: x.pronargs }))));
     check("G42 set_store_tax_config が1本のみ＝7引数・secdef＋search_path 固定",

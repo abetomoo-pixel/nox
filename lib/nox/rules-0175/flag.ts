@@ -451,3 +451,26 @@ export const MIG_RESV_CHARGE_322_APPLIED = true; // ★resv_charge_322（mig 025
 let overrideResvCharge322: boolean | null = null;
 export function migResvCharge322On(): boolean { return overrideResvCharge322 ?? MIG_RESV_CHARGE_322_APPLIED; }
 export function __setResvCharge322ForTest(v: boolean | null): void { overrideResvCharge322 = v; }
+
+/** ★0281（束 E・裁定583・途中で帰るお客様）。表 check_leaves・check_leave_share（記録して入金）・check_leave_record（記録だけ）・柵を会計 A（9 (c)・427 ⑤ の読み替え）・E-Q5／E-Q6。
+ *  true＝卓に「途中で帰る」の入口と窓・入金の窓の 1 行・人数と延長と席の移動の止めを「会計 A に入金がある時」に・行の削除の止めをその行の会計に（字「入金のあった会計の行は消せません」）。
+ *  false＝今のまま（入口を出さない・check_leaves を読まない・入金が 1 件でもあれば止める）。0278〜0281 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0281_APPLIED = true; // ★0278〜0281 を本番に適用＝2026-12-08 14:17:22〜14:20:48 JST（検証の全行が期待どおり・相談役 12/8 の合図）
+let override0281: boolean | null = null;
+export function mig0281On(): boolean { return override0281 ?? MIG_0281_APPLIED; }
+export function __set0281ForTest(v: boolean | null): void { override0281 = v; }
+
+/** ★0282（束 E・32／145／149 案 A）。入金のあった伝票は丸めとカード手数料を固める（checks.pay_fee_rates_snap・check_pay・check_group_due）。
+ *  true＝レジの残額の鏡（dueSettingsOf）は入金があれば伝票の丸め・手数料の率は伝票に固めた率。false＝今のまま（開いている伝票は店の今の丸めと率）。0282 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0282_APPLIED = true; // ★0282 を本番に適用＝2026-12-08 14:20:49 JST（検証の全行が期待どおり・名指しの参考の行 1 つ＝i md5 checks）
+let override0282: boolean | null = null;
+export function mig0282On(): boolean { return override0282 ?? MIG_0282_APPLIED; }
+export function __set0282ForTest(v: boolean | null): void { override0282 = v; }
+
+/** ★0279（延長指名の作り替え ②請求・裁定567・568・525）: 0278（器）と0279（請求）を当てたら true。
+ *  true＝給与の集め（collect）が comp_plans.hon_ext_back／jonai_ext_back と check_ext_nominations・checks.free_nom_back を読む（延長指名のバック・無料の指名の除外）。
+ *  false＝読まない（列と表が無い）＝今の計算と 1 バイト同値。DB の旗（feature_flags 'ext_nom_v2'）を true にするのは、これが本番に出た後。 */
+export const MIG_0279_APPLIED = true; // ★0278・0279 を本番に適用＝2026-12-08 14:17:22／14:20:44 JST（検証の全行が期待どおり）
+let override0279: boolean | null = null;
+export function mig0279On(): boolean { return override0279 ?? MIG_0279_APPLIED; }
+export function __set0279ForTest(v: boolean | null): void { override0279 = v; }
