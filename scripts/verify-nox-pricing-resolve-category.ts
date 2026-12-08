@@ -337,7 +337,7 @@ async function main() {
       const pin = Object.fromEntries(rows.map((r) => [r.proname, `${r.n}:${r.a}`]));
       check("prc(p1) ★旧署名 DROP＝各1本（check_open 6引数・core 6引数・set_pricing_rule 17引数=mig0173（16 引数=mig0130 を drop））",
         pin["check_open"] === "1:6" && pin["pricing_resolve_core"] === "1:6"
-          && pin["set_pricing_rule"] === "1:17",
+          && pin["set_pricing_rule"] === "1:19" /* ★束 E（0279・2026-12-08 CC が適用）: 17→19＝+p_ext_fee_pct smallint・+p_ext_back_pct smallint */,
         JSON.stringify(pin));
     }
   } finally {
