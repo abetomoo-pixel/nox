@@ -347,7 +347,7 @@ async function main() {
          where n.nspname='public'
            and p.prosrc like '%coalesce(public.auth_org_id(), public.auth_kiosk_org_id())%'
            and p.prosrc like '%billing_writable_of(v_org)%'`);
-      check("段47-3 ★kiosk 腕を持つ対象19本すべてが v_org 引数でゲート済み（0089 extension・0090 set_people・0091 line_set_group・★0152 check_referral_set／remove 込み・0148 check_add_referral は drop）", armAll[0].n === 21, `got ${armAll[0].n}`); // ★0201d（2026-11-13 夜）: register_special_open（kiosk 腕＝coalesce(auth_org_id, auth_kiosk_org_id)＋billing_writable_of(v_org)）で 20→21 // ★0173（裁定385 追補・便 P173）: check_set_ext_rule（kiosk 腕）で 19→20 // ★0153: bottle_keep_out（kiosk 腕）+1＝19
+      check("段47-3 ★kiosk 腕を持つ対象19本すべてが v_org 引数でゲート済み（0089 extension・0090 set_people・0091 line_set_group・★0152 check_referral_set／remove 込み・0148 check_add_referral は drop）", armAll[0].n === 25 /* ★束 E（0278〜0282・2026-12-08 CC が適用）: check_ext_cancel・check_ext_correct（0280）・check_leave_share・check_leave_record（0281）＝同じ 5 腕の fail-closed（GRANTS_DIFF_1208 の 4 本）: 21→25 */, `got ${armAll[0].n}`); // ★0201d（2026-11-13 夜）: register_special_open（kiosk 腕＝coalesce(auth_org_id, auth_kiosk_org_id)＋billing_writable_of(v_org)）で 20→21 // ★0173（裁定385 追補・便 P173）: check_set_ext_rule（kiosk 腕）で 19→20 // ★0153: bottle_keep_out（kiosk 腕）+1＝19
     }
 
     // 除外代表: ★実際に成功する（read-only 失効の要＝止めない側。「locked が出ない」だけでは弱い）

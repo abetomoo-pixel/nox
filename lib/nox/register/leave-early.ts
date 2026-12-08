@@ -14,6 +14,8 @@ export const LEAVE_RECORD_NOTE = "記録だけの時は伝票を分けません�
 export const LEAVE_REMOVE_PAID_JA = "入金のあった会計の行は消せません";
 /** ★0281（裁定596）: 明細の行の削除（check_remove_line）の断り。'group paid'＝この行から途中でお帰りの方の会計へ写した分に入金がある／'time line'＝時間の行（反映が作る行）で写した分がある。 */
 export const LEAVE_REMOVE_COPY_PAID_JA = "途中でお帰りの方が支払い済みの分がある行は、消せません";
+/** ★0281（相談役 12/8「追記 14 への返事」の 1-a）: 明細の会計の付け替え（check_line_set_group）の断り 'group paid'＝付け替える行の会計か、付け替え先の会計に入金がある */
+export const SET_GROUP_PAID_JA = "入金のあった会計との間では付け替えできません（訂正は取消から）";
 export const LEAVE_REMOVE_COPY_TIME_JA = "途中でお帰りの方の会計に写した分がある時間の行は、消せません";
 export function leaveRemoveErrJa(msg: string): string | null {
   if (msg.includes("has payments")) return LEAVE_REMOVE_PAID_JA;

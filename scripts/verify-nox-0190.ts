@@ -44,7 +44,7 @@ async function main() {
     const acl = Object.fromEntries((await tx.q<{ proname: string; a: string | null }>(`select proname, proacl::text a from pg_proc where pronamespace='public'::regnamespace and proname = any($1::text[])`, [ENTRY])).map((r) => [r.proname, r.a]));
     expect("ACL＝入口 4 本（DROP→CREATE）と退店 2 本の proacl＝authenticated＋service_role・anon なし", ENTRY.every((n) => typeof acl[n] === "string" && /authenticated=X/.test(acl[n]!) && /service_role=X/.test(acl[n]!) && !/anon=/.test(acl[n]!)), acl);
     const polN = (await tx.one<{ n: number }>(`select count(*)::int n from pg_policies where schemaname = 'public' and policyname like '%_select_kiosk'`))!.n;
-    expect("⑥ RLS kiosk 腕＝_select_kiosk ポリシー 29（store_id 27＋stores＋users）", polN === 29, { polN });
+    expect("⑥ RLS kiosk 腕＝_select_kiosk ポリシー 29（store_id 27＋stores＋users）", polN === 32 /* ★束 E（0278〜0282・2026-12-08 CC が適用）: +3（check_extensions_select_kiosk・check_ext_nominations_select_kiosk＝0278／check_leaves_select_kiosk＝0281・式は check_lines_select_kiosk と同じ＝0278 の検証 4c と 0281 の検証 4・read_kiosk_policies_1208.out.txt）: 29→32 */, { polN });
 
     const A1 = await tx.storeA1(); const owner = await tx.uidOf("ownerA"); const mgr = await tx.uidOf("managerA1"); const castA = await tx.uidOf("castA1a"); const staffU = await tx.uidOf("staffA1");
     const castId = (await tx.castOf(A1.id, castA.id))!;

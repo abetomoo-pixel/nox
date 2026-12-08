@@ -770,11 +770,19 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - 読取（キャストにその日の確定と仮を見せるか＝shifts の RLS から呼ぶ STABLE の判定・書かない）: shift_day_visible_to_cast
 （除外 310→**311**・全数 538→**539**（A34 と合わせて 0275 は ＋2））
 
+### B(bc). 0279 新設の除外（2本・束 E・内部専用＝4 ロール revoke・grant なし・2026-12-08 14:20:44 本番適用（相談役 12/8 の合図・検証の全行が期待どおり）・★12/8 置き場を B の終わりに直した（E 節の後ろにあり、検査が B の外と読んでいた））
+
+- ext_nom_attach
+- check_group_paid
+
+（対象 228→**232**・除外 311→**313**・全数 539→**545**（0278〜0282 で ＋6））
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /
 check_pay / check_close ＋ bottle_keep_register ＋ check_extension_add（mig0089）＋
 check_set_people（mig0090）＋ check_line_set_group（mig0091）＋ check_referral_set／check_referral_remove（mig0152・0148 の check_add_referral は drop）。
+★束 E（0280・0281・2026-12-08 本番適用）: check_ext_cancel／check_ext_correct（0280）＋ check_leave_share／check_leave_record（0281）＝同じ 5 腕の fail-closed（端末の腕を持つ物は 21→25・verify:nox-billing 段47-3）。
 （check_void は kiosk 腕なし＝manager 経路のみ。挿入は同じく billing_writable_of(v_org)）
 挿入は **billing_writable_of(v_org)**（引数版・auth 非依存）＝kiosk 腕でも v_org は 0057(2) で確定済み・罠なし。
 段47 (4) で kiosk 腕 locked 拒否を実測。
@@ -810,10 +818,3 @@ A **94** ＋ B **94** ＝ **188** ＝ live pg_proc 実列挙（mig0099 後）と
 
 ★**現在値（2026-10-16・mig0173／0174 追随後）**: A **160** ＋ B **154** ＝ **314** ＝ live pg_proc 実列挙と一致（0173＝A1 +1（check_set_ext_rule）・0174＝B(c) +1（staff_punch）・B(d) +1（kiosk_staff_list）。verify:nox-billing 段47-1 の pin＝対象 160／除外 154／ゲート済み 160／述語参照 161／挿入行の形 160／kiosk 腕 20）。
 ★旧値（2026-10-16・mig0172 追随後）: A 159 ＋ B 152 ＝ 311（0172＝A10 +1（set_cast_dependents_form）・B(f) +1（terms_accepted_version_ok）・B(m) +1（terms_accept））。
-
-### B(bc). 0279 新設の除外（2本・束 E・内部専用＝4 ロール revoke・grant なし・当てる前の下書き）
-
-- ext_nom_attach
-- check_group_paid
-
-（対象 228→**232**・除外 311→**313**・全数 539→**545**（0278〜0282 で ＋6））

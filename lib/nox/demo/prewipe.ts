@@ -9,6 +9,7 @@ import { mig0213On, mig0214On } from "../rules-0175/flag"; // ★0213／0214（0
 
 /** org_id で消す表＝子から親へ（cast_rate_history → slide_decisions は set null・kiosk_qr_claims → kiosk_sessions／kiosk_devices／memberships は no action＝wipe の前に必ず消す） */
 export const DEMO_PREWIPE_TABLES: readonly string[] = [
+  "check_ext_nominations", "check_extensions", "check_leaves",   // ★束 E（0278・0281・2026-12-08 本番適用・相談役 12/8「追記 14 への返事」の 2）: 子が先（指名→延長の回→途中で帰るの記録）。checks の削除で連鎖して消えるが、store_id→stores・cast_id→casts・org_id→orgs は no action＝wipe の前に route が先に消す（line_id→check_lines は set null）・DDL なし
   "cast_rate_history", "kiosk_qr_claims",
   "attendance_contacts", "cast_notifications", "contact_changes",   // ★0198 ★5（2026-11-09 手貼り）: availability_terms／availability／cast_day_deductions／deduction_rule_casts／register_day_grants／staff_allowances は c_wipe へ移った＝ここから外す
   "line_bind_tokens", "line_links", "line_push_log", "norm_shortfall_intents", "payroll_employee_deductions", "payroll_withholding_overrides",

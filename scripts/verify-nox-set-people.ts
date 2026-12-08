@@ -235,7 +235,7 @@ async function main() {
       const { data: mext } = await admin.from("check_lines").select("id")
         .eq("check_id", cidM).eq("time_auto", false).eq("fee_kind", "extension").limit(1);
       const { error: eHp2 } = await mgr.rpc("check_line_set_group", { p_line_id: mext?.[0]?.id as string, p_group: "B" });
-      check("段49(6) ★入金後は 'has payments' 拒否", has(eHp2, "has payments"), eHp2?.message ?? "通ってしまった");
+      check("段49(6) ★入金後は 'group paid' 拒否（★束 E 0281・2026-12-08: 付け替える行か付け替え先の会計に入金＝'has payments' から替わった・画面の字は SET_GROUP_PAID_JA）", has(eHp2, "group paid"), eHp2?.message ?? "通ってしまった");
     }
 
     // ═══ (7)〜(11) 段54（mig0097/0097b・R2-6/R2-7/R2-7b/R2-7c）: 時点起算＋二重化封鎖の直接検証 ═══
