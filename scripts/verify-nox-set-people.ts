@@ -121,10 +121,10 @@ async function main() {
       check("段49(1) check_set_people(3) 成功", !e1, e1?.message);
       const after = await chk(cidP);
       const t1 = await timeRows(cidP);
-      check("段49(1) ★people=3・set 行 qty=3 / 15000 へ即時追随",
-        after.people === 3 && t1.length === 1 && t1[0].qty === 3 && t1[0].line_total === 15000, JSON.stringify({ after, t1 }));
-      check("段49(1) ★check_recalc 連動＝checks.total が増加（サ料込で再計算）",
-        after.total > before.total, `before=${before.total} after=${after.total}`);
+      check("段49(1) ★people=3・set 行は qty=2 / 10000 のまま（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：決めにより見込みを替える）",
+        after.people === 3 && t1.length === 1 && t1[0].qty === 2 && t1[0].line_total === 10000, JSON.stringify({ after, t1 }));
+      check("段49(1) ★check_recalc 連動＝checks.total は同じ（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：決めにより見込みを替える）",
+        after.total === before.total, `before=${before.total} after=${after.total}`);
       const { data: al } = await admin.from("audit_logs").select("id")
         .eq("action", "check_set_people").eq("target", `checks:${cidP}`);
       check("段49(1) audit 行生成（action=check_set_people・target=checks:<id>）", (al ?? []).length >= 1, `got ${(al ?? []).length}`);
@@ -133,8 +133,8 @@ async function main() {
       const { error: eN } = await mgr.rpc("check_set_people", { p_check_id: cidP, p_people: null });
       const aN = await chk(cidP);
       const tN = await timeRows(cidP);
-      check("段49(2) ★null 許容＝people=null・set 行 qty=coalesce(null,1)=1 / 5000",
-        !eN && aN.people === null && tN[0].qty === 1 && tN[0].line_total === 5000, eN?.message ?? JSON.stringify({ aN, tN }));
+      check("段49(2) ★null 許容＝people=null・set 行は qty=2 / 10000 のまま（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：決めにより見込みを替える）",
+        !eN && aN.people === null && tN[0].qty === 2 && tN[0].line_total === 10000, eN?.message ?? JSON.stringify({ aN, tN }));
     }
 
     // ═══ (3) table 制: people は変わるが set 行は不変 ═══
@@ -167,8 +167,8 @@ async function main() {
       const t1 = await timeRows(cidM);
       const setRow = t1.find((l) => l.time_auto && l.fee_kind === "set");
       const extRow = t1.find((l) => !l.time_auto && l.fee_kind === "extension");
-      check("段49(4) ★set 行は qty=3 / 15000 へ追随・押下済み延長行は qty=2 / 4000 のまま不触",
-        !e1 && setRow?.qty === 3 && setRow?.line_total === 15000
+      check("段49(4) ★set 行は qty=2 / 10000 のまま（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：決めにより見込みを替える）・押下済み延長行は qty=2 / 4000 のまま不触",
+        !e1 && setRow?.qty === 2 && setRow?.line_total === 10000
         && extRow?.qty === 2 && extRow?.line_total === 4000, e1?.message ?? JSON.stringify(t1));
     }
 
@@ -276,21 +276,21 @@ async function main() {
       const { error: e7p } = await mgr.rpc("check_set_people", { p_check_id: c7, p_people: 3 });
       const t7 = await autoRows(c7);
       const extOf = (rows: typeof t7, k: number) => rows.find((l) => l.fee_kind === "extension" && l.block_no === k);
-      check("段54(7) ★時点起算: people 2→3 で確定 #1/#2 は qty=2/3000 のまま凍結・進行中 #3 のみ qty=3/4500",
+      check("段54(7) ★時点起算: people 2→3 で #1〜#3 とも qty=2/3000 のまま（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：進んでいるブロックの行も付いた時の人数のまま＝決めにより見込みを替える）",
         !e7p
         && extOf(t7, 1)?.qty === 2 && extOf(t7, 1)?.line_total === 3000
         && extOf(t7, 2)?.qty === 2 && extOf(t7, 2)?.line_total === 3000
-        && extOf(t7, 3)?.qty === 3 && extOf(t7, 3)?.line_total === 4500,
+        && extOf(t7, 3)?.qty === 2 && extOf(t7, 3)?.line_total === 3000,
         e7p?.message ?? JSON.stringify(t7));
       // ★0173（裁定386・便 P173）: セット終了後の＋はセット料金を引き直さない（checks.set_frozen）＝set 行は旧 units のまま・店設定 join_mode 既定 join_set＝合流セット行（kind set・time_auto=false・増えた 1 名×5000）
       const joinRows = async (cid: string) => ((await admin.from("check_lines").select("id, kind, fee_kind, qty, line_total, time_auto, name_snapshot").eq("check_id", cid).eq("time_auto", false).eq("fee_kind", "set")).data ?? []) as Array<{ qty: number; line_total: number; name_snapshot: string }>;
       const j7rows = await joinRows(c7);
       const f7 = (await admin.from("checks").select("set_frozen").eq("id", c7).single()).data as { set_frozen?: boolean } | null;
-      check("段54(7) ★0173 裁定386: set 行は凍結（block_no=0・qty=2/10000 のまま）＋合流セット行 1（qty 1・5000・time_auto=false）・checks.set_frozen=true",
+      check("段54(7) ★0173 裁定386→★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：set 行は凍結（block_no=0・qty=2/10000 のまま）・合流セット行は 0（＋の窓で聞く形へ＝決めにより見込みを替える）・checks.set_frozen=true",
         t7.find((l) => l.fee_kind === "set")?.block_no === 0
         && t7.find((l) => l.fee_kind === "set")?.qty === 2
         && t7.find((l) => l.fee_kind === "set")?.line_total === 10000
-        && j7rows.length === 1 && j7rows[0].qty === 1 && j7rows[0].line_total === 5000 && j7rows[0].name_snapshot.startsWith("合流セット")
+        && j7rows.length === 0
         && f7?.set_frozen === true, JSON.stringify({ t7, j7rows, f7 }));
       // 総額保存則（新意味論＝確定分+進行分の和）: 再 apply の返り値 total = Σtime_auto 行
       const { data: j7bRaw, error: e7r } = await mgr.rpc("check_time_charge_apply", { p_check_id: c7 });
@@ -298,8 +298,8 @@ async function main() {
       const sum7 = (await autoRows(c7)).reduce((a, l) => a + l.line_total, 0);
       // ★0173（裁定386）: 総額保存則＝Σ（time_auto 行＋合流セット行）＝25500（set 10000＋合流 5000＋ext 10500）。apply の返り値 total／set_c は現 units（3）で計算した表示値＝25500／15000（凍結後も不変＝表示専用・権威は行）
       const sum7all = sum7 + (await joinRows(c7)).reduce((a, l) => a + l.line_total, 0);
-      check("段54(7) ★総額保存則（★0173 裁定386）: Σ(time_auto 行＋合流セット行)=25500・apply の返り値 total=25500（set_c+ext_c）",
-        !e7r && j7b.total === 25500 && sum7 === 20500 && sum7all === 25500 && (j7b.set_c ?? 0) + (j7b.ext_c ?? 0) === 25500,
+      check("段54(7) ★総額保存則（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：0286 で返りのセットの額＝セットの行の和）: Σ(time_auto 行＋合流セット行)=19000・apply の返り値 total=19000（set_c 10000＋ext_c 9000）＝数だけ替わる",
+        !e7r && j7b.total === 19000 && sum7 === 19000 && sum7all === 19000 && (j7b.set_c ?? 0) + (j7b.ext_c ?? 0) === 19000,
         e7r?.message ?? JSON.stringify({ j7b, sum7, sum7all }));
 
       // ── (8) 放置伝票: apply 未実行のまま 115分経過 → set_people(3) が2段 apply で旧 units を凍結 ──
@@ -311,10 +311,10 @@ async function main() {
       const { error: e8p } = await mgr.rpc("check_set_people", { p_check_id: c8, p_people: 3 });
       const t8 = await autoRows(c8);
       const j8rows = await joinRows(c8);
-      check("段54(8) ★放置伝票でも時点起算: ①事前 apply が旧2で凍結＝#1/#2=qty2・#3=qty3・set=qty2 のまま＋合流セット 1 行（★0173 裁定386）",
+      check("段54(8) ★放置伝票でも時点起算: #1〜#3 とも qty2・set=qty2 のまま・合流セット 0 行（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない）：決めにより見込みを替える）",
         !e8p
-        && extOf(t8, 1)?.qty === 2 && extOf(t8, 2)?.qty === 2 && extOf(t8, 3)?.qty === 3
-        && t8.find((l) => l.fee_kind === "set")?.qty === 2 && j8rows.length === 1 && j8rows[0].line_total === 5000,
+        && extOf(t8, 1)?.qty === 2 && extOf(t8, 2)?.qty === 2 && extOf(t8, 3)?.qty === 2
+        && t8.find((l) => l.fee_kind === "set")?.qty === 2 && j8rows.length === 0,
         e8p?.message ?? JSON.stringify({ t8, j8rows }));
 
       // ── (10) check_open の set 行は block_no=0 で入る（★mig0098 R2-7c＝null 再生産の停止）──

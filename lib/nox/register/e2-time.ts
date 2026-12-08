@@ -1,0 +1,111 @@
+// ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・相談役 12/8 17:45 の件）: 卓の時刻の直し・先の時刻の帰る・終わりの予定・居続けた分・人数の窓の、DB を知らない純関数と字。
+//   権威はサーバ（check_set_started_at・check_leave_share／record・check_set_end_at・check_overstay_add／settle・check_people_join・check_line_set_qty）。ここは窓に出す目安と字だけ。
+
+export const STARTED_AT_FIX_LABEL = "直す";
+export const STARTED_AT_FIX_TITLE = "着席の時刻を直す";
+export const STARTED_AT_FIX_NOTE = "着席の時刻を直すと延長を数え直します（入金の前だけ）。";
+export const LEAVE_COPIED_JA = "途中でお帰りの方の会計に写した分があるため、時間を戻す・延長を消す操作はできません";
+export const JOIN_ASK_TITLE = "セットを足しますか";
+export const JOIN_ASK_ADD = "セットを足す";
+export const JOIN_ASK_ONLY = "人数だけ";
+export const LINE_QTY_LABEL = "人数を直す";
+export const END_AT_LABEL = "◯時で終わり";
+export const OVERSTAY_STAYED = "まだいらっしゃる";
+export const OVERSTAY_LEFT = "帰りました";
+
+/** 0 時をまたぐ営業：時刻（HH:MM）を、基準の時刻（入店）から見た 24 時間の中の時刻に読む。基準より前の 12 時間は「基準より前」（clampable）。 */
+export function timeNearOf(hhmm: string, baseMs: number): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim()); if (!m) return null;
+  const h = Number(m[1]), mi = Number(m[2]); if (h > 23 || mi > 59) return null;
+  const d = new Date(baseMs); d.setHours(h, mi, 0, 0);
+  let t = d.getTime();
+  while (t < baseMs - 12 * 3600_000) t += 24 * 3600_000;
+  while (t >= baseMs + 24 * 3600_000) t -= 24 * 3600_000;
+  return t;
+}
+
+/** 着席の時刻を直す窓の時刻：今より先・入店の営業日の外（入店から ±12 時間の外）は不可（T-4）。返り：ms と断りの字 */
+export function startedAtFixOf(hhmm: string, startMs: number, nowMs: number): { ms: number | null; err: string | null } {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim()); if (!m) return { ms: null, err: "時刻を入れてください" };
+  const h = Number(m[1]), mi = Number(m[2]); if (h > 23 || mi > 59) return { ms: null, err: "時刻を入れてください" };
+  const d = new Date(nowMs); d.setHours(h, mi, 0, 0); let t = d.getTime();
+  if (t > nowMs) t -= 24 * 3600_000;
+  if (Math.abs(t - startMs) > 12 * 3600_000) return { ms: null, err: "営業日が変わる直しはできません" };
+  if (t > nowMs) return { ms: null, err: "今より先の時刻にはできません" };
+  return { ms: t, err: null };
+}
+
+/** 自動延長の店の延長の回数（check_time_charge_apply と同じ数え方＝完了分・セットの後の延長の分ごとの切上げ） */
+export function extBlocksOf(startMs: number, endMs: number, setMin: number, extMin: number): number {
+  const d = Math.max(0, Math.floor((endMs - startMs) / 60_000));
+  return d <= setMin ? 0 : Math.floor((d - setMin + extMin - 1) / extMin);
+}
+
+/** 帰る時刻の読み（0284 の後）：入店より前で、入店が今より先なら入店の時刻で記録（案 A）。今より先は 0285 の後だけ（先払い）。 */
+export function leaveTimeOf(hhmm: string, startMs: number, nowMs: number, opts: { allowFuture: boolean; clampFutureStart: boolean }): { ms: number | null; clamped: boolean; err: "before_start" | "future" | "bad" | null } {
+  const t = timeNearOf(hhmm, Math.min(startMs, nowMs));
+  if (t == null) return { ms: null, clamped: false, err: "bad" };
+  if (t < startMs) {
+    if (opts.clampFutureStart && startMs > nowMs) return { ms: startMs, clamped: true, err: null };
+    return { ms: null, clamped: false, err: "before_start" };
+  }
+  if (t > nowMs + 60_000 && !opts.allowFuture) return { ms: null, clamped: false, err: "future" };
+  if (t > startMs + 24 * 3600_000) return { ms: null, clamped: false, err: "bad" };
+  return { ms: t, clamped: false, err: null };
+}
+export const leaveClampNoteOf = (startHm: string): string => `セットの開始（${startHm}）より前です。開始の時刻で記録します`;
+export const leaveFutureNoteOf = (hm: string): string => `${hm}までの分を先にいただきます`;
+
+/** 先の時刻の帰る（0284）で会計 B〜F に先に作る延長の目安（サーバの式の鏡＝自動の店はまだ行の無いブロック・手動の店は要る数 − A の延長の行の数）。額は伝票の延長の額（時間帯の額はサーバ） */
+export function leaveFutureExtOf(a: { startMs: number; leftMs: number; nowMs: number; setMin: number; extMin: number; extFee: number; n: number; auto: boolean; haveAutoBlocks: number; haveManualLines: number; personUnit: boolean; extend: boolean }): { blocks: number; subtotal: number } {
+  if (a.leftMs <= a.nowMs + 60_000 || !a.personUnit || !a.extend || a.extFee <= 0) return { blocks: 0, subtotal: 0 };
+  const mins = (a.leftMs - a.startMs) / 60_000;
+  const need = mins <= a.setMin ? 0 : Math.ceil((mins - a.setMin) / a.extMin);
+  const blocks = Math.max(0, need - (a.auto ? a.haveAutoBlocks : a.haveManualLines));
+  return { blocks, subtotal: blocks * a.extFee * a.n };
+}
+
+/** 時刻を過ぎた先払い（帯）＝先払いの記録で、答えが無く、先にもらった所の時刻が今以前の物。卓の全員は end_at。 */
+export type LeaveRow = { id: string; mode: string; n: number; left_at: string; pay_group: string | null; paid_until?: string | null; prepaid?: boolean | null; settled_at?: string | null };
+export function overstayDueOf(leaves: readonly LeaveRow[], endAt: string | null | undefined, endSettledAt: string | null | undefined, nowMs: number): { leaves: LeaveRow[]; table: boolean } {
+  const ls = leaves.filter((l) => l.prepaid && !l.settled_at && l.paid_until && new Date(l.paid_until).getTime() <= nowMs);
+  const table = !!endAt && !endSettledAt && new Date(endAt).getTime() <= nowMs;
+  return { leaves: ls, table };
+}
+export const overstayBannerOf = (hm: string): string => `${hm}を過ぎました`;
+
+/** 「＋」の窓を出すか（0283 の後）：人数単位のセットで額のある伝票だけ（ほかは人数だけ） */
+export const joinAskOf = (c: { set_unit?: string | null; time_per: string; set_fee: number }): boolean => (c.set_unit ?? c.time_per) === "person" && c.set_fee > 0;
+/** 「人数を直す」を出す行（0283・★0286 で VIP の行も）：セットの行と延長の行と VIP の行で、人数単位の物（サーバの check_line_set_qty の対象と同じ）。
+ *  VIP：入店の VIP チャージ（自動の行）＝伝票の vip_charge_unit・VIP 料金（延長）（手の行）＝伝票の vip_ext_snap の unit・vipOn＝旗 0286 */
+export const lineQtyFixableOf = (l: { fee_kind?: string | null; time_auto?: boolean | null }, c: { set_unit?: string | null; ext_unit?: string | null; time_per: string; vip_charge_unit?: string | null; vip_ext_snap?: { unit?: string | null } | null }, vipOn = false): boolean =>
+  (l.fee_kind === "set" && (c.set_unit ?? c.time_per) === "person") || (l.fee_kind === "extension" && (c.ext_unit ?? c.time_per) === "person")
+  || (vipOn && l.fee_kind === "vip_charge" && (l.time_auto ? c.vip_charge_unit === "person" : c.vip_ext_snap?.unit === "person"));
+
+/** 明細の「削除」を先に止める（頼み 2-c・0281 の柵の鏡）：この行から写した行の会計に入金がある／block_no のある時間の行で写した行がある。字は版 5 と同じ */
+export function removeBlockedByCopyOf(line: { id: string; block_no?: number | null }, copies: readonly { leave_src_line_id?: string | null; pay_group: string }[], paidGroups: ReadonlySet<string>): "group paid" | "time line" | null {
+  const mine = copies.filter((c) => c.leave_src_line_id === line.id);
+  if (!mine.length) return null;
+  if (mine.some((c) => paidGroups.has(c.pay_group || "A"))) return "group paid";
+  if (line.block_no != null) return "time line";
+  return null;
+}
+
+/** 断りの字（E-2 の関数） */
+export function e2ErrJa(msg: string | undefined): string | null {
+  const m = msg ?? "";
+  if (m.includes("leave copied")) return LEAVE_COPIED_JA;
+  if (m.includes("has leave share")) return "途中でお帰りの方の分を入金の会計に分けた伝票は、着席の時刻を直せません";
+  if (m.includes("has ext cancel")) return "延長を取り消した伝票は、着席の時刻を直せません";
+  if (m.includes("bad started_at")) return "着席の時刻は、今より前で同じ営業日の中、途中でお帰りの時刻より前にしてください";
+  if (m.includes("bad end_at")) return "終わりの時刻は、今より先で入店から 24 時間の中にしてください";
+  if (m.includes("bad until")) return "時刻は、先にいただいた時刻より後にしてください";
+  if (m.includes("use end_at")) return "入金の前は「◯時で終わり」で時刻を動かしてください";
+  if (m.includes("no end_at")) return "終わりの時刻が決まっていません";
+  if (m.includes("overstay unanswered")) return "時刻を過ぎた先払いの答えがありません（帯から答えてください）";
+  if (m.includes("no join set")) return "この伝票はセットを足せません（人数だけ変えます）";
+  if (m.includes("bad qty")) return "人数は 1〜50 名で入れてください";
+  if (m.includes("bad line")) return "この行は人数を直せません（人数単位のセットと延長の行だけ）";
+  if (m.includes("bad idem key")) return "送り直しの印が合いません。画面を開き直してください";
+  return null;
+}

@@ -302,9 +302,9 @@ async function main() {
     {
       const { error: e1 } = await owner.rpc("check_set_people", { p_check_id: idC2, p_people: 5 });
       const ls = await linesOf(idC2);
-      check("vu(e1) ★person 単位＝set_people(5) で vip 行 qty5（15000）・set 行 qty5（manual）",
-        !e1 && vipLines(ls)[0]?.qty === 5 && vipLines(ls)[0]?.line_total === 15000
-          && ls.find((l) => l.fee_kind === "set")?.qty === 5,
+      check("vu(e1) ★person 単位＝set_people(5) でも vip 行 qty3（9000）・set 行 qty3 のまま（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない＝人数単位の VIP の行は check_line_set_qty で直す）：決めにより見込みを替える）",
+        !e1 && vipLines(ls)[0]?.qty === 3 && vipLines(ls)[0]?.line_total === 9000
+          && ls.find((l) => l.fee_kind === "set")?.qty === 3,
         e1?.message ?? JSON.stringify(ls));
       const { error: e2 } = await owner.rpc("check_set_people", { p_check_id: idB1, p_people: 4 });
       const lsB = await linesOf(idB1);
@@ -339,8 +339,8 @@ async function main() {
       // (e3) auto でも person vip は人数追随
       const { error: e3 } = await owner.rpc("check_set_people", { p_check_id: idF, p_people: 3 });
       const vip3 = vipLines(await linesOf(idF))[0];
-      check("vu(e3) ★auto モードでも person vip 行は人数追随（qty3/9000）",
-        !e3 && vip3?.qty === 3 && vip3?.line_total === 9000, e3?.message ?? JSON.stringify(vip3));
+      check("vu(e3) ★auto モードでも person vip 行は qty2/6000 のまま（★束 E-2（0283＋0286・2026-12-08・決め＝卓の −＋ はもう付いた行を動かさない＝人数単位の VIP の行は check_line_set_qty で直す）：決めにより見込みを替える）",
+        !e3 && vip3?.qty === 2 && vip3?.line_total === 6000, e3?.message ?? JSON.stringify(vip3));
       await setStore({ time_mode: "manual" });
     }
 

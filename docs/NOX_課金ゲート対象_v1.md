@@ -434,6 +434,21 @@ kiosk_provision（新規 kiosk の追加＝拡大操作）
 - check_leave_share
 - check_leave_record
 
+### A37. 0283（3 本・束 E-2・始まりの時刻の直し・人数の決め・当てる前の下書き・規則A形でゲート内蔵）
+
+- check_people_join
+- check_line_set_qty
+- check_set_started_at
+
+### A38. 0284（1 本・束 E-2・卓の終わりの予定）
+
+- check_set_end_at
+
+### A39. 0285（2 本・束 E-2・居続けた分と答え）
+
+- check_overstay_add
+- check_overstay_settle
+
 ## B. 除外（99本）
 
 ### B(a) 構造除外＝authenticated 実行不可（service/内部・28本）→ ゲート不要（B7 回避型(1)）

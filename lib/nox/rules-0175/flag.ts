@@ -474,3 +474,29 @@ export const MIG_0279_APPLIED = true; // ★0278・0279 を本番に適用＝202
 let override0279: boolean | null = null;
 export function mig0279On(): boolean { return override0279 ?? MIG_0279_APPLIED; }
 export function __set0279ForTest(v: boolean | null): void { override0279 = v; }
+
+/** ★0283（束 E-2・裁定583 追記 1・12/8 の人数の決め・頼み 2-b）。始まりの時刻を直す（check_set_started_at）・人数の決め（check_set_people は今居る人数だけ・check_people_join・check_line_set_qty）・'leave copied'。
+ *  true＝会計タブの時間のカードに「着席 ◯:◯◯ 直す」（店長以上・入金が 1 件も無い時）・卓の「＋」の窓「セットを足しますか」・セットの行と延長の行の「人数を直す」・'leave copied' の字。
+ *  false＝今のまま（入口を出さない・「＋」は前の確かめ）。0283 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0283_APPLIED = true; // ★0283 を本番に適用＝2026-12-08 18:52:24 JST（検証 14 行とも期待どおり・相談役 12/8 夜の合図）
+let override0283: boolean | null = null;
+export function mig0283On(): boolean { return override0283 ?? MIG_0283_APPLIED; }
+export function __set0283ForTest(v: boolean | null): void { override0283 = v; }
+
+/** ★0284・0285（束 E-2・裁定583 追記 2・3・T-5〜T-10）。先の時刻の帰る・卓の「◯時で終わり」・時刻を過ぎた後の答え（帯）・居続けた分・会計確定の柵。
+ *  0284 だけでは答えの柵が無い＝画面（S2〜S6）は MIG_0285_APPLIED が true の時だけ出す。入店が先の時刻の卓の「入店の時刻で記録」（17:45 の件の案 A）は MIG_0284_APPLIED で出す。 */
+export const MIG_0284_APPLIED = true; // ★0284 を本番に適用＝2026-12-08 18:52:25 JST（検証 14 行とも期待どおり）
+let override0284: boolean | null = null;
+export function mig0284On(): boolean { return override0284 ?? MIG_0284_APPLIED; }
+export function __set0284ForTest(v: boolean | null): void { override0284 = v; }
+export const MIG_0285_APPLIED = true; // ★0285 を本番に適用＝2026-12-08 18:52:26 JST（検証 8 行とも期待どおり）
+let override0285: boolean | null = null;
+export function mig0285On(): boolean { return override0285 ?? (MIG_0285_APPLIED && MIG_0284_APPLIED); }
+export function __set0285ForTest(v: boolean | null): void { override0285 = v; }
+
+/** ★0286（束 E-2 の続き・相談役 12/8 夜の案 1）。反映の返りのセットの額＝セットの行の和（画面の「セット ¥X ＋ 延長 ¥Y ＝ 合計 ¥Z」は返りをそのまま出す＝そこの client の差し替えは無い）・check_line_set_qty の対象に人数単位の VIP の行。
+ *  true＝VIP の行（入店の VIP チャージ・VIP 料金（延長））にも「人数を直す」を出す。false＝今のまま（セットと延長の行だけ）。0286 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0286_APPLIED = true; // ★0286 を本番に適用＝2026-12-08 19:32:55 JST（検証 7 行とも期待どおり・相談役 12/8 夜の合図）
+let override0286: boolean | null = null;
+export function mig0286On(): boolean { return override0286 ?? MIG_0286_APPLIED; }
+export function __set0286ForTest(v: boolean | null): void { override0286 = v; }

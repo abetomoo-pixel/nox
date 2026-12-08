@@ -1,0 +1,75 @@
+/**
+ * verify-nox-e2-time（束 E-2＝始まりの時刻の直し・人数の決め・先の時刻の帰る・終わりの予定・居続けた分・頼み 2-b〜2-d・相談役 12/8 17:45 の件・DB を使わない）:
+ *   (1) 純関数（lib/nox/register/e2-time.ts）：時刻の読み・延長の回数（反映と同じ式）・帰る時刻（先の時刻・入店が先の卓は入店の時刻＝案 A）・先払いの延長の目安・帯・人数の窓・削除の止め・断りの字
+ *   (2) 画面の配線（register-board.tsx）：旗 3 つ（false の間は今のまま）・入口と窓（S1〜S6）・食い違い 159 の直し・削除のボタンを先に止める
+ *   (3) mig の形（0283〜0285＝supabase/migrations）：単一トランザクション・新しい 6 本の二重防御・監査・'leave copied'・'overstay unanswered'
+ */
+import fs from "node:fs";
+import { startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureExtOf, overstayDueOf, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, timeNearOf, LEAVE_COPIED_JA } from "../lib/nox/register/e2-time";
+import { MIG_0283_APPLIED, MIG_0284_APPLIED, MIG_0285_APPLIED, mig0285On, __set0285ForTest } from "../lib/nox/rules-0175/flag";
+const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
+let pass = 0; const fails: string[] = [];
+const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); };
+const hm = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+// (1) 純関数（時刻は手元の時計の 20:00 開卓の例）
+const base = new Date(2026, 11, 8, 20, 0, 0, 0).getTime(); const at = (min: number) => base + min * 60_000;
+check("e2(1-1) 延長の回数＝反映の式：60 分 0・61 分 1・90 分 1・95 分 2・75 分（20:20 開卓の 21:35）1", extBlocksOf(base, at(60), 60, 30) === 0 && extBlocksOf(base, at(61), 60, 30) === 1 && extBlocksOf(base, at(90), 60, 30) === 1 && extBlocksOf(base, at(95), 60, 30) === 2 && extBlocksOf(at(20), at(95), 60, 30) === 1);
+{ const r = startedAtFixOf("20:20", base, at(95)); check("e2(1-2) 着席の直し 20:20（今 21:35）＝通る", r.ms === at(20) && r.err === null, JSON.stringify(r)); }
+{ const r = startedAtFixOf("21:50", base, at(95)); check("e2(1-3) 着席の直し 今より先（21:50）は前の日に読まれ営業日の外＝断る", r.ms === null && r.err !== null, JSON.stringify(r)); }
+{ const r = leaveTimeOf("21:30", base, at(40), { allowFuture: true, clampFutureStart: true }); check("e2(1-4) 帰る時刻 21:30（今 20:40）＝先の時刻（0285 の後）", r.ms === at(90) && !r.clamped && r.err === null, JSON.stringify(r)); }
+{ const r = leaveTimeOf("21:30", base, at(40), { allowFuture: false, clampFutureStart: true }); check("e2(1-5) 先の時刻は 0285 の前は不可", r.ms === null && r.err === "future"); }
+{ const s19 = new Date(2026, 11, 8, 19, 0).getTime(), now = new Date(2026, 11, 8, 17, 45).getTime();
+  const r = leaveTimeOf("17:45", s19, now, { allowFuture: false, clampFutureStart: true });
+  check("e2(1-6) 入店が先（19:00・今 17:45）の卓で 17:45＝入店の時刻で記録（案 A）・字", r.ms === s19 && r.clamped && leaveClampNoteOf(hm(s19)) === "セットの開始（19:00）より前です。開始の時刻で記録します", JSON.stringify(r));
+  const r2 = leaveTimeOf("17:45", s19, now, { allowFuture: false, clampFutureStart: false });
+  check("e2(1-7) 入店が先の卓で案 A を使わない時は入店より前＝断る（前の時刻の卓と同じ）", r2.ms === null && r2.err === "before_start"); }
+{ const r = leaveTimeOf("20:30", base, at(75), { allowFuture: false, clampFutureStart: true }); check("e2(1-8) 入店が前の卓（20:00・今 21:15）で 20:30＝今までどおり通る", r.ms === at(30) && !r.clamped); }
+check("e2(1-9) 0 時をまたぐ：23:30 開卓の 00:10 は翌日", timeNearOf("00:10", new Date(2026, 11, 8, 23, 30).getTime()) === new Date(2026, 11, 9, 0, 10).getTime());
+{ const f = leaveFutureExtOf({ startMs: base, leftMs: at(90), nowMs: at(40), setMin: 60, extMin: 30, extFee: 3000, n: 1, auto: true, haveAutoBlocks: 0, haveManualLines: 0, personUnit: true, extend: true });
+  check("e2(1-10) 先払いの延長の目安（例 1：21:30 まで・自動の店）＝#1 の 1 回 3,000", f.blocks === 1 && f.subtotal === 3000, JSON.stringify(f));
+  const g = leaveFutureExtOf({ startMs: base, leftMs: at(150), nowMs: at(40), setMin: 60, extMin: 30, extFee: 3000, n: 1, auto: false, haveAutoBlocks: 0, haveManualLines: 1, personUnit: true, extend: true });
+  check("e2(1-11) 手動の店（E2-Q3 A）：22:30 まで＝要る 3 回 − A の延長の行 1＝2 回 6,000", g.blocks === 2 && g.subtotal === 6000, JSON.stringify(g)); }
+{ const lv = [{ id: "l1", mode: "share", n: 1, left_at: new Date(at(90)).toISOString(), pay_group: "B", paid_until: new Date(at(90)).toISOString(), prepaid: true, settled_at: null }, { id: "l2", mode: "share", n: 1, left_at: new Date(at(30)).toISOString(), pay_group: "C", paid_until: new Date(at(30)).toISOString(), prepaid: false, settled_at: null }];
+  const a = overstayDueOf(lv, null, null, at(80)), b = overstayDueOf(lv, new Date(at(90)).toISOString(), null, at(95));
+  check("e2(1-12) 帯：時刻の前は出ない・先払いでない記録は出ない・時刻を過ぎたら記録と卓の全員", a.leaves.length === 0 && !a.table && b.leaves.length === 1 && b.leaves[0].id === "l1" && b.table); }
+check("e2(1-13) 「＋」の窓：人数単位でセットの額がある伝票だけ", joinAskOf({ set_unit: "person", time_per: "person", set_fee: 5000 }) && !joinAskOf({ set_unit: "table", time_per: "person", set_fee: 5000 }) && !joinAskOf({ set_unit: null, time_per: "person", set_fee: 0 }));
+check("e2(1-14) 人数を直す：人数単位のセットと延長の行だけ", lineQtyFixableOf({ fee_kind: "set" }, { time_per: "person" }) && lineQtyFixableOf({ fee_kind: "extension" }, { ext_unit: "person", time_per: "table" }) && !lineQtyFixableOf({ fee_kind: "extension" }, { ext_unit: "table", time_per: "person" }) && !lineQtyFixableOf({ fee_kind: "vip_charge" }, { time_per: "person" }));
+{ const cps = [{ leave_src_line_id: "x", pay_group: "B" }, { leave_src_line_id: "y", pay_group: "C" }];
+  check("e2(1-15) 削除の止め（頼み 2-c）：写した行の会計に入金＝'group paid'・入金なしの時間の行（block_no）＝'time line'・入金なしの手の行＝押せる・写した行の無い行＝押せる",
+    removeBlockedByCopyOf({ id: "x" }, cps, new Set(["B"])) === "group paid" && removeBlockedByCopyOf({ id: "y", block_no: 1 }, cps, new Set(["B"])) === "time line" && removeBlockedByCopyOf({ id: "y", block_no: null }, cps, new Set(["B"])) === null && removeBlockedByCopyOf({ id: "z" }, cps, new Set(["B"])) === null); }
+check("e2(1-16) 断りの字：leave copied・overstay unanswered・has leave share・bad started_at・no join set・bad qty（英字を出さない）",
+  e2ErrJa("leave copied") === LEAVE_COPIED_JA && /答えがありません/.test(e2ErrJa("overstay unanswered") ?? "") && /直せません/.test(e2ErrJa("has leave share") ?? "") && /着席の時刻/.test(e2ErrJa("bad started_at") ?? "") && /セットを足せません/.test(e2ErrJa("no join set") ?? "") && /1〜50/.test(e2ErrJa("bad qty") ?? "") && e2ErrJa("something else") === null);
+
+check("e2(1-17) ★0286 VIP の行の「人数を直す」：旗の時だけ・入店の VIP チャージ＝vip_charge_unit・VIP 料金（延長）＝vip_ext_snap の unit（サーバの対象と同じ）",
+  !lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: true }, { time_per: "person", vip_charge_unit: "person" }) && lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: true }, { time_per: "person", vip_charge_unit: "person" }, true)
+  && !lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: true }, { time_per: "person", vip_charge_unit: "table" }, true) && lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: false }, { time_per: "person", vip_ext_snap: { unit: "person" } }, true)
+  && !lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: false }, { time_per: "person", vip_ext_snap: null }, true));
+// (2) 画面の配線
+const rb = src("app/(manage)/register/register-board.tsx");
+check("e2(2-1) 旗 3 つは true（★2026-12-08 18:52 0283〜0285 を当てた後・相談役 12/8 夜の 4 の 1 対 1）・0285 は 0284 も要る", MIG_0283_APPLIED === true && MIG_0284_APPLIED === true && MIG_0285_APPLIED === true && mig0285On() === true);
+__set0285ForTest(true); check("e2(2-2) 旗の上書きは試験だけ", mig0285On() === true); __set0285ForTest(null);
+check("e2(2-3) S1 着席の時刻を直す：店長以上・端末の腕は出さない・入金が 1 件も無い時・check_set_started_at に冪等キー", rb.includes("mig0283On() && isManagerUp && !kioskNoms && payments.length === 0") && rb.includes(`supabase.rpc("check_set_started_at", { p_check_id: check.id, p_started_at: new Date(r.ms).toISOString(), p_idem_key: crypto.randomUUID() })`));
+check("e2(2-4) 人数の「＋」：0283 の後は窓（足す＝check_people_join・人数だけ＝check_set_people）・前の確かめは旗 false の時だけ", rb.includes("setJoinAsk(next - check.people); return;") && rb.includes(`supabase.rpc("check_people_join", { p_check_id: check.id, p_n: joinAsk, p_idem_key: crypto.randomUUID() })`) && rb.includes("if (!mig0283On() && next != null && check.people != null && next > check.people"));
+check("e2(2-5) 人数を直す：check_line_set_qty・入金のあった会計の行には出さない", rb.includes(`supabase.rpc("check_line_set_qty", { p_line_id: qtyFix.id, p_qty: q })`) && rb.includes("!lineGate(l.pay_group) && lineQtyFixableOf(l,"));
+check("e2(2-6) 削除のボタンを先に止める（頼み 2-c）：写した行の読み・押せない印と字", rb.includes(`.not("leave_src_line_id", "is", null)`) && rb.includes("disabled={lineGate(l.pay_group) || (mig0283On() && removeBlockedByCopyOf(l, copies, paidGroupSet) != null)}"));
+check("e2(2-7) 途中で帰る：0284 は入店が先の卓を入店の時刻で（案 A）・初めの値は max(今, 入店)・0285 は先の時刻", rb.includes("leaveTimeOf(leaveTime, startMs, nowMs0, { allowFuture: mig0285On(), clampFutureStart: true })") && rb.includes("Math.max(Date.now(), new Date(check.started_at).getTime())") && rb.includes("data-leave-time-clamp"));
+check("e2(2-8) S3〜S6：終わりの予定（入金の前だけ）・帯（帰りました／まだいらっしゃる）・確定の断り・入金の窓の先払いの 1 行", rb.includes(`supabase.rpc("check_set_end_at"`) && rb.includes(`supabase.rpc("check_overstay_settle"`) && rb.includes(`supabase.rpc("check_overstay_add"`) && rb.includes("mig0285On() ? e2ErrJa(error.message) : null") && rb.includes("（先払い "));
+check("e2(2-9) 食い違い 159：人数・席・相席・合算・指名・付け替えは offDutyJa()・領収書は「操作できます」の型・相席の 'not found' と 'billing locked'",
+  !/includes\("off duty"\) \? "出勤してからレジを開けます"/.test(rb) && !rb.includes(`if (msg.includes("off duty")) return "出勤してからレジを開けます"; // ★0190（裁定436 ①a）: check_add_seat`) && rb.includes(`m.includes("off duty") ? offDutyActionTextOf(OFF_DUTY_STORE) // ★束 E-2（食い違い 159）`) && rb.includes(`return "その席は見つかりません（画面を開き直してください）"`));
+check("e2(2-10) 'leave copied' の字は席の移動と時間の 2 か所", (rb.match(/includes\("leave copied"\)\) return LEAVE_COPIED_JA/g) ?? []).length === 2);
+
+// (3) mig の形
+const M = ["0283_started_at_people_583.sql", "0284_leave_future_583.sql", "0285_overstay_583.sql"].map((f) => src("supabase/migrations/" + f));
+check("e2(3-1) 3 本とも単一トランザクション（begin; が 1 つ・最後が commit;）・冒頭に名前と検証クエリの置き場", M.every((m) => (m.match(/^begin;$/gm) ?? []).length === 1 && /commit;\s*$/.test(m) && /^-- 028[345]_/.test(m) && m.includes("ver.sql")));
+for (const [f, sig] of [["check_people_join", "uuid, integer, uuid"], ["check_line_set_qty", "uuid, integer"], ["check_set_started_at", "uuid, timestamptz, uuid"], ["check_set_end_at", "uuid, timestamptz, uuid"], ["check_overstay_add", "uuid, uuid, timestamptz, integer, uuid"], ["check_overstay_settle", "uuid, uuid"]] as const) {
+  const all = M.join("\n");
+  check(`e2(3-2) ${f}：revoke public, anon・grant authenticated・security definer・監査`, all.includes(`revoke execute on function public.${f}(${sig}) from public, anon;`) && all.includes(`grant execute on function public.${f}(${sig}) to authenticated;`) && new RegExp(`public\\.${f}\\([^)]*\\)\\s*returns jsonb language plpgsql security definer set search_path = public`).test(all) && all.includes(`audit_log_write('${f}'`));
+}
+check("e2(3-3) 0283：'leave copied'（反映 2 か所・席の移動 2 か所）・check_set_started_at の柵（has payments・has leave share・has ext cancel・bad started_at）", (M[0].match(/raise exception 'leave copied'/g) ?? []).length >= 4 && ["'has payments'", "'has leave share'", "'has ext cancel'", "'bad started_at'"].every((k) => M[0].includes(k)));
+check("e2(3-4) 0283：check_set_people は行を動かさない（合流セットの insert・セットの qty の update・VIP の update が無い）", (() => { const a = M[0].indexOf("CREATE OR REPLACE FUNCTION public.check_set_people"); const b = M[0].indexOf("create or replace function public.check_people_join"); const f = M[0].slice(a, b); return a > 0 && !/insert into public\.check_lines/.test(f) && !/update public\.check_lines/.test(f) && f.includes("set_frozen = case when p_people is distinct from v_chk.people then true else set_frozen end"); })());
+check("e2(3-5) 0284：列 6・帰る時刻の柵（入店が先の卓は入店の時刻）・先払いの印", ["add column end_at", "add column end_settled_at", "add column paid_until", "add column prepaid", "add column settled_at", "add column settled_by"].every((k) => M[1].includes(k)) && (M[1].match(/v_clamped := true/g) ?? []).length === 2);
+check("e2(3-6) 0285：check_close の 'overstay unanswered'", M[2].includes("raise exception 'overstay unanswered'"));
+
+if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
+console.log(`verify:nox-e2-time OK ${pass} checks（束 E-2＝0283〜0285・人数の決め・17:45 の件）`);
