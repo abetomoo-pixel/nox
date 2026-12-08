@@ -500,3 +500,10 @@ export const MIG_0286_APPLIED = true; // ★0286 を本番に適用＝2026-12-08
 let override0286: boolean | null = null;
 export function mig0286On(): boolean { return override0286 ?? MIG_0286_APPLIED; }
 export function __set0286ForTest(v: boolean | null): void { override0286 = v; }
+
+/** ★0287（束 E-2 版 2・相談役 12/8 夜の a・b）。a＝帰る時刻が入店と同じ分なら入店の時刻で記録（サーバも同じ分を通す）・b＝反映の返りの延長の額は全部の会計の延長の行の和（画面は返りをそのまま出す）。
+ *  true＝「途中で帰る」の窓で、入店と同じ分の時刻を入店の時刻として通す（赤い字を出さない）。false＝今のまま。0287 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0287_APPLIED = true; // ★0287 を本番に適用＝2026-12-08 23:36:17 JST（検証 8 行とも期待どおり・相談役 12/8 夜の合図）
+let override0287: boolean | null = null;
+export function mig0287On(): boolean { return override0287 ?? MIG_0287_APPLIED; }
+export function __set0287ForTest(v: boolean | null): void { override0287 = v; }

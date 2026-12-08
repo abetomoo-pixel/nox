@@ -42,11 +42,13 @@ export function extBlocksOf(startMs: number, endMs: number, setMin: number, extM
 }
 
 /** 帰る時刻の読み（0284 の後）：入店より前で、入店が今より先なら入店の時刻で記録（案 A）。今より先は 0285 の後だけ（先払い）。 */
-export function leaveTimeOf(hhmm: string, startMs: number, nowMs: number, opts: { allowFuture: boolean; clampFutureStart: boolean }): { ms: number | null; clamped: boolean; err: "before_start" | "future" | "bad" | null } {
+export function leaveTimeOf(hhmm: string, startMs: number, nowMs: number, opts: { allowFuture: boolean; clampFutureStart: boolean; sameMinute?: boolean }): { ms: number | null; clamped: boolean; err: "before_start" | "future" | "bad" | null; sameMinute?: boolean } {
   const t = timeNearOf(hhmm, Math.min(startMs, nowMs));
   if (t == null) return { ms: null, clamped: false, err: "bad" };
   if (t < startMs) {
     if (opts.clampFutureStart && startMs > nowMs) return { ms: startMs, clamped: true, err: null };
+    // ★0287（束 E-2 版 2 の a）: 時刻は分まで＝入店（21:33:40）と同じ分（21:33）は入店の時刻で記録（サーバも同じ分を通す）。字は出さない（同じ分＝入店の時刻）
+    if (opts.sameMinute && Math.floor(t / 60_000) === Math.floor(startMs / 60_000)) return { ms: startMs, clamped: false, err: null, sameMinute: true };
     return { ms: null, clamped: false, err: "before_start" };
   }
   if (t > nowMs + 60_000 && !opts.allowFuture) return { ms: null, clamped: false, err: "future" };
@@ -73,6 +75,14 @@ export function overstayDueOf(leaves: readonly LeaveRow[], endAt: string | null 
   return { leaves: ls, table };
 }
 export const overstayBannerOf = (hm: string): string => `${hm}を過ぎました`;
+/** ★束 E-2 版 2 の d：帯が 2 本以上の時に、どの方の分かを書く（会計の名前・人数・帰る時刻）。卓の全員は「卓の全員」 */
+export const overstayWhoOf = (r: { group: string | null; n: number; hm: string; table: boolean }): string => (r.table ? `卓の全員（${r.n}名・${r.hm}で終わり）` : `会計 ${r.group ?? "—"}・${r.n}名・${r.hm}に帰る方`);
+/** ★束 E-2 版 2 の e：答えの無い先払いがある間の「会計を完了」の止めの字 */
+export const CLOSE_BLOCK_OVERSTAY_JA = "時刻を過ぎた先払いの答えがありません（上の帯で「帰りました」か「まだいらっしゃる」を押してください）";
+/** ★束 E-2 版 2 の f：新しい版の伝票（ext_rule_ver=2）で回に結ばれる行（サーバの 'use ext cancel'＝m0280 の check_remove_line の鏡）＝「削除」でなく延長の回の取消から */
+export const extLineOfV2 = (l: { fee_kind?: string | null; time_auto?: boolean | null; kind?: string }): boolean =>
+  l.fee_kind === "ext_hon_shimei" || l.fee_kind === "ext_jonai_shimei" || (!l.time_auto && (l.fee_kind === "extension" || (l.fee_kind === "vip_charge" && l.kind === "charge")));
+export const EXT_V2_REMOVE_JA = "新しい版の伝票の延長の行は、延長の回の取消から直します";
 
 /** 「＋」の窓を出すか（0283 の後）：人数単位のセットで額のある伝票だけ（ほかは人数だけ） */
 export const joinAskOf = (c: { set_unit?: string | null; time_per: string; set_fee: number }): boolean => (c.set_unit ?? c.time_per) === "person" && c.set_fee > 0;

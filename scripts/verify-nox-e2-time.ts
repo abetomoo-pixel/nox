@@ -5,6 +5,7 @@
  *   (3) mig の形（0283〜0285＝supabase/migrations）：単一トランザクション・新しい 6 本の二重防御・監査・'leave copied'・'overstay unanswered'
  */
 import fs from "node:fs";
+import { overstayWhoOf, extLineOfV2, CLOSE_BLOCK_OVERSTAY_JA } from "../lib/nox/register/e2-time"; // ★束 E-2 版 2
 import { startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureExtOf, overstayDueOf, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, timeNearOf, LEAVE_COPIED_JA } from "../lib/nox/register/e2-time";
 import { MIG_0283_APPLIED, MIG_0284_APPLIED, MIG_0285_APPLIED, mig0285On, __set0285ForTest } from "../lib/nox/rules-0175/flag";
 const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
@@ -45,6 +46,11 @@ check("e2(1-17) ★0286 VIP の行の「人数を直す」：旗の時だけ・�
   !lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: true }, { time_per: "person", vip_charge_unit: "person" }) && lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: true }, { time_per: "person", vip_charge_unit: "person" }, true)
   && !lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: true }, { time_per: "person", vip_charge_unit: "table" }, true) && lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: false }, { time_per: "person", vip_ext_snap: { unit: "person" } }, true)
   && !lineQtyFixableOf({ fee_kind: "vip_charge", time_auto: false }, { time_per: "person", vip_ext_snap: null }, true));
+{ const s0 = new Date(2026, 11, 8, 21, 33, 40).getTime(), n0 = new Date(2026, 11, 8, 21, 33, 50).getTime();
+  const a1 = leaveTimeOf("21:33", s0, n0, { allowFuture: true, clampFutureStart: true, sameMinute: true }), a2 = leaveTimeOf("21:33", s0, n0, { allowFuture: true, clampFutureStart: true }), a3 = leaveTimeOf("21:32", s0, n0, { allowFuture: true, clampFutureStart: true, sameMinute: true });
+  check("e2(1-18) ★版 2 の a：入店（21:33:40）と同じ分の 21:33＝入店の時刻で通す（字は出さない）・旗の外は今のまま断る・前の分は断る", a1.ms === s0 && a1.sameMinute === true && !a1.clamped && a2.ms === null && a2.err === "before_start" && a3.ms === null, JSON.stringify({ a1, a2, a3 })); }
+check("e2(1-19) ★版 2 の d：帯のどの方（会計・人数・帰る時刻／卓の全員）", overstayWhoOf({ group: "B", n: 1, hm: "21:30", table: false }) === "会計 B・1名・21:30に帰る方" && overstayWhoOf({ group: "A", n: 3, hm: "22:00", table: true }) === "卓の全員（3名・22:00で終わり）");
+check("e2(1-20) ★版 2 の f：新しい版の回に結ばれる行（延長指名料・手の延長・手の VIP 料金（延長））＝自動の行とセットは対象外", extLineOfV2({ fee_kind: "ext_hon_shimei" }) && extLineOfV2({ fee_kind: "extension", time_auto: false }) && extLineOfV2({ fee_kind: "vip_charge", time_auto: false, kind: "charge" }) && !extLineOfV2({ fee_kind: "extension", time_auto: true }) && !extLineOfV2({ fee_kind: "set", time_auto: false }));
 // (2) 画面の配線
 const rb = src("app/(manage)/register/register-board.tsx");
 check("e2(2-1) 旗 3 つは true（★2026-12-08 18:52 0283〜0285 を当てた後・相談役 12/8 夜の 4 の 1 対 1）・0285 は 0284 も要る", MIG_0283_APPLIED === true && MIG_0284_APPLIED === true && MIG_0285_APPLIED === true && mig0285On() === true);
@@ -52,8 +58,8 @@ __set0285ForTest(true); check("e2(2-2) 旗の上書きは試験だけ", mig0285O
 check("e2(2-3) S1 着席の時刻を直す：店長以上・端末の腕は出さない・入金が 1 件も無い時・check_set_started_at に冪等キー", rb.includes("mig0283On() && isManagerUp && !kioskNoms && payments.length === 0") && rb.includes(`supabase.rpc("check_set_started_at", { p_check_id: check.id, p_started_at: new Date(r.ms).toISOString(), p_idem_key: crypto.randomUUID() })`));
 check("e2(2-4) 人数の「＋」：0283 の後は窓（足す＝check_people_join・人数だけ＝check_set_people）・前の確かめは旗 false の時だけ", rb.includes("setJoinAsk(next - check.people); return;") && rb.includes(`supabase.rpc("check_people_join", { p_check_id: check.id, p_n: joinAsk, p_idem_key: crypto.randomUUID() })`) && rb.includes("if (!mig0283On() && next != null && check.people != null && next > check.people"));
 check("e2(2-5) 人数を直す：check_line_set_qty・入金のあった会計の行には出さない", rb.includes(`supabase.rpc("check_line_set_qty", { p_line_id: qtyFix.id, p_qty: q })`) && rb.includes("!lineGate(l.pay_group) && lineQtyFixableOf(l,"));
-check("e2(2-6) 削除のボタンを先に止める（頼み 2-c）：写した行の読み・押せない印と字", rb.includes(`.not("leave_src_line_id", "is", null)`) && rb.includes("disabled={lineGate(l.pay_group) || (mig0283On() && removeBlockedByCopyOf(l, copies, paidGroupSet) != null)}"));
-check("e2(2-7) 途中で帰る：0284 は入店が先の卓を入店の時刻で（案 A）・初めの値は max(今, 入店)・0285 は先の時刻", rb.includes("leaveTimeOf(leaveTime, startMs, nowMs0, { allowFuture: mig0285On(), clampFutureStart: true })") && rb.includes("Math.max(Date.now(), new Date(check.started_at).getTime())") && rb.includes("data-leave-time-clamp"));
+check("e2(2-6) 削除のボタンを先に止める（頼み 2-c）：写した行の読み・押せない印と字", rb.includes(`.not("leave_src_line_id", "is", null)`) && rb.includes("disabled={lineGate(l.pay_group) || (mig0283On() && removeBlockedByCopyOf(l, copies, paidGroupSet) != null)") /* ★版 2 の f：後ろに新しい版の回の行の止めが続く */);
+check("e2(2-7) 途中で帰る：0284 は入店が先の卓を入店の時刻で（案 A）・初めの値は max(今, 入店)・0285 は先の時刻", rb.includes("leaveTimeOf(leaveTime, startMs, nowMs0, { allowFuture: mig0285On(), clampFutureStart: true") /* ★版 2 の a：後ろに sameMinute が続く */ && rb.includes("Math.max(Date.now(), new Date(check.started_at).getTime())") && rb.includes("data-leave-time-clamp"));
 check("e2(2-8) S3〜S6：終わりの予定（入金の前だけ）・帯（帰りました／まだいらっしゃる）・確定の断り・入金の窓の先払いの 1 行", rb.includes(`supabase.rpc("check_set_end_at"`) && rb.includes(`supabase.rpc("check_overstay_settle"`) && rb.includes(`supabase.rpc("check_overstay_add"`) && rb.includes("mig0285On() ? e2ErrJa(error.message) : null") && rb.includes("（先払い "));
 check("e2(2-9) 食い違い 159：人数・席・相席・合算・指名・付け替えは offDutyJa()・領収書は「操作できます」の型・相席の 'not found' と 'billing locked'",
   !/includes\("off duty"\) \? "出勤してからレジを開けます"/.test(rb) && !rb.includes(`if (msg.includes("off duty")) return "出勤してからレジを開けます"; // ★0190（裁定436 ①a）: check_add_seat`) && rb.includes(`m.includes("off duty") ? offDutyActionTextOf(OFF_DUTY_STORE) // ★束 E-2（食い違い 159）`) && rb.includes(`return "その席は見つかりません（画面を開き直してください）"`));
@@ -71,5 +77,11 @@ check("e2(3-4) 0283：check_set_people は行を動かさない（合流セッ�
 check("e2(3-5) 0284：列 6・帰る時刻の柵（入店が先の卓は入店の時刻）・先払いの印", ["add column end_at", "add column end_settled_at", "add column paid_until", "add column prepaid", "add column settled_at", "add column settled_by"].every((k) => M[1].includes(k)) && (M[1].match(/v_clamped := true/g) ?? []).length === 2);
 check("e2(3-6) 0285：check_close の 'overstay unanswered'", M[2].includes("raise exception 'overstay unanswered'"));
 
+{ const rb2 = src("app/(manage)/register/register-board.tsx"), pc = src("components/nox/pending-card.tsx");
+  check("e2(2-11) ★版 2 の a：窓は旗 0287 で同じ分を通す", rb2.includes("sameMinute: mig0287On()"));
+  check("e2(2-12) ★版 2 の c：registerErrJa の部品 1 つ（手の行・カード手数料・ドリンクの行・入金・伝票の取消）・ホームのカードは店の punch_mode", rb2.includes('const registerErrJa = (m: string): string => (m.includes("off duty") ? offDutyJa() : rpcErrJaCommon(m));') && rb2.split("registerErrJa(error.message)").length - 1 >= 5 && pc.includes("offDutyActionTextOf(storeDecidesPunchOf("));
+  check("e2(2-13) ★版 2 の d・e・f：帯のどの方（2 本以上）・「会計を完了」を先に止める（字）・新しい版の回の行の削除", rb2.includes("rows.length >= 2 && <span data-overstay-who") && rb2.includes("disabled={!allCovered || closeOverstayBlock}") && rb2.includes(CLOSE_BLOCK_OVERSTAY_JA.slice(0, 0) + "CLOSE_BLOCK_OVERSTAY_JA}") && rb2.includes("data-remove-ext-v2")); }
+{ const m7 = src("supabase/migrations/0287_leave_same_minute_ext_sum.sql");
+  check("e2(3-7) ★0287：単一トランザクション・同じ分の柵 2 つ・返りの延長の額は全部の会計", (m7.match(/^begin;$/gm) ?? []).length === 1 && m7.trimEnd().endsWith("commit;") && m7.split("date_trunc('minute', v_left) = date_trunc('minute', v_chk.started_at)").length - 1 === 2 && m7.includes("where l.check_id = p_check_id and l.fee_kind = 'extension';")); }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-e2-time OK ${pass} checks（束 E-2＝0283〜0285・人数の決め・17:45 の件）`);

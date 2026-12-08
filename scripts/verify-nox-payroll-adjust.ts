@@ -393,7 +393,7 @@ async function main() {
   {
     const fk = await q<{ conname: string; def: string }>(`select conname, pg_get_constraintdef(oid) as def from pg_constraint where conrelid=('public.' || $1)::regclass and contype='f' order by conname`, [T]);
     const defs = fk.map((f) => f.def);
-    check("pa(3-1) FK 7 本（★mig0148 で carry_from_payslip_id・★mig0154 で target_shift_id 追加）", fk.length === 8 /* ★0175 v2: +cancelled_by_fkey（便 ON-1） */, fk.map((f) => f.conname).join(","));
+    check("pa(3-1) FK の本数（数は式）（★mig0148 で carry_from_payslip_id・★mig0154 で target_shift_id 追加）", fk.length === 8 /* ★0175 v2: +cancelled_by_fkey（便 ON-1） */, fk.map((f) => f.conname).join(","));
     check("pa(3-7) ★mig0148 carry_from_payslip_id→payslips ON DELETE SET NULL", defs.some((d) => d === "FOREIGN KEY (carry_from_payslip_id) REFERENCES payslips(id) ON DELETE SET NULL"), defs.join(" | "));
     check("pa(3-2) org_id→orgs", defs.some((d) => d === "FOREIGN KEY (org_id) REFERENCES orgs(id)"));
     check("pa(3-3) store_id→stores", defs.some((d) => d === "FOREIGN KEY (store_id) REFERENCES stores(id)"));

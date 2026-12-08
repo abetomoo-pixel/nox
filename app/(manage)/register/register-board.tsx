@@ -66,8 +66,8 @@ import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U�
 import { errJa } from "@/lib/nox/errors";
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
 import { mig0210On } from "@/lib/nox/rules-0175/flag";
-import { mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
-import { STARTED_AT_FIX_LABEL, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
+import { mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
+import { STARTED_AT_FIX_LABEL, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
 import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
 import { specialOpenStepOf, priceDowChoicesOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
@@ -146,6 +146,8 @@ const C3_ERR_JA: [string, string][] = [
 ];
 let OFF_DUTY_STORE = false; // ★便 E（0197 用＝裁定455 の 5）: 打刻しない店（settings_json.punch_mode='store'）＝'off duty' の文言を窓の案内に（店設定の読取で更新・この画面だけ）
 const offDutyJa = (): string => (OFF_DUTY_STORE ? OFF_DUTY_TEXT_STORE : "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）");
+/** ★束 E-2 版 2 の c（食い違い 159 の残り）: レジの書込の断りの字の部品 1 つ＝'off duty' は打刻しない店で窓の案内（offDutyJa）・ほかは共通の写像 */
+const registerErrJa = (m: string): string => (m.includes("off duty") ? offDutyJa() : rpcErrJaCommon(m));
 const c3ErrJa = (m: string) => (m.includes("off duty") ? offDutyJa() : (C3_ERR_JA.find(([k]) => m.includes(k))?.[1] ?? m));
 const MSG_PAY = "pay";
 const MSG_TIME = "time";
@@ -774,7 +776,7 @@ export default function RegisterBoard({
       p_check_id: check.id, p_product_id: null, p_qty: 1, p_kind: "charge",
       p_name: `${SURCHARGE_PREFIX}${surchargeRate}%)`, p_pay_group: g, p_unit_price: amount,
     });
-    setMsg(error ? { to: MSG_PAY, kind: "bad", text: `カード手数料の追加に失敗: ${errJa(error.message)}` }
+    setMsg(error ? { to: MSG_PAY, kind: "bad", text: `カード手数料の追加に失敗: ${error.message.includes("off duty") ? offDutyJa() : errJa(error.message)}` } // ★束 E-2 版 2 の c
       : { to: MSG_PAY, kind: "ok", text: `カード手数料 ${yen(amount)}（${surchargeRate}%）を追加しました` });
     await loadCheck(check.id);
   }
@@ -1387,7 +1389,7 @@ export default function RegisterBoard({
       p_check_id: check.id, p_product_id: null, p_qty: 1, p_kind: cKind,
       p_pay_group: cGroup || "A", p_name: cName, p_unit_price: cPrice,
     });
-    setMsg(error ? { to: MSG_DETAIL, text: rpcErrJaCommon(error.message), kind: "bad" } : null);
+    setMsg(error ? { to: MSG_DETAIL, text: registerErrJa(error.message), kind: "bad" } : null); // ★束 E-2 版 2 の c
     setCName(""); setCPrice(0);
     await loadCheck(check.id);
   }
@@ -1586,7 +1588,7 @@ export default function RegisterBoard({
     setMsg(null);
     for (const l of targets) {
       const { error } = await supabase.rpc("check_remove_line", { p_line_id: l.id });
-      if (error) { setMsg({ to: MSG_DETAIL, text: rpcErrJaCommon(error.message), kind: "bad" }); break; } // 途中失敗は中断（残りは消さない）
+      if (error) { setMsg({ to: MSG_DETAIL, text: registerErrJa(error.message), kind: "bad" }); break; } // 途中失敗は中断（残りは消さない） ★束 E-2 版 2 の c
     }
     setClearBusy(false);
     setClearModal(false);
@@ -1760,7 +1762,7 @@ export default function RegisterBoard({
       p_check_id: check.id, p_product_id: p.id, p_qty: 1, p_kind: null,
       p_pay_group: prodGroup || "A", p_name: null, p_unit_price: null,
     });
-    if (error) { setMsg({ to: MSG_DETAIL, text: rpcErrJaCommon(error.message), kind: "bad" }); setClaimBusy(false); return; }
+    if (error) { setMsg({ to: MSG_DETAIL, text: registerErrJa(error.message), kind: "bad" }); setClaimBusy(false); return; } // ★束 E-2 版 2 の c
     // 直近に追加した当該商品の行へ紐付け（claims の無い最新行＝1杯1行なので一意に決まる）
     const { data: ls } = await supabase.from("check_lines").select("id")
       .eq("check_id", check.id).eq("product_id", p.id)
@@ -1860,7 +1862,7 @@ export default function RegisterBoard({
     const feeN = rules0175On() && feeMode !== "auto" ? payFeeNoteWithModeOf(payMethod, paidAmt, payFeeRates, feeMode, /^\d+$/.test(feeManual) ? Number(feeManual) : null, over?.balance ?? paidAmt, feeRateEffectiveOf(feeRateInputOf(feeRateIn), payFeeRates[payFeeKeyOf(payMethod) ?? "other"])) : payFeeNoteOf(payMethod, paidAmt, payFeeRates); // ★便 P173: 表示用（権威は RPC＝due の増分）・★P-8: 方式を反映
     // R-1a 段2（裁定61）: 入力額をそのまま出す（サーバへ送った額そのもの＝再計算なし・select 不要）
     setMsg(error
-      ? { to: MSG_PAY, text: rpcErrJaCommon(error.message), kind: "bad" }
+      ? { to: MSG_PAY, text: registerErrJa(error.message), kind: "bad" } // ★束 E-2 版 2 の c（入金）
       : { to: MSG_PAY, text: `${yen(paidAmt)} を入金しました${feeN ? `（${payFeeLabelJa(feeN.key)} ${noteModeOf(feeN) !== "auto" ? PAY_FEE_MODE_LABEL[noteModeOf(feeN)] : `${feeN.rate}%`}＝${yen(feeN.fee)} を伝票に追加・お客様から ${yen(feeN.receive)}）` : ""}`, kind: "ok" });
     if (!error) { setPayTendered(""); setPayDetail(""); setFeeMode("auto"); setFeeManual(""); setDiscMode("auto"); setDiscManual(""); setDiscRateIn(""); }
     if (!error) payIdemRef.current = null; // ★#173: 次の入金は新しいキー
@@ -1912,7 +1914,7 @@ export default function RegisterBoard({
     if (!reason) return;
     const { error } = await supabase.rpc("check_void", { p_check_id: check.id, p_reason: reason });
     // close と同型＝失敗は伝票が残るので詳細ビュー・成功は setCheck(null) でフロアへ
-    if (error) { setMsg({ to: MSG_DETAIL, text: rpcErrJaCommon(error.message), kind: "bad" }); return; }
+    if (error) { setMsg({ to: MSG_DETAIL, text: registerErrJa(error.message), kind: "bad" }); return; } // ★束 E-2 版 2 の c（伝票の取消）
     setMsg({ to: MSG_FLOOR, text: "伝票を取消しました", kind: "ok" });
     setFeeMsg(null); // R-1a 段2-2: 同上（close と同型）
     setVoidModal(false); setVoidReason("");
@@ -1985,6 +1987,7 @@ export default function RegisterBoard({
   // group 集計（表示用・権威はサーバ＝check_pay/close が最終判定）
   // ★F3c: discount line（kind='discount'・正の値）を小計から減算＝改修 check_group_due と同一規則。
   const groups = Array.from(new Set(lines.map((l) => l.pay_group))).sort();
+  const closeOverstayBlock = mig0285On() && !!check && check.status === "open" && (() => { const od = overstayDueOf(leaves, check.end_at, check.end_settled_at, nowMs); return od.leaves.length > 0 || od.table; })(); // ★束 E-2 版 2 の e：答えの無い先払い（時刻を過ぎた）がある間は確定を先に止める（サーバ 0285 の 'overstay unanswered' の鏡）
   const paidGroupSet = new Set(payments.map((p) => p.pay_group || "A")); // ★束 E-2（頼み 2-c）
   const aGate = mig0281On() ? payments.some((p) => (p.pay_group || "A") === "A") : payments.length > 0; // ★束 E（裁定583・0281）（9 (c)・427 ⑤ の読み替え）: 人数・延長・席の移動は会計 A に入金がある時だけ止める（B〜F の入金＝途中で帰った方の分は止めない）
   const lineGate = (g: string) => (mig0281On() ? payments.some((p) => (p.pay_group || "A") === (g || "A")) : payments.length > 0); // ★束 E（裁定583・0281）（E-Q5）: 行の削除・付け替えはその行の会計に入金がある時だけ止める
@@ -2604,7 +2607,7 @@ export default function RegisterBoard({
       {leaveOpen && check && mig0281On() && (() => { /* ★束 E（裁定583・0281）: 「途中で帰る」の窓（中央・字は 1 行・ボタン 2 つ） */
         const ppl = check.people ?? 1; const nowMs0 = Date.now();
         const startMs = new Date(check.started_at).getTime();
-        const lt = mig0284On() ? leaveTimeOf(leaveTime, startMs, nowMs0, { allowFuture: mig0285On(), clampFutureStart: true }) : null; // ★束 E-2（0284・0285）: 先の時刻（先払い）・入店が先の卓は入店の時刻で記録（17:45 の件の案 A）
+        const lt = mig0284On() ? leaveTimeOf(leaveTime, startMs, nowMs0, { allowFuture: mig0285On(), clampFutureStart: true, sameMinute: mig0287On() /* ★0287（束 E-2 版 2 の a） */ }) : null; // ★束 E-2（0284・0285）: 先の時刻（先払い）・入店が先の卓は入店の時刻で記録（17:45 の件の案 A）
         const leftMs = lt ? lt.ms : leftAtOf(leaveTime, nowMs0);
         const timeOk = lt ? lt.ms != null : (leftMs != null && leftMs >= startMs && leftMs <= nowMs0 + 60_000);
         const est0 = timeOk ? leaveEstimateOf(lines as unknown as LeaveLine[], check as unknown as LeaveCheck, dueSettingsOf(check, estStore, rules0175On(), paidFrozen), leaveN, leftMs!) : null;
@@ -3313,15 +3316,16 @@ export default function RegisterBoard({
           )}
           {mig0285On() && check.status === "open" && (() => { /* ★束 E-2（0285・S4）: 時刻を過ぎた先払いの帯（記録ごと・卓の全員） */
             const od = overstayDueOf(leaves, check.end_at, check.end_settled_at, nowMs);
-            const rows: { key: string; leaveId: string | null; hm: string; n: number }[] = [
-              ...od.leaves.map((l) => ({ key: l.id, leaveId: l.id, hm: hhmmOf(new Date(l.paid_until!).getTime()), n: l.n })),
-              ...(od.table ? [{ key: "table", leaveId: null, hm: hhmmOf(new Date(check.end_at!).getTime()), n: check.people ?? 1 }] : [])];
+            const rows: { key: string; leaveId: string | null; hm: string; n: number; group: string | null; table: boolean }[] = [
+              ...od.leaves.map((l) => ({ key: l.id, leaveId: l.id, hm: hhmmOf(new Date(l.paid_until!).getTime()), n: l.n, group: l.pay_group, table: false })),
+              ...(od.table ? [{ key: "table", leaveId: null, hm: hhmmOf(new Date(check.end_at!).getTime()), n: check.people ?? 1, group: "A", table: true }] : [])];
             if (!rows.length) return null;
             return (
               <div data-overstay-banner="1" style={{ flexBasis: "100%", display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
                 {rows.map((r) => (
                   <div key={r.key} className="nox-inset" style={{ padding: "8px 10px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", borderColor: "var(--warn)" }}>
                     <span style={{ fontWeight: 800 }}>{overstayBannerOf(r.hm)}</span>
+                    {rows.length >= 2 && <span data-overstay-who={r.key} style={{ fontSize: 12, color: "var(--sub)" }}>{overstayWhoOf(r)}</span>}{/* ★束 E-2 版 2 の d */}
                     <button type="button" data-overstay-left={r.key} style={{ ...btnLight, padding: "2px 10px" }} onClick={async () => {
                       const { error } = await supabase.rpc("check_overstay_settle", { p_check_id: check.id, p_leave_id: r.leaveId });
                       if (error) { setMsg({ to: MSG_DETAIL, kind: "bad", text: e2ErrJa(error.message) ?? rpcErrJaCommon(error.message) }); return; }
@@ -3553,7 +3557,7 @@ export default function RegisterBoard({
               </div>
             </div>
           )}
-            {allCovered && <p className="nox-payhead-done" data-pay-head-done="1">{PAY_DONE_NOTE}<button type="button" onClick={closeCheck} disabled={!allCovered} style={{ ...t.btnGold, marginLeft: 10, padding: "6px 14px", minHeight: 40 }} data-pay-close-head="1">会計を完了</button></p>/* ★2026-11-13（相談役 A）: 案内の所にも同じボタン・文は「入金は済んでいます。会計を完了してください。」 */}
+            {allCovered && <p className="nox-payhead-done" data-pay-head-done="1">{PAY_DONE_NOTE}<button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} title={closeOverstayBlock ? CLOSE_BLOCK_OVERSTAY_JA : undefined} style={{ ...t.btnGold, marginLeft: 10, padding: "6px 14px", minHeight: 40 }} data-pay-close-head="1">会計を完了</button></p>/* ★2026-11-13（相談役 A）: 案内の所にも同じボタン・文は「入金は済んでいます。会計を完了してください。」 */}
           </div>
           );
         })()}
@@ -4463,9 +4467,10 @@ export default function RegisterBoard({
                       ) : orderOnly ? null /* ★0231（相談役 11/27 12:10）: 段階 1 は行を消さない（自分が入れた行だけ消せる形は後の mig＝ADDED_BY.md） */ : (
                         <button
                           onClick={() => removeLine(l.id) /* ★便 GV-C C-4: 集約行は最後の 1 行を消す（×N→×N−1） */}
-                          disabled={lineGate(l.pay_group) || (mig0283On() && removeBlockedByCopyOf(l, copies, paidGroupSet) != null)}
+                          disabled={lineGate(l.pay_group) || (mig0283On() && removeBlockedByCopyOf(l, copies, paidGroupSet) != null) || (mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) /* ★束 E-2 版 2 の f：'use ext cancel' の先回り */}
+                          data-remove-ext-v2={mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l) ? "1" : undefined}
                           data-remove-blocked={mig0283On() ? (removeBlockedByCopyOf(l, copies, paidGroupSet) ?? "") : undefined}
-                          title={lineGate(l.pay_group) ? (mig0281On() ? LEAVE_REMOVE_PAID_JA : "入金後の訂正は取消（void）で") : mig0283On() ? ({ "group paid": LEAVE_REMOVE_COPY_PAID_JA, "time line": LEAVE_REMOVE_COPY_TIME_JA } as Record<string, string>)[removeBlockedByCopyOf(l, copies, paidGroupSet) ?? ""] ?? "" : ""}
+                          title={lineGate(l.pay_group) ? (mig0281On() ? LEAVE_REMOVE_PAID_JA : "入金後の訂正は取消（void）で") : mig0283On() ? ({ "group paid": LEAVE_REMOVE_COPY_PAID_JA, "time line": LEAVE_REMOVE_COPY_TIME_JA } as Record<string, string>)[removeBlockedByCopyOf(l, copies, paidGroupSet) ?? ""] ?? ((check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l) ? EXT_V2_REMOVE_JA : "") : ""}
                           style={{ ...btnLight, padding: "2px 8px", fontSize: 12 }}
                         >
                           削除
@@ -4601,7 +4606,8 @@ export default function RegisterBoard({
           <div data-pay-step="3">
           <h3 style={{ ...t.cardTitle, margin: "14px 0 4px" }}>③ 会計を完了</h3>
           <p style={{ margin: "0 0 8px", fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>すべての伝票の残額が 0 になりました。完了すると伝票が締まります。</p>
-          <button type="button" onClick={closeCheck} disabled={!allCovered} style={t.btnPrimary56} data-pay-close="1">会計を完了</button>
+          {closeOverstayBlock && <div data-pay-close-block="1"><Message kind="error" style={{ margin: "0 0 8px" }}>{CLOSE_BLOCK_OVERSTAY_JA}</Message></div>}{/* ★束 E-2 版 2 の e */}
+          <button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} style={t.btnPrimary56} data-pay-close="1">会計を完了</button>
           <div style={t.btnRow48}><button type="button" style={t.btnSecondary48} onClick={() => void closeDetail()}>← フロア</button></div>
           </div>
           )}

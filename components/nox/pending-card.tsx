@@ -5,6 +5,7 @@
 //   シフト希望の未処理（期間・件数→③シフト配置のその期間）／ノルマ未達の減額の提案（キャスト・額→給与の要対応）／退勤記録なし（キャスト・日→勤怠のその行）。
 //   0 件＝畳んで「要承認なし」の 1 行。スタッフ＝自分の申請の状態だけ 1 行。390px＝各行 2 行（1 行目 種別と相手・2 行目 額と操作）。
 //   承認後は行が消え、レジ側（approvals の読取）も同じ RPC の結果＝同期。ベル（pending-bell）と同じ API＝数が一致。
+import { offDutyActionTextOf, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★束 E-2 版 2 の c
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -47,7 +48,11 @@ export default function PendingCard({ storeId, role }: { storeId: string; role: 
     setBusy(id); setMsg(null);
     const { error } = await supabase.rpc("approval_decide", { p_approval_id: id, p_approve: approve });
     setBusy(null);
-    if (error) { setMsg(`処理できませんでした: ${errJa(error.message)}`); return; }
+    if (error) {
+      // ★束 E-2 版 2 の c（食い違い 159 の残り）: 'off duty' は店の打刻の方式を読んで「操作できます」の型（打刻しない店は窓の案内）
+      if (error.message.includes("off duty")) { const { data: st } = await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle(); setMsg(`処理できませんでした: ${offDutyActionTextOf(storeDecidesPunchOf((st?.settings_json ?? null) as Record<string, unknown> | null))}`); return; }
+      setMsg(`処理できませんでした: ${errJa(error.message)}`); return;
+    }
     setRejectTarget(null);
     setMsg(approve ? "承認しました（レジの明細に反映されます）" : `却下しました（理由: ${reason}）`);
     await load();
