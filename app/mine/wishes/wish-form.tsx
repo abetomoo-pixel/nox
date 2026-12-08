@@ -1,12 +1,13 @@
 "use client";
 
 // ★便 AX（裁定290・2026-09-24）: 希望シフトの提出＝月グリッドのカレンダー形式（旧 input type=date の単発フォームは撤去）。
-//   活性日＝募集中（open）の期間内（shift_open_periods_mine・N5）∧ 定休日でない ∧ 提出済み（pending／accepted）でない ∧ 今日以降。
+//   活性日＝今日（営業日）〜来月の末日 ∧ 定休日でない ∧ 提出済み（pending／accepted）でない（★裁定589-d・0277・R2b: 期間の柵＝shift_open_periods_mine は外した）。
+//   休みの希望（off_only）は、締切（店の設定 wish_off_deadline_days／_hm・無い時 3 日前 21:00・lib/nox/mine/wish-deadline）を過ぎた日と確定のある日も押せない（理由の字）。
 //   定休日＝cast が呼べる shift_is_closed_day（boolean のみ）をタップ時に確認（月全日を先に問い合わせない＝仮決め）。
 //   営業時間＝cast は store_business_hours を読めない（RLS パターン2）ため一括既定 20:00〜26:00（従来と同値）＋日別の上書き。
 //   提出＝選択日を昇順に既存 shift_wish_submit を逐次（新 RPC なし・非原子）。失敗は rpcErrJa で和文・赤で残し再提出可（裁定281 の型）。
-//   取り下げ＝既存 shift_wish_withdraw（WithdrawButton）のまま。締切超過は案内のみ（裁定43）。1 日 1 枠は DB の部分 unique が守る。
-import { jstToday } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
+//   取り下げ＝既存 shift_wish_withdraw（WithdrawButton）のまま。1 日 1 枠は DB の部分 unique が守る。
+import { bizDateOf } from "@/lib/nox/biz-date"; // ★0277（R2b）: 今日＝営業日（DB の biz_date_of と同じ・締めの時刻をまたいだ夜中は前の日）
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import { useCallback, useEffect, useState } from "react";
 import { hmLabelOf, hmRangeErrorOf } from "@/lib/nox/time/hhmm"; // ★裁定318（便 X-9-2）: 時刻入力の共通部品（blur で HH:MM に正規化）
@@ -14,19 +15,17 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { Message, type MessageKind } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
-import { rpcErrJa, isRpcMissingError } from "@/lib/nox/ui/rpc-err";
-// ★夜間便 N5（裁定287-2・0151 ★2 shift_open_periods_mine）: 募集中の期間の案内と日付の可否（純関数）
-import { periodNoticeOf, type OpenPeriod } from "@/lib/nox/shift/open-periods";
-import { mdOf } from "@/lib/nox/shift/period";
+import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { mdDowOf } from "@/lib/nox/shift/staff-place";
-import { fmtWin } from "@/lib/nox/shift-time";
 import {
-  DEFAULT_END, DEFAULT_START, activeDaysOf, composeSubmissions, initialMonthOf, isLiveWish, monthAfterOf, monthCellsOf, selectionAfterSubmit, setOverride,
+  DEFAULT_END, DEFAULT_START, activeDaysOf, composeSubmissions, isLiveWish, monthAfterOf, monthCellsOf, selectionAfterSubmit, setOverride,
   summarizeResults, timesValid, toggleDay, wishMarkOf, type Selection, type SubmitResult, type WishLike,
 } from "@/lib/nox/mine/wish-calendar";
+// ★裁定589-d・e（0277・R2b）: 受付の式（今日〜来月の末日・休みの締切・確定の日）＝DB の shift_wish_submit と同じ形の純関数
+import { OFF_BLOCK_TEXT, offBlockedDaysOf, outOfRangeNoteOf, wishLastDayOf } from "@/lib/nox/mine/wish-deadline";
+import { WISH_OFF_DEADLINE_DEFAULT, wishOffDeadlineLabelOf, type WishOffDeadline } from "@/lib/nox/store/mine-settings";
 import WithdrawButton, { WISHES_CHANGED_EVENT } from "./withdraw-button";
 import MonthNav, { useYmQuery } from "@/components/nox/month-nav"; // ★裁定306-4／306-6: 年月見出し＋前月／翌月／今月＝確定タブと同じ部品・?ym 同期
-import { outOfPeriodNoteOf, ymFromSearch } from "@/lib/nox/ui/month-nav";
 // ★裁定326-7／追補2-4（0160・便 M4-1）: 店設定 shift_request_mode。'off_only'＝休み希望（kind 'off'・時刻なし＝時間欄を出さない）。'shift'＝従来（kind 'work'）
 import { wishNeedsTimes, wishPageTextOf, wishRowLabelOf, wishSubmitArgsOf, type WishMode } from "@/lib/nox/mine/wish-mode";
 import { DAY_STATE_ORDER, HOLIDAY_MARK, dayStateLabelOf, dayStateOf, type DayShift } from "@/lib/nox/mine/day-state";
@@ -37,11 +36,12 @@ import { availFormOf, fixedOffConflictOf, wishDefaultOf, type AvailForm, type Av
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 
-export default function WishForm({ mode = "shift" }: { mode?: WishMode }) {
+export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline = WISH_OFF_DEADLINE_DEFAULT }: { mode?: WishMode; cutoff?: string; offDeadline?: WishOffDeadline }) {
   const needsTimes = wishNeedsTimes(mode);
   const router = useRouter();
-  const today = jstToday();
-  const [periods, setPeriods] = useState<OpenPeriod[] | null>(null); // ★N5: null＝RPC 未適用（0151 手貼り前）＝案内も活性化も出ない
+  const nowMs = Date.now();
+  const today = bizDateOf(new Date(nowMs).toISOString(), cutoff); // ★0277: 営業日の今日
+  const lastDay = wishLastDayOf(today); // ★0277（590-Q4）: 来月の末日まで
   const [month, setMonth] = useState(today.slice(0, 7));
   useYmQuery(month, setMonth); // ★306-1／306-4: ?ym と同期
   const [wishes, setWishes] = useState<WishLike[]>([]);
@@ -76,22 +76,7 @@ export default function WishForm({ mode = "shift" }: { mode?: WishMode }) {
   }, []);
   const availConflicts = avail ? [...new Set(Object.keys(sel).map((ymd) => fixedOffConflictOf(avail, ymd)).filter((x): x is string => !!x))] : [];
 
-  // ★N5-1: 自店の募集中（status='open'）の期間＝RPC shift_open_periods_mine（cast 本人・0 行＝募集なし）。関数が無ければ null に落とす
-  useEffect(() => {
-    let cancelled = false;
-    const supabase = createClient();
-    void supabase.rpc("shift_open_periods_mine").then(({ data, error }) => {
-      if (cancelled) return;
-      if (error) { setPeriods(isRpcMissingError(error.message) ? null : []); return; }
-      const ps = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
-        start_date: String(r.start_date), end_date: String(r.end_date), wish_deadline: r.wish_deadline ? String(r.wish_deadline) : null,
-      }));
-      setPeriods(ps);
-      setMonth(ymFromSearch(window.location.search) ?? initialMonthOf(ps, today)); // ★290-1: 最初に開く月＝募集中の期間の月（★306: ?ym があればそれを優先）
-    });
-    return () => { cancelled = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // ★0277（R2b）: 期間の読み（shift_open_periods_mine）は外した＝最初に開く月は今日の月（?ym があればそれ＝useYmQuery）
   // 自分の cast 行から店を解決（cast はパターン1＝自分の行のみ返る）
   useEffect(() => {
     const supabase = createClient();
@@ -136,9 +121,11 @@ export default function WishForm({ mode = "shift" }: { mode?: WishMode }) {
     return () => window.removeEventListener(WISHES_CHANGED_EVENT, on);
   }, [loadWishes]);
 
-  const notice = periods ? periodNoticeOf(periods, today) : null;
   const cells = monthCellsOf(month);
-  const active = activeDaysOf({ periods, cells, wishes, closedDates, today });
+  // ★0277（589-e・590-Q2・Q5）: 休みの希望だけ＝締切を過ぎた日と確定のある日は押せない（理由は OFF_BLOCK_TEXT）。出勤の希望は締切なし
+  const confirmedDates = new Set([...monthShifts.entries()].filter(([, s]) => s.status === "confirmed").map(([d]) => d));
+  const offBlocked = needsTimes ? new Map<string, keyof typeof OFF_BLOCK_TEXT>() : offBlockedDaysOf({ cells, today, lastDay, deadline: offDeadline, nowMs, confirmedDates });
+  const active = activeDaysOf({ cells, wishes, closedDates, today, lastDay, blocked: offBlocked });
   const wishOn = (ymd: string) => wishes.find((w) => w.date === ymd && isLiveWish(w.status)) ?? wishes.find((w) => w.date === ymd) ?? null;
   const selDates = Object.keys(sel).sort();
 
@@ -200,14 +187,14 @@ export default function WishForm({ mode = "shift" }: { mode?: WishMode }) {
 
   return (
     <>
-      {/* ★夜間便 N5-1（裁定287-2）: 募集中の期間の案内（受付中＝info・締切超過＝warn・募集なし＝info）。RPC 未適用時は出さない（従来どおり） */}
-      {notice && (
-        <Message kind={notice.kind === "past_deadline" ? "warn" : "info"} style={{ margin: "0 0 10px" }}>{notice.text}</Message>
+      {/* ★0277（R2b・589-e）: 期間の案内（募集中: …）は外した。休みの希望だけ締切の字（SPEC 3「休みの希望の締切：出勤日の N 日前 HH:MM」） */}
+      {!needsTimes && (
+        <Message kind="info" style={{ margin: "0 0 10px" }} className="nox-wish-off-deadline">{wishOffDeadlineLabelOf(offDeadline)}（締切を過ぎた日は押せません。休む時は店に連絡してください）</Message>
       )}
-      {/* ★306-4／306-6: 年月見出し＋前月／翌月／今月＝共用部品。提出可能な期間の外へも移動できる（提出不可の注記＝outOfPeriodNoteOf） */}
+      {/* ★306-4／306-6: 年月見出し＋前月／翌月／今月＝共用部品。出せる範囲（今日〜来月の末日）の外へも移動できる（注記＝outOfRangeNoteOf） */}
       <MonthNav ym={month} today={today} heading="b" disabled={busy} onChange={(m) => { setMonth(m); setFocus(null); }}
-        note={outOfPeriodNoteOf(active.size, periods, month)}
-        right={<span style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>募集中の日をタップで選択・もう一度で解除</span>} />
+        note={outOfRangeNoteOf(active.size, month, today, lastDay)}
+        right={<span style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>出せる日をタップで選択・もう一度で解除</span>} />
       {/* ★290-1／AU3: 月グリッド＝button.nox-cald・≤899 は 7 列を収める（.nox-calgrid--fit） */}
       <div className="nox-calgrid nox-calgrid--fit">
         {DOW.map((d) => <div key={d} className="nox-calh">{d}</div>)}
@@ -219,14 +206,16 @@ export default function WishForm({ mode = "shift" }: { mode?: WishMode }) {
           const isActive = active.has(ymd);
           const err = failed[ymd];
           const disabled = !isActive && !(w && isLiveWish(w.status));
+          const blk = offBlocked.get(ymd); // ★0277: 休みの締切を過ぎた日・確定のある日（休みの希望だけ）
           const ds = dayStateOf({ wish: w as { status: string; kind?: string | null; start_hm?: string | null; end_hm?: string | null } | null, shift: monthShifts.get(ymd), open: isActive, closed: closedDates.has(ymd), holiday: holidayDates.has(ymd) }); // ★GV-60 ★2026-11-22: 臨時休業は「休業」
           const cls = ["nox-cald", on ? "sel" : "", ymd < today ? "past" : "", ymd === today ? "today" : "", err ? "ng" : "", w && isLiveWish(w.status) ? "ok" : ""].filter(Boolean).join(" ");
           return (
-            <button key={ymd} type="button" className={cls} data-day-state={ds.key} disabled={disabled || busy} onClick={() => void tap(ymd)}
+            <button key={ymd} type="button" className={cls} data-day-state={ds.key} data-off-blocked={blk} disabled={disabled || busy} onClick={() => void tap(ymd)}
               style={{ minHeight: 56, ...(err ? { outline: "2px solid var(--bad)", outlineOffset: -2 } : {}), ...(focus === ymd ? { outline: "2px solid var(--gold)", outlineOffset: -2 } : {}) }}
-              title={err ? `${mdDowOf(ymd)}: ${err}` : `${mdDowOf(ymd)}: ${ds.mark === HOLIDAY_MARK ? "臨時休業" : dayStateLabelOf(ds.key, mode)}${ds.mark && ds.mark !== HOLIDAY_MARK ? `（${ds.mark}）` : ""}${mark ? `・${mark}` : ""}`}>
+              title={err ? `${mdDowOf(ymd)}: ${err}` : blk && !(w && isLiveWish(w.status)) ? `${mdDowOf(ymd)}: ${OFF_BLOCK_TEXT[blk]}` : `${mdDowOf(ymd)}: ${ds.mark === HOLIDAY_MARK ? "臨時休業" : dayStateLabelOf(ds.key, mode)}${ds.mark && ds.mark !== HOLIDAY_MARK ? `（${ds.mark}）` : ""}${mark ? `・${mark}` : ""}`}>
               <span className="nox-cald-n num">{Number(ymd.slice(8))}</span>
               {!on && ds.mark && <span className="nox-dstext num">{ds.mark}</span>}{/* ★GV-60: 確定／確認待ち＝時刻・審査中＝「希望」・休み希望＝「休み」・見送り */}
+              {!on && !ds.mark && blk === "deadline" && <span className="nox-dstext">締切</span>}{/* ★0277: 締切を過ぎた日（理由は下の注と title） */}
               {on && <span className="num" style={{ fontSize: 8.5, color: "var(--champ)" }}>{needsTimes && sel[ymd] ? `${sel[ymd]!.start}-` : needsTimes ? "選択" : "休み"}</span>}
               {err && <span style={{ fontSize: 8.5, color: "var(--bad)" }}>失敗</span>}
             </button>
@@ -240,6 +229,10 @@ export default function WishForm({ mode = "shift" }: { mode?: WishMode }) {
         ))}
       </div>
       <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>{wishPageTextOf(mode).markNote}</p>
+      {/* ★0277（589-e・590-Q2・Q5）: 表示の月に押せない休みの日があれば理由を 1 行ずつ（締切＝店に連絡・確定＝欠勤の連絡） */}
+      {(["deadline", "confirmed"] as const).filter((r) => [...offBlocked.values()].includes(r)).map((r) => (
+        <p key={r} data-off-blocked-note={r} style={{ fontSize: 11, color: "var(--bad)", margin: "4px 0 0" }}>{r === "deadline" ? "「締切」の日：" : "確定のある日："}{OFF_BLOCK_TEXT[r]}</p>
+      ))}
 
       {/* 提出済みの日をタップ＝既存の取り下げ（pending のみ） */}
       {focusWish && (
@@ -299,11 +292,6 @@ export default function WishForm({ mode = "shift" }: { mode?: WishMode }) {
         </div>
         {msg && <Message kind={msg.kind} onDismiss={() => setMsg(null)}>{msg.text}</Message>}
       </div>
-      {periods && periods.length > 0 && (
-        <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>
-          募集中: {periods.map((p) => `${mdOf(p.start_date)}〜${mdOf(p.end_date)}`).join("、")}
-        </p>
-      )}
     </>
   );
 }

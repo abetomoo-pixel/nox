@@ -75,7 +75,9 @@ export const STORE_SETTING_KEYS: Readonly<Record<string, CopyClass>> = {
   ar_enabled: { part: "settings", why: "売掛（receivable_policy と対）" }, pin_lock_max_fail: { part: "settings", why: "PIN のロックの回数" }, pin_lock_minutes: { part: "settings", why: "PIN のロックの時間" },
   payslip_visibility: { part: "settings", why: "マイページ：給与明細の表示" }, drink_claim: { part: "settings", why: "マイページ：ドリンク申告" }, punch_correction_request: { part: "settings", why: "マイページ：打刻の修正申請" },
   ranking: { part: "settings", why: "マイページ：ランキング" }, ranking_show_others: { part: "settings", why: "マイページ：ほかのキャストの表示" }, reservation_request: { part: "settings", why: "マイページ：予約の申請" },
-  shift_request_mode: { part: "settings", why: "マイページ：シフト希望の方式" }, contract_ack: { part: null, why: "★版 4 マイページ：契約の確認を出す＝写さない（契約の版を写さない・2 店目は既定の「出さない」（false）で始まる）" },
+  shift_request_mode: { part: "settings", why: "マイページ：シフト希望の方式" },
+  wish_off_deadline_days: { part: "settings", why: "★0277（裁定590 Q1）休みの希望の締切の日数（0277 の store_copy_settings の名簿と対）" }, wish_off_deadline_hm: { part: "settings", why: "★0277（裁定590 Q1）休みの希望の締切の時刻（同上）" },
+  contract_ack: { part: null, why: "★版 4 マイページ：契約の確認を出す＝写さない（契約の版を写さない・2 店目は既定の「出さない」（false）で始まる）" },
   // ── 営業時間（hours） ──
   biz_cutoff_hm: { part: "hours", why: "営業日の切替時刻" }, close_hm: { part: "hours", why: "閉店の時刻" },
 };

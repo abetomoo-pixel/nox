@@ -45,7 +45,7 @@ export function lineQuotaViewOf(input: { sent: number; limit: number; rejected42
   };
 }
 /** カードの注記＝無料枠を使う通知の種類（実装どおり＝台帳 kind のうち送っているもの。退勤忘れは未送信・Webhook の返事は reply＝無料枠を使わない） */
-export const LINE_QUOTA_KINDS_NOTE = "数えられる通知＝シフトの公開・シフトの変更（追加／外し／時間変更・送り返し・基本の働き方の変更・催促）・お知らせの「LINE で送る」。友だち追加への返事は数えません。";
+export const LINE_QUOTA_KINDS_NOTE = "数えられる通知＝シフトの確定・シフトの変更（外し／時間変更・送り返し・基本の働き方の変更）・お知らせの「LINE で送る」。友だち追加への返事は数えません。"; // ★裁定589・590 Q10／Q14（12/7 夜・R2a）: 「シフトの公開」→「シフトの確定」・催促は外した
 export const LINE_STATUS_LABEL: Record<LineStatus, string> = { normal: "通常", near: "上限に近い", over: "上限超え" };
 /** カードの 1 行＝「今月 12 通・着地見込み 40 通／200 通」 */
 export function lineMonthLineOf(r: LineMonthRow, dayOfMonth: number, daysInMonth: number): string {

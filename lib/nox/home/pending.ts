@@ -5,7 +5,7 @@
 import { bizDateOf } from "../biz-date";
 
 export type PendingApproval = { id: string; checkId: string; seatName: string | null; payGroup: string; type: string; amount: number; reason: string | null; requestedBy: string | null; createdAt: string; status?: string };
-export type PendingWishGroup = { key: string; label: string; n: number; href: string; periodId: string | null };
+export type PendingWishGroup = { key: string; label: string; n: number; href: string }; // ★裁定589（12/7 夜・R2a）: periodId は外した（月でまとめる）
 export type PendingProposal = { castId: string; castName: string; amount: number; text: string };
 export type PendingMissingOut = { castId: string; castName: string; bizDate: string };
 /** ★M-117（2026-11-06・便 F）: 予約の承認待ち（reservations.status='pending'＝キャストの申請）＝要承認の先頭・ベルの数に含める・今日タブの担当キャストの行にも同じ取得で出す */
@@ -62,17 +62,17 @@ export function approvalLineOf(a: PendingApproval, now: number = Date.now()): { 
   return { head, sub };
 }
 
-/** シフト希望の未処理＝期間（start〜end）ごとの件数。期間に入らない希望は「期間なし（月）」 */
-export function wishGroupsOf(wishes: readonly { date: string }[], periods: readonly { id: string; start_date: string; end_date: string }[], storeId: string): PendingWishGroup[] {
+/** シフト希望の未処理＝月（希望の日の YYYY-MM）ごとの件数。★裁定589（12/7 夜・R2a）: 期間ごと→月ごと（期間が無い）。
+ *  押すとシフト作成のシフト配置（承認リスト）をその月で開く（旧＝`tab=queue` は今の URL の読み方に無く、今日タブが開いていた）。並び＝月の古い順。年が今年と違う月は「2027年1月」 */
+export function wishGroupsOf(wishes: readonly { date: string }[], storeId: string, thisYear: string = new Date().toISOString().slice(0, 4)): PendingWishGroup[] {
   const m = new Map<string, PendingWishGroup>();
-  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   for (const w of wishes) {
-    const p = periods.find((x) => w.date >= x.start_date && w.date <= x.end_date) ?? null;
-    const key = p ? p.id : w.date.slice(0, 7);
-    const cur = m.get(key) ?? { key, label: p ? `${md(p.start_date)}〜${md(p.end_date)}` : `${Number(w.date.slice(5, 7))}月（期間なし）`, n: 0, href: `/shift?store=${storeId}&date=${p ? p.start_date : w.date}&tab=queue`, periodId: p ? p.id : null };
+    const key = w.date.slice(0, 7);
+    const label = key.slice(0, 4) === thisYear ? `${Number(key.slice(5, 7))}月` : `${key.slice(0, 4)}年${Number(key.slice(5, 7))}月`;
+    const cur = m.get(key) ?? { key, label, n: 0, href: `/shift?store=${storeId}&tab=make&step=2&ym=${key}` };
     cur.n += 1; m.set(key, cur);
   }
-  return [...m.values()].sort((a, b) => a.label.localeCompare(b.label, "ja"));
+  return [...m.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
 /** 退勤記録なし＝営業日ごとに in はあるが out が無い（今日より前の営業日だけ） */

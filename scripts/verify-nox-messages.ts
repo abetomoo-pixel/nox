@@ -111,7 +111,8 @@ check("ms(2-2) Toast は Message を経由（kind 未指定は messageKindOf）�
     && toastSrc.includes('const prefix = noPrefix ? "" : messagePrefix(kind);') && toastSrc.includes("noPrefix?: boolean;") && !/<Message[^>]*noPrefix/.test(toastSrc), users.join(", "));
 }
 const shiftSrc = fs.readFileSync("app/(manage)/shift/shift-board.tsx", "utf8");
-check("ms(2-3) shift-board: 期間フォームの成否はカード内（pMsg→Message）・タブ切替で共有 msg と pMsg を消す（281-3／281-4）", /useEffect\(\(\) => \{ setMsg\(null\); setPMsg\(null\); \}, \[tab\]\)/.test(shiftSrc) && /\{pMsg && <Message kind=\{pMsg\.kind\}/.test(shiftSrc) && /overlappingPeriods\(/.test(shiftSrc));
+// ★裁定589・590 Q8（12/8 R2-V の張り替え）: ① 期間のフォーム（pMsg・overlappingPeriods）は外した＝タブ切替で消すのは共有の msg だけ
+check("ms(2-3) shift-board: 期間フォーム（pMsg・overlappingPeriods）は無い・タブ切替で共有 msg を消す（281-3／281-4）", /useEffect\(\(\) => \{ setMsg\(null\); \}, \[tab\]\)/.test(shiftSrc) && !/setPMsg\(|\{pMsg && <Message/.test(shiftSrc) && !/overlappingPeriods\(/.test(shiftSrc));
 
 // ★裁定310（2026-09-28・便 X-2）: /shift 今日タブの「調整」モーダル＝タブ①出退勤（既定）／②確定シフトの時間。注記 2 文。行の「出勤を修正／退勤を修正」リンクは廃止（0）
 // ★#189（相談役 11/26・R05）: 時刻変更の注記は店の設定で出し分け（打刻しない店・確定シフトどおりの店は「給与も変わります」・打刻で数える店は「時給は打刻で数えます」・どの店も遅刻の判定と確定済みの明細は不変）＝「給与は動きません」は 0

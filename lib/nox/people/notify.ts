@@ -3,7 +3,7 @@
 // ★便 ON-3（2026-10-26・0176 ★5 (d)・裁定413）: 店からキャスト 1 人への通知＝cast_notification_create（RPC＝owner／自店 manager／staff）＋紐付いていれば LINE push（POST /api/line/push＝route が service_role で送る・デモ org は送らない）。
 //   失敗しても本体の操作（シフトの追加／外し等）は止めない＝戻りで知らせるだけ（console にも残す）。宛先が無い（LINE 未連携）は push を黙って飛ばす（route が 204）。
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CastNotifKind } from "./notify-text";
+import { SHIFT_PUBLISHED_LINE_KIND, notifRefOf, shiftConfirmedBody, shiftConfirmedTargetsOf, type CastNotifKind } from "./notify-text";
 import { lineNotifyKindOfNotif, lineNotifyOnOf } from "../line/notify-kinds"; // ★M-114（裁定459）
 
 export type NotifyResult = { ok: boolean; id: string | null; err: string | null; line: "sent" | "skipped" | "failed" | "none" | "off" };
@@ -50,4 +50,13 @@ export async function notifyCasts(supabase: SupabaseClient, castIds: readonly st
     if (r.ok) sent++; else failed.push(r.err ?? "failed");
   }
   return { sent, failed };
+}
+
+/** ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定の知らせ＝1 回の操作で確定した行を人ごとに 1 通（日を並べる）。アプリの中はいつも書く（本人に見えるかの柵は無い＝確定はいつの分でも本人に見える）。
+ *  kind 'shift_added'・LINE の種類 shift_published（「シフトの確定」・店の ON／OFF・初めは OFF）。ref＝その人の最初の行（"shifts:<id>"）。戻り＝送った人数と失敗の文 */
+export async function notifyConfirmed(supabase: SupabaseClient, rows: readonly { id?: string | null; cast_id: string; date: string; start_hm: string; end_hm: string }[]): Promise<{ sent: number; failed: string[] }> {
+  const targets = shiftConfirmedTargetsOf(rows);
+  const firstId = new Map<string, string>();
+  for (const r of [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.start_hm.localeCompare(b.start_hm))) if (r.id && !firstId.has(r.cast_id)) firstId.set(r.cast_id, r.id);
+  return notifyCasts(supabase, [...targets.keys()], (id) => ({ kind: "shift_added", lineKind: SHIFT_PUBLISHED_LINE_KIND, body: shiftConfirmedBody(targets.get(id) ?? []), ref: firstId.has(id) ? notifRefOf("shifts", firstId.get(id) as string) : null }));
 }

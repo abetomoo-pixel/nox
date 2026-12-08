@@ -38,8 +38,8 @@ export function noShiftSummaryOf(rows: readonly { castId: string; castName: stri
 }
 /** 当日追加配置へ＝シフト板の今日タブをその日で開き、追加モーダルをそのキャストで開く */
 export const noShiftAddHrefOf = (date: string, castId: string): string => `/shift?tab=today&date=${date}&add=1&cast=${castId}`;
-/** 給与→勤怠「この月のシフトを開く」＝公開済みの期間がある月は確定シフト・無ければ シフト作成→③配置（同月） */
-export const shiftMonthHrefOf = (period: string, published: boolean): string => (published ? `/shift?tab=fixed&ym=${period}` : `/shift?tab=make&step=3&ym=${period}`);
+/** 給与→勤怠「この月のシフトを開く」＝★裁定589（12/7 夜・R2a）: その月に確定のシフトが 1 件でもあれば確定シフト・無ければ シフト作成→シフト配置（同月・step は 2 段の 2）。旧＝公開済みの期間がある月 */
+export const shiftMonthHrefOf = (period: string, hasConfirmed: boolean): string => (hasConfirmed ? `/shift?tab=fixed&ym=${period}` : `/shift?tab=make&step=2&ym=${period}`);
 
 export type FrozenSlip = { cast_id: string; net: number; breakdown_json: { pay: PayrollCsvPay; extras?: { amount: number }[]; cast_name?: string } & Record<string, unknown> };
 export type FrozenRow = {

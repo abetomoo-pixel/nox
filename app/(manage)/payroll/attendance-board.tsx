@@ -66,14 +66,13 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
     const { data } = await createClient().from("store_business_hours").select("dow, is_closed, open_hm, close_hm").eq("store_id", storeId);
     setBhRows((data ?? []) as BusinessHourRow[]);
   })(); }, [storeId]); // ★C2-6 ⑤: 390px の合計表＝行を開いて残り
-  // ★便 M-10: 表示中の月に公開済み（published）の期間があるか（RLS＝店スコープ）
-  const [publishedMonth, setPublishedMonth] = useState(false);
+  // ★便 M-10: 「この月のシフトを開く」の行き先。★裁定589（12/7 夜・R2a）: 表示中の月に確定（confirmed）のシフトが 1 件でもあるか（RLS＝店スコープ・first_published_at は読まない）
+  const [fixedMonth, setFixedMonth] = useState(false);
   useEffect(() => { void (async () => {
     if (!storeId || !period) return;
     const from = `${period}-01`, to = monthLastDayOf(period); // ★x13h(1-2): 末日は lib/nox/month
-    // ★裁定569（0275）: 公開の印＝一度公開した日時（first_published_at）＝本人に見せる判定（RLS）と同じ列
-    const { data } = await createClient().from("shift_periods").select("id").eq("store_id", storeId).not("first_published_at", "is", null).lte("start_date", to).gte("end_date", from).limit(1);
-    setPublishedMonth((data ?? []).length > 0);
+    const { data } = await createClient().from("shifts").select("id").eq("store_id", storeId).eq("status", "confirmed").gte("date", from).lte("date", to).limit(1);
+    setFixedMonth((data ?? []).length > 0);
   })(); }, [storeId, period]);
 
   const load = useCallback(async () => {
@@ -131,7 +130,7 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
   // ── ②1 人 1 か月の表（下に描く／狭い幅はシートの中身） ──
   const detailActions = sel && (
     <>
-      <Link href={shiftMonthHrefOf(period, publishedMonth)} style={{ ...t.btnGhost, ...t.btnSm, order: -1, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-kintai-shift-link={publishedMonth ? "fixed" : "make"}>この月のシフトを開く</Link>{/* ★便 M-10: 確定シフト（公開前は ③配置）の同月・ボタン風で左端 */}
+      <Link href={shiftMonthHrefOf(period, fixedMonth)} style={{ ...t.btnGhost, ...t.btnSm, order: -1, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-kintai-shift-link={fixedMonth ? "fixed" : "make"}>この月のシフトを開く</Link>{/* ★便 M-10: 確定シフト（★裁定589: 確定が無い月はシフト配置）の同月・ボタン風で左端 */}
       <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-kintai-csv="1" onClick={() => downloadCsv(sel)}>CSV</button>
       <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-kintai-print="1" onClick={() => window.print()}>印刷用</button>
       {canEdit && <button type="button" style={{ ...t.btnGold, ...t.btnSm }} data-kintai-add="1" onClick={() => setEdit({ mode: "add" })}>＋ 日を追加</button>}

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
-import { mineSettingsOf } from "@/lib/nox/store/mine-settings";
+import { mineSettingsOf, wishOffDeadlineOf } from "@/lib/nox/store/mine-settings";
 import type { V5Type } from "@/lib/nox/setup/v5";
 import { trialStoreTermsOf } from "@/lib/nox/cast/trial-terms"; // ★c12（決めの問い 5）: やり直しの店の ⑤ に今の体入の条件を出す（読むだけ）
 import SetupWizard from "./setup-wizard";
@@ -59,6 +59,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
           round_unit: target.round_unit, round_mode: target.round_mode, time_mode: target.time_mode, time_per: target.time_per,
           receipt: { address: str("receipt_address"), tel: str("receipt_tel"), reg_no: str("invoice_reg_no"), footer: str("receipt_footer") }, // set_store_receipt_profile の 4 引数明示送信（原則7）
           mine: mineSettingsOf(sj), // set_store_mine_settings の差分元（326 の 8 キー）
+          wishOff: wishOffDeadlineOf(sj), // ★裁定589-e（12/7 夜・R2a）: 休みの希望の締切の差分元（無い時 3 日前 21:00）
           tax: { business_tax_status: String(target.business_tax_status ?? "taxable"), price_display: String(target.price_display ?? "tax_included"), invoice_status: String(target.invoice_status ?? "unregistered"), invoice_reg_no: (target.invoice_reg_no as string | null) ?? null, tax_rounding: String(target.tax_rounding ?? "floor"), card_surcharge_rate: (target.card_surcharge_rate as number | null) ?? null },
           trial: trialStoreTermsOf(sj), // ★c12: settings_json の trial_wage・trial_back・trial_guarantee_days（既に読んでいる列・新しいクエリは無い）
         } }}

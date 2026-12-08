@@ -1,7 +1,8 @@
 // ★便 AX（裁定290・2026-09-24）: キャスト側 希望シフトのカレンダー化＝純関数（DB を知らない）。
-//   活性日＝募集中（open）の期間に含まれる日（lib/nox/shift/open-periods.isDateSelectable）で、定休日でも提出済み（pending／accepted）でもない日。
+//   活性日＝今日（営業日）〜来月の末日（lib/nox/mine/wish-deadline）で、定休日でも提出済み（pending／accepted）でもない日（休みの希望は締切と確定の日も外す＝blocked）。
+//   ★裁定589-d（0277・R2b・2026-12-07）: 期間の柵（shift_open_periods_mine・isDateSelectable・initialMonthOf）は外した。
 //   時間＝一括既定（店の営業時間は cast から読めない＝RLS パターン2・未設定なら 20:00〜26:00）＋日別の上書き。提出＝選択日を昇順に逐次 shift_wish_submit（非原子）。
-import { isDateSelectable, type OpenPeriod } from "../shift/open-periods";
+import { inWishRange } from "./wish-deadline";
 import { WISH_STATE_LABEL } from "../shift/wish-state"; // ★裁定345: 4 段の語
 import { daysInMonthOf } from "../month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で
 
@@ -28,12 +29,6 @@ export function monthAfterOf(ym: string, n: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/** 最初に開く月＝募集中の期間のうち today 以降に終わる最初の期間の開始月・無ければ today の月 */
-export function initialMonthOf(periods: readonly OpenPeriod[] | null, today: string): string {
-  const p = [...(periods ?? [])].filter((x) => x.end_date >= today).sort((a, b) => (a.start_date < b.start_date ? -1 : 1))[0];
-  return (p ? (p.start_date > today ? p.start_date : today) : today).slice(0, 7);
-}
-
 /** 生きている希望（1 日 1 枠＝DB の部分 unique と同じ範囲） */
 export const isLiveWish = (status: string): boolean => status === "pending" || status === "accepted";
 
@@ -45,14 +40,13 @@ export function wishMarkOf(status: string | null | undefined): string | null {
   return null;
 }
 
-/** 活性日: 募集中の期間内 ∧ 定休日でない ∧ 生きている希望が無い ∧ today 以降（過去日は提出できない） */
-export function activeDaysOf(input: { periods: readonly OpenPeriod[] | null; cells: readonly (string | null)[]; wishes: readonly WishLike[]; closedDates: ReadonlySet<string>; today: string }): Set<string> {
+/** 活性日: today（営業日）〜lastDay（来月の末日）∧ 定休日でない ∧ 生きている希望が無い ∧ blocked（休みの締切・確定の日）に無い */
+export function activeDaysOf(input: { cells: readonly (string | null)[]; wishes: readonly WishLike[]; closedDates: ReadonlySet<string>; today: string; lastDay: string; blocked?: { has(k: string): boolean } }): Set<string> {
   const out = new Set<string>();
-  if (!input.periods) return out;
   const live = new Set(input.wishes.filter((w) => isLiveWish(w.status)).map((w) => w.date));
   for (const ymd of input.cells) {
-    if (!ymd || ymd < input.today) continue;
-    if (!isDateSelectable(input.periods, ymd)) continue;
+    if (!ymd || !inWishRange(ymd, input.today, input.lastDay)) continue;
+    if (input.blocked?.has(ymd)) continue;
     if (input.closedDates.has(ymd) || live.has(ymd)) continue;
     out.add(ymd);
   }
@@ -60,7 +54,7 @@ export function activeDaysOf(input: { periods: readonly OpenPeriod[] | null; cel
 }
 
 /** タップ＝選択／解除（上書きは解除で捨てる）。
- *  ★便 AY2（2026-09-24・裁定290-1）: active（活性日＝activeDaysOf）を渡すと、活性でない日（提出済み pending／accepted・定休日・過去日・期間外）は選択しない（解除は常に可）。 */
+ *  ★便 AY2（2026-09-24・裁定290-1）: active（活性日＝activeDaysOf）を渡すと、活性でない日（提出済み pending／accepted・定休日・過去日・来月より先・休みの締切／確定の日）は選択しない（解除は常に可）。 */
 export function toggleDay(sel: Selection, ymd: string, active?: ReadonlySet<string>): Selection {
   const next: Selection = { ...sel };
   if (ymd in next) { delete next[ymd]; return next; }

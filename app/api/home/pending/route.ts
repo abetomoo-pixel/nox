@@ -44,14 +44,13 @@ export async function GET(req: Request) {
     const cutoffHm = (((st?.settings_json as Rec | null)?.biz_cutoff_hm as string | undefined) ?? "06:00");
     const todayBiz = bizDateOf(new Date().toISOString(), cutoffHm);
     const since = new Date(Date.now() - 8 * 86_400_000).toISOString();
-    const [apR, wishR, perR, punchR, castR] = await Promise.all([
+    const [apR, wishR, punchR, castR] = await Promise.all([ // ★裁定589（12/7 夜・R2a）: shift_periods の読みは外した（希望は月でまとめる）
       supabase.from("approvals").select("id, check_id, pay_group, type, amount, reason, requested_by, created_at, checks(seat_id)").eq("store_id", storeId).eq("status", "pending").order("created_at", { ascending: true }),
       supabase.from("shift_wishes").select("id, date").eq("store_id", storeId).eq("status", "pending"),
-      supabase.from("shift_periods").select("id, start_date, end_date").eq("store_id", storeId),
       supabase.from("punches").select("cast_id, type, punched_at").eq("store_id", storeId).gte("punched_at", since),
       supabase.from("casts").select("id, name").eq("store_id", storeId),
     ]);
-    for (const r of [apR, wishR, perR, punchR, castR]) if (r.error) return NextResponse.json({ error: r.error.message }, { status: 500 });
+    for (const r of [apR, wishR, punchR, castR]) if (r.error) return NextResponse.json({ error: r.error.message }, { status: 500 });
     const casts = (castR.data ?? []) as { id: string; name: string }[];
     const nameOf = (id: string) => casts.find((c) => c.id === id)?.name ?? "—";
     const aps = (apR.data ?? []) as Rec[];
@@ -64,7 +63,7 @@ export async function GET(req: Request) {
     const seatName = new Map(((seatR.data ?? []) as Rec[]).map((s) => [s.id as string, s.name as string]));
     const userName = new Map(((userR.data ?? []) as Rec[]).map((u) => [u.id as string, u.name as string]));
     const approvals: PendingApproval[] = aps.map((a) => ({ id: a.id as string, checkId: a.check_id as string, seatName: seatName.get(one(a.checks as Rec | Rec[] | null)?.seat_id as string) ?? null, payGroup: String(a.pay_group), type: String(a.type), amount: Number(a.amount), reason: (a.reason as string | null) ?? null, requestedBy: a.requested_by ? userName.get(a.requested_by as string) ?? null : null, createdAt: String(a.created_at) }));
-    const wishes = wishGroupsOf((wishR.data ?? []) as { date: string }[], (perR.data ?? []) as { id: string; start_date: string; end_date: string }[], storeId);
+    const wishes = wishGroupsOf((wishR.data ?? []) as { date: string }[], storeId, todayBiz.slice(0, 4));
     const missingOut = missingOutOf((punchR.data ?? []) as { cast_id: string; type: string; punched_at: string }[], cutoffHm, todayBiz, nameOf);
     let proposals: PendingProposal[] = [];
     if (full) {

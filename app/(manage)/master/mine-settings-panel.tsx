@@ -11,6 +11,9 @@ import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
 import SegSelect from "@/components/ui/seg-select";
 import { MINE_SETTINGS_DEFAULT, MINE_SETTING_LABEL, PAYSLIP_VISIBILITY_LABEL, SHIFT_REQUEST_MODE_LABEL, mineSettingsErrJa, mineSettingsOf, mineSettingsPatchOf, type MineSettings, type PayslipVisibility, type ShiftRequestMode } from "@/lib/nox/store/mine-settings";
+// ★裁定589-e／590-Q1（0277・R2b・2026-12-07）: 休みの希望の締切（出勤日の N 日前 HH:MM）＝同じ set_store_mine_settings に差分の鍵だけ足す
+import { WISH_OFF_DEADLINE_DAYS_MAX, WISH_OFF_DEADLINE_DEFAULT, WISH_OFF_DEADLINE_HM_OPTIONS, isWishOffDeadlineDays, wishOffDeadlineOf, wishOffDeadlinePatchOf, type WishOffDeadline } from "@/lib/nox/store/mine-settings";
+import { UnitBox } from "@/components/ui/unit-input"; // スタッフの締切の部品（staff-shift-panel）と同じ見た目
 import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（C）: 補足は項目の横の ⓘ（店舗情報のパネルと同じ形）
 
 type Store = { id: string; name: string };
@@ -32,6 +35,8 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
   const [storeSel, setStoreSel] = useState(stores[0]?.id ?? "");
   const [cur, setCur] = useState<MineSettings>(MINE_SETTINGS_DEFAULT);
   const [form, setForm] = useState<MineSettings>(MINE_SETTINGS_DEFAULT);
+  const [curDl, setCurDl] = useState<WishOffDeadline>(WISH_OFF_DEADLINE_DEFAULT); // ★0277
+  const [dl, setDl] = useState<WishOffDeadline>(WISH_OFF_DEADLINE_DEFAULT);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -42,14 +47,17 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
     const { data, error } = await supabase.from("stores").select("settings_json").eq("id", storeSel).single();
     if (error) { setMsg(`読み込みに失敗: ${mineSettingsErrJa(error.message)}`); return; }
     const ms = mineSettingsOf(data?.settings_json);
-    setCur(ms); setForm(ms); setLoaded(true);
+    const d = wishOffDeadlineOf(data?.settings_json); // ★0277: 無い時は 3 日前 21:00
+    setCur(ms); setForm(ms); setCurDl(d); setDl(d); setLoaded(true);
   }, [storeSel]);
   useEffect(() => { void load(); }, [load]);
 
-  const patch = mineSettingsPatchOf(cur, form);
+  const dlBad = !isWishOffDeadlineDays(dl.days); // ★0277: 0〜60 の整数でなければ保存しない（DB も 'bad wish_off_deadline_days'）
+  const patch = { ...mineSettingsPatchOf(cur, form), ...(dlBad ? {} : wishOffDeadlinePatchOf(curDl, dl)) };
   const dirty = Object.keys(patch).length > 0;
 
   async function save() {
+    if (dlBad) { setMsg("締切の日数は 0〜60 日で入れてください。"); return; }
     if (!dirty) { setMsg("変更がありません"); return; }
     setBusy(true); setMsg(null);
     const supabase = createClient();
@@ -102,15 +110,32 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
       </div>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" }}>
         <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-          <div style={rowLabel}>{MINE_SETTING_LABEL.shift_request_mode}<InfoTip>「シフト希望」は出たい日と時間を提出。「休み希望のみ」は休みたい日だけ提出し、提出のない日は出勤できる日として扱います。「店が決める」は希望を集めず、店が配置して本人に通知します（シフト作成は 配置→公開 の 2 段）</InfoTip></div>
+          <div style={rowLabel}>{MINE_SETTING_LABEL.shift_request_mode}<InfoTip>「シフト希望」は出たい日と時間を提出。「休み希望のみ」は休みたい日だけ提出し、提出のない日は出勤できる日として扱います。「店が決める」は希望を集めず、店が配置して確定すると本人に通知します</InfoTip></div>
         </div>
         <SegSelect value={form.shift_request_mode} onChange={(v) => setForm((f) => ({ ...f, shift_request_mode: v as ShiftRequestMode }))}
-          options={(["shift", "off_only", "store"] as const).map((v) => [v, SHIFT_REQUEST_MODE_LABEL[v]] as const)} disabled={busy || !loaded} ariaLabel={MINE_SETTING_LABEL.shift_request_mode} />{/* ★便 D M-96: 'store'＝店が決めて本人に通知（0191 ★4 で受理済み）＝シフト作成は 2 段・/mine は希望の提出なし */}
+          options={(["shift", "off_only", "store"] as const).map((v) => [v, SHIFT_REQUEST_MODE_LABEL[v]] as const)} disabled={busy || !loaded} ariaLabel={MINE_SETTING_LABEL.shift_request_mode} />{/* ★便 D M-96: 'store'＝店が決めて本人に通知（0191 ★4 で受理済み）・/mine は希望の提出なし */}
+      </div>
+      {/* ★裁定589-e／590-Q1（0277・R2b）: 休みの希望の締切＝出勤日の N 日前 HH:MM（日数 0〜60・時刻は 30 分刻みの選び・初めの値 3 日前 21:00）。
+          方式が「休み希望のみ」でない店でも出す（キャスト個別に「休み希望のみ」にした人に効く＝0167）。その時は注を 1 行 */}
+      <div data-wish-off-deadline-row="1" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" }}>
+        <div style={{ minWidth: 0, flex: "1 1 240px" }}>
+          <div style={rowLabel}>休みの希望の締切<InfoTip>キャストが休みの希望を出せるのは、出勤日の N 日前の この時刻まで（日本の時刻・日は営業日で数えます）。締切を過ぎた日は本人の画面で押せません（休む時は店に連絡）。出勤の希望には締切はありません</InfoTip></div>
+          {form.shift_request_mode !== "off_only" && <p style={rowDesc}>この店の方式では休みの希望を集めません。キャスト個別に「休み希望のみ」にした人にだけ効きます</p>}
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span style={t.fieldLabel}>出勤日の</span>
+          <UnitBox post="日前" invalid={dlBad}><input type="number" min={0} max={WISH_OFF_DEADLINE_DAYS_MAX} step={1} value={Number.isFinite(dl.days) ? dl.days : ""} disabled={busy || !loaded} aria-label="休みの希望の締切（日数）"
+            onChange={(e) => setDl((d) => ({ ...d, days: e.target.value === "" ? Number.NaN : Number(e.target.value) }))} style={{ ...input, width: 56 }} /></UnitBox>
+          <select value={dl.hm} disabled={busy || !loaded} onChange={(e) => setDl((d) => ({ ...d, hm: e.target.value }))} style={{ ...input, width: "auto" }} aria-label="休みの希望の締切（時刻）">
+            {WISH_OFF_DEADLINE_HM_OPTIONS.map((hm) => <option key={hm} value={hm}>{hm}</option>)}
+          </select>
+        </div>
+        {dlBad && <p style={{ ...rowDesc, color: "var(--bad)", flexBasis: "100%" }}>締切の日数は 0〜60 日で入れてください。</p>}
       </div>
       {msg && <Toast msg={msg} style={{ margin: "10px 0 0" }} />}
       <div className="nox-actions nox-settings-save" data-settings-save="1" style={{ marginTop: 12 }}>
-        <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy || !dirty} onClick={() => { setForm(cur); setMsg(null); }}>元に戻す</button>
-        <button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={busy || !dirty || !loaded} onClick={() => void save()}>キャスト画面の設定を保存</button>
+        <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy || (!dirty && !dlBad)} onClick={() => { setForm(cur); setDl(curDl); setMsg(null); }}>元に戻す</button>
+        <button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={busy || !dirty || !loaded || dlBad} onClick={() => void save()}>キャスト画面の設定を保存</button>
       </div>
     </section>
   );

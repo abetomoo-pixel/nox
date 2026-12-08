@@ -52,7 +52,7 @@ check("m68(4-1) スタッフの日計に「時給分」列（KintaiHead wageOnly
 // ── M-69
 const sw = src("app/(manage)/setup/setup-wizard.tsx");
 check("m69(5-1) ① 自動確定の欄は 3 桁の幅（希望の締切と同じ 90）② 曜日別の必要人数に単位「人」（UnitInput・定休日は 0 で無効）③ 区分ごとの場内／フリーは ¥ の接頭辞・本指名と同じ幅 104・「（円）」なし",
-  sw.includes('unit="時間後" integer min={0} max={168} onChange={(n) => up((s) => { s.shift.auto = n; })} width={90} />') /* ★2026-11-13 夜（相談役■2 d）: 整数と範囲 */ && sw.includes('unit="日前" onChange={(n) => up((s) => { s.shift.due = n; })} width={90} />') && sw.includes('unit="人" width="100%" ariaLabel={`${w}の必要人数`}')
+  sw.includes('unit="時間後" integer min={0} max={168} onChange={(n) => up((s) => { s.shift.auto = n; })} width={90} />') /* ★2026-11-13 夜（相談役■2 d）: 整数と範囲 */ && sw.includes('unit="日前" integer min={0} max={60} onChange={(n) => up((s) => { s.shift.due = n; })} width={90} />') /* ★裁定589-e・590 Q1（12/8 R2-V の張り替え）: 期間の締切の何日前→休みの希望の締切の何日前（0〜60 の整数＝DB の wish_off_deadline_days の域）・幅 90 は同じ */ && sw.includes('unit="人" width="100%" ariaLabel={`${w}の必要人数`}')
   && sw.includes('pre={it.bt !== "pct"} unit={it.bt === "pct" ? "%" : undefined} onChange={(n) => up((s) => { s.menu[ci].items[ii].bj = n; })} width={104}') && sw.includes('↳ 場内指名／フリーのとき{it.bt === "pct" ? "（%）" : ""}'));
 // ── M-71／M-72
 const ctx: V5Ctx = { storeId: "11111111-1111-4111-8111-111111111111", current: { round_unit: 100, round_mode: "up", time_mode: "manual", time_per: "person", receipt: { address: "", tel: "", reg_no: "", footer: "" }, mine: { ...MINE_SETTINGS_DEFAULT }, tax: { business_tax_status: "taxable", price_display: "tax_excluded", invoice_status: "unregistered", invoice_reg_no: "", tax_rounding: "floor", card_surcharge_rate: 0 } } as unknown as V5Ctx["current"], deviceIdemKey: "22222222-2222-4222-8222-222222222222", staffIdemKeys: [] };
@@ -75,9 +75,10 @@ check("m75(9-1) 日タブの追加配置＝対象は選択中の日（todayDate�
   && sb.includes("data-today-add-head={todayDate}") && sb.includes("保存すると確定のシフトになり、その日のタブに出ます。") && sb.includes("<DayAddPanel date={todayDate}") && sb.includes('const isClosedForAdd = (ymd: string) => specialOf(ymd) === "closed" || (isClosedDowDay(ymd) && specialOf(ymd) !== "open");') /* ★2026-11-22: 曜日だけの判定は isClosedDowDay（isClosedDay は臨時の日を見る＝同じ結果） */
   && sb.includes('supabase.from("store_special_days").select(mig0201dOn() ? "day, kind, price_dow, open_hm, close_hm" : "day, kind, open_hm, close_hm")') /* ★2026-11-22（相談役 14:10 の 3）: price_dow と時刻も読む */);
 // ── M-76
-check("m76(10-1) 期間の必要人数＝店の曜日別の既定を初期表示（定休日は「定休」・入力不可）・−／＋のステッパー＋「名」・既定から変えた曜日だけ保存（既定に戻せば空）・「店の既定に戻す」・説明文・追加行は曜日ボタン群と TimePicker（ネイティブ select なし）",
-  sb.includes("const storeNeedOf = (dow: number): number => (closedDows.has(dow) ? 0 : needs.filter((n) => n.dow === dow).reduce((m, n) => Math.max(m, n.required), 0));") && sb.includes('data-period-need-closed="1"') && sb.includes("data-period-need-value={cur}")
-  && sb.includes("(v === def ? \"\" : String(Math.max(0, Math.min(99, v))))") && sb.includes('data-period-needs-reset="1"') && sb.includes("店の既定を表示しています。この期間だけ変える曜日を直してください。")
+// ★裁定589・590 Q8（12/8 R2-V の張り替え）: 「期間の必要人数」（① の期間だけの 7 欄・storeNeedOf・店の既定に戻す）は外した＝期間が無い（必要人数は店の曜日別の 1 本）。追加行の曜日ボタン群と TimePicker は今のまま
+check("m76(10-1) 期間の必要人数（店の既定の初期表示・ステッパー・既定から変えた曜日だけ保存・「店の既定に戻す」・説明文）は無い・追加行は曜日ボタン群と TimePicker（ネイティブ select なし）",
+  !sb.includes("const storeNeedOf = (dow: number)") && !sb.includes('data-period-need-closed="1"') && !sb.includes("data-period-need-value={cur}")
+  && !sb.includes('data-period-needs-reset="1"') && !sb.includes("店の既定を表示しています。この期間だけ変える曜日を直してください。")
   && sb.includes('<DowChips mode="single" name="need-band" ariaLabel="曜日" labels={DOW} selected={(d) => d === nDow}') /* ★M-144 ④: 曜日はボタン群のまま共通部品へ（定休日は選べない） */ && sb.includes("<TimeInput value={nFrom} onChange={setNFrom} step={30} maxHour={47}") && !sb.includes("<select value={nDow}") && !sb.includes('data-band-from="1"'));
 
 // ── M-79（不具合）: /staff の「＋ スタッフを追加」＝管理者と店長に出す・デモはボタンを出して押すと注記（入力はさせない）

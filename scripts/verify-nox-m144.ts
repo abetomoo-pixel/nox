@@ -82,8 +82,8 @@ const PB = src("app/(manage)/master/pricing/pricing-board.tsx");
 check("m144(3-6) 料金の帯＝店の定休日を読む・新しい帯の既定は定休日以外・編集で定休日は選んでいない扱い・保存は maskOfDays・曜日は DowChips（closed あり）・旧 dayChip なし",
   PB.includes('from("store_business_hours").select("dow").eq("store_id", storeId).eq("is_closed", true)') && PB.includes("setMDays(openDaysOf(closedDows))") && PB.includes("!closedDows.includes(i) && (b.dow_mask === null") && PB.includes("const dow = maskOfDays(mDays, closedDows);") && PB.includes('<DowChips name="band" ariaLabel="適用日"') && PB.includes("closed={(i) => closedDows.includes(i)}") && !PB.includes("dayChip"));
 const SB = src("app/(manage)/shift/shift-board.tsx");
-check("m144(3-7) シフト＝必要人数の曜日の行は DowMark・この期間の必要人数の曜日も DowMark・必要人数の追加の曜日は DowChips（single・定休日は選べない）・既定の曜日が定休日なら最初の営業日",
-  SB.includes("<DowMark label={label} closed={closedDow} />") && SB.includes("<DowMark label={d} closed={hol} />") && SB.includes('<DowChips mode="single" name="need-band" ariaLabel="曜日" labels={DOW} selected={(d) => d === nDow} closed={(d) => closedDows.has(d)}') && SB.includes("if (closedDows.has(nDow)) { const d = [0, 1, 2, 3, 4, 5, 6].find((x) => !closedDows.has(x)); if (d !== undefined) setNDow(d); }"));
+check("m144(3-7) シフト＝必要人数の曜日の行は DowMark・この期間の必要人数（期間だけの 7 欄）は無い（★裁定589）・必要人数の追加の曜日は DowChips（single・定休日は選べない）・既定の曜日が定休日なら最初の営業日",
+  SB.includes("<DowMark label={label} closed={closedDow} />") && !SB.includes("<DowMark label={d} closed={hol} />") /* ★裁定589・590 Q8（12/8 R2-V の張り替え）: ① の「この期間の必要人数」（期間だけの 7 欄）は外した＝期間が無い（必要人数は店の曜日別の 1 本） */ && SB.includes('<DowChips mode="single" name="need-band" ariaLabel="曜日" labels={DOW} selected={(d) => d === nDow} closed={(d) => closedDows.has(d)}') && SB.includes("if (closedDows.has(nDow)) { const d = [0, 1, 2, 3, 4, 5, 6].find((x) => !closedDows.has(x)); if (d !== undefined) setNDow(d); }"));
 
 if (fails.length) { console.error(`✗ verify:nox-m144 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-m144 OK (${pass} checks)`);

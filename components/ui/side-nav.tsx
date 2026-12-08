@@ -83,7 +83,7 @@ export default function SideNav({ groups, storeLabel , homeHref = "/" }: { /** �
                   if (on) window.dispatchEvent(new CustomEvent("nox:nav-reclick", { detail: it.href }));
                 }}>
                 <NavIcon href={it.href} />
-                <span>{it.label}</span>{it.dot ? <span className="nox-nav-dot" data-nav-dot="1" role="img" aria-label="まだキャストに公開していない期間があります" /> : null}{/* ★裁定577 Q1（束 H 版 2） */}
+                <span>{it.label}</span>
               </Link>
             );
           })}

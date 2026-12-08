@@ -28,7 +28,8 @@ const ctx: V5Ctx = { storeId: "11111111-1111-4111-8111-111111111111", current: {
 }
 // (2) M-188
 {
-  check("b4(2-1) M-188 定休＝期間外と分ける（マスに「定休」・凡例は「定休」と「期間外」）", DAY_STATE_ORDER.includes("closed") && dayStateLabelOf("closed") === "定休" && dayStateLabelOf("dim") === "期間外"
+  // ★裁定589-d（0277・R2b・12/8 R2-V の張り替え）: 期間が無くなった＝「期間外」の語は「選べない日」（今日より前・来月より先）。定休と分ける事は同じ
+  check("b4(2-1) M-188 定休＝選べない日（旧 期間外）と分ける（マスに「定休」・凡例は「定休」と「選べない日」）", DAY_STATE_ORDER.includes("closed") && dayStateLabelOf("closed") === "定休" && dayStateLabelOf("dim") === "選べない日"
     && dayStateOf({ wish: null, shift: null, open: true, closed: true }).mark === "定休" && dayStateOf({ wish: null, shift: null, open: false }).key === "dim");
   const days = monthDaysOf("2026-11");
   const sun = new Set(days.filter((d) => dowOfYmd(d) === 0));
@@ -69,7 +70,9 @@ const ctx: V5Ctx = { storeId: "11111111-1111-4111-8111-111111111111", current: {
 // (7) M-186
 {
   const sb = src("app/(manage)/shift/shift-board.tsx"), nt = src("lib/nox/people/notify.ts");
-  check("b4(7-1) M-186 1 人への催促も remind＝裁定459 で既定 OFF（お知らせ扱いにしない）", sb.includes('ref: notifRefOf("shift_periods", pe.id), remind: true });') && nt.includes("lineNotifyAllowedOf(supabase, p.castId, p.lineKind ?? p.kind, { remind: p.remind })") && lineNotifyKindOfNotif("other", { remind: true }) === "remind" && lineNotifyKindOfNotif("other") === "notice");
+  // ★裁定590 Q14（12/8 R2-V の張り替え）: 催促（1 人への催促・未提出の一括）はシフトの画面から外した＝shift-board に remind の送りが無い・店舗設定の LINE の種類に「催促」を出さない。
+  //   送りの道（notify.ts の remind の印・種類の写像）は残る（鍵と値は DB に残す）
+  check("b4(7-1) M-186→590 Q14 催促は送る所が無い（shift-board に remind: true が無い・LINE の種類の画面に出さない）・remind の印の道は残る（既定 OFF）", !sb.includes("remind: true") && !sb.includes("async function sendRemindAll(") && !sb.includes("async function remindOne(") && src("app/(manage)/master/line-config-panel.tsx").includes("{LINE_NOTIFY_KINDS_SHOWN.map((k) => (") && nt.includes("lineNotifyAllowedOf(supabase, p.castId, p.lineKind ?? p.kind, { remind: p.remind })") && lineNotifyKindOfNotif("other", { remind: true }) === "remind" && lineNotifyKindOfNotif("other") === "notice");
 }
 // (8) M-192
 {

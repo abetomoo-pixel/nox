@@ -11,8 +11,7 @@
 //   ②時間の既定＝希望ありなら希望時間・なければ店の営業時間（30 分刻みの選択式・24 時を超えたら翌）
 //   ③複数人を選んで「時間をそろえる」で同じ時間に・④定休日はブロック（closed）
 //   ⑤出勤不可（休み希望・RPC の unavailable）は「それでも追加」＋理由必須（shift_set の p_override_reason）。保存は採用・確定＋本人へ通知（M-11／M-13）。
-import { notifyCast } from "@/lib/nox/people/notify"; // ★便 M-11／M-13
-import { shiftAddedBody } from "@/lib/nox/people/notify-text";
+import { notifyConfirmed } from "@/lib/nox/people/notify"; // ★便 M-11／M-13 ★裁定589-c（R2a）: 確定の知らせ（人ごとに 1 通・LINE は「シフトの確定」）
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
@@ -64,10 +63,9 @@ function rpcErrJa(msg: string | undefined): string {
 }
 
 export default function DayAddPanel({
-  date, casts, photoUrls, bhRows, assignedCastIds, onSaved, onDirtyChange, wishes = [], closed = false, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, notifyOkOf,
+  date, casts, photoUrls, bhRows, assignedCastIds, onSaved, onDirtyChange, wishes = [], closed = false, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {},
 }: {
-  /** ★裁定569-7-b: その日が本人に見えるか（一度も公開していない期間の今日以後は false＝行ごとの知らせを送らない）。無ければ今のとおり送る */
-  notifyOkOf?: (ymd: string) => boolean;
+  // ★裁定589（12/7 夜・R2a）: 知らせの柵 notifyOkOf（本人に見える日か）は外した＝確定はいつの分でも本人に見える
   /** ★便 A M-65: 基本の働き方（cast_id → 曜日 → 可／不可／相談）＝不可は赤「不可」・相談は黄「相談」（希望が優先） */
   availByCast?: Record<string, Partial<Record<number, Avail>>>;
   /** ★M-91: cast_id → 曜日 → 時刻の制限（from_min／to_min） */
@@ -80,7 +78,7 @@ export default function DayAddPanel({
   /** この日にすでにシフトがあるキャスト（★便 M2 M-19: 一覧に出さない） */
   assignedCastIds: string[];
   /** 1件以上保存できたら呼ぶ（親が load() でカレンダーを更新） */
-  onSaved: (confirmedDates?: string[]) => void | Promise<void>; // ★裁定577 Q5（束 H 版 2）: 確定で足した日（この窓は確定だけ）
+  onSaved: () => void | Promise<void>; // ★裁定589（R2a）: 確定で足した日の受け渡し（束 H の聞く窓）は外した
   /** バッファ有無の通知（親の閉じる操作で破棄確認に使う） */
   onDirtyChange: (dirty: boolean) => void;
   /** ★便 M2 M-19: シフト希望（全期間・この日の分だけ使う）＝希望あり（時間の既定）／休み希望（出勤不可） */
@@ -145,20 +143,21 @@ export default function DayAddPanel({
     if (busy || rows.length === 0 || blocked) return;
     setBusy(true); setMsg(null);
     const rest: Row[] = [];
-    let ok = 0;
+    let ok = 0; const fixed: { id: string | null; cast_id: string; date: string; start_hm: string; end_hm: string }[] = [];
     // 行ごと順次（裁定121-4）。失敗行は err 付きで残す＝部分成功でも閉じない・再試行可。
     for (const r of rows) {
-      const { error } = await supabase.rpc("shift_set", {
+      const { data: nid, error } = await supabase.rpc("shift_set", {
         p_id: null, p_cast_id: r.castId, p_date: date, p_start_hm: r.start, p_end_hm: r.end,
         p_status: "confirmed", p_override_reason: r.needReason ? r.reason.trim() : null, // ★便 M-11: 既定は採用・確定／★便 M2 M-19: 出勤不可は理由つき
       });
       if (error) rest.push({ ...r, err: rpcErrJa(error.message), needReason: r.needReason || error.message.includes("unavailable") });
-      else { ok += 1; if (notifyOkOf?.(date) ?? true) void notifyCast(supabase, { castId: r.castId, kind: "shift_added", body: shiftAddedBody(date, r.start, r.end) }); } // ★便 M-13: 本人へ通知
+      else { ok += 1; fixed.push({ id: typeof nid === "string" ? nid : null, cast_id: r.castId, date, start_hm: r.start, end_hm: r.end }); } // ★便 M-13: 本人へ通知（下でまとめて）
     }
+    if (fixed.length > 0) void notifyConfirmed(supabase, fixed); // ★裁定589-c・590 Q7: 1 回の保存で人ごとに 1 通（この窓は 1 日なので 1 人 1 日）
     setRows(rest);
     setBusy(false);
-    if (ok > 0) await onSaved([date]); // ★裁定577 Q5
-    if (rest.length === 0) { setListOpen(false); setMsg(`${ok}件を採用・確定で保存しました（${(notifyOkOf?.(date) ?? true) ? "本人に通知" : "期間がまだ公開前のため本人には見えず、通知もしていません"}）`); }
+    if (ok > 0) await onSaved();
+    if (rest.length === 0) { setListOpen(false); setMsg(`${ok}件を採用・確定で保存しました（本人に通知）`); }
     else setMsg(`${ok}件を保存しました。${rest.length}件は保存できませんでした（下の行を直して、もう一度保存できます）`);
   }
 

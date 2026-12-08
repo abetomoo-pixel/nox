@@ -6,11 +6,13 @@ export const LINE_NOTIFY_KINDS = ["notice", "shift_published", "shift_changed", 
 export type LineNotifyKind = (typeof LINE_NOTIFY_KINDS)[number];
 export const LINE_NOTIFY_LABEL: Record<LineNotifyKind, string> = {
   notice: "お知らせ（「LINE で送る」にチェックしたとき）",
-  shift_published: "シフトの公開（期間の確定）",
+  shift_published: "シフトの確定", // ★裁定590 Q10（12/7 夜・R2a）: 鍵の名前と値はそのまま・字だけ「シフトの公開（期間の確定）」→「シフトの確定」（確定の時の知らせ＝人ごとに 1 通）
   shift_changed: "シフトの変更（追加／外し／時間変更・送り返し・基本の働き方の変更）",
   remind: "シフト希望の催促",
 };
 export const LINE_NOTIFY_DEFAULT: Record<LineNotifyKind, boolean> = { notice: true, shift_published: false, shift_changed: false, remind: false };
+/** ★裁定590 Q14・R2a-4（12/7 夜）: 店舗設定の画面に出す種類＝催促（remind）は送る所が 0 になったので出さない（鍵と値は DB に残す・保存は 4 鍵を今のまま明示） */
+export const LINE_NOTIFY_KINDS_SHOWN: readonly LineNotifyKind[] = LINE_NOTIFY_KINDS.filter((k) => k !== "remind");
 export const LINE_NOTIFY_KEY = "line_notify";
 export const LINE_NOTIFY_COUNT_NOTE = "1 回の送信＝友だち（連携している人）の数ぶん数えられます。無料枠は月 200 通。";
 export const LINE_PLAN_UPGRADE_NOTE = "無料枠を超えて送る店は、LINE 側でライトプラン（5,000 通／月・5,000 円＋税）へ。";
@@ -35,7 +37,7 @@ export function lineNotifyOf(settings: Record<string, unknown> | null | undefine
 }
 export const lineNotifyOnOf = (settings: Record<string, unknown> | null | undefined, kind: LineNotifyKind): boolean => lineNotifyOf(settings)[kind];
 
-/** 通知の kind（cast_notifications の kind・LINE 台帳の kind）→ 設定の種類。公開＝shift_published・shift_* ＝shift_changed・催促（other＋remind の印）＝remind・それ以外＝notice */
+/** 通知の kind（cast_notifications の kind・LINE 台帳の kind）→ 設定の種類。確定＝shift_published（呼ぶ側が lineKind で渡す）・shift_* ＝shift_changed・催促（other＋remind の印）＝remind・それ以外＝notice */
 export function lineNotifyKindOfNotif(kind: string, opts?: { remind?: boolean }): LineNotifyKind {
   if (opts?.remind) return "remind";
   if (kind === "shift_published") return "shift_published";

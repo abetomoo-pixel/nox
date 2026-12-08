@@ -12,7 +12,7 @@ import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { useIsDemo } from "@/lib/nox/demo/context";
 import { LINE_CONFIG_KEYS, LINE_CONFIG_LABEL, LINE_LIMIT_NOTE, LINE_PLAN_TIERS, LINE_SECRET_KINDS, LINE_SECRET_LABEL, LINE_SECRET_PLACEHOLDER, siteOriginOf, lineConfigErrorOf, lineConfigPatchOf, lineConfiguredOf, lineLimitErrorOf, lineLimitLabelOf, lineLimitStepOf, lineLoginReadyOf, type LineConfig, type LineConfigKey, type LineSecretKind } from "@/lib/nox/line/liff-endpoint";
 import { jstMonthOf, lineForecastOf, lineMonthLineOf, lineStatusOf, lineStatusTextOf, type LineMonthRow } from "@/lib/nox/line/push-forecast";
-import { LINE_NOTIFY_COUNT_NOTE, LINE_NOTIFY_DEFAULT, LINE_NOTIFY_KINDS, LINE_NOTIFY_LABEL, LINE_NOTIFY_OWNER_NOTE, LINE_NOTIFY_SAVE_PENDING_NOTE, LINE_NOTIFY_SAVED_MSG, lineNotifyOf, lineNotifyPatchOf, type LineNotifyKind } from "@/lib/nox/line/notify-kinds"; // ★M-114（裁定459）★0199（種類ごとの保存）
+import { LINE_NOTIFY_COUNT_NOTE, LINE_NOTIFY_DEFAULT, LINE_NOTIFY_KINDS, LINE_NOTIFY_KINDS_SHOWN, LINE_NOTIFY_LABEL, LINE_NOTIFY_OWNER_NOTE, LINE_NOTIFY_SAVE_PENDING_NOTE, LINE_NOTIFY_SAVED_MSG, lineNotifyOf, lineNotifyPatchOf, type LineNotifyKind } from "@/lib/nox/line/notify-kinds"; // ★M-114（裁定459）★0199（種類ごとの保存）
 import { mig0199On } from "@/lib/nox/rules-0175/flag"; // ★0199（M-114）: 保存は白名単 line_notify の後
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）
 import LineUrls from "@/components/nox/line-urls"; // ★2026-11-22: LINE Developers に貼る URL（運営の代行と同じ部品）
@@ -174,7 +174,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
       <div style={{ marginTop: 16, display: "grid", gap: 6 }} data-line-notify-kinds="1" data-line-notify-editable={notifyEditable ? "1" : "0"}>
         <span style={t.fieldLabel}>LINE で送る通知の種類<InfoTip>{LINE_NOTIFY_COUNT_NOTE}</InfoTip></span>
         <div style={{ display: "grid", gap: 4 }}>
-          {LINE_NOTIFY_KINDS.map((k) => (
+          {LINE_NOTIFY_KINDS_SHOWN.map((k) => ( /* ★R2a-4: 催促は出さない */
             <label key={k} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, minHeight: 32 }} data-line-notify-kind={k} data-line-notify-on={notify[k] ? "1" : "0"}>
               <input type="checkbox" checked={notify[k]} disabled={!notifyEditable || busy} onChange={(e) => setNotify((n) => ({ ...n, [k]: e.target.checked }))} aria-label={LINE_NOTIFY_LABEL[k]} />{LINE_NOTIFY_LABEL[k]}{LINE_NOTIFY_DEFAULT[k] ? "（既定 ON）" : "（既定 OFF）"}
             </label>

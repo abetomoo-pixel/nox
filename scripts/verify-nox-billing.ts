@@ -362,8 +362,11 @@ async function main() {
       !eRun && Array.isArray(runRows) && runRows.length === 1, eRun?.message ?? JSON.stringify(runRows));
     // ★0103 追随: 提出可能日は「自店の open 期間内」のみ＝seed:f0 の常設 open 期間（2026-07-01〜31）
     //   内の 07-22 を使う（rls F1d の 07-15 と別日＝duplicate wish 回避）。前 run 残骸は下の掃除で除去済み。
-    await admin.from("shift_wishes").delete().eq("store_id", storeA1).eq("date", "2026-07-22"); // 裁定E: 前 run 残骸の掃除（失敗中断に備えた冪等化）
-    const { data: wishId, error: eWish } = await castA.rpc("shift_wish_submit", { p_date: "2026-07-22", p_start_hm: "20:00", p_end_hm: "24:00" });
+    // ★0277（裁定589-d・590 Q4・12/8 R2-V の張り替え＝verify_after_0277.patch）: 受付は期間を見ず「今日（営業日）〜来月の末日」（2026-07-22 は 'past date'）＝来月の 22 日
+    //   （rls F1d の来月 5／6 日・anon-guard 段26 の来月 15／17／18 日と別日）。locked 中でも成功する（事実記録）事を見るのは同じ
+    const wish47 = (() => { const b = new Date(Date.now() + 3 * 3600_000); return new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + 1, 22)).toISOString().slice(0, 10); })();
+    await admin.from("shift_wishes").delete().eq("store_id", storeA1).eq("date", wish47); // 裁定E: 前 run 残骸の掃除（失敗中断に備えた冪等化）
+    const { data: wishId, error: eWish } = await castA.rpc("shift_wish_submit", { p_date: wish47, p_start_hm: "20:00", p_end_hm: "24:00" });
     check("段47-3 ★除外 shift_wish_submit は locked 中でも成功する（希望提出＝事実記録）",
       !eWish && typeof wishId === "string", eWish?.message ?? `got ${JSON.stringify(wishId)}`);
     if (typeof wishId === "string") created.wishes.push(wishId);

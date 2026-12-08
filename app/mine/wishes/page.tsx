@@ -8,7 +8,7 @@ import { nextPeriodOf } from "@/lib/nox/payroll/attention";
 import { DaysNormNote } from "../schedule-card"; // ★便 X13-G W-22 ⑤
 import { daysCountOf, daysNormLineOf, scheduleOf, type ScheduleShift, type ScheduleWish } from "@/lib/nox/mine/schedule";
 import { daysNormTargetsOf } from "@/lib/nox/mine/days-norm-server";
-import { mineSettingsOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-7（便 M4-1）: 店設定 shift_request_mode（'shift'／'off_only'）
+import { mineSettingsOf, wishOffDeadlineOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-7（便 M4-1）: 店設定 shift_request_mode（'shift'／'off_only'）
 import { resolveWishMode, wishPageTextOf, wishRowLabelOf, storeDecidesOf, STORE_DECIDES_NOTE } from "@/lib/nox/mine/wish-mode"; // ★0191 ★4: 店が決める
 import { WISH_STATE_COLOR, WISH_STATE_LABEL, wishStateDetailOf, wishStateOf, type ShiftStatusLike, type WishStatusLike } from "@/lib/nox/shift/wish-state"; // ★裁定345
 
@@ -88,7 +88,7 @@ export default async function WishesPage() {
       <section className="nox-cardtop" style={t.card}>
         <h2 style={title}>{text.submitHeading}</h2>
         <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>{text.note}</p>
-        <WishForm mode={mode} />
+        <WishForm mode={mode} cutoff={cutoff} offDeadline={wishOffDeadlineOf(storeRow?.settings_json)} />{/* ★0277（R2b・589-e）: 締めの時刻（営業日の今日）と休みの希望の締切（店の設定・無い時 3 日前 21:00）。stores は本人の RLS で自店 1 行を読める（mig0106） */}
       </section>
       )}
 

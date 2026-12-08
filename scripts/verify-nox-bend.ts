@@ -37,9 +37,10 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
 const sb = src("app/(manage)/shift/shift-board.tsx");
 check("bend(2-1) 月カレンダーのセル＝期間なしの日も割当モーダル（①への分岐なし）", sb.includes('onClick={() => { setSelDate(ymd); setDayModal("calendar"); }} /* ★便 D M-95') && !sb.includes("if (periodNoneOf(ymd) && isManagerUp) { openNewPeriodAt(ymd); return; }"));
 // (3) M-96
-check("bend(3-1) makeStepsOf＝店が決める店は ③配置→④公開 の 2 段・それ以外は 4 段（VIEW_TABS.make と同一）", makeStepsOf(true).map(([k]) => k).join("/") === "queue/publish" && makeStepsOf(false) === VIEW_TABS.make);
-check("bend(3-2) shift-board＝stores.settings_json.shift_request_mode==='store' を読む・2 段の店で ①②に居たら ③へ・data-shift-steps=2／マスタ › 店舗設定の 3 択目「店が決める」",
-  sb.includes('setStoreDecides(sj.shift_request_mode === "store")') && sb.includes('if (storeDecides && (tab === "build" || tab === "submit")) setTab("queue");') && sb.includes('data-shift-steps={storeDecides ? "2" : "1"}')
+// ★裁定589（12/8 R2-V の張り替え）: ① 期間を作る と ④ 公開シフト を外した＝店が決める店は シフト配置 の 1 段（手順の列を出さない）・それ以外は 2 段（提出一覧→シフト配置）
+check("bend(3-1) makeStepsOf＝店が決める店は シフト配置 の 1 段・それ以外は 2 段（VIEW_TABS.make と同一）", makeStepsOf(true).map(([k]) => k).join("/") === "queue" && makeStepsOf(false) === VIEW_TABS.make && VIEW_TABS.make.length === 2);
+check("bend(3-2) shift-board＝stores.settings_json.shift_request_mode==='store' を読む・店が決める店で 提出一覧 に居たら シフト配置 へ・手順の列は 2 段の店だけ（data-shift-steps＝段の数）／マスタ › 店舗設定の 3 択目「店が決める」",
+  sb.includes('setStoreDecides(sj.shift_request_mode === "store")') && sb.includes('if (storeDecides && tab === "submit") setTab("queue");') && sb.includes('{viewOfTab(tab) === "make" && makeStepsOf(storeDecides).length > 1 && (') && sb.includes('data-shift-steps={makeStepsOf(storeDecides).length}')
   && src("app/(manage)/master/mine-settings-panel.tsx").includes('(["shift", "off_only", "store"] as const).map((v) => [v, SHIFT_REQUEST_MODE_LABEL[v]] as const)'));
 // (4) M-98
 const rb = src("app/(manage)/report/report-board.tsx");
@@ -75,7 +76,7 @@ check("bend(7-6) 初期設定 ⑦（給与・報酬）＝遅刻控除／当欠�
   const o = lineQuotaViewOf({ sent: 200, limit: 200, month: "2026-11-01", dayOfMonth: 20, daysInMonth: 30 });
   const e = lineQuotaViewOf({ sent: 1, limit: 200, month: "2026-11-01", dayOfMonth: 1, daysInMonth: 30 });
   check("bend(8-2) 90% 以上＝注意・上限超え＝over・バーは 100% で止まる・1 日目の見込み 30 通でも near にしない（3 日目以降）", w.warn && w.status === "near" === (w.forecast > 200) && o.warn && o.status === "over" && o.sentPct === 100 && e.forecast === 30 && !e.warn && e.status === "normal");
-  check("bend(8-3) 注記＝数えられる通知（シフトの公開・変更・お知らせ）・返事は数えない", LINE_QUOTA_KINDS_NOTE.includes("シフトの公開") && LINE_QUOTA_KINDS_NOTE.includes("お知らせ") && LINE_QUOTA_KINDS_NOTE.includes("友だち追加への返事は数えません"));
+  check("bend(8-3) 注記＝数えられる通知（シフトの確定・変更・お知らせ）・返事は数えない（★裁定590 Q10・12/8 R2-V: 「シフトの公開」→「シフトの確定」）", LINE_QUOTA_KINDS_NOTE.includes("シフトの確定") && !LINE_QUOTA_KINDS_NOTE.includes("シフトの公開") && LINE_QUOTA_KINDS_NOTE.includes("お知らせ") && LINE_QUOTA_KINDS_NOTE.includes("友だち追加への返事は数えません"));
   const lq = src("components/nox/line-quota-card.tsx");
   check("bend(8-4) LineQuotaCard＝stores.line_config／line_monthly_limit＋line_push_month_summary（JST 暦月）・未設定は「LINE 連携を設定する」の 1 行・ホーム（店長以上）とお知らせ（一覧の上）に置く",
     lq.includes('supabase.rpc("line_push_month_summary", { p_month: jstMonthOf(Date.now()).month })') && lq.includes('data-line-quota="unset"') && lq.includes("LINE 連携を設定する</Link>") && lq.includes('data-line-quota={v.warn ? "warn" : "ok"}')

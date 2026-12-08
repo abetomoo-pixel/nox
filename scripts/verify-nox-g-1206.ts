@@ -41,7 +41,8 @@ check("g(4-1) G-4：列見出しは「適用する月」（2 か所）・「適�
 check("g(4-2) G-4：適用履歴の見出しと断りの字（旗 true）が月の字", cs.includes("適用履歴（新しい順・今のものは「〜現在」）") && cs.includes('mig0205On() ? "適用する月は、今の割り当ての月より後の月にしてください"') && !cs.includes("適用開始日は、現在の適用開始日より後の日付にしてください"));
 // DL の足し
 const sb = src("app/(manage)/shift/shift-board.tsx");
-check("g(5-1) DL：① の編集で公開済みの期間は締切を字で出すだけ（④ の「締切を延ばす」を案内）・未公開の期間は今のまま日付の欄", sb.includes('data-period-deadline-fixed="published"') && sb.includes("（公開済みの期間の締切は ④ の「締切を延ばす」で延ばします）") && sb.includes('<DatePicker value={pDeadline} max={pEnd || null}'));
+// ★裁定589・590 Q8（12/8 R2-V の張り替え）: ① 期間を作る（期間の編集の締切の欄・公開済みの期間の締切の字）と ④ の「締切を延ばす」（裁定574）は外した＝期間の締切が無い（休みの希望の締切は店の設定 wish_off_deadline_*）
+check("g(5-1) DL→589：① の期間の編集（締切の欄 pDeadline・公開済みの期間の締切の字）と ④ の「締切を延ばす」は無い", !sb.includes('data-period-deadline-fixed="published"') && !sb.includes("（公開済みの期間の締切は ④ の「締切を延ばす」で延ばします）") && !sb.includes("<DatePicker value={pDeadline}") && !sb.includes("data-shift-deadline-extend-open"));
 
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-g-1206 OK ${pass} checks（束 G の小さい直し＝G-1〜G-4・DL の足し）`);

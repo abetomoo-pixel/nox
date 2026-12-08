@@ -31,7 +31,6 @@ import { mig0196On, mig0199On } from "@/lib/nox/rules-0175/flag"; // ★便 E �
 import * as t from "@/lib/nox/ui/theme";
 import { StoreHoursProvider } from "@/components/ui/store-hours-context"; // ★M-145: 時刻の選択の既定（営業開始・終了・切替時刻）
 import { storeHoursOf } from "@/lib/nox/time/store-hours-server";
-import { publishRemindsServerOf } from "@/lib/nox/shift/publish-remind-server"; // ★裁定577 Q1（束 H 版 2）
 import { registerVisibilityServerOf } from "@/lib/nox/register/register-visibility-server"; // ★M-158／M-159: レジの出し分けは 1 つの関数
 import { castRegisterGuideOf } from "@/lib/nox/register/cast-register-guide"; // ★2026-11-19 昼（相談役 ②）: レジを使えない cast の案内
 import CastRegisterGuidePanel from "@/components/nox/cast-register-guide";
@@ -133,8 +132,7 @@ export default async function ManageLayout({ children }: { children: React.React
   const billingLocked = billingWritable === false;
   const { data: myStoreId } = await supabase.rpc("auth_store_id"); // ★M-145
   const storeHours = await storeHoursOf(supabase, (curStoreId ?? (myStoreId as string | null)) ?? null); // ★0203: 今見ている店（旗 false＝auth_store_id のまま）
-  // ★裁定577 Q1（束 H 版 2）: 左のナビの「シフト」の赤い点＝今見ている店に、始まる 3 日前からの警告中の未公開の期間がある時だけ（店長以上・読みは RLS の SELECT 2 本）
-  const pubWarnDot = isManagerUp ? (await publishRemindsServerOf(supabase, (curStoreId ?? (myStoreId as string | null)) ?? null, storeHours.cutoff)).some((r) => r.warn) : false;
+  // ★裁定589-g（12/7 夜・R2a）: ナビの「シフト」の赤い点（公開の押し忘れ・束 H）は外した＝公開の段が無い（読みの SELECT 2 本も無くなる）
   const pendingSetup = pendingSetupStoresOf({ flag: mig0203On(), role: role as string, stores: multi }); // ★0203（■2-d）: 初期設定の前の店の案内（2 店以上の owner）
   // ★裁定475 追補1 の 2（2026-11-10）: お試しの案内（オーナーだけ＝org_billing の RLS SELECT は owner 限定）。7 日前から帯・前日は強め・終了後は失効の帯の文言をお試し用に。デモは出さない。
   let trialNote: string | null = null; let trialEnded = false;
@@ -174,7 +172,7 @@ export default async function ManageLayout({ children }: { children: React.React
           ...(isManagerUp ? [{ href: "/master/stock", label: "在庫" }] : []),
         ] },
         { label: "スタッフ", items: [
-          ...(isManagerUp || staffShift ? [{ href: "/shift", label: "シフト", ...(pubWarnDot ? { dot: true } : {}) }] : []), // ★裁定381: staff は can_shift のみ・★裁定577 Q1（束 H 版 2）: 公開の押し忘れの警告中だけ赤い点（店長以上）
+          ...(isManagerUp || staffShift ? [{ href: "/shift", label: "シフト" }] : []), // ★裁定381: staff は can_shift のみ
           // 文言統一（Agoora 裁定確定）: 旧称を廃し「キャスト」表記に統一
           ...(isManagerUp ? [{ href: "/casts", label: "キャスト" }, { href: "/staff", label: "スタッフ" }, { href: "/payroll", label: "給与" }] : []),
           ...(role === "staff" ? [{ href: "/staff/me", label: "勤怠" }] : []), // ★0172（裁定356・便 P172）: スタッフ本人の勤怠・報酬（読取のみ）

@@ -856,6 +856,12 @@ let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営�
   // F1d: 勤怠・シフト（cast セルフ／盲目記録／decide 自動生成／パターン1・2）（mig0008/0009）
   // ══════════════════════════════════════════════════════════
   let wishId = "";
+  // ★0277（裁定589-d・590 Q1〜Q4・12/8 R2-V の張り替え＝verify_after_0277.patch）: shift_wish_submit は「今日（営業日）より前は 'past date'・来月の末日より後は 'too far ahead'・
+  //   休みは締切（既定 3 日前 21:00）を過ぎたら 'off deadline passed'」＝固定の 2026-07-15／07-16（今は過去）では希望が出せない。希望の 2 件は来月の 5 日（出勤）と 6 日（休み）で出す
+  //   （A1 の締め 06:00 の営業日の来月＝来月の 5／6 日は今日から 5 日以上先＝休みの締切の前）。打刻・連絡（attendance）・shift_set の拒否は今のまま 07-15。生成物は段の終わりに消す（来月に残さない）。
+  const F1D_BIZ = new Date(Date.now() + 3 * 3600_000);
+  const F1D_YMD = (d: number) => new Date(Date.UTC(F1D_BIZ.getUTCFullYear(), F1D_BIZ.getUTCMonth() + 1, d)).toISOString().slice(0, 10);
+  const F1D_W = F1D_YMD(5), F1D_OFF = F1D_YMD(6);
   {
     // ★0103 追随（裁定E）: 本段は castA1a の 07-15 に wish→decide→shift を作る。0103 の
     //   duplicate wish／shifts_cast_date_key により前 run の残骸があると2回目が赤になるため、
@@ -865,23 +871,23 @@ let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営�
         auth: { autoRefreshToken: false, persistSession: false },
       });
       const { data: stA1 } = await adm.from("stores").select("id").eq("name", STORE_A1).single();
-      await adm.from("shifts").delete().eq("store_id", stA1!.id).in("date", ["2026-07-15", "2026-07-16"]);
-      await adm.from("shift_wishes").delete().eq("store_id", stA1!.id).in("date", ["2026-07-15", "2026-07-16"]);
-      // ★教訓125（2026-10-29）: 0176 の shift_periods_auto_close（cron nox-shift-periods-close・毎朝 06:20）が fixture の 7 月の期間（open・締切 2026-07-05）を closed にする
-      //   →shift_wish_submit が period_not_open→本段が null で異常終了（10/29 の f0 で発覚＝10/28 の cron 初回以降）。fixture の状態に依存する段は冒頭で自ら整える＝open に戻す（seed:f0 と同じ状態・cron は翌朝また閉じる）
-      const { error: ePo } = await adm.from("shift_periods").update({ status: "open" }).eq("store_id", stA1!.id).eq("start_date", "2026-07-01");
-      check("F1d 前提＝fixture の 7 月の期間を open に戻す（cron の auto_close 対策・教訓125）", !ePo, ePo?.message);
+      await adm.from("shifts").delete().eq("store_id", stA1!.id).in("date", ["2026-07-15", "2026-07-16", F1D_W, F1D_OFF]);
+      await adm.from("shift_wishes").delete().eq("store_id", stA1!.id).in("date", ["2026-07-15", "2026-07-16", F1D_W, F1D_OFF]);
+      // ★教訓125（2026-10-29）の前提（fixture の 7 月の期間を open に戻す＝期間の柵 period_not_open の対策）は ★0277（12/8 R2-V）で外した＝受付が期間を見ない。
+      //   代わりの前提＝出す日が受付の範囲（今日〜来月の末日）の中にある（来月の 5 日・6 日）
+      const today1 = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+      check("F1d 前提＝希望の日（来月の 5 日・6 日）は今日（営業日）より後で来月の中（受付の範囲・休みは締切の前）", F1D_W > today1 && F1D_OFF > F1D_W && F1D_OFF.slice(0, 7) === F1D_W.slice(0, 7), `${today1}・${F1D_W}・${F1D_OFF}`);
     }
     // ── castA1a: セルフ経路 ──
     const c = await signIn("castA1a");
     // 希望提出（自分のみ・26:00 の 24h 超表記）
-    const { data: w1, error: eW } = await c.rpc("shift_wish_submit", { p_date: "2026-07-15", p_start_hm: "20:00", p_end_hm: "26:00" }); // ★0160: 4 引数（p_kind default 'work'）＝3 引数呼出は同値
+    const { data: w1, error: eW } = await c.rpc("shift_wish_submit", { p_date: F1D_W, p_start_hm: "20:00", p_end_hm: "26:00" }); /* ★0277: 来月の 5 日 */ // ★0160: 4 引数（p_kind default 'work'）＝3 引数呼出は同値
     check("F1d wish_submit 成功", !eW && typeof w1 === "string", eW?.message);
     wishId = w1 as string;
     // ★0160（裁定326-7／追補2-4）: p_kind 省略＝'work'・時刻はそのまま・off 希望は時刻 null（rls 面は cast 自身の行が読める）
     const { data: wk } = await c.from("shift_wishes").select("kind, start_hm, end_hm").eq("id", wishId).maybeSingle();
     check("F1d ★0160 shift_wishes.kind＝'work'（p_kind 省略の既定）・時刻不変", wk?.kind === "work" && wk?.start_hm === "20:00" && wk?.end_hm === "26:00", JSON.stringify(wk));
-    const { data: wOff, error: eOff } = await c.rpc("shift_wish_submit", { p_date: "2026-07-16", p_start_hm: null, p_end_hm: null, p_kind: "off" });
+    const { data: wOff, error: eOff } = await c.rpc("shift_wish_submit", { p_date: F1D_OFF, p_start_hm: null, p_end_hm: null, p_kind: "off" }); /* ★0277: 来月の 6 日（締切の前） */
     const { data: wkOff } = await c.from("shift_wishes").select("kind, start_hm, end_hm").eq("id", wOff as string).maybeSingle();
     check("F1d ★0160 off 希望（p_kind 'off'・時刻 null）が提出でき kind='off'・時刻 null で読める", !eOff && wkOff?.kind === "off" && wkOff?.start_hm === null && wkOff?.end_hm === null, eOff?.message ?? JSON.stringify(wkOff));
     if (typeof wOff === "string") { // off 希望は 07-16（F1d-SD 専用日）に残さない＝即消す（後段の shift_set／attendance_set と無関係にする）
@@ -959,7 +965,7 @@ let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営�
     const { data: sFull } = await admin.from("shifts").select("org_id, store_id").eq("id", shiftId).single();
     const { error: eDup } = await admin.from("shifts").insert({
       org_id: sFull!.org_id, store_id: sFull!.store_id, cast_id: castIdA,
-      date: "2026-07-15", start_hm: "20:00", end_hm: "26:00", status: "planned",
+      date: F1D_W /* ★0277: 希望の日（来月の 5 日） */, start_hm: "20:00", end_hm: "26:00", status: "planned",
       wish_id: wishId, created_by: (await admin.from("users").select("id").eq("email", FIXTURE_USERS.managerA1.email).single()).data!.id,
     });
     // ★0103 後は (cast_id,date) UNIQUE（shifts_cast_date_key）が先に当たることもある＝
@@ -972,6 +978,9 @@ let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営�
     const { data: needs } = await c.from("staffing_needs").select("dow, required");
     check("F1d manager が staffing_needs 可視", (needs ?? []).some((n) => n.dow === 5 && n.required === 4), JSON.stringify(needs));
     await c.auth.signOut();
+    // ★0277（12/8 R2-V）: 希望と採用でできた店の仮は来月の日＝ほかの検査の来月に残さない（07-15 の時は過去の日なので残していた）。shifts→shift_wishes の FK 順
+    await admin.from("shifts").delete().eq("wish_id", wishId);
+    await admin.from("shift_wishes").delete().eq("id", wishId);
   }
 
   // ══════════════════════════════════════════════════════════

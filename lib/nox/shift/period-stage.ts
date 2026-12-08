@@ -2,7 +2,6 @@
 //   status の実値＝draft／open／closed／published（0101 の CHECK・遷移は shift_period_set の p_status＝自由・planbar は draft⇄published の 2 ボタン）。
 //   語は 4 語固定（裁定274 の 3 タブ語「今日／作る／確定」と衝突しない）: 作成中／募集中／配置中／公開済み（★裁定406 で closed＝「仮シフト調整」→「配置中」）。
 import { mdOf } from "./period";
-import { addDays } from "../biz-date";
 
 export const PERIOD_STAGES = ["draft", "open", "closed", "published"] as const;
 export type PeriodStatus = (typeof PERIOD_STAGES)[number];
@@ -44,19 +43,5 @@ export function periodIndexOfDate(periods: readonly PeriodLike[], ymd: string): 
   return periods.findIndex((p) => p.start_date <= ymd && ymd <= p.end_date);
 }
 
-/** 期間ごとのセル背景（既存トークンのみ・4 色を循環・新トークン 0） */
-export const PERIOD_TONES = ["var(--goldface2)", "var(--primary-soft)", "var(--warning-soft)", "var(--card2)"] as const;
-export const periodToneOf = (index: number): string | null => (index < 0 ? null : PERIOD_TONES[index % PERIOD_TONES.length]);
-
-/** 確定シフトの「未確定」印: その日を含む期間があり、かつ一度も公開していないとき true（期間の無い日は印なし＝表示を変えない側）。
- *  ★裁定569-7-c: today（営業日）を渡すと、今日より前の日は false＝本人に見える日（RLS の shift_day_visible_to_cast と同じ式・0275）。
- *  ★裁定577 B（束 H・仮 0276）: status に 'confirmed' を渡すと、今日と明日（営業日）の確定も false＝公開していなくても本人に見える（RLS の shift_day_visible_to_cast(store, date, status) と同じ式）。
- *    店の仮（planned）は今のまま今日以後を隠す・確認待ち（proposed）は呼び出し側が先に通す（RLS と同じ）。 */
-export function isUnpublishedDay(periods: readonly PeriodLike[], ymd: string, today?: string, status?: string): boolean {
-  const i = periodIndexOfDate(periods, ymd);
-  if (i < 0 || everPublishedOf(periods[i])) return false;
-  if (today === undefined) return true;
-  return status === "confirmed" ? ymd > addDays(today, CAST_SEES_CONFIRMED_AHEAD_DAYS) : ymd >= today;
-}
-/** ★裁定577 B: 公開していなくても本人に見える確定の範囲＝今日から何日先まで（1＝今日と明日・営業日で数える） */
-export const CAST_SEES_CONFIRMED_AHEAD_DAYS = 1;
+// ★裁定589（12/7 夜・R2a）: 期間ごとのセルの地色（PERIOD_TONES・periodToneOf）と、本人に未公開の日の判定（isUnpublishedDay・CAST_SEES_CONFIRMED_AHEAD_DAYS）は外した＝確定はいつの分でも本人に見える（0277 の shift_day_visible_to_cast）。
+//   店の画面は期間を読まなくなった。この file の残り（段の語・実効段）は cron の shift-periods-close の注と検査だけが読む＝R3（期間の関数を消す段）で一緒に消す。

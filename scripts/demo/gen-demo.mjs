@@ -668,23 +668,22 @@ for (const st of STORES) {
   for (const r of D("reservation_targets").filter((r) => r.store_id === S)) { const t = r.scheduled_at.slice(11, 19); const tbl = tables.find((x) => x.table_id === r.table_id);
     push("reservations", { id: uid(`res:${r.reservation_id}`), store_id: storeId, customer_id: custId(r.customer_id), cast_id: r.assigned_person_id && CAST[r.assigned_person_id] ? CAST[r.assigned_person_id].id : null, guest_name: null, reserved_at: TODAY(t), party_size: r.guest_count, nom_type: r.assigned_person_id ? "hon" : "free", status: "booked", memo: null, check_id: null, created_by: users.manager, created_at: { $rel: -1, t: "15:00:00" }, updated_at: { $rel: -1, t: "15:00:00" }, seat_id: null, stay: null, requested_by_cast: null, rejected_reason: null, decided_by: null, decided_at: null }); void tbl; }
   if (st.store_code === "NOIR") push("reservations", { id: uid(`res:${code}:pending`), store_id: storeId, customer_id: custId(custs[1]?.customer_id), cast_id: CAST[castIds[1]].id, guest_name: null, reserved_at: TODAY("23:30:00"), party_size: 2, nom_type: "hon", status: "pending", memo: "キャスト申請（デモ）", check_id: null, created_by: users.cast, created_at: { $rel: 0, t: "15:00:00" }, updated_at: { $rel: 0, t: "15:00:00" }, seat_id: null, stay: null, requested_by_cast: CAST[castIds[1]].id, rejected_reason: null, decided_by: null, decided_at: null });
-  // ★X-13c（X-13-16）: 必要人数（曜日別・終日）＋当日から 7 日分の確定シフト（キャスト・スタッフ）＋翌週 7 日分の募集（期間 open・希望 pending／accepted・仮シフト proposed）
+  // ★X-13c（X-13-16）: 必要人数（曜日別・終日）＋当日から 7 日分の確定シフト（キャスト・スタッフ）＋翌週 7 日分の希望（pending／accepted・採用は店の仮 planned）＝★0277: 期間は作らない
   //   日付は {$rel:i}（R 基準）＝曜日は実行日で決まるため、充足／不足は「日ごとの人数パターン」（PROFILES.shift.pattern）で作る（dow 0＝日曜は定休の店は required 0）。
   {
     const SP = PF.shift; const castRows = Object.values(CAST);
     const closedSun = closedDows.includes(7);
     for (let dow = 0; dow <= 6; dow++) push("staffing_needs", { id: uid(`need:${code}:${dow}`), store_id: storeId, dow, required: dow === 0 && closedSun ? 0 : (dow === 5 || dow === 6 ? SP.fri_sat : SP.base), from_min: 0, to_min: 1440 });
     const endHm = `${pad(Math.floor((openMin + 360) / 60))}:${pad((openMin + 360) % 60)}`; const startHm = hms(openMin).slice(0, 5);
-    const perCur = uid(`period:${code}:cur`), perNext = uid(`period:${code}:next`);
-    push("shift_periods", { id: perCur, store_id: storeId, start_date: { $rel: 0 }, end_date: { $rel: 6 }, wish_deadline: { $rel: -5 }, status: "published", first_published_at: { $rel: -1, t: "12:00:00" }, created_by: users.manager, created_at: { $rel: -8, t: "12:00:00" }, updated_at: { $rel: -1, t: "12:00:00" } }); // ★裁定569-8（0275）: 一度公開した日時＝無いと demo_org_reset が null で入れ、今週の確定がデモのキャストのマイページから消える
-    push("shift_periods", { id: perNext, store_id: storeId, start_date: { $rel: 7 }, end_date: { $rel: 13 }, wish_deadline: { $rel: 3 }, status: "open", first_published_at: null /* ★0275（12/6）: 全行の鍵をそろえる（seed.ts の payload の確かめ）＝一度も公開していない */, created_by: users.manager, created_at: { $rel: -1, t: "12:00:00" }, updated_at: { $rel: -1, t: "12:00:00" } });
+    // ★裁定589-d・g（0277・R2b・2026-12-07）: 期間（shift_periods）は作らない＝今週 published・来週 open の 2 行と shifts.period_id を外した（period_id は null）。
+    //   確定はいつでも本人に見える（0277 の shift_day_visible_to_cast）・来週の店の仮（planned）は残す＝本人には見えない（今日以後の店の仮）・③ の配置の見本。
     // 当日の on_duty（shift_targets）は必ず今日の確定に含める（in 打刻と整合）
     const todayDuty = D("shift_targets").filter((r) => r.store_id === S && r.state_target === "on_duty_target" && CAST[r.person_id]).map((r) => CAST[r.person_id]);
     for (let i = 0; i <= 6; i++) {
       const want = Math.min(castRows.length, SP.pattern[i] ?? SP.base);
       const picked = i === 0 ? [...todayDuty] : [];
       for (let k = 0; picked.length < want && k < castRows.length * 2; k++) { const c = castRows[(k + i * 2) % castRows.length]; if (!picked.includes(c)) picked.push(c); }
-      for (const c of picked) push("shifts", { id: uid(`shift:${code}:${i}:${c.person_id}`), store_id: storeId, cast_id: c.id, date: { $rel: i }, start_hm: startHm, end_hm: endHm, status: "confirmed", wish_id: null, created_by: users.manager, created_at: { $rel: -3, t: "12:00:00" }, updated_at: { $rel: -3, t: "12:00:00" }, source: "manual", period_id: perCur, override_reason: null });
+      for (const c of picked) push("shifts", { id: uid(`shift:${code}:${i}:${c.person_id}`), store_id: storeId, cast_id: c.id, date: { $rel: i }, start_hm: startHm, end_hm: endHm, status: "confirmed", wish_id: null, created_by: users.manager, created_at: { $rel: -3, t: "12:00:00" }, updated_at: { $rel: -3, t: "12:00:00" }, source: "manual", period_id: null, override_reason: null });
     }
     // 当日の on_duty＝attendance（shukkin）＋ in 打刻（shift_targets の planned_start から）
     for (const r of D("shift_targets").filter((x) => x.store_id === S && x.state_target === "on_duty_target" && CAST[x.person_id] && x.planned_start_at)) { const c = CAST[r.person_id]; const sh = r.planned_start_at.slice(11, 16); const inT = `${pad(Number(sh.slice(0, 2)))}:${pad((Number(sh.slice(3, 5)) + 3) % 60)}:00`;
@@ -694,7 +693,7 @@ for (const st of STORES) {
     castRows.forEach((c, ci) => { const days = [...new Set([7 + (ci % 3), 9 + (ci % 2), 11 + ((ci + 1) % 3)])]; // 同じ日が重ならないように（wish の PK＝cast×日）
       days.forEach((d, j) => { const accepted = (ci + j) % 3 === 0; const wid = uid(`wish:${code}:${c.person_id}:${d}`);
         push("shift_wishes", { id: wid, store_id: storeId, cast_id: c.id, date: { $rel: d }, start_hm: startHm, end_hm: endHm, status: accepted ? "accepted" : "pending", decided_by: accepted ? users.manager : null, decided_at: accepted ? { $rel: -1, t: "15:00:00" } : null, created_at: { $rel: -2, t: "13:00:00" }, updated_at: { $rel: -1, t: "13:00:00" }, kind: "work" });
-        if (accepted) push("shifts", { id: uid(`shift:${code}:prop:${c.person_id}:${d}`), store_id: storeId, cast_id: c.id, date: { $rel: d }, start_hm: startHm, end_hm: endHm, status: "planned" /* ★裁定345（N1013b）: 採用直後は本番の shift_wish_decide と同じ planned（旧 proposed） */, wish_id: wid, created_by: users.manager, created_at: { $rel: -1, t: "15:00:00" }, updated_at: { $rel: -1, t: "15:00:00" }, source: "manual", period_id: perNext, override_reason: null });
+        if (accepted) push("shifts", { id: uid(`shift:${code}:prop:${c.person_id}:${d}`), store_id: storeId, cast_id: c.id, date: { $rel: d }, start_hm: startHm, end_hm: endHm, status: "planned" /* ★裁定345（N1013b）: 採用直後は本番の shift_wish_decide と同じ planned（旧 proposed） */, wish_id: wid, created_by: users.manager, created_at: { $rel: -1, t: "15:00:00" }, updated_at: { $rel: -1, t: "15:00:00" }, source: "manual", period_id: null, override_reason: null });
       }); });
     // スタッフ（黒服）＝枠 2 本・staff／manager の membership・当週 confirmed・翌週 proposed＋希望
     const mStaff = T.memberships.find((m) => m.role === "staff"), mMgr = T.memberships.find((m) => m.role === "manager"); const mgrMemb = mMgr ? mMgr.id : null; // ★staff_shift_patterns／staff_shifts の created_by・confirmed_by は memberships(id)

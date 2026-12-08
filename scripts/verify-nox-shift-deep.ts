@@ -20,7 +20,7 @@
  *  8 golden: forecastDay 55233（写経1本＝DB 操作が労務予測の純関数に波及していないことの直接確認。
  *    正本のドリフト検出は verify:nox-labor-forecast 26 が担う。wage 5931 ほかは verify:f0 連鎖で同 run 担保）
  *
- * 日付は 2026-09 の水曜3本（D1=09-09/D2=09-16/D3=09-23）＝rls の 07-15（水・営業日実証済み）と同曜日・
+ * 日付は 2026-09 の水曜3本（D1=09-09/D2=09-16/D3=09-23）＝rls の 07-15（水・営業日実証済み）と同曜日・（★0277 の後は来月の第 1〜3 水曜＝下の定数）
  * 既存 fixture（07-15/07-20）と非衝突。生成物は finally で admin 全消し。
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -43,17 +43,28 @@ function check(label: string, ok: boolean, detail?: string) {
 }
 const has = (e: { message?: string } | null, s: string) => !!e?.message?.includes(s);
 
-const D1 = "2026-09-09"; // 水
-const D2 = "2026-09-16"; // 水
-const D3 = "2026-09-23"; // 水
-// ★0103 追随の専用日付（すべて 09 月 period 内・wipe 対象）
-const D4 = "2026-09-24"; // 木（bulk の重複正規化用）
-const D5 = "2026-09-21"; // 月（bulk の定休日スキップ用＝一時 bh 行 dow=1 を立てて検証）
-const D_OUT = "2026-10-15"; // open 期間の外（wish_submit period_not_open 用）
-const P2_START = "2026-11-01"; // overlap 検証用の別期間
-const P2_END = "2026-11-30";
-const P_START = "2026-09-01";
-const P_END = "2026-09-30";
+// ★0277（裁定589-d・590 Q3／Q4・12/8 R2-V の張り替え＝verify_after_0277.patch）: shift_wish_submit が「今日（営業日）より前は 'past date'・来月の末日より後は 'too far ahead'」になった＝
+//   固定の 2026-09 の日（今は過去）では希望が出せない。日付は「来月」（A1 の営業日＝締め 06:00 の今日の翌月）に組み直す（中身の段は同じ・曜日の関係も同じ）。
+//   D1／D2／D3＝来月の第 1〜3 水曜・D4＝D3 の翌日（木）・D5＝D3 の 2 日前（月・一時 bh dow=1 で定休日）・期間＝来月の 1 日〜末日・P2＝再来月（overlap 用）。
+//   D_OUT＝来月の末日の翌日（= 再来月 1 日）＝受付の上限の外（旧＝open 期間の外の 'period_not_open'）。
+const ymdUtc = (y: number, m0: number, d: number): string => new Date(Date.UTC(y, m0, d)).toISOString().slice(0, 10);
+const BIZ = new Date(Date.now() + 3 * 3600_000); // JST − 6h（A1 の締め 06:00）＝営業日の暦
+const NY = BIZ.getUTCFullYear(), NM = BIZ.getUTCMonth() + 1; // 来月（0 始まりの月＋1・年またぎは Date.UTC が繰り上げる）
+const firstWed = ((3 - new Date(Date.UTC(NY, NM, 1)).getUTCDay() + 7) % 7) + 1; // 来月の最初の水曜の日
+const D1 = ymdUtc(NY, NM, firstWed); // 水
+const D2 = ymdUtc(NY, NM, firstWed + 7); // 水
+const D3 = ymdUtc(NY, NM, firstWed + 14); // 水
+// ★0103 追随の専用日付（すべて来月の period 内・wipe 対象）
+const D4 = ymdUtc(NY, NM, firstWed + 15); // 木（bulk の重複正規化用）
+const D5 = ymdUtc(NY, NM, firstWed + 12); // 月（bulk の定休日スキップ用＝一時 bh 行 dow=1 を立てて検証）
+const D_OUT = ymdUtc(NY, NM + 1, 1); // ★0277: 来月の末日の翌日＝'too far ahead'（旧 open 期間の外＝period_not_open 用）
+const P2_START = ymdUtc(NY, NM + 1, 1); // overlap 検証用の別期間（再来月）
+const P2_END = ymdUtc(NY, NM + 2, 0);
+const P_START = ymdUtc(NY, NM, 1);
+const P_END = ymdUtc(NY, NM + 1, 0);
+const P_DL = ymdUtc(NY, NM, 5); // 期間の希望締切（旧 2026-09-05）
+const OV1 = [ymdUtc(NY, NM, 15), ymdUtc(NY, NM + 1, 5)] as const; // P に被せる範囲（旧 09-15〜10-05）
+const OV2 = [ymdUtc(NY, NM, 20), ymdUtc(NY, NM + 1, 10)] as const; // P2 を P に被せる update（旧 09-20〜10-10）
 
 async function main() {
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
@@ -113,15 +124,15 @@ async function main() {
       });
       check("段59-1 未知 status = bad status", has(eSt, "bad status"), eSt?.message ?? "通ってしまった");
       const { data: pid, error: eP } = await mgr.rpc("shift_period_set", {
-        p_id: null, p_store_id: storeA1Id, p_start_date: P_START, p_end_date: P_END, p_wish_deadline: "2026-09-05", p_status: "draft",
+        p_id: null, p_store_id: storeA1Id, p_start_date: P_START, p_end_date: P_END, p_wish_deadline: P_DL, p_status: "draft",
       });
       check("段59-1 period 作成（draft）成功", !eP && typeof pid === "string", eP?.message);
       periodId = (pid as string) ?? "";
       const { error: eU } = await mgr.rpc("shift_period_set", {
-        p_id: periodId, p_store_id: storeA1Id, p_start_date: P_START, p_end_date: P_END, p_wish_deadline: "2026-09-05", p_status: "open",
+        p_id: periodId, p_store_id: storeA1Id, p_start_date: P_START, p_end_date: P_END, p_wish_deadline: P_DL, p_status: "open",
       });
       const { data: pRow } = await mgr.from("shift_periods").select("status, wish_deadline").eq("id", periodId).single();
-      check("段59-1 update 経路で open へ（wish_deadline 保持）", !eU && pRow?.status === "open" && pRow?.wish_deadline === "2026-09-05",
+      check("段59-1 update 経路で open へ（wish_deadline 保持）", !eU && pRow?.status === "open" && pRow?.wish_deadline === P_DL,
         eU?.message ?? JSON.stringify(pRow));
     }
 
@@ -231,9 +242,9 @@ async function main() {
     // ══ 10 ★0103 period overlap（insert・update 両方＋常設 fixture への被せ）══
     {
       const { error: eOv1 } = await mgr.rpc("shift_period_set", {
-        p_id: null, p_store_id: storeA1Id, p_start_date: "2026-09-15", p_end_date: "2026-10-05", p_wish_deadline: null, p_status: "draft",
+        p_id: null, p_store_id: storeA1Id, p_start_date: OV1[0], p_end_date: OV1[1], p_wish_deadline: null, p_status: "draft",
       });
-      check("段59-10 重複範囲 insert = overlap（スイート period 09月に被せ）", has(eOv1, "overlap"), eOv1?.message ?? "通ってしまった");
+      check("段59-10 重複範囲 insert = overlap（スイート period＝来月に被せ）", has(eOv1, "overlap"), eOv1?.message ?? "通ってしまった");
       const { error: eOvF } = await mgr.rpc("shift_period_set", {
         p_id: null, p_store_id: storeA1Id, p_start_date: "2026-07-15", p_end_date: "2026-07-20", p_wish_deadline: null, p_status: "draft",
       });
@@ -243,11 +254,11 @@ async function main() {
       });
       check("段59-10 非重複範囲（11月）は作成成功", !eP2 && typeof p2 === "string", eP2?.message);
       const { error: eOv2 } = await mgr.rpc("shift_period_set", {
-        p_id: p2 as string, p_store_id: storeA1Id, p_start_date: "2026-09-20", p_end_date: "2026-10-10", p_wish_deadline: null, p_status: "draft",
+        p_id: p2 as string, p_store_id: storeA1Id, p_start_date: OV2[0], p_end_date: OV2[1], p_wish_deadline: null, p_status: "draft",
       });
       check("段59-10 update で重複範囲へ = overlap", has(eOv2, "overlap"), eOv2?.message ?? "通ってしまった");
       const { error: eRm2 } = await mgr.rpc("shift_period_remove", { p_id: p2 as string });
-      check("段59-10 11月 period 掃除（remove 成功）", !eRm2, eRm2?.message);
+      check("段59-10 再来月の period 掃除（remove 成功）", !eRm2, eRm2?.message);
     }
 
     // ══ 11 ★0103 shift_set の 1日1枠（SD-9）══
@@ -267,12 +278,12 @@ async function main() {
       check("段59-11 自分自身の update（同日のまま時刻変更）は通る", !eSelf && s2Row?.start_hm === "21:00", eSelf?.message ?? s2Row?.start_hm);
     }
 
-    // ══ 12 ★0103 wish_submit ガード（open 期間・duplicate wish・withdrawn 再提出）══
+    // ══ 12 ★0103 wish_submit ガード（★0277: 受付の範囲＝今日〜来月の末日・duplicate wish・withdrawn 再提出）══
     let w1b = "";
     {
       const ca = await signIn("castA1a");
       const { error: eOut } = await ca.rpc("shift_wish_submit", { p_date: D_OUT, p_start_hm: "20:00", p_end_hm: "26:00" });
-      check("段59-12 open 期間の外 = period_not_open（fail-closed）", has(eOut, "period_not_open"), eOut?.message ?? "通ってしまった");
+      check("段59-12 受付の範囲の外（来月の末日の翌日）= too far ahead（fail-closed・★0277: 期間の柵 period_not_open の代わり）", has(eOut, "too far ahead"), eOut?.message ?? "通ってしまった");
       const { error: eDupW } = await ca.rpc("shift_wish_submit", { p_date: D3, p_start_hm: "22:00", p_end_hm: "26:00" });
       check("段59-12 同日2件目（w1 が pending で live）= duplicate wish", has(eDupW, "duplicate wish"), eDupW?.message ?? "通ってしまった");
       const { error: eWd } = await ca.rpc("shift_wish_withdraw", { p_wish_id: w1 });
@@ -422,7 +433,7 @@ async function main() {
     {
       // ★0275（裁定569-10）: 公開の道は shift_period_publish だけ＝shift_period_set に published を渡すと 'use publish' で断る
       const { error: eSetPub } = await mgr.rpc("shift_period_set", {
-        p_id: periodId, p_store_id: storeA1Id, p_start_date: P_START, p_end_date: P_END, p_wish_deadline: "2026-09-05", p_status: "published",
+        p_id: periodId, p_store_id: storeA1Id, p_start_date: P_START, p_end_date: P_END, p_wish_deadline: P_DL, p_status: "published",
       });
       check("段59-5 shift_period_set で published へは 'use publish'（裁定569-10）", has(eSetPub, "use publish"), eSetPub?.message ?? "通ってしまった");
       const { data: pubId, error: ePub } = await mgr.rpc("shift_period_publish", { p_id: periodId });

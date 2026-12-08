@@ -4,7 +4,8 @@
 //   ③中央＝「確定/必要」と「あと N 名」（充足なら「充足」・未設定なら「未設定」のみ）。確認待ち（調整中）の人数は「3/4（確認待ち 1）」の小字
 //   ④「手修正」「手3」「●＝確定 ◐＝確認待ち」「枠色は自動／手修正」は出さない（自動配置は無い）
 //   ⑥不足日＝期間のある日だけ数える。色は CSS 変数（globals.css --cal-*／--stg-*）＝E-23 追補1 のコントラスト 3 以上。
-import type { PeriodCellStage } from "./period-cell";
+// ★裁定589・590 Q9（12/7 夜・R2a）: ②右上バッジ（期間の進行）と凡例の進行状況（STAGE_WORD・LEGEND_STAGE）・期間のある日の不足日（shortDaysInPeriodsOf）・④の見出し（periodMonthLabelOf）・③の上段（noPlacingTextOf）は外した＝期間が無い。
+//   不足日は「これから 14 日」（shortDaysAheadOf）＝地色（充足）はそのまま。
 
 export type Fill = "none" | "ok" | "warn" | "ng" | "closed"; // ★便 NR-1 B①: closed＝定休日（地色グレー・募集／配置／代行確定の対象外・不足日と予想人件費から除外）
 export type CellStat = { assigned: number; confirmed: number; proposed: number; planned: number; required: number };
@@ -12,9 +13,7 @@ export type CellStat = { assigned: number; confirmed: number; proposed: number; 
 /** 充足＝必要 0 は未設定・assigned ≥ required は充足・不足 1 はやや不足・2 以上は不足（S-1 と同じ規則） */
 export const fillOf = (assigned: number, required: number): Fill => (required <= 0 ? "none" : assigned >= required ? "ok" : required - assigned === 1 ? "warn" : "ng");
 export const FILL_WORD: Record<Fill, string> = { none: "未設定", ok: "充足", warn: "やや不足", ng: "不足", closed: "定休日" };
-export const STAGE_WORD: Record<PeriodCellStage, string> = { draft: "作成中", open: "募集中", closed: "配置中", published: "公開済み", none: "期間なし" };
-/** 凡例＝進行状況 5 つ／充足状況 4 つ（カレンダー上部に 2 列・390px は 2 段） */
-export const LEGEND_STAGE: ReadonlyArray<readonly [PeriodCellStage, string]> = [["draft", "作成中"], ["open", "募集中"], ["closed", "配置中"], ["published", "公開済み"], ["none", "期間なし"]];
+/** 凡例＝充足状況 4 つ（カレンダー上部） */
 export const LEGEND_FILL: ReadonlyArray<readonly [Fill, string]> = [["ok", "充足"], ["warn", "やや不足（−1）"], ["ng", "不足（−2 以上）"], ["none", "未設定"]];
 
 export type CellText = { fill: Fill; center: string; sub: string | null; pending: string | null };
@@ -31,14 +30,15 @@ export function cellTextOf(st: CellStat, closed = false, holiday = false): CellT
   const shortage = Math.max(0, st.required - st.assigned);
   return { fill, center: `${st.confirmed}/${st.required}`, sub: shortage > 0 ? `あと ${shortage} 名` : "充足", pending: pend > 0 ? `確認待ち ${pend}` : null };
 }
-/** 不足日＝期間のある日（stage ≠ none）のうち、必要人数があり配置が足りない日（今日以降） */
-export function shortDaysInPeriodsOf(days: readonly string[], stageOf: (ymd: string) => PeriodCellStage, statOf: (ymd: string) => CellStat, isPast: (ymd: string) => boolean): number {
-  return days.filter((ymd) => !isPast(ymd) && stageOf(ymd) !== "none").filter((ymd) => { const st = statOf(ymd); return st.required > 0 && st.assigned < st.required; }).length;
+/** ★裁定590 Q9（12/7 夜・R2a）: これから先の不足日の数え方＝今日から n 日（既定 14・今日を含む）のうち、必要人数があり配置が足りない日（定休日・臨時休業は呼び出し側の statOf が required 0 を返す） */
+export const SHORT_DAYS_AHEAD = 14;
+export function aheadDaysOf(today: string, n: number = SHORT_DAYS_AHEAD): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + i); out.push(d.toISOString().slice(0, 10)); }
+  return out;
 }
-/** ④の見出し＝期間の実日付から（同じ月＝「2026年10月」・月をまたぐ＝「10/30〜11/5」） */
-export function periodMonthLabelOf(start: string, end: string): string {
-  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-  return start.slice(0, 7) === end.slice(0, 7) ? `${Number(start.slice(0, 4))}年${Number(start.slice(5, 7))}月` : `${md(start)}〜${md(end)}`;
+export function shortDaysAheadOf(today: string, statOf: (ymd: string) => CellStat, n: number = SHORT_DAYS_AHEAD): string[] {
+  return aheadDaysOf(today, n).filter((ymd) => { const st = statOf(ymd); return st.required > 0 && st.assigned < st.required; });
 }
 /** 承認待ちの見出し＝「承認待ち 13 件（希望どおり 7・要調整 0・確認待ち 14）」・未処理 0 は「承認待ちなし」 */
 export function queueHeadTextOf(n: { pending: number; asIs: number; adjust: number; waiting: number }): string {
@@ -46,10 +46,3 @@ export function queueHeadTextOf(n: { pending: number; asIs: number; adjust: numb
 }
 /** 右端の合計＝「合計 27 件（未処理 13＋確認待ち 14）」 */
 export const queueTotalTextOf = (pending: number, waiting: number): string => `合計 ${pending + waiting} 件（未処理 ${pending}＋確認待ち ${waiting}）`;
-/** ⑤③の上段＝配置中の期間が無く、締切前の期間があるとき */
-export function noPlacingTextOf(recruiting: readonly { start_date: string; end_date: string; wish_deadline: string | null }[]): string | null {
-  if (recruiting.length === 0) return null;
-  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-  const p = recruiting[0];
-  return `締切前の期間が ${recruiting.length} つ（${md(p.start_date)}〜${md(p.end_date)}・締切 ${p.wish_deadline ? md(p.wish_deadline) : "なし"}）。締め切ると配置に移ります`;
-}

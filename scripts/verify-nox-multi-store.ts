@@ -109,7 +109,10 @@ check("(2) ★12:00 の ■2-c ホームの全店＝ランキングの枠に「�
 // ★版 2（■2-a）: SQL の名簿＝lib の名簿（写す鍵）・列の写し＝lib の列の名簿
 // ★0214 版 2（2026-11-25 19:48 適用）／★0210 版 3（2026-11-25 22:39 適用・相談役 11/25 の便 H1）: store_copy_settings の今の定義＝最後に作り直した mig の本体（0210 版 3 は 0214 の休憩の鍵を含む）
 const has0210 = fs.existsSync("supabase/migrations/0210_first_visit_price.sql");
-const copyMig = has0210 ? src("supabase/migrations/0210_first_visit_price.sql") : (MIG_0214_APPLIED as boolean) ? src("supabase/migrations/0214_punch_breaks.sql") : mig;
+// ★0277（裁定590 Q1・12/8 R2-V の張り替え＝verify_after_0277.patch）: store_copy_settings の今の定義＝0277（本番の本文＝0210 版 2 の上に v_settings_keys の 2 鍵 wish_off_deadline_days／_hm を足した物）。
+//   lib の名簿（store-copy-keys の part "settings"）にも同じ 2 鍵＝0277 を収蔵した後は 0277 の本体と突き合わせる
+const has0277 = fs.existsSync("supabase/migrations/0277_shift_flow_589.sql");
+const copyMig = has0277 ? src("supabase/migrations/0277_shift_flow_589.sql") : has0210 ? src("supabase/migrations/0210_first_visit_price.sql") : (MIG_0214_APPLIED as boolean) ? src("supabase/migrations/0214_punch_breaks.sql") : mig;
 const sqlArr = (name: string): string[] => { const m = copyMig.match(new RegExp(name + String.raw`\s+text\[\]\s*:=\s*array\[([^\]]*)\]`)); return m ? [...m[1].matchAll(/'([a-z_0-9]+)'/g)].map((x) => x[1]).sort() : ["(none)"]; };
 const copyKeysNow = (pt: "pricing" | "comp" | "settings" | "hours") => copyKeysOf(pt).filter((k) => has0210 || k !== "first_visit_in_sales");
 const keyDiff = (["pricing", "comp", "settings", "hours"] as const).filter((pt) => JSON.stringify(sqlArr(`v_${pt}_keys`)) !== JSON.stringify(copyKeysNow(pt)));

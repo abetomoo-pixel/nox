@@ -97,6 +97,7 @@ check("past(z-1) お金の式に触れない＝pay.ts を読まない・check_cl
 
 // ★決め 5: f0 の chain の終わりに 1 段
 const f0 = (JSON.parse(src("package.json")) as { scripts: Record<string, string> }).scripts["verify:f0"];
-check("past(f0-1) verify:f0 の並びに verify:nox-past-checks（★12/6 束 DL・G：後ろに deadline-extend と g-1206 が続く＝終わりは g-1206）", f0.trimEnd().endsWith("npm run verify:nox-past-checks && npm run verify:nox-deadline-extend && npm run verify:nox-g-1206 && npm run verify:nox-publish-remind") /* ★束 H 版 2b（12/7 夜・H2 の担当の気づき）: 終わりは publish-remind */);
+// ★裁定589・590 Q8・589-g（12/8 R2-V の張り替え）: 締切の延長（deadline-extend）と束 H（publish-remind）は外した機能だけを見る検査＝chain から抜いた。終わりは作り替えの新しい検査 shift-flow-589
+check("past(f0-1) verify:f0 の並びに verify:nox-past-checks（★12/6 束 DL・G：後ろに g-1206 が続く→★裁定589: 終わりは shift-flow-589・deadline-extend と publish-remind は無い）", f0.trimEnd().endsWith("npm run verify:nox-past-checks && npm run verify:nox-g-1206 && npm run verify:nox-shift-flow-589") && !f0.includes("verify:nox-deadline-extend") && !f0.includes("verify:nox-publish-remind"));
 if (fails.length) { console.error(`verify:nox-past-checks NG ${fails.length}件\n- ${fails.join("\n- ")}`); process.exit(1); }
 console.log(`verify:nox-past-checks OK ${pass} checks（過去の伝票を見る）`);

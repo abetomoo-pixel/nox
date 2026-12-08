@@ -6,7 +6,6 @@
 //   予約用 businessHoursStatus（cutoff 変換）をシフトに使うと深夜帯で1日ズレるため使用禁止。
 //   希望の採否は「採用のみ定休日ブロック・見送りは定休日でも可」の非対称を UI に出す（裁定B-3）。
 import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★便 M5b M-51 追補: 日をまたぐ時刻は「翌02:00」
-import DatePicker, { dateLabelOf } from "@/components/ui/date-picker"; // ★12/6: dateLabelOf＝締切を延ばす窓の今の締切 // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
 import { REGISTER_DAY_GRANT_LABEL, REGISTER_DAY_GRANT_NOTE, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import { shiftTimeChangeNoteOf } from "@/lib/nox/shift/time-change-note"; // ★#189（R05）: 時刻変更の注記を店の設定で出し分け
 import { payTimeBasisOf } from "@/lib/nox/payroll/time-basis"; // ★#189: 確定シフトどおりの店か（シフトの月の 1 日で判定）
@@ -23,7 +22,6 @@ import { SHIFT_REQUEST_MODE_LABEL } from "@/lib/nox/store/mine-settings"; // ★
 import { PROXY_CONFIRM_LABEL, WISH_STATE_LABEL, wishStateTextOf } from "@/lib/nox/shift/wish-state"; // ★裁定345: 4 段の語・「代行確定」
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveReload } from "@/lib/nox/ui/use-live-reload"; // ★便 GV-C C-12: focus／visibility／60 秒で再読込
-import SegSelect from "@/components/ui/seg-select";
 import { ResponsiveTable } from "@/components/ui/responsive-kit"; // ★裁定382（GV-B W-1）
 import CastPicker from "@/components/nox/cast-picker";
 import ShiftAddForm from "./shift-add-form";
@@ -47,37 +45,32 @@ import SettlementModal from "@/components/nox/settlement-modal"; // ★0154 D4: 
 import { detectTargetOf, type SettlementTarget } from "@/lib/nox/payroll/settlement";
 import { KIND_LABEL, correctionSummaryOf, disputedOf, pendingOf, requestedLabelOf, termOf, type CorrectionRow, type PunchKind } from "@/lib/nox/shift/punch-correction";
 import { mdDowOf } from "@/lib/nox/shift/staff-place";
-// ★便 AU2／AU3（2026-09-24・週末バックログ 2／3）: 計画期間の進行段・期間ごとの帯と地色・確定シフトの「未確定」印・月セルの名前合成（純関数）
-import { PERIOD_STAGES, effectiveStageOf, everPublishedOf, isUnpublishedDay, periodBandText, periodStageOf, publishedAcceptingOf, stageIndexOf } from "@/lib/nox/shift/period-stage"; // ★裁定569: 一度公開した日時・公開済みの追加受付
-import { DEADLINE_EXTEND_ERR_AT_END, DEADLINE_EXTEND_NOTE, DEADLINE_EXTEND_TITLE, extendErrorOf, extendMinOf, extendableOf } from "@/lib/nox/shift/deadline-extend"; // ★12/6（Agoora「良い形で」）: 公開済みの期間の締切は延ばすだけ
-import ShiftFlow from "@/components/nox/shift-flow"; // ★M-149: シフトの手順図（希望の受付 → 確認 → 確定 → 本人へ公開）
+// ★便 AU3（2026-09-24・週末バックログ 3）: 月セルの名前合成（純関数）
+// ★裁定589（12/7 夜・R2a）: 期間と公開の段を外した＝期間の段（period-stage）・締切の延長（deadline-extend・裁定574 を 590 Q8 で読み替え）・束 H（publish-remind）・期間の地色（period-cell の段）の import は無い
+import ShiftFlow from "@/components/nox/shift-flow"; // ★M-149: シフトの手順図（★裁定589: 希望の受付 → 確認 → 確定 の 3 段）
 import Fold from "@/components/ui/fold"; // ★M-149: 手順図は折りたたみ（押すと出る）
-import { confirmNoteOf, periodFlowStageOf, shiftFlowStageOf, FLOW_LABEL } from "@/lib/nox/shift/flow"; // ★M-149
-import { CELL_UNPUB_LABEL, PUBLISH_ASK_LATER, PUBLISH_ASK_NOW, PUBLISH_ASK_TITLE, PUBLISH_BAND_GO, cellUnpubOf, publishAskBodyOf, publishAskPeriodOf, publishBandTextOf, publishRemindsOf, publishWarnTextOf } from "@/lib/nox/shift/publish-remind"; // ★裁定577（束 H）
-import { PERIOD_LEGEND, periodCellClassOf, periodCellStageOf, unprocessedWishIdsOf, wishRowsOf } from "@/lib/nox/shift/period-cell"; // ★便 SH-UI-b2 B2-1（★便 SH-UI-c2 C2-19: セルの class は CalCell へ）
-import { CalCell, CalLegend, CalLegendLine } from "@/components/nox/shift-cal-cell"; // ★便 M2 M-15: CalLegendLine＝390 の凡例 1 行
+import { shiftFlowStageOf, FLOW_LABEL } from "@/lib/nox/shift/flow"; // ★M-149
+import { unprocessedWishIdsOf, wishRowsOf } from "@/lib/nox/shift/period-cell"; // ★便 SH-UI-b2 B2-3: 提出一覧の行（★裁定589: 範囲は表示の月）
+import { CalCell, CalLegend } from "@/components/nox/shift-cal-cell"; // ★裁定589: 390 の進行の色帯の 1 行（CalLegendLine）は外した
 import ShiftSpecialDay from "@/components/nox/shift-special-day"; // ★2026-11-22（相談役 14:10 の 3）: 臨時営業・臨時休業を日のモーダルで
 import { bhRowsForDayOf, closedEffOf, needDowOf, type ShiftSpecialDay as ShiftSpecialDayRow } from "@/lib/nox/shift/special-day";
 import {} from "@/components/nox/shift-cal-cell"; // ★便 SH-UI-c2 C2-19: 日セルと凡例（③④・確定シフトタブで共通）
-import { fillOf as calFillOf, noPlacingTextOf, periodMonthLabelOf, queueHeadTextOf, queueTotalTextOf, shortDaysInPeriodsOf } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-18／C2-19／B2-3: 日セルの地色＝期間の状態・提出一覧の行から希望を処理
+import { fillOf as calFillOf, queueHeadTextOf, queueTotalTextOf, shortDaysAheadOf, SHORT_DAYS_AHEAD } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-19: 日セルの地色（充足）・承認待ちの見出し ★裁定590 Q9: これから 14 日の不足日
 import { cellNamesOf } from "@/lib/nox/shift/cell-names";
 // ★0125（裁定112-A）: 自動配置 UI は撤去（autoAssign import ごと）。RPC/器（shift_auto_apply 等）は残置。
 import { shiftHoursStatus, fmtHoursLabel, type BusinessHourRow } from "@/lib/nox/business-hours";
 import * as t from "@/lib/nox/ui/theme";
 import Toast, { Message } from "@/components/ui/toast";
 import MonthNav, { useYmQuery } from "@/components/nox/month-nav"; // ★裁定306-1／306-6: 年月見出し＋前月／翌月／今月（確定タブの部品を切り出して共用）・?ym 同期
-import { recruitNoteOf } from "@/lib/nox/ui/month-nav"; // ★306-2 募集期間の注記・306-10 は staff-shift-manage
-import { nextPeriodDefaults, overlappingPeriods, mdOf } from "@/lib/nox/shift/period"; // ★便 T（2026-09-18）: 期間の既定日付・重なり判定（純関数）
 import Modal from "@/components/ui/modal";
-import { useRouter } from "next/navigation"; // ★裁定577（束 H 版 2）: 公開の後に router.refresh()＝ナビの赤い点とホームの帯（サーバ側）も作り直す
-import { lineNotifyAllowedOf, notifyCast, notifyCasts } from "@/lib/nox/people/notify"; // ★M-114（裁定459）: 催促の LINE は種類ごとの ON／OFF
+import { notifyCast, notifyConfirmed } from "@/lib/nox/people/notify"; // ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定は 1 回の操作で人ごとに 1 通（notifyConfirmed）
 import { reservationBookedChipOf, reservationTodayLineOf, type PendingReservation } from "@/lib/nox/home/pending"; // ★M-117
 import { pendingReservationsOf } from "@/lib/nox/home/pending-reservations"; // ★M-117: ホームと同じ取得
 import ReservationDecide from "@/components/nox/reservation-decide"; // ★M-117: ホームと同じ承認部品 // ★便 ON-3（0176 ★5 (d)・裁定413）: 確定シフトの追加／外し・送り返し・催促の通知（cast_notifications＋LINE）
-import { SHIFT_PUBLISHED_LINE_KIND, notifRefOf, remindNoticeDefaultOf, remindWishBody, shiftAddedBody, shiftChangedBody, shiftProposedBody, shiftPublishedBody, shiftPublishedTargetsOf, shiftRemovedBody } from "@/lib/nox/people/notify-text"; // ★便 C① M-77 ①
-import { PERIOD_NEEDS_NOTE, emptyPeriodNeedsForm, periodNeedRequiredOf, periodNeedRowsOf, periodNeedsChipOf, periodNeedsErrorOf, periodNeedsFormOf, type PeriodNeedRow, type PeriodNeedsForm } from "@/lib/nox/shift/period-needs"; // ★便 ON-3（0176 ★5 (a)）: 期間ごとの必要人数
+import { notifRefOf, shiftChangedBody, shiftProposedBody, shiftRemovedBody } from "@/lib/nox/people/notify-text"; // ★便 ON-3 ★裁定589: 公開の一括の知らせ・催促の字は外した
+// ★裁定590 Q9（12/7 夜・R2a）: 期間だけの必要人数（shift_period_needs の入力と読み）は外した＝必要人数は店の曜日・時間帯（staffing_needs）と特別営業日だけ
 import { declineTextOf } from "@/lib/nox/shift/decline"; // ★便 ON-3（0176 ★5 (c)・裁定406）: 辞退の印
-import { bandHmLabelOf, bandMinLabelOf, bandOptionsOf, periodShortOf } from "@/lib/nox/shift/half-hour"; // ★便 M2 M-16: 必要人数の時間帯＝30 分刻みの選択肢
+import { bandHmLabelOf, bandMinLabelOf, bandOptionsOf } from "@/lib/nox/shift/half-hour"; // ★便 M2 M-16: 必要人数の時間帯＝30 分刻みの選択肢
 import type { Avail } from "@/lib/nox/rules-0175/availability"; // ★便 A M-65: 基本の働き方（不可・相談）
 import { HM_FORMAT_ERR, hmRangeErrorOf, normalizeHHMM } from "@/lib/nox/time/hhmm";
 import OkuriOutDialog from "@/components/nox/okuri-out-dialog";
@@ -102,7 +95,7 @@ type Cast = { id: string; name: string; photo_updated_at: string | null; employm
 type Wish = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; kind?: string; created_at?: string }; // ★裁定406: 提出一覧＝種別（出勤／休み）と提出日
 // ★SD V2-2（mig0101）: status 3値（planned→proposed→confirmed）＋wish_id（原型対比）＋source/period_id（自動配置）
 type Shift = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; created_by: string; wish_id: string | null; source: string; period_id: string | null; declined_at?: string | null; decline_reason?: string | null }; // ★便 ON-3: 辞退（0176）
-type Period = { id: string; start_date: string; end_date: string; wish_deadline: string | null; status: string; first_published_at?: string | null }; // ★裁定569（0275）: 一度公開した日時
+// ★裁定589（12/7 夜・R2a）: 期間の型（Period）は外した＝画面は期間を読まない
 // ★0125（裁定112-A）: Rules 型は配置ルールカード撤去に伴い削除（shift_rules 器は残置）。
 // ★SC-8 ⑥: date を持つ（面4 が7日ぶんを読むため）。今日タブ本体は date === bizToday で絞って使う。
 type Att = { id?: string; cast_id: string; date: string; status: string; eta: string | null; reason?: string | null; source?: string | null; updated_at?: string | null; ack_at?: string | null }; // ★便 ON-3（I-4）: id・ack_at // ★便 X13-H H-17: 連絡の理由・送り元・時刻
@@ -133,16 +126,11 @@ const FILL_COLOR: Record<Fill, string> = { ok: "var(--ok)", warn: "var(--gold2)"
 //   4段フロー（設計書 §5）: 希望=shift_wishes(pending) → 管理者確認=planned → キャスト確認=proposed → 確定=confirmed。
 // ★裁定345（便 N1013b）: 語は lib/nox/shift/wish-state.ts の 4 段（planned／proposed＝採用・確認待ち・confirmed＝採用・確定）＝/mine と同じ純関数
 const SHIFT_ST_LABEL: Record<string, string> = { planned: WISH_STATE_LABEL.accepted_wait, proposed: WISH_STATE_LABEL.accepted_wait, confirmed: WISH_STATE_LABEL.accepted_fixed };
-// ★M-149: 状態の札の title＝手順図の段（確認／確定／本人へ公開）
-const shiftFlowTitleOf = (status: string, published: boolean): string => `手順：${FLOW_LABEL[shiftFlowStageOf(status, published)]}`;
+// ★M-149: 状態の札の title＝手順図の段（★裁定589: 確認／確定の 2 つ＝「本人へ公開」の段は無い）
+const shiftFlowTitleOf = (status: string): string => `手順：${FLOW_LABEL[shiftFlowStageOf(status)]}`;
 const shiftStColor = (st: string) =>
   st === "confirmed" ? "var(--ok)" : st === "proposed" ? "var(--gold2)" : "var(--champ)";
-// ★裁定135（v4.1 H9）: draft の表示語を「下書き」→「作成中」（モック逐語）。open/closed/published はモックに無い＝据え置き。
-const PERIOD_ST_LABEL: Record<string, string> = { draft: "作成中", open: "募集中", closed: "締切", published: "公開済み" };
-// ★便 T-5（裁定259）: 状態は 4 値＝素の select ではなく picker
-const PERIOD_ST_OPTIONS = Object.entries(PERIOD_ST_LABEL) as ReadonlyArray<readonly [string, string]>; // ★306-7: 状態は SegSelect（4 択）に統一＝picker を使わない
-// ★Agoora の決め 1（2026-12-01 16:51）: 公開の道は ④「キャストに公開する」だけ＝① の編集と新しい期間の状態の選択肢から「公開済み」を外す（① で公開にすると LINE の知らせが届かない道が残っていた＝READ_shift_publish_1201.md の追記）
-const PERIOD_ST_FORM_OPTIONS = PERIOD_ST_OPTIONS.filter(([k]) => k !== "published");
+// ★裁定589（12/7 夜・R2a）: 期間の状態の語（PERIOD_ST_LABEL）と ① の状態の選択肢は外した＝期間を作る段が無い
 
 const bandLabel = (n: { from_min: number; to_min: number }) =>
   n.from_min === 0 && n.to_min === 1440 ? "終日" : `${bandMinLabelOf(n.from_min)}〜${bandMinLabelOf(n.to_min)}`; // ★0189: 24:00 超は「翌02:00」
@@ -198,16 +186,8 @@ function rpcErrJa(msg: string | undefined): string {
   if (msg.includes("bad required")) return "必要人数は 0 以上で入力してください";
   if (msg.includes("bad dow")) return "曜日の指定が不正です";
   if (msg.includes("not found")) return "対象の時間帯が見つかりません";
-  // ★SD V2-2（mig0102）: 期間・提案・自動配置・ルール系
-  if (msg.includes("bad range")) return "期間の開始は終了以前にしてください";
+  // ★SD V2-2（mig0102）: 提案系（★裁定589（12/7 夜・R2a）: 期間・公開の関数の断りの字は外した＝画面から期間の関数を呼ばない）
   if (msg.includes("bad status")) return "状態の指定が不正です";
-  if (msg.includes("period in use")) return "この期間はシフトから参照されています（先に配置を消してください）";
-  if (msg.includes("period published")) return "公開済みの期間には自動配置できません";
-  // ★裁定569（0275）: 公開の唯一の道（shift_period_publish）・公開は戻せない・締切は終了日まで
-  if (msg.includes("already published")) return "この期間はすでに公開しています（公開は一度だけです）";
-  if (msg.includes("published is final")) return "公開済みの期間は状態を戻せません（直しは確定シフトの追加・外し・時刻変更と、④ の締切の変更で行います）";
-  if (msg.includes("use publish")) return "公開は ④ 公開シフトの「キャストに公開する」から行ってください";
-  if (msg.includes("bad deadline")) return "希望の締切は期間の終了日までの日にしてください";
   if (msg.includes("bad rows")) return "対象にできない行が含まれています（予定のみ送れます）";
   if (msg.includes("concurrent change")) return "他の操作と競合しました（再読み込みしてやり直してください）";
   if (msg.includes("store mismatch")) return "別の店舗の希望が含まれています";
@@ -231,39 +211,20 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   void castConfirmLegacy; // ★裁定380（GV-B W-9）: 店設定 shift_cast_confirm は UI から廃止＝値は読んでも使わない（自動確定時間は 0172 の店設定キーへ）
   const castConfirm = true; // ★裁定380: 3 本道（希望どおり採用＝即確定／調整して確定／調整して送り返す＝キャスト確認待ち）。送り返し（proposed）の語は常に「キャスト確認待ち」
   const supabase = createClient();
-  const router = useRouter();
   const bizToday = bizDateOf(new Date().toISOString(), cutoff);
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [needs, setNeeds] = useState<Need[]>([]);
-  // ★便 ON-3（0176）: 期間ごとの必要人数（shift_period_needs）・連絡の履歴（attendance_contacts）・期間フォームの必要人数 7 欄・催促／一括お知らせ
-  const [periodNeeds, setPeriodNeeds] = useState<PeriodNeedRow[]>([]);
+  // ★便 ON-3（0176）: 連絡の履歴（attendance_contacts）。★裁定589・590（12/7 夜・R2a）: 期間ごとの必要人数・期間フォームの必要人数 7 欄・催促／一括お知らせは外した
   const [contacts, setContacts] = useState<(ContactLike & { cast_id: string; biz_date: string })[]>([]);
-  const [pNeeds, setPNeeds] = useState<PeriodNeedsForm>(emptyPeriodNeedsForm());
-  const [busyRemind, setBusyRemind] = useState<string | null>(null);
-  const [remindTarget, setRemindTarget] = useState<{ period: Period; castIds: string[]; title: string; body: string } | null>(null);
-  // ★SD V2-2: 表示月の wishes 全 status（原型対比・4段フロー）／period／配置ルール
+  // ★SD V2-2: 表示月の wishes 全 status（原型対比・4段フロー）／配置ルール
   const [wishAll, setWishAll] = useState<Wish[]>([]);
   const [availByCast, setAvailByCast] = useState<Record<string, Partial<Record<number, Avail>>>>({});
   const [availTimeByCast, setAvailTimeByCast] = useState<Record<string, Partial<Record<number, { from: number; to: number }>>>>({});
   const [rankTimeByCast, setRankTimeByCast] = useState<Record<string, { from: number; to: number }>>({}); // ★0208: cast_id → ランクの既定の出勤の時刻（旗の後ろ） // ★M-91: cast_id → 曜日 → 時刻の制限（from_min／to_min） // ★便 A M-65: cast_id → 曜日 → 可／不可／相談（availability＝membership か cast_id）
   const [specialDays, setSpecialDays] = useState<ShiftSpecialDayRow[]>([]); // ★便 A M-75: 特別営業日／臨時休業（定休日の判定）★2026-11-22（相談役 14:10 の 3）: 料金と必要人数の曜日（price_dow）と時刻も読む
-  const [periods, setPeriods] = useState<Period[]>([]);
-  // ★便 T-1: 既定日付と重なり判定は「表示月」ではなく店の全期間で見る（periods は表示月に重なる分だけ）
-  const [periodsAll, setPeriodsAll] = useState<(Period & { store_id: string })[]>([]);
   // ★0125（裁定112-A）: 配置ルールカード撤去に伴い rules state も撤去（shift_rules 器は残置）。
-  // ★SD V2-2: 計画フォーム（pEditId 1つで新規/編集を兼用＝seats-board と同じ流儀）
-  const [pEditId, setPEditId] = useState<string | null>(null);
-  const [pStart, setPStart] = useState("");
-  const [pEnd, setPEnd] = useState("");
-  const [pDeadline, setPDeadline] = useState("");
-  const [pStatus, setPStatus] = useState("open"); // ★裁定406: 既定＝募集中（「作成して募集を始める」・作成中にしたいときは SegSelect）
-  // ★便 T（2026-09-18）: 期間フォームの結果はカード内に出す（T-2＝ページ最上部の共有枠 msg には出さない）・作成した期間の強調（T-4）・
-  //   既定日付は「手で触るまで」既存期間から埋める（T-1・pTouched）
-  const [pMsg, setPMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
-  const [pNewId, setPNewId] = useState<string | null>(null);
-  const [pTouched, setPTouched] = useState(false);
-  // ★0125（裁定112-A）: 自動配置 UI 撤去に伴い selPeriodId も撤去（planbar は periods[0] を現行計画とする）
+  // ★裁定589（12/7 夜・R2a）: 期間の行（periods／periodsAll）と ① の計画フォームの state は外した＝期間を作る段が無い（表 shift_periods は記録として残る・画面は読まない）
   // ★DP-R S9: 配置ビューの表示切替（モック .plan-tools > .seg = 月カレンダー / スタッフ別）
   const [planView, setPlanView] = useState<"cal" | "staff">("cal");
   // ★R4（Agoora 裁定）: 確定シフトタブ＝**人ベースの月カレンダー**を既定にし、
@@ -358,17 +319,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // 段0R その3: タブ5本（モック .subnav 逐語）。収容は S-1 指示どおり＝
   //   today=出勤板 / calendar=月カレンダー+日詳細 / build=確定シフト登録+必要人数 /
    // queue=希望の審査（承認待ち・件数バッジ） / roster=確定シフト一覧
-  const [tab, setTab] = useState<ShiftTab>("today"); // ★裁定406: 7 キー（旧 5＋submit／publish）。初期値は URL（?tab=make&step=n）から mount 後に
-  const [focusPeriodId, setFocusPeriodId] = useState<string | null>(null); // ★裁定406: 手順②〜④・確定シフトで選んでいる期間（URL の period）
-  const [pDlBusy, setPDlBusy] = useState(false); // ★12/6: 締切を延ばす窓の送信中
-  const [pubDeadline, setPubDeadline] = useState<{ id: string; v: string } | null>(null); // ★裁定569-2: ④ で公開済みの期間の希望の締切を変える（入力中の値・期間ごと）
+  const [tab, setTab] = useState<ShiftTab>("today"); // ★裁定406→★裁定589: 5 キー（build／publish は外した）。初期値は URL（?tab=make&step=n）から mount 後に
   const pendingAddCast = useRef<string | null>(null); // ★便 M-10: ?cast＝casts の読込後に追加モーダルのキャストへ
   const urlTabPending = useRef<ShiftTab | null>(null); // URL から読んだキーが state に反映されるまで URL に書かない（dev StrictMode の二重 effect で ?tab=today に戻る事故の防止）
   useEffect(() => {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     if (sp.get("tab")) { const t0 = tabFromSearch(window.location.search); urlTabPending.current = t0; setTab(t0); }
-    if (sp.get("period")) setFocusPeriodId(sp.get("period"));
     // ★便 M-10（Agoora 確定 10/26 ⑧）: 勤怠／給与の「シフト無し出勤 → 当日追加配置」＝その日を今日タブで開き、追加モーダルを確定（confirmed）で開く（キャストは casts 読込後に選ぶ）
     const d0 = sp.get("date");
     if (d0 && /^\d{4}-\d{2}-\d{2}$/.test(d0)) { setTodayDate(d0); if (sp.get("add") === "1") { setAddDate(d0); setAddStatus("confirmed"); pendingAddCast.current = sp.get("cast"); setAddModal(true); } }
@@ -377,17 +334,11 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (typeof window === "undefined") return;
     if (urlTabPending.current && tab !== urlTabPending.current) return;
     urlTabPending.current = null;
-    const next = searchOfTab(window.location.search, tab, focusPeriodId);
+    const next = searchOfTab(window.location.search, tab);
     if (next !== window.location.search) window.history.replaceState(null, "", `${window.location.pathname}${next}`);
-  }, [tab, focusPeriodId]);
-  // ★便 T-3（裁定281-4）: タブ切替で共有メッセージとカード内メッセージを消す（残留の解消＝1 箇所）
-  useEffect(() => { setMsg(null); setPMsg(null); }, [tab]);
-  // ★便 T-1: 新規フォームの既定＝既存期間の最終日の翌日から同じ長さ（無ければ半月）・締切は開始の前日。手で触ったら上書きしない
-  useEffect(() => {
-    if (pEditId || pTouched) return;
-    const d = nextPeriodDefaults(periodsAll, bizToday);
-    setPStart(d.start); setPEnd(d.end); setPDeadline(d.deadline);
-  }, [periodsAll, pEditId, pTouched, bizToday]);
+  }, [tab]);
+  // ★便 T-3（裁定281-4）: タブ切替で共有メッセージを消す（残留の解消＝1 箇所）
+  useEffect(() => { setMsg(null); }, [tab]);
   const [month, setMonth] = useState(bizToday.slice(0, 7)); // 'YYYY-MM'
   const [selDate, setSelDate] = useState(bizToday);
   // B-5②: 営業時間マスタ（行なし=未設定・判定なし。cast 0行だが本画面は staff 以上のみ到達）
@@ -401,8 +352,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // ★便 A M-75: 日タブの追加配置の定休日＝定休の曜日（必要人数 0）で特別営業日でない・または臨時休業
   const specialOf = (ymd: string) => specialDays.find((x) => x.day === ymd)?.kind ?? null;
   const isClosedForAdd = (ymd: string) => specialOf(ymd) === "closed" || (isClosedDowDay(ymd) && specialOf(ymd) !== "open");
-  // ★便 A M-76: 店の曜日別の既定（staffing_needs のピーク＝requiredOf と同じ・定休日は 0）
-  const storeNeedOf = (dow: number): number => (closedDows.has(dow) ? 0 : needs.filter((n) => n.dow === dow).reduce((m, n) => Math.max(m, n.required), 0));
+  // ★裁定590 Q9（12/7 夜・R2a）: 店の曜日別の既定（storeNeedOf＝期間だけの必要人数の欄の初期値）は欄と一緒に外した
   // 新規シフトフォーム（manager）
   // ★SC-1（裁定42）: 手動追加フォームは ShiftAddForm へ切り出した。
   //   親が持つのは「どの面から・どの日付・どの状態で開くか」だけ（フォームの6 state は子の内部）。
@@ -522,7 +472,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     //   ★from は現状維持＝過去方向には広げない（要らないデータを取らない）。
     //   ★確定シフトタブの表に翌月分が数行混ざるのは**意図した変化**＝見出し「確定シフト（今後）」と整合する
     //     （従来は月末に「今後」を名乗りながら翌月が見えなかった）。
-    const stripEnd = addDays(bizToday, 6);
+    // ★裁定590 Q9（12/7 夜・R2a）: 「これから 14 日の不足日」のため今日+13 日まで読む（7 日ストリップの +6 を含む）
+    const stripEnd = addDays(bizToday, SHORT_DAYS_AHEAD - 1);
     const from = monthFrom < bizToday ? monthFrom : bizToday;
     const toBase = monthTo > bizToday ? monthTo : bizToday;
     const to = toBase > stripEnd ? toBase : stripEnd;
@@ -535,30 +486,19 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const { data: wAll } = await supabase
       .from("shift_wishes").select("id, cast_id, date, start_hm, end_hm, status, kind, created_at")
       .gte("date", from).lte("date", to).limit(2000);
-    // ★SD V2-2: 表示月に重なる period ＋ 店の配置ルール（cast は RLS で 0行＝isManagerUp でしか描かない）
-    const { data: ps2 } = await supabase
-      .from("shift_periods").select("id, start_date, end_date, wish_deadline, status, first_published_at")
-      .lte("start_date", to).gte("end_date", from).order("start_date");
-    // ★便 T-1: 店の全期間（RLS＝店スコープ・owner は全店＝store_id で絞る）＝新規の既定日付と重なり判定の材料
-    const { data: psAll } = await supabase
-      .from("shift_periods").select("id, store_id, start_date, end_date, wish_deadline, status, first_published_at") // ★裁定569（0275）: 本人に見せるかは一度公開した日時で
-      .order("start_date").limit(500);
-    setPeriodsAll(((psAll ?? []) as (Period & { store_id: string })[]).filter((p) => p.store_id === storeId));
+    // ★裁定589（12/7 夜・R2a）: shift_periods（表示月の期間・店の全期間）の読みは外した＝画面は期間を使わない
     // ★0125（裁定112-A）: shift_rules の読取は撤去（配置ルールカード撤去・器は残置）。
     // E8-4（mig0095）: 時間帯バンド列を取得（dow → from_min の昇順＝バンド表示順）
     const { data: ns } = await supabase.from("staffing_needs")
       .select("id, dow, required, from_min, to_min").order("dow").order("from_min");
     // B-5②: 営業時間（シフトは date 直判定＝cutoff 不要なので stores.settings_json は読まない）
-    // ★便 ON-3（0176 ★5 (a)）: 期間ごとの必要人数（RLS＝店スコープ・owner は store_id で絞る）
-    const { data: pn } = await supabase.from("shift_period_needs").select("period_id, dow, required").eq("store_id", storeId);
-    setPeriodNeeds((pn ?? []) as PeriodNeedRow[]);
+    // ★裁定590 Q9（12/7 夜・R2a）: 期間ごとの必要人数（shift_period_needs）の読みは外した（本番 0 行）
     const { data: bh } = await supabase.from("store_business_hours")
       .select("dow, is_closed, open_hm, close_hm").eq("store_id", storeId);
     setWishes((ws ?? []) as Wish[]);
     setShifts((ss ?? []) as Shift[]);
     setNeeds((ns ?? []) as Need[]);
     setWishAll((wAll ?? []) as Wish[]);
-    setPeriods((ps2 ?? []) as Period[]);
     setBhRows((bh ?? []) as BusinessHourRow[]);
     // ★便 A M-65: 基本の働き方＝availability（membership_id か cast_id・RLS＝店スコープ）→ cast_id に写す（memberships.user_id＝casts.user_id）
     {
@@ -641,15 +581,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   useEffect(() => { void loadDohan(attDate); }, [attDate, loadDohan]);
   useLiveReload(() => { void loadDohan(attDate); }); // 伝票側の変更（同伴 ON／OFF）に追随
 
-  // ★裁定569-7-b: 本人に見える日だけ行ごとの知らせ（追加・外し・時刻の変更）を送る＝一度も公開していない期間の今日以後は本人に見えない（0275 の RLS）ので知らせも止める。
-  //   確認待ち（shift_proposed）は本人に見える（答えが要る）ので止めない。期間の無い日・今日より前の日・一度公開した期間は今のまま送る。
-  // ★裁定577 B（束 H）: 確定は今日と明日なら公開していなくても本人に見える＝知らせも送る（店の仮は今のまま）。既定は確定（呼ぶ所の多くが確定の知らせ）
-  const castSeesDay = (ymd: string, status: string = "confirmed"): boolean => !isUnpublishedDay(periodsAll, ymd, bizToday, status);
-  // ★裁定577 A（束 H・確定の時に聞く）: 確定した日に、本人にまだ見えない日（一度も公開していない期間の明後日以後）があれば、窓で「今すぐ公開する／あとで」を聞く
-  const [askPub, setAskPub] = useState<Period | null>(null);
-  const askPublishFor = (dates: readonly string[]) => { const p = publishAskPeriodOf(periodsAll, dates, bizToday); if (p) setAskPub(p as Period); };
-  // ★裁定577（束 H）: 赤い帯と 3 日前からの警告＝一度も公開していない・終わっていない・確定か確認待ちが 1 件以上の期間（読み込んだ月の行で数える）
-  const pubReminds = useMemo(() => publishRemindsOf(periodsAll, shifts, bizToday), [periodsAll, shifts, bizToday]);
+  // ★裁定589-c・590 Q6／Q7（12/7 夜・R2a）: 確定はいつの分でも本人に見える（0277）＝知らせの柵（castSeesDay・isUnpublishedDay）と、確定の時に聞く窓（束 H）と、赤い帯は外した。
+  //   確定＝1 回の操作（ボタン 1 回）で確定した行を人ごとに 1 通（notifyConfirmed・日を並べる・LINE の種類は「シフトの確定」）。外し・時刻の変更は確定の行ならいつも（店の仮を外した時は送らない）。
   async function decide(wishId: string, accept: boolean) {
     setMsg(null);
     const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: wishId, p_accept: accept });
@@ -658,15 +591,14 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (!error && accept && typeof sid === "string") { // ★裁定380: 希望どおり採用＝即確定（店設定に依らない）
       const { error: e2 } = await supabase.rpc("shift_confirm_bulk", { p_shift_ids: [sid] });
       if (e2) fixErr = bulkErrJa(e2.message);
-      else { const w = wishes.find((x) => x.id === wishId); if (w && castSeesDay(w.date)) void notifyCast(supabase, { castId: w.cast_id, kind: "shift_added", body: shiftAddedBody(w.date, w.start_hm, w.end_hm), ref: notifRefOf("shifts", sid) }); } // ★便 ON-3
+      else { const w = wishes.find((x) => x.id === wishId); if (w) void notifyConfirmed(supabase, [{ id: sid, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }]); } // ★便 ON-3 ★裁定589-c: 確定＝本人へ 1 通
     }
     // B-5②: 採用は RPC 二層目でも closed day 拒否（raise=ロールバックで wish は pending 維持・見送りは可＝非対称）
     setMsg(error
       ? (accept && error.message.includes("closed day")
           ? "この希望日は定休日に設定されています。採用できません（見送りは可能です）"
           : rpcErrJa(error.message))
-      : accept ? (fixErr ? `採用しましたが確定に失敗: ${fixErr}` : `希望どおり採用し確定しました${confirmNoteOf(isUnpublishedDay(periodsAll, wishes.find((x) => x.id === wishId)?.date ?? "", bizToday, "confirmed"))}`) : "見送りました"); // ★M-149: 公開前なら「まだ本人には公開されません」
-    if (!error && accept && !fixErr) { const w0 = wishes.find((x) => x.id === wishId); if (w0) askPublishFor([w0.date]); } // ★裁定577 A
+      : accept ? (fixErr ? `採用しましたが確定に失敗: ${fixErr}` : "希望どおり採用し確定しました（本人に通知）") : "見送りました");
     await load();
   }
   // ★N4（対応表 H19・B層＝器あり UI なし）: 希望の一括承認＝**新 RPC は作らない**。表示中の pending 希望を
@@ -676,21 +608,22 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (ids.length === 0) return;
     if (!confirm(`表示中の希望 ${ids.length}件を希望どおり一括採用（即確定）しますか？`)) return; // ★裁定380
     setMsg(null);
-    let ok = 0; const errs: string[] = []; const sids: string[] = [];
+    let ok = 0; const errs: string[] = []; const sidOf = new Map<string, string>(); // wish id → 採用でできた shift id
     for (const id of ids) {
       const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: id, p_accept: true });
-      if (error) errs.push(rpcErrJa(error.message)); else { ok++; if (typeof sid === "string") sids.push(sid); }
+      if (error) errs.push(rpcErrJa(error.message)); else { ok++; if (typeof sid === "string") sidOf.set(id, sid); }
     }
-    let fixed = 0; let fixErr: string | null = null;
-    for (const chunk of chunkOf(sids, 62)) {
+    let fixed = 0; let fixErr: string | null = null; const fixedSids = new Set<string>();
+    for (const chunk of chunkOf([...sidOf.values()], 62)) {
       const { data: n, error } = await supabase.rpc("shift_confirm_bulk", { p_shift_ids: chunk });
       if (error) { fixErr = bulkErrJa(error.message); break; }
-      fixed += Number(n ?? chunk.length);
+      fixed += Number(n ?? chunk.length); for (const s of chunk) fixedSids.add(s);
     }
-    if (!fixErr) for (const w of wishes.filter((x) => ids.includes(x.id) && castSeesDay(x.date))) await notifyCast(supabase, { castId: w.cast_id, kind: "shift_added", body: shiftAddedBody(w.date, w.start_hm, w.end_hm), ref: notifRefOf("shift_periods", w.id) }); // ★便 ON-3: 一括採用＝1 人ずつ通知
-    setMsg(errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました${confirmNoteOf(wishes.some((x) => ids.includes(x.id) && isUnpublishedDay(periodsAll, x.date, bizToday, "confirmed")))}`
+    // ★裁定589-c・590 Q7: 確定できた分を人ごとに 1 通（旧＝1 行 1 通・確定に失敗した塊があると 1 通も送らなかった）
+    const done = wishes.filter((w) => fixedSids.has(sidOf.get(w.id) ?? "")).map((w) => ({ id: sidOf.get(w.id) ?? null, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }));
+    const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[] };
+    setMsg(errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）`
       : `${ok}件を採用（確定 ${fixed}件）${errs.length > 0 ? `・${errs.length}件は失敗（${errs[0]}）` : ""}${fixErr ? `・確定に失敗: ${fixErr}` : ""}`); // ★裁定380
-    if (!fixErr && fixed > 0) askPublishFor(wishes.filter((x) => ids.includes(x.id)).map((x) => x.date)); // ★裁定577 A
     await load();
   }
   // ★便 ON-3（0176 ★3 I-4）: 連絡を確認済みに（attendance_ack＝owner／自店 manager／staff・二重は no-op）
@@ -701,24 +634,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     await loadAtt(attDate);
   }
   const contactsOf = (castId: string, date: string) => contacts.filter((c) => c.cast_id === castId && c.biz_date === date);
-  // ★便 ON-3（0176 ★5 (d)・C2-13）: 催促＝本人へ通知（kind other）＋LINE（連携済みなら）
-  async function remindOne(castId: string, pe: Period) {
-    setBusyRemind(castId); setMsg(null);
-    const r = await notifyCast(supabase, { castId, kind: "other", body: remindWishBody(pe), ref: notifRefOf("shift_periods", pe.id), remind: true }); // ★M-186（2026-11-12）: 1 人への催促も remind＝裁定459 で既定 OFF（旧＝お知らせ扱いで既定 ON になり LINE に出ていた）
-    setBusyRemind(null);
-    setMsg(r.ok ? `${castName(castId)} に催促を送りました${r.line === "sent" ? "（LINE にも）" : ""}` : `催促に失敗: ${rpcErrJaCommon(r.err ?? "")}`);
-  }
-  // ★便 ON-3（0176 ★5 (e)）: 未提出者への一括お知らせ＝notice_create_targets（宛先つき・掲載期限＝希望締切）＋LINE（連携済みの人にだけ・route が未連携は 204）
-  async function sendRemindAll() {
-    if (!remindTarget) return;
-    setBusyRemind("all"); setMsg(null);
-    const { error } = await supabase.rpc("notice_create_targets", { p_title: remindTarget.title, p_body: remindTarget.body, p_cast_ids: remindTarget.castIds, p_until: remindTarget.period.wish_deadline });
-    if (error) { setBusyRemind(null); setMsg(`お知らせの送信に失敗: ${rpcErrJaCommon(error.message)}`); return; }
-    let line = 0;
-    for (const id of remindTarget.castIds) { if (!(await lineNotifyAllowedOf(supabase, id, "other", { remind: true }))) continue; /* ★M-114（裁定459）: 催促は既定 OFF */ try { const res = await fetch("/api/line/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ castId: id, text: `${remindTarget.title}\n${remindTarget.body}`, kind: "other" }) }); if (res.ok && res.status !== 204) line++; } catch { /* LINE は任意 */ } }
-    setBusyRemind(null); setRemindTarget(null);
-    setMsg(`未提出の ${remindTarget.castIds.length} 人にお知らせを送りました${line > 0 ? `（LINE ${line} 人）` : ""}`);
-  }
+  // ★裁定590 Q14（12/7 夜・R2a）: 催促（remindOne・sendRemindAll＝未提出の人へのお願い）は外した＝期間が無いと「何の分を出していないか」が決まらない
 
   // ★N4（対応表 H30・B層）: shift_remove（0103 裁定D）の UI 結線＝計画中／確認待ちの行を個別削除。
   //   confirmed で出勤記録がある日は RPC が 'has attendance' で拒否。wish 由来の行は wish が pending に戻る（RPC 側）。
@@ -729,17 +645,17 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       const { error } = await supabase.rpc("shift_remove", { p_id: s.id });
       if (error) { failed++; continue; }
       removed++;
-      if (s.status === "confirmed" && castSeesDay(s.date)) void notifyCast(supabase, { castId: s.cast_id, kind: "shift_removed", body: shiftRemovedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) });
+      if (s.status === "confirmed") void notifyCast(supabase, { castId: s.cast_id, kind: "shift_removed", body: shiftRemovedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); // ★裁定590 Q6: 確定の行ならいつも
     }
     return { removed, failed };
   }
   async function removeShift(s: Shift) {
-    // ★裁定569（足す 2）: 本人に見えている行（一度公開した期間・期間の無い日・今日より前・確認待ち）を外すときは「本人の画面からも消えます」
-    const seen = s.status === "proposed" || castSeesDay(s.date, s.status);
+    // ★裁定569（足す 2）→★裁定589-a: 本人に見えている行（確定・確認待ち・今日より前の店の仮）を外すときは「本人の画面からも消えます」
+    const seen = s.status === "proposed" || s.status === "confirmed" || s.date < bizToday;
     if (!confirm(`${castName(s.cast_id)} ${s.date} ${fmtWin(s.start_hm, s.end_hm)} のシフトを削除しますか？${s.wish_id ? "（元の希望は「キャスト希望」に戻ります）" : ""}${seen ? "本人の画面からも消えます。" : ""}`)) return;
     setMsg(null);
     const { error } = await supabase.rpc("shift_remove", { p_id: s.id });
-    if (!error && s.status === "confirmed" && castSeesDay(s.date)) void notifyCast(supabase, { castId: s.cast_id, kind: "shift_removed", body: shiftRemovedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); // ★便 ON-3（0176 ★5 (d)）: 確定シフトの外し＝本人へ通知
+    if (!error && s.status === "confirmed") void notifyCast(supabase, { castId: s.cast_id, kind: "shift_removed", body: shiftRemovedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); // ★便 ON-3（0176 ★5 (d)）: 確定シフトの外し＝本人へ通知 ★裁定590 Q6: いつも
     setMsg(error
       ? (error.message.includes("has attendance") ? "出勤記録がある日のシフトは削除できません" : `削除に失敗: ${rpcErrJa(error.message)}`)
       : s.wish_id ? "シフトを削除し、希望をキャスト希望へ戻しました" : "シフトを削除しました");
@@ -753,7 +669,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const { error } = await supabase.rpc("shift_set", {
       p_id: s.id, p_cast_id: s.cast_id, p_date: s.date, p_start_hm: s.start_hm, p_end_hm: s.end_hm, p_status: "confirmed",
     });
-    if (!error && castSeesDay(s.date)) void notifyCast(supabase, { castId: s.cast_id, kind: "shift_added", body: shiftAddedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); // ★便 ON-3: 確定＝本人へ通知・★裁定569-7-b: 公開前の今日以後は送らない
+    if (!error) void notifyConfirmed(supabase, [s]); // ★便 ON-3: 確定＝本人へ通知 ★裁定589-c: いつも
     setMsg(error ? `${PROXY_CONFIRM_LABEL}に失敗: ${rpcErrJa(error.message)}` : `${PROXY_CONFIRM_LABEL}しました`); // ★裁定345: 「承認」→「代行確定」
     await load();
   }
@@ -775,13 +691,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     });
     let e3: string | null = null;
     if (!error && next === "sendback") { const { error: eP } = await supabase.rpc("shift_propose", { p_shift_ids: [adjTarget.id] }); if (eP) e3 = rpcErrJa(eP.message); }
-    if (!error && !e3) { // ★便 ON-3（0176 ★5 (d)）: 確定＝追加・送り返し＝確認のお願い・確定済みの時間変更＝変更
-      const k = next === "confirm" ? "shift_added" : next === "sendback" ? "shift_proposed" : adjTarget.status === "confirmed" && (adjTarget.start_hm !== st || adjTarget.end_hm !== en) ? "shift_changed" : null;
-      if (k && (k === "shift_proposed" || castSeesDay(adjTarget.date))) void notifyCast(supabase, { castId: adjTarget.cast_id, kind: k, body: k === "shift_changed" ? shiftChangedBody(adjTarget.date, { start: adjTarget.start_hm, end: adjTarget.end_hm }, { start: st, end: en }) : k === "shift_proposed" ? shiftProposedBody(adjTarget.date, st, en) : shiftAddedBody(adjTarget.date, st, en), ref: notifRefOf("shifts", adjTarget.id) });
+    if (!error && !e3) { // ★便 ON-3（0176 ★5 (d)）: 確定＝確定の知らせ・送り返し＝確認のお願い・確定済みの時間変更＝変更（★裁定590 Q6: 確定の行ならいつも）
+      if (next === "confirm") void notifyConfirmed(supabase, [{ id: adjTarget.id, cast_id: adjTarget.cast_id, date: adjTarget.date, start_hm: st, end_hm: en }]);
+      else if (next === "sendback") void notifyCast(supabase, { castId: adjTarget.cast_id, kind: "shift_proposed", body: shiftProposedBody(adjTarget.date, st, en), ref: notifRefOf("shifts", adjTarget.id) });
+      else if (adjTarget.status === "confirmed" && (adjTarget.start_hm !== st || adjTarget.end_hm !== en)) void notifyCast(supabase, { castId: adjTarget.cast_id, kind: "shift_changed", body: shiftChangedBody(adjTarget.date, { start: adjTarget.start_hm, end: adjTarget.end_hm }, { start: st, end: en }), ref: notifRefOf("shifts", adjTarget.id) });
     }
     setMsg(error ? `勤務時間の調整に失敗: ${rpcErrJa(error.message)}` : e3 ? `調整しましたが送り返しに失敗: ${e3}`
-      : next === "confirm" ? `調整して確定しました${confirmNoteOf(isUnpublishedDay(periodsAll, adjTarget.date, bizToday, "confirmed"))}` : next === "sendback" ? "調整してキャストへ送り返しました（確認待ち）" : "勤務時間を調整しました");
-    if (!error && !e3 && next === "confirm") askPublishFor([adjTarget.date]); // ★裁定577 A
+      : next === "confirm" ? "調整して確定しました（本人に通知）" : next === "sendback" ? "調整してキャストへ送り返しました（確認待ち）" : "勤務時間を調整しました");
     if (!error && !e3) setAdjTarget(null);
     await load();
   }
@@ -802,105 +718,18 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const { error: e2 } = await supabase.rpc("shift_set", { p_id: sid, p_cast_id: adjWish.cast_id, p_date: adjWish.date, p_start_hm: st, p_end_hm: en, p_status: sendBack ? "planned" : "confirmed" });
     let e3: string | null = null;
     if (!e2 && sendBack) { const { error: eP } = await supabase.rpc("shift_propose", { p_shift_ids: [sid] }); if (eP) e3 = rpcErrJa(eP.message); }
-    if (!e2 && !e3 && (sendBack || castSeesDay(adjWish.date))) void notifyCast(supabase, { castId: adjWish.cast_id, kind: sendBack ? "shift_proposed" : "shift_added", body: sendBack ? shiftProposedBody(adjWish.date, st, en) : shiftAddedBody(adjWish.date, st, en), ref: notifRefOf("shifts", sid) }); // ★便 ON-3
+    if (!e2 && !e3) { // ★便 ON-3 ★裁定589-c: 確定＝確定の知らせ（いつも）・送り返し＝確認のお願い
+      if (sendBack) void notifyCast(supabase, { castId: adjWish.cast_id, kind: "shift_proposed", body: shiftProposedBody(adjWish.date, st, en), ref: notifRefOf("shifts", sid) });
+      else void notifyConfirmed(supabase, [{ id: sid, cast_id: adjWish.cast_id, date: adjWish.date, start_hm: st, end_hm: en }]);
+    }
     setWBusy(false);
-    setMsg(e2 ? `採用しましたが時間の調整に失敗: ${rpcErrJa(e2.message)}` : e3 ? `調整しましたが送り返しに失敗: ${e3}` : sendBack ? "調整してキャストへ送り返しました（確認待ち）" : "調整して確定しました");
+    setMsg(e2 ? `採用しましたが時間の調整に失敗: ${rpcErrJa(e2.message)}` : e3 ? `調整しましたが送り返しに失敗: ${e3}` : sendBack ? "調整してキャストへ送り返しました（確認待ち）" : "調整して確定しました（本人に通知）");
     if (!e2 && !e3) setAdjWish(null);
     await load();
   }
 
   // ★0125（裁定112-A）: isClosedDate（autoAssign へ渡していた定休日判定）は自動配置 UI 撤去で削除。
-
-  // ★便 T-1: 既存期間との重なり（編集中の期間自身は除く）＝DB の shift_periods_no_overlap（閉区間）を client で先回り
-  const pOverlap = overlappingPeriods(periodsAll.filter((p) => p.id !== pEditId), pStart, pEnd);
-  const pOverlapText = pOverlap.length > 0
-    ? `既存の期間(${pOverlap.map((p) => `${mdOf(p.start_date)}〜${mdOf(p.end_date)}`).join("・")})と重なっています` : null;
-  // ★便 T-2: 期間用のエラー写像（時間帯用 rpcErrJa の 'overlap' 文言を流用しない）
-  const periodErrJa = (m: string | undefined): string => {
-    if (m && m.includes("overlap")) return pOverlapText ?? "既存の期間と重なっています";
-    return rpcErrJa(m);
-  };
-  const resetPeriodForm = () => { setPEditId(null); setPStart(""); setPEnd(""); setPDeadline(""); setPStatus("open"); setPTouched(false); setPNeeds(emptyPeriodNeedsForm()); }; // ★裁定406: 既定＝募集中
-  // ★SD V2-2: period CRUD（shift_period_set / shift_period_remove＝V1 検証済みの引数形と一字一致）。
-  //   ★便 T-2／T-4: 成否はカード内（pMsg）＝共有 msg には出さない。成功時は作成した期間を一覧で強調（pNewId）。
-  async function savePeriod() {
-    setPMsg(null);
-    if (!pStart || !pEnd) { setPMsg({ kind: "error", text: "計画期間の開始と終了を入力してください" }); return; }
-    if (pOverlapText) { setPMsg({ kind: "error", text: pOverlapText }); return; }
-    { const eNeeds = periodNeedsErrorOf(pNeeds); if (eNeeds) { setPMsg({ kind: "error", text: eNeeds }); return; } } // ★便 ON-3
-    const { data, error } = await supabase.rpc("shift_period_set", {
-      p_id: pEditId, p_store_id: storeId, p_start_date: pStart, p_end_date: pEnd,
-      p_wish_deadline: pDeadline || null, p_status: pStatus,
-    });
-    if (error) { setPMsg({ kind: "error", text: error.message.includes("overlap") ? periodErrJa(error.message) : `計画の保存に失敗: ${periodErrJa(error.message)}` }); return; }
-    // ★便 ON-3（0176 ★5 (a)）: 期間ごとの必要人数＝値がある／前にあったときだけ全置換（空欄だけで前も無ければ呼ばない）
-    const pid = typeof data === "string" ? data : pEditId;
-    if (pid) {
-      const rows = periodNeedRowsOf(pNeeds);
-      if (rows.length > 0 || periodNeeds.some((r) => r.period_id === pid)) {
-        const { error: eN } = await supabase.rpc("shift_period_needs_set", { p_period_id: pid, p_rows: rows });
-        if (eN) { setPMsg({ kind: "error", text: `期間は保存しましたが必要人数の保存に失敗: ${rpcErrJa(eN.message)}` }); await load(); return; }
-      }
-    }
-    const stLabel = PERIOD_ST_LABEL[pStatus] ?? pStatus;
-    // ★夜間便 N5-4（裁定287-2）: 募集中で保存したときはキャスト側に案内が出る旨を足す（shift_open_periods_mine が status='open' を返す）
-    setPMsg({ kind: "success", text: (pEditId ? `期間を更新しました(${stLabel})` : `期間を作成しました(${stLabel})`) + (pStatus === "open" ? "。キャストのマイページに希望提出の案内が表示されます" : "") });
-    setPNewId(typeof data === "string" ? data : pEditId);
-    resetPeriodForm();
-    await load();
-  }
-  async function removePeriod(id: string) {
-    setPMsg(null);
-    const { error } = await supabase.rpc("shift_period_remove", { p_id: id });
-    setPMsg(error ? { kind: "error", text: `計画の削除に失敗: ${rpcErrJa(error.message)}` } : { kind: "success", text: "計画を削除しました" });
-    if (pNewId === id) setPNewId(null);
-    await load();
-  }
-
-  // ★DP-R S7: モック planbar の「下書き保存 / スタッフに公開して確定」＝period の status 遷移のみ。
-  //   期間・締切は据え置きで shift_period_set を再送する（新 RPC は要らない＝設計書 §3 と同じ筋）。
-  async function setPeriodStatus(pe: Period, st: string) {
-    setMsg(null);
-    // ★裁定569-10: 公開は publishPeriod（shift_period_publish）だけ・公開済みから戻すのは関数が断る（'published is final'）＝ここは draft／open／closed の行き来だけ
-    const { error } = await supabase.rpc("shift_period_set", {
-      p_id: pe.id, p_store_id: storeId, p_start_date: pe.start_date, p_end_date: pe.end_date,
-      p_wish_deadline: pe.wish_deadline, p_status: st,
-    });
-    setMsg(error ? `計画の状態変更に失敗: ${rpcErrJa(error.message)}` : `計画を「${PERIOD_ST_LABEL[st] ?? st}」にしました`); // ★裁定253 R12(e)
-    await load();
-  }
-  // ★裁定569-10: 公開の唯一の道＝shift_period_publish（2 度目と戻すは関数が断る・一度公開した日時は関数だけが一度だけ書く・公開できる人と課金の止めは shift_period_set と同じ）。
-  //   ★裁定569-6: 知らせは画面が送るまま（呼ぶ RPC だけ替えた）。★便 M-12 ①: 公開はどの段階からでも可＝確認ダイアログ 1 回
-  async function publishPeriod(pe: Period, fromAsk = false): Promise<boolean> { // ★裁定577 A: fromAsk＝確定の時に聞く窓の「今すぐ公開する」（窓に「一度だけ・戻せない」を書いた＝confirm を重ねない）
-    setMsg(null);
-    if (!fromAsk && !confirm(`${pe.start_date}〜${pe.end_date} をキャストに公開します（マイページに確定シフトが出ます）。公開は一度だけで、元に戻せません。よろしいですか？`)) return false;
-    const { error } = await supabase.rpc("shift_period_publish", { p_id: pe.id });
-    if (error) { setMsg(`公開に失敗: ${rpcErrJa(error.message)}`); await load(); return false; }
-    // ★便 C① M-77 ①（2026-11-04）: 公開＝その期間に配置（確定）されたキャスト全員に 1 通（本人の出勤日つき・LINE 台帳 kind shift_published・デモは route が 204）
-    const { data: ss } = await supabase.from("shifts").select("cast_id, date, start_hm, end_hm, status").eq("store_id", storeId).eq("status", "confirmed").gte("date", pe.start_date).lte("date", pe.end_date).order("date").limit(2000);
-    const targets = shiftPublishedTargetsOf((ss ?? []) as { cast_id: string; date: string; start_hm: string; end_hm: string; status: string }[]);
-    const r = await notifyCasts(supabase, [...targets.keys()], (id) => ({ kind: "other", lineKind: SHIFT_PUBLISHED_LINE_KIND, body: shiftPublishedBody(pe, targets.get(id) ?? []), ref: notifRefOf("shift_periods", pe.id) }));
-    setMsg(`キャストに公開しました（配置された ${targets.size} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}・マイページに確定シフトが出ます）`);
-    await load();
-    router.refresh(); // ★裁定577（束 H 版 2）: ナビの赤い点・ホームの帯（layout と dashboard＝サーバ側）も作り直す（画面の中の帯と印は load で消える）
-    return true;
-  }
-  // ★裁定569-2: 公開済みの期間の希望の締切を ④ で変える（上限＝期間の終了日）。状態は published のまま（shift_period_set が published の据え置きを通す）
-  // ★12/6（Agoora「良い形で」＝BANZEN の「希望の締切を延ばす」）: 延ばすだけ（早める・空にするは画面に置かない）＝窓で選び、柵は lib/nox/shift/deadline-extend.ts
-  async function savePublishedDeadline(pe: Period, v: string): Promise<boolean> {
-    setMsg(null);
-    const err = !v ? "新しい締切の日を選んでください" : extendErrorOf(pe.wish_deadline, v, bizToday, pe.end_date);
-    if (err) { setMsg(err); return false; }
-    const { error } = await supabase.rpc("shift_period_set", {
-      p_id: pe.id, p_store_id: storeId, p_start_date: pe.start_date, p_end_date: pe.end_date,
-      p_wish_deadline: v, p_status: "published",
-    });
-    setMsg(error ? `締切の延長に失敗: ${rpcErrJa(error.message)}`
-      : `締切を ${mdOf(v)} に延ばしました（公開済みのまま、${mdOf(v)} までキャストの追加の希望を受け付けます）`);
-    if (!error) setPubDeadline(null);
-    await load();
-    return !error;
-  }
+  // ★裁定589・590 Q8（12/7 夜・R2a）: 期間の作成・削除・状態の変更（savePeriod／removePeriod／setPeriodStatus）・公開（publishPeriod）・公開済みの締切の延長（savePublishedDeadline＝裁定574）は外した
 
   // ★0125（裁定112-A）: 自動配置（runPreview/applyAuto/clearAuto）と配置ルール保存（saveRules）は
   //   UI ごと撤去。RPC（shift_auto_apply/shift_auto_clear/shift_rules_set）と純関数 autoAssign・
@@ -924,24 +753,25 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (ids.length === 0) return;
     if (!confirm(`確認待ちの ${ids.length}件をまとめて採用・確定しますか？`)) return; // ★便 M-12 ②（裁定345／380 の文言を統一）
     setMsg(null);
-    let done = 0;
+    let done = 0; const fixedIds = new Set<string>();
+    let failMsg: string | null = null;
     for (const chunk of chunkOf(ids, 62)) {
       const { data: n, error } = await supabase.rpc("shift_confirm_bulk", { p_shift_ids: chunk });
-      if (error) { setMsg(`${done}／${ids.length}件${PROXY_CONFIRM_LABEL}・残りは再試行してください（${bulkErrJa(error.message)}）`); await load(); return; }
-      done += Number(n ?? chunk.length);
+      if (error) { failMsg = bulkErrJa(error.message); break; }
+      done += Number(n ?? chunk.length); for (const id of chunk) fixedIds.add(id);
     }
-    for (const s of shifts.filter((x) => ids.includes(x.id) && castSeesDay(x.date))) await notifyCast(supabase, { castId: s.cast_id, kind: "shift_added", body: shiftAddedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); // ★便 ON-3
-    setMsg(`${done}件を${PROXY_CONFIRM_LABEL}しました${confirmNoteOf(shifts.some((x) => ids.includes(x.id) && isUnpublishedDay(periodsAll, x.date, bizToday, "confirmed")))}`); // ★裁定345・★M-149
-    askPublishFor(shifts.filter((x) => ids.includes(x.id)).map((x) => x.date)); // ★裁定577 A
+    // ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定できた塊の分を人ごとに 1 通（旧＝1 行 1 通・途中で止まった時は 1 通も送らなかった）
+    const r = fixedIds.size > 0 ? await notifyConfirmed(supabase, shifts.filter((x) => fixedIds.has(x.id) && x.status !== "confirmed")) : { sent: 0, failed: [] as string[] };
+    const sentText = `（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）`;
+    setMsg(failMsg ? `${done}／${ids.length}件${PROXY_CONFIRM_LABEL}${sentText}・残りは再試行してください（${failMsg}）` : `${done}件を${PROXY_CONFIRM_LABEL}しました${sentText}`); // ★裁定345
     await load();
   }
   // ★裁定245-2: 承認待ちの行「確定」＝shift_confirm_bulk を 1 件で（planned／proposed とも・キャスト確認の有無に依らない）
   async function confirmOne(id: string) {
     setMsg(null);
     const { error } = await supabase.rpc("shift_confirm_bulk", { p_shift_ids: [id] });
-    if (!error) { const s = shifts.find((x) => x.id === id); if (s && castSeesDay(s.date)) void notifyCast(supabase, { castId: s.cast_id, kind: "shift_added", body: shiftAddedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); } // ★便 ON-3
-    setMsg(error ? `${PROXY_CONFIRM_LABEL}に失敗: ${bulkErrJa(error.message)}` : `${PROXY_CONFIRM_LABEL}しました${confirmNoteOf(isUnpublishedDay(periodsAll, shifts.find((x) => x.id === id)?.date ?? "", bizToday, "confirmed"))}`); // ★裁定345・★M-149
-    if (!error) { const s1 = shifts.find((x) => x.id === id); if (s1) askPublishFor([s1.date]); } // ★裁定577 A
+    if (!error) { const s = shifts.find((x) => x.id === id); if (s) void notifyConfirmed(supabase, [s]); } // ★便 ON-3 ★裁定589-c: 確定＝本人へ 1 通（いつも）
+    setMsg(error ? `${PROXY_CONFIRM_LABEL}に失敗: ${bulkErrJa(error.message)}` : `${PROXY_CONFIRM_LABEL}しました（本人に通知）`); // ★裁定345
     await load();
   }
 
@@ -1070,9 +900,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   const bandStatsOf = (ymd: string): BandStat[] => {
     if (isClosedDay(ymd)) return []; // ★2026-11-22（相談役 14:10 の 3）: 休みの日（定休・臨時休業）は時間帯の帯を出さない（臨時休業の日に「0/3 不足」が残っていた）
     const list = shiftsOn(ymd);
-    // ★便 ON-3（0176 ★5 (a)）: その日を含む期間に曜日の行があれば、その人数を終日 1 バンドとして店の staffing_needs より優先
-    const pr = periodNeedRequiredOf(ymd, periodsAll, periodNeeds);
-    if (pr !== null) return [{ id: "period", dow: dowOf(ymd), required: pr, from_min: 0, to_min: 1440, assigned: list.length, fill: fillOf(list.length, pr) }];
+    // ★裁定590 Q9（12/7 夜・R2a）: 期間だけの必要人数（shift_period_needs）の優先は外した＝店の曜日・時間帯（staffing_needs）と特別営業日だけ
     return needs.filter((n) => n.dow === needDowOf(ymd, specialDays)).map((n) => { // ★2026-11-22（裁定478）: 臨時営業の日は選んだ曜日の必要人数
       const assigned = list.filter((s) => hm2min(s.start_hm) < n.to_min && n.from_min < hm2min(s.end_hm)).length;
       return { ...n, assigned, fill: fillOf(assigned, n.required) };
@@ -1153,77 +981,23 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   const shortage = todayStat.shortage; // E8-4 #2: 最悪バンドの不足数（バンド化に追随）
   const todayBands = bandStatsOf(todayDate);
   // ★SC-8 ⑦: タブ名は選択日に追従（key "today" は据え置き＝裁定44）。
-  // ★便 AU2-2（2026-09-24）: 「作る」タブ上部＝計画期間の進行の帯（4 段・現在段を強調・期間と締切を併記）。月内に複数期間があれば期間ごとの帯（地色＝既存トークン 4 色の循環）と凡例。
-  //   セルの地色＝その日が属する期間（選択中の日は .sel の地色を優先＝表示を変えない側）。RPC なし・取得済み periods の再形。
-  // ★便 SH-UI-b2 B2-1（裁定406）: 日セルの地色＝その日が属する期間の状態（募集中＝青／配置中＝黄／公開済み＝緑／期間なし＝灰＋「期間なし」の字）・境目は左右 1px（.pb-l／.pb-r）
-  const periodNoneOf = (ymd: string) => periodCellStageOf(periodsAll, ymd, bizToday) === "none";
-  // 期間なしの日を押す＝①の新規作成フォームへ開始日を入れて遷移
-  const openNewPeriodAt = (ymd: string) => { resetPeriodForm(); setPStart(ymd); setPTouched(true); setPMsg(null); setDayModal(""); setTab("build"); };
+  // ★裁定589（12/7 夜・R2a）: 期間の進行の帯・期間の地色・期間ごとの段の切替（②③④・確定シフト）・期間の札は外した＝期間が無い。
   const [openSubmitCast, setOpenSubmitCast] = useState<string | null>(null); // ★B2-3: 提出一覧で開いているキャスト
-  // ★裁定406（便 SH-UI-b）: 手順ごとの期間＝実効段（締切を過ぎた募集中は配置中）・提出状況・不足日。DB 変更 0（状態の遷移は shift_period_set の p_status）
-  const ymdAddOf = (ymd: string, n: number) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-  const stageOfP = (p: Period) => effectiveStageOf(p, bizToday);
-  // ★裁定569-4: 公開済みのまま追加の希望を受付中（published・締切が今日以後）の期間も ② に出す（札「追加の希望を受付中」）
-  const recruitingPeriods = periodsAll.filter((p) => stageOfP(p) === "open" || publishedAcceptingOf(p, bizToday));
-  const placingPeriods = periodsAll.filter((p) => stageOfP(p) === "closed");
-  const publishedPeriods = periodsAll.filter((p) => p.status === "published");
-  // ★便 M-12 ①（裁定430 提案中）: 段階は進行の目安＝配置・確定・公開はどの段階からでも可＝④の対象は公開前の期間すべて（作成中・募集中・締切）
-  const unpublishedPeriods = periodsAll.filter((p) => p.status !== "published");
-  // ★裁定569-4: ③ の期間＝公開前の期間＋公開済みで追加の希望を受付中の期間（届いた希望を ③ の承認リストで処理する）
-  const queuePeriods = periodsAll.filter((p) => p.status !== "published" || publishedAcceptingOf(p, bizToday));
-  // ★裁定569-2: ④ の期間＝公開前の期間＋終わっていない公開済みの期間（締切の延長は ④ で）。公開前が無ければ今のとおり公開済みの全部
-  const publishTabPeriods = unpublishedPeriods.length ? [...unpublishedPeriods, ...publishedPeriods.filter((p) => p.end_date >= bizToday)] : publishedPeriods;
-  const focusOf = (list: Period[]) => list.find((p) => p.id === focusPeriodId) ?? list[0] ?? null;
-  const periodDaysOf = (p: Period) => { const out: string[] = []; for (let d = p.start_date; d <= p.end_date && out.length < 62; d = ymdAddOf(d, 1)) out.push(d); return out; };
-  const shortDaysOf = (p: Period) => periodDaysOf(p).filter((ymd) => ymd.slice(0, 7) === month && (() => { const st = dayStat(ymd); return st.required > 0 && st.assigned < st.required; })());
-  const submissionOf = (p: Period) => {
+  // ★裁定589（12/7 夜・R2a）: 提出一覧の範囲＝表示の月（月の初日〜末日）。旧＝募集中の期間ごと
+  const monthRange = { start_date: `${month}-01`, end_date: monthLastDayOf(month) };
+  const submissionOf = (p: { start_date: string; end_date: string }) => {
     const ws = wishAll.filter((w) => w.date >= p.start_date && w.date <= p.end_date && w.status !== "withdrawn");
     const by = new Map<string, Wish[]>(); for (const w of ws) (by.get(w.cast_id) ?? by.set(w.cast_id, []).get(w.cast_id)!).push(w);
     const ids = casts.map((c) => c.id);
     return {
       done: ids.filter((id) => by.has(id)).map((id) => { const list = by.get(id) ?? []; return { id, name: castName(id), work: list.filter((w) => (w.kind ?? "work") === "work").length, off: list.filter((w) => w.kind === "off").length, last: list.map((w) => w.created_at ?? "").sort().pop() ?? "" }; }),
       not: ids.filter((id) => !by.has(id)).map((id) => ({ id, name: castName(id) })),
+      pending: ws.filter((w) => w.status === "pending").length,
     };
   };
-  const daysUntil = (ymd: string | null) => (ymd ? Math.max(0, Math.round((Date.parse(`${ymd}T00:00:00Z`) - Date.parse(`${bizToday}T00:00:00Z`)) / 86400000)) : null);
-  const openPeriodInStep = (p: Period, to: ShiftTab) => { setFocusPeriodId(p.id); setMonth(p.start_date.slice(0, 7)); setSelDate(p.start_date); setDayModal(""); setTab(to); };
-  const stageChip = (p: Period) => <><span className={`nox-stpill nox-stage-${stageOfP(p)}`} data-period-stage={stageOfP(p)}>{periodStageOf(stageOfP(p))}</span>{acceptingChip(p)}</>;
-  // ★裁定569-4: 公開済み・追加の希望を受付中の札（②③④ の期間の切替と ① の一覧）
-  function acceptingChip(p: Period) {
-    return publishedAcceptingOf(p, bizToday) ? <span className="nox-stpill" style={{ marginLeft: 4 }} data-period-accepting={p.id}>追加の希望を受付中（締切 {mdOf(p.wish_deadline ?? "")}）</span> : null;
-  }
-  const periodTabs = (list: Period[], to: ShiftTab, label: string) => (
-    <div className="nox-ptabs" role="group" aria-label={label} data-period-tabs={to}>
-      {list.map((p) => (
-        <button key={p.id} type="button" className={focusOf(list)?.id === p.id ? "on" : ""} aria-pressed={focusOf(list)?.id === p.id} onClick={() => openPeriodInStep(p, to)}>
-          <b className="num">{periodBandText(p)}</b><small>{stageChip(p)}{to === "queue" || to === "publish" ? ` 不足 ${shortDaysOf(p).length} 日` : to === "submit" ? ` 提出 ${submissionOf(p).done.length}/${casts.length}` : ""}</small>
-        </button>
-      ))}
-      {list.length === 0 && (to === "queue" && noPlacingTextOf(recruitingPeriods)
-        ? <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }} data-shift-no-placing="1">{noPlacingTextOf(recruitingPeriods)}<button type="button" className="nox-link" style={{ marginLeft: 8, fontSize: 12.5 }} onClick={() => { setDayModal(""); setTab("submit"); }}>②提出一覧で今すぐ締め切る ›</button></p> /* ★便 SH-UI-c2 C2-17 ⑤ */
-        : <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>該当する期間はありません。</p>)}
-    </div>
-  );
-  const periodBandsJsx = periods.length > 0 ? (
-    <div className="nox-inset" style={{ padding: "8px 12px", marginBottom: 10 }}>
-      {(() => {
-        const p0 = periods[0]; const idx = stageIndexOf(p0.status);
-        return (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 11, color: "var(--sub)" }}>進行</span>
-            {PERIOD_STAGES.map((s, i) => (
-              <span key={s} className="nox-stpill" style={i === idx ? { color: "var(--champ)", borderColor: "var(--gold)", background: "var(--goldface2)" } : i < idx ? { color: "var(--ok)" } : undefined}>{periodStageOf(s)}</span>
-            ))}
-            <span className="num" style={{ fontSize: 11, color: "var(--sub)", marginLeft: 4 }}>{periodBandText(p0)}</span>
-          </div>
-        );
-      })()}
-      {/* ★便 SH-UI-b2 B2-1: 凡例＝4 つ（色だけに頼らず語を出す・390px でも見える） */}
-      <div className="nox-plegend" data-period-legend="1" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
-        {PERIOD_LEGEND.map(([k, label]) => <span key={k} className={`nox-plegend-it ${periodCellClassOf(k)}`} data-period-legend-item={k}><i /> {label}</span>)}
-      </div>
-    </div>
-  ) : null;
+  // ★裁定590 Q9（12/7 夜・R2a）: これから 14 日（今日から）の不足日＝旧 ④ の「不足日」（期間ごと）を配置の上へ。数え方は月カレンダーの地色と同じ dayStat（定休日・臨時休業は必要 0＝数えない）
+  const shortAhead = shortDaysAheadOf(bizToday, dayStat);
+  const goPlaceDay = (ymd: string) => { setSelDate(ymd); setMonth(ymd.slice(0, 7)); setTab("queue"); setDayModal("calendar"); };
   const tdLabel = todayDate === bizToday ? "今日"
     : todayDate === addDays(bizToday, 1) ? "明日"
     : todayDate === addDays(bizToday, 2) ? "明後日"
@@ -1311,8 +1085,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // ★2026-11-20（相談役 ①）: 送りの欄（「送り」と退勤の 2 択）は送りを記録できる役だけ＝オーナー・店長（0201u の後はシフトの許可があるスタッフも）。スタッフには退勤だけ（p_okuri=false＝送りの印を残さない）
   const okuriShow = okuriActual && okuriRoleOk({ role, staffCanShift: role === "staff" && isManagerUp, mig0201u: mig0201uOn() });
   const [storeDecides, setStoreDecides] = useState(false);
-  useEffect(() => { if (storeDecides && (tab === "build" || tab === "submit")) setTab("queue"); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeDecides, tab]); // ★便 D M-96（2026-11-05）: 店設定 shift_request_mode='store'（店が決めて本人に通知）＝シフト作成は ③配置→④公開 の 2 段（①期間 ②提出一覧 を出さない）
+  useEffect(() => { if (storeDecides && tab === "submit") setTab("queue"); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeDecides, tab]); // ★便 D M-96（2026-11-05）: 店設定 shift_request_mode='store'（店が決めて本人に通知）＝提出一覧を出さない ★裁定589: シフト作成はシフト配置の 1 段だけ
   const [proxyPunchOn, setProxyPunchOn] = useState(true);
   // ★M-117（2026-11-06・便 F）: 今日タブ＝担当キャストの予約の申請（pending）と承認済み（booked）＝ホームと同じ取得（pendingReservationsOf）。決裁は nox:reservation-decided で取り直す
   const [todayRsv, setTodayRsv] = useState<{ pending: PendingReservation[]; booked: PendingReservation[] }>({ pending: [], booked: [] });
@@ -1518,20 +1292,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       <PageHead eyebrow="SHIFT MANAGEMENT" title="シフト管理"
         desc="申請、承認、出勤状況と人員充足をまとめて管理します。" />
       <Toast msg={msg} />
-      {remindTarget && (/* ★便 ON-3（0176 ★5 (e)）: 未提出者への一括お知らせ＝notice_create_targets（宛先＝未提出のキャスト・掲載期限＝希望締切）＋LINE（連携済みの人だけ） */
-        <Modal onClose={() => busyRemind !== "all" && setRemindTarget(null)} maxWidth={460}>
-          <h2 style={t.cardTitle}>未提出の {remindTarget.castIds.length} 人にお知らせを送る</h2>
-          <div style={{ display: "grid", gap: 8 }} data-remind-modal="1">
-            <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>件名</span>
-              <input value={remindTarget.title} maxLength={80} onChange={(e) => setRemindTarget((r) => (r ? { ...r, title: e.target.value } : r))} style={{ ...t.input, width: "100%" }} data-remind-title="1" /></label>
-            <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>本文</span>
-              <textarea value={remindTarget.body} maxLength={4000} rows={4} onChange={(e) => setRemindTarget((r) => (r ? { ...r, body: e.target.value } : r))} style={{ ...t.input, width: "100%", minHeight: 96 }} data-remind-body="1" /></label>
-            <p style={{ ...t.sub, margin: 0 }}>宛先＝未提出の {remindTarget.castIds.length} 人（マイページ「お知らせ」に届きます。LINE 連携済みの人には LINE にも）。掲載期限＝希望締切{remindTarget.period.wish_deadline ? `（${remindTarget.period.wish_deadline}）` : "なし"}。</p>
-            <button type="button" style={t.btnPrimary56} disabled={busyRemind === "all" || !remindTarget.title.trim() || !remindTarget.body.trim()} data-remind-send="1" onClick={() => void sendRemindAll()}>{busyRemind === "all" ? "送信中…" : "送る"}</button>
-            <div style={t.btnRow48}><button type="button" style={t.btnSecondary48} disabled={busyRemind === "all"} onClick={() => setRemindTarget(null)}>キャンセル</button></div>
-          </div>
-        </Modal>
-      )}
+      {/* ★裁定590 Q14（12/7 夜・R2a）: 未提出の人へのお知らせ（催促）の窓は外した */}
       {/* ★0154 D4: 精算調整モーダル（委託のみ・成功＝同じ枠に success） */}
       {settle && (
         <SettlementModal storeId={storeId} castId={settle.castId} castName={castName(settle.castId)} biz={todayDate} shiftId={settle.shiftId} target={settle.target}
@@ -1590,37 +1351,11 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           </button>
         ))}
       </nav>
-      {/* ★裁定577（束 H）: 赤い帯「◯/◯〜の期間は、まだキャストに公開していません」（押すと ④ へ）・始まる 3 日前からは点滅（動きを減らす端末は赤の太い枠）。全タブの上 */}
-      {isManagerUp && pubReminds.length > 0 && (
-        <div className="nox-pubbands" data-pub-bands={pubReminds.length}>
-          {pubReminds.map((r) => (
-            <button type="button" key={r.period.id} className={`nox-pubband${r.warn ? " nox-pubband--warn" : ""}`} data-pub-band={r.period.id} data-pub-warn={r.warn ? "1" : undefined}
-              onClick={() => { setDayModal(""); openPeriodInStep(r.period as Period, "publish"); }}>
-              <span className="nox-pubband-t">{publishBandTextOf(r)}</span>
-              {r.warn && <span className="nox-pubband-w">{publishWarnTextOf(r)}</span>}
-              <span className="nox-pubband-go">{PUBLISH_BAND_GO}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {/* ★裁定577 A（束 H）: 確定の時に聞く（未公開の期間だけ）＝「今すぐ公開する」（青）／「あとで」 */}
-      {askPub && (
-        <Modal onClose={() => setAskPub(null)} maxWidth={460}>
-          <div style={{ display: "grid", gap: 10 }} data-pub-ask={askPub.id}>
-            <h2 style={{ ...t.cardTitle, margin: 0, color: "var(--bad)" }}>{PUBLISH_ASK_TITLE}</h2>
-            <p style={{ fontSize: 13, margin: 0, lineHeight: 1.7 }}>{publishAskBodyOf(askPub)}</p>
-            <div style={t.btnRow48}>
-              <button type="button" style={{ ...t.btnSecondary48, whiteSpace: "nowrap" }} data-pub-ask-later="1" onClick={() => setAskPub(null)}>{PUBLISH_ASK_LATER}</button>
-              <button type="button" style={{ ...t.btnSecondary48, ...t.btnGold, minHeight: 48, whiteSpace: "nowrap" }} data-pub-ask-now="1"
-                onClick={async () => { const p = askPub; setAskPub(null); if (p) await publishPeriod(p, true); }}>{PUBLISH_ASK_NOW}</button>
-            </div>
-          </div>
-        </Modal>
-      )}
-      {/* ★裁定406（便 SH-UI-b）: 「シフト作成」＝手順 4 段（①期間を作る ②提出一覧 ③シフト配置 ④公開シフト）。旧 calendar（仮シフト）は ③ の中。今日・確定シフトは手順を出さない */}
-      {viewOfTab(tab) === "make" && (
-        <ol className="nox-steps" aria-label="手順" data-shift-steps={storeDecides ? "2" : "1"}>
-          {makeStepsOf(storeDecides).map(([k, label], i) => (/* ★便 D M-96: 店が決める店＝③配置→④公開 の 2 段（番号は 1・2 で振り直す） */
+      {/* ★裁定589-g（12/7 夜・R2a）: 束 H の赤い帯（全タブの上）と、確定の時に聞く窓は外した＝公開の段が無い */}
+      {/* ★裁定406（便 SH-UI-b）→★裁定589（12/7 夜・R2a）: 「シフト作成」＝手順 2 段（①提出一覧 ②シフト配置）。旧 calendar（仮シフト）は ② の中。今日・確定シフトは手順を出さない。店が決める店は ② だけ＝手順の列を出さない */}
+      {viewOfTab(tab) === "make" && makeStepsOf(storeDecides).length > 1 && (
+        <ol className="nox-steps" aria-label="手順" data-shift-steps={makeStepsOf(storeDecides).length}>
+          {makeStepsOf(storeDecides).map(([k, label], i) => (
             <li key={k}>
               <button type="button" className={stepOfTab(tab) === stepOfTab(k) ? "on" : ""} aria-current={stepOfTab(tab) === stepOfTab(k) ? "step" : undefined} data-shift-step={i + 1} onClick={() => { setDayModal(""); setTab(k); }}>
                 <span className="num">{i + 1}</span><span>{label}</span>{k === "queue" && wishes.length > 0 ? <span className="nox-tabcnt num">{wishes.length}</span> : null}
@@ -1629,10 +1364,11 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           ))}
         </ol>
       )}
-      {viewOfTab(tab) === "make" && (() => { const cur = periods[0] ? periodFlowStageOf(effectiveStageOf(periods[0], bizToday)) : null; return (
-        <Fold name="shift-flow" title="シフトの流れ" summary={`希望の受付 → 確認 → 確定 → 本人へ公開${cur ? `（いま：${FLOW_LABEL[cur]}）` : ""}`}>{/* ★M-149: 1 枚の手順図・各一覧の状態の名前を段に対応 */}
-          <ShiftFlow current={cur} storeDecides={storeDecides} />
-        </Fold>); })()}
+      {viewOfTab(tab) === "make" && (
+        <Fold name="shift-flow" title="シフトの流れ" summary="希望の受付 → 確認 → 確定">{/* ★M-149: 1 枚の手順図 ★裁定589: 「本人へ公開」の段と「いま」（期間の段）は外した */}
+          <ShiftFlow storeDecides={storeDecides} />
+        </Fold>
+      )}
       {/* ── タブ「今日」＝当日運用 ──
           ★DP-R S1/S2/S3（教訓26＝構造照合）でモック nox-shift-management の today パネルへ追随:
             S1 KPI 帯は**この面の中**（モックは .kpis を today パネル内に持つ）＝他タブへ引きずらない。
@@ -1954,7 +1690,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                           })()}
                         </td>
                         <td className="c-state" data-label="状態" style={{ whiteSpace: "nowrap" }}>{/* ★AT2-3: 「確定」の印を折り返し・見切れさせない */}
-                          <span className={`nox-stpill ${s.status === "confirmed" ? "ok" : ""}`} title={shiftFlowTitleOf(s.status, !isUnpublishedDay(periodsAll, s.date, bizToday, s.status))} data-flow-stage={shiftFlowStageOf(s.status, !isUnpublishedDay(periodsAll, s.date, bizToday))}
+                          <span className={`nox-stpill ${s.status === "confirmed" ? "ok" : ""}`} title={shiftFlowTitleOf(s.status)} data-flow-stage={shiftFlowStageOf(s.status)}
                             style={s.status === "proposed" ? { color: "var(--gold2)", borderColor: "rgba(201, 162, 74, .45)" } : undefined}>
                             {SHIFT_ST_LABEL[s.status] ?? s.status}
                           </span>
@@ -2009,7 +1745,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             <h2 style={secTitle}>時間帯別の充足</h2>
             {todayBands.length === 0 ? (
               <p style={{ fontSize: 12.5, color: "var(--v2-muted)" }}>
-                この曜日の必要人数が未設定です。シフト作成→③配置 の「必要人数（曜日・時間帯別）」から設定できます。
+                この曜日の必要人数が未設定です。シフト作成 › シフト配置 の「必要人数（曜日・時間帯別）」から設定できます。
               </p>
             ) : (
               <>
@@ -2038,30 +1774,20 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
 
       {/* ── タブ「カレンダー」＝月カレンダー＋日詳細 ── */}
       {/* 段0R その3: >900 はカレンダーと日詳細を横並び（モックの2カラム）・≤900 は縦積み。 */}
-      {/* ★裁定406（便 SH-UI-b）② 提出一覧＝募集中の期間（複数可）・締切まで／提出済み／未提出・未提出の名前・提出済みの表・「今すぐ締め切って ③ へ」。締切日を過ぎた期間は自動で③（表示の実効段） */}
-      {tab === "submit" && isManagerUp && (() => { const p = focusOf(recruitingPeriods); const sub = p ? submissionOf(p) : null; const left = p ? daysUntil(p.wish_deadline) : null; return (
+      {/* ★裁定406（便 SH-UI-b）① 提出一覧 ★裁定589（12/7 夜・R2a）: 範囲は表示の月（期間の切替・締切まで・今すぐ締め切る・催促は外した）。提出済み／未提出・未提出の名前・提出済みの表（行から希望を処理） */}
+      {tab === "submit" && isManagerUp && (() => { const p = monthRange; const sub = submissionOf(p); return (
         <section className="nox-cardtop" style={card} data-shift-submit="1">
-          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>② 提出一覧</h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>募集中の期間ごとに、キャストの提出状況を見ます。締切日になると自動で ③ シフト配置に移ります（締切後に届いた希望も ③ の承認リストに入ります）。</p>
-          {periodTabs(recruitingPeriods, "submit", "募集中の期間")}
-          {p && sub && (<>
-            <div className="nox-cta" style={{ margin: "10px 0" }}>
-              {p.status === "published" /* ★裁定569-1／2: 公開済みは状態を戻せない＝受付を止める・延ばすのは ④ の締切で */
-                ? <button type="button" style={t.btnPrimary56} data-shift-accepting-to-publish="1" onClick={() => openPeriodInStep(p, "publish")}>④ で締切を変える（公開済み・追加の受付）</button>
-                : <button type="button" style={t.btnPrimary56} data-shift-close-recruit="1" onClick={async () => { await setPeriodStatus(p, "closed"); openPeriodInStep(p, "queue"); }}>今すぐ締め切って ③ シフト配置へ</button>}
-            </div>
-            <div className="nox-kpis3">
-              <div className="nox-rs"><div className="l">締切まで</div><div className="v num">{left === null ? "—" : `${left} 日`}</div></div>
+          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>① 提出一覧</h2>
+          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>表示している月の、キャストの希望の提出状況を見ます。届いた希望はここからでも、② シフト配置の承認リストからでも処理できます。</p>
+          <MonthNav ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
+          <>
+            <div className="nox-kpis3" style={{ marginTop: 10 }}>
               <div className="nox-rs"><div className="l">提出済み</div><div className="v num">{sub.done.length}<small>人</small></div></div>
               <div className="nox-rs"><div className="l">未提出</div><div className="v num" style={{ color: sub.not.length ? "var(--bad)" : undefined }}>{sub.not.length}<small>人</small></div></div>
+              <div className="nox-rs"><div className="l">未処理の希望</div><div className="v num">{sub.pending}<small>件</small></div></div>
             </div>
             <h3 style={{ fontSize: 13, margin: "12px 0 6px" }}>未提出</h3>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} data-shift-not-submitted="1">{sub.not.length === 0 ? <span style={{ fontSize: 12.5, color: "var(--sub)" }}>全員提出済みです。</span> : sub.not.map((c) => <span key={c.id} className="nox-stpill" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{c.name}<button type="button" style={{ ...btnLight, ...t.btnSm }} disabled={busyRemind === c.id} title="本人に「シフト希望の提出をお願いします」の通知を送ります（LINE 連携済みなら LINE にも）" data-submit-remind={c.id} onClick={() => void remindOne(c.id, p)}>{busyRemind === c.id ? "送信中…" : "催促"}</button></span>)}</div>{/* ★B2-3 → ★便 ON-3（0176 ★5 (d)）: 催促＝cast_notification_create（kind other）＋LINE */}
-            {isManagerUp && sub.not.length > 0 && (
-              <div className="nox-actions" style={{ display: "flex", justifyContent: "center", margin: "8px 0 0" }}>
-                <button type="button" style={btnLight} data-remind-all={sub.not.length} onClick={() => { const d = remindNoticeDefaultOf(p); setRemindTarget({ period: p, castIds: sub.not.map((c) => c.id), title: d.title, body: d.body }); }}>未提出の {sub.not.length} 人にお知らせを送る</button>{/* ★便 ON-3（0176 ★5 (e)）: notice_create_targets（宛先つきお知らせ） */}
-              </div>
-            )}
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} data-shift-not-submitted="1">{sub.not.length === 0 ? <span style={{ fontSize: 12.5, color: "var(--sub)" }}>全員提出済みです。</span> : sub.not.map((c) => <span key={c.id} className="nox-stpill" style={{ whiteSpace: "nowrap" }}>{c.name}</span>)}</div>{/* ★裁定590 Q14: 催促のボタンは外した */}
             <h3 style={{ fontSize: 13, margin: "12px 0 6px" }}>提出済み</h3>
             <div style={{ overflowX: "auto" }}>
               <table className="nox-table" style={{ width: "100%" }}><thead><tr><th style={t.th}>キャスト</th><th style={t.th}>提出内容</th><th style={t.th}>最終提出</th></tr></thead>
@@ -2079,7 +1805,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                             onClick={() => { void approveAllWishes(todo); }}>未処理を一括確定（{todo.length} 件）</button>
                         </div>
                         <div className="nox-wishrows" data-submit-rows={c.id}>
-                          {rows.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>この期間の希望はありません。</p>}
+                          {rows.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>この月の希望はありません。</p>}
                           {rows.map((r) => (
                             <div key={r.wish.id} className="nox-wishrow" data-wish-state={r.state}>
                               <span className="num">{mdDowOf(r.wish.date)}</span>
@@ -2106,16 +1832,22 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                   </Fragment>
                 ); })}{sub.done.length === 0 && <tr><td colSpan={3} style={{ ...t.td, color: "var(--sub)" }}>まだ提出はありません。</td></tr>}</tbody></table>
             </div>
-          </>)}
+          </>
         </section>
       ); })()}
-      {/* ★裁定406 ③ の頭＝配置中の期間の切替＋「④ 公開シフトへ」（承認リストと月カレンダーは従来の queue／calendar パネル） */}
+      {/* ★裁定406 配置の頭 ★裁定589・590 Q9（12/7 夜・R2a）: 期間の切替と「④ 公開シフトへ」は外した。代わりに「これから 14 日の不足日」（旧 ④ の不足日＝期間ごと）を置く。承認リストと月カレンダーは従来の queue／calendar パネル */}
       {(tab === "queue" || tab === "calendar") && isManagerUp && (
         <section className="nox-cardtop" style={card} data-shift-place-head="1">
-          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>③ シフト配置</h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>上で希望を処理し（承認／調整＝差し戻し（本人確認）か確定／見送り）、下のカレンダーで足りない日に人を置きます。自動配置はありません。</p>
-          {periodTabs(queuePeriods, "queue", "公開前の期間と追加の受付中の期間")}{/* ★便 M-12 ①: 配置はどの段階からでも（作成中・募集中・締切）・★裁定569-4: 公開済みで追加の希望を受付中の期間も */}
-          <div className="nox-cta" style={{ marginTop: 10 }}><button type="button" style={t.btnPrimary56} data-shift-go-publish="1" onClick={() => { const p = focusOf(unpublishedPeriods); if (p) openPeriodInStep(p, "publish"); else { setDayModal(""); setTab("publish"); } }}>④ 公開シフトへ</button></div>
+          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>{storeDecides ? "シフト配置" : "② シフト配置"}</h2>
+          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>上で希望を処理し（承認／調整＝差し戻し（本人確認）か確定／見送り）、下のカレンダーで足りない日に人を置きます。確定した時に本人へ通知が届き、マイページに出ます。自動配置はありません。</p>
+          <h3 style={{ fontSize: 13, margin: "4px 0 6px" }} data-shift-short-ahead-head="1">これから {SHORT_DAYS_AHEAD} 日の不足日 <span className="num" style={{ color: shortAhead.length ? "var(--bad)" : "var(--sub)" }}>{shortAhead.length} 日</span></h3>
+          <div style={{ display: "grid", gap: 6 }} data-shift-short-days="1">
+            {shortAhead.map((ymd) => { const st = dayStat(ymd); return (
+              <div key={ymd} className="nox-shortday" data-shift-short-day={ymd}><span className="num" style={{ whiteSpace: "nowrap" }}>{ymd.slice(5).replace("-", "/")}（{DOW[dowOf(ymd)]}）　{st.assigned}/{st.required}　<b style={{ color: "var(--bad)" }}>あと {st.required - st.assigned}</b></span>
+                <button type="button" style={{ ...t.btnGhost, ...t.btnSm, whiteSpace: "nowrap" }} onClick={() => goPlaceDay(ymd)}>この日に配置する</button></div>
+            ); })}
+            {shortAhead.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>これから {SHORT_DAYS_AHEAD} 日に不足の日はありません（必要人数を決めていない日は数えません）。</p>}
+          </div>
         </section>
       )}
       {tab === "queue" && (
@@ -2334,65 +2066,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           ★モックに在るが実体が無いものは描かない（教訓25）: ポジション軸（裁定③・SD-6）／
             配置ルールの「優先順位」seg（shift_rules は max_consec_days・min_month_min の2列のみ）／
             「AI最適化」の語（実体は説明可能な貪欲法＝裁定④の2鍵）。 */}
-      {/* ★裁定406（便 SH-UI-b）④ 公開シフト＝配置中の期間の切替・「キャストに公開する」（shift_period_set published）・不足日の一覧（③ で配置する）。下に月カレンダー */}
-      {tab === "publish" && isManagerUp && (() => { const p = focusOf(publishTabPeriods); const sh = p ? shortDaysOf(p) : []; const pub = !!p && p.status === "published";
-        // ★裁定569（足す 1）: 一度も公開していない期間に確定がある＝本人に見えていない（表示月の確定シフトで数える）
-        const hiddenFixed = !!p && !everPublishedOf(p) && shifts.some((s) => s.status === "confirmed" && s.date >= p.start_date && s.date <= p.end_date && isUnpublishedDay(periodsAll, s.date, bizToday, "confirmed")); // ★裁定577 B（束 H 版 2）: 今日と明日の確定はもう見える＝明後日以後の確定がある時だけ
-        const dl = p && pubDeadline?.id === p.id ? pubDeadline.v : (p?.wish_deadline ?? "");
-        return (
-        <section className="nox-cardtop" style={card} data-shift-publish="1">
-          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>④ 公開シフト{p && <span className="num" style={{ marginLeft: 8, fontSize: 13, fontWeight: 700, color: "var(--sub)" }} data-shift-publish-month="1">{periodMonthLabelOf(p.start_date, p.end_date)}</span>}</h2>{/* ★便 SH-UI-c2 C2-18 ④: 月名は期間の実日付から */}
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>公開するとキャストのマイページに確定シフトが出ます。公開は一度だけで、元に戻せません。不足のままでも公開できます。公開後の追加・外しは「確定シフト」から、追加の希望の受付は下の「希望の締切」で。</p>
-          {periodTabs(publishTabPeriods, "publish", unpublishedPeriods.length ? "公開前の期間と公開中の期間" : "公開済みの期間")}
-          {!unpublishedPeriods.length && publishedPeriods.length > 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }}>公開前の期間はありません（公開済みの期間を表示しています）。</p>}
-          {p && (<>
-            {hiddenFixed && <p style={{ fontSize: 13, fontWeight: 700, color: "var(--bad)", textAlign: "center", margin: "10px 0 0" }} data-shift-unpublished-warn={p.id}>まだ公開していません。キャストには見えていません</p>}
-            <div className="nox-cta" style={{ margin: "10px 0", display: "flex", justifyContent: "center" }}>
-              <button type="button" style={{ ...t.btnPrimary56, opacity: pub ? 0.5 : 1 }} disabled={pub} data-shift-publish-btn="1"
-                onClick={async () => { if (await publishPeriod(p)) openPeriodInStep(p, "roster"); }}>{pub ? "公開済み" : "キャストに公開する"}</button>
-            </div>
-            {/* ★便 SH-UI-c2 C2-18 ②: 「作成中に戻す」は ④ に（① の見出しカードから移設・公開ボタンは ④ だけ）・★裁定569-1: 公開済みの期間には出さない（戻す道を外した） */}
-            {!pub && <div className="nox-actions" style={{ display: "flex", justifyContent: "center", margin: "0 0 8px" }}>
-              <button type="button" style={btnLight} data-shift-to-draft="1" title="この期間を作成中に戻します（募集・配置をやり直すとき）" onClick={() => void setPeriodStatus(p, "draft")}>作成中に戻す</button>
-            </div>}
-            {/* ★裁定569-2／3／4: 公開済みの期間の希望の締切（上限＝終了日）。締切が今日以後なら、公開したまま追加の希望を受け付ける（締切なしは受け付けない）
-                ★12/6（Agoora「良い形で」＝BANZEN の形）: 「締切を延ばす」の窓で延ばすだけ（早める・空にするは置かない） */}
-            {pub && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "center", margin: "0 0 10px" }} data-shift-pub-deadline={p.id}>
-              <span style={{ fontSize: 12.5, width: "100%", textAlign: "center" }}>希望の締切 <b className="num" data-shift-pub-deadline-cur={p.id}>{p.wish_deadline ? dateLabelOf(p.wish_deadline) : "なし"}</b></span>
-              <button type="button" style={btnLight} disabled={!extendableOf(p.wish_deadline, bizToday, p.end_date)} data-shift-deadline-extend-open={p.id}
-                title={extendableOf(p.wish_deadline, bizToday, p.end_date) ? undefined : DEADLINE_EXTEND_ERR_AT_END}
-                onClick={() => { setMsg(null); setPubDeadline({ id: p.id, v: "" }); }}>締切を延ばす</button>
-              <span style={{ fontSize: 12, color: "var(--sub)", width: "100%", textAlign: "center" }}>{publishedAcceptingOf(p, bizToday) ? `公開済みのまま、${mdOf(p.wish_deadline ?? "")} までキャストの追加の希望を受け付けています（届いた希望は ③ へ）。` : extendableOf(p.wish_deadline, bizToday, p.end_date) ? "今は追加の希望を受け付けていません。締切を今日以後（終了日まで）に延ばすと、公開したまま受け付けます。" : "今は追加の希望を受け付けていません（締切は期間の終了日まで延ばしてあります）。"}</span>
-            </div>}
-            {pub && pubDeadline?.id === p.id && (() => { const err = extendErrorOf(p.wish_deadline, dl, bizToday, p.end_date); return (
-              <Modal onClose={() => !pDlBusy && setPubDeadline(null)} maxWidth={460}>
-                <div style={{ display: "grid", gap: 10 }} data-shift-deadline-extend={p.id}>
-                  <h2 style={{ ...t.cardTitle, margin: 0 }}>{DEADLINE_EXTEND_TITLE}</h2>
-                  <div><span style={t.fieldLabel}>今の締切</span><p className="num" style={{ margin: "4px 0 0", fontSize: 15 }} data-shift-deadline-extend-cur="1">{p.wish_deadline ? dateLabelOf(p.wish_deadline) : "なし"}</p></div>
-                  <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>新しい締切（その日の終わりまで・期間の終了日 {mdOf(p.end_date)} まで）</span>
-                    <DatePicker value={dl} min={extendMinOf(p.wish_deadline, bizToday)} max={p.end_date} todayYmd={bizToday} onChange={(v) => setPubDeadline({ id: p.id, v })} ariaLabel="新しい締切" /></label>
-                  <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>{DEADLINE_EXTEND_NOTE}</p>
-                  {err && <Message kind="error">{err}</Message>}
-                  <div style={t.btnRow48}>
-                    <button type="button" style={t.btnSecondary48} disabled={pDlBusy} onClick={() => setPubDeadline(null)}>やめる</button>
-                    <button type="button" style={{ ...t.btnSecondary48, ...t.btnGold, minHeight: 48 }} disabled={pDlBusy || !dl || !!err} data-shift-deadline-extend-save={p.id}
-                      onClick={async () => { setPDlBusy(true); try { await savePublishedDeadline(p, dl); } finally { setPDlBusy(false); } }}>{pDlBusy ? "延ばしています…" : "延ばす"}</button>
-                  </div>
-                </div>
-              </Modal>
-            ); })()}
-            <h3 style={{ fontSize: 13, margin: "8px 0 6px" }}>不足日 <span className="num" style={{ color: sh.length ? "var(--bad)" : "var(--sub)" }}>{sh.length} 日</span><span style={{ fontSize: 11, color: "var(--sub)", marginLeft: 6 }}>（表示月 {month} の範囲）</span></h3>
-            <div style={{ display: "grid", gap: 6 }} data-shift-short-days="1">
-              {sh.map((ymd) => { const st = dayStat(ymd); return (
-                <div key={ymd} className="nox-shortday"><span className="num">{ymd.slice(5).replace("-", "/")}（{"日月火水木金土"[new Date(`${ymd}T00:00:00Z`).getUTCDay()]}）　{st.assigned}/{st.required}　<b style={{ color: "var(--bad)" }}>あと {st.required - st.assigned}</b></span>
-                  <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => { setSelDate(ymd); setMonth(ymd.slice(0, 7)); setDayModal(""); setTab("queue"); }}>③ で配置する</button></div>
-              ); })}
-              {sh.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>不足の日はありません。</p>}
-            </div>
-          </>)}
-        </section>
-      ); })()}
-      {(tab === "calendar" || tab === "queue" || tab === "publish") && (
+      {/* ★裁定589-b・590 Q8（12/7 夜・R2a）: ④ 公開シフト（期間の切替・キャストに公開する・赤の「まだ公開していません」・作成中に戻す・締切を延ばす＝裁定574・不足日）は外した＝公開の段が無い。不足日は配置の頭の「これから 14 日」へ */}
+      {(tab === "calendar" || tab === "queue") && (
         <div>
           <section className="nox-cardtop" style={card} data-shift-place-cal="1">
             {/* ★便 SH-UI-c2 C2-18 ⑤: 「配置を組む」（月カレンダー ⇄ スタッフ別・＋ キャスト別にまとめて追加）は ① から ③ へ */}
@@ -2412,7 +2087,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               </div>
             )}
             {/* ★306-6: 年月見出し・‹ ›・今月＝共用部品 MonthNav（見出しは sticky＝306-1） */}
-            <MonthNav ym={month} today={bizToday} heading="h2" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} note={recruitNoteOf(periodsAll, month)} />{/* ★便 SH-UI-c2 C2-18 ⑤: 募集期間の注記（① から移設） */}
+            <MonthNav ym={month} today={bizToday} heading="h2" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{/* ★裁定589: 募集期間の注記は外した（期間が無い） */}
             {/* ★DP-R S5: モックの month-summary 帯（確定人時／予想人件費／人員不足日／未処理希望）。
                 すべて**取得済み state の再形**＝新規クエリなし。予想人件費は既存 fcByDate の月合算
                 （E8-4 #4 と同値）で manager 以上のみ。時給未設定が混じる月は「概算」と併記する。 */}
@@ -2422,8 +2097,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 .reduce((acc, x) => acc + spanMinutes(x.start_hm, x.end_hm), 0);
               // ★SC-7（裁定53'）: 今日以降だけを数える（過ぎた日の不足は手遅れ＝打つ手がない）。
               //   ラベルも「人員不足日（今後）」に変え、何を数えた数字なのかを名前で示す。
-              // ★便 SH-UI-c2 C2-19 ⑥: 不足日＝期間のある日だけ数える（期間なしは除外）
-              const shortDays = shortDaysInPeriodsOf(calCells.filter((ymd): ymd is string => !!ymd), (ymd) => periodCellStageOf(periodsAll, ymd, bizToday), dayStat, isPast);
+              // ★裁定589（12/7 夜・R2a）: 「期間のある日だけ」の絞りは外した＝表示月の今日以後の日すべて（必要人数があり足りない日）
+              const shortDays = calCells.filter((ymd): ymd is string => !!ymd).filter((ymd) => !isPast(ymd)).filter((ymd) => { const st = dayStat(ymd); return st.required > 0 && st.assigned < st.required; }).length;
               const pend = wishAll.filter((w) => w.status === "pending").length;
               return (
                 <div className="nox-repsum" style={{ marginTop: 10 }}>
@@ -2432,13 +2107,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                     <div className="l">予想人件費</div>
                     <div className="v num">{canSeeLabor ? yen(monthFcTotal) : "—"}</div>
                   </div>
-                  <div className="nox-rs" data-shift-short-days-kpi={shortDays}><div className="l">不足日 <small style={{ fontWeight: 400 }}>期間のある日のうち</small></div><div className="v num">{shortDays}<small>日</small></div></div>
+                  <div className="nox-rs" data-shift-short-days-kpi={shortDays}><div className="l">不足日 <small style={{ fontWeight: 400 }}>今日以後</small></div><div className="v num">{shortDays}<small>日</small></div></div>
                   <div className="nox-rs"><div className="l">未処理希望</div><div className="v num">{pend}<small>件</small></div></div>
                 </div>
               );
             })()}
             {confirmCta}{/* ★裁定253 R12: 仮シフト＝KPI 4 枚の下 */}
-            {periodBandsJsx}{/* ★AU2-2 仮シフト */}
             {/* ★便 SH-UI-c2 C2-19（B2-1 を上書き）: 凡例＝カレンダー上部に 2 列（進行状況 5／充足状況 4・390px は 2 段）・セル＝地色は充足・右上バッジは進行・中央「確定/必要」「あと N 名」（CalCell） */}
             {planView === "cal" ? (<>
             <CalLegend style={{ margin: "8px 0" }} />
@@ -2448,21 +2122,18 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 if (!ymd) return <div key={`b${i}`} />;
                 const st = dayStat(ymd);
                 const fc = fcOf(ymd);
-                const stage = periodCellStageOf(periodsAll, ymd, bizToday);
                 return (
-                  <CalCell key={ymd} ymd={ymd} stat={st} stage={stage} past={isPast(ymd)} sel={ymd === selDate} today={ymd === bizToday} closed={isClosedDay(ymd)} holiday={specialOf(ymd) === "closed"} /* ★便 NR-1 B① ★2026-11-22: 臨時休業は「休業」 */
-                    onClick={() => { setSelDate(ymd); setDayModal("calendar"); }} /* ★便 D M-95（2026-11-05・Agoora 実機）: 期間なしの日も割当モーダル（shifts.period_id は null 可＝期間なしの配置）。旧 B2-1「①の新規作成へ」は外した（①は手順の段から） */
+                  <CalCell key={ymd} ymd={ymd} stat={st} past={isPast(ymd)} sel={ymd === selDate} today={ymd === bizToday} closed={isClosedDay(ymd)} holiday={specialOf(ymd) === "closed"} /* ★便 NR-1 B① ★2026-11-22: 臨時休業は「休業」 */
+                    onClick={() => { setSelDate(ymd); setDayModal("calendar"); }} /* ★便 D M-95（2026-11-05・Agoora 実機）: どの日も割当モーダル（shifts.period_id は null） */
                     title={`${ymd}・${FILL_LABEL[st.fill]}（確定${st.confirmed}/確認待ち${st.proposed}/予定${st.planned}）${st.over > 0 ? `・余剰${st.over}` : ""}`}
                     yen={isManagerUp && fc && fc.total > 0 ? yen(fc.total) : null}
-                    extra={st.over > 0 ? <span className="num" style={{ fontSize: 8.5, opacity: 0.8 }}>余剰+{st.over}</span> : null}
-                    unpub={cellUnpubOf(periodsAll, ymd, bizToday, st.confirmed, pubReminds)} unpubLabel={CELL_UNPUB_LABEL} /* ★裁定577（束 H）: 本人に未公開の印・3 日前からの警告 */ />
+                    extra={st.over > 0 ? <span className="num" style={{ fontSize: 8.5, opacity: 0.8 }}>余剰+{st.over}</span> : null} /* ★裁定589-g: 束 H の本人に未公開の印・点滅は外した */ />
                 );
               })}
             </div>
-            <CalLegendLine />{/* ★便 M2 M-15: 390 は凡例をカレンダーの下に 1 行 */}
             </>) : staffMatrixJsx}
             <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              セル＝地色は必要人数の充足・右上は期間の進行・中央は確定/必要人数（時間帯バンドのピーク値）。必要人数は下の「必要人数（曜日・時間帯別）」設定を参照します。
+              セル＝地色は必要人数の充足・中央は確定/必要人数（時間帯バンドのピーク値）。必要人数は下の「必要人数（曜日・時間帯別）」設定を参照します。
               {/* ★SC-8（裁定57）: 日詳細をモーダルへ統一＝押したその場で開く。 */}
               <b>日を押すとその日の割当が開きます。</b>
             </p>            {/* 段0R その3: 凡例＝色ドット（モック .legend/.dot 逐語）。枠線ではなく塗りで示す。 */}
@@ -2566,110 +2237,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             ＋ proposed のシフト（キャストの確認待ち）。段4（確定）はここには出ない＝確定シフトタブ。
           ★モックの「時間調整」は**希望の段では出さない**（教訓25）: NOX は採用して shifts 行が
             できて初めて shift_set で時刻を直せる＝希望のままでは調整先の行が無い。 */}
-      {tab === "build" && isManagerUp && (
-      <>
-      {(() => {
-        const cur = periods[0] ?? null; // ★0125: 自動配置の期間選択撤去＝表示月の先頭 period を現行計画とする
-        const inMonth = shifts.filter((x) => x.date.slice(0, 7) === month);
-        const planMin = inMonth.reduce((acc, x) => acc + spanMinutes(x.start_hm, x.end_hm), 0);
-        // ★SC-7（裁定53'）: 上の月サマリと同じ式（今日以降）＝同じ画面内で数字が食い違わないようにする。
-        const shortDays = calCells.filter((ymd): ymd is string => !!ymd)
-          .filter((ymd) => !isPast(ymd))
-          .filter((ymd) => { const st = dayStat(ymd); return st.required > 0 && st.assigned < st.required; }).length;
-        return (
-          <section className="nox-cardtop" style={card} data-shift-period-card="1">
-            {/* ★便 SH-UI-c2 C2-18 ①②（裁定406 の役割分担に戻す）: ① に残すのは期間の一覧（状態バッジ・編集・削除）・新規作成／編集フォーム・「必要人数を設定」・凡例。
-                上段の見出しカード（月名・公開済み・確定シフトへ・作成中に戻す・④公開シフトへ）・代行確定・集計 4 つは外した＝代行確定と集計は ③、公開／作成中に戻すは ④。 */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-              <div>
-                <h2 style={{ ...secTitle, margin: 0 }}>① 期間を作る</h2>
-                <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "2px 0 0" }}>{cur ? <>計画期間 <span className="num">{cur.start_date}〜{cur.end_date}</span> ・ 希望締切 <span className="num">{cur.wish_deadline ?? "—"}</span></> : "計画期間はまだありません（下のフォームで作成できます）"}</p>
-              </div>
-              <span className="nox-planops">
-                <button style={btnLight} title="この下の「必要人数（曜日・時間帯別）」へ移動します" onClick={() => gotoNeeds()}>必要人数を設定</button>
-              </span>
-            </div>
-            {void planMin}{void shortDays}
-        {periodBandsJsx}{/* ★AU2-2 */}
-        {periods.length === 0 && (
-          <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>この月の計画はまだありません。下のフォームで作成できます。</p>
-        )}
-        {/* ★便 T-4: 一覧は表示月に重なる期間＝作成した期間が別の月でも 1 行足して強調する（削除もここから） */}
-        {[...periods, ...(pNewId && !periods.some((p) => p.id === pNewId) ? periodsAll.filter((p) => p.id === pNewId) : [])].map((p) => (
-          <div key={p.id} className="nox-periodcard" style={p.id === pNewId ? { outline: "1px solid var(--gold)", outlineOffset: -1, borderRadius: 8 } : undefined}>{/* ★306-7: ≤899px は「開始〜終了」「希望締切・状態」の縦 2 段・「編集」「削除」は横書きの小ボタンを右端に横並び */}
-            <div className="pc-main">
-              <span className="num nox-period-short" data-period-short="1" title={`${p.start_date} 〜 ${p.end_date}・希望締切 ${p.wish_deadline ?? "—"}`}>{periodShortOf(p.start_date, p.end_date, p.wish_deadline)}</span>{/* ★便 M2 M-16（補遺）: 「10/26〜11/1・締切 10/21」で折り返さない */}
-              <span className="pc-sub">
-                <span className={`nox-stpill ${p.status === "published" ? "ok" : ""}`}>{PERIOD_ST_LABEL[p.status] ?? p.status}</span>{acceptingChip(p)}{/* ★裁定569-4 */}
-                {periodNeedsChipOf(periodNeeds, p.id) && <span className="nox-stpill" data-period-needs-chip="1">{periodNeedsChipOf(periodNeeds, p.id)}</span>}{/* ★便 ON-3（0176 ★5 (a)） */}
-              </span>
-            </div>
-            <div className="pc-acts">
-              {/* ★便 SH-UI-c2 C2-18 ③: 状態ごとの小さな導線（募集中→②提出一覧・配置中→③で配置・公開済み→④で見る） */}
-              {stageOfP(p) === "open" && <button type="button" className="nox-link" style={{ fontSize: 12 }} data-period-link="submit" onClick={() => openPeriodInStep(p, "submit")}>②提出一覧で見る ›</button>}
-              {stageOfP(p) === "closed" && <button type="button" className="nox-link" style={{ fontSize: 12 }} data-period-link="queue" onClick={() => openPeriodInStep(p, "queue")}>③で配置 ›</button>}
-              {p.status === "published" && <button type="button" className="nox-link" style={{ fontSize: 12 }} data-period-link="publish" onClick={() => openPeriodInStep(p, "publish")}>④で見る ›</button>}
-              <button style={btnLight}
-                onClick={() => { setPMsg(null); setPTouched(true); setPEditId(p.id); setPStart(p.start_date); setPEnd(p.end_date); setPDeadline(p.wish_deadline ?? ""); setPStatus(p.status); setPNeeds(periodNeedsFormOf(periodNeeds, p.id)); }}>編集</button>
-              <button style={btnLight} title="シフトから参照されている期間は削除できません"
-                onClick={() => void removePeriod(p.id)}>削除</button>
-            </div>
-          </div>
-        ))}
-        <div className="nox-periodform" style={{ marginTop: 10 }}>{/* ★306-7: 新規フォーム＝開始／終了 1 行・希望締切／状態 1 行・「作成」は最下段右端。状態は SegSelect（4 択）＝picker を使わない */}
-          <div className="pf-row">
-            <span style={{ fontSize: 12, color: "var(--sub)" }}>{pEditId ? "編集中" : "新規"}</span>
-            <label style={{ fontSize: 12 }}>開始 <DatePicker value={pStart} onChange={(v) => { setPTouched(true); setPStart(v); }} ariaLabel="開始" /></label>{/* ★M-82 */}
-            <label style={{ fontSize: 12 }}>終了 <DatePicker value={pEnd} onChange={(v) => { setPTouched(true); setPEnd(v); }} ariaLabel="終了" /></label>{/* ★M-82 */}
-          </div>
-          <div className="pf-row">
-            {pEditId && pStatus === "published"
-              ? <span style={{ fontSize: 12, alignSelf: "center" }} data-period-deadline-fixed="published">希望締切 <b className="num">{pDeadline ? dateLabelOf(pDeadline) : "なし"}</b>（公開済みの期間の締切は ④ の「締切を延ばす」で延ばします）</span>/* ★12/6（Agoora「良い形で」）: 公開済みの期間は画面では延ばすだけ＝① の編集では締切を変えない（送るのは今の値のまま） */
-              : <label style={{ fontSize: 12 }}>希望締切 <DatePicker value={pDeadline} max={pEnd || null} onChange={(v) => { setPTouched(true); setPDeadline(v); }} ariaLabel="希望締切" /></label>}{/* ★M-82・★裁定569-2: 締切は終了日まで（0275 の shift_period_set が 'bad deadline' で断る） */}
-            {pEditId && pStatus === "published"
-              ? <span style={{ fontSize: 12, alignSelf: "center" }} data-period-status-fixed="published">状態 <b>公開済み</b>（④ で公開した期間・状態はここでは変えられません）</span>/* ★決め 1: 公開済みは字で出すだけ（選び直せない・取り消しの道は決め 2 の起草の問い） */
-              : <SegSelect value={pStatus} onChange={(v) => setPStatus(v)} options={PERIOD_ST_FORM_OPTIONS} ariaLabel="状態" />}
-          </div>
-          {/* ★便 ON-3（0176 ★5 (a)）: この期間だけの必要人数（曜日別・空欄＝店の既定）＝shift_period_needs_set（保存と同時に全置換） */}
-          <div className="pf-row" data-period-needs="1" style={{ flexWrap: "wrap", gap: 6 }}>{/* ★便 A M-76: 店の曜日別の既定を初期表示・定休日は「定休」・−／＋のステッパー＋「名」・既定から変えた曜日だけ上書きを保存（既定に戻した曜日は空＝保存しない） */}
-            <span style={{ fontSize: 12, color: "var(--sub)", flexBasis: "100%" }}>必要人数（この期間だけ）<button type="button" className="nox-link" style={{ marginLeft: 8, fontSize: 11.5 }} data-period-needs-reset="1" onClick={() => setPNeeds(emptyPeriodNeedsForm())}>店の既定に戻す</button></span>
-            {DOW.map((d, i) => { const def = storeNeedOf(i); const hol = closedDows.has(i); const cur = (pNeeds[i] ?? "").trim() === "" ? def : Number(pNeeds[i]); const over = (pNeeds[i] ?? "").trim() !== "";
-              const setV = (v: number) => setPNeeds((f) => f.map((x, k) => (k === i ? (v === def ? "" : String(Math.max(0, Math.min(99, v)))) : x)));
-              return (
-              <span key={d} style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 3 }} data-period-need-dow={i} data-period-need-over={over ? "1" : "0"}><DowMark label={d} closed={hol} />{/* ★M-144 ④ */}
-                {hol ? <span style={{ ...input, width: 70, padding: "6px 6px", textAlign: "center", color: "var(--sub)", opacity: 0.7 }} data-period-need={i} data-period-need-closed="1">定休</span>
-                  : <span style={{ display: "inline-flex", alignItems: "center", border: "1px solid var(--line2)", borderRadius: 8, overflow: "hidden" }}>
-                    <button type="button" style={{ ...btnLight, border: 0, borderRadius: 0, padding: "4px 8px" }} aria-label={`${d}曜の必要人数を 1 減らす`} onClick={() => setV(cur - 1)}>−</button>
-                    <span className="num" style={{ minWidth: 34, textAlign: "center", fontWeight: over ? 800 : 400, color: over ? "var(--champ)" : undefined }} data-period-need={i} data-period-need-value={cur}>{cur}</span>
-                    <span style={{ fontSize: 11, color: "var(--sub)" }}>名</span>
-                    <button type="button" style={{ ...btnLight, border: 0, borderRadius: 0, padding: "4px 8px" }} aria-label={`${d}曜の必要人数を 1 増やす`} onClick={() => setV(cur + 1)}>＋</button>
-                  </span>}
-              </span>); })}
-            <span style={{ fontSize: 10.5, color: "var(--v2-muted)", flexBasis: "100%" }}>店の既定を表示しています。この期間だけ変える曜日を直してください。</span>
-          </div>
-          <div className="pf-acts nox-cta">{/* ★裁定406: 主ボタンは中央 */}
-            {pEditId && (
-              <button style={btnLight} onClick={() => { setPMsg(null); resetPeriodForm(); }}>やめる</button>
-            )}
-            <button style={{ ...btnDark, opacity: pOverlapText || !pStart || !pEnd ? 0.45 : 1 }} disabled={!!pOverlapText || !pStart || !pEnd} onClick={() => void savePeriod()}>{pEditId ? "変更を保存" : pStatus === "open" ? "作成して募集を始める" : "作成"}</button>{/* ★裁定406 */}
-          </div>
-        </div>
-        {/* ★便 T-1／T-2: 重なりの案内はボタンの直下（同じカード内）・成否も同じ場所（共有枠には出さない） */}
-        {pOverlapText && <Message kind="error">{pOverlapText}</Message>}{/* ★裁定281（便 U-6①）: 重なりは赤（error）＝作成ボタンは disabled */}
-        {pMsg && <Message kind={pMsg.kind} onDismiss={() => setPMsg(null)}>{pMsg.text}</Message>}
-        <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
-          締切の日を過ぎると、翌朝に募集を締めて「配置中」に移ります（その後は本人から希望を出せません）。
-        </p>{/* ★相談役 11/26 夜便 N の N5 b（#14）: 締切の翌朝に shift_periods_auto_close（cron）が open→closed・提出は open の期間だけ（period_not_open）。自動配置の画面は 0125 で撤去 */}
-          </section>
-        );
-      })()}
-
-      {/* ★便 SH-UI-c2 C2-18 ⑤: 「配置を組む」カレンダー（月カレンダー／スタッフ別・＋ キャスト別にまとめて追加）は ③ シフト配置へ移設＝① は期間の一覧とフォームに集中 */}
-      {/* ★0125（裁定112-A/B）: 右カラム（必要人数＋配置ルール）は撤去＝単列化。
-          必要人数カードは仮シフト（calendar）タブへ移設（見る場所と設定する場所の一致）。
-          配置ルールカードは UI 撤去（shift_rules 器と shift_rules_set は残置）。 */}
-      </>
-      )}
+      {/* ★裁定589-d・590 Q9（12/7 夜・R2a）: ① 期間を作る（期間の一覧・新規／編集のフォーム・期間だけの必要人数・状態の選択・締切の翌朝の注）は外した＝期間を作る段が無い。必要人数は配置の下の「必要人数（曜日・時間帯別）」 */}
 
       {/* ── タブ「確定シフト」＝今後の一覧 ──
           ★DP-R S12（教訓26）でモックの confirmedPanel へ追随: **表**（スタッフ／勤務日／確定時間／
@@ -2677,14 +2245,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             確定一覧は無い）。★スタッフ別マトリクスは S9 によりシフト作成タブの「配置を組む」へ移設。
           ★操作列はモックに無いが「時間を調整」だけ残す＝時刻の訂正は**確定後にも起きる**
             （裁定 DP3-③・status は据え置きなので昇格しない）。予定/確認待ちの操作は承認待ちタブ側。 */}
-      {/* ★裁定406（便 SH-UI-b）確定シフト＝公開済みの期間を選ぶとカレンダー（下＝従来の確定シフトパネル・追加／外す・代行確定は従来どおり） */}
-      {tab === "roster" && (
-        <section className="nox-cardtop" style={card} data-shift-fixed-periods="1">
-          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>公開済みの期間</h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>期間を選ぶとカレンダーがその月に移ります。日を押すと人の追加・時刻の変更・外しができます（足した人はそのまま確定・本人へ通知）。</p>{/* ★相談役 11/26 夜便 N の N5 b（#13）: M-11／M-13／M-19＝日の追加は採用・確定＋通知（day-add-panel の shift_set 'confirmed'） */}
-          {periodTabs(publishedPeriods, "roster", "公開済みの期間")}
-        </section>
-      )}
+      {/* ★裁定589（12/7 夜・R2a）: 確定シフトの上の「公開済みの期間」（期間の切替）は外した＝月で見る（下の月の切替） */}
       {tab === "roster" && (
       <section className="nox-cardtop nox-print" style={card}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 9 }}>
@@ -2692,7 +2253,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             <h2 style={{ ...secTitle, margin: 0 }}>確定シフト</h2>
             {/* ★R4: 役割分担を画面が自己説明する（カレンダータブ＝充足管理／このタブ＝誰がいつ） */}
             <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "2px 0 0" }}>
-              <b>誰がいつ入るか</b>を見る画面です（人数の過不足は「シフト作成 › ③配置」で見ます）。
+              <b>誰がいつ入るか</b>を見る画面です（人数の過不足は「シフト作成 › シフト配置」で見ます）。
             </p>
           </div>
           <span className="nox-noprint nox-plantools">{/* ★306-8: ≤899px はセグメント 1 行＋ボタン 1 行（CSS .nox-plantools） */}
@@ -2725,16 +2286,14 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                   if (!ymd) return <div key={`rb${i}`} />;
                   const list = confirmedOn(ymd);
                   const cell = cellNamesOf(list.map((x) => castName(x.cast_id)));
-                  const unpubK = cellUnpubOf(periodsAll, ymd, bizToday, list.length, pubReminds); // ★裁定577（束 H）: 確定があって本人にまだ見えない日（一度も公開していない期間の明後日以後）＝「本人に未公開」・その期間が 3 日前からの警告中なら warn（旧 AU2-3「未確定」＝期間が未公開の日すべて）
-                  const unpublished = unpubK !== "";
-                  const rst = dayStat(ymd); const cls = ["nox-cald", "nox-cald2", `fill-${calFillOf(rst.assigned, rst.required)}`, isPast(ymd) ? "past" : "", ymd === selDate ? "sel" : "", ymd === bizToday ? "today" : "", unpublished ? "nox-cald--unpub" : "", unpubK === "warn" ? "nox-cald--pubwarn" : ""].filter(Boolean).join(" "); /* ★便 SH-UI-c2 C2-19: 確定シフトタブも同じ地色（充足） */ // ★306-5: 未確定＝帯（≤899）
+                  // ★裁定589（12/7 夜・R2a）: 「本人に未公開」の印・点滅（束 H）と期間の進行のバッジは外した＝確定はいつの分でも本人に見える
+                  const rst = dayStat(ymd); const cls = ["nox-cald", "nox-cald2", `fill-${calFillOf(rst.assigned, rst.required)}`, isPast(ymd) ? "past" : "", ymd === selDate ? "sel" : "", ymd === bizToday ? "today" : ""].filter(Boolean).join(" "); /* ★便 SH-UI-c2 C2-19: 確定シフトタブも同じ地色（充足） */
                   return (
                     <button key={ymd} className={cls} style={{ minHeight: 92, alignItems: "stretch", position: "relative" }}
                       data-day-state={list.length > 0 ? "fixed" : undefined} /* ★便 GV-C C-14（GV-60）: /mine と同じ色規則（確定＝緑塗り） */
                       onClick={() => { setSelDate(ymd); setDayModal("roster"); }}
-                      title={`${ymd}${unpublished ? `・${CELL_UNPUB_LABEL}` : ""}・${list.length === 0 ? "確定なし" : list.map((x) => `${castName(x.cast_id)} ${fmtWin(x.start_hm, x.end_hm)}`).join(" / ")}`}>
+                      title={`${ymd}・${list.length === 0 ? "確定なし" : list.map((x) => `${castName(x.cast_id)} ${fmtWin(x.start_hm, x.end_hm)}`).join(" / ")}`}>
                       <span className="nox-cald-n num">{Number(ymd.slice(8))}</span>
-                      {unpublished && <span className={`nox-cald-unpub${unpubK === "warn" ? " nox-cald-unpub--warn" : ""}`} data-cell-unpub={unpubK}>{CELL_UNPUB_LABEL}</span>}<span className={`nox-cald-bd stg-${periodCellStageOf(periodsAll, ymd, bizToday)}`} data-cal-badge={periodCellStageOf(periodsAll, ymd, bizToday)}>{({ draft: "作成中", open: "募集中", closed: "配置中", published: "公開済み", none: "期間なし" } as Record<string, string>)[periodCellStageOf(periodsAll, ymd, bizToday)]}</span>{/* ★306-5: 日付と重ねない（≥900 は番号の下の行・≤899 は非表示＝上辺の帯） */}
                       {list.slice(0, cell.shown.length).map((x, k) => (
                         <span key={x.id} style={{
                           display: "block", fontSize: 9.5, lineHeight: 1.5, textAlign: "left",
@@ -2753,11 +2312,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 })}
               </div>
 
-              <CalLegendLine />{/* ★便 M2 M-15: 390 は凡例をカレンダーの下に 1 行（上端の色帯の意味） */}
               <div className="nox-dslegend" data-day-legend="1"><span className="it"><span className="sw" data-day-state="fixed" />{dayStateLabelOf("fixed")}（/mine のシフト希望と同じ色）</span></div>
-              <p className="nox-unpub-legend" style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0" }}><span className="nox-unpub-swatch" aria-hidden="true" />下端の赤い帯＝本人に未公開（確定があり、公開するまで本人に見えない日）</p>{/* ★306-5: 凡例（≤899 のみ） */}
               <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
-                このカレンダーには<b>確定だけ</b>を出しています（採用・確認待ちは シフト作成→③配置 の承認待ち）。
+                このカレンダーには<b>確定だけ</b>を出しています（採用・確認待ちは シフト作成 › シフト配置 の承認待ち）。
                 セルは先頭3名まで。<b>日を押すとその日の全員が開きます</b>（時間の調整もそこから）。
               </p>
             </>
@@ -2792,7 +2349,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                       </td>
                       <td style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>{userNames.get(s.created_by) ?? "—"}</td>
                       <td>
-                        <span className={`nox-stpill ${s.status === "confirmed" ? "ok" : ""}`} title={shiftFlowTitleOf(s.status, !isUnpublishedDay(periodsAll, s.date, bizToday, s.status))} data-flow-stage={shiftFlowStageOf(s.status, !isUnpublishedDay(periodsAll, s.date, bizToday))}
+                        <span className={`nox-stpill ${s.status === "confirmed" ? "ok" : ""}`} title={shiftFlowTitleOf(s.status)} data-flow-stage={shiftFlowStageOf(s.status)}
                           style={s.status === "proposed" ? { color: "var(--gold2)", borderColor: "rgba(201, 162, 74, .45)" } : undefined}>
                           {SHIFT_ST_LABEL[s.status] ?? s.status}
                         </span>
@@ -2906,16 +2463,16 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           <p style={{ ...t.sub, margin: "0 0 8px" }}>{todayDate === bizToday ? "今日のシフトに入っている人は出ません。出勤不可の人は理由を入れると登録できます。保存すると確定のシフトになり、今日のタブの行で「出勤」を押せます。" : "この日のシフトに入っている人は出ません。出勤不可の人は理由を入れると登録できます。保存すると確定のシフトになり、その日のタブに出ます。"}</p>
           <DayAddPanel date={todayDate} casts={casts} photoUrls={photoUrls} bhRows={bhRows} wishes={wishAll} closed={isClosedForAdd(todayDate)} availByCast={availByCast} availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★M-91 */
             assignedCastIds={shiftsOn(todayDate).map((s) => s.cast_id)}
-            onSaved={async (ds) => { setMsg(`${Number(todayDate.slice(5, 7))}/${Number(todayDate.slice(8, 10))} に追加配置しました（確定）`); setTodayAdd(false); askPublishFor(ds ?? []); await load(); }} /* ★裁定577 Q5: 今日タブの追加配置 */ onDirtyChange={() => {}} notifyOkOf={castSeesDay} />
+            onSaved={async () => { setMsg(`${Number(todayDate.slice(5, 7))}/${Number(todayDate.slice(8, 10))} に追加配置しました（確定）`); setTodayAdd(false); await load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（今日タブの追加配置） */ onDirtyChange={() => {}} />
         </Modal>
       )}
       {isManagerUp && (
-        <ShiftAddForm notifyOkOf={castSeesDay}
+        <ShiftAddForm
           casts={casts} photoUrls={photoUrls} initialCast={addCast} bhRows={bhRows}
           initialDate={addDate} initialStatus={addStatus} availByCast={availByCast} /* ★便 A M-65 (b) */ availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★M-91 */
           needs={needs} assignedByDate={assignedByDate} /* ★裁定245-6: 不足 n の材料（staffing_needs と日別配置数） */
           open={addModal} onClose={() => setAddModal(false)}
-          onSaved={(ds) => { setMsg("シフトを保存しました"); askPublishFor(ds ?? []); void load(); }} /* ★裁定577 Q5: キャスト別にまとめて追加 */
+          onSaved={() => { setMsg("シフトを保存しました"); void load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（キャスト別にまとめて追加） */
         />
       )}
 
@@ -2989,8 +2546,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             {isManagerUp && (
               <DayAddPanel date={selDate} casts={casts} photoUrls={photoUrls} bhRows={bhRowsForDayOf(selDate, bhRows, specialDays)} wishes={wishAll} closed={isClosedDay(selDate)} availByCast={availByCast} availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★2026-11-16（A-6）: 日のセルの割当にも基本の働き方（相談・不可・時刻）＝今日の追加配置と同じ */
                 assignedCastIds={shiftsOn(selDate).map((s) => s.cast_id)}
-                onSaved={async (ds) => { setMsg("配置を保存しました"); askPublishFor(ds ?? []); await load(); }} /* ★裁定577 Q5: 日の割当の追加 */
-                onDirtyChange={setDayDirty} notifyOkOf={castSeesDay} />
+                onSaved={async () => { setMsg("配置を保存しました"); await load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（日の割当の追加） */
+                onDirtyChange={setDayDirty} />
             )}
             {bands.map((b) => (
               <div key={b.key} className="nox-band">
@@ -3072,13 +2629,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                   ) : (
                     <DayAddPanel date={selDate} casts={casts} photoUrls={photoUrls} bhRows={bhRowsForDayOf(selDate, bhRows, specialDays)} wishes={wishAll} closed={isClosedDay(selDate)} availByCast={availByCast} availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★2026-11-16（A-6）: 日のセルの割当にも基本の働き方（相談・不可・時刻）＝今日の追加配置と同じ */
                       assignedCastIds={shiftsOn(selDate).map((s) => s.cast_id)}
-                      onSaved={async (ds) => { setMsg("確定シフトに追加しました"); askPublishFor(ds ?? []); await load(); }} /* ★裁定577 Q5: 日の割当の追加（確定シフト） */
-                      onDirtyChange={setDayDirty} notifyOkOf={castSeesDay} />
+                      onSaved={async () => { setMsg("確定シフトに追加しました"); await load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（日の割当の追加（確定シフト）） */
+                      onDirtyChange={setDayDirty} />
                   )}
                 </div>
               )}
               <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
-                ここには<b>確定だけ</b>を出しています（採用・確認待ちは シフト作成→③配置 の承認待ち）。公開済みのまま追加・時刻変更・外すができ、本人に通知が届きます。
+                ここには<b>確定だけ</b>を出しています（採用・確認待ちは シフト作成 › シフト配置 の承認待ち）。追加・時刻変更・外すができ、本人に通知が届きます。
               </p>
             </div>
           </Modal>
@@ -3111,14 +2668,14 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             {isManagerUp && (
               <DayAddPanel date={selDate} casts={casts} photoUrls={photoUrls} bhRows={bhRowsForDayOf(selDate, bhRows, specialDays)} wishes={wishAll} closed={isClosedDay(selDate)} availByCast={availByCast} availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★2026-11-16（A-6）: 日のセルの割当にも基本の働き方（相談・不可・時刻）＝今日の追加配置と同じ */
                 assignedCastIds={shiftsOn(selDate).map((s) => s.cast_id)}
-                onSaved={async (ds) => { setMsg("配置を保存しました"); askPublishFor(ds ?? []); await load(); }} /* ★裁定577 Q5: 日の割当の追加 */
-                onDirtyChange={setDayDirty} notifyOkOf={castSeesDay} />
+                onSaved={async () => { setMsg("配置を保存しました"); await load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（日の割当の追加） */
+                onDirtyChange={setDayDirty} />
             )}
             {shiftsOn(selDate).slice().sort((a, b) => hm2min(a.start_hm) - hm2min(b.start_hm)).map((x) => (
               <div key={x.id} className="nox-listrow" style={{ fontSize: 12.5 }}>
                 <span style={{ flex: 1, minWidth: 0 }}>{castName(x.cast_id)}</span>
                 <span className="num">{fmtWin(x.start_hm, x.end_hm)}</span>
-                <span className={`nox-stpill ${x.status === "confirmed" ? "ok" : ""}`} title={shiftFlowTitleOf(x.status, !isUnpublishedDay(periodsAll, x.date, bizToday, x.status))} data-flow-stage={shiftFlowStageOf(x.status, !isUnpublishedDay(periodsAll, x.date, bizToday))}
+                <span className={`nox-stpill ${x.status === "confirmed" ? "ok" : ""}`} title={shiftFlowTitleOf(x.status)} data-flow-stage={shiftFlowStageOf(x.status)}
                   style={x.status === "proposed" ? { color: "var(--gold2)", borderColor: "var(--gold-bd)" } : undefined}>
                   {SHIFT_ST_LABEL[x.status] ?? x.status}
                 </span>

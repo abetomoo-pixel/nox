@@ -47,13 +47,16 @@ check("op(4-1) dateBoundsOf 最小 start／最大 end", JSON.stringify(dateBound
 check("op(4-2) dateBoundsOf 期間なし→null", dateBoundsOf([]) === null);
 // (5)
 const wf = fs.readFileSync("app/mine/wishes/wish-form.tsx", "utf8");
-check("op(5-1) wish-form: shift_open_periods_mine を呼び、RPC 不在は null（従来どおり）・他の失敗は []（募集なし）", /supabase\.rpc\("shift_open_periods_mine"\)/.test(wf) && /setPeriods\(isRpcMissingError\(error\.message\) \? null : \[\]\)/.test(wf));
-check("op(5-2) wish-form: 案内は Message（締切超過＝warn）・periods が null なら出さない", /const notice = periods \? periodNoticeOf\(periods, today\) : null;/.test(wf) && /<Message kind=\{notice\.kind === "past_deadline" \? "warn" : "info"\}/.test(wf));
-// ★便 AX（裁定290）: 単発の date 入力→月グリッド。期間外の日は活性日の集合（activeDaysOf＝isDateSelectable を内包）で非活性＝送らない
-check("op(5-3) wish-form: 期間外の日はカレンダーで非活性（activeDaysOf＝募集中の期間内だけ）・periods null は全て非活性", /activeDaysOf\(\{ periods, cells, wishes, closedDates, today \}\)/.test(wf) && /disabled=\{disabled \|\| busy\}/.test(wf) && !/type="date"/.test(wf));
+// ★裁定589-d・590 Q1〜Q5（0277・R2b・12/8 R2-V の張り替え・1 対 1）: 本人の画面は期間を読まない（shift_open_periods_mine を呼ばない）＝押せる日は今日（営業日）〜来月の末日・
+//   案内は「休みの希望の締切：出勤日の N 日前 HH:MM」・休みは締切の過ぎた日と確定の日を押せない。期間の lib（(1)〜(4)）と DB の関数（(6)）は R3 まで残る
+check("op(5-1) wish-form: shift_open_periods_mine を呼ばない（期間を読まない）・押せる範囲は今日（営業日）〜来月の末日", !/supabase\.rpc\("shift_open_periods_mine"\)/.test(wf) && !/setPeriods\(/.test(wf) && wf.includes("const today = bizDateOf(new Date(nowMs).toISOString(), cutoff);") && wf.includes("const lastDay = wishLastDayOf(today);"));
+check("op(5-2) wish-form: 案内は Message（info）＝休みの希望の締切の字（店の設定）・期間の案内（periodNoticeOf）は無い", !/periodNoticeOf\(/.test(wf) && wf.includes('<Message kind="info" style={{ margin: "0 0 10px" }} className="nox-wish-off-deadline">{wishOffDeadlineLabelOf(offDeadline)}'));
+// ★便 AX（裁定290）: 単発の date 入力→月グリッド。範囲の外と休みの押せない日は活性日の集合（activeDaysOf）で非活性＝送らない
+check("op(5-3) wish-form: 範囲の外・休みの押せない日（締切・確定）はカレンダーで非活性（activeDaysOf＝今日〜来月の末日・blocked）・期間では絞らない", /activeDaysOf\(\{ cells, wishes, closedDates, today, lastDay, blocked: offBlocked \}\)/.test(wf) && !/activeDaysOf\(\{ periods/.test(wf) && /disabled=\{disabled \|\| busy\}/.test(wf) && !/type="date"/.test(wf));
 check("op(5-4) wish-form: 失敗は rpcErrJa 経由（'closed day'／'bad time' は専用文言）・'period_not_open'＝「この日は募集期間外です」", /: rpcErrJa\(error\.message\);/.test(wf) && rpcErrJa("period_not_open") === "この日は募集期間外です" && /提出済み/.test(rpcErrJa("duplicate wish")));
 const sb = fs.readFileSync("app/(manage)/shift/shift-board.tsx", "utf8");
-check("op(5-5) shift-board: 募集中で保存したとき「キャストのマイページに希望提出の案内が表示されます」を足す", /\(pStatus === "open" \? "。キャストのマイページに希望提出の案内が表示されます" : ""\)/.test(sb));
+// ★裁定589・590 Q8（12/8 R2-V の張り替え）: ① 期間を作る（募集中で保存した時の「希望提出の案内が表示されます」）は外した
+check("op(5-5) shift-board: 期間の保存（pStatus）と「キャストのマイページに希望提出の案内が表示されます」は無い", !/キャストのマイページに希望提出の案内が表示されます/.test(sb) && !/pStatus === "open"/.test(sb));
 
 // (6) DB 段（mig0151 ★2 shift_open_periods_mine＝AG d2 の移植・裁定287-2／289-2）: Postgres 直結の 1 トランザクション内で JWT claims を emulate → ROLLBACK＝残留 0
 async function dbChecks() {

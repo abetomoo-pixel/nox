@@ -1,8 +1,8 @@
 // ★便 OB-2（2026-10-29・裁定438 候補「初期設定 v5＝正本」）: 初期設定 9 STEP の純関数＝正本モック docs/handoff/mock/setup_v5.html の写経（文言・順・既定値・業態 5 種の初期値・要確認の条件・CSV の 9 列）。
 //   DB を知らない。画面（app/(manage)/setup/setup-wizard.tsx）は state を描き、「この内容で始める」で buildV5Plan の計画（既存 RPC と route の呼び出し列）を順に実行する。
 //   器が無い項目（V5_SAVE_MAP の has=false）は画面に出すが保存は「後で（マスタから）」＝0191 起草（MIG_0191_APPLIED=false の配下）。
-import type { MineSettings } from "../store/mine-settings";
-import { mineSettingsPatchOf } from "../store/mine-settings";
+import type { MineSettings, WishOffDeadline } from "../store/mine-settings";
+import { mineSettingsPatchOf, WISH_OFF_DEADLINE_DAYS_MAX, WISH_OFF_DEADLINE_DEFAULT, wishOffDeadlinePatchOf } from "../store/mine-settings"; // ★裁定589-e（R2a）: 休みの希望の締切の鍵（R2b の部品を読むだけ）
 import { presetsWithAmountsOf } from "../payroll/settlement";
 import { payAmountKeyOf, payKindOptsOf } from "../staff/work"; // ★#102（初期設定）: 給与の形の候補は staff-board・staff-work-panel と同じ部品（staff_contract_set 0267 の組） // ★便 D 裁定455-3: 既定 2 件の額は ⑦ の 2 欄から
 import { mig0190On, mig0191On, mig0197On, mig0202fOn, mig0224On } from "../rules-0175/flag"; // ★0190／0191 のフラグ true 便: 器なし項目を実保存に（false の間は従来＝「後で（マスタから）」）
@@ -113,7 +113,7 @@ export type V5State = {
   normaPen: Record<"days" | "hon" | "dohan" | "sales", { m: V5PenMode; a: number }>; bonusMode: "max" | "sum";
   payroll: { period: "month" | "half" | "daily"; close: string; payday: number; /** ★便 D 裁定455-3: 遅刻控除／当欠控除の額（settlement_presets の late／absent・0＝登録しない） */ lateAmt?: number; absentAmt?: number; whtCast: "hostess" | "none"; whtStaff: "none" | "other_204"; advance: boolean; settle: boolean; okuriMode: "fixed" | "actual" | "store" | "none"; /** ★2026-11-16（Agoora 確定 ■6-1）: 定額の店の「本人の退勤と店の端末から送りを記録するときの額」（最初は空＝null・入れないと先へ進めない） */ okuriFlatBase?: number | null; okuri: number; okuriTiers: [number, number, number]; mypage: "none" | "net" | "full" };
   staff: V5Staff[];
-  shift: { mode: "want" | "off" | "store"; due: number; auto: number; need: number[] };
+  shift: { mode: "want" | "off" | "store"; /** ★裁定589-e・590 Q1（12/7 夜・R2a）: 休みの希望の締切＝出勤日の何日前（0〜60・既定 3）＝settings_json.wish_off_deadline_days（旧＝最初の期間の締切の何日前） */ due: number; auto: number; need: number[] };
   punch: { judge: "soft" | "hard"; how: "device" | "any" | "store" /* ★便 E（0197 用）: store＝打刻しない */; round: 1 | 5 | 10 | 15 | 30 /* ★0213: 店舗設定と同じ 5 つ */; gate: boolean; /** ★2026-11-24: 丸め（1 分より大きい）の同意（無い・false＝同意していない） */ consent?: boolean; /** ★0213（相談役 11/25）: 丸めの向き（無い＝四捨五入＝今の既定） */ roundMode?: "staff_favor" | "store_favor" | "nearest" };
   reg: { kiosk: boolean; castReg: "off" | "order" | "pay"; uri: boolean; staffDisc?: "approve" | "limit" | "no" };
   cardfee: number; cashOff: boolean; cashRate: number; cashBase: "total" | "subtotal";
@@ -125,7 +125,7 @@ export type V5State = {
   dirty: boolean; salesSplit: "prorate" | "equal"; castTab: "one" | "csv";
   mine: { rank: boolean; rankOthers: "self" | "top"; drink: boolean; fix: boolean; resv: boolean; late: boolean; norma: boolean; bonus: boolean };
   casts: V5Cast[]; castForm: { g: string; n: string; st: string; kind: string; plan: string; tel: string; mail: string; pin: string; dist: string; invite: boolean; birthday: string }; csvRows: V5CsvRow[];
-  float: number; devReg: boolean; devName: string; firstShift: { from: string; to: string; due: string; start: boolean };
+  float: number; devReg: boolean; devName: string; // ★裁定589-d（12/7 夜・R2a）: 最初のシフト期間（firstShift）は外した＝期間を作る段が無い（古い下書きに残る鍵は読まない）
 };
 
 // ── モック R()／M()／TPL／MENU 逐語 ──
@@ -166,13 +166,9 @@ export const V5_TPL: Record<V5Type, () => Tpl> = {
     fees: { hon: 0, jo: 0, dohan: 0 }, svc: 0, join: "extend", seats: { counter: 10, table: 2, vip: 0 }, pay: { base: 1200, slide: "none", norma: false, bonus: false }, back: { hon: 0, jo: 0, dohan: 0, drink: 30, bottle: 0 }, reg: true, vip: [false, 0, 0] }),
 };
 
-/** 既定の状態（モック S 逐語・最初のシフト期間は呼び出し側が今日から組む） */
+/** 既定の状態（モック S 逐語）。★裁定589-d（R2a）: 最初のシフト期間（今日から組む次の月曜からの 1 週間）は外した＝today は使わない（呼び出しの形は据え置き） */
 export function v5DefaultState(today: string): V5State {
-  const d = new Date(today + "T00:00:00");
-  const ymd = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-  const add = (n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return ymd(x); };
-  // 次の月曜から 1 週間・締切はその 4 日前（モックの 10/26〜11/1・締切 10/22 と同じ関係）
-  const dow = d.getDay(); const toMon = ((8 - dow) % 7) || 7;
+  void today;
   return {
     step: 0, done: {}, type: null,
     shop: { name: "", addr: "", open: "20:00", close: "02:00", cut: "06:00", holidays: ["日"] },
@@ -191,7 +187,7 @@ export function v5DefaultState(today: string): V5State {
     roundUnit: 1000, roundMode: "down", timeMode: null, // ★便 A M-71／M-72
     dirty: false, salesSplit: "prorate", castTab: "one", mine: { rank: true, rankOthers: "self", drink: false, fix: false, resv: true, late: true, norma: true, bonus: true },
     casts: [], castForm: { g: "", n: "", st: "在籍", kind: "業務委託", plan: "基本プラン", tel: "", mail: "", pin: "", dist: "mid", invite: true, birthday: "" }, csvRows: [],
-    float: 50000, devReg: false, devName: "レジ iPad", firstShift: { from: add(toMon), to: add(toMon + 6), due: add(toMon - 4), start: true },
+    float: 50000, devReg: false, devName: "レジ iPad",
   };
 }
 export const v5TypeName = (t: V5Type | null): string => V5_TYPES.find((x) => x.id === t)?.name ?? "—";
@@ -288,7 +284,6 @@ export function v5Checks(S: V5State): V5Check[] {
   // 店の端末の欄は「キオスクを使う」のときだけ画面にある＝使わない店は打刻の場所（STEP 7）へ
   if (S.punch.how === "device" && !S.devReg) W.push(S.reg.kiosk ? [7, "打刻を「店の端末だけ」にしていますが、店の端末が登録されていません", "devReg"] : [6, "打刻を「店の端末だけ」にしていますが、店の端末が登録されていません", "punch:how"]);
   // ★M-143（2026-11-10）: 「出勤していない人はレジを使えない」（duty_gate）の要確認は撤去＝裁定472 で打刻ゲートの例外が廃止（レジは常に出勤中だけ）
-  if (S.firstShift.from > S.firstShift.to) W.push([6, "最初のシフト期間の終了日が開始日より前です", "firstShift"]);
   return W;
 }
 
@@ -334,6 +329,7 @@ export type V5Ctx = {
   /** ★裁定443 1-①（2026-11-04）: 初期設定が未完（settings_json.setup_done=false）の新しい店だけ、v5 STEP 8 の端数（S.round）を会計の丸め（set_store_pricing の round_mode）にも送る。既存の店（true／不明）は今の値 */
   setupDone?: boolean;
   current: { round_unit: number; round_mode: string; time_mode: string; time_per: string; receipt: { address: string; tel: string; reg_no: string; footer: string }; mine: MineSettings;
+    /** ★裁定589-e（12/7 夜・R2a）: 今の休みの希望の締切（settings_json の 2 鍵・無い時は既定 3 日前 21:00）＝差分元 */ wishOff?: WishOffDeadline;
     tax: { business_tax_status: string; price_display: string; invoice_status: string; invoice_reg_no: string | null; tax_rounding: string; card_surcharge_rate: number | null };
     /** ★c12（決めの問い 5）: 今の店の体入の条件（trialStoreTermsOf の読み・やり直しの店の ⑤ と確認の画面に出すだけ＝書かない） */ trial?: { wage: number | null; back: "same" | "none"; days: number } };
   /** ★2026-11-21 夜（3）: 店の設定にすでに業態（biz_type）が入っている初回の店＝STEP 1 はその値で固定・確定で biz_type を書かない（運営の追加で入った値を上書きしない） */ lockedType?: V5Type | null;
@@ -439,7 +435,10 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
   push({ key: "receipt2", group: "settings", label: "店舗情報（住所・登録番号＝領収書の表記）", rpc: "set_store_receipt_profile", args: { p_store_id: s, p_address: S.shop.addr.trim(), p_tel: ctx.current.receipt.tel, p_reg_no: reg ?? ctx.current.receipt.reg_no, p_footer: ctx.current.receipt.footer } });
   // マイページ
   const mine: MineSettings = { ...ctx.current.mine, payslip_visibility: PAYSLIP_OF[S.payroll.mypage], ranking: S.mine.rank, ranking_show_others: S.mine.rank && S.mine.rankOthers === "top", drink_claim: S.mine.drink, punch_correction_request: S.mine.fix, reservation_request: S.mine.resv, shift_request_mode: S.shift.mode === "want" ? "shift" : S.shift.mode === "store" && mig0191On() ? "store" : "off_only" };   // ★0191 ★4: 「店が決める」＝'store'
-  const mp = mineSettingsPatchOf(ctx.current.mine, mine);
+  // ★裁定589-e・590 Q1（12/7 夜・R2a）: 休みの希望の締切の日数（STEP 7 の欄）＝同じ set_store_mine_settings に差分の鍵だけ足す（時刻は今の値のまま＝既定 21:00・店舗設定で変える）。店が決める店は希望を集めない＝送らない
+  const wishOffCur: WishOffDeadline = ctx.current.wishOff ?? WISH_OFF_DEADLINE_DEFAULT;
+  const wp = S.shift.mode === "store" ? {} : wishOffDeadlinePatchOf(wishOffCur, { days: intIn(S.shift.due, 0, WISH_OFF_DEADLINE_DAYS_MAX), hm: wishOffCur.hm });
+  const mp = { ...mineSettingsPatchOf(ctx.current.mine, mine), ...wp };
   if (Object.keys(mp).length) push({ key: "mine", group: "settings", label: `キャストのマイページ（${Object.keys(mp).length} 項目）`, rpc: "set_store_mine_settings", args: { p_store_id: s, p_settings: mp } });
   // 2) 営業時間 7 曜日＋切替
   const close30 = (() => { const o = mins(S.shop.open), c = mins(S.shop.close); return c <= o ? `${String(Math.floor(c / 60) + 24).padStart(2, "0")}:${String(c % 60).padStart(2, "0")}` : S.shop.close; })();
@@ -507,9 +506,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     else deferred.push({ item: `${st.n.trim()} の働き方`, note: `雇用形態「${st.kind}」では給与の形「${st.basis}」を選べません。スタッフ管理の編集で働き方を登録してください` });
     if (st.perm === "staff") push({ key: `${k}_perms`, group: "staff", label: `${st.n.trim()} の権限（シフトを組める＝${st.shiftOk ? "ON" : "OFF"}）`, rpc: "set_staff_perms", useResult: { from: k, as: "p_membership_id" }, args: { p_can_register: false, p_can_crm: false, p_can_shift: st.shiftOk, p_can_view_backs: false, p_can_close: false, p_can_reopen: false } });
     push({ key: `${k}_pin`, group: "staff", label: `${st.n.trim()} の PIN`, rpc: "set_staff_pin", useResult: { from: k, as: "p_membership_id" }, args: { p_pin: (mig0191On() ? PIN_RE : /^\d{4}$/).test(st.pin) ? st.pin : genPin() } }); });   // ★0191 ★3: PIN 4〜6 桁
-  // 9) シフト（最初の期間・曜日別必要人数）
-  const due = (() => { const d = new Date(S.firstShift.from + "T00:00:00"); d.setDate(d.getDate() - Math.max(0, Math.round(S.shift.due || 0))); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
-  push({ key: "shift_period", group: "shift", label: `最初のシフト期間 ${S.firstShift.from}〜${S.firstShift.to}（${S.shift.mode === "store" ? "店が決める" : S.firstShift.start ? "募集を始める" : "下書き"}）`, rpc: "shift_period_set", args: { p_id: null, p_store_id: s, p_start_date: S.firstShift.from, p_end_date: S.firstShift.to, p_wish_deadline: S.shift.mode === "store" ? null : due, p_status: S.firstShift.start && S.shift.mode !== "store" ? "open" : "draft" } });
+  // 9) シフト（曜日別必要人数）。★裁定589-d（12/7 夜・R2a）: 最初のシフト期間（shift_period_set）は外した＝期間を作る段が無い。締切の日数は上のマイページの設定（set_store_mine_settings）へ
   S.shift.need.forEach((n, dow) => { if (S.shop.holidays.includes(WD[dow]) || !(n > 0)) return; push({ key: `need_${dow}`, group: "shift", label: `必要人数（${WD[dow]}）${n} 人`, rpc: "set_staffing_need", args: { p_store_id: s, p_dow: dow, p_required: Math.round(n), p_from_min: 0, p_to_min: 1440 } }); });
   // 10) 店の端末（route）
   if (S.reg.kiosk && S.devReg) push({ key: "device", group: "reg", label: `店の端末「${S.devName}」を登録（端末アカウントの発行）`, api: { url: "/api/kiosk/provision", body: { action: "provision", storeId: s, label: S.devName, idemKey: ctx.deviceIdemKey, purpose: "register" }, resultKey: "device_id" } });
@@ -568,7 +565,7 @@ export const V5_SAVE_MAP: readonly V5SaveMap[] = [
   { step: 5, item: "マイページ（遅刻連絡・ノルマ進捗・出勤ボーナスの表示）", dest: "なし（mine_settings にキーが無い＝常に出る）", has: false },
   { step: 6, item: "スタッフ（職種・権限・シフトを組める・雇用形態・給与・PIN）", dest: "/api/staff/create／staff_contract_set{contract_kind, pay_kind, 額}／set_staff_perms{can_shift}／set_staff_pin（4 桁）", has: true },
   { step: 6, item: "PIN 4〜6 桁", dest: "なし（set_staff_pin／set_cast_pin は 4 桁固定）", has: mig0191On() },
-  { step: 7, item: "シフトの集め方（希望・休み希望）・締切・自動確定・最初の期間", dest: "mine_settings shift_request_mode／shift_period_set{wish_deadline, status}／settings shift_auto_confirm_hours", has: true },
+  { step: 7, item: "シフトの集め方（希望・休み希望）・休みの希望の締切・自動確定", dest: "mine_settings shift_request_mode・wish_off_deadline_days／settings shift_auto_confirm_hours", has: true }, // ★裁定589-d（R2a）: 最初の期間（shift_period_set）は外した
   { step: 7, item: "シフトの集め方「店が決める」", dest: "なし（shift_request_mode は 2 値）", has: mig0191On() },
   { step: 7, item: "曜日別必要人数", dest: "set_staffing_need（0189＝翌 24:00 まで）", has: true },
   { step: 7, item: "打刻の場所・条件に合わないとき・丸め", dest: "settings punch_methods／punch_require_shift／punch_round_unit・mode", has: true },

@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { publishRemindsServerOf } from "@/lib/nox/shift/publish-remind-server"; // ★裁定577 Q1（束 H 版 2）
-import { PublishHomeBand } from "@/components/nox/publish-band";
 import { getSessionRole } from "@/lib/nox/auth";
 import DashboardBoard from "./dashboard-board";
 import { registerVisibilityServerOf } from "@/lib/nox/register/register-visibility-server"; // ★M-158／M-159
@@ -76,11 +74,9 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   // ★M-160（2026-11-11）: スタッフ・店長のホームに「自分のシフト」（今日と今後の確定・自分の分だけの一覧へ）＝シフトの権限が無いスタッフにも出す
   const my = role === "staff" || role === "manager" ? await myStaffScheduleOf(supabase, cutoffOf(store)) : null;
   const myNext = my ? [...my.tabs[0].fixed, ...my.tabs[1].fixed].slice(0, 5) : [];
-  // ★裁定577 Q1（束 H 版 2・Agoora 12/7 夜「推奨の側」）: ホームに赤い帯を 1 本（一番早く始まる未公開の期間・押すとシフトの ④）。店長以上・確定か確認待ちが 1 件以上の期間だけ
-  const pubBand = isManagerUp ? (await publishRemindsServerOf(supabase, store?.id ?? null, cutoffOf(store)))[0] ?? null : null;
+  // ★裁定589-g（12/7 夜・R2a）: ホームの赤い帯（公開の押し忘れ・束 H）は外した＝公開の段が無い
   return (
     <>
-    {pubBand && <PublishHomeBand r={pubBand} />}
     {my && (
       <section className="nox-panel" data-my-shift-card={String(myNext.length)} style={{ marginBottom: 14 }}>
         <h3>自分のシフト<Link href="/shift/mine" className="nox-link" style={{ marginLeft: "auto", fontSize: 12 }}>一覧を見る</Link></h3>

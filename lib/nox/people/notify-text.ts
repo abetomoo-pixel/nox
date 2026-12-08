@@ -7,7 +7,7 @@ import { fmtWin } from "@/lib/nox/shift-time";
 export type CastNotifKind = "shift_added" | "shift_removed" | "shift_changed" | "shift_proposed" | "availability_changed" | "other";
 export const CAST_NOTIF_KINDS: readonly CastNotifKind[] = ["shift_added", "shift_removed", "shift_changed", "shift_proposed", "availability_changed", "other"];
 export const CAST_NOTIF_KIND_LABEL: Record<CastNotifKind, string> = {
-  shift_added: "シフト追加", shift_removed: "シフト取消", shift_changed: "シフト変更", shift_proposed: "確認のお願い", availability_changed: "基本の働き方", other: "お知らせ",
+  shift_added: "シフト確定", shift_removed: "シフト取消", shift_changed: "シフト変更", shift_proposed: "確認のお願い", availability_changed: "基本の働き方", other: "お知らせ",
 };
 export const CAST_NOTIF_BODY_MAX = 500;
 
@@ -31,26 +31,27 @@ export const shiftChangedBody = (date: string, before: { start: string; end: str
 export const shiftProposedBody = (date: string, start: string, end: string): string => `${mdDowOf(date)} ${win(start, end)} のシフト案が届きました。マイページで「確認する」か「辞退」を選んでください`;
 /** 店が基本の働き方を更新（availability_set・店側）＝裁定413「相手に通知」 */
 export const AVAILABILITY_CHANGED_BODY = "店が「基本の働き方」を更新しました。マイページで内容を確認してください";
-/** 催促（C2-13）＝募集中の期間の希望が未提出 */
-export function remindWishBody(p: { start_date: string; end_date: string; wish_deadline: string | null }): string {
-  const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
-  return `シフト希望（${md(p.start_date)}〜${md(p.end_date)}）の提出をお願いします${p.wish_deadline ? `。締切 ${md(p.wish_deadline)}` : ""}`;
-}
-/** ★便 C① M-77 ①（2026-11-04）: 期間の公開＝その期間に配置（確定）されたキャスト全員に 1 通。本人の出勤日つき・cast_notifications の kind は 'other'（CHECK の 6 種のまま）・LINE 台帳の kind は 'shift_published'（既存） */
-export type ShiftPublishedDay = { date: string; start: string; end: string };
-export function shiftPublishedTargetsOf(rows: readonly { cast_id: string; date: string; start_hm: string; end_hm: string; status: string }[]): Map<string, ShiftPublishedDay[]> {
-  const m = new Map<string, ShiftPublishedDay[]>();
-  for (const r of [...rows].filter((x) => x.status === "confirmed").sort((a, b) => a.date.localeCompare(b.date) || a.start_hm.localeCompare(b.start_hm))) {
+// ★裁定590 Q14（12/7 夜・R2a）: 催促の字（remindWishBody・remindNoticeDefaultOf）は外した＝期間が無いと「何の分を出していないか」が決まらない。
+// ★裁定589-b（12/7 夜・R2a）: 期間の公開の一括の知らせ（shiftPublishedBody・shiftPublishedTargetsOf）は外した＝公開の段が無い。形は下の確定の知らせに写した。
+/** ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定の知らせ＝1 回の操作（ボタン 1 回）で確定した分を人ごとに 1 通（日を並べる）。
+ *  cast_notifications の kind は 'shift_added'（CHECK の 6 種のまま）・LINE の種類は shift_published（字は「シフトの確定」＝裁定590 Q10）。1 日だけなら今の 1 行の字（shiftAddedBody）のまま */
+export type ShiftConfirmedDay = { date: string; start: string; end: string };
+/** 確定した行 → 人ごとの日の並び（日付と開始の順） */
+export function shiftConfirmedTargetsOf(rows: readonly { cast_id: string; date: string; start_hm: string; end_hm: string }[]): Map<string, ShiftConfirmedDay[]> {
+  const m = new Map<string, ShiftConfirmedDay[]>();
+  for (const r of [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.start_hm.localeCompare(b.start_hm))) {
     (m.get(r.cast_id) ?? m.set(r.cast_id, []).get(r.cast_id)!).push({ date: r.date, start: r.start_hm, end: r.end_hm });
   }
   return m;
 }
-export function shiftPublishedBody(p: { start_date: string; end_date: string }, days: readonly ShiftPublishedDay[]): string {
-  const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
-  const head = `${md(p.start_date)}〜${md(p.end_date)} のシフトが公開されました。`;
-  const full = `${head}あなたの出勤日: ${days.map((d) => `${mdDowOf(d.date)} ${win(d.start, d.end)}`).join("、")}`;
-  return full.length <= CAST_NOTIF_BODY_MAX ? full : `${head}あなたの出勤日は ${days.length} 日です（マイページで確認してください）`;
+/** 1 日＝「10/28（水）20:00〜翌01:00 のシフトが確定しました」・2 日以上＝「シフトが 3 日分確定しました。10/28（水）…、…」（500 字を超えたら日を並べずに数だけ） */
+export function shiftConfirmedBody(days: readonly ShiftConfirmedDay[]): string {
+  if (days.length === 1) return shiftAddedBody(days[0].date, days[0].start, days[0].end);
+  const head = `シフトが ${days.length} 日分確定しました。`;
+  const full = `${head}${days.map((d) => `${mdDowOf(d.date)} ${win(d.start, d.end)}`).join("、")}`;
+  return full.length <= CAST_NOTIF_BODY_MAX ? full : `${head}マイページで確認してください`;
 }
+/** 確定の知らせの LINE の種類（鍵の名前は旧「シフトの公開」のまま＝店の設定の値をそのまま効かせる・裁定590 Q10） */
 export const SHIFT_PUBLISHED_LINE_KIND = "shift_published";
 /** ref＝「表:id」（120 字まで＝RPC が left(120)） */
 export const notifRefOf = (table: "shifts" | "shift_periods" | "availability", id: string): string => `${table}:${id}`;
@@ -70,7 +71,3 @@ export function notifWhenOf(iso: string): string {
 export const NOTIF_SECTION_TITLE = "あなたへの通知";
 export const NOTIF_EMPTY = "通知はありません。";
 export const NOTIF_NEW_BADGE = "新着";
-/** 未提出者への一括お知らせ（notice_create_targets）の既定文 */
-export function remindNoticeDefaultOf(p: { start_date: string; end_date: string; wish_deadline: string | null }): { title: string; body: string } {
-  return { title: "シフト希望の提出のお願い", body: remindWishBody(p) };
-}

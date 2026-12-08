@@ -59,9 +59,44 @@ export function mineSettingsPatchOf(cur: MineSettings, next: MineSettings): Reco
   return out;
 }
 
+// ★裁定589-e／590-Q1（0277・R2b・2026-12-07）: 休みの希望の締切＝出勤日の N 日前 HH:MM（stores.settings_json の 2 鍵・SPEC_R1R2_1207 1 節）。
+//   wish_off_deadline_days＝JSON の整数 0〜60（無い時 3）・wish_off_deadline_hm＝'HH:MM' の 30 分刻み 00:00〜23:30（無い時 '21:00'）。
+//   8 鍵の MineSettings とは分けて持つ（鍵の数の pin・初期設定の差分元を動かさない）。保存は同じ set_store_mine_settings に差分の鍵だけ足す。
+export type WishOffDeadline = { days: number; hm: string };
+export const WISH_OFF_DEADLINE_KEYS = ["wish_off_deadline_days", "wish_off_deadline_hm"] as const;
+export const WISH_OFF_DEADLINE_DEFAULT: WishOffDeadline = { days: 3, hm: "21:00" };
+export const WISH_OFF_DEADLINE_DAYS_MAX = 60;
+/** 30 分刻みの 'HH:MM'（00:00〜23:30）＝DB の白名単の検証と同じ域 */
+export const isWishOffDeadlineHm = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2[0-3]):(00|30)$/.test(v);
+export const isWishOffDeadlineDays = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= WISH_OFF_DEADLINE_DAYS_MAX;
+/** 選びの時刻 48 個（00:00・00:30 … 23:30） */
+export const WISH_OFF_DEADLINE_HM_OPTIONS: readonly string[] = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+
+/** settings_json（unknown）→ 休みの希望の締切。欠損・型違い・域の外は既定（3 日前 21:00） */
+export function wishOffDeadlineOf(settingsJson: unknown): WishOffDeadline {
+  const o = settingsJson && typeof settingsJson === "object" && !Array.isArray(settingsJson) ? (settingsJson as Record<string, unknown>) : {};
+  return {
+    days: isWishOffDeadlineDays(o.wish_off_deadline_days) ? o.wish_off_deadline_days : WISH_OFF_DEADLINE_DEFAULT.days,
+    hm: isWishOffDeadlineHm(o.wish_off_deadline_hm) ? o.wish_off_deadline_hm : WISH_OFF_DEADLINE_DEFAULT.hm,
+  };
+}
+
+/** cur→next の差分の鍵だけ（日数は JSON の数・時刻は字）。差分なし＝{} */
+export function wishOffDeadlinePatchOf(cur: WishOffDeadline, next: WishOffDeadline): Record<string, number | string> {
+  const out: Record<string, number | string> = {};
+  if (next.days !== cur.days) out.wish_off_deadline_days = next.days;
+  if (next.hm !== cur.hm) out.wish_off_deadline_hm = next.hm;
+  return out;
+}
+
+/** 締切の字「休みの希望の締切：出勤日の N 日前 HH:MM」（SPEC 3） */
+export const wishOffDeadlineLabelOf = (d: WishOffDeadline): string => `休みの希望の締切：出勤日の ${d.days} 日前 ${d.hm}`;
+
 /** set_store_mine_settings の raise 語 → 和文（'bad <key>' は key→和名）。写像に無い語は共通の rpcErrJa へ */
 export function mineSettingsErrJa(msg: string | null | undefined): string {
   const m = (msg ?? "").trim();
+  // ★0277（R2b）: 締切の 2 鍵の断りは SPEC 3 の字（共通の rpcErrJa の表と同じ字）
+  if (/^bad wish_off_deadline_(days|hm)$/.test(m)) return rpcErrJa(m);
   if (/^bad key$/.test(m)) return "設定項目が不正です";
   if (/^bad type$/.test(m)) return "設定値の型が不正です";
   if (/^bad patch$/.test(m)) return "設定の更新内容が不正です";

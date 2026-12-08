@@ -2368,33 +2368,8 @@ body {
   .nox-plantools .nox-seg > button { flex: 1 1 0; white-space: nowrap; }
   .nox-plantools > button { flex: 1 1 0; min-width: 0; }
 }
-/* ★裁定577（束 H）: 「本人に未公開」の印は赤（旧 AU2-3「未確定」は金の帯＝警告に金色は使わない）。字は折り返さない */
-.nox-cald .nox-cald-unpub { display: block; font-size: 8.5px; line-height: 1.4; color: var(--bad); font-weight: 800; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nox-unpub-legend { display: none; }
-.nox-unpub-swatch { display: inline-block; width: 14px; height: 3px; background: var(--bad); vertical-align: middle; margin-right: 6px; }
-@media (max-width: 899px) {
-  .nox-cald.nox-cald--unpub { box-shadow: inset 0 -4px 0 var(--bad); } /* ★裁定577: 上端は進行の色帯（.nox-cald-bd）が使う＝印は下端の赤い帯 */
-  .nox-cald .nox-cald-unpub { display: none; }
-  .nox-unpub-legend { display: block; }
-}
-/* ★裁定577（束 H）: 赤い帯（全タブの上・押すと ④）と、始まる 3 日前からの警告（点滅）。動きを減らす端末は点滅を止めて赤の太い枠 */
-.nox-pubbands { display: grid; gap: 6px; margin: 8px 0; }
-.nox-pubband { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--bad); background: var(--danger-soft, rgba(226, 103, 98, 0.14)); color: var(--bad); font-weight: 800; font-size: 13px; text-align: center; cursor: pointer; }
-.nox-pubband-t, .nox-pubband-w, .nox-pubband-go { white-space: nowrap; }
-.nox-pubband-go { text-decoration: underline; text-underline-offset: 3px; }
-a.nox-pubband { text-decoration: none; box-sizing: border-box; } /* ★束 H 版 2: ホームの帯は Link（押すとシフトの ④） */
-/* ★裁定577 Q1（束 H 版 2）: 左のナビ・下のタブの「シフト」の赤い点（数なし・警告中だけ） */
-.nox-nav-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--bad); vertical-align: middle; flex: 0 0 auto; }
-.nox-nav-bottom .nox-nav-dot { position: absolute; top: 4px; left: calc(50% + 10px); margin-left: 0; }
-.nox-pubband--warn { border-width: 2px; }
-@keyframes nox-pubwarn-blink { 0%, 100% { box-shadow: 0 0 0 0 rgba(226, 103, 98, 0); } 50% { box-shadow: 0 0 0 4px rgba(226, 103, 98, 0.85); } }
-.nox-pubband--warn, .nox-cald.nox-cald--pubwarn { animation: nox-pubwarn-blink 1.2s ease-in-out infinite; }
-.nox-cald.nox-cald--pubwarn { outline: 2px solid var(--bad); outline-offset: -2px; }
-@media (prefers-reduced-motion: reduce) {
-  .nox-pubband--warn, .nox-cald.nox-cald--pubwarn { animation: none; }
-  .nox-pubband--warn { border-width: 4px; }
-  .nox-cald.nox-cald--pubwarn { outline-width: 4px; outline-offset: -4px; }
-}.nox-periodcard { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+/* ★裁定589-g（12/7 夜・R2a）: 束 H の「本人に未公開」の印・赤い帯・点滅・ナビの赤い点（と旧 AU2-3 の「未確定」の印）は外した＝公開の段が無い。凡例の札の直し（.nox-callegend .nox-cald-bd）は下に残す */
+.nox-periodcard { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .nox-periodcard:last-of-type { border-bottom: 0; }
 .nox-periodcard .pc-main { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; }
 .nox-periodcard .pc-sub { display: inline-flex; gap: 8px; align-items: center; }
@@ -2686,7 +2661,7 @@ a.nox-pubband { text-decoration: none; box-sizing: border-box; } /* ★束 H 版
 .nox-cald2 .nox-cald-pd { font-size: 8.5px; font-weight: 600; margin-left: 1px; }
 .nox-cald2 .nox-cald-sub { font-size: 9.5px; font-weight: 700; color: inherit; }
 .nox-cald2 .nox-cald-y { color: inherit; opacity: .8; }
-.nox-callegend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 10.5px; color: var(--sub); }
+.nox-callegend { display: grid; grid-template-columns: 1fr; gap: 6px 14px; font-size: 10.5px; color: var(--sub); } /* ★裁定589（12/7 夜・R2a）: 進行状況の列を外した＝充足の 1 列 */
 .nox-callegend-col { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nox-callegend-h { font-weight: 800; margin-right: 4px; }
 .nox-callegend-it { display: inline-flex; align-items: center; gap: 4px; }
@@ -2753,7 +2728,7 @@ a.nox-pubband { text-decoration: none; box-sizing: border-box; } /* ★束 H 版
   .nox-invtable td.inv-opt.inv-empty { display: none; }
 }
 /* ★裁定406（便 SH-UI-b・2026-10-22）: シフト作成の手順 4 段（PC 4 列・≤899 2 列・≤600 縦 1 列）・主ボタン中央（.nox-cta）・期間の切替（.nox-ptabs）・不足日・段のピル */
-.nox-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.nox-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } /* ★R2V-7（裁定589-d）: 手順は 2 段（① 提出一覧・② シフト配置） */
 .nox-steps button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--sub); text-align: left; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 48px; }
 .nox-steps button .num { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
 .nox-steps button.on { background: var(--gold); border-color: var(--gold); color: #141210; }

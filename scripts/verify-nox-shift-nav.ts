@@ -40,28 +40,36 @@ const wf = fs.readFileSync("app/mine/wishes/wish-form.tsx", "utf8");
 const mn = fs.readFileSync("components/nox/month-nav.tsx", "utf8");
 const ssm = fs.readFileSync("app/(manage)/shift/staff-shift-manage.tsx", "utf8");
 const css = fs.readFileSync("app/globals.css", "utf8");
-check("sn(2-1) 306-6: 確定タブ（roster）・カレンダー・「配置を組む」・/mine が同じ部品 MonthNav を import（shift-board 3 箇所・wish-form 1 箇所）・部品は ‹ › 今月・aria-label",
-  sb.includes('from "@/components/nox/month-nav"') && wf.includes('from "@/components/nox/month-nav"') && (sb.match(/<MonthNav /g) || []).length === 2 /* ★便 SH-UI-c2 C2-18 ⑤: ① のカレンダーは ③ へ＝shift-board 2 箇所 */ && (wf.match(/<MonthNav /g) || []).length === 1
+// ★裁定589（12/8 R2-V の張り替え）: ① 提出一覧も表示の月（MonthNav）で見る＝shift-board の MonthNav は 2→3（提出一覧・配置・確定）
+check("sn(2-1) 306-6: 確定タブ（roster）・配置・① 提出一覧・/mine が同じ部品 MonthNav を import（shift-board 3 箇所・wish-form 1 箇所）・部品は ‹ › 今月・aria-label",
+  sb.includes('from "@/components/nox/month-nav"') && wf.includes('from "@/components/nox/month-nav"') && (sb.match(/<MonthNav /g) || []).length === 3 /* ★便 SH-UI-c2 C2-18 ⑤: ① のカレンダーは ③ へ＝2 箇所 → ★裁定589: 提出一覧の月で 3 箇所 */ && (wf.match(/<MonthNav /g) || []).length === 1
   && mn.includes('aria-label="前の月"') && mn.includes('aria-label="次の月"') && mn.includes(">今月</button>") && mn.includes("ymLabelOf(ym)"));
 check("sn(2-2) 306-1: 見出しは sticky（3 画面とも sticky・CSS .nox-monthnav--sticky は position: sticky）", (sb.match(/<MonthNav [^>]*sticky/g) || []).length === 2 /* ★便 SH-UI-c2 C2-18 ⑤ */ && mn.includes("nox-monthnav--sticky") && /\.nox-monthnav--sticky \{ position: sticky;/.test(css));
-check("sn(2-3) 306-1／306-2: 月 state は ?ym と同期（useYmQuery を shift-board と wish-form が呼ぶ・replaceState・/mine は ?ym を initialMonthOf より優先）・旧 shiftMonth なし",
-  sb.includes("useYmQuery(month, setMonth)") && wf.includes("useYmQuery(month, setMonth)") && mn.includes("window.history.replaceState(") && wf.includes("ymFromSearch(window.location.search) ?? initialMonthOf(ps, today)") && !sb.includes("shiftMonth("));
-check("sn(2-4) 306-2: 「配置を組む」に募集期間の注記（recruitNoteOf(periodsAll, month)）・「＋ キャスト別にまとめて追加」は表示月に追従（setAddDate(…`${month}-01`)）",
-  sb.includes("note={recruitNoteOf(periodsAll, month)}") && sb.includes("setAddDate(month === bizToday.slice(0, 7) ? bizToday : `${month}-01`)"));
-check("sn(2-5) 306-4: /mine は outOfPeriodNoteOf(active.size, periods, month) を注記に・案内文は right", wf.includes("note={outOfPeriodNoteOf(active.size, periods, month)}") && wf.includes("right={<span"));
+// ★0277（R2b・12/8 R2-V の張り替え）: /mine は期間を読まない＝最初の月は今日の月で ?ym があれば useYmQuery がそれにする（initialMonthOf(ps, today) は無い）
+check("sn(2-3) 306-1／306-2: 月 state は ?ym と同期（useYmQuery を shift-board と wish-form が呼ぶ・replaceState・/mine の最初の月は今日の月で ?ym を優先＝useYmQuery が読む）・旧 shiftMonth なし",
+  sb.includes("useYmQuery(month, setMonth)") && wf.includes("useYmQuery(month, setMonth)") && mn.includes("window.history.replaceState(") && mn.includes("const q = ymFromSearch(window.location.search);") && wf.includes("const [month, setMonth] = useState(today.slice(0, 7));") && !wf.includes("initialMonthOf(") && !sb.includes("shiftMonth("));
+// ★裁定589（12/8 R2-V の張り替え）: 「配置を組む」の募集期間の注記（recruitNoteOf）は外した＝期間が無い。表示月への追従は今のまま
+check("sn(2-4) 306-2: 「配置を組む」に募集期間の注記は無い（recruitNoteOf を渡さない）・「＋ キャスト別にまとめて追加」は表示月に追従（setAddDate(…`${month}-01`)）",
+  !sb.includes("note={recruitNoteOf(") && sb.includes("setAddDate(month === bizToday.slice(0, 7) ? bizToday : `${month}-01`)"));
+// ★0277（R2b・12/8 R2-V の張り替え）: /mine の注記＝期間の外（outOfPeriodNoteOf）→ 出せる範囲（今日〜来月の末日）の外（outOfRangeNoteOf）
+check("sn(2-5) 306-4: /mine は outOfRangeNoteOf(active.size, month, today, lastDay) を注記に・案内文は right", wf.includes("note={outOfRangeNoteOf(active.size, month, today, lastDay)}") && !wf.includes("outOfPeriodNoteOf(") && wf.includes("right={<span"));
 
 // (3) 崩れ
 check("sn(3-1) 306-3／306-8: 配置ツールは .nox-plantools（build と roster の 2 箇所）・CSS ≤899 は seg が全幅 1 行・ボタンは次の行に横並び（★便 M2 M-15: CSV／印刷は横並び各 50%）",
   (sb.match(/className="nox-plantools"|className="nox-noprint nox-plantools"/g) || []).length === 2 && css.includes(".nox-plantools { margin-left: 0; width: 100%; flex-wrap: wrap; align-items: stretch; }") && css.includes(".nox-plantools .nox-seg { flex: 1 1 100%; display: flex; }") && css.includes(".nox-plantools > button { flex: 1 1 0; min-width: 0; }"));
-check("sn(3-2) 306-5→★束 H（裁定577）: 本人に未公開＝.nox-cald--unpub（≤899 は下端の赤い帯・.nox-cald-unpub は非表示）・印は「本人に未公開」・凡例「下端の赤い帯＝本人に未公開」（≤899 のみ）・絶対配置のバッジ 0",
-  sb.includes('unpublished ? "nox-cald--unpub" : ""') && sb.includes("data-cell-unpub={unpubK}>{CELL_UNPUB_LABEL}</span>") && sb.includes("下端の赤い帯＝本人に未公開") && !sb.includes('position: "absolute", top: 3, right: 5')
-  && css.includes(".nox-cald.nox-cald--unpub { box-shadow: inset 0 -4px 0 var(--bad); }") && css.includes(".nox-cald .nox-cald-unpub { display: none; }") && css.includes(".nox-unpub-legend { display: block; }"));
-check("sn(3-3) 306-7: 期間カード .nox-periodcard（pc-main 縦 2 段＝pc-sub・pc-acts の 編集／削除は横書き nowrap）・縦書き 0",
-  sb.includes('className="nox-periodcard"') && sb.includes('className="pc-sub"') && sb.includes('className="pc-acts"') && css.includes(".nox-periodcard .pc-acts button { writing-mode: horizontal-tb; white-space: nowrap; }") && !/writing-mode:\s*vertical/.test(sb) && !/writing-mode: vertical/.test(css));
-check("sn(3-4) 306-7: 新規フォーム .nox-periodform＝pf-row 3 行（開始／終了・希望締切／状態・必要人数＝ON-3）＋pf-acts（作成は最後・★裁定406 で中央 nox-cta）・状態は SegSelect（PERIOD_ST_OPTIONS）・shift-board に <Picker 0",
-  sb.includes('className="nox-periodform"') && (sb.match(/className="pf-row"/g) || []).length === 3 /* ★便 ON-3（0176 ★5 (a)）: 3 行目＝必要人数 7 欄（data-period-needs） */ && sb.includes('data-period-needs="1"') && sb.includes('className="pf-acts nox-cta"') && sb.includes("<SegSelect value={pStatus} onChange={(v) => setPStatus(v)} options={PERIOD_ST_FORM_OPTIONS}") /* ★Agoora の決め 1（12/01）: ① の選択肢は公開済みを除く */ && sb.includes('const PERIOD_ST_FORM_OPTIONS = PERIOD_ST_OPTIONS.filter(([k]) => k !== "published");') && sb.includes('data-period-status-fixed="published"') && !sb.includes("<Picker")
-  && /className="pf-acts nox-cta">[\s\S]*?やめる<\/button>[\s\S]*?\{pEditId \? "変更を保存" : pStatus === "open" \? "作成して募集を始める" : "作成"\}<\/button>/.test(sb) && css.includes(".nox-periodform .pf-acts { display: flex; justify-content: flex-end; gap: 8px; }") && css.includes(".nox-periodform .pf-acts.nox-cta { justify-content: center; }"));
-check("sn(2-6) ★308-2: 「配置を組む」の MonthNav は曜日行（.nox-calgrid）の直前の兄弟＝planView 分岐の直前（タブ切替・幅で消えない）・planbar 上には無い", /<MonthNav [^\n]*note=\{recruitNoteOf\(periodsAll, month\)\} \/>/.test(sb) && /\{planView === "cal" \? \(<>\s*<CalLegend [^\n]*\/>\s*<div className="nox-calgrid">/.test(sb) /* ★便 SH-UI-c2 C2-18 ⑤／C2-19: ③ の MonthNav に注記・曜日行の直前は凡例（planView 分岐の中） */ && !/suffix=" キャストシフト計画"/.test(sb) && (sb.match(/<MonthNav /g) || []).length === 2);
+// ★裁定589-g（12/8 R2-V の張り替え・1 対 1）: 確定シフトのセルの「本人に未公開」（.nox-cald--unpub・印・凡例の下端の赤い帯）は外した＝確定はいつの分でも本人に見える。絶対配置のバッジ 0 は今のまま
+check("sn(3-2) 306-5→束 H→★裁定589: 本人に未公開の印（.nox-cald--unpub・data-cell-unpub・「下端の赤い帯＝本人に未公開」）は無い・CSS にも無い・絶対配置のバッジ 0",
+  !sb.includes("nox-cald--unpub") && !sb.includes("data-cell-unpub=") && !sb.includes("下端の赤い帯＝本人に未公開") && !sb.includes('position: "absolute", top: 3, right: 5')
+  && !css.includes(".nox-cald.nox-cald--unpub {") && !css.includes(".nox-cald .nox-cald-unpub {") && !css.includes(".nox-unpub-legend {"));
+// ★裁定589・590 Q8（12/8 R2-V の張り替え）: ① の期間カード（.nox-periodcard・編集／削除）は外した＝期間が無い。縦書き 0 は今のまま
+check("sn(3-3) 306-7→★裁定589: 期間カード .nox-periodcard（pc-sub・pc-acts）は無い・縦書き 0",
+  !sb.includes('className="nox-periodcard"') && !sb.includes('className="pc-sub"') && !sb.includes('className="pc-acts"') && !/writing-mode:\s*vertical/.test(sb) && !/writing-mode: vertical/.test(css));
+// ★裁定589・590 Q8（12/8 R2-V の張り替え）: ① の期間の新規フォーム（.nox-periodform・pf-row 3 行・状態の SegSelect・作成して募集を始める）は外した。shift-board に <Picker 0 は今のまま
+check("sn(3-4) 306-7→★裁定589: 期間の新規フォーム .nox-periodform（pf-row・必要人数 7 欄 data-period-needs・状態の SegSelect・「作成して募集を始める」）は無い・shift-board に <Picker 0",
+  !sb.includes('className="nox-periodform"') && (sb.match(/className="pf-row"/g) || []).length === 0 && !sb.includes('data-period-needs="1"') && !sb.includes('className="pf-acts nox-cta"') && !sb.includes("<SegSelect value={pStatus}") && !sb.includes("const PERIOD_ST_FORM_OPTIONS") && !sb.includes('data-period-status-fixed="published"') && !sb.includes("<Picker")
+  && !sb.includes('"作成して募集を始める"'));
+// ★裁定589（12/8 R2-V の張り替え）: 配置の MonthNav の注記（recruitNoteOf）は外した・shift-board の MonthNav は 3（① 提出一覧の月を足した）
+check("sn(2-6) ★308-2: 「配置を組む」の MonthNav（h2・sticky・注記なし）は曜日行（.nox-calgrid）の直前の兄弟＝planView 分岐の直前（タブ切替・幅で消えない）・planbar 上には無い", /<MonthNav ym=\{month\} today=\{bizToday\} heading="h2" sticky onChange=\{setMonth\}[^\n]*\/>/.test(sb) && !/note=\{recruitNoteOf\(/.test(sb) && /\{planView === "cal" \? \(<>\s*<CalLegend [^\n]*\/>\s*<div className="nox-calgrid">/.test(sb) /* ★便 SH-UI-c2 C2-18 ⑤／C2-19: 曜日行の直前は凡例（planView 分岐の中） */ && !/suffix=" キャストシフト計画"/.test(sb) && (sb.match(/<MonthNav /g) || []).length === 3);
 check("sn(3-6) ★308-1: 期間フォームの「作成」は ≤899px で幅いっぱいの 1 行（.pf-acts は column・button width 100%）", /@media \(max-width: 899px\) \{ \.nox-periodform \.pf-acts \{ flex-direction: column; \} \.nox-periodform \.pf-acts > button \{ width: 100%; \} \}/.test(css));
 check("sn(3-5) 306-10: staff-shift-manage は staffCellCompactOf（.nox-sscell-narrow＝≤899 のみ・nowrap・wide は ≤899 で非表示）",
   ssm.includes("staffCellCompactOf(rows)") && ssm.includes('className="nox-sscell-narrow num"') && ssm.includes('className="nox-sscell-wide"') && css.includes(".nox-sscell-narrow { display: none; }") && css.includes(".nox-sscell-wide { display: none !important; }") && css.includes(".nox-sscell-narrow { display: block; white-space: nowrap;"));

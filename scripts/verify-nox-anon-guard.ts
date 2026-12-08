@@ -3386,11 +3386,13 @@ async function mainBody() {
       .eq("name", FIXTURE_USERS.castA1a.name).eq("store_id", s26A1?.id ?? "");
     const s26CastId = s26CastRows?.[0]?.id as string;
 
-    const jst26 = new Date(Date.now() + 9 * 3600_000);
+    // ★0277（裁定589-d・590 Q4・12/8 R2-V の張り替え＝verify_after_0277.patch）: shift_wish_submit は今日（営業日）より前を 'past date' で断る（'closed day' より先）＝
+    //   実行月の 15/17/18 日は月の後半に過去になる。日付は「来月」（A1 の締め 06:00 の営業日の翌月）の 15/17/18 日にする（受付の範囲＝来月の末日までの中）
+    const jst26 = new Date(Date.now() + 3 * 3600_000); // JST − 6h＝A1 の営業日の暦
     const s26Y = jst26.getUTCFullYear();
-    const s26M = jst26.getUTCMonth();
+    const s26M = jst26.getUTCMonth() + 1; // 来月（Date.UTC が年またぎを繰り上げる）
     const dowOf26 = (day: number) => new Date(Date.UTC(s26Y, s26M, day)).getUTCDay();  // JS getDay = pg extract(dow)
-    const d26 = (day: number) => `${s26Y}-${String(s26M + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const d26 = (day: number) => new Date(Date.UTC(s26Y, s26M, day)).toISOString().slice(0, 10); // ★0277（12/8 R2-V）: 来月（s26M は 12 にもなる）＝Date.UTC で年をまたいで組む
     const dowClosed26 = dowOf26(15);  // 定休日にする dow
     const dowOpen26 = dowOf26(17);    // 営業日 20:00-30:00（時間外通過テスト）
     const dowLate26 = dowOf26(18);    // 提出時は未設定→26-7 で後から定休日化（decide 競合）
@@ -3405,28 +3407,10 @@ async function mainBody() {
     };
     await s26Wipe();
 
-    // ★0103 追随: shift_wish_submit は「自店の open 期間内」のみ提出可（period_not_open）。
-    //   段26 は実行月の 15/17/18 日を使うため、実行月を被覆する open 期間を一時確保する。
-    //   （実行月=2026-07 のときは seed:f0 の常設 fixture（07-01〜31 open）が被覆する＝既存を再利用し、
-    //     自前で作った場合だけ finally で消す＝常設 fixture を誤って消さない）
-    let p26 = ""; let p26Created = false;
-    if (s26A1) {
-      const m26s = d26(1);
-      const m26e = d26(new Date(Date.UTC(s26Y, s26M + 1, 0)).getUTCDate());
-      const { data: pEx } = await admin.from("shift_periods").select("id").eq("store_id", s26A1.id)
-        .eq("status", "open").lte("start_date", m26s).gte("end_date", m26e);
-      p26 = (pEx?.[0]?.id as string) ?? "";
-      if (!p26) {
-        const { data: orgRow } = await admin.from("stores").select("org_id").eq("id", s26A1.id).single();
-        const { data: uRow } = await admin.from("users").select("id").eq("email", FIXTURE_USERS.ownerA.email).single();
-        const { data: pNew, error: ePN } = await admin.from("shift_periods").insert({
-          org_id: orgRow!.org_id, store_id: s26A1.id, start_date: m26s, end_date: m26e,
-          wish_deadline: null, status: "open", created_by: uRow!.id,
-        }).select("id").single();
-        check("段26（準備）実行月の open 期間を一時確保", !ePN && !!pNew?.id, ePN?.message);
-        p26 = (pNew?.id as string) ?? ""; p26Created = true;
-      }
-    }
+    // ★0103 追随の「実行月を被覆する open 期間を一時確保」（期間の柵 period_not_open の前置き）は ★0277（12/8 R2-V）で外した＝受付が期間を見ない。
+    //   代わりの前置き＝試す日（来月の 15/17/18）が受付の範囲（今日〜来月の末日）の中にある（今日より後・来月の中）
+    { const t26 = jst26.toISOString().slice(0, 10); const ds26 = [d26(15), d26(17), d26(18)];
+      check("段26（準備）試す日（来月の 15/17/18）は今日（営業日）より後で来月の中＝受付の範囲", ds26.every((d) => d > t26 && d.slice(0, 7) === d26(1).slice(0, 7)), `${t26}・${ds26.join(",")}`); }
 
     check("段26（準備）店2・castA1a 解決", !!s26A1 && !!s26A2 && !!s26CastId);
 
@@ -3502,7 +3486,6 @@ async function mainBody() {
           e7b?.message ?? `status=${r7r?.status}`);
       } finally {
         await s26Wipe();
-        if (p26Created && p26) await admin.from("shift_periods").delete().eq("id", p26); // 0103: 一時 open 期間（常設 fixture は消さない）
       }
       // 掃除の物理確認（★営業時間行の残存は段21 や verify:nox-rls の固定日 wish を 'closed day' で壊すため必須）
       const { data: bhLeft26 } = await admin.from("store_business_hours").select("id").in("store_id", [s26A1.id, s26A2.id]);

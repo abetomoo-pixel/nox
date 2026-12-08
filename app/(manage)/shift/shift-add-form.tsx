@@ -20,8 +20,8 @@
 //    （cast_unavailable_set / remove・owner/manager）。
 import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★便 M5b M-51 追補: 日をまたぐ時刻は「翌02:00」
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
-import { notifyCast } from "@/lib/nox/people/notify"; // ★便 M-13: 追加・変更は本人へ通知
-import { shiftAddedBody, shiftChangedBody, shiftProposedBody } from "@/lib/nox/people/notify-text";
+import { notifyCast, notifyConfirmed } from "@/lib/nox/people/notify"; // ★便 M-13: 追加・変更は本人へ通知 ★裁定589-c・590 Q7（R2a）: 確定は 1 回の保存で 1 通（日を並べる）
+import { shiftChangedBody, shiftProposedBody } from "@/lib/nox/people/notify-text";
 import { useCallback, useEffect, useState } from "react";
 import { hmRangeErrorOf } from "@/lib/nox/time/hhmm"; // ★裁定318（便 X-9-2）: 時刻入力の共通部品（blur で HH:MM に正規化）
 import { createClient } from "@/lib/supabase/client";
@@ -40,7 +40,7 @@ import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセ
 import { daysInMonthOf, monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 type Cast = { id: string; name: string };
 type ExistRow = { id: string; date: string; start_hm: string; end_hm: string; status: string };
-type WishRow = { id: string; date: string; start_hm: string; end_hm: string };
+type WishRow = { id: string; date: string; start_hm: string | null; end_hm: string | null; kind?: string | null }; // ★R2W-2（12/8）: 休みの希望は時刻が空（kind 'off'）
 type SelEntry = {
   start: string; end: string;
   src: "new" | "wish" | "edit";
@@ -99,10 +99,9 @@ function rpcErrJa(msg: string | undefined): string {
 const SKIP_JA: Record<string, string> = { closed: "定休日", duplicate: "既に登録あり", unavailable: "出勤不可（理由未入力）" };
 
 export default function ShiftAddForm({
-  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, notifyOkOf,
+  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {},
 }: {
-  /** ★裁定569-7-b: その日が本人に見えるか（一度も公開していない期間の今日以後は false＝確定・時刻の変更の知らせを送らない。確認待ちは送る）。無ければ今のとおり送る */
-  notifyOkOf?: (ymd: string) => boolean;
+  // ★裁定589（12/7 夜・R2a）: 知らせの柵 notifyOkOf（本人に見える日か）は外した＝確定はいつの分でも本人に見える
   /** 左ペイン CastPicker の母集団（裁定108: select 禁止＝Picker 維持） */
   casts: Cast[];
   /** ★#51: 署名 URL の Map（casts-board と同一の解決＝親が発行・CastAvatar が onError で頭文字へ） */
@@ -125,7 +124,7 @@ export default function ShiftAddForm({
   open: boolean;
   onClose: () => void;
   /** 登録が成功したときだけ呼ばれる（親が load() を回す） */
-  onSaved: (confirmedDates?: string[]) => void; // ★裁定577 Q5（束 H 版 2）: 確定で足した日（確定の時に聞く窓へ）
+  onSaved: () => void; // ★裁定589（R2a）: 確定で足した日の受け渡し（束 H の聞く窓）は外した
 }) {
   const supabase = createClient();
   const [selCast, setSelCast] = useState<Cast | null>(initialCast);
@@ -162,12 +161,13 @@ export default function ShiftAddForm({
   };
   const wishOf = (ymd: string) => wishes.find((w) => w.date === ymd);
   // ★便 A M-65 (b)(c): その日の 4 段（希望＞基本の働き方）＝不可（休み希望・曜日が不可）／相談／希望／なし。cast_unavailable_list（RPC の不可）は従来どおり unavail で見る
-  const judgeOf = (ymd: string) => { const w = wishOf(ymd); return dayCastStateOf(w ? [{ start_hm: w.start_hm, end_hm: w.end_hm }] : [], selCast ? availByCast[selCast.id]?.[dowOf(ymd)] ?? null : null); };
+  const judgeOf = (ymd: string) => { const w = wishOf(ymd); return dayCastStateOf(w ? [{ start_hm: w.start_hm ?? "", end_hm: w.end_hm ?? "", kind: w.kind ?? "work" }] : [], selCast ? availByCast[selCast.id]?.[dowOf(ymd)] ?? null : null); };
   const availNgOf = (ymd: string) => judgeOf(ymd).why === "avail_ng";
   const consultOf = (ymd: string) => judgeOf(ymd).state === "consult";
 
   // ★裁定112-D: 希望の表示写像＝end が閉店時刻と一致なら「〜LAST」（器に LAST は無い）
   const wishLabel = (w: WishRow) => {
+    if ((w.kind ?? "work") === "off" || !w.start_hm || !w.end_hm) return "休み希望"; // ★R2W-2: 休みの希望（時刻なし）で落ちない
     const row = bhRows.find((r) => r.dow === dowOf(w.date));
     return row && !row.is_closed && row.close_hm === w.end_hm
       ? `${hmLabelOf(w.start_hm)}〜LAST` : `${hmLabelOf(w.start_hm)}〜${fmtNext(w.end_hm)}`;
@@ -179,7 +179,7 @@ export default function ShiftAddForm({
     const [sRes, wRes, uRes] = await Promise.all([
       supabase.from("shifts").select("id, date, start_hm, end_hm, status")
         .eq("cast_id", castId).gte("date", from).lte("date", to).order("date"),
-      supabase.from("shift_wishes").select("id, date, start_hm, end_hm")
+      supabase.from("shift_wishes").select("id, date, start_hm, end_hm, kind")
         .eq("cast_id", castId).eq("status", "pending").gte("date", from).lte("date", to).order("date"),
       supabase.rpc("cast_unavailable_list", { p_cast_id: castId, p_from: from, p_to: to }),
     ]);
@@ -222,7 +222,7 @@ export default function ShiftAddForm({
     const ex = existOf(ymd);
     if (ex) return { start: ex.start_hm, end: ex.end_hm, src: "edit", shiftId: ex.id, origStatus: ex.status };
     const w = wishOf(ymd);
-    if (w) return { start: w.start_hm, end: w.end_hm, src: "wish", wishId: w.id, wishStart: w.start_hm, wishEnd: w.end_hm };
+    if (w && (w.kind ?? "work") !== "off" && w.start_hm && w.end_hm) return { start: w.start_hm, end: w.end_hm, src: "wish", wishId: w.id, wishStart: w.start_hm, wishEnd: w.end_hm }; // ★R2W-2: 休みの希望（時刻なし）は希望の時刻に使わない（下の既定へ）
     const at = selCast ? availTimeByCast[selCast.id]?.[dowOf(ymd)] ?? null : null; // ★M-91: 希望 → 基本の働き方の時刻 → 営業時間
     if (at) return { start: availHmOf(at.from), end: availHmOf(at.to), src: "new", override };
     const rt = selCast ? rankTimeByCast[selCast.id] ?? null : null; // ★0208: 人の基本の働き方が無い曜日はランクの時刻
@@ -297,6 +297,8 @@ export default function ShiftAddForm({
     const newDays = entries.filter(([, e]) => e.src === "new");
     const wishDays = entries.filter(([, e]) => e.src === "wish");
     const editDays = entries.filter(([, e]) => e.src === "edit");
+    // ★裁定589-c（12/7 夜・R2a）: 新規・希望取り込みで状態（fStatus）どおりに保存できた日だけ知らせる（旧＝時刻／状態の変更に失敗した希望日も確定として知らせていた）
+    const savedDays: { id: string | null; date: string; start: string; end: string }[] = [];
 
     // ① 新規: planned は bulk_daily 1発（裁定112-C）・planned 以外は shift_set 個別（裁定42 の confirmed 直登録維持）
     if (newDays.length > 0 && fStatus === "planned") {
@@ -315,12 +317,12 @@ export default function ShiftAddForm({
       }
     } else {
       for (const [d, e] of newDays) {
-        const { error } = await supabase.rpc("shift_set", {
+        const { data: nid, error } = await supabase.rpc("shift_set", {
           p_id: null, p_cast_id: selCast.id, p_date: d, p_start_hm: e.start, p_end_hm: e.end,
           p_status: fStatus, p_override_reason: e.override ?? null,
         });
         if (error) notes.push(`${d}: ${rpcErrJa(error.message)}`);
-        else okCount += 1;
+        else { okCount += 1; savedDays.push({ id: typeof nid === "string" ? nid : null, date: d, start: e.start, end: e.end }); }
       }
     }
 
@@ -335,6 +337,7 @@ export default function ShiftAddForm({
           p_id: sid, p_cast_id: selCast.id, p_date: d, p_start_hm: e.start, p_end_hm: e.end, p_status: fStatus,
         });
         if (e2) notes.push(`${d}: 時刻／状態の変更に失敗＝希望時刻（${e.wishStart}〜${fmtNext(e.wishEnd ?? "")}）・採用（管理者確認）のまま登録済みです`);
+        else savedDays.push({ id: typeof sid === "string" ? sid : null, date: d, start: e.start, end: e.end });
       }
     }
 
@@ -350,15 +353,15 @@ export default function ShiftAddForm({
       else okCount += 1;
     }
 
-    // ★便 M-13／M-11（Agoora 10/26）: 新規・希望取り込みが採用・確定／確認待ち（キャスト確認）なら本人へ通知（cast_notifications＋LINE・公開済みの期間でも同じ）。時刻だけの編集は shift_changed
-    if (selCast && okCount > 0 && (fStatus === "confirmed" || fStatus === "proposed")) {
-      for (const [d, e] of [...newDays, ...wishDays]) if (fStatus === "proposed" || (notifyOkOf?.(d) ?? true)) await notifyCast(supabase, { castId: selCast.id, kind: fStatus === "confirmed" ? "shift_added" : "shift_proposed", body: fStatus === "confirmed" ? shiftAddedBody(d, e.start, e.end) : shiftProposedBody(d, e.start, e.end) });
-    }
-    if (selCast) for (const [d, e] of editDays) { const ex = existOf(d); if (ex && ex.status === "confirmed" && (notifyOkOf?.(d) ?? true) && (ex.start_hm !== e.start || ex.end_hm !== e.end)) await notifyCast(supabase, { castId: selCast.id, kind: "shift_changed", body: shiftChangedBody(d, { start: ex.start_hm, end: ex.end_hm }, { start: e.start, end: e.end }) }); }
+    // ★便 M-13／M-11（Agoora 10/26）: 新規・希望取り込みが採用・確定／確認待ち（キャスト確認）なら本人へ通知（cast_notifications＋LINE）。時刻だけの編集は shift_changed
+    // ★裁定589-c・590 Q6／Q7（12/7 夜・R2a）: 確定＝この保存で確定した日を 1 通にまとめる（日を並べる・LINE は「シフトの確定」）・確認待ちは今のまま日ごと・確定の行の時刻の変更はいつも
+    if (selCast && savedDays.length > 0 && fStatus === "confirmed") await notifyConfirmed(supabase, savedDays.map((x) => ({ id: x.id, cast_id: selCast.id, date: x.date, start_hm: x.start, end_hm: x.end })));
+    if (selCast && fStatus === "proposed") for (const x of savedDays) await notifyCast(supabase, { castId: selCast.id, kind: "shift_proposed", body: shiftProposedBody(x.date, x.start, x.end) });
+    if (selCast) for (const [d, e] of editDays) { const ex = existOf(d); if (ex && ex.status === "confirmed" && (ex.start_hm !== e.start || ex.end_hm !== e.end)) await notifyCast(supabase, { castId: selCast.id, kind: "shift_changed", body: shiftChangedBody(d, { start: ex.start_hm, end: ex.end_hm }, { start: e.start, end: e.end }) }); }
     setBusy(false);
     setToast(notes);
     if (hardErr) { setMsg(hardErr); return; }
-    if (okCount > 0) onSaved(fStatus === "confirmed" ? [...newDays, ...wishDays].map(([d]) => d) : []); // ★裁定577 Q5
+    if (okCount > 0) onSaved();
     setMsg(okCount > 0 ? `${okCount}件を保存しました${notes.length ? "（一部は下記のとおり）" : ""}` : notes.length ? "保存できた日がありません（下記）" : null);
     setSel({}); setFocusDay("");
     if (selCast) await loadCastMonth(selCast.id, monthStr);
@@ -481,7 +484,7 @@ export default function ShiftAddForm({
                           </span>
                         )}
                         {!closed && !ex && w && (
-                          <span className="num" style={{ fontSize: 8.5, color: "var(--blue)" }}>希 {wishLabel(w)}</span>
+                          <span className="num" style={{ fontSize: 8.5, color: (w.kind ?? "work") === "off" ? "var(--bad)" : "var(--blue)" }}>希 {wishLabel(w)}</span>
                         )}
                         {!closed && un && !ex && <span style={{ fontSize: 8.5, color: "var(--bad)" }}>不可</span>}
                         {ng && !ex && <span style={{ fontSize: 8.5, color: "var(--bad)" }} data-day-avail-mark="ng">不可{(() => { const g = gapLabelOf(ymd); return g && g !== "充足" ? `・${g}` : ""; })()}</span>}{/* ★便 A M-65 (b): 不可＋不足数 */}

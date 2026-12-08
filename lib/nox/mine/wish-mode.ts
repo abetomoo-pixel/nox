@@ -10,13 +10,14 @@ export const wishNavLabelOf = (_mode: WishMode): string => "シフト";
 
 export const OFF_MODE_NOTE = "休みたい日だけ提出します。提出のない日は出勤できる日として扱われ、店の確定案に載ることがあります";
 // ★M-167（2026-11-11 夜・外部レビュー 3）: 説明を手順（lib/nox/shift/flow.ts）と同じ言葉に＝審査中 → 採用・確認待ち（本人の確認が要る店）→ 採用・確定 → 店が公開すると確定シフトとしてマイページに出る
-export const SHIFT_MODE_NOTE = "出たい日と時間を提出します。希望は「審査中」→ 店が採用すると「採用・確認待ち」（本人の確認が要る店）または「採用・確定」になり、店が公開すると確定シフトとしてマイページに出ます";
+// ★裁定589-a・b（0277・R2b・2026-12-07）: 公開の段が無くなった＝「店が公開すると」を外す（確定はいつでも本人に見える）
+export const SHIFT_MODE_NOTE = "出たい日と時間を提出します。希望は「審査中」→ 店が採用すると「採用・確認待ち」（本人の確認が要る店）または「採用・確定」になり、確定するとマイページの出勤予定に出ます";
 
-/** ページの文言（見出し・副題・提出節・説明） */
+/** ページの文言（見出し・副題・提出節・説明）。★裁定589-d（0277・R2b）: 期間の語を外し、出せる範囲（今日〜来月の末日）と休みの締切の語に */
 export function wishPageTextOf(mode: WishMode): { title: string; sub: string; submitHeading: string; note: string; markNote: string } {
   return mode === "off_only"
-    ? { title: "シフト", sub: "休みたい日を提出・審査状況を確認", submitHeading: "休みたい日を提出", note: OFF_MODE_NOTE, markNote: "募集期間中の無印の日は出られる日として扱われます。募集期間外・定休日は選べません。提出済みの日は押すと詳細が出ます（採用の前なら取り下げられます）。時間は入力しません（休みの日だけを選びます）" }
-    : { title: "シフト", sub: "希望を提出・審査状況を確認", submitHeading: "希望を提出", note: SHIFT_MODE_NOTE, markNote: "募集期間外・定休日は選べません。提出済みの日は押すと詳細が出ます（採用の前なら取り下げられます）。前の月に戻ると確定した実績が見られます。" };
+    ? { title: "シフト", sub: "休みたい日を提出・審査状況を確認", submitHeading: "休みたい日を提出", note: OFF_MODE_NOTE, markNote: "無印の日は出られる日として扱われます。出せるのは今日から来月の末日まで。休みの希望の締切を過ぎた日・シフトが確定している日・定休日は選べません。提出済みの日は押すと詳細が出ます（採用の前なら取り下げられます）。時間は入力しません（休みの日だけを選びます）" }
+    : { title: "シフト", sub: "希望を提出・審査状況を確認", submitHeading: "希望を提出", note: SHIFT_MODE_NOTE, markNote: "出せるのは今日から来月の末日まで（当日も出せます）。定休日は選べません。提出済みの日は押すと詳細が出ます（採用の前なら取り下げられます）。前の月に戻ると確定した実績が見られます。" };
 }
 
 export type WishSubmitArgs = { p_date: string; p_start_hm: string | null; p_end_hm: string | null; p_kind: "work" | "off" };

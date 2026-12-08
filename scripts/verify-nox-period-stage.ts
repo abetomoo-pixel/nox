@@ -9,7 +9,8 @@
  *  逆テスト 1 本（手動・1 回）: PERIOD_STAGE_LABEL.closed を「締切」にする→ps(1-1) 赤・戻して緑。
  */
 import fs from "node:fs";
-import { PERIOD_STAGES, isUnpublishedDay, periodBandText, periodIndexOfDate, periodStageOf, periodToneOf, stageIndexOf } from "../lib/nox/shift/period-stage";
+import * as PS from "../lib/nox/shift/period-stage"; // ★裁定589（12/8 R2-V の張り替え）: periodToneOf・isUnpublishedDay は lib から外した＝無い事を名前で見る
+const { PERIOD_STAGES, periodBandText, periodIndexOfDate, periodStageOf, stageIndexOf } = PS;
 import { SHIFT_VIEWS } from "../lib/nox/shift/tabs";
 
 let pass = 0;
@@ -33,11 +34,14 @@ check("ps(2-1) stageIndexOf 0〜3・未知 0", stageIndexOf("draft") === 0 && st
 check("ps(2-2) periodBandText 「10/1〜10/15・締切 9/25」・締切なし「—」", periodBandText(A) === "10/1〜10/15・締切 9/25" && periodBandText(B) === "10/16〜10/31・締切 —");
 // (3)
 check("ps(3-1) periodIndexOfDate 両端含む（10/1→0・10/15→0・10/16→1・11/16→-1）", periodIndexOfDate([A, B, C], "2026-10-01") === 0 && periodIndexOfDate([A, B, C], "2026-10-15") === 0 && periodIndexOfDate([A, B, C], "2026-10-16") === 1 && periodIndexOfDate([A, B, C], "2026-11-16") === -1 && periodIndexOfDate([], "2026-10-01") === -1);
-check("ps(3-2) periodToneOf 4 色循環・-1 は null", periodToneOf(0) === "var(--goldface2)" && periodToneOf(4) === "var(--goldface2)" && periodToneOf(3) === "var(--card2)" && periodToneOf(-1) === null);
-check("ps(3-3) isUnpublishedDay: open の日 true・published の日 false・期間なしの日 false", isUnpublishedDay([A, B, C], "2026-10-05") && !isUnpublishedDay([A, B, C], "2026-10-20") && !isUnpublishedDay([A, B, C], "2026-12-01") && isUnpublishedDay([A, B, C], "2026-11-03"));
+// ★裁定589（12/8 R2-V の張り替え）: 期間ごとのセルの地色（periodToneOf）と本人に未公開の日（isUnpublishedDay）は外した＝確定はいつの分でも本人に見える（0277）・店の画面は期間を読まない
+check("ps(3-2) periodToneOf・PERIOD_TONES は lib に無い（期間の地色を外した）", !("periodToneOf" in PS) && !("PERIOD_TONES" in PS));
+check("ps(3-3) isUnpublishedDay・CAST_SEES_CONFIRMED_AHEAD_DAYS は lib に無い（本人に未公開の判定を外した）", !("isUnpublishedDay" in PS) && !("CAST_SEES_CONFIRMED_AHEAD_DAYS" in PS));
 // (4)
 const sb = fs.readFileSync("app/(manage)/shift/shift-board.tsx", "utf8");
-check("ps(4-1) shift-board: 進行の帯（periodStageOf・stageIndexOf）・セル背景と凡例＝期間の状態（★便 SH-UI-b2 B2-1: periodCellStageOf／PERIOD_LEGEND・旧 periodToneOf／periodIndexOfDate は使わない）・確定シフトの「未確定」（isUnpublishedDay）", /periodStageOf\(/.test(sb) && /stageIndexOf\(/.test(sb) && /periodCellStageOf\(/.test(sb) && /PERIOD_LEGEND\.map\(/.test(sb) && !/periodToneOf\(/.test(sb) && /isUnpublishedDay\(/.test(sb) && /未確定/.test(sb));
+// ★裁定589（12/8 R2-V の張り替え）: 進行の帯・セルの地色と凡例（期間の状態）・確定シフトの「未確定」は外した＝shift-board は期間の段を読まない（この file の残りは cron の注と検査だけが読む＝R3 で消す）
+const sbCode = sb.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.replace(/(^|[^:"'`])\/\/.*$/, "$1")).join("\n");
+check("ps(4-1) shift-board: 進行の帯（periodStageOf・stageIndexOf）・セルの地色と凡例（periodCellStageOf／PERIOD_LEGEND）・periodToneOf・確定シフトの「未確定」（isUnpublishedDay）は無い・period-stage を import しない", !/periodStageOf\(/.test(sbCode) && !/stageIndexOf\(/.test(sbCode) && !/periodCellStageOf\(/.test(sbCode) && !/PERIOD_LEGEND\.map\(/.test(sbCode) && !/periodToneOf\(/.test(sbCode) && !/isUnpublishedDay\(/.test(sbCode) && !/未確定（期間が未公開）/.test(sbCode) && !sbCode.includes('from "@/lib/nox/shift/period-stage"'));
 
 if (fails.length) {
   console.error(`FAIL ${fails.length} 件 / pass ${pass}`);

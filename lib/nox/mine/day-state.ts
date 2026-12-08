@@ -1,7 +1,7 @@
 // ★便 GV-C C-14（GV-60・裁定403）: シフト希望カレンダーの「日の状態」7 種（/mine 希望と /shift 月表示で同じ色規則）。
-//   確定＝時刻＋緑塗り／確認待ち＝時刻＋緑枠／審査中＝「希望」＋黄枠／休み希望＝グレー塗り／見送り＝灰字／募集中＝点線枠／定休・期間外＝減光。
+//   確定＝時刻＋緑塗り／確認待ち＝時刻＋緑枠／審査中＝「希望」＋黄枠／休み希望＝グレー塗り／見送り＝灰字／出せる日＝点線枠／定休・選べない日＝減光。
 //   語は 345 の 4 段（wish-state）に合わせる。シフト（shifts.status）があればシフトが優先＝希望側は独自の状態を持たない（裁定345）。
-//   休み希望のみ方式（off_only）＝募集期間中の無印の日は「出られる日」（凡例の語だけ変わる・色は募集中と同じ）。
+//   休み希望のみ方式（off_only）＝無印の出せる日は「出られる日」（凡例の語だけ変わる・色は出せる日と同じ）。
 import { WISH_STATE_LABEL } from "@/lib/nox/shift/wish-state";
 import { fmtWin } from "@/lib/nox/shift-time";
 import type { WishMode } from "@/lib/nox/mine/wish-mode";
@@ -18,9 +18,10 @@ export function dayStateLabelOf(k: DayStateKey, mode: WishMode = "shift"): strin
     case "pending": return WISH_STATE_LABEL.pending; // 審査中
     case "off": return "休み希望";
     case "rejected": return WISH_STATE_LABEL.rejected; // 見送り
-    case "open": return mode === "off_only" ? "出られる日（募集中・無印）" : "募集中";
+    // ★裁定589-d（0277・R2b）: 期間が無くなった＝「募集中」「期間外」の語をやめる（出せる日／選べない日＝今日より前・来月より先・休みの締切や確定の日）
+    case "open": return mode === "off_only" ? "出られる日（無印）" : "出せる日";
     case "closed": return "定休";
-    case "dim": return "期間外";
+    case "dim": return "選べない日";
   }
 }
 

@@ -11,7 +11,9 @@
  *  逆テスト 1 本（手動・1 回）: activeDaysOf の `ymd < input.today` を `ymd <= input.today` にする→wc(2-1) 赤・戻して緑。
  */
 import fs from "node:fs";
-import { activeDaysOf, composeSubmissions, initialMonthOf, isLiveWish, monthAfterOf, monthCellsOf, selectionAfterSubmit, setOverride, summarizeResults, timesValid, toggleDay, wishMarkOf } from "../lib/nox/mine/wish-calendar";
+import * as WC from "../lib/nox/mine/wish-calendar"; // ★0277（R2b・12/8 R2-V）: initialMonthOf は外した＝無い事を名前で見る
+import { wishLastDayOf } from "../lib/nox/mine/wish-deadline";
+const { activeDaysOf, composeSubmissions, isLiveWish, monthAfterOf, monthCellsOf, selectionAfterSubmit, setOverride, summarizeResults, timesValid, toggleDay, wishMarkOf } = WC;
 
 let pass = 0;
 const fails: string[] = [];
@@ -20,17 +22,20 @@ function check(label: string, ok: boolean, detail?: string) {
   else fails.push(`${label}${detail ? `: ${detail}` : ""}`);
 }
 const T = "2026-10-05";
-const P = [{ start_date: "2026-10-01", end_date: "2026-10-15", wish_deadline: "2026-09-25" }, { start_date: "2026-10-20", end_date: "2026-10-31", wish_deadline: null }];
+const LAST = wishLastDayOf(T); // ★0277（R2b・12/8 R2-V の張り替え）: 期間（P）→ 受付の範囲＝今日〜来月の末日（2026-11-30）
 const cells = monthCellsOf("2026-10");
 // (1)
 check("wc(1-1) monthCellsOf 2026-10: 先頭の空き 4（10/1 は木）・日数 31・末尾 10/31", cells.slice(0, 4).every((c) => c === null) && cells.filter(Boolean).length === 31 && cells[cells.length - 1] === "2026-10-31");
 check("wc(1-2) monthAfterOf: 2026-12 +1＝2027-01・2026-01 −1＝2025-12", monthAfterOf("2026-12", 1) === "2027-01" && monthAfterOf("2026-01", -1) === "2025-12");
-check("wc(1-3) initialMonthOf: 募集中の期間が未来なら開始月・今日を含むなら今日の月・無ければ今日の月", initialMonthOf([{ start_date: "2026-11-01", end_date: "2026-11-15", wish_deadline: null }], T) === "2026-11" && initialMonthOf(P, T) === "2026-10" && initialMonthOf(null, T) === "2026-10" && initialMonthOf([], "2026-12-01") === "2026-12");
+// ★0277（R2b・12/8 R2-V の張り替え）: 最初に開く月＝募集中の期間の開始月 → 今日の月（?ym があればそれ＝useYmQuery）。initialMonthOf は無い
+check("wc(1-3) 最初に開く月＝今日（営業日）の月（initialMonthOf は lib に無い・wish-form は today.slice(0, 7) から）", !("initialMonthOf" in WC) && fs.readFileSync("app/mine/wishes/wish-form.tsx", "utf8").includes("const [month, setMonth] = useState(today.slice(0, 7));"));
 // (2)
 const wishes = [{ id: "w1", date: "2026-10-06", start_hm: "20:00", end_hm: "26:00", status: "pending" }, { id: "w2", date: "2026-10-07", start_hm: "20:00", end_hm: "26:00", status: "withdrawn" }, { id: "w3", date: "2026-10-08", start_hm: "20:00", end_hm: "26:00", status: "accepted" }, { id: "w4", date: "2026-10-09", start_hm: "20:00", end_hm: "26:00", status: "rejected" }];
-const act = activeDaysOf({ periods: P, cells, wishes, closedDates: new Set(["2026-10-10"]), today: T });
-check("wc(2-1) 活性: 期間内・today 以降（10/5 可・10/4 不可）・pending／accepted の日は不可・withdrawn／rejected の日は可・定休日不可・隙間（10/16〜19）不可", act.has("2026-10-05") && !act.has("2026-10-04") && !act.has("2026-10-06") && act.has("2026-10-07") && !act.has("2026-10-08") && act.has("2026-10-09") && !act.has("2026-10-10") && !act.has("2026-10-16") && act.has("2026-10-20") && act.has("2026-10-31"), [...act].join(","));
-check("wc(2-2) periods null（RPC 未適用）＝全て非活性・[]＝全て非活性", activeDaysOf({ periods: null, cells, wishes: [], closedDates: new Set(), today: T }).size === 0 && activeDaysOf({ periods: [], cells, wishes: [], closedDates: new Set(), today: T }).size === 0);
+// ★0277（R2b・12/8 R2-V の張り替え・1 対 1）: 活性＝募集中の期間内 → 今日（営業日）〜来月の末日（lastDay）・期間の隙間は無い・休みの締切／確定の日（blocked）は外す
+const act = activeDaysOf({ cells, wishes, closedDates: new Set(["2026-10-10"]), today: T, lastDay: LAST });
+check("wc(2-1) 活性: today〜来月の末日（10/5 可・10/4 不可）・pending／accepted の日は不可・withdrawn／rejected の日は可・定休日不可・期間の隙間は無い（10/16 も可）・上限 lastDay（10/20 まで→10/21 不可）", LAST === "2026-11-30" && act.has("2026-10-05") && !act.has("2026-10-04") && !act.has("2026-10-06") && act.has("2026-10-07") && !act.has("2026-10-08") && act.has("2026-10-09") && !act.has("2026-10-10") && act.has("2026-10-16") && act.has("2026-10-20") && act.has("2026-10-31")
+  && activeDaysOf({ cells, wishes: [], closedDates: new Set(), today: T, lastDay: "2026-10-20" }).has("2026-10-20") && !activeDaysOf({ cells, wishes: [], closedDates: new Set(), today: T, lastDay: "2026-10-20" }).has("2026-10-21"), [...act].join(","));
+check("wc(2-2) blocked（休みの締切・確定の日）は非活性・lastDay が today より前（範囲なし）＝全て非活性", !activeDaysOf({ cells, wishes: [], closedDates: new Set(), today: T, lastDay: LAST, blocked: new Set(["2026-10-12"]) }).has("2026-10-12") && activeDaysOf({ cells, wishes: [], closedDates: new Set(), today: T, lastDay: "2026-10-04" }).size === 0);
 // (3)
 let sel = toggleDay({}, "2026-10-12");
 sel = toggleDay(sel, "2026-10-05");
