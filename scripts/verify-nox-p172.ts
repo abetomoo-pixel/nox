@@ -10,9 +10,10 @@
  *   (7) 止めた 2 点の記録＝kiosk スタッフ群（PIN 照合・打刻 RPC なし）と payload（demo_org_reset の c_load 外）＝client に入口を作っていない
  */
 import fs from "node:fs";
+import { createHash } from "node:crypto"; // ★裁定586: 公開の字の指紋
 import { Client } from "pg";
 import { employeeTaxClassOf, payOf, withholdingOf, type PayInput } from "../lib/nox/pay";
-import { termsBlocksOf, termsGateRedirectOf, TERMS_VERSION } from "../lib/nox/terms";
+import { termsBlocksOf, termsEffectiveDateTextOf, termsGateAppliesOf, termsGateRedirectOf, termsPublicMdOf, termsVersionLabelOf, TERMS_ACCEPT_LABEL, TERMS_EFFECTIVE_DATE, TERMS_PUBLIC_CUTS, TERMS_SOURCE, TERMS_VERSION, TERMS_VERSION_LABEL, TERMS_VERSION_LABEL_UNDATED } from "../lib/nox/terms";
 import { hmOf, staffHoursOf, staffMonthRangeOf, staffPayOf } from "../lib/nox/staff/pay";
 import { autoConfirmCutoffOf, autoConfirmHoursOf } from "../lib/nox/shift/auto-confirm";
 import { dailyPayKindDeductsNow, midPayOf, settlementCycleOf } from "../lib/nox/payroll/settlement-cycle";
@@ -60,10 +61,12 @@ check("p172(1-9) 店設定: 精算方式（4 値）・途中払い（2 値）＝
 
 // ── (2) 351
 const tl = src("lib/nox/terms.ts"); const tp = src("app/terms/page.tsx"); const ta = src("app/terms/accept/page.tsx"); const tf = src("components/nox/terms-accept-form.tsx"); const lay = src("app/(manage)/layout.tsx");
-check("p172(2-1) /terms: force-static・noindex・docs/legal/terms_store_v0.9.md を build 時に読む・版表示 data-terms-version",
-  tp.includes('export const dynamic = "force-static";') && tp.includes("robots: { index: false, follow: false }") && tp.includes('path.join(process.cwd(), "docs", "legal", "terms_store_v0.9.md")') && tp.includes("data-terms-version={TERMS_VERSION}") && TERMS_VERSION === "0.9");
+check("p172(2-1) /terms: force-static・noindex・TERMS_SOURCE（★2026-12-02 Agoora 17:09: 台帳の正＝v1.0 の案）を build 時に読み termsPublicMdOf で印を外す・版表示 data-terms-version",
+  tp.includes('export const dynamic = "force-static";') && tp.includes("robots: { index: false, follow: false }") && tp.includes('termsPublicMdOf(fs.readFileSync(path.join(process.cwd(), ...TERMS_SOURCE.split("/")), "utf8")).md') && TERMS_SOURCE === "docs/legal/terms_store_v1.0_draft.md" && tp.includes("data-terms-version={TERMS_VERSION}") && TERMS_VERSION === "1.0" /* ★裁定586（2026-12-07）: 利用規約 v1.0 を積む＝0.9→1.0 */);
 check("p172(2-2) (manage)/layout: org 読取直後に terms_accepted_version_ok→termsGateRedirectOf→/terms/accept（デモ org は読まない）",
-  lay.includes('const { data: termsOk } = await supabase.rpc("terms_accepted_version_ok", { p_version: TERMS_VERSION });') && lay.includes("const to = termsGateRedirectOf(isDemo, termsOk === true, (await headers()).get(\"x-pathname\") ?? \"\");") && lay.includes("if (to) redirect(to);") && lay.indexOf("if (!isDemo) {\n    const { data: termsOk }") > lay.indexOf("const isDemo = orgRow?.is_demo === true;"));
+  lay.includes('const { data: termsOk } = await supabase.rpc("terms_accepted_version_ok", { p_version: TERMS_VERSION });') && lay.includes("const to = termsGateRedirectOf(isDemo, termsOk === true, (await headers()).get(\"x-pathname\") ?? \"\");") && lay.includes("if (to) redirect(to);") && lay.indexOf("if (!isDemo && termsGateAppliesOf(role, mig0196On() && !!parseKioskPersonCookie((await cookies()).get(KIOSK_PERSON_COOKIE)?.value))) {\n    const { data: termsOk }") > lay.indexOf("const isDemo = orgRow?.is_demo === true;")); // ★案ア（12/3 17:19）: 回すのはオーナーだけ
+check("p172(2-4b) ★案ア 純関数: termsGateAppliesOf＝オーナーだけ true・店長／スタッフ／キャスト／役なし false・オーナーでもキオスクの本人セッションは false",
+  termsGateAppliesOf("owner", false) === true && termsGateAppliesOf("owner", true) === false && termsGateAppliesOf("manager", false) === false && termsGateAppliesOf("staff", false) === false && termsGateAppliesOf("cast", false) === false && termsGateAppliesOf(null, false) === false);
 check("p172(2-3) /terms/accept: owner＝チェック→「同意して使い始める」56（terms_accept）・それ以外＝オーナー待ち・デモ／同意済みは /dashboard へ",
   ta.includes('if (orgRow?.is_demo === true || ok === true) redirect(role === "cast" ? "/mine" : "/dashboard");') && tf.includes('await supabase.rpc("terms_accept", { p_version: TERMS_VERSION })') && tf.includes('data-terms-submit="1"') && tf.includes("管理者の同意待ちです") /* ★0193 フラグ便: 表示はオーナー→管理者 */);
 check("p172(2-4) 純関数: termsGateRedirectOf＝デモ null・同意済み null・/terms 配下 null・未同意 /terms/accept",
@@ -71,6 +74,20 @@ check("p172(2-4) 純関数: termsGateRedirectOf＝デモ null・同意済み nul
 { const md = src("docs/legal/terms_store_v0.9.md"); const b = termsBlocksOf(md);
   check("p172(2-5) termsBlocksOf: 見出し h1 1・h2 16（第1〜16条）・番号付きの条文・hr 1・** は外す", b.filter((x) => x.kind === "h1").length === 1 && b.filter((x) => x.kind === "h2").length === 16 && b.some((x) => x.kind === "ol" && (x.items?.length ?? 0) >= 2) && b.filter((x) => x.kind === "hr").length === 1 && !b.some((x) => (x.text ?? "").includes("**")) && (b.find((x) => x.kind === "p")?.text ?? "").includes("雛形です"),
     JSON.stringify({ h1: b.filter((x) => x.kind === "h1").length, h2: b.filter((x) => x.kind === "h2").length }));
+  { const pub = termsPublicMdOf(src(TERMS_SOURCE)); const pb = termsBlocksOf(pub.md); const all = pb.map((x) => [x.text ?? "", ...(x.items ?? [])].join("\n")).join("\n"); const ol3 = pb[pb.findIndex((x) => x.kind === "h2" && (x.text ?? "").startsWith("第3条")) + 1];
+    check("p172(2-6) 公開の /terms（★2026-12-02・★裁定586 で v1.0）: 外す字の数が全部合う（missing 0・24 か所）・【弁護士確認】・雛形・裁定・docs/・L6・<!-- が残らない・h1 1・h2 16・hr 0・第3条は 3 項（2 項＝Agoora の決めの字）・裁定520 の 4 値・公開の字の sha256＝公開する全文.md",
+      pub.missing.length === 0 && pub.cut === TERMS_PUBLIC_CUTS.reduce((a, c) => a + c.count, 0) && pub.cut === 24 && !/【弁護士確認】|弁護士確認|雛形|裁定|docs\/|L6|L7|<!--|terms_version/.test(pub.md)
+      && pb.filter((x) => x.kind === "h1").length === 1 && pb.filter((x) => x.kind === "h2").length === 16 && pb.filter((x) => x.kind === "hr").length === 0 && ol3?.kind === "ol" && ol3.items?.length === 3 && ol3.items?.[1] === "店舗が利用料金の支払を遅延した場合、店舗は当社に対し、支払期日の翌日から支払済みまで、年 14.6% の割合による遅延損害金を支払うものとします。また、当社は、支払が確認できるまでの間、NOX の全部または一部の利用を制限できます。" /* ★裁定586: 第3条 2 項＝Agoora の決めの字（docs/tmp/terms_1202/v1.0/第3条2項_決めの字.txt） */
+      && createHash("sha256").update(pub.md, "utf8").digest("hex") === "2e6ae3b520edad6c6b8be4718e84dcc54eced477ce77ad1901eab7d9e6d8febd" /* ★裁定586: 公開の字＝docs/tmp/terms_1202/v1.0/公開する全文.md と 1 バイトも違わない */
+      && ["猶予期間（30 日）", "直近 3 か月分", "30 日前まで", "東京地方裁判所"].every((w) => all.includes(w)), JSON.stringify({ missing: pub.missing, cut: pub.cut })); }
+  check("p172(2-7) ★353 版 2（12/9）版の札: 日付の置き場は TERMS_EFFECTIVE_DATE の 1 行だけ（空か YYYY-MM-DD）・空の間は今の字のまま・入れると「1.0（効力発生日：YYYY 年 M 月 D 日）」・/terms の「版: 」は 1 つ（札に版・v を入れない）・同意を取り直す版は 1.0 のまま",
+    (tl.match(/export const TERMS_EFFECTIVE_DATE: string = "(\d{4}-\d{2}-\d{2})?";/g) ?? []).length === 1 && (TERMS_EFFECTIVE_DATE === "" || termsEffectiveDateTextOf(TERMS_EFFECTIVE_DATE) !== null)
+    && tl.includes("export const TERMS_VERSION_LABEL = termsVersionLabelOf(TERMS_VERSION, TERMS_EFFECTIVE_DATE);") && TERMS_VERSION_LABEL === termsVersionLabelOf(TERMS_VERSION, TERMS_EFFECTIVE_DATE)
+    && TERMS_VERSION_LABEL_UNDATED === "v0.9（雛形・弁護士確認前）" && termsVersionLabelOf("1.0", "") === TERMS_VERSION_LABEL_UNDATED && (TERMS_EFFECTIVE_DATE !== "" || TERMS_VERSION_LABEL === TERMS_VERSION_LABEL_UNDATED)
+    && termsEffectiveDateTextOf("2027-01-05") === "2027 年 1 月 5 日" && termsEffectiveDateTextOf("2026-12-31") === "2026 年 12 月 31 日" && termsEffectiveDateTextOf("") === null && termsEffectiveDateTextOf("2027-02-30") === null && termsEffectiveDateTextOf("2027/01/05") === null && termsEffectiveDateTextOf("2027-1-5") === null
+    && termsVersionLabelOf("1.0", "2027-01-05") === "1.0（効力発生日：2027 年 1 月 5 日）" && `版: ${termsVersionLabelOf("1.0", "2027-01-05")}` === "版: 1.0（効力発生日：2027 年 1 月 5 日）"
+    && !/^(版|v)/.test(termsVersionLabelOf(TERMS_VERSION, "2027-01-05")) && tp.split("版: ").length === 2 && tp.includes("版: {TERMS_VERSION_LABEL}") && !tp.includes("効力発生日")
+    && TERMS_VERSION === "1.0" && TERMS_ACCEPT_LABEL === "v1.0", JSON.stringify({ date: TERMS_EFFECTIVE_DATE, label: TERMS_VERSION_LABEL }));
   check("p172(2-5b) termsBlocksOf: 空文字＝[]・箇条書き ul・h2 の順序は md のまま", termsBlocksOf("").length === 0 && termsBlocksOf("- a\n- b")[0]?.kind === "ul" && (b.filter((x) => x.kind === "h2")[0]?.text ?? "").startsWith("第1条")); }
 
 // ── (3) 356

@@ -16,7 +16,7 @@ import { chromium, type Browser } from "playwright-core";
 import TermsAcceptForm from "../components/nox/terms-accept-form";
 import SetupWizard from "../app/(manage)/setup/setup-wizard";
 import * as t from "../lib/nox/ui/theme";
-import { TERMS_ACCEPT_LABEL, TERMS_VERSION_LABEL } from "../lib/nox/terms";
+import { TERMS_ACCEPT_LABEL, TERMS_EFFECTIVE_DATE, TERMS_VERSION, TERMS_VERSION_LABEL, TERMS_VERSION_LABEL_UNDATED, termsVersionLabelOf } from "../lib/nox/terms";
 import { mineSettingsOf } from "../lib/nox/store/mine-settings";
 import { docOf, PROBE, type Probe } from "./contrast-probe";
 import { applyType, buildV5Plan, HOST_COMMISSION_TIERS, HOST_SALES_BACKS, V5_TYPES, v5DefaultState, type V5Ctx } from "../lib/nox/setup/v5";
@@ -63,11 +63,11 @@ async function main() {
     check("s(1-1) /terms/accept の main は縦（flexDirection column）・カードは width 100%（最大 560・中央）・ボタンは .nox-actions の中",
       ta.includes('<main className="nox-dark" style={{ ...t.loginBg, flexDirection: "column", minHeight: "100dvh", padding: "24px 16px" }} data-terms-accept-page="1">')
       && tf.includes('style={{ ...t.card, width: "100%", maxWidth: 560, margin: "0 auto" }} data-terms-accept="1"') && tf.includes('color: "var(--sub)", opacity: 1 }) }}') && tf.includes('<div className="nox-actions" style={{ marginTop: 14 }}><button type="button"'));
-    check("s(1-2) 版の表記：同意の画面は TERMS_ACCEPT_LABEL＝v0.9 だけ（雛形・弁護士確認前を出さない）・規約の本文（/terms）は今までどおり印つき",
-      TERMS_ACCEPT_LABEL === "v0.9" && !tf.includes("TERMS_VERSION_LABEL") && !/弁護士確認前|雛形/.test(tf.replace(/^\s*\/\/.*$/gm, "")) && TERMS_VERSION_LABEL.includes("弁護士確認前") && tp.includes("版: {TERMS_VERSION_LABEL}") && tl.includes('export const TERMS_ACCEPT_LABEL = `v${TERMS_VERSION}`;'));
+    check("s(1-2) 版の表記：同意の画面は TERMS_ACCEPT_LABEL＝v1.0 だけ（★裁定586 で 0.9→1.0）（雛形・弁護士確認前を出さない）・規約の本文（/terms）の札は効力発生日が空の間は今までどおり印つき・入れたら「1.0（効力発生日：…）」で印なし（★353 版 2・12/9）",
+      TERMS_ACCEPT_LABEL === "v1.0" && !tf.includes("TERMS_VERSION_LABEL") && !/弁護士確認前|雛形/.test(tf.replace(/^\s*\/\/.*$/gm, "")) && (TERMS_EFFECTIVE_DATE === "" ? TERMS_VERSION_LABEL === TERMS_VERSION_LABEL_UNDATED && TERMS_VERSION_LABEL.includes("弁護士確認前") : TERMS_VERSION_LABEL === termsVersionLabelOf(TERMS_VERSION, TERMS_EFFECTIVE_DATE) && TERMS_VERSION_LABEL.startsWith("1.0（効力発生日：") && !/弁護士確認前|雛形/.test(TERMS_VERSION_LABEL)) && tp.includes("版: {TERMS_VERSION_LABEL}") && tl.includes('export const TERMS_ACCEPT_LABEL = `v${TERMS_VERSION}`;'));
     const owner = SCREENS[0].html;
-    check("s(1-3) 描いた同意の画面：説明の文とチェックの欄に「利用規約（v0.9）」・「雛形」「弁護士確認前」の語が無い",
-      owner.includes("店舗向け利用規約（v0.9）への同意が必要です") && owner.includes("利用規約（v0.9）に同意する") && !/雛形|弁護士確認前/.test(owner));
+    check("s(1-3) 描いた同意の画面：説明の文とチェックの欄に「利用規約（v1.0）」（★裁定586）・「雛形」「弁護士確認前」の語が無い",
+      owner.includes("店舗向け利用規約（v1.0）への同意が必要です") && owner.includes("利用規約（v1.0）に同意する") && !/雛形|弁護士確認前/.test(owner));
 
     // s(4) ホスト
     {

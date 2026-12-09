@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
-import { TERMS_VERSION, termsGateRedirectOf } from "@/lib/nox/terms";
+import { TERMS_VERSION, termsGateAppliesOf, termsGateRedirectOf } from "@/lib/nox/terms";
 import { castRegisterEntryOf } from "@/lib/nox/register/cast-entry-server";
 import { setupGateRedirectOf } from "@/lib/nox/setup/gate";
 import { KIOSK_PERSON_COOKIE, parseKioskPersonCookie } from "@/lib/nox/kiosk/person-session";
@@ -52,7 +52,8 @@ export async function managePageGate(): Promise<void> {
     supabase.from("stores").select("settings_json"),
   ]);
   const isDemo = orgRow?.is_demo === true;
-  if (!isDemo) {
+  // ★案ア（12/3 17:19 の決め・12/9 の束で積む）: 規約の同意の柵はオーナーだけ（レイアウトと同じ判定）
+  if (!isDemo && termsGateAppliesOf(role, mig0196On() && !!parseKioskPersonCookie((await cookies()).get(KIOSK_PERSON_COOKIE)?.value))) {
     const { data: termsOk } = await supabase.rpc("terms_accepted_version_ok", { p_version: TERMS_VERSION });
     const to = termsGateRedirectOf(isDemo, termsOk === true, pathname);
     if (to) redirect(to);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import fs from "node:fs";
 import path from "node:path";
 import * as t from "@/lib/nox/ui/theme";
-import { TERMS_VERSION, TERMS_VERSION_LABEL, termsBlocksOf } from "@/lib/nox/terms";
+import { TERMS_SOURCE, TERMS_VERSION, TERMS_VERSION_LABEL, termsBlocksOf, termsPublicMdOf } from "@/lib/nox/terms";
 
 // ★0172（裁定351・便 P172・2026-10-16）: 店舗向け利用規約＝docs/legal/terms_store_v0.9.md を build 時に読んで静的に出す（/lp と同じ force-static）。
 //   弁護士確認前の雛形＝noindex・ナビにリンクを出さない（lp_plan L-2 ④）。本番 org の開通ゲート（/terms/accept）がここへ案内する。
@@ -14,8 +14,9 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-static";
 
+// ★2026-12-02（Agoora 17:09）: 本文＝台帳の正（v1.0 の案・裁定520 の値入り）。印と下書きの注は termsPublicMdOf で外す（md は変えない）。
 function termsMd(): string {
-  return fs.readFileSync(path.join(process.cwd(), "docs", "legal", "terms_store_v0.9.md"), "utf8");
+  return termsPublicMdOf(fs.readFileSync(path.join(process.cwd(), ...TERMS_SOURCE.split("/")), "utf8")).md;
 }
 
 export default function TermsPage() {

@@ -19,7 +19,7 @@ import { trialReminderOf, trialReminderTextOf } from "@/lib/billing/trial-remind
 // ★夜間便 N7-2（裁定273-6）: デモ org＝帯＋「初期状態に戻す」・/setup へ飛ばさない・導線（ご契約ほか）を隠す
 import DemoBanner from "@/components/ui/demo-banner";
 import { DemoProvider } from "@/lib/nox/demo/context";
-import { TERMS_VERSION, termsGateRedirectOf } from "@/lib/nox/terms"; // ★0172（裁定351・便 P172）: 本番 org の同意ゲート
+import { TERMS_VERSION, termsGateAppliesOf, termsGateRedirectOf } from "@/lib/nox/terms"; // ★0172（裁定351・便 P172）: 本番 org の同意ゲート
 import { castRegisterEntryOf } from "@/lib/nox/register/cast-entry-server"; // ★便 P173（裁定389）: cast の入口＝店端末 or 自分のスマホ
 import { isSetupPath, setupGateRedirectOf } from "@/lib/nox/setup/gate"; // ★便 SU（M-37）: /setup は専用の殻・未完の店は /setup へ
 import KioskPersonGuard from "@/components/nox/kiosk-person-guard"; // ★便 M5 M-49: キオスクからの本人ログイン＝無操作 N 分で戻す
@@ -98,7 +98,8 @@ export default async function ManageLayout({ children }: { children: React.React
   const isDemo = orgRow?.is_demo === true;
   // ★0172（裁定351・便 P172）: 本番 org の開通ゲート＝現行版（TERMS_VERSION）の同意が無ければ /terms/accept へ（デモ org は RPC が常に true＝読取 1 本・owner 以外も案内画面へ）。
   //   置き場＝org 読取の直後（裁定351 案）。真の防御は RPC terms_accept（owner のみ・冪等）＝ここは導線。
-  if (!isDemo) {
+  //   ★案ア（12/3 17:19 の決め・12/9 の束で積む）: 回すのはオーナーだけ（店長・スタッフ・キャスト・キオスクの本人セッションは通す）
+  if (!isDemo && termsGateAppliesOf(role, mig0196On() && !!parseKioskPersonCookie((await cookies()).get(KIOSK_PERSON_COOKIE)?.value))) {
     const { data: termsOk } = await supabase.rpc("terms_accepted_version_ok", { p_version: TERMS_VERSION });
     const to = termsGateRedirectOf(isDemo, termsOk === true, (await headers()).get("x-pathname") ?? "");
     if (to) redirect(to);
