@@ -257,7 +257,7 @@ const LATIN = /[A-Za-z]/;
 {
   const rb = src("app/(manage)/register/register-board.tsx"), css = src("app/globals.css"), sw = src("app/(manage)/setup/setup-wizard.tsx"), v5 = src("lib/nox/setup/v5.ts"), kp = src("components/nox/kiosk-unlock-pad.tsx");
   check("b6(c9-1) A 会計＝残額 0 で「会計を完了」を下に固定（下のナビのすぐ上・広い画面はサイドバーの右）＋最後の行と重ならない余白・いちばん下の今のボタンは残す",
-    rb.includes('<div className="nox-paydone-bar" data-pay-close-bar="1"><button type="button" onClick={closeCheck} disabled={!allCovered} style={t.btnPrimary56} data-pay-close-fixed="1">会計を完了</button></div>') && rb.includes('<div className="nox-paydone-spacer" aria-hidden="true" />')
+    rb.includes('<div className="nox-paydone-bar" data-pay-close-bar="1"><button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} title={closeOverstayBlock ? CLOSE_BLOCK_OVERSTAY_JA : undefined} style={t.btnPrimary56} data-pay-close-fixed="1">会計を完了</button></div>') /* ★束 E-3 版 3（391 の残り・相談役 12/8 夜）: 下の固定の帯も答えの無い先払いの間は止める */ && rb.includes('<div className="nox-paydone-spacer" aria-hidden="true" />')
     && rb.includes('data-pay-close="1">会計を完了</button>') && css.includes("body:has(.nox-tabbar) .nox-paydone-bar { bottom: calc(var(--nox-bnav-h, 64px) + env(safe-area-inset-bottom, 0px)); }") && css.includes(".nox-paydone-spacer { height: 84px; }"));
   check("b6(c9-2) A 緑の案内＝「入金は済んでいます。会計を完了してください。」＋同じボタン（「下の〜を押してください」は消した）",
     rb.includes('const PAY_DONE_NOTE = "入金は済んでいます。会計を完了してください。";') && rb.includes('data-pay-close-head="1">会計を完了</button>') && !rb.includes("下の「会計を完了」を押してください"));

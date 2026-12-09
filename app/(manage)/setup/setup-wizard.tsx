@@ -1,7 +1,7 @@
 "use client";
 
 // 初期設定ウィザード v5（★便 OB-2・2026-10-29・裁定438 候補「初期設定 v5＝正本」＝docs/handoff/mock/setup_v5.html の 9 STEP を同じ文言・同じ順・同じ既定値で）。
-//   STEP 1 お店（業態 5・店舗情報・営業時間・定休日）／2 席・卓／3 料金（ルール・延長パターン・VIP・指名／同伴・サービス料・税・合流）／4 メニュー／5 キャスト待遇（時給・バック・スライド 3 種・pt・ノルマ・ボーナス・売上の数え方・締め支払・源泉・前払・送り・マイページ）／
+//   STEP 1 お店（業態 5・店舗情報・営業時間・定休日）／2 席・卓／3 料金（ルール・延長パターン・VIP・指名／同伴・サービス料・税）／4 メニュー／5 キャスト待遇（時給・バック・スライド 3 種・pt・ノルマ・ボーナス・売上の数え方・締め支払・源泉・前払・送り・マイページ）／
 //   6 スタッフ／7 シフト・勤怠／8 会計・レジ（使う機能・店の端末・締め・手数料・現金割引・領収書）／9 確認（要確認＝v5 の checks と同じ条件）→「この内容で始める」＝lib/nox/setup/v5.ts buildV5Plan（既存 RPC・route の呼び出し列）を順に実行。
 //   完了画面＝キャスト 1 人ずつ／CSV（10 列＝生年月日まで）・PIN 一覧印刷・ホームへ。入力は自動保存（localStorage＝店ごと・途中で離れても再開＝org 単位の表は 0191 setup_drafts の後）。
 //   器が無い項目（V5_SAVE_MAP has=false）は画面に出して保存は「後で（マスタから）」の注記。主ボタンは中央（.nox-actions・教訓122）・iPad 横 1,024 と 390 の両方。既存の org（初期設定済み）には page が出さない。
@@ -483,7 +483,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
               <Field label={`VIP 料金${S.vip.per === "set" ? "（セット時間あたり）" : ""}`}><Money value={S.vip.amt} unit={S.vip.mode === "table" ? "円／卓" : "円／人"} pre onChange={(n) => up((s) => { s.vip.amt = n; })} /></Field>
               {S.vip.per === "set" && <Field label="延長 1 回あたり"><Money value={S.vip.ext} unit={S.vip.mode === "table" ? "円／卓" : "円／人"} pre onChange={(n) => up((s) => { s.vip.ext = n; })} /></Field>}
             </div>
-            <p style={note}>{S.vip.mode === "table" ? "人数に関係なく卓にかかります。" : "お客様の人数分かかり、途中で増えたら増えた分も足します。"}</p>
+            <p style={note} data-setup-vip-note={S.vip.mode}>{S.vip.mode === "table" ? "人数に関係なく卓にかかります。" : S.vip.per === "set" ? "お客様の人数分かかります。付いた分は、あとで人数が変わっても動きません（この後に付く延長の分は、その時の人数でかかります）。" : "お客様の人数分かかります（付いた時の人数で 1 回。あとで人数が変わっても動きません）。"}</p>{/* ★束 E-3 の足し（食い違い 54 と同じ向き・0283＋0286 の後）: 卓の −＋ は入店の VIP チャージも VIP 料金（延長）も動かさない（check_set_people）・後に付く延長の分は反映の時の人数（check_time_charge_apply 0287:496／503） */}
           </>)}
           <h3 style={h3}>延長の付け方<span className="nox-stpill" style={{ marginLeft: 6, fontSize: 10.5 }}>必須</span></h3>{/* ★便 A M-72（2026-11-04）: 必須の 2 択＝未選択なら ③ を完了にしない（下段の「次へ」が押せない）。保存先＝マスタ › 時間料金設定の課金モード（time_mode） */}
           <div data-setup-time-mode={S.timeMode ?? "none"}>
@@ -513,8 +513,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             <Field label="金額の表示"><SegSelect value={S.tax} onChange={(v) => up((s) => { s.tax = v as "in" | "ex"; })} options={[["in", "税込"], ["ex", "税別"]] as const} ariaLabel="金額の表示" /></Field>
           </div>
           <p style={note}>サービス料と税率・延長パターンは開卓のときに固まります（途中で設定を変えても開いている卓は変わりません）。端数の丸めだけは会計の時点の設定で掛かります。</p>
-          <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>セット時間が過ぎてからお客様が増えたとき</span><SegSelect value={S.join} onChange={(v) => up((s) => { s.join = v as "join" | "extend"; })} options={[["join", "合流セット（セット料金を足す）"], ["extend", "延長だけ"]] as const} ariaLabel="人数が増えたとき" wrap /></div>
-          <p style={note}>人数が減ってもセット料金は引き直しません。</p>
+          <p style={note} data-setup-people-note="1">人数単位のセットの店は、レジの卓の「＋」で人数を増やすたびに「セットを足しますか」と聞きます（「セットを足す」か「人数だけ」）。人数を減らしても、付いた料金の行は動きません。</p>{/* ★束 E-3 版 4（Agoora 12/9 の決め＝案 1）: 「セット時間が過ぎてからお客様が増えたとき」の 2 択（S.join → join_mode）は外した＝旗 0283 の後はどこにも効かない。保存も送らない（v5.ts buildV5Plan）・今ある店の値は消さない。前の注「人数が減っても…」は今の動き（0283 の窓・付いた行は動かない）の字に */}
         </section></>
       )}
 

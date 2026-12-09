@@ -388,7 +388,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     name: S.shop.name.trim(), biz_type: S.type, billing_mode: "table", /* ★357（2026-11-27・相談役 14:55 案 A）: ここで setup_done を false に書かない＝やり直しの間と途中で止めた後も「済み」の印は付いたまま（新しい店は初めから false・最後の段が true を書くのは同じ） */
     sys_hourly: true, sys_backs: true, sys_sales_rate: false, sys_points: S.pay.slide === "point", sys_sales_slide: S.pay.slide === "sales", sys_point_slide: S.pay.slide === "point", sys_norms: S.pay.norma, sys_penalties: penaltiesOnOf(S) /* ★■6-2 */, sys_bonus: S.pay.bonus,
     use_vip: S.seats.vip > 0, use_counter: S.seats.counter > 0,
-    join_mode: S.join === "join" ? "join_set" : "extend_only",
+    // ★束 E-3 版 4（Agoora 12/9 の決め＝案 1）: join_mode は送らない＝画面の 2 択を外した・旗 0283 の後はどこにも効かない。やり直しで今の店の値を書き換えない・新しい店は鍵なし（読む所は joinModeOf の既定 join_set＝旗を戻した時だけ）。S.join は古い下書きと型紙に残るだけ（読まない）
     sys_drink_count_back: S.drinkBack, sales_split: S.salesSplit, bonus_tier_mode: S.bonusMode,
     settlement_cycle: S.payroll.period === "month" ? "monthly" : S.payroll.period === "half" ? "half" : "daily", pay_day: payDayOf(S) /* ★2026-11-13 夜（相談役■2 d） */, mid_pay: S.payroll.advance ? "advance" : "none",
     // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1・相談役 20:10 の ■2）: 体入の時給と日数は、店の体入の設定（settings_json.trial_wage・trial_guarantee_days＝裁定480 の 1）へ。
@@ -548,7 +548,7 @@ export const V5_SAVE_MAP: readonly V5SaveMap[] = [
   { step: 3, item: "サービス料 全席・VIP", dest: "set_store_pricing{service_rate}／settings service_rate_by_seat{VIP}（0181）", has: true },
   { step: 3, item: "VIP 料金（卓ごと／人ごと・セットごと／入店時）", dest: "set_pricing_rule vip_charge（billing_unit table／person）＋set_pricing_rule_vip（per_set／on_entry・延長 1 回あたり）", has: true },
   { step: 3, item: "指名・同伴料", dest: "set_store_pricing{hon_fee, jonai_fee, dohan_fee}", has: true },
-  { step: 3, item: "金額の表示（税込／税別）・合流", dest: "set_store_tax_config{price_display}／settings join_mode", has: true },
+  { step: 3, item: "金額の表示（税込／税別）", dest: "set_store_tax_config{price_display}" /* ★束 E-3 版 4: 合流（settings join_mode）は外した */, has: true },
   { step: 4, item: "メニュー一括（名前・値段・キープ可・バック 円／%）", dest: "product_bulk_insert＋set_product（unit4／rate）・キープ可＝type bottle", has: true },
   { step: 4, item: "指名区分ごとの商品バック（本指名の値＋店の割合）", dest: "商品ごと＝products.unit4_json{hon,jonai,free}（円のとき）／店の割合 3 列＝なし", has: mig0191On() },
   { step: 4, item: "商品ごとの個別 場内・フリー（%）", dest: "なし（products に率の区分別列が無い）", has: mig0191On() },

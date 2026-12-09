@@ -14,6 +14,7 @@ import { totalDeductionsOf, dailyPaidOf } from "./adjust"; // 裁定264-3: 控�
 export type PayrollCsvPay = {
   timePay: number;
   honBack: number; jonaiBack: number; dohanBack: number;
+  extHonBack?: number; extJonaiBack?: number; // ★束 E-3（U5・0279）: 延長指名のバック（凍結の形は延長のある cast だけキーを持つ）
   drinkBack: number; champBack: number; bottleBack: number;
   salesBack: number;
   customTotal: number;
@@ -52,7 +53,7 @@ export function payrollRowStatus(paidTotal: number, net: number): string {
 // 1行の 11 セル（数値は生の integer・CSV 文字列化は buildPayrollCsv 側）
 export function payrollCsvCells(r: PayrollCsvRow): (string | number)[] {
   const p = r.pay;
-  const backTotal = p.honBack + p.jonaiBack + p.dohanBack + p.drinkBack + p.champBack + p.bottleBack + p.salesBack;
+  const backTotal = p.honBack + p.jonaiBack + p.dohanBack + p.drinkBack + p.champBack + p.bottleBack + p.salesBack + (p.extHonBack ?? 0) + (p.extJonaiBack ?? 0); // ★束 E-3（U5）: 延長のバック 2 つ（無い cast は 0＝今と同じ）
   const addTotal = p.customTotal + r.extrasTotal; // ★0152（裁定298-10）: 紹介料は給与に載せない（旧 payslip の referralTotal は読まない・列数 11 は不変）
   const dedTotal = totalDeductionsOf(p); // 裁定264-3（旧: fixedDed+fine+withholding+arDeduct+advanceDeduct+okuriDeduct+normPenalty）
   const grossTotal = p.gross; // ★裁定303 追補1: extras は gross 内在（裁定26）＝足さない

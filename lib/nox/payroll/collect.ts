@@ -397,7 +397,7 @@ async function loadShimeiAmounts(admin: SupabaseClient, storeId: string, win: Pa
 //   ① 回ごとのキャストの支給対象の行（back_eligible）＝取り消した回（check_extensions.status='cancelled'）は除く。back_pct 100／50 で数を分け、請求した額（fee_amount）を足す。
 //   ② 無料の指名（裁定568-7）＝刻み checks.free_nom_back が false の伝票で、その子のその種別の指名料の行（hon_shimei／jonai_shimei）が全部 0 円＝その伝票を 1 本と数える（定額の本数から引く）。
 //   ★R1（相談役 12/2 17:37＝体入中のバックの設定にそろえる・裁定490-2・490 の追記 4）: 営業日ごとの値も持つ（byDate）＝バック「なし」の店で trial.ts が体入の日の分を引く。
-async function loadExtNominations(admin: SupabaseClient, storeId: string, win: PayrollWindow) {
+export async function loadExtNominations(admin: SupabaseClient, storeId: string, win: PayrollWindow) { // ★束 E-3 版 2（U7）: 勤怠表（kintai-sheet）も同じ読み方で使う＝export
   const [nomR, freeR] = await Promise.all([
     admin.from("check_ext_nominations")
       .select("cast_id, nom_kind, fee_amount, check_extensions!inner(back_pct, status), checks!inner(started_at, status)")

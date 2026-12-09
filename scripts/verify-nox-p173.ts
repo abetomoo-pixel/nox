@@ -37,7 +37,7 @@ check("p173(1-3) pricing-board: p_is_default_ext を常に明示送信・帯の�
 // ── (2) 386
 check("p173(2-1) joinModeOf: 欠損／不正＝join_set・extend_only だけ別値", joinModeOf({}) === "join_set" && joinModeOf({ join_mode: "x" }) === "join_set" && joinModeOf({ join_mode: "extend_only" }) === "extend_only");
 check("p173(2-2) setFrozenNoteOf: true で注記・false／null は null", typeof setFrozenNoteOf(true) === "string" && setFrozenNoteOf(false) === null && setFrozenNoteOf(null) === null);
-check("p173(2-3) register: セット確定の印（data-set-frozen）とセット行の注記・store-profile: 途中合流の select（data-join-mode・join_mode を patch）", reg.includes('data-set-frozen="1"') && reg.includes("l.fee_kind === \"set\" && check?.set_frozen") && spp.includes('data-join-mode="1"') && spp.includes("out.join_mode = form.join_mode"));
+check("p173(2-3) register: セット確定の印（data-set-frozen）とセット行の注記・store-profile: ★束 E-3 版 4（Agoora 12/9・案 1）途中合流の select は無い（data-join-mode・join_mode の patch・ariaLabel「途中合流」が無い）", reg.includes('data-set-frozen="1"') && reg.includes("l.fee_kind === \"set\" && check?.set_frozen") && !spp.includes('data-join-mode="1"') && !spp.includes("out.join_mode") && !spp.includes('ariaLabel="途中合流"'));
 
 // ── (3) 389
 check("p173(3-1) castOwnSessionRegisterOf: OFF／不許可＝false・own_phone＝true・store_device は端末の台数を問わず false（★裁定473／M-131＝2026-11-10 に端末 0 台の例外を廃止）", !castOwnSessionRegisterOf({ enabled: false, canRegister: true, device: "own_phone", registerDevices: 0 }) && !castOwnSessionRegisterOf({ enabled: true, canRegister: false, device: "own_phone", registerDevices: 0 })

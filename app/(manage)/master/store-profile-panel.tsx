@@ -28,7 +28,7 @@ import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセ
 import MoneyInput from "@/components/ui/money-input";
 import SegSelect from "@/components/ui/seg-select";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
-import { JOIN_MODE_LABEL, PAY_FEE_KEYS, PAY_FEE_KEY_LABEL, joinModeOf, payFeeRatesOf, type JoinMode, type PayFeeKey } from "@/lib/nox/register/p173"; // ★便 P173（裁定386／393・0173）
+import { PAY_FEE_KEYS, PAY_FEE_KEY_LABEL, payFeeRatesOf, type PayFeeKey } from "@/lib/nox/register/p173"; // ★便 P173（裁定386／393・0173）★束 E-3 版 4（Agoora 12/9・案 1）: 途中合流（join_mode）の欄を外した＝JOIN_MODE_LABEL・joinModeOf は読まない
 import { mig0187On, mig0190On, mig0191On, mig0192On, mig0197On, mig0200On } from "@/lib/nox/rules-0175/flag"; // ★0187（便 CASH） // ★0190（裁定436 ①a）: 打刻ゲート
 import { PAY_ADJUST_LABEL, PAY_ADJUST_MODES, PAY_DISCOUNT_BASE_SHORT, discountRateInputOf, payAdjustHasDisc, payAdjustHasFee, payAdjustModeOf, payDiscountBaseOf, payDiscountRatesOf, type PayAdjustMode, type PayDiscountBase, type PayDiscountKey } from "@/lib/nox/rules-0175/pay-discount"; // ★0187（便 CASH・Agoora 確定 10/27）: 支払方法の調整（なし／カード手数料／現金割引／両方）と割引対象
 import { PAY_TIME_BASIS_LABEL, payTimeBasisApplyNoteOf, payTimeBasisApplyOf, payTimeBasisViewOf, type PayTimeBasis, type PayTimeBasisView } from "@/lib/nox/payroll/time-basis"; // ★裁定324（0159・便 C-1）: 勤務時間の計算基準 // ★裁定317（0158・便 AB-6）: 送りの基本額（okuri_base_amount・0〜99,999 の整数・空欄＝未設定＝0 を送る）
@@ -43,14 +43,14 @@ import { MID_PAY_OPTIONS, SETTLEMENT_CYCLE_OPTIONS, midPayOf, settlementCycleOf 
 import { SHIFT_AUTO_CONFIRM_OPTIONS, autoConfirmHoursOf } from "@/lib/nox/shift/auto-confirm"; // ★0172（裁定380・便 P172）: 自動確定時間
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（B6）: 補足は項目の横の ⓘ
-type Profile = { kind_back: { hon: string; jonai: string; free: string }; /* ★決め 8（#182・Agoora 2026-11-28）: 源泉区分の既定（wht_cast／wht_staff）は外した＝どこも読まない設定を置かない。今ある settings_json の値は消さない（読まないだけ） */ cash_float: string; close_day: string; /* ★0191 ★1（2026-10-30）: 店設定 5 キー（指名区分ごとの割合・源泉区分の既定 2・釣銭準備金・締め日）＝文字列で持ち patch で数値に */ duty_gate: boolean; kiosk_person_idle: string; punch_mode: "punch" | "store"; reg_win_before: string; reg_win_after: string; /* ★便 E（0197 用） */ /* ★0192 M-49: キオスクの本人でログイン＝無操作で戻す分（1〜120・欠損＝10） */ /* ★0190（裁定436 ①a）: 打刻ゲート＝settings_json.duty_gate（欠損＝true＝DB の duty_gate_of と同じ既定） */ pay_disc_cash: string; pay_disc_base: PayDiscountBase; pay_disc_rates_raw: Record<PayDiscountKey, number>; /* ★0187（便 CASH） */ name: string; short: string; store_code: string; display_name: string; shift_cast_confirm: boolean; customer_purpose: string; customer_retention_years: string; mynumber_retention_years: string; /* ★0201f（裁定483）: マイナンバーの廃棄の目安の年数 1〜20・既定 7 */ ar_enabled: boolean; okuri_base_amount: string; okuri_actual: boolean; ops: OpsProfile; settlement_cycle: string; mid_pay: string; shift_auto_confirm_hours: string; join_mode: JoinMode; pay_fee: Record<PayFeeKey, string> }; // ★便 P173: join_mode（386）・pay_fee（393・％の文字列・空＝0） // ★0153（裁定305-11／293-4）: 利用目的・保持年数（1〜10・既定 5）・★0172（裁定349／380）: 精算方式・途中払い・自動確定時間
-const EMPTY: Profile = { kind_back: { hon: "100", jonai: "50", free: "30" }, cash_float: "", close_day: "31", duty_gate: true, kiosk_person_idle: "10", punch_mode: "punch", reg_win_before: "30", reg_win_after: "60", pay_disc_cash: "", pay_disc_base: "total", pay_disc_rates_raw: { cash: 0, card: 0, other: 0 }, name: "", short: "", store_code: "", display_name: "", shift_cast_confirm: false, customer_purpose: "", customer_retention_years: "5", mynumber_retention_years: "7", ar_enabled: false, okuri_base_amount: "", okuri_actual: false, settlement_cycle: "monthly", mid_pay: "none", shift_auto_confirm_hours: "0", ops: OPS_DEFAULT, join_mode: "join_set", pay_fee: { card: "", emoney: "", other: "" } };
+type Profile = { kind_back: { hon: string; jonai: string; free: string }; /* ★決め 8（#182・Agoora 2026-11-28）: 源泉区分の既定（wht_cast／wht_staff）は外した＝どこも読まない設定を置かない。今ある settings_json の値は消さない（読まないだけ） */ cash_float: string; close_day: string; /* ★0191 ★1（2026-10-30）: 店設定 5 キー（指名区分ごとの割合・源泉区分の既定 2・釣銭準備金・締め日）＝文字列で持ち patch で数値に */ duty_gate: boolean; kiosk_person_idle: string; punch_mode: "punch" | "store"; reg_win_before: string; reg_win_after: string; /* ★便 E（0197 用） */ /* ★0192 M-49: キオスクの本人でログイン＝無操作で戻す分（1〜120・欠損＝10） */ /* ★0190（裁定436 ①a）: 打刻ゲート＝settings_json.duty_gate（欠損＝true＝DB の duty_gate_of と同じ既定） */ pay_disc_cash: string; pay_disc_base: PayDiscountBase; pay_disc_rates_raw: Record<PayDiscountKey, number>; /* ★0187（便 CASH） */ name: string; short: string; store_code: string; display_name: string; shift_cast_confirm: boolean; customer_purpose: string; customer_retention_years: string; mynumber_retention_years: string; /* ★0201f（裁定483）: マイナンバーの廃棄の目安の年数 1〜20・既定 7 */ ar_enabled: boolean; okuri_base_amount: string; okuri_actual: boolean; ops: OpsProfile; settlement_cycle: string; mid_pay: string; shift_auto_confirm_hours: string; pay_fee: Record<PayFeeKey, string> }; // ★便 P173: pay_fee（393・％の文字列・空＝0）★束 E-3 版 4: join_mode（386）は外した（欄も送る行も無い・settings_json の値は消さない＝読まないだけ） // ★0153（裁定305-11／293-4）: 利用目的・保持年数（1〜10・既定 5）・★0172（裁定349／380）: 精算方式・途中払い・自動確定時間
+const EMPTY: Profile = { kind_back: { hon: "100", jonai: "50", free: "30" }, cash_float: "", close_day: "31", duty_gate: true, kiosk_person_idle: "10", punch_mode: "punch", reg_win_before: "30", reg_win_after: "60", pay_disc_cash: "", pay_disc_base: "total", pay_disc_rates_raw: { cash: 0, card: 0, other: 0 }, name: "", short: "", store_code: "", display_name: "", shift_cast_confirm: false, customer_purpose: "", customer_retention_years: "5", mynumber_retention_years: "7", ar_enabled: false, okuri_base_amount: "", okuri_actual: false, settlement_cycle: "monthly", mid_pay: "none", shift_auto_confirm_hours: "0", ops: OPS_DEFAULT, pay_fee: { card: "", emoney: "", other: "" } };
 
 const secTitle: React.CSSProperties = t.cardTitle;
 const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 13 };
 const label: React.CSSProperties = { ...t.fieldLabel, display: "block", marginBottom: 4 };
 
-// ★2026-11-16（■8・6 タブ）: 節を項目の行き先ごとに細かく＝profile（店舗名・略称・店舗コード・表示名）／payprof（送りの基本額・精算方式・途中払い）／regprof（途中合流・支払方法の調整・手数料）／
+// ★2026-11-16（■8・6 タブ）: 節を項目の行き先ごとに細かく＝profile（店舗名・略称・店舗コード・表示名）／payprof（送りの基本額・精算方式・途中払い）／regprof（支払方法の調整・手数料。★束 E-3 版 4: 途中合流は外した）／
 //   opsTax（インボイス登録日・消費税の表示。★決め 8＝#182・2026-11-28 で源泉区分の既定は外した）／opsPay（給与の支払日・指名の区分ごとの割合・締め日）／opsReg（フロア・支払い方法・釣銭準備金）／opsShift（打刻・キャストの打刻・出退勤の打刻・端末の本人ログインの戻る時間）。
 //   "ops"＝旧の会計と運用の全部（ops* の 4 つ）。patchOf・save・RPC は 1 文字も変えない（見えない欄は form と cur が同値＝差分に出ない）。
 export type StoreProfileSection = "profile" | "payprof" | "regprof" | "data" | "timeBasis" | "shift" | "ar" | "ops" | "opsTax" | "opsPay" | "opsReg" | "opsShift";
@@ -101,7 +101,6 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
       okuri_actual: okuriAsks(okuriModeOf(sj)), // ★裁定414: 基本額は 'none' 以外の 3 方式で使う（名前は従来のまま）
       ar_enabled: sj.ar_enabled === true, // ★0155（裁定309-1）: 既存店は 0155 で true・新規店はキー無し＝false（サーバの ar_policy_ok と同じ既定）
       settlement_cycle: settlementCycleOf(sj), mid_pay: midPayOf(sj), shift_auto_confirm_hours: String(autoConfirmHoursOf(sj)), // ★0172（裁定349／380）: 欠損＝既定（monthly／advance／0）★裁定539-3（2026-11-28）: 途中払いは鍵が無ければ「前払」（前は「なし」）＝触らなければ差分が出ず鍵は書かない
-      join_mode: joinModeOf(sj), // ★便 P173（裁定386）: 欠損＝join_set
       pay_fee: (() => { const r = payFeeRatesOf(sj); return { card: r.card ? String(r.card) : "", emoney: r.emoney ? String(r.emoney) : "", other: r.other ? String(r.other) : "" }; })(), // ★便 P173（裁定393）: 欠損＝0（空欄）
       pay_disc_cash: (() => { const r = payDiscountRatesOf(sj); return r.cash ? String(r.cash) : ""; })(), pay_disc_base: payDiscountBaseOf(sj), pay_disc_rates_raw: payDiscountRatesOf(sj), // ★0187（便 CASH）: 現金割引の率・基準・他キーの現値（patch で丸ごと送るため）
       kiosk_person_idle: String(kioskPersonIdleMinutesOf(sj)), // ★0192 M-49: 欠損＝10
@@ -136,8 +135,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
     if (form.settlement_cycle !== cur.settlement_cycle) out.settlement_cycle = form.settlement_cycle;
     if (form.mid_pay !== cur.mid_pay) out.mid_pay = form.mid_pay;
     if (form.shift_auto_confirm_hours !== cur.shift_auto_confirm_hours) out.shift_auto_confirm_hours = Number(form.shift_auto_confirm_hours);
-    // ★便 P173（裁定386／393・0173 set_store_profile 白名単）: join_mode（文字列 2 値）・pay_fee_rates（object・整数 0〜100・空欄＝0）
-    if (form.join_mode !== cur.join_mode) out.join_mode = form.join_mode;
+    // ★便 P173（裁定393・0173 set_store_profile 白名単）: pay_fee_rates（object・整数 0〜100・空欄＝0）。★束 E-3 版 4（Agoora 12/9・案 1）: join_mode は送らない（欄を外した・set_store_profile は patch に無い鍵を触らない＝今の値が残る）
     if (PAY_FEE_KEYS.some((k) => form.pay_fee[k] !== cur.pay_fee[k])) out.pay_fee_rates = Object.fromEntries(PAY_FEE_KEYS.map((k) => [k, form.pay_fee[k].trim() === "" ? 0 : Number(form.pay_fee[k])]));
     // ★0187（便 CASH・MIG_0187_APPLIED）: 現金割引の率（pay_discount_rates＝他キーの現値ごと丸ごと・小数 1 桁）と基準（pay_discount_base）＝フラグ false の間は送らない（pay_discount_base が白名単に無い）
     if (mig0187On()) {
@@ -274,12 +272,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
               <span style={label}>精算方式<InfoTip>源泉の計算期間（暦日数）の単位</InfoTip></span>
               <span data-settlement-cycle="1" style={{ display: "block" }}><SegSelect value={form.settlement_cycle} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, settlement_cycle: v }))} options={SETTLEMENT_CYCLE_OPTIONS} ariaLabel="精算方式" wrap /></span>{/* ★M-82・★M-191（2026-11-12）: wrap＝全部の選択肢を読める（右端の「半月（13〜16）」が切れていた） */}
             </label>}
-            {/* ★便 P173（裁定386・0173）: 途中合流＝セット終了後の＋は合流セット行（既定）／延長のみ。−は引き直さない */}
-            {on("regprof") && <label style={{ display: "block", minWidth: 0 }}>
-              <span style={label}>途中合流<InfoTip>セット終了後に人数が増えたとき</InfoTip></span>
-              <span data-join-mode="1" style={{ display: "block" }}><SegSelect value={form.join_mode} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, join_mode: v as JoinMode }))} options={(Object.keys(JOIN_MODE_LABEL) as JoinMode[]).map((v) => [v, JOIN_MODE_LABEL[v]] as const)} ariaLabel="途中合流" /></span>{/* ★M-82 */}
-              <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4 }}>セット料金は引き直しません（減った場合も同じ）。合流セット＝増えた人数分のセット料金を 1 行追加。</span>
-            </label>}
+            {/* ★束 E-3 版 4（Agoora 12/9 の決め＝案 1）: 「途中合流」（join_mode）の欄と注は外した＝旗 0283 の後はどこにも効かない（卓の「＋」は人数単位のセットなら毎回「セットを足しますか」で聞く・check_set_people は join_mode を読まない）。settings_json の値は消さない・書き換えない */}
             {/* ★便 P173（裁定393・0173）: 支払方法別の手数料（お客様負担）＝入金額×率・伝票に行・日報に合計 1 行・キャスト売上には含めない。既存店は欠損＝0（新規店の初期値はカード 10%） */}
             {on("regprof") && mig0187On() && <div style={{ minWidth: 0, gridColumn: "1 / -1" }} data-pay-adjust="1">{/* ★0187（便 CASH・Agoora 確定 10/27）: 支払方法の調整＝なし／カード手数料／現金割引／両方。現金割引の率と割引対象（合計から＝既定／小計から＝税理士 T15 の回答待ちの仮置き） */}
               <span style={label}>支払方法の調整<InfoTip>お客様への手数料の上乗せ・現金のときの割引</InfoTip></span>

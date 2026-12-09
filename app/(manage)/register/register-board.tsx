@@ -66,7 +66,7 @@ import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U�
 import { errJa } from "@/lib/nox/errors";
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
 import { mig0210On } from "@/lib/nox/rules-0175/flag";
-import { mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
+import { mig0279On, mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
 import { STARTED_AT_FIX_LABEL, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
 import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
@@ -118,6 +118,7 @@ type CheckRow = {
   set_frozen?: boolean; // ★0173（裁定386）: セット終了後に人数が変わった伝票＝セット料金は引き直さない
   opened_by_membership?: string | null; // ★0173（裁定389）: 操作者の membership（cast 含む）
   end_at?: string | null; end_settled_at?: string | null; // ★束 E-2（0284）: 卓の終わりの予定・答えの印
+  ext_rule_ver?: number | null; // ★束 E-3（U1・0279）: 2＝新しい版の伝票（延長の回の記録・取消と訂正）
   vip_ext_snap?: VipExtSnap | null; // ★332: VIP 料金の「延長 1 回あたり」の凍結（null＝足さない・mig の前は列が無い＝undefined）
 };
 // check_time_charge_apply の返値 jsonb（サーバ再計算の内訳・表示専用）
@@ -198,6 +199,7 @@ type Line = {
   back_snapshot: { back_exempt?: boolean } | null;
 };
 // キャストドリンク（mig0066/0067）: 明細行に紐づく確定済み claim（status='approved' のみ引く）
+type ExtRow = { id: string; mode: string; seq: number; status: string; unit_price: number; rule_id: string | null; ext_min: number; started_at: string; line_id: string | null; vip_line_id: string | null }; // ★束 E-3（U1）
 type DrinkClaim = { id: string; check_line_id: string | null; cast_id: string; back_amount: number };
 type Payment = { id: string; pay_group: string; method: string; amount: number; tendered: number | null; method_detail: string | null };
 // ★R-2b（裁定100・mig0118/0119）: 種別と同伴はキャスト別の行属性（checks.nom_type は派生サマリ）。
@@ -269,6 +271,24 @@ function referralErrJa(msg: string | undefined): string {
 }
 
 // approval RPC エラーの日本語化（F3c）
+// ★束 E-3（U1）: 延長の回の取消（check_ext_cancel）・訂正（check_ext_correct）の断り
+function extErrJa(msg: string | undefined): string {
+  const m = msg ?? "";
+  if (m.includes("group paid")) return "この回は、途中でお帰りの方が支払い済みの分があるため直せません";
+  if (m.includes("has payments")) return "入金のあった会計の回は直せません（訂正は取消から）";
+  if (m.includes("already cancelled")) return "この回はもう取り消されています";
+  if (m.includes("old rule check")) return "前の版の伝票は回の取消ができません（行の削除で直します）";
+  if (m.includes("bad rule")) return "同じ長さのパターンだけに訂正できます";
+  if (m.includes("bad reason")) return "理由は 200 字以内で入れてください";
+  if (m.includes("not open")) return "この伝票は締められています";
+  if (m.includes("day closed")) return "この営業日は締め済みです";
+  if (isBillingLocked(m)) return BILLING_LOCKED_MSG;
+  if (m.includes("off duty")) return offDutyJa();
+  if (m.includes("forbidden")) return "権限がありません";
+  return m || "直せませんでした";
+}
+/** ★束 E-3（U1）: 新しい版の伝票で回に結ばれた行（延長・延長指名料・VIP 料金（延長））＝「削除」でなく回の取消（m0280 の 'use ext cancel' の先回り） */
+const extLinkedOf = (l: { id: string; fee_kind: string | null }, xs: readonly { line_id: string | null; vip_line_id: string | null }[]): boolean => l.fee_kind === "ext_hon_shimei" || l.fee_kind === "ext_jonai_shimei" || xs.some((e) => e.line_id === l.id || e.vip_line_id === l.id); // ★束 E-3 版 3: 名前を extLinkedOf に（main の e2-time の extLineOfV2＝束 E-2 版 2 の f と並べる）
 function apErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
   if (msg.includes("amount exceeds group total")) return "割引額が対象伝票の小計を超えています";
@@ -565,6 +585,8 @@ export default function RegisterBoard({
   const [leaveMsg, setLeaveMsg] = useState<string | null>(null);
   const [leaves, setLeaves] = useState<LeaveRow[]>([]);
   // ★束 E-2（0283〜0285）: 写した行（頼み 2-c）・着席の直し（S1）・「＋」の窓・人数を直す・終わりの予定（S3）・時刻を過ぎた後の答え（S4）
+  const [exts, setExts] = useState<ExtRow[]>([]); // ★束 E-3（U1）: 延長の回（新しい版の伝票）
+  const [extAct, setExtAct] = useState<{ ext: ExtRow; kind: "cancel" | "correct"; reason: string; ruleId: string; busy: boolean; msg: string | null } | null>(null);
   const [copies, setCopies] = useState<{ id: string; leave_src_line_id: string | null; pay_group: string }[]>([]);
   const [startFix, setStartFix] = useState<{ time: string; busy: boolean; msg: string | null } | null>(null);
   const [joinAsk, setJoinAsk] = useState<number | null>(null);
@@ -927,6 +949,7 @@ export default function RegisterBoard({
     setDrinkPick(null); // E8-1 ⑤: 伝票再読込時はモーダルを閉じる（旧 claimPick と同じ生存期間）
     setPayments((ps ?? []) as Payment[]);
     if (mig0281On()) { const { data: lv } = await supabase.from("check_leaves").select(mig0284On() ? "id, mode, n, left_at, pay_group, paid_until, prepaid, settled_at" : "id, mode, n, left_at, pay_group").eq("check_id", checkId).order("left_at"); setLeaves((lv ?? []) as unknown as LeaveRow[]);
+      if (mig0279On()) { const { data: xs } = await supabase.from("check_extensions").select("id, mode, seq, status, unit_price, rule_id, ext_min, started_at, line_id, vip_line_id").eq("check_id", checkId).order("mode").order("seq"); setExts((xs ?? []) as ExtRow[]); } else setExts([]); // ★束 E-3（U1）
       const { data: cps } = await supabase.from("check_lines").select("id, leave_src_line_id, pay_group").eq("check_id", checkId).not("leave_src_line_id", "is", null); setCopies((cps ?? []) as { id: string; leave_src_line_id: string | null; pay_group: string }[]); // ★束 E-2（頼み 2-c）: 写した行（削除のボタンを先に止める）
     } else { setLeaves([]); setCopies([]); } // ★束 E（裁定583・0281）
     setNoms((ns ?? []) as Nom[]);
@@ -2460,6 +2483,41 @@ export default function RegisterBoard({
           </div>
         </Modal>
       )}
+      {check && extAct && (() => { /* ★束 E-3（U1）: 延長の回の取消・訂正の窓 */
+        const opts = (check.ext_menu_snap ?? []).filter((m) => m.duration_min === extAct.ext.ext_min && m.rule_id !== extAct.ext.rule_id);
+        async function go() {
+          if (!check || !extAct || extAct.busy) return;
+          if (extAct.kind === "correct" && !extAct.ruleId) { setExtAct({ ...extAct, msg: "訂正するパターンを選んでください" }); return; }
+          setExtAct({ ...extAct, busy: true, msg: null });
+          const reason = extAct.reason.trim() === "" ? null : extAct.reason.trim();
+          const { error } = extAct.kind === "cancel"
+            ? await supabase.rpc("check_ext_cancel", { p_ext_id: extAct.ext.id, p_reason: reason })
+            : await supabase.rpc("check_ext_correct", { p_ext_id: extAct.ext.id, p_rule_id: extAct.ruleId, p_reason: reason });
+          if (error) { setExtAct({ ...extAct, busy: false, msg: extErrJa(error.message) }); return; }
+          setExtAct(null); autoTimeKeyRef.current = null; await loadCheck(check.id);
+          setMsg({ to: MSG_DETAIL, kind: "ok", text: `延長 #${extAct.ext.seq} を${extAct.kind === "cancel" ? "取り消しました" : "訂正しました"}` });
+        }
+        return (
+          <Modal onClose={() => { if (!extAct.busy) setExtAct(null); }} maxWidth={440}>
+            <div data-ext-act-modal={extAct.kind}>
+              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>延長 #{extAct.ext.seq} を{extAct.kind === "cancel" ? "取り消す" : "訂正する"}</h3>
+              <p style={{ fontSize: 12.5, color: "var(--sub)" }}>{extAct.kind === "cancel" ? "この回の延長料金と、この回の延長指名料・VIP 料金（延長）をまとめて消します。次の回の始まりは動きません。" : "同じ長さのパターンに替えます（この回の延長指名料も新しい割合で引き直します）。"}</p>
+              {extAct.kind === "correct" && (
+                <select value={extAct.ruleId} onChange={(e) => setExtAct({ ...extAct, ruleId: e.target.value, msg: null })} data-ext-correct-rule="1" style={{ width: "100%", marginBottom: 8 }}>
+                  <option value="">パターンを選ぶ</option>
+                  {opts.map((m) => <option key={m.rule_id} value={m.rule_id}>{m.label}</option>)}
+                </select>
+              )}
+              <input type="text" value={extAct.reason} maxLength={200} placeholder="理由（任意・200 字まで）" onChange={(e) => setExtAct({ ...extAct, reason: e.target.value })} style={{ width: "100%" }} data-ext-reason="1" />
+              {extAct.msg && <div data-ext-act-msg="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{extAct.msg}</Message></div>}
+              <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12 }}>
+                <button type="button" data-ext-act-go="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={extAct.busy} onClick={() => void go()}>{extAct.kind === "cancel" ? "取り消す" : "訂正する"}</button>
+                <button type="button" style={{ ...t.btnSecondary48 }} disabled={extAct.busy} onClick={() => setExtAct(null)}>やめる</button>
+              </div>
+            </div>
+          </Modal>
+        );
+      })()}
       {check && mig0283On() && startFix && (() => { /* ★束 E-2（0283・S1）: 着席の時刻を直す窓 */
         const nowMs0 = Date.now(); const startMs = new Date(check.started_at).getTime();
         const r = startedAtFixOf(startFix.time, startMs, nowMs0);
@@ -3964,6 +4022,27 @@ export default function RegisterBoard({
         {/* B4: 時間制（自動）カード＝stores.time_mode='auto' かつ open 伝票のときのみ。
             ★レジ時間UX R3（裁定29）: 旧裁定(f)ボタン起点を更新＝会計タブを開いた時点で自動反映
             （手動ボタン廃止）。内訳は checks スナップ5列＋返値 jsonb。 */}
+        {dtab === "pay" && check.ext_rule_ver === 2 && exts.length > 0 && (/* ★束 E-3（U1・裁定525-9・568-9）: 新しい版の伝票の延長の回＝取消（③）と訂正（同じ長さのパターン＝N9）。延長の行の「削除」は 'use ext cancel' で断られる＝ここから */
+          <div className="nox-cardtop" style={card} data-ext-rounds="1">
+            <h3 style={{ ...t.cardTitle, margin: 0 }}>延長の回</h3>
+            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0" }}>延長の打ち間違いは、回ごとに取り消すか、同じ長さのパターンに訂正します（入金のあった会計の回は直せません）。</p>
+            <table style={{ width: "100%", fontSize: 13 }}><tbody>
+              {exts.map((e) => (
+                <tr key={e.id} data-ext-round={e.seq} data-ext-status={e.status}>
+                  <td>#{e.seq}{e.mode === "auto" ? "（自動）" : ""}</td>
+                  <td className="num">{new Date(e.started_at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })}〜 {e.ext_min}分</td>
+                  <td className="num" style={{ textAlign: "right" }}>{yen(e.unit_price)}／人</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    {e.status === "cancelled" ? <span style={{ color: "var(--sub)" }}>取消済み</span> : check.status === "open" && !orderOnly ? (<>
+                      <button type="button" data-ext-cancel={e.seq} style={{ ...btnLight, padding: "2px 8px", fontSize: 12 }} onClick={() => setExtAct({ ext: e, kind: "cancel", reason: "", ruleId: "", busy: false, msg: null })}>取り消す</button>
+                      {(check.ext_menu_snap ?? []).some((m) => m.duration_min === e.ext_min && m.rule_id !== e.rule_id) && <button type="button" data-ext-correct={e.seq} style={{ ...btnLight, padding: "2px 8px", fontSize: 12, marginLeft: 4 }} onClick={() => setExtAct({ ext: e, kind: "correct", reason: "", ruleId: "", busy: false, msg: null })}>訂正</button>}
+                    </>) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody></table>
+          </div>
+        )}
         {dtab === "pay" && timeMode === "auto" && check.status === "open" && (
           <PayDoneFold done={allCovered} name="pay-time-auto" title="時間料金（自動）・延長">
           <div className="nox-cardtop" style={card}>
@@ -4467,10 +4546,10 @@ export default function RegisterBoard({
                       ) : orderOnly ? null /* ★0231（相談役 11/27 12:10）: 段階 1 は行を消さない（自分が入れた行だけ消せる形は後の mig＝ADDED_BY.md） */ : (
                         <button
                           onClick={() => removeLine(l.id) /* ★便 GV-C C-4: 集約行は最後の 1 行を消す（×N→×N−1） */}
-                          disabled={lineGate(l.pay_group) || (mig0283On() && removeBlockedByCopyOf(l, copies, paidGroupSet) != null) || (mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) /* ★束 E-2 版 2 の f：'use ext cancel' の先回り */}
-                          data-remove-ext-v2={mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l) ? "1" : undefined}
+                          disabled={lineGate(l.pay_group) || (mig0283On() && removeBlockedByCopyOf(l, copies, paidGroupSet) != null) || (mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) || (check.ext_rule_ver === 2 && extLinkedOf(l, exts)) /* ★束 E-3 版 3（U1）: 回に結ばれた行（自動の行も）＝サーバの exists の鏡 */ /* ★束 E-2 版 2 の f：'use ext cancel' の先回り */}
+                          data-remove-ext-v2={(mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) || (check.ext_rule_ver === 2 && extLinkedOf(l, exts)) ? "1" : undefined}
                           data-remove-blocked={mig0283On() ? (removeBlockedByCopyOf(l, copies, paidGroupSet) ?? "") : undefined}
-                          title={lineGate(l.pay_group) ? (mig0281On() ? LEAVE_REMOVE_PAID_JA : "入金後の訂正は取消（void）で") : mig0283On() ? ({ "group paid": LEAVE_REMOVE_COPY_PAID_JA, "time line": LEAVE_REMOVE_COPY_TIME_JA } as Record<string, string>)[removeBlockedByCopyOf(l, copies, paidGroupSet) ?? ""] ?? ((check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l) ? EXT_V2_REMOVE_JA : "") : ""}
+                          title={lineGate(l.pay_group) ? (mig0281On() ? LEAVE_REMOVE_PAID_JA : "入金後の訂正は取消（void）で") : mig0283On() ? ({ "group paid": LEAVE_REMOVE_COPY_PAID_JA, "time line": LEAVE_REMOVE_COPY_TIME_JA } as Record<string, string>)[removeBlockedByCopyOf(l, copies, paidGroupSet) ?? ""] ?? (((check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) || (check.ext_rule_ver === 2 && extLinkedOf(l, exts)) ? EXT_V2_REMOVE_JA : "") : ""}
                           style={{ ...btnLight, padding: "2px 8px", fontSize: 12 }}
                         >
                           削除
@@ -4612,7 +4691,7 @@ export default function RegisterBoard({
           </div>
           )}
           {allCovered && (/* ★2026-11-13（相談役 A）: 残額 0 のあいだ「会計を完了」を画面の下に固定（下のナビのすぐ上・.nox-st-bar と同じ型）＋最後の行と重ならない余白 */
-          <><div className="nox-paydone-spacer" aria-hidden="true" /><div className="nox-paydone-bar" data-pay-close-bar="1"><button type="button" onClick={closeCheck} disabled={!allCovered} style={t.btnPrimary56} data-pay-close-fixed="1">会計を完了</button></div></>
+          <><div className="nox-paydone-spacer" aria-hidden="true" /><div className="nox-paydone-bar" data-pay-close-bar="1"><button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} title={closeOverstayBlock ? CLOSE_BLOCK_OVERSTAY_JA : undefined} style={t.btnPrimary56} data-pay-close-fixed="1">会計を完了</button></div></>
           )}
         </div>
         )}

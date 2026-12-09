@@ -1,4 +1,5 @@
 "use client";
+import { mig0279On } from "@/lib/nox/rules-0175/flag"; // ★束 E-3（U9）
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
 import { rules0175On, mig0208On, mig0210On, mig0217On, mig0224On } from "@/lib/nox/rules-0175/flag"; // ★便 SH-UI-c2 C2-16 ③ ★0224（裁定508（提案））: 延長パターンの上限の撤去
@@ -73,6 +74,7 @@ export type PricingRule = {
   is_default_ext?: boolean; // ★0173（裁定385・便 P173）: 延長の既定パターン（1 店 1 本・自動延長が自動適用）
   vip_timing?: string | null; // ★332（裁定408 追補1）: VIPチャージのかかり方（per_set＝セットごと・on_entry＝入店時に 1 回だけ・列の既定は per_set）
   vip_ext_amount?: number | null; // ★332: セットごとのときの「延長 1 回あたり」（null＝足さない）
+  ext_fee_pct?: number | null; ext_back_pct?: number | null; // ★束 E-3（U9・0279）: 延長の行の割合（延長指名料・延長のバック＝100／50／0・null＝初期値の決まり）
 };
 export type CastRank = { id: string; name: string; sort_order: number; is_active: boolean };
 // ★DP-R: 端数処理方法の表示語（pricing-panel の option と同語彙）
@@ -312,6 +314,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                            //   DEFAULT 'taxable_10' が効き既存 exempt 行が黙って課税へ戻る（原則7 の型）。
     category_id: string | null; // ★mig0128: **必須＝常に明示送信**（update は category_id を常に書く＝
                                 //   省略で null 上書きになる tax_category と同じ罠を構造的に排除。shimei は null 固定）。
+    ext_pct?: { fee: number; back: number } | null; // ★束 E-3（U9）: 延長の行の割合（null＝送らない＝今の値のまま）
     is_default_ext?: boolean;   // ★0173（裁定385・便 P173）: 延長の既定（省略＝false＝常に明示送信・update で既定が外れないよう呼び手は現値を渡す）
   }): Promise<string | null> {
     const { data, error } = await supabase.rpc("set_pricing_rule", {
@@ -323,6 +326,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
       p_category_id: p.category_id,
       p_billing_unit: p.billing_unit,
       p_is_default_ext: p.is_default_ext ?? false, // ★0173（裁定385）
+      ...(mig0279On() && p.ext_pct ? { p_ext_fee_pct: p.ext_pct.fee, p_ext_back_pct: p.ext_pct.back } : {}), // ★束 E-3（U9）
       // ★mig0107: name を持つ呼び出しだけ p_name を足す。指名料（saveRankRow）は渡さない＝null のまま。
       ...(p.name !== undefined ? { p_name: p.name } : {}),
     });
@@ -341,6 +345,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
   const [mSetMin, setMSetMin] = useState("");
   const [mExtFee, setMExtFee] = useState("");
   const [mExtMin, setMExtMin] = useState("");
+  const [mExtPct, setMExtPct] = useState<string>(""); // ★束 E-3（U9）: "fee/back"（""＝今の値のまま）
   const [mDohan, setMDohan] = useState("");
   const [mVip, setMVip] = useState("");        // ★mig0130（裁定118）: VIPチャージ（額のみ・duration なし）
   // ★mig0130: 課金単位（fee_kind ごと・""=null=店の設定に従う。dohan/shimei は対象外）
@@ -540,7 +545,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
 
   function openNewBand() {
     setEditKey(null); setMSeat(""); setMDays(openDaysOf(closedDows)); // ★M-144 ②: 新しい帯の既定＝定休日以外
-    setMFrom(""); setMTo(""); setMSetFee(""); setMSetMin(""); setMExtFee(""); setMExtMin("");
+    setMFrom(""); setMTo(""); setMSetFee(""); setMSetMin(""); setMExtFee(""); setMExtMin(""); setMExtPct("");
     setMDohan(""); setMVip(""); setMUnitSet(""); setMUnitExt(""); setMUnitVip("");
     setMVipTiming("per_set"); setMVipExt(""); // ★332
     setMActive(true); setMName(""); setMTax("taxable_10"); setMCat(""); setMErr(null); setModalOpen(true);
@@ -555,6 +560,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     setMSetMin(b.cells.set?.duration_min != null ? String(b.cells.set.duration_min) : "");
     setMExtFee(b.cells.extension ? String(b.cells.extension.amount) : "");
     setMExtMin(b.cells.extension?.duration_min != null ? String(b.cells.extension.duration_min) : "");
+    setMExtPct(b.cells.extension?.ext_fee_pct != null && b.cells.extension?.ext_back_pct != null ? `${b.cells.extension.ext_fee_pct}/${b.cells.extension.ext_back_pct}` : ""); // ★束 E-3（U9）
     setMDohan(b.cells.dohan ? String(b.cells.dohan.amount) : "");
     setMVip(b.cells.vip_charge ? String(b.cells.vip_charge.amount) : "");
     setMUnitSet(b.cells.set?.billing_unit ?? "");
@@ -627,6 +633,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
         tax_category: mTax, // ★mig0112: 表示名と同じく3行へ同値を配る（bandKeyOf 不変＝税区分で帯を分裂させない）
         category_id: mCat === "" ? null : mCat, // ★mig0128（裁定R4）: 帯単位1値＝3行へ同値を配る（""=全区分）
         is_default_ext: fk === "extension" ? (existing?.is_default_ext ?? false) : false, // ★0173（裁定385）: 既定は維持（切替は下の「延長パターン」から）
+        ext_pct: fk === "extension" && mExtPct !== "" ? { fee: Number(mExtPct.split("/")[0]), back: Number(mExtPct.split("/")[1]) } : null, // ★束 E-3（U9）
       });
       if (err) { setMErr(`${fk === "set" ? "セット" : fk === "extension" ? "延長" : fk === "dohan" ? "同伴" : "VIPチャージ"}: ${err}`); setBusy(false); await reload(); return; }
       if (fk === "vip_charge") { // ★332（裁定408 追補1）: かかり方と「延長 1 回あたり」＝今の値と違うときだけ set_pricing_rule_vip（新しい行の今の値＝列の既定＝セットごと・空）
@@ -1297,7 +1304,8 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
               ★<strong style={{ color: "var(--v2-text)" }}>狭い条件ほど上に</strong>置いてください（例:
               「金土のVIP」は「毎日・全席種」より上）。広い条件が上にあると、下の狭い条件には永久に届きません。<br />
               {/* R2-a（mig0098）: 延長の複数メニュー運用の注記（指示文言） */}
-              延長は<strong style={{ color: "var(--v2-text)" }}>上から最初の一致が既定</strong>。
+              {/* ★束 E-3（食い違い 6・12/8 の決め＝字を今の動きに合わせる）: 選び方は ext_menu_pick（0187）の順 */}
+              延長は<strong style={{ color: "var(--v2-text)" }}>その時刻の時間帯の行 → レジで選んだパターン → 既定の印 → 上から</strong>の順で選ばれます。
               開卓時に有効な全行が伝票へ凍結され、レジで選択できます（開卓後のここの変更は既存伝票に影響しません）。<br />
               {/* ★R7（対応表・v3 逐語1文）: 入店時刻でセット時間も決まる */}
               入店時刻でセット時間も決まります（例: 20:30入店→60分の帯・22:00入店→50分の帯）。
@@ -1448,7 +1456,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>
             <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>指名・同伴料金</h3>
             <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
-              請求単価のみを管理します。次に開く伝票から反映されます（開いている伝票には反映されません）。
+              請求単価のみを管理します。{/* ★束 E-3（食い違い 7・32・12/8 の決め＝字を今の動きに合わせる）: 指名料・同伴料は付けた時の額（0282 の頭）・延長指名料は開いている伝票にも次の延長から */}指名料・同伴料は、伝票で付けた時の額で入ります（同伴の帯に当たった伝票は開卓の時の額）。延長指名料の額と ON／OFF は、開いている伝票にも次の延長から効きます。
               ここで設定するのはお客様への請求額です。待遇プランの「指名実績バック」とは連動しません。
             </p>
             <PricingPanel storeId={storeId} fields="shimei" initial={{
@@ -1969,7 +1977,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
 
         <p style={{ fontSize: 11, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.8 }}>
           {/* ★段②b: 「基本料金」タブは廃止＝編集はこのタブ内へ集約（D5）。読み取り専用の残りは営業日切替時刻のみ */}
-          保存直後の値は、この画面を開き直すと反映されます。変更内容は<b>新しく開く伝票から</b>反映されます。
+          保存直後の値は、この画面を開き直すと反映されます。{/* ★束 E-3（食い違い 145）: 0282 の後の動き */}丸めとカード手数料は、入金のまだ無い伝票には次の会計から、入金のあった伝票には最初の入金の時の値のまま効きます。
         </p>
         </>
       )}
@@ -2108,6 +2116,18 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 <input type="number" min={1} value={mExtMin} onChange={(e) => setMExtMin(e.target.value)}
                   disabled={mExtFee === ""} style={{ ...inputLg, marginTop: 4 }} />
               </label>
+              {mig0279On() && (/* ★束 E-3（U9・裁定567-4・567-5）: 延長の行の割合（延長指名料・延長のバック）。空＝今の値のまま（新しい行は初期値の決まり＝店の延長の分より短い行は 50・ほか 100） */
+                <label style={{ fontSize: 12, color: "var(--sub)" }}>延長 1 回の延長指名料とバックの割合（指名料×割合）
+                  <select value={mExtPct} onChange={(e) => setMExtPct(e.target.value)} disabled={mExtFee === ""} data-ext-pct="1" style={{ ...inputLg, marginTop: 4 }}>
+                    <option value="">今の値のまま（新しい行は初期値）</option>
+                    <option value="100/100">指名料 100%・バック 100%</option>
+                    <option value="50/50">指名料 50%・バック 50%</option>
+                    <option value="100/50">指名料 100%・バック 50%</option>
+                    <option value="50/100">指名料 50%・バック 100%</option>
+                    <option value="0/0">延長指名料なし・バックなし</option>
+                  </select>
+                </label>
+              )}
               <label style={{ fontSize: 12, color: "var(--sub)" }}>同伴料金（人数分加算）
                 <MoneyInput value={mDohan} onChange={setMDohan}
                   style={{ ...inputLg, marginTop: 4 }} width="100%" placeholder={`基本 ${yen(store.dohan_fee)}`} ariaLabel="同伴料金" />

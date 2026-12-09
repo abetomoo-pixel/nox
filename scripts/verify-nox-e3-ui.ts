@@ -1,0 +1,67 @@
+/**
+ * verify-nox-e3-ui（束 E-3＝延長指名の新しい版の画面・料金の字・12/8・DB を使わない）:
+ *   (1) レジ（U1）：新しい版の伝票（ext_rule_ver=2）だけ延長の回の表・取消（check_ext_cancel）と訂正（check_ext_correct＝同じ長さのパターン）・回に結ばれた行の「削除」は先に止める・断りの字
+ *   (2) 料金（U9・食い違い 6・7・32・145）：割合 2 欄（旗 MIG_0279_APPLIED の時だけ・空＝送らない）・字を今の動きに
+ *   (3) 待遇プラン（U12）：延長時のバック額 2 欄（comp_plan_ext_set・空＝null）
+ *   (4) 給与（U4・U5）：明細の 2 行と CSV の backTotal（延長の無い cast は 0＝今と同じ）
+ *   (5) 給与（U6〜U8・版 2）：日別の算定給与（daily-pay.ts）に延長指名のバック・勤怠表の材料（kintai-sheet）・見込み（sim-data の写しと sim の入力）＝PLAN_E3 3-2 の整数円の例
+ */
+import fs from "node:fs";
+import { payrollCsvCells } from "../lib/nox/payroll/csv";
+import { dailyBacksOf, type DailyBackInput } from "../lib/nox/payroll/daily-pay";
+import { simulate, type SimInput } from "../lib/nox/payroll/sim";
+import type { CompPlan } from "../lib/nox/pay";
+import type { StoreMasters } from "../lib/nox/payroll/assemble";
+const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
+let pass = 0; const fails: string[] = [];
+const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); };
+const rb = src("app/(manage)/register/register-board.tsx");
+check("e3(1-1) 延長の回の表は新しい版の伝票だけ（旗ではなく伝票の版）", rb.includes(`dtab === "pay" && check.ext_rule_ver === 2 && exts.length > 0 && (`) && rb.includes(`supabase.from("check_extensions").select("id, mode, seq, status, unit_price, rule_id, ext_min, started_at, line_id, vip_line_id")`));
+check("e3(1-2) 取消と訂正の呼び（理由は任意・200 字）", rb.includes(`supabase.rpc("check_ext_cancel", { p_ext_id: extAct.ext.id, p_reason: reason })`) && rb.includes(`supabase.rpc("check_ext_correct", { p_ext_id: extAct.ext.id, p_rule_id: extAct.ruleId, p_reason: reason })`) && rb.includes("maxLength={200}"));
+check("e3(1-3) 訂正は同じ長さのパターンだけ（N9）", rb.includes("(check.ext_menu_snap ?? []).filter((m) => m.duration_min === extAct.ext.ext_min && m.rule_id !== extAct.ext.rule_id)"));
+check("e3(1-4) 回に結ばれた行の「削除」は先に止める（'use ext cancel' の先回り）", rb.includes("|| (check.ext_rule_ver === 2 && extLinkedOf(l, exts))") /* ★版 3: main の extLineOfV2（束 E-2 版 2 の f）と並べた */ && rb.includes(`l.fee_kind === "ext_hon_shimei" || l.fee_kind === "ext_jonai_shimei" || xs.some((e) => e.line_id === l.id || e.vip_line_id === l.id)`));
+check("e3(1-5) 断りの字（group paid・has payments・already cancelled・old rule check・bad rule）", ["この回は、途中でお帰りの方が支払い済みの分があるため直せません", "入金のあった会計の回は直せません", "この回はもう取り消されています", "前の版の伝票は回の取消ができません", "同じ長さのパターンだけに訂正できます"].every((k) => rb.includes(k)));
+check("e3(1-6) ★版 3（391 の残り）：下の固定の帯の「会計を完了」も答えの無い先払いの間は止める・字は案内の所（data-pay-close-head）と同じ", rb.includes('<button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} title={closeOverstayBlock ? CLOSE_BLOCK_OVERSTAY_JA : undefined} style={t.btnPrimary56} data-pay-close-fixed="1">会計を完了</button>') && rb.includes('disabled={!allCovered || closeOverstayBlock} title={closeOverstayBlock ? CLOSE_BLOCK_OVERSTAY_JA : undefined} style={{ ...t.btnGold, marginLeft: 10, padding: "6px 14px", minHeight: 40 }} data-pay-close-head="1"') && !rb.includes('disabled={!allCovered} style={t.btnPrimary56} data-pay-close-fixed="1"'));
+const pb = src("app/(manage)/master/pricing/pricing-board.tsx");
+check("e3(2-1) 食い違い 6：延長の選び方の字＝時間帯 → レジで選んだパターン → 既定の印 → 上から", pb.includes("その時刻の時間帯の行 → レジで選んだパターン → 既定の印 → 上から") && !pb.includes("上から最初の一致が既定"));
+check("e3(2-2) 食い違い 7・32：指名料・同伴料は付けた時の額・延長指名料は開いている伝票にも次の延長から", pb.includes("指名料・同伴料は、伝票で付けた時の額で入ります") && pb.includes("延長指名料の額と ON／OFF は、開いている伝票にも次の延長から効きます") && !pb.includes("次に開く伝票から反映されます（開いている伝票には反映されません）"));
+check("e3(2-3) 食い違い 145：丸めとカード手数料の字（0282 の後）", pb.includes("丸めとカード手数料は、入金のまだ無い伝票には次の会計から") && !pb.includes("<b>新しく開く伝票から</b>"));
+check("e3(2-4) U9：割合 2 欄は旗の時だけ・空は送らない（今の値のまま＝0279 の null は保つ）・選べるのは 100／50／0 の組（0 は 0/0 だけ）", pb.includes("mig0279On() && p.ext_pct ? { p_ext_fee_pct: p.ext_pct.fee, p_ext_back_pct: p.ext_pct.back } : {}") && pb.includes(`<option value="0/0">`) && !pb.includes(`<option value="0/50">`) && !pb.includes(`<option value="0/100">`));
+const pe = src("app/(manage)/master/cast-comp/plan/plan-editor.tsx");
+check("e3(3-1) U12：延長時のバック額は comp_plan_ext_set（空＝null＝指名バックと同額）・owner だけ", pe.includes(`supabase.rpc("comp_plan_ext_set", { p_plan_id: draft.id, p_patch: { hon_ext_back: extBack.hon === "" ? null : Number(extBack.hon), jonai_ext_back: extBack.jonai === "" ? null : Number(extBack.jonai) } })`) && pe.includes("disabled={!isOwner || extBackBusy}"));
+const bl = src("lib/nox/payroll/breakdown-lines.ts");
+check("e3(4-1) U4：明細に延長本指名・延長場内指名のバックの 2 行（0 の行は出ない）", bl.includes(`push("extHonBack", "延長本指名バック"`) && bl.includes(`push("extJonaiBack", "延長場内指名バック"`));
+const base = { timePay: 0, honBack: 2000, jonaiBack: 1000, dohanBack: 0, drinkBack: 0, champBack: 0, bottleBack: 0, salesBack: 0, customTotal: 0, withholding: 0 };
+const cellsOf = (pay: Record<string, unknown>) => { try { return payrollCsvCells({ name: "x", pay, extrasTotal: 0 } as never); } catch { return null; } };
+const a = cellsOf({ ...base, gross: 77777 }), b = cellsOf({ ...base, extHonBack: 4000, extJonaiBack: 2000, gross: 88888 });
+check("e3(4-2) U5：CSV のバックの計に延長のバック（PLAN_E3 3-2 の例＝A 2,000＋4,000・B 1,000＋2,000）・無い cast は今と同じ", !!a && !!b && a.includes(3000) && b.includes(9000), JSON.stringify({ a, b }));
+
+// (5) U6〜U8（版 2）
+const day = (o: Partial<DailyBackInput>): DailyBackInput => ({ bizDate: "2026-12-05", hon: 1, jonai: 1, dohan: 0, honAmt: 2000, jonaiAmt: 1000, drink: 0, champ: 0, bottle: 0, calc: 0, ...o });
+const X = (o: Record<string, number>) => ({ hon100: 0, hon50: 0, jonai100: 0, jonai50: 0, honAmt: 0, jonaiAmt: 0, honFree: 0, jonaiFree: 0, ...o });
+const P = { honBack: 2000, jonaiBack: 1000, dohanBack: 0 };
+const one = (plan: Parameters<typeof dailyBacksOf>[0], r: DailyBackInput) => dailyBacksOf(plan, [r]).get("2026-12-05")!;
+const d0 = one(P, day({})), d1 = one(P, day({ ext: X({ hon100: 2, jonai100: 2, honAmt: 4000, jonaiAmt: 2000 }) }));
+check("e3(5-1) U6：延長指名なしの日は今と同じ（本指名 2,000・場内 1,000）", d0.hon === 2000 && d0.jonai === 1000 && d0.total === 3000, JSON.stringify(d0));
+check("e3(5-2) U6：割合 100／100・延長 2 回＝本指名 6,000・場内 3,000（PLAN_E3 3-2）", d1.hon === 6000 && d1.jonai === 3000 && d1.total === 9000, JSON.stringify(d1));
+const d2 = one(P, day({ ext: X({ hon50: 2, jonai50: 2, honAmt: 2000, jonaiAmt: 1000 }) }));
+check("e3(5-3) U6：割合 50／50 のパターン＝本指名 4,000・場内 2,000", d2.hon === 4000 && d2.jonai === 2000, JSON.stringify(d2));
+const d3 = one({ ...P, honExtBack: 1500 }, day({ ext: X({ hon100: 2, honAmt: 4000 }) }));
+check("e3(5-4) U6：プランの延長時のバック額 ¥1,500＝本指名 5,000", d3.hon === 5000, JSON.stringify(d3));
+const d4 = one({ ...P, honBackMode: "rate", honBackRate: 20 }, day({ ext: X({ hon100: 2, honAmt: 4000 }) }));
+check("e3(5-5) U6：割合のバック（本指名 20%）＝指名の分 400＋延長の分 800", d4.hon === 1200, JSON.stringify(d4));
+const d5 = one(P, day({ honAmt: 0, ext: X({ honFree: 1 }) }));
+check("e3(5-6) U6：無料の指名（free_nom_back＝false・指名料 0 円）は定額の本数から引く＝本指名 0", d5.hon === 0, JSON.stringify(d5));
+const ks = src("lib/nox/payroll/kintai-sheet.ts"), cl = src("lib/nox/payroll/collect.ts");
+check("e3(5-7) U7：勤怠表は給与と同じ loadExtNominations（旗 false は読まない）・プランの延長時のバック額を渡す", ks.includes("if (mig0279On()) { const xn = await loadExtNominations(admin, storeId, win);") && ks.includes("honExtBack: src.plan.honExtBack ?? null, jonaiExtBack: src.plan.jonaiExtBack ?? null") && cl.includes("export async function loadExtNominations("));
+const sd = src("lib/nox/payroll/sim-data.ts");
+check("e3(5-8) U8：見込みのプランの写しに延長時のバック額（旗 false は列を読まない・2 つとも null はキーなし）", sd.includes(`PLAN_COLS_BASE + (mig0279On() ? ", hon_ext_back, jonai_ext_back" : "")`) && sd.includes("p.hon_ext_back != null || p.jonai_ext_back != null ? { honExtBack:"));
+const simPlan: CompPlan = { id: "p", name: "sim", base: 5000, honBack: 2000, jonaiBack: 1000, dohanBack: 0, salesSlide: [], pointSlide: [] };
+const simMasters: StoreMasters = { penalty: { fineAbsent: 0, fineLate: 0, hoursPerShift: 5 }, normConfig: { on: false, daysFlat: 0, daysPer: 0, dohanFlat: 0, dohanPer: 0 }, deductions: [], customBackDefs: [] };
+const inp: SimInput = { periodDays: 31, days: 10, hoursPerDay: 6, sales: 0, hon: 1, jonai: 1, dohan: 0, productBack: { drink: 0, champ: 0, bottle: 0 }, pointProducts: 0, champCnt: 0, bottleCnt: 0, lateN: 0, absentN: 0, norm: { days: 0, dohan: 0 }, plan: simPlan, masters: simMasters, taxMode: "委託" };
+const s0 = simulate(inp), s1 = simulate({ ...inp, ext: X({ hon100: 2, jonai100: 2 }) }), s2 = simulate({ ...inp, plan: { ...simPlan, honExtBack: 1500 }, ext: X({ hon100: 2 }) });
+check("e3(5-9) U8：見込み＝延長の入力なしは今と同じ形（extHonBack の鍵なし）・延長 2 回は支給 +6,000（本指名 4,000・場内 2,000）・延長時のバック額 ¥1,500 は +3,000", !("extHonBack" in s0) && s1.extHonBack === 4000 && s1.extJonaiBack === 2000 && s1.gross === s0.gross + 6000 && s2.extHonBack === 3000, JSON.stringify({ g0: s0.gross, g1: s1.gross, h1: s1.extHonBack, j1: s1.extJonaiBack, h2: s2.extHonBack }));
+const sp = src("components/simulator-panel.tsx");
+check("e3(5-10) U8：見込みの画面の延長指名の欄は旗の後だけ・全部 0 なら入力に ext の鍵を持たない", sp.includes("{mig0279On() && (") && sp.includes(`data-sim-ext="1"`) && sp.includes("(num(f.extHon) + num(f.extJonai) + num(f.extHonAmt) + num(f.extJonaiAmt)) > 0"));
+if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
+console.log(`verify:nox-e3-ui OK ${pass} checks（束 E-3＝延長指名の画面・料金の字）`);

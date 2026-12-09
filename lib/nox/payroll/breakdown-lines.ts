@@ -263,6 +263,8 @@ export function breakdownLinesOf(input: BreakdownInput): Breakdown {
   const basisAfterBacks = !!basisLine && !earn.includes(basisLine);
   push("honBack", "本指名バック", z(p.honBack));
   push("jonaiBack", "場内指名バック", z(p.jonaiBack));
+  push("extHonBack", "延長本指名バック", z((p as { extHonBack?: number }).extHonBack)); // ★束 E-3（U4・裁定525-7）: 延長指名の新しい版の伝票だけ（0 の行は出ない＝前の版は今のまま）・支給額（grossBase）と明細の和をそろえる
+  push("extJonaiBack", "延長場内指名バック", z((p as { extJonaiBack?: number }).extJonaiBack)); // ★束 E-3（U4）
   push("dohanBack", "同伴バック", z(p.dohanBack));
   push("drinkBack", "ドリンクバック", z(p.drinkBack));
   push("champBack", "シャンパンバック", z(p.champBack));

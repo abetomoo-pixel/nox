@@ -307,6 +307,7 @@
     "verify:nox-ext-nom-pay": "tsx scripts/verify-nox-ext-nom-pay.ts",
     "verify:nox-leave-share": "tsx scripts/verify-nox-leave-share.ts",
     "verify:nox-e2-time": "tsx scripts/verify-nox-e2-time.ts",
+    "verify:nox-e3-ui": "tsx scripts/verify-nox-e3-ui.ts",
     "verify:nox-shift-publish": "tsx scripts/verify-nox-shift-publish.ts",
     "verify:nox-n2-1203": "tsx scripts/verify-nox-n2-1203.ts"
   },

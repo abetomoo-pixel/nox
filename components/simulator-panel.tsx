@@ -10,6 +10,7 @@ import { simulate, type SimInput } from "@/lib/nox/payroll/sim";
 import * as t from "@/lib/nox/ui/theme";
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-12-1（起票90）: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import { bonusOf, bonusTiersLabel, bonusTiersOf } from "@/lib/nox/bonus-tiers";
+import { mig0279On } from "@/lib/nox/rules-0175/flag"; // ★束 E-3 版 2（U8）: 延長指名の欄は 0279 の後だけ
 import { isSystemOn, pointSlideOn, salesSlideOn } from "@/lib/nox/store-systems"; // ★便 GV-C C-5（R-5） // ★便 P173 T-2（起票110）: 達成ボーナスの多段（payOf と同じ純関数）
 
 // F2f 報酬シミュレーター（cast/店 1画面・役割分岐）。
@@ -71,6 +72,7 @@ export default function SimulatorPanel({
     prevSales: "0", prevPts: "0", // ★N3b: 翌月反映の店の入力（前月合計）
     hon: "10", jonai: "5", dohan: "3",
     honShimeiAmt: "0", jonaiShimeiAmt: "0", // D3: rate 方式の母数（期間の指名料額・円）
+    extHon: "0", extJonai: "0", extHonAmt: "0", extJonaiAmt: "0", // ★束 E-3 版 2（U8）: 延長指名の回数（定額）・延長指名料の額（割合）
 
     drink: "0", champ: "0", bottle: "0",
     // ★裁定113/123: plan_rate の母数＝商品売上（按分後・円）／plan_fixed の母数＝販売数（按分後・点）。
@@ -155,6 +157,9 @@ export default function SimulatorPanel({
       okuriDeduct: applyDeducts ? openOkuri : 0,
       // 売掛(ar)は反映しない（(a) 裁定＝receivables はパターン2 で cast 読取不可・確定明細参照へ誘導）。
       arDeduct: 0,
+      // ★束 E-3 版 2（U8）: 延長指名（回はどれも割合 100 の回として数える）。全部 0 ならキーを持たない＝今と同じ
+      ...(mig0279On() && (num(f.extHon) + num(f.extJonai) + num(f.extHonAmt) + num(f.extJonaiAmt)) > 0
+        ? { ext: { hon100: num(f.extHon), hon50: 0, jonai100: num(f.extJonai), jonai50: 0, honAmt: num(f.extHonAmt), jonaiAmt: num(f.extJonaiAmt), honFree: 0, jonaiFree: 0 } } : {}),
     };
     return { pay: simulate(input) };
   }, [effPlan, f, mode, override, masters, taxMode, applyDeducts, openAdv, openOkuri, periodDaysOk, periodDaysNum, salesTargetNum, slideApply]);
@@ -303,6 +308,21 @@ export default function SimulatorPanel({
             <label style={s.lbl}>本指名商品pt<br /><input type="number" value={f.pointProducts} onChange={set("pointProducts")} style={s.inpS} /></label>
           )}
         </div>
+        {mig0279On() && (
+          /* ★束 E-3 版 2（U8・PLAN_E3 の U8）: 延長指名（新しい版の伝票の延長 1 回ごとの指名）。定額のプランは回数・割合のプランは延長指名料の額（期間）。延長時のバック額はプランの値（空＝指名バックと同額） */
+          <div style={s.row} data-sim-ext="1">
+            {effHonMode === "rate" ? (
+              <label style={s.lbl}>延長本指名料額（期間）<br /><MoneyInput value={f.extHonAmt} onChange={setV("extHonAmt")} style={s.inp} ariaLabel="延長本指名料額" /></label>
+            ) : (
+              <label style={s.lbl}>延長本指名<br /><UnitBox post="回"><input type="number" value={f.extHon} onChange={set("extHon")} style={s.inpS} aria-label="延長本指名の回数" /></UnitBox></label>
+            )}
+            {effJonaiMode === "rate" ? (
+              <label style={s.lbl}>延長場内指名料額（期間）<br /><MoneyInput value={f.extJonaiAmt} onChange={setV("extJonaiAmt")} style={s.inp} ariaLabel="延長場内指名料額" /></label>
+            ) : (
+              <label style={s.lbl}>延長場内指名<br /><UnitBox post="回"><input type="number" value={f.extJonai} onChange={set("extJonai")} style={s.inpS} aria-label="延長場内指名の回数" /></UnitBox></label>
+            )}
+          </div>
+        )}
         {(effHonMode === "rate" || effJonaiMode === "rate") && (
           <p style={{ fontSize: 11, color: s.sub, margin: "0 0 6px" }}>
             ※率方式は、レジで「指名料を追加」した伝票の指名料額が対象です。期間中の指名料額の合計を入れてください。
@@ -440,6 +460,7 @@ export default function SimulatorPanel({
               <Line label="時給（加重平均）" v={`¥${Math.round(result.pay.wage).toLocaleString()}/h × ${result.pay.wHours}h`} />
               <Line label="時給給与" v={yen(result.pay.timePay)} />
               <Line label="指名バック（本/場内/同伴）" v={yen(result.pay.honBack + result.pay.jonaiBack + result.pay.dohanBack)} />
+              {(result.pay.extHonBack ?? 0) + (result.pay.extJonaiBack ?? 0) > 0 && <Line label="延長指名バック（本/場内）" v={yen((result.pay.extHonBack ?? 0) + (result.pay.extJonaiBack ?? 0))} />}{/* ★束 E-3 版 2（U8）: 給与の明細の 2 行（U4）と同じ額 */}
               {effPbMode !== "product_rule" && (
                 <Line label={effPbMode === "plan_rate" ? "商品販売バック（売上の割合）" : "商品販売バック（販売数 × 固定額）"} v={yen(result.pay.calculatedBack)} />
               )}

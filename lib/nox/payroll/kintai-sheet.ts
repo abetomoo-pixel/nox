@@ -13,8 +13,8 @@ import { attendanceDayRowsOf, attendanceSummaryOf, type AttendanceDayRow, type A
 import { castPayTotalsOf, dailyBacksOf, dailyFinesOf, dailyPayRowsOf, dailyWageOf, monthSummaryOf, type CastPayTotals, type DailyBackInput, type DailyPayRow, type MonthSummary } from "./daily-pay";
 import type { Deduction, PayResult } from "../pay";
 import { dailyDeductionsOf, effectiveDeductionsOf, type DayDeductionRow, type DeductionOverride } from "./assemble"; // ★0195: 日計の「控除」列（給与と同じ式）
-import { loadDayDeductions, loadDeductionOverrides, loadDeductionRuleCasts } from "./collect"; // ★0195
-import { mig0195On } from "../rules-0175/flag"; // ★0195
+import { loadDayDeductions, loadDeductionOverrides, loadDeductionRuleCasts, loadExtNominations } from "./collect"; // ★0195・★束 E-3 版 2（U7）: 延長指名の日ごとの材料
+import { mig0195On, mig0279On } from "../rules-0175/flag"; // ★0195・★束 E-3 版 2（U7）
 import { mig0213On, mig0214On } from "../rules-0175/flag"; // ★0213／0214
 import { EMPTY_DAY_ADJ, dayAdjOfSource, loadDayAdjSource } from "../punch/day-adj-load"; // ★0213／0214: 給与の collect と同じ読み方
 import { breakDayViewsOf, type BreakDayView } from "../punch/break-view"; // ★起票170（便 M の M2-8）: 休憩の時刻と合計を勤怠の表に
@@ -92,6 +92,8 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
   for (const r of (shimeiR.data ?? []) as Rec[]) { const d = bd(r); if (!d) continue; const x = ensure(r.cast_id as string, d); if (r.fee_kind === "hon_shimei") x.honAmt += num(r.line_total); else x.jonaiAmt += num(r.line_total); }
   for (const r of (backsR.data ?? []) as Rec[]) { const d = bd(r); if (!d) continue; const x = ensure(r.cast_id as string, d); x.drink += num(r.drink_back); x.champ += num(r.champ_back); x.bottle += num(r.bottle_back); x.calc += num(r.calculated_back_amount); }
   for (const r of (claimsR.data ?? []) as Rec[]) { const d = bd(r); if (!d) continue; const x = ensure(r.cast_id as string, d); x.drink += num(r.back_amount); }
+  // ★束 E-3 版 2（U7・PLAN_E3 の U7）: 延長指名の回と無料の指名を営業日ごとに（給与の collect と同じ loadExtNominations・旗 false＝読まない＝今と同じ）
+  if (mig0279On()) { const xn = await loadExtNominations(admin, storeId, win); for (const [cid, m] of xn.byDate) { if (opts.castId && cid !== opts.castId) continue; for (const [d, v] of m) ensure(cid, d).ext = v; } }
 
   const hm2minK = (hm: string): number => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   // ★0213／0214（相談役 11/25）: 丸め・休憩＝給与の collect と同じ材料と同じ当て方（確定シフトどおり・打刻しない店は当てない）。旗 false＝読まない（null＝今のまま）
@@ -120,7 +122,7 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
     const src = frozen ? { wdays: frozen.pay.wdays ?? [], gross: num(frozen.pay.gross), net: frozen.net, plan: frozen.pay.eplan ?? frozen.pay.plan ?? null } : d ? { wdays: d.pay.wdays, gross: d.pay.gross, net: d.net, plan: d.pay.eplan ?? d.pay.plan } : null;
     if (src) {
       const wage = dailyWageOf(src.wdays, period);
-      const backs = dailyBacksOf(src.plan ? { honBack: src.plan.honBack, jonaiBack: src.plan.jonaiBack, dohanBack: src.plan.dohanBack, honBackMode: src.plan.honBackMode, honBackRate: src.plan.honBackRate, jonaiBackMode: src.plan.jonaiBackMode, jonaiBackRate: src.plan.jonaiBackRate } : null, [...(backInput.get(c.id)?.values() ?? [])]);
+      const backs = dailyBacksOf(src.plan ? { honBack: src.plan.honBack, jonaiBack: src.plan.jonaiBack, dohanBack: src.plan.dohanBack, honBackMode: src.plan.honBackMode, honBackRate: src.plan.honBackRate, jonaiBackMode: src.plan.jonaiBackMode, jonaiBackRate: src.plan.jonaiBackRate, honExtBack: src.plan.honExtBack ?? null, jonaiExtBack: src.plan.jonaiExtBack ?? null /* ★束 E-3 版 2（U7） */ } : null, [...(backInput.get(c.id)?.values() ?? [])]);
       const fines = dailyFinesOf(((adjR.data ?? []) as Rec[]).filter((a) => a.cast_id === c.id && a.mode === "fixed").map((a) => ({ amount: num(a.amount), reason: String(a.reason ?? ""), source: String(a.source ?? ""), biz_date: (a.biz_date as string | null) ?? null, target_shift_id: (a.target_shift_id as string | null) ?? null })), shiftDateById);
       const worked = new Set(rows.filter((r) => !r.future && !r.cancelled && !!r.inHm).map((r) => r.bizDate)); // ★0195: 出勤した日（打刻あり）だけ日ごとの控除の対象
       const deds = dayRules.length ? dailyDeductionsOf(effectiveDeductionsOf(dayRules, rcByCast.get(c.id), ovByCast.get(c.id)), ddByCast.get(c.id), worked) : undefined;

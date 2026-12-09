@@ -115,9 +115,10 @@ export function joinSetPlusConfirmOf(a: { setMin: number; setFee: number; allIn:
   const name = a.allIn ? `合流 初回料金(${a.setMin}分) 税・サ込` : `合流セット(${a.setMin}分)`;
   return `セットの時間を過ぎています。人数を 1 名増やすと、「${name}」¥${a.setFee.toLocaleString("ja-JP")} が 1 名分、明細に足されます。よろしいですか？\n（押し間違いを戻すだけのときは、足された行を明細から外してください）`;
 }
-/** セット行の注記（checks.set_frozen＝セット終了後に人数が変わった伝票） */
+/** セット行の注記（checks.set_frozen＝人数が変わった伝票・行の「人数を直す」をした伝票）。★束 E-3 の足し（食い違い 54）: 0283 の後は
+ *  セットの時間の中でも卓の −＋ で凍結する（check_set_people）＝「セット終了後の」を外す。合わせるのは行の「人数を直す」（check_line_set_qty） */
 export function setFrozenNoteOf(frozen: boolean | null | undefined): string | null {
-  return frozen ? "確定（セット終了後の人数変更＝セット料金は引き直しません）" : null;
+  return frozen ? "確定（卓の人数を変えても、セットの行は動きません。合わせるときは「人数を直す」）" : null;
 }
 
 // ── 389 キャストのレジ端末 ─────────────────────────────────────────────────

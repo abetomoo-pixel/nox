@@ -7,7 +7,7 @@
 // #12 雇用係数は payOf 内（withholdingOf の taxMode 分岐）と simAddedPay（追加出勤の限界額）で既に実装済み
 //   （委託 1−0.1021／雇用 1.0）。社労士回答は pay.ts の当該1箇所差替で自動追従。
 
-import { payOf, type PayResult, type CompPlan, type PlanOverride, type TaxMode } from "../pay";
+import { payOf, type PayResult, type CompPlan, type PlanOverride, type TaxMode, type ExtNomInput } from "../pay";
 import { roundYen } from "../money";
 import { buildPayInput, type CastRaw, type StoreMasters } from "./assemble";
 
@@ -46,6 +46,7 @@ export type SimInput = {
   arDeduct?: number; // 売掛天引き（既定 0・cast の ar は注記誘導ゆえ通常 0）
   advanceDeduct?: number; // 前借り天引き（cast の open 残・既定 0）
   okuriDeduct?: number; // 送り実費天引き（cast の open 残・既定 0）
+  ext?: ExtNomInput; // ★束 E-3 版 2（U8）: 延長指名の回（未指定＝0＝今と同じ・確定と同じ payOf の式）
 };
 
 // 仮パラメータから CastRaw を組み、buildPayInput→payOf を回す（DB 非依存の純経路）。
@@ -97,6 +98,7 @@ export function simulate(inp: SimInput): PayResult {
     // ★裁定98: sim は employment/平均賃金を持たない＝payOf の sim 経路（sanction は現行式同値・cap なし）。
     employment: null,
     avgDailyWage: null,
+    ...(inp.ext ? { ext: inp.ext } : {}), // ★束 E-3 版 2（U8）: 入力がある時だけキーを持つ（無い＝今と 1 バイト同じ）
   };
   return payOf(
     // ★extrasTotal=0＝シミュレータは出勤ボーナスを扱わない（確定側の incentives は DB 由来で仮パラメータに無い）。

@@ -100,9 +100,11 @@ export default function TimePricingPanel({ storeId, initial }: { storeId: string
           <SegmentTabs value={per} onChange={(v) => setPer(v)} options={[["table", "卓単位"], ["person", "人数単位"]] as const} ariaLabel="単位" />
         </FieldStack>
         {/* E8-1b F1: 単位の説明を明文化（実機目視所感＝卓/名の意味が伝わらない） */}
-        <p style={{ fontSize: 11.5, color: "var(--sub)", margin: 0, lineHeight: 1.7 }}>
+        {/* ★束 E-3 の足し（食い違い 54・0283 の後の動き）: 卓の −＋ は付いた行を動かさない（check_set_people）・合わせるのは行の「人数を直す」（check_line_set_qty）と「＋」の窓の「セットを足す」（check_people_join） */}
+        <p style={{ fontSize: 11.5, color: "var(--sub)", margin: 0, lineHeight: 1.7 }} data-time-per-note="1">
           卓単位＝1伝票につきセット・延長を各1つ計上します（人数に関係なく同額）。<br />
-          人数単位＝伝票の人数 × 料金で計上します（開卓時の人数と、伝票ヘッダでの人数変更に自動で追随）。
+          人数単位＝人数 × 料金で計上します。セットは開卓の時の人数、延長は付いた時の人数で付き、あとで卓の人数を変えても、付いた行は動きません。<br />
+          人数を合わせるときは、明細の行の「人数を直す」か、卓の「＋」で増やした時に出る「セットを足しますか」で「セットを足す」を選びます。
         </p>
       </div>
       <div className="nox-actions" style={{ marginTop: 16 }}>{/* ★裁定244: フォーム直下の保存＝中央 */}

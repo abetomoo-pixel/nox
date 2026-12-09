@@ -5,10 +5,11 @@
 //   日計＝時給分＋バック−罰金。月でしか決まらない項目（スライドの判定・源泉・固定控除・前借り・送り・売上バック・手当・丸め）は日に割らず
 //   「月のまとめ」＝①月で決まる支給（gross−Σ(時給分＋バック)）②控除（(gross−net)−Σ罰金）③差引＝net。恒等: Σ日計＋①−②＝net（suite で golden と突合）。
 import { roundYen } from "../money";
+import type { ExtNomInput } from "../pay"; // ★束 E-3 版 2（U6）: 延長指名のバックの日ごとの材料
 
 export type WageDayLike = { d: number; hours: number; hourly: number };
-export type DailyBackInput = { bizDate: string; hon: number; jonai: number; dohan: number; honAmt: number; jonaiAmt: number; drink: number; champ: number; bottle: number; calc: number };
-export type BackPlanLike = { honBack: number; jonaiBack: number; dohanBack: number; honBackMode?: "per_count" | "rate"; honBackRate?: number | null; jonaiBackMode?: "per_count" | "rate"; jonaiBackRate?: number | null };
+export type DailyBackInput = { bizDate: string; hon: number; jonai: number; dohan: number; honAmt: number; jonaiAmt: number; drink: number; champ: number; bottle: number; calc: number; ext?: ExtNomInput }; // ★束 E-3 版 2（U6）: ext＝その日の延長指名の回と無料の指名（旗 mig0279On() の店だけ・無い日はキーなし＝今と同じ）
+export type BackPlanLike = { honBack: number; jonaiBack: number; dohanBack: number; honBackMode?: "per_count" | "rate"; honBackRate?: number | null; jonaiBackMode?: "per_count" | "rate"; jonaiBackRate?: number | null; honExtBack?: number | null; jonaiExtBack?: number | null }; // ★束 E-3 版 2（U6）: 延長時のバック額（null＝指名バックと同額＝pay.ts と同じ）
 export type DailyFineInput = { amount: number; reason: string; source: string; biz_date?: string | null; target_shift_id?: string | null };
 export type DailyBacks = { hon: number; jonai: number; dohan: number; drink: number; champ: number; bottle: number; calc: number; total: number };
 export type DailyPayRow = { bizDate: string; hours: number; hourly: number | null; wage: number; backs: DailyBacks; fine: number; fineNotes: string[]; ded: number; dedNotes: string[]; total: number }; // ★0195: ded＝その日に引いた日ごとの控除
@@ -37,8 +38,16 @@ export function dailyWageOf(wdays: readonly WageDayLike[], period: string): Map<
 export function dailyBacksOf(plan: BackPlanLike | null, rows: readonly DailyBackInput[]): Map<string, DailyBacks> {
   const m = new Map<string, DailyBacks>();
   for (const r of rows) {
-    const hon = plan ? (plan.honBackMode === "rate" ? roundYen((r.honAmt * (plan.honBackRate ?? 0)) / 100) : r.hon * plan.honBack) : 0;
-    const jonai = plan ? (plan.jonaiBackMode === "rate" ? roundYen((r.jonaiAmt * (plan.jonaiBackRate ?? 0)) / 100) : r.jonai * plan.jonaiBack) : 0;
+    // ★束 E-3 版 2（U6・PLAN_E3 の U6）: 延長指名のバック（pay.ts の extBackOf と同じ式を日に写す）＝本指名・場内の列に足す。無料の指名（honFree／jonaiFree）は定額の本数から引く（pay.ts と同じ）。
+    //   ext の無い日（旗 false・延長指名の無い店）は今と 1 円も同じ。日ごとの丸め（割合）と月の 1 回丸めの差は「月のまとめ」が吸収する（指名バックの率と同じ扱い）。
+    //   日払いの上限（daily_pay_cap_tiers・束 F の 134 で外す）には触らない＝この表は「日別の算定給与」だけ。
+    const x = r.ext;
+    const extOf = (mode: "per_count" | "rate" | undefined, rate: number | null | undefined, amt: number, n100: number, n50: number, per: number): number =>
+      mode === "rate" ? roundYen((amt * (rate ?? 0)) / 100) : n100 * per + n50 * Math.floor((per * 50) / 100);
+    const extHon = plan && x ? extOf(plan.honBackMode, plan.honBackRate, x.honAmt, x.hon100, x.hon50, plan.honExtBack ?? plan.honBack) : 0;
+    const extJonai = plan && x ? extOf(plan.jonaiBackMode, plan.jonaiBackRate, x.jonaiAmt, x.jonai100, x.jonai50, plan.jonaiExtBack ?? plan.jonaiBack) : 0;
+    const hon = (plan ? (plan.honBackMode === "rate" ? roundYen((r.honAmt * (plan.honBackRate ?? 0)) / 100) : (x ? Math.max(0, r.hon - x.honFree) : r.hon) * plan.honBack) : 0) + extHon;
+    const jonai = (plan ? (plan.jonaiBackMode === "rate" ? roundYen((r.jonaiAmt * (plan.jonaiBackRate ?? 0)) / 100) : (x ? Math.max(0, r.jonai - x.jonaiFree) : r.jonai) * plan.jonaiBack) : 0) + extJonai;
     const dohan = plan ? r.dohan * plan.dohanBack : 0;
     const cur = m.get(r.bizDate) ?? { hon: 0, jonai: 0, dohan: 0, drink: 0, champ: 0, bottle: 0, calc: 0, total: 0 };
     cur.hon += hon; cur.jonai += jonai; cur.dohan += dohan; cur.drink += r.drink; cur.champ += r.champ; cur.bottle += r.bottle; cur.calc += r.calc;

@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CompPlan, PlanOverride, Deduction, BackDef } from "../pay";
 import type { StoreMasters } from "./assemble";
+import { mig0279On } from "../rules-0175/flag"; // ★束 E-3 版 2（U8）: 延長時のバック額の列は 0279 の後
 
 function mapPlan(p: Record<string, unknown>): CompPlan {
   return {
@@ -26,6 +27,8 @@ function mapPlan(p: Record<string, unknown>): CompPlan {
     productBackMode: (p.product_back_mode ?? "product_rule") as CompPlan["productBackMode"],
     productBackRate: (p.product_back_rate ?? null) as number | null,
     productBackFixed: (p.product_back_fixed ?? null) as number | null,
+    // ★束 E-3 版 2（U8・PLAN_E3 の U8）: 延長時のバック額（null＝指名バックと同額）＝collect と同じく 2 つとも null のプランはキーを持たない（今と同じ形）
+    ...(p.hon_ext_back != null || p.jonai_ext_back != null ? { honExtBack: (p.hon_ext_back ?? null) as number | null, jonaiExtBack: (p.jonai_ext_back ?? null) as number | null } : {}),
   };
 }
 
@@ -65,7 +68,8 @@ async function loadMasters(sb: SupabaseClient, storeId: string): Promise<StoreMa
   };
 }
 
-const PLAN_COLS = "id, name, base, hon_back, jonai_back, dohan_back, sales_slide, point_slide, hon_back_mode, hon_back_rate, jonai_back_mode, jonai_back_rate, product_back_mode, product_back_rate, product_back_fixed, norm_sales_target";
+const PLAN_COLS_BASE = "id, name, base, hon_back, jonai_back, dohan_back, sales_slide, point_slide, hon_back_mode, hon_back_rate, jonai_back_mode, jonai_back_rate, product_back_mode, product_back_rate, product_back_fixed, norm_sales_target";
+const planCols = (): string => PLAN_COLS_BASE + (mig0279On() ? ", hon_ext_back, jonai_ext_back" : ""); // ★束 E-3 版 2（U8）: 旗 false の間は読まない（列の無い DB でも今と同じ）
 
 // ★便 P173 T-2（起票110）: 試算にも行型コンポーネント（達成ボーナスの段・最低保証）を載せる＝確定（collect）と同じ payOf の入力。
 //   プラン既定の売上目標（norm_sales_target）は試算の「売上目標」の初期値（simPlanTargets）。
@@ -100,8 +104,8 @@ export async function loadCastSimData(sb: SupabaseClient): Promise<CastSimData> 
   let targets: Record<string, number> = {};
   let override: PlanOverride | undefined;
   if (cp?.plan_id) {
-    const { data: plan } = await sb.from("comp_plans").select(PLAN_COLS).eq("id", cp.plan_id as string).maybeSingle();
-    if (plan) { plans = await withComponents(sb, [plan as Record<string, unknown>]); targets = targetsOf([plan as Record<string, unknown>]); } // ★便 P173 T-2
+    const { data: plan } = await sb.from("comp_plans").select(planCols()).eq("id", cp.plan_id as string).maybeSingle();
+    if (plan) { plans = await withComponents(sb, [plan as unknown as Record<string, unknown>]); targets = targetsOf([plan as unknown as Record<string, unknown>]); } // ★便 P173 T-2
     override = (cp.overrides_json ?? undefined) as PlanOverride;
   }
   const [advR, trR] = await Promise.all([
@@ -116,8 +120,8 @@ export async function loadCastSimData(sb: SupabaseClient): Promise<CastSimData> 
 // store: 指定店の active プラン（owner は org 全店 RLS ゆえ store_id 明示必須）・天引きなし。
 export async function loadStoreSimData(sb: SupabaseClient, storeId: string): Promise<StoreSimData> {
   const masters = await loadMasters(sb, storeId);
-  const { data: rows, error } = await sb.from("comp_plans").select(PLAN_COLS).eq("store_id", storeId).eq("is_active", true).order("name");
+  const { data: rows, error } = await sb.from("comp_plans").select(planCols()).eq("store_id", storeId).eq("is_active", true).order("name");
   if (error) throw new Error(`sim plans: ${error.message}`);
-  const list = (rows ?? []) as Record<string, unknown>[];
+  const list = (rows ?? []) as unknown as Record<string, unknown>[];
   return { plans: await withComponents(sb, list), masters, targets: targetsOf(list) }; // ★便 P173 T-2
 }

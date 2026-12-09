@@ -27,6 +27,7 @@ import { HOURLY_AFTER_SAVE_JA } from "@/lib/nox/payroll/hourly-bands"; // ★相
 import { hourlyBandsOn } from "@/lib/nox/rules-0175/flag"; // ★時間帯の時給 // ★0202f // ★2026-11-17 夜（相談役 Y3b）: 報酬率の段
 import type { PayRateTier } from "@/lib/nox/rules-0175/canon";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep P-3
+import { mig0279On } from "@/lib/nox/rules-0175/flag"; // ★束 E-3（U12）: 延長時のバック額
 import { PLAN_AXIS_CONFIRM_TEXT, PLAN_REWARD_AXIS_LABEL, planAxisNeedsConfirmOf, planRewardAxisOf, planRewardAxisPatchOf, slideFieldsOf, STORE_AXIS_SHORT, type PlanRewardAxis } from "@/lib/nox/rules-0175/settings";
 import { rewardAxisOf } from "@/lib/nox/store-systems"; // ★便 P175-prep P-3（裁定412 追補）→★便 M5 M-36: 表示だけ（planRewardAxisPatchOf は使わない）
 import {
@@ -232,6 +233,8 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
   const [secErr, setSecErr] = useState<Record<string, string>>({});
   // ★夜便 2026-11-20 N2（Agoora 18:08 の決定 3＝画面だけ）: 報酬の軸は押した瞬間に保存しない＝下書き（null＝変えていない）→「保存」で確定
   const [axisDraft, setAxisDraft] = useState<PlanRewardAxis | "store" | null>(null);
+  const [extBack, setExtBack] = useState<{ hon: string; jonai: string } | null>(null); // ★束 E-3（U12）: 延長時のバック額の下書き（null＝保存済みの値を出す）
+  const [extBackBusy, setExtBackBusy] = useState(false);
   const [axisBusy, setAxisBusy] = useState(false);
   useEffect(() => { setAxisDraft(null); }, [draft.id]);
   // ③ 固定名プリセット（裁定101 補正3・器＝custom_back_defs）
@@ -613,6 +616,27 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
               </>); })()}
           </p>
         )}
+        {mig0279On() && draft.id && (() => { /* ★束 E-3（U12・裁定568）: 延長 1 回ごとの延長本指名・延長場内指名のバック額（空＝指名バックと同額・0＝付けない）。延長指名の新しい版の伝票（ext_rule_ver=2）だけに効く。保存＝comp_plan_ext_set */
+          const cur = plans.find((x) => x.id === draft.id) as { hon_ext_back?: number | null; jonai_ext_back?: number | null } | undefined;
+          const shown = extBack ?? { hon: cur?.hon_ext_back == null ? "" : String(cur.hon_ext_back), jonai: cur?.jonai_ext_back == null ? "" : String(cur.jonai_ext_back) };
+          const save = async () => {
+            if (!draft.id || !extBack) return;
+            setExtBackBusy(true);
+            const { error } = await supabase.rpc("comp_plan_ext_set", { p_plan_id: draft.id, p_patch: { hon_ext_back: extBack.hon === "" ? null : Number(extBack.hon), jonai_ext_back: extBack.jonai === "" ? null : Number(extBack.jonai) } });
+            setExtBackBusy(false);
+            if (error) { setSecErr((e) => ({ ...e, 延長のバック: compErrJa(error.message) })); return; }
+            setMsg("延長時のバック額を保存しました"); setExtBack(null); await reload();
+          };
+          return (
+            <div data-plan-ext-back="1" style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <span>延長 1 回ごとのバック（空＝指名バックと同額・0＝付けない）:</span>
+              <label style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>本指名 <MoneyInput value={shown.hon} onChange={(v) => setExtBack({ ...shown, hon: v })} disabled={!isOwner || extBackBusy} width={110} ariaLabel="延長本指名のバック" /></label>
+              <label style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>場内指名 <MoneyInput value={shown.jonai} onChange={(v) => setExtBack({ ...shown, jonai: v })} disabled={!isOwner || extBackBusy} width={110} ariaLabel="延長場内指名のバック" /></label>
+              {isOwner && extBack && <button type="button" data-plan-ext-back-save="1" style={{ ...t.btnGold, ...t.btnSm }} disabled={extBackBusy} onClick={() => void save()}>{extBackBusy ? "保存中…" : "保存"}</button>}
+              {isOwner && extBack && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={extBackBusy} onClick={() => setExtBack(null)}>やめる</button>}
+            </div>
+          );
+        })()}
         {/* ★2026-11-17 夜（相談役 Y3b）: 報酬率の段＝owner だけ・保存済みプランで報酬の軸が報酬率のときだけ（最大 10 段・RPC と同じ検査・保存は comp_plan_ext_set）。式は不変 */}
         {rules0175On() && draft.id && isOwner && planRewardAxisOf(plans.find((x) => x.id === draft.id) as { reward_axis?: string | null } | undefined, settings) === "pay_rate" && (() => {
           const pl = plans.find((x) => x.id === draft.id) as { pay_rate_tiers?: PayRateTier[] | null; slide_streak_n?: number | null } | undefined;
