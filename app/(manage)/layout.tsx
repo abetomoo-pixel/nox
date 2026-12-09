@@ -253,7 +253,7 @@ export default async function ManageLayout({ children }: { children: React.React
           cast は項目が レジ 1本のみ＝その他は出ない（従来と同一）。 */}
       {/* ★裁定275 追補2-1（N4）: 下タブ 5 本＝ホーム／レジ／日報／シフト／メニュー（残り＋お知らせ）。歯車はヘッダー右へ */}
       <TabBar groups={navGroups} spPriority={["/dashboard", "/register", "/report", "/shift"]} hideSide />
-      <KioskPersonGuard idleMinutes={kioskPersonIdleMinutesOf(storeRows?.[0]?.settings_json) /* ★2026-11-13（相談役■2 c）: 店の設定に従う（3〜10 分・既定 10）＝3 分の上限（Math.min）はやめた */} role={role as string} name={meName} />{/* ★裁定469（M-128）: 無操作 3 分で端末へ戻る（店設定が短ければ店設定） */}{/* ★便 M5 M-49: 印が無ければ描画 0 */}
+      <KioskPersonGuard idleMinutes={kioskPersonIdleMinutesOf(storeRows?.[0]?.settings_json) /* ★2026-11-13（相談役■2 c）: 店の設定に従う（3〜10 分・既定 10）＝3 分の上限（Math.min）はやめた */} role={role as string} name={meName} cookieOn={kioskPersonOn} /* ★356（12/8 小さい物）: 印が無くても cookie の本人セッションなら帯と無操作の戻しを出す */ />{/* ★裁定469（M-128）: 無操作 3 分で端末へ戻る（店設定が短ければ店設定） */}{/* ★便 M5 M-49: 印が無ければ描画 0 */}
     </div>
   );
 }

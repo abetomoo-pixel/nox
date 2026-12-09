@@ -68,13 +68,15 @@ const VIEW_DEFS: Array<{ key: string; label: string; actions: string[] | null }>
   },
   {
     key: "sensitive", label: "機微アクセス",
-    actions: ["read_cast_sensitive", "read_cast_mynumber_masked", "read_cast_mynumber", "cast_create_sensitive"], // ★#258
+    actions: ["read_cast_sensitive", "read_cast_mynumber_masked", "read_cast_mynumber", "cast_create_sensitive", // ★#258
+      "set_cast_sensitive", "cast_mynumber_discard", "read_staff_sensitive", "set_staff_sensitive", "read_member_profile", "member_profile_store_save"], // ★319（12/8 小さい物）: スタッフの機微・本人の情報（住所・電話・口座）の閲覧と店の登録も（関数は前から監査に書いている＝0193・0226）
   },
   {
     key: "perm", label: "権限・端末",
     actions: [
       "staff_change_role", "staff_create", "staff_deactivate", "staff_reactivate", "staff_transfer_store",
       "cast_invite", "kiosk_provision", "kiosk_deactivate", "set_store_cast_register",
+      "set_membership_role", "owner_transfer", // ★319（12/8 小さい物）: 今の役割の変更（0193）とオーナーの移譲も（前は「すべて」にだけ出た）
     ],
   },
 ];
@@ -291,7 +293,7 @@ export default function AuditBoard({ users, stores }: {
           {alerts && <span className="nox-stpill" style={{ marginLeft: "auto" }} data-audit-alerts={alerts.length}>直近 30 日 {alerts.length} 件</span>}
         </div>
         <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: "6px 0 8px", lineHeight: 1.7 }}>
-          自動で拾い上げます＝伝票の取消で ¥{AUDIT_HIGH_VOID_YEN.toLocaleString("en-US")} 以上・機微情報の閲覧が 6〜17 時台（営業時間外）。
+          自動で拾い上げます＝伝票の取消で ¥{AUDIT_HIGH_VOID_YEN.toLocaleString("en-US")} 以上・機微情報（キャストとスタッフ・本人の情報）の閲覧が店の営業時間の外（定休日を含む・営業時間を設定した店だけ）。{/* ★319（12/8 小さい物）: 判定は店設定の営業時間（裁定443 9-①）＝定数の 6〜17 時ではない */}
         </p>
         {alerts === null ? <Loading /> : alerts.length === 0 ? <p style={{ fontSize: 12.5, color: "var(--sub)" }}>該当はありません。</p> : (
           <div style={{ display: "grid", gap: 4 }}>
@@ -540,7 +542,7 @@ export default function AuditBoard({ users, stores }: {
         <section className="nox-panel">
           <h3>機微情報へのアクセス</h3>
           <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "-4px 0 10px" }}>
-            本名・生年月日・マイナンバー・税務情報の閲覧記録（表示中のページから抽出）。
+            本名・生年月日・マイナンバー・税務情報・スタッフの機微情報・本人の情報（住所・電話・口座）の閲覧と登録の記録（表示中のページから抽出）。{/* ★319（12/8 小さい物） */}
           </p>
           {(() => {
             const rows = logs.filter((l) => (VIEW_DEFS[2].actions ?? []).includes(l.action));
@@ -557,7 +559,7 @@ export default function AuditBoard({ users, stores }: {
             ));
           })()}
           <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
-            営業時間外（6〜17 時台）の閲覧は「操作履歴」タブの要確認のアラートに出ます。
+            店の営業時間の外（定休日を含む・営業時間を設定した店だけ）の閲覧は「操作履歴」タブの要確認のアラートに出ます。{/* ★319（12/8 小さい物） */}
           </p>
         </section>
 

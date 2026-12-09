@@ -205,6 +205,14 @@ const HEX64 = /^[0-9a-f]{64}$/;
     await ownerSb.auth.signOut().catch(() => undefined);
   }
 
+  { // ★375（12/8 小さい物）: LINE の push の入口＝本文は通知の行の body・スタッフはシフトの許可・種類の ON／OFF をサーバで・lineKind は通知の種類から決まる物だけ
+    const lp = src("app/api/line/push/route.ts"), nt = src("lib/nox/people/notify.ts");
+    const { linePushKindAllowedOf, LINE_PUSH_NOTIF_TTL_MS } = await import("../lib/nox/line/push-guard");
+    check("on3(375-1) route：呼ぶ側の字（text）を受けない・notifId だけ・本文は cast_notifications の body・作った人が今の人・10 分以内", !lp.includes("body.text") && lp.includes("const notifId = typeof body.notifId === \"string\" ? body.notifId : \"\";") && lp.includes("text: row.body,") && lp.includes("row.created_by !== me.id") && lp.includes("Date.now() - Date.parse(row.created_at) > LINE_PUSH_NOTIF_TTL_MS") && LINE_PUSH_NOTIF_TTL_MS === 600_000);
+    check("on3(375-2) route：スタッフは auth_staff_can_shift が true の時だけ・種類の ON／OFF（lineNotifyOnOf）をサーバでも見る（OFF＝204）", lp.includes("if (authRole === \"staff\") { const { data: canShift } = await supabase.rpc(\"auth_staff_can_shift\"); if (canShift !== true) return NextResponse.json({ error: \"forbidden\" }, { status: 403 }); }") && lp.includes("if (!lineNotifyOnOf((st?.settings_json ?? null) as Record<string, unknown> | null, lineNotifyKindOfNotif(lineKind ?? row.kind, { remind }))) return new NextResponse(null, { status: 204 });"));
+    check("on3(375-3) lineKind は通知の種類のまま・確定の知らせ（shift_added→shift_published）だけ・ほかは断る", linePushKindAllowedOf("shift_added", null) && linePushKindAllowedOf("shift_added", "shift_added") && linePushKindAllowedOf("shift_added", "shift_published") && !linePushKindAllowedOf("shift_removed", "shift_published") && !linePushKindAllowedOf("other", "notice"));
+    check("on3(375-4) 呼ぶ側（notifyCast）は字を送らず、今作った通知の id と lineKind・remind だけ", nt.includes("body: JSON.stringify({ notifId: typeof data === \"string\" ? data : null, lineKind: p.lineKind ?? null, remind: p.remind === true }) });") && !nt.includes("text: p.body"));
+  }
   if (fails.length) { console.error(`verify:nox-on3 FAIL ${fails.length}（pass ${pass}）\n` + fails.map((f) => ` - ${f}`).join("\n")); process.exit(1); }
   console.log(`verify:nox-on3 OK ${pass} checks（0176 client＝通知・登録→招待・LINE・連絡の確認／履歴・連絡先・シフト 5 件・催促・相手に通知）`);
 })().catch((e) => { console.error("verify:nox-on3 ERROR", e instanceof Error ? e.message : e); process.exit(1); });

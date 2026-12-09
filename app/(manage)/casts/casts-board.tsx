@@ -8,7 +8,7 @@ import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁�
 import { planMonthDefaultOf, planMonthFromOf, planMonthRangeOf } from "@/lib/nox/cast/plan-switch"; // ★0274 の画面（8／9）
 import { BAN_REDO_CONFIRM, BAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_CAST } from "@/lib/nox/staff/retire-auth"; // ★束 L（12/3）: 食い違い 26・112
 import { mig0201fOn } from "@/lib/nox/rules-0175/flag"; // ★0201f
-import { MYNUMBER_DISCARD_NOTE_0201F, MYNUMBER_IN_SERVICE_LABEL, MYNUMBER_LAST_PAY_YEAR_LABEL } from "@/lib/nox/mynumber/discard-text";
+import { MYNUMBER_DISCARD_NOTE_0201F, MYNUMBER_DUE_LABEL, MYNUMBER_IN_SERVICE_LABEL, MYNUMBER_LAST_PAY_YEAR_LABEL } from "@/lib/nox/mynumber/discard-text";
 import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more"; // ★便 M5b M-60
 import { PIN_DIGITS_LABEL, PIN_MAX, PIN_SHAPE_RE } from "@/components/nox/pin-pad"; // ★M-179: 桁数は 1 か所の定数から
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
@@ -431,7 +431,7 @@ export default function CastsBoard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { setGuaForm(null); setGuaMsg(null); }, [sel, dtab]); // 281-4: 選択・タブが変わったら節内のフォームと成否を消す
-  // ★0155（裁定309-3・便 S-3）: マイナンバーの廃棄候補（cast_mynumber_discard_candidates＝owner のみ・退店日の翌年 1/1 起算 7 年経過＋登録あり・全店）。owner 以外は取得も描画もしない（S-6）
+  // ★0155（裁定309-3・便 S-3）: マイナンバーの廃棄候補（cast_mynumber_discard_candidates＝owner のみ・★裁定576 で最後に報酬の支払いがあった年の翌年 2/1 から＋登録あり・全店）。owner 以外は取得も描画もしない（S-6）
   const [discardCands, setDiscardCands] = useState<{ cast_id: string; store_id: string; name: string; left_on: string | null; due_on: string; in_service?: boolean; last_tax_year?: number | null; registered_on?: string | null; retention_years?: number }[] | null>(null); // ★0201f（裁定483）: フラグ true で在籍中の印・最後に報酬の支払いがあった年・登録日・年数
   useEffect(() => {
     if (!isOwner) return;
@@ -917,7 +917,7 @@ export default function CastsBoard({
                   {mig0201fOn() && c.in_service && <span style={{ ...lbl, color: "var(--warning)" }} data-discard-in-service="1">{MYNUMBER_IN_SERVICE_LABEL}</span>}
                   {mig0201fOn() ? (c.last_tax_year != null ? <span style={lbl}>{MYNUMBER_LAST_PAY_YEAR_LABEL} <span className="num">{c.last_tax_year}</span></span> : c.registered_on ? <span style={lbl}>登録 <span className="num">{c.registered_on}</span></span> : null) : null}
                   {(!mig0201fOn() || !c.in_service) && c.left_on && <span style={lbl}>退店日 <span className="num">{c.left_on}</span></span>}
-                  <span style={{ ...lbl, color: "var(--bad)" }}>期限 <span className="num">{c.due_on}</span></span>
+                  <span style={lbl} data-discard-due="1">{MYNUMBER_DUE_LABEL} <span className="num">{c.due_on}</span></span>{/* ★裁定576: 「期限」の赤をやめ「目安」の字に（色は他の項目と同じ） */}
                   <button type="button" style={{ ...btnGhost, marginLeft: "auto" }}
                     onClick={() => { setSel({ kind: "cast", id: c.cast_id }); setDtab("basic"); }}>詳細</button>
                 </div>

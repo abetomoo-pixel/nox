@@ -34,7 +34,7 @@ check("m77(1-4) LINE 台帳の kind＝shift_published（既存の 4 kind の 1 �
 check("m77(1-5) client＝確定の成功後に人ごとに 1 通（notifyConfirmed→notifyCasts・kind shift_added・lineKind shift_published・ref shifts:最初の行）・文言に人数・公開（shift_period_publish）は無い",
   !sb.includes('supabase.rpc("shift_period_publish"') && (sb.match(/人に通知\$\{r\.failed\.length \?/g) ?? []).length === 2
   && nt.includes('(id) => ({ kind: "shift_added", lineKind: SHIFT_PUBLISHED_LINE_KIND, body: shiftConfirmedBody(targets.get(id) ?? []), ref: firstId.has(id) ? notifRefOf("shifts", firstId.get(id) as string) : null })')
-  && nt.includes("kind: p.lineKind ?? p.kind") && nt.includes("lineKind?: string"));
+  && nt.includes("lineKind: p.lineKind ?? null, remind: p.remind === true") /* ★375（12/8 小さい物）の張り替え 1 対 1：route へは字と種類を送らず、通知の id と lineKind（無ければ null＝route が通知の種類を使う） */ && nt.includes("if (p.line !== false && !(await lineNotifyAllowedOf(supabase, p.castId, p.lineKind ?? p.kind, { remind: p.remind }))) line = \"off\";") && nt.includes("lineKind?: string"));
 
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-m77 ALL PASS (${pass} assertions)`);

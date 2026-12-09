@@ -1051,8 +1051,13 @@ async function main() {
       p_org_id: orgAId, p_actor: actorId, p_run_id: runM, p_idem_key: randomUUID(),
       p_payslips: [{ cast_id: castA1aId, net: 2000, breakdown: { pay: { net: 5000 }, extras: [] }, ar_deducted: [{ receivable_id: rMine, amount: 3000 }], ar_carried: [] }],
     });
+    // ★280（裁定588）: mig payslips_visibility_280 の後は店の payslip_visibility が net_only／detail の時だけ本人が読める＝読みの間だけ A1 を 'detail'（すぐ元に戻す）
+    const { data: stA1 } = await admin.from("stores").select("settings_json").eq("id", storeA1Id).single();
+    const sjA1 = (stA1?.settings_json ?? {}) as Record<string, unknown>;
+    await admin.from("stores").update({ settings_json: { ...sjA1, payslip_visibility: "detail" } }).eq("id", storeA1Id);
     const ca = await signIn("castA1a");
     const { data: myPs } = await ca.from("payslips").select("period, net, breakdown_json").eq("period", "2027-03");
+    await admin.from("stores").update({ settings_json: sjA1 }).eq("id", storeA1Id);
     const mine = (myPs ?? [])[0] as { net: number; breakdown_json: { ar?: { action?: string; amount?: number }[] } } | undefined;
     const arSeen = (mine?.breakdown_json?.ar ?? []).filter((e) => e.action === "deducted").reduce((s, e) => s + (e.amount ?? 0), 0);
     check("F2e-1 /mine 代替: cast 本人が確定 payslip の breakdown_json.ar（売掛天引き −3000）を可視", !!mine && mine.net === 2000 && arSeen === 3000, JSON.stringify({ net: mine?.net, arSeen }));

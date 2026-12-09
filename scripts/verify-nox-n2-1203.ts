@@ -3,6 +3,7 @@
  *  1 収蔵 0272（単一トランザクション・begin の直後に lock_timeout・確定の文は最後の 1 つ・関数 7 本と列 1・新しい関数／表／ポリシーを作らない・ACL は最後の文のまま）
  *  2 61 料金の解決で無効のランクの行を外す（mig の 1 行）
  *  3 177 端末のみはソフトでも断る（mig の 1 行を外へ・decidePunch の順・打刻の設定の説明）／176 「使う」に戻す時に本人のスマホを黙って ON にしない
+ *    ★177 追補（裁定588）: 3 択「本人のスマホからも」×判定方法「店の端末のみ」の食い違いを店舗設定と打刻の設定の両方に赤の 1 行（n2(3-7)〜(3-9)）
  *  4 280 申請 3 つに店の設定の柵（drink_claim・punch_correction_request は 'on' だけ・reservation_request は 'off' で断る＝mine-settings.ts の既定と同じ）と和文
  *  5 250／249 納付の記録に監査と記録の時の額（課金の柵は入れない＝正本 B(e)）
  *  6 333 set_pricing_rule の VIP チャージの席種の柵（開卓の関数・料金の解決の席の扱いは変えない）
@@ -15,6 +16,7 @@ import { castPunchMethodsOf, castPunchOffOf } from "../lib/nox/store/ops-profile
 import { decidePunch, evaluateGeofence } from "../lib/nox/punch/geofence";
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 import { MINE_SETTINGS_DEFAULT, mineSettingsOf } from "../lib/nox/store/mine-settings";
+import { PUNCH_CONFLICT_TEXT_PUNCH_RULES, PUNCH_CONFLICT_TEXT_STORE_PROFILE, punchChoiceConflictOf } from "../lib/nox/punch/choice-conflict";
 
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: unknown) => { if (ok) pass++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail).slice(0, 300)}` : ""}`); };
@@ -69,6 +71,19 @@ check("n2(2-1) 61 料金の解決は無効のランクの行を外す（1 行）
   const sp = src("app/(manage)/master/store-profile-panel.tsx");
   check("n2(3-5) 176 店舗設定：使わないにする前の self を控え、使うに戻す時に渡す（読み込んだ時に使わないの店は false）",
     sp.includes("const selfBeforeOff = useRef(false);") && sp.includes("if (v !== \"on\") selfBeforeOff.current = form.ops.punch_methods.self;") && sp.includes("castPunchMethodsOf(v === \"on\", form.ops.punch_methods, undefined, v === \"on\" ? selfBeforeOff.current : undefined)"));
+  // ★177 追補（裁定588）: 食い違いの赤の 1 行（判定のソフト／ハードは問わない＝0272 ★2 はソフトでも断る）
+  const C = (punchMode: string | null, selfOn: boolean | null, restrictMode: string | null) => punchChoiceConflictOf({ punchMode, selfOn, restrictMode });
+  check("n2(3-7) 177 食い違い＝打刻する店（punch_mode が store でない）∧ 本人のスマホ ON ∧ 判定方法 tablet だけ",
+    C("punch", true, "tablet") && C(null, true, "tablet") && !C("store", true, "tablet") && !C("punch", false, "tablet") && !C("punch", null, "tablet")
+    && ["gps", "ip", "either", "both", null].every((m) => !C("punch", true, m)));
+  const sp7 = src("app/(manage)/master/store-profile-panel.tsx"), pr7 = src("app/(manage)/master/punch-rules-panel.tsx");
+  check("n2(3-8) 177 店舗設定：判定方法（保存済み）を読み、3 択の今の値と食い違う時に赤の 1 行（保存は止めない）",
+    sp7.includes("punch_methods, punch_restrict_mode\").eq(\"id\", storeSel).single();") && sp7.includes("punchChoiceConflictOf({ punchMode: form.punch_mode, selfOn: form.ops.punch_methods.self, restrictMode: restrictModeSaved })")
+    && sp7.includes('<p data-punch-conflict="store-profile" style={{ margin: "0 0 10px", fontSize: 12.5, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_STORE_PROFILE}</p>'));
+  check("n2(3-9) 177 打刻の設定：店舗設定の 3 択（保存済み）を読み、判定方法の今の値と食い違う時に赤の 1 行・字は両方とも「本人のスマホからは打刻できません」と直し方",
+    pr7.includes("punch_require_shift, punch_methods, settings_json\").eq(\"id\", storeSel).single();") && pr7.includes("punchChoiceConflictOf({ punchMode: choiceSaved.punchMode, selfOn: choiceSaved.selfOn, restrictMode: form.mode })")
+    && pr7.includes('<p data-punch-conflict="punch-rules" style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_PUNCH_RULES}</p>')
+    && PUNCH_CONFLICT_TEXT_STORE_PROFILE.includes("本人のスマホからは打刻できません") && PUNCH_CONFLICT_TEXT_PUNCH_RULES.includes("本人のスマホからは打刻できません") && PUNCH_CONFLICT_TEXT_PUNCH_RULES.includes("「店の端末（キオスク）だけ」"));
 }
 
 // 4 280

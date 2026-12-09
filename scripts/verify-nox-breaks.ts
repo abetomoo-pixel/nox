@@ -77,6 +77,12 @@ const swp = src("app/(manage)/staff/staff-work-panel.tsx");
 ok("(4-7) ★G3 店の画面のスタッフの時間の所に要対応の 1 行（店の画面だけ・旗 true だけ・キャストと同じ openBreakSummaryOf）", swp.includes('{scope === "store" && mig0214On() && (() => { const ob = openBreakSummaryOf(rows.map((r) => ({ castName: r.name, openBreakDates: staffOpenBreakDatesOf(r.days) })));') && swp.includes("data-staff-open-break={ob.count}") && swp.split("openBreakSummaryOf(").length === 2);
 ok("(4-6) 旗は true（★0214 版 2 を 2026-11-25 19:48:14 に本番適用・相談役 11/25 の便 G3）", flag.MIG_0214_APPLIED === true);
 
+// ★35（12/8 小さい物）: スタッフの日の修正の窓に休憩の直し（BreakEdit に membershipId・出勤の打刻がある日だけ・初期値は生の時刻・保存の後は窓を閉じて読み直す）
+{ const be = src("components/nox/break-edit.tsx");
+  ok("(4-8) ★35 BreakEdit は castId か membershipId（break_set に p_membership_id）", be.includes("export default function BreakEdit({ castId, membershipId, bizDate, spans, onSaved }: { castId?: string; membershipId?: string;") && be.includes("{ p_cast_id: castId ?? null, p_membership_id: castId ? null : (membershipId ?? null),"));
+  ok("(4-9) ★35 スタッフの日の修正の窓（data-staff-day-edit）に休憩の直し（data-staff-break-edit・旗 0214・出勤の打刻がある日・確定シフトから作った日は出さない）・初期値＝読んだ休憩の行（staffBreaks）", swp.includes("const [staffBreaks, setStaffBreaks] = useState<BreakRaw[]>([]);") && swp.includes("rawBreaks.push(...src.breaks.filter((b) => b.membershipId));") && swp.includes('if (!dayEdit.date || !d0?.inHm || d0.basis === "shift") return null;') && swp.includes("<BreakEdit key={`${r.m.id}|${dayEdit.date}`} membershipId={r.m.id} bizDate={dayEdit.date} spans={spans}") && swp.indexOf("data-staff-break-edit") > swp.indexOf("data-staff-day-edit"));
+}
+
 // ── (5) ★版 2 DB（旗 MIG_0214_APPLIED が true のときだけ・BEGIN … ROLLBACK＝残留 0・NOX_SKIP_DB=1 で飛ばす） ──
 //   前の営業日に出勤（退勤なし）と閉じていない休憩がある人が、今日の出勤 → 休憩 → 休憩終了 → 退勤を通せる（キャスト＝端末の kiosk_punch／kiosk_break・スタッフ＝staff_punch／kiosk_break）。
 //   試走の中の now() は 1 つ＝前の営業日の打刻は now() − 1 日。端末は試走の中だけ作る（ROLLBACK で消える）。

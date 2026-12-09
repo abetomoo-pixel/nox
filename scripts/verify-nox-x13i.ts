@@ -53,6 +53,11 @@ check("x13i(4-2) 提案の適用と罰金の確定＝run が無ければ payroll
 // live ②
 check("x13i(5-1) 一覧カード／詳細の判定期間＝loadPlans が slide_period／slide_apply を詰める", src("app/(manage)/casts/casts-board.tsx").includes("...({ slide_period: r.slide_period ?? null, slide_apply: r.slide_apply ?? null } as object)"));
 
+// ★270（12/8 小さい物）: 行の無い店の画面の値は norm_on false（給与の ?? false と同じ）＝検知だけの保存でノルマの減額の提案が出るようにならない
+{ const cs270 = src("app/(manage)/master/cast-comp/comp-sections.tsx");
+  check("sm-270 DEFAULT_PENALTY.norm_on＝false・給与は行が無い時 false と読む（collect の 2 か所）・保存はいつも penalty の今の値を送る（penaltyArgsOf の p_norm_on: p.norm_on）", cs270.includes("hours_per_shift: 5, norm_on: false,") && !cs270.includes("hours_per_shift: 5, norm_on: true,") && cs270.includes("export const DEFAULT_PENALTY: Penalty = {") && col.split("on: (pen?.norm_on as boolean) ?? false,").length === 3 && cs270.includes("p_hours_per_shift: p.hours_per_shift, p_norm_on: p.norm_on,"));
+}
+
 if (fails.length) { console.log(`✗ verify:nox-x13i 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.log(` - ${f}`); process.exit(1); }
 console.log(`verify:nox-x13i OK (${pass} checks)`);
 console.log("便 X13-I: ノルマ未達の減額の提案・アカウントメニュー・前借りの発行フォーム・一覧カードの判定期間");

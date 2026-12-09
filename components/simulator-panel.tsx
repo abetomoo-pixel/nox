@@ -291,7 +291,7 @@ export default function SimulatorPanel({
       {/* 指名・バック */}
       <fieldset style={s.fs}><legend style={s.lg}>指名・バック</legend>
         {/* D3: 方式に合わせて入力を出し分け（per_count=本数・rate=期間の指名料額）。
-            rate の母数は「レジで指名料を追加した伝票の指名料額」（裁定vi）＝本数入力はバックに効かないため出さない。 */}
+            rate の母数は「レジで本指名・場内指名にした時に伝票に入る指名料額」（裁定vi・★336 で字を合わせた）＝本数入力はバックに効かないため出さない。 */}
         <div style={s.row}>
           {effHonMode === "rate" ? (
             <label style={s.lbl}>本指名料額（期間）<br /><MoneyInput value={f.honShimeiAmt} onChange={setV("honShimeiAmt")} style={s.inp} ariaLabel="本指名料額" /></label>
@@ -325,7 +325,7 @@ export default function SimulatorPanel({
         )}
         {(effHonMode === "rate" || effJonaiMode === "rate") && (
           <p style={{ fontSize: 11, color: s.sub, margin: "0 0 6px" }}>
-            ※率方式は、レジで「指名料を追加」した伝票の指名料額が対象です。期間中の指名料額の合計を入れてください。
+            ※率方式は、レジの「この卓のキャスト」で本指名・場内指名にした時に伝票に入る指名料の額が対象です。期間中の指名料額の合計を入れてください。
           </p>
         )}
         {/* ★裁定113/123: 商品販売バックの入力軸は方式で出し分け（product_rule＝商品ごとのバック額／plan_rate＝商品売上／plan_fixed＝販売数）。

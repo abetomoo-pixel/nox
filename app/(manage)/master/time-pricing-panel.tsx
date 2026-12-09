@@ -91,7 +91,7 @@ export default function TimePricingPanel({ storeId, initial }: { storeId: string
         自動モードの時間料金は伝票グループ A に付きます（グループ分割の伝票は手動で調整してください）。
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <FieldStack label="時間制課金" note="自動＝経過から算出・手動＝明細行を手入力">{/* ★裁定382: セグメント 48px 幅 100% 金塗り */}
+        <FieldStack label="時間制課金" note="自動＝セットも延長も経過から算出・手動＝セットは開卓で自動で入ります。延長は明細から手で足します">{/* ★53（12/8 小さい物）: 手動でもセットの行は開卓で入る（check_open＝0279 の「両モード共通・額>0 のみ」）＝字を動きに合わせる */}{/* ★裁定382: セグメント 48px 幅 100% 金塗り */}
           <SegmentTabs value={mode} onChange={(v) => setMode(v)} options={[["manual", "手動"], ["auto", "自動"]] as const} ariaLabel="時間制課金" />
         </FieldStack>
         {row("セット料金", minStepper(setMin, setSetMin), feeStepper(setFee, setSetFee))}

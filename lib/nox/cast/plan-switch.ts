@@ -24,6 +24,10 @@ export function planSwitchMinOf(runs: { period: string; period_end: string | nul
 export const ymAddOf = (ym: string, n: number): string => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 export const planMonthLabelOf = (ym: string): string => `${Number(ym.slice(0, 4))} 年 ${Number(ym.slice(5, 7))} 月分から`;
 export const planMonthFromOf = (ym: string): string => `${ym}-01`;
+/** ★9（裁定588・案）: 割り当ての表の保存で送る p_valid_from＝選んだ月が今の割り当て（開いた行）の始まりと同じ月なら null（set_cast_plan の「その場で上書き」＝0205 v2 の今月以降に始まる行）・違う月なら月の 1 日（新しい行）。
+ *  同じ月を送ると set_cast_plan が 'bad valid_from' で断る（開いた行の開始日以下）＝上書きだけを直したい時に道が無かった。 */
+export const planValidFromArgOf = (validFrom: string, openFrom: string | null | undefined): string | null =>
+  openFrom && openFrom.slice(0, 7) === validFrom.slice(0, 7) ? null : validFrom;
 /** 選べる月の下限＝下限の日（planSwitchMinOf の返り＝最後に確定した期の翌日）を含む月（1 日でなければ次の月）・無ければ今月。上限＝今月＋12 */
 export function planMonthRangeOf(todayYmd: string, minYmd: string | null | undefined): { min: string; max: string } {
   const cur = todayYmd.slice(0, 7);

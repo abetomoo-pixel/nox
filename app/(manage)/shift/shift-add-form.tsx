@@ -164,6 +164,8 @@ export default function ShiftAddForm({
   const judgeOf = (ymd: string) => { const w = wishOf(ymd); return dayCastStateOf(w ? [{ start_hm: w.start_hm ?? "", end_hm: w.end_hm ?? "", kind: w.kind ?? "work" }] : [], selCast ? availByCast[selCast.id]?.[dowOf(ymd)] ?? null : null); };
   const availNgOf = (ymd: string) => judgeOf(ymd).why === "avail_ng";
   const consultOf = (ymd: string) => judgeOf(ymd).state === "consult";
+  // ★食い違い 199（12/8 夜の決め）: 休みの希望（kind 'off' か時刻なし＝札「休み希望」）の日は、出勤不可と同じく押しても選ばない＝下の帯で理由を求める
+  const offWishOf = (ymd: string) => { const w = wishOf(ymd); return !!w && ((w.kind ?? "work") === "off" || !w.start_hm || !w.end_hm); };
 
   // ★裁定112-D: 希望の表示写像＝end が閉店時刻と一致なら「〜LAST」（器に LAST は無い）
   const wishLabel = (w: WishRow) => {
@@ -237,6 +239,7 @@ export default function ShiftAddForm({
     if (sel[ymd]) { setSel((p) => { const n = { ...p }; delete n[ymd]; return n; }); return; }
     // ★不可日は原則クリック不可＝「それでも登録」（詳細バーの理由入力）だけが入口
     if (unavail.has(ymd) && !existOf(ymd)) return;
+    if (offWishOf(ymd) && !existOf(ymd)) return; // ★199: 休みの希望の日も「それでも登録」（理由）だけが入口
     setSel((p) => ({ ...p, [ymd]: entryFor(ymd) }));
   };
 
@@ -248,6 +251,7 @@ export default function ShiftAddForm({
         if (n[ymd]) continue;
         if (isClosed(ymd)) continue;
         if (unavail.has(ymd) && !existOf(ymd)) continue; // 不可は一括では拾わない（個別に理由）
+        if (offWishOf(ymd) && !existOf(ymd)) continue; // ★199: 休みの希望の日も一括では拾わない（個別に理由）
         if (availNgOf(ymd) && !existOf(ymd)) continue; // ★便 A M-65 (b): 基本の働き方が不可の曜日も飛ばす
         if (dows && !dows.includes(dowOf(ymd))) continue;
         n[ymd] = entryFor(ymd);
@@ -264,6 +268,7 @@ export default function ShiftAddForm({
         if (n[ymd]) continue;
         if (isClosed(ymd)) continue;
         if (unavail.has(ymd)) continue;
+        if (offWishOf(ymd)) continue; // ★199: 休みの希望の日は不足日の一括でも拾わない
         if (availNgOf(ymd)) continue; // ★便 A M-65 (b): 不足日の一括も不可の曜日は飛ばす
         if (existOf(ymd)) continue;
         const g = gapOf(requiredOf(ymd), assignedByDate[ymd] ?? 0, false);
@@ -393,6 +398,7 @@ export default function ShiftAddForm({
   const focusEx = focusDay ? existOf(focusDay) : undefined;
   const focusWish = focusDay ? wishOf(focusDay) : undefined;
   const focusUnavail = focusDay ? unavail.has(focusDay) : false;
+  const focusOffWish = focusDay ? offWishOf(focusDay) : false; // ★199
 
   return (
     <Modal onClose={onClose} maxWidth={980} scroll>
@@ -500,6 +506,7 @@ export default function ShiftAddForm({
                   <span style={{ color: "var(--ok)" }}>● 登録済み（クリックで時刻編集）</span>・
                   <span style={{ color: "var(--blue)" }}>● 出勤希望（選択で希望時間から）</span>・
                   <span style={{ color: "var(--bad)" }}>● 出勤不可（「それでも登録」で理由必須）</span>・
+                  <span style={{ color: "var(--bad)" }}>● 休み希望（「それでも登録」で理由必須）</span>・
                   <span style={{ color: "var(--bad)" }}>● 不可（基本の働き方の曜日）</span>・<span style={{ color: "var(--gold2)" }}>● 相談（基本の働き方）</span>・
                   ■ 定休日（操作不可）・<span style={{ color: "var(--bad)" }}>枠=時間競合（残っていると保存できません）</span>
                 </p>
@@ -535,6 +542,22 @@ export default function ShiftAddForm({
                         <input value={ovReason} onChange={(e) => setOvReason(e.target.value)}
                           placeholder="理由（本人了承済み 等・必須）" style={{ ...input, width: 220 }} />
                         <button style={{ ...btnLight, opacity: ovReason.trim() ? 1 : 0.45 }} disabled={!ovReason.trim()}
+                          onClick={() => {
+                            setSel((p) => ({ ...p, [focusDay]: entryFor(focusDay, ovReason.trim()) }));
+                            setOvReason("");
+                          }}>それでも登録</button>
+                      </div>
+                    )}
+                    {/* ★食い違い 199（12/8 夜の決め）: 休みの希望の日の「それでも登録」＝理由必須→override_reason（0296 が休みの希望の日にも残す）。出勤不可の日は上の塊だけ */}
+                    {focusOffWish && !focusUnavail && !sel[focusDay] && !focusEx && !isClosed(focusDay) && (
+                      <div data-offwish-override={focusDay} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8,
+                        border: "1px solid rgba(216,108,100,.3)", borderRadius: 7, padding: 8 }}>
+                        <span style={{ fontSize: 10.5, color: "var(--bad)" }}>
+                          この日は「休み希望」です。登録する場合は理由を残してください。
+                        </span>
+                        <input value={ovReason} onChange={(e) => setOvReason(e.target.value)} aria-label="休み希望の日に登録する理由"
+                          placeholder="理由（本人了承済み 等・必須）" style={{ ...input, width: 220 }} />
+                        <button style={{ ...btnLight, opacity: ovReason.trim() ? 1 : 0.45 }} disabled={!ovReason.trim()} data-offwish-override-go="1"
                           onClick={() => {
                             setSel((p) => ({ ...p, [focusDay]: entryFor(focusDay, ovReason.trim()) }));
                             setOvReason("");

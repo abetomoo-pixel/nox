@@ -15,6 +15,7 @@
  *  T6 事前照合（停止中同名の衝突・新規カテゴリ判定・type 別件数・同名警告）
  *  T7 ★141（Agoora 2026-11-29）: 一括でもカテゴリの既定（バック率・在庫の扱い）が当たる＝窓の注・RPC に送る形・当てる式の表
  *     （RPC が実際にその値で入れる事は verify:nox-inventory の段41(10) が DB で見る＝ここは DB を触らない）
+ *  T8 ★140 追補（裁定588）: 「5,000」「1,000」「12,000」（原価の欄なし）が価格 5・原価 0 に割れない・「5,0」「"5,000"」・原価ありの行は通す
  */
 import { readFileSync } from "node:fs";
 import { productDefaultsOfCategory } from "../lib/nox/master/category-defaults";
@@ -26,6 +27,9 @@ import {
   duplicateWarnings,
   PRODUCT_BULK_MAX_ITEMS,
   PRODUCT_BULK_MAX_CATEGORIES,
+  PRODUCT_BULK_SPLIT_PRICE,
+  PRODUCT_BULK_SPLIT_THOUSANDS,
+  PRODUCT_BULK_TOO_MANY_CELLS,
 } from "../lib/nox/product-bulk";
 
 let pass = 0;
@@ -177,6 +181,38 @@ function check(label: string, ok: boolean, detail?: string) {
   }
   check("T7 当てる式：カテゴリなし（未分類・新しく作るカテゴリ）→ バック 0%・在庫 管理しない",
     (productDefaultsOfCategory(null).backRate ?? 0) === 0 && productDefaultsOfCategory(undefined).trackStock === false);
+}
+
+// ── T8 ★140 追補（裁定588）: 千の位の「,」で割れた丸い値段（原価の欄なし）を価格 5・原価 0 に黙って割らない ──
+{
+  const one = (line: string) => parseProductBulk(line);
+  const split = (line: string) => { const r = one(line); return r.items.length === 0 && r.errors.length === 1 && r.errors[0].includes(PRODUCT_BULK_SPLIT_THOUSANDS); };
+  // 断る（カンマ区切り・"" なし・価格 1〜3 桁・原価 0 で始まる 3 桁）
+  for (const v of ["5,000", "1,000", "12,000", "100,000", "120,050"]) {
+    check(`T8 断る：「…,${v}」（原価の欄なし）は割れた千の位＝行の誤り`, split(`c,商品,ドリンク,${v}`), JSON.stringify(one(`c,商品,ドリンク,${v}`)));
+  }
+  check("T8 断る：全角の「，」で割れた「5，000」も同じ", split("c，商品，ドリンク，5，000"));
+  check("T8 「1,480」は前からの 140（原価が価格より大きい）の字のまま",
+    (() => { const r = one("c,商品,ドリンク,1,480"); return r.items.length === 0 && r.errors[0]?.includes(PRODUCT_BULK_SPLIT_PRICE); })());
+  // 止めない線（価格 5・原価 0 を本当に入れたい行）
+  const r50 = one("c,商品,ドリンク,5,0");
+  check("T8 通す：「5,0」＝価格 5・原価 0（0 を 1 字で書いた行）", r50.errors.length === 0 && r50.items[0]?.price === 5 && r50.items[0]?.cost === 0, JSON.stringify(r50));
+  const r500 = one("c,商品,ドリンク,500,0");
+  check("T8 通す：「500,0」＝価格 500・原価 0", r500.errors.length === 0 && r500.items[0]?.price === 500 && r500.items[0]?.cost === 0);
+  const r5q = one('c,商品,ドリンク,"5,000"');
+  check("T8 通す：\"5,000\" と \"\" で囲めば価格 5000・原価なし", r5q.errors.length === 0 && r5q.items[0]?.price === 5000 && r5q.items[0]?.cost === null, JSON.stringify(r5q));
+  const r5t = one("c\t商品\tドリンク\t5,000");
+  check("T8 通す：タブ区切りの「5,000」は価格 5000", r5t.errors.length === 0 && r5t.items[0]?.price === 5000 && r5t.items[0]?.cost === null);
+  check("T8 通す：区切りなしの「5000」は価格 5000・原価なし", one("c,商品,ドリンク,5000").items[0]?.price === 5000 && one("c,商品,ドリンク,5000").items[0]?.cost === null);
+  // 原価ありの行
+  const rc = one("c,商品,ドリンク,5000,1000");
+  check("T8 原価あり：「5000,1000」は価格 5000・原価 1000（そのまま）", rc.errors.length === 0 && rc.items[0]?.price === 5000 && rc.items[0]?.cost === 1000);
+  const rcq = one('c,商品,ドリンク,"5,000","1,000"');
+  check("T8 原価あり：\"5,000\",\"1,000\" は価格 5000・原価 1000", rcq.errors.length === 0 && rcq.items[0]?.price === 5000 && rcq.items[0]?.cost === 1000, JSON.stringify(rcq));
+  check("T8 原価あり：「5,000,1,000」（どちらも割れ）は 6 欄目に字＝前からの TOO_MANY", one("c,商品,ドリンク,5,000,1,000").errors[0]?.includes(PRODUCT_BULK_TOO_MANY_CELLS) === true);
+  check("T8 原価あり：「5000,000」（価格 4 桁）は割れの形でない＝価格 5000・原価 0 で通す（今までどおり）",
+    one("c,商品,ドリンク,5000,000").errors.length === 0 && one("c,商品,ドリンク,5000,000").items[0]?.cost === 0);
+  check("T8 原価あり：「800,300」（原価が小さい 3 桁・0 で始まらない）は今までどおり通す", one("c,商品,ドリンク,800,300").items[0]?.cost === 300);
 }
 
 if (fails.length) {

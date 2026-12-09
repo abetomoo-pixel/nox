@@ -61,5 +61,11 @@ check("w10(0186) 0186＝単一トランザクション・貼り先証明・表 s
 // フラグ
 check("w10(flag) MIG_0186_APPLIED＝true（★2026-10-27 手貼り後・mjs と同値）", /export const MIG_0186_APPLIED = true;/.test(src("lib/nox/rules-0175/flag.ts")) && /export const MIG_0186_APPLIED = true;/.test(src("scripts/demo/rules-0175-flag.mjs")));
 
+// ★319（12/8 小さい物）: 機微アクセスの絞り・要確認にスタッフの機微と本人の情報・権限の絞りに役割の変更とオーナーの移譲・説明の字は店の営業時間
+{ const al319 = auditAlertsOf([L({ id: "s", action: "read_staff_sensitive", at: "2026-10-26T01:30:00Z" }), L({ id: "m", action: "read_member_profile", at: "2026-10-26T02:30:00Z" }), L({ id: "n", action: "read_staff_sensitive", at: "2026-10-26T13:00:00Z" })].map((l) => ({ ...l, store_id: "s1" })), { hoursOf: () => NIGHT });
+  check("sm-319(1) 要確認：スタッフの機微・本人の情報の閲覧も営業時間の外で拾う（JST 10:30・11:30 は出る・22:00 は出ない）", J(al319.map((a) => [a.id, a.kind])) === J([["m", "off_hours_sensitive"], ["s", "off_hours_sensitive"]]));
+  check("sm-319(2) 機微アクセスの絞りに 6 つ（set_cast_sensitive・cast_mynumber_discard・read_staff_sensitive・set_staff_sensitive・read_member_profile・member_profile_store_save）・権限・端末に set_membership_role・owner_transfer・字＝店の営業時間の外（6〜17 時台の字 0）", ["set_cast_sensitive", "cast_mynumber_discard", "read_staff_sensitive", "set_staff_sensitive", "read_member_profile", "member_profile_store_save"].every((a) => ab.slice(ab.indexOf('key: "sensitive"'), ab.indexOf('key: "perm"')).includes(`"${a}"`)) && ["set_membership_role", "owner_transfer"].every((a) => ab.slice(ab.indexOf('key: "perm"'), ab.indexOf("];", ab.indexOf('key: "perm"'))).includes(`"${a}"`)) && ab.includes("機微情報（キャストとスタッフ・本人の情報）の閲覧が店の営業時間の外（定休日を含む・営業時間を設定した店だけ）") && !ab.includes("6〜17 時台") && ab.includes("店の営業時間の外（定休日を含む・営業時間を設定した店だけ）の閲覧は「操作履歴」タブの要確認のアラートに出ます。") && ab.includes("スタッフの機微情報・本人の情報（住所・電話・口座）の閲覧と登録の記録"));
+}
+
 if (fails.length) { console.error(`verify:nox-w10 FAIL ${fails.length}（pass ${pass}）\n` + fails.map((f) => ` - ${f}`).join("\n")); process.exit(1); }
 console.log(`verify:nox-w10 OK ${pass} checks（W-10 準備中の作る 8・消す 17）`);

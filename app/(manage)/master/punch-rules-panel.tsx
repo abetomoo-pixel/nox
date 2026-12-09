@@ -14,6 +14,7 @@ import SegSelect from "@/components/ui/seg-select";
 import { PUNCH_MODE_LABEL, SHIFT_GATE_LABEL, punchHardMissingOf, punchRulesFormErrOf, punchRulesPatchOf, type PunchRulesForm } from "@/lib/nox/punch/rules-form";
 import type { RestrictMode } from "@/lib/nox/punch/geofence";
 import { currentPositionOf } from "@/lib/nox/punch/self-client";
+import { PUNCH_CONFLICT_TEXT_PUNCH_RULES, punchChoiceConflictOf } from "@/lib/nox/punch/choice-conflict"; // ★177（裁定588）: 3 択と判定方法の食い違い
 import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（C）: 補足は項目の横の ⓘ（店舗情報のパネルと同じ形）
 
 type Store = { id: string; name: string };
@@ -33,11 +34,12 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [choiceSaved, setChoiceSaved] = useState<{ punchMode: string | null; selfOn: boolean | null }>({ punchMode: null, selfOn: null }); // ★177（裁定588）: 店舗設定の「打刻」（保存済み）＝食い違いの赤の 1 行だけに使う
 
   const load = useCallback(async () => {
     if (!storeSel) return;
     const { data, error } = await createClient().from("stores")
-      .select("punch_enforce, punch_restrict_mode, punch_lat, punch_lng, punch_radius_m, punch_allow_ip, punch_require_shift").eq("id", storeSel).single();
+      .select("punch_enforce, punch_restrict_mode, punch_lat, punch_lng, punch_radius_m, punch_allow_ip, punch_require_shift, punch_methods, settings_json").eq("id", storeSel).single();
     if (error || !data) { setMsg(`読み込みに失敗: ${error?.message ?? ""}`); return; }
     const list = (data.punch_allow_ip as string[] | null) ?? [];
     const f: PunchRulesForm = {
@@ -46,6 +48,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       radius: data.punch_radius_m == null ? "" : String(data.punch_radius_m), ipCount: list.length,
       requireShift: ((data.punch_require_shift as string | null) ?? "off") as PunchRulesForm["requireShift"],
     };
+    setChoiceSaved({ punchMode: (((data.settings_json ?? {}) as Record<string, unknown>).punch_mode as string | undefined) ?? null, selfOn: ((data.punch_methods ?? null) as { self?: boolean } | null)?.self ?? null }); // ★177
     setIps(list); setCur(f); setForm(f); setLoaded(true);
   }, [storeSel]);
   useEffect(() => { void load(); }, [load]);
@@ -119,6 +122,9 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
         <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定方法<InfoTip>位置か Wi-Fi＝どちらかが合えば打刻できる・位置と Wi-Fi＝両方が合わないと打刻できない。位置は端末の申告のため抑止と記録の意味が強い方法です。厳しくしたい店は Wi-Fi を含む方法を選んでください</InfoTip></div></div>
         <SegSelect value={form.mode} onChange={(v) => setForm((x) => ({ ...x, mode: v as RestrictMode }))} options={(["gps", "ip", "either", "both", "tablet"] as const).map((v) => [v, PUNCH_MODE_LABEL[v]] as const)} disabled={!canEdit} ariaLabel="判定方法" wrap style={{ flex: "1 1 100%", maxWidth: "100%", minWidth: 0 }} />
       </div>
+      {punchChoiceConflictOf({ punchMode: choiceSaved.punchMode, selfOn: choiceSaved.selfOn, restrictMode: form.mode }) && (/* ★177（裁定588）: 店舗設定の「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
+        <p data-punch-conflict="punch-rules" style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_PUNCH_RULES}</p>
+      )}
       {needPos && (
         <div style={row} data-punch-pos="1">
           <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>店の位置と半径<InfoTip>店の中で「いまいる場所を使う」を押すと緯度・経度が入ります。半径は 10〜100000 m</InfoTip></div></div>

@@ -505,7 +505,7 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
           </div>
         </div>
         <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
-          ※割合方式は、レジで「指名料を追加」した伝票の指名料額が対象です（本数で数えるバックとは別です）。
+          ※割合方式は、レジの「この卓のキャスト」で本指名・場内指名にした時に伝票に入る指名料の額が対象です（本数で数えるバックとは別です）。
         </p>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
 

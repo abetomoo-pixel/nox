@@ -13,7 +13,7 @@ import Modal from "@/components/ui/modal"; // ★2026-11-20 夕（相談役 ⑧A
 import { DAY_RULE_NOTE, DAY_RULE_OPTS, DED_KIND_CAST_OPTS, DED_PER_NOTE, DED_PER_OPTS_0195, dedAmountLabelOf, dedKindCastLabelOf, dedTargetLabelOf, dedUnitLabelOf } from "@/lib/nox/payroll/deduction-labels"; // ★0195（M-73）
 import { mig0195On, mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0195・★0205 v2
 import { bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★0205 v2: 営業日の今日（店の締めの時刻）
-import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf } from "@/lib/nox/cast/plan-switch"; // ★0205 v2 ★0274 の画面（8／9）: 月の形
+import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf } from "@/lib/nox/cast/plan-switch"; // ★0205 v2 ★0274 の画面（8／9）: 月の形
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）
 import { ResponsiveTable, SegmentTabs } from "@/components/ui/responsive-kit"; // ★裁定382（GV-B W-1）・373（W-3）
 import { createClient } from "@/lib/supabase/client";
@@ -208,8 +208,11 @@ export function compErrJa(msg: string | undefined): string {
   return errJa(msg); // ★裁定467（M-126）: 残りは辞書（不明は「処理できませんでした（bad xxx）」）
 }
 
+/** ★270（12/8 小さい物）: 行の無い店の画面の値。norm_on は false（給与は行が無い時 norm_on を false と読む＝collect.ts の ?? false と同じ）。
+ *  前は true＝「遅刻・当欠の検知」だけを保存すると、見えていない norm_on=true も入り、給与の画面にノルマ未達の減額の提案が出るようになった。
+ *  列の既定（0012 の default true）はそのまま＝画面がいつも明示値を送る（原則7）。 */
 export const DEFAULT_PENALTY: Penalty = {
-  fine_absent: 10000, fine_late: 3000, hours_per_shift: 5, norm_on: true,
+  fine_absent: 10000, fine_late: 3000, hours_per_shift: 5, norm_on: false,
   norm_days_flat: 5000, norm_days_per: 2000, norm_dohan_flat: 3000, norm_dohan_per: 1500,
   late_grace_min: 10, early_grace_min: 30, over_grace_min: 90,
   norm_shimei_flat: 0, norm_shimei_per: 0, norm_sales_flat: 0, norm_sales_per: 0, norm_sales_unit: 10000, // ★便 P174 T-3（0174 の列既定と同値）
@@ -534,7 +537,7 @@ export function PlanTab({ plans, isOwner, storeId, setMsg, reload }: { plans: Pl
 
       {/* ★裁定vi: 率方式の帰属系統は check_lines（レジで課金した指名料）＝本数カウントとは別系統。運用注記必須。 */}
       <p style={{ ...note, marginTop: 8 }}>
-        ※率方式は、レジで「指名料を追加」した伝票の指名料額が対象です（指名料を課金しなかった伝票は率バックに入りません）。
+        ※率方式は、レジの「この卓のキャスト」で本指名・場内指名にした時に伝票に入る指名料の額が対象です（指名料を課金しなかった伝票は率バックに入りません）。
       </p>
     </div>
   );
@@ -684,7 +687,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
     if (overrides === null) return;
     const validFrom = planMonthFromOf(rowDate[cid] || monthDefaultOf(cid)); // ★0274 の画面（8／9）: いつも月の 1 日を送る（空＝今月 1 日にさかのぼる形はやめた）
     // ★mig0116: p_valid_from＝空なら null 明示（現在行の上書き）・指定日なら履歴生成（裁定101 補正2）。
-    const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: cid, p_plan_id: pid, p_overrides: overrides, p_valid_from: validFrom || null });
+    const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: cid, p_plan_id: pid, p_overrides: overrides, p_valid_from: planValidFromArgOf(validFrom, cp?.valid_from) }); // ★9（裁定588・案）: 今の割り当てと同じ月＝null（その場で上書き）・違う月＝月の 1 日（新しい行）
     setMsg(error ? compErrJa(error.message) : `割当を保存しました（${planMonthLabelOf(validFrom.slice(0, 7))}適用）`);
     if (!error) {
       setRowDate((m) => ({ ...m, [cid]: "" }));

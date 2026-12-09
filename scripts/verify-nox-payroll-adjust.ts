@@ -479,6 +479,8 @@ async function main() {
             const f = frozenAdjustmentsOf(FROZEN_ROWS, 100_000);
             const bd = { pay: { net: 0, gross: 0, adjustOverflow: 0 }, extras: [], cast_name: "x", ...frozenAdjustmentKeys(f.shown, f.hiddenTotal) };
             const ps = await q<{ id: string }>(`insert into public.payslips (org_id, store_id, run_id, cast_id, period, breakdown_json, net) values ($1,$2,$3,$4,'2099-01',$5,0) returning id`, [orgA, storeA1, runId, myCast, JSON.stringify(bd)]);
+            // ★280（裁定588）: mig payslips_visibility_280 の後は店の payslip_visibility が net_only／detail の時だけ本人が読める＝savepoint sp7 の中で A1 を 'detail'（rollback で戻る）
+            await db.query(`update public.stores set settings_json = coalesce(settings_json, '{}'::jsonb) || '{"payslip_visibility":"detail"}'::jsonb where id = $1`, [storeA1]);
             if (rlsUids.castA1a) await asUid(rlsUids.castA1a);
             const mine = await q<{ breakdown_json: unknown; net: number }>(`select breakdown_json, net from public.payslips where id = $1`, [ps[0].id]);
             const txt = JSON.stringify(mine[0]?.breakdown_json ?? null);

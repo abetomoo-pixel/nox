@@ -9,7 +9,9 @@ const EXACT: Record<string, string> = {
   bottle_keep_register: "ボトルキープを登録", bottle_keep_out: "ボトルキープを出庫", receivable_open: "売掛を計上", receivable_collect: "売掛を回収", receivable_set_due: "売掛の期日を変更",
   payment_record_add: "支払いを記録", approval_request: "割引などを申請", approval_approve: "申請を承認", approval_reject: "申請を却下", approval_direct: "割引などを直接適用",
   daily_report_close: "日報を締めた", daily_report_reclose: "日報を締め直し", report_reopen: "日報の締めを解除", cash_diff_approve: "現金差異を承認",
-  read_cast_sensitive: "キャストの機微情報を閲覧", read_staff_sensitive: "スタッフの機微情報を閲覧", cast_create_sensitive: "キャストの機微情報を登録", set_cast_tax_profile: "キャストの税の設定",
+  read_cast_sensitive: "キャストの機微情報を閲覧", read_staff_sensitive: "スタッフの機微情報を閲覧", cast_create_sensitive: "キャストの機微情報を登録",
+  set_cast_sensitive: "キャストの機微情報を変更", set_staff_sensitive: "スタッフの機微情報を登録", read_member_profile: "本人の情報（住所・電話・口座）を閲覧", member_profile_store_save: "本人の情報（住所・電話・口座）を店が登録", // ★319（12/8 小さい物）
+  set_membership_role: "役割を変更", owner_transfer: "オーナーを移譲", /* ★319 */ set_cast_tax_profile: "キャストの税の設定",
   cast_create: "キャストを登録", cast_invite: "キャストを招待", cast_leave: "キャストの退店", set_cast_plan: "待遇プランを設定", set_cast_guarantee: "保証時給を設定", set_cast_pin: "キャストの PIN を設定",
   set_cast_register: "キャストのレジ使用を設定", set_cast_photo: "キャストの写真を変更", set_cast_norm: "キャストのノルマを設定", cast_contract_ack: "キャストが契約を確認",
   staff_create: "スタッフを登録", staff_deactivate: "スタッフの在籍を外す", staff_reactivate: "スタッフを復帰", staff_update_profile: "スタッフの情報を変更", staff_change_role: "スタッフの役職を変更",

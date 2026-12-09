@@ -272,7 +272,7 @@ const minePageSrc = fs.readFileSync("app/mine/page.tsx", "utf8");
 check("ms(2-19) 裁定315: 注記の文言・isFinalizedDay（月で判定）・注記は info（error に倒れない）・店側の修正フォーム（今日タブ①とモーダルが共用）と /mine の申請に出る・/mine は本人の明細がある期で判定",
   POST_FINALIZE_NOTE === "この日の給与は確定済みです。修正は記録され、差額は翌期の調整で扱います" && isFinalizedDay("2026-09-10", ["2026-09"]) && !isFinalizedDay("2026-10-01", ["2026-09"]) && !isFinalizedDay("", ["2026-09"])
   && pcmSrc.includes('<Message kind="info">{POST_FINALIZE_NOTE}</Message>') && pcmSrc.includes('.in("status", ["finalized", "paid"])') && shiftSrc.includes("<PunchCorrectionForm")
-  && minePcSrc.includes("isFinalizedDay(date, finalizedPeriods) && <Message kind=\"info\">{POST_FINALIZE_NOTE}</Message>") && minePageSrc.includes("finalizedPeriods={((slips ?? []) as { period: string }[]).map((s) => s.period)}"));
+  && minePcSrc.includes("isFinalizedDay(date, finalizedPeriods) && <Message kind=\"info\">{POST_FINALIZE_NOTE}</Message>") && minePageSrc.includes("finalizedPeriods={finalizedPeriodsMine} />") /* ★280（裁定588）: 表示しない店は期の字だけをサーバで読む＝verify-nox-c1118 c(4-7) */ && minePageSrc.includes(": ((slips ?? []) as { period: string }[]).map((s) => s.period); // ★280"));
 // ★裁定319／追補1（便 AB-4／AB-5）: 送りの本人発行・打刻端末発行
 const kioskSrc = fs.readFileSync("app/kiosk/page.tsx", "utf8");
 const minePunchSrc = fs.readFileSync("app/mine/punch-actions.tsx", "utf8");

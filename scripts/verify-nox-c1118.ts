@@ -101,6 +101,11 @@ const J = JSON.stringify;
   check("c(4-6) 前提＝payslips は cast 本人の行が読める（payslips_select）・確定の取り消しで行が消える＝行は確定・支払済みの期だけ・1 店 1 期 1 run",
     m16.includes("and (public.auth_role() <> 'cast' or cast_id = public.auth_cast_id())") && m16.includes("on public.payroll_runs (store_id, period);            -- 1店1期間1 run")
     && m158.includes("delete from public.payslips where run_id = p_run_id;"));
+  // ★280（裁定588）: 明細を「表示しない」店では mig payslips_visibility_280 の後に本人の payslips が 0 行＝修正申請の確定済みの期の注は期の字だけをサーバで読む（金額の列は読まない）
+  check("c(4-7) ★280 表示しない店（ms.payslip_visibility 'off'）だけ、修正申請の確定済みの期を admin で period の列だけ読む・表示する店は今までどおり明細の行から",
+    mp.includes('const pFinalPeriods = ms.payslip_visibility === "off" && meId ? go(createAdminClient().from("payslips").select("period").eq("cast_id", meId).order("period", { ascending: false }).limit(12)) : null;')
+    && mp.includes("const finalizedPeriodsMine: string[] = pFinalPeriods ? ((((await pFinalPeriods).data ?? []) as { period: string }[]).map((r) => r.period)) : ((slips ?? []) as { period: string }[]).map((s) => s.period);")
+    && mp.includes("finalizedPeriods={finalizedPeriodsMine} />") && !mp.includes("finalizedPeriods={((slips ?? []) as { period: string }[]).map((s) => s.period)}"));
 }
 
 if (fails.length) {

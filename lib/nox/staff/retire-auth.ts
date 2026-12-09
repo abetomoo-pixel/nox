@@ -14,9 +14,10 @@ export const unbanRedoShownOf = (a: { isActive: boolean; isSelf: boolean; isOwne
 /** ★食い違い 112（束 L・12/3）: 兼務（キャストとしても在籍中）でログインを止めなかった時に、成功の文の後ろに足す注記（route の banned:false・reason 'other active role'） */
 export const RETIRE_OTHER_ROLE_NOTE_STAFF = "（キャストとしても在籍中のため、ログインは止めていません。キャストとしてのログインは続きます）";
 export const RETIRE_OTHER_ROLE_NOTE_CAST = "（スタッフとしても在籍中のため、ログインは止めていません。スタッフとしてのログインは続きます）";
-/** ★食い違い 112：在籍を解除する前の確かめの文（前＝「ログイン権限が即時に失効します」＝兼務の人は止まらない・出し済みの印は期限まで残る） */
+/** ★食い違い 112：在籍を解除する前の確かめの文（前＝「ログイン権限が即時に失効します」＝兼務の人は止まらない・出し済みの印は期限まで残る）
+ *  ★114（裁定588）: 店の端末（キオスク）の PIN も消える事（staff_deactivate が staff_pin を消す＝0228:208）を 1 文で足す＝キャストの退店の窓（casts-board.tsx の「キオスク打刻ができなくなります」）とそろえる */
 export const STAFF_RETIRE_CONFIRM = (name: string): string =>
-  `${name} の在籍を解除しますか？（ログインを止めます。開いている画面は、次に読み込んだ時にログインの画面へ戻ります・LINE の連携も外れます・削除はされません。キャストとしても在籍中の人は、キャストとしてのログインは続きます）`;
+  `${name} の在籍を解除しますか？（ログインを止めます。店の端末（キオスク）の PIN も消え、キオスクの打刻ができなくなります。開いている画面は、次に読み込んだ時にログインの画面へ戻ります・LINE の連携も外れます・削除はされません。キャストとしても在籍中の人は、キャストとしてのログインは続きます）`;
 /** ★食い違い 26（束 L・12/3）: 在籍していない人の「ログインの止めをやり直す」（route の ban をもう一度・セッションも消す） */
 export const banRedoShownOf = (a: { isActive: boolean; isSelf: boolean; isOwner: boolean; role: string }): boolean =>
   !a.isActive && !a.isSelf && (a.isOwner || a.role === "staff");

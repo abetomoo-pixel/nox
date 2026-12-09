@@ -24,6 +24,8 @@ import * as t from "@/lib/nox/ui/theme";
 import { ResponsiveTable } from "@/components/ui/responsive-kit";
 import { Message } from "@/components/ui/toast";
 import { attachStaffAllowances, staffContractLineOf, hmOf, staffHoursOf, staffMonthRangeOf, staffOpenBreakDatesOf, staffPayOf, type StaffAllowanceRow, type StaffContract, type StaffPunch } from "@/lib/nox/staff/pay"; // ★0195: attachStaffAllowances ★0214（G3）: staffOpenBreakDatesOf
+import BreakEdit from "@/components/nox/break-edit"; // ★35（12/8 小さい物）: スタッフの休憩の直し（キャストの勤怠の表と同じ部品）
+import { breakDayViewOf, breakEditSpansOf, type BreakRaw } from "@/lib/nox/punch/break-view"; // ★35
 import { openBreakSummaryOf } from "@/lib/nox/payroll/view"; // ★0214（G3）: キャストの給与の画面と同じ要対応の 1 行
 import { mig0183On, mig0188On, mig0192On, mig0194On, mig0195On } from "@/lib/nox/rules-0175/flag"; // ★裁定432（0183 ★4）・★0192 ★1／M-38: スタッフ勤怠の修正・確定・退勤の取消 ★0194: 確定額の凍結
 import { CONTRACT_KIND_OPTS, effectivePayKindOf, payAmountKeyOf, payKindForContractOf, payKindOptsOf, staffAllowanceAllowedOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } from "@/lib/nox/staff/work"; // ★M-90 ★決め 3（2026-11-28）: 月給・日給で保存するときに外れる固定手当
@@ -44,6 +46,8 @@ const yen = (n: number) => "¥" + n.toLocaleString();
 const monthNow = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 7);
 /** ★0232（食い違い #106）: 今月（と先の月）の「この月を確定」の代わりに出す 1 行 */
 const STAFF_MONTH_OPEN_NOTE = "月が終わってから確定できます（月の最後の営業日の後）";
+/** ★108（12/8 小さい物）: 確定を解除する前の確かめ（解除は確定額 staff_labor_confirmed も消す＝0237・もう一度確定するとその時の契約で数え直す） */
+export const STAFF_UNLOCK_CONFIRM = (ym: string): string => `${ym.replace("-", "/")} のスタッフ勤怠の確定を解除しますか（確定額も消えます。もう一度確定すると、その時の契約と勤怠で数え直します）`;
 const monthShift = (ym: string, n: number) => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); }; // ★便 M3 M-22
 
 export default function StaffWorkPanel({ scope, stores, daily = false, initialMem = null }: { scope: "store" | "me"; stores: { id: string; name: string }[];
@@ -61,6 +65,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
   const [contracts, setContracts] = useState<Record<string, StaffContract>>({});
   const [punches, setPunches] = useState<StaffPunch[]>([]);
   const [staffAdj, setStaffAdj] = useState<((mid: string, bd: string) => DayAdj | null) | null>(null); // ★0213／0214
+  const [staffBreaks, setStaffBreaks] = useState<BreakRaw[]>([]); // ★35（12/8 小さい物）: 休憩の生の時刻（日の修正の窓の休憩の初期値）
   const [err, setErr] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [run, setRun] = useState<{ status: string } | null>(null);
@@ -123,7 +128,9 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     }
     if (mig0213On() || mig0214On()) { // ★0213／0214（相談役 11/25）: 店ごとの丸めの履歴と休憩（スタッフは確定シフトの基準を持たない＝打刻から数える日は当てる）。★食い違い 274（4b）: 打刻しない店は当てない（確定シフトの日も店が入れた日も打刻ではない）。旗 false＝読まない
       const storeIds = [...new Set(rows.map((m) => m.store_id))];
-      const fs = await Promise.all(storeIds.map(async (sid) => [sid, dayAdjOfSource(await loadDayAdjSource(supabase, sid, from, to), staffDayAdjStoreOf(stSettings.get(sid) ?? null))] as const));
+      const rawBreaks: BreakRaw[] = []; // ★35: 読んだ休憩の行はそのまま控える（打刻しない店も＝直しの窓の初期値は生の時刻）
+      const fs = await Promise.all(storeIds.map(async (sid) => { const src = await loadDayAdjSource(supabase, sid, from, to); rawBreaks.push(...src.breaks.filter((b) => b.membershipId)); return [sid, dayAdjOfSource(src, staffDayAdjStoreOf(stSettings.get(sid) ?? null))] as const; }));
+      setStaffBreaks(rawBreaks);
       const byStore = new Map(fs); const storeOfMem = new Map(rows.map((m) => [m.id, m.store_id]));
       setStaffAdj(() => (mid: string, bd: string) => byStore.get(storeOfMem.get(mid) ?? "")?.(mid, bd) ?? null);
     }
@@ -371,7 +378,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                     <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-unpaid="1" disabled={attBusy} onClick={() => void unmarkPaid()}>支払い済みを取り消す</button></>)}
                   {mig0200On() && staffPayMarkableOf({ managerUp: att, locked: monthLocked, paid: !!paid }) && <button type="button" style={{ ...t.btnGold, ...t.btnSm }} data-staff-mark-paid="1" disabled={attBusy} onClick={() => setPayForm({ storeId: r.m.store_id, paidOn: todayBiz, method: "transfer", idem: crypto.randomUUID() })}>支払い済みにする</button>}
                   {monthLocked
-                    ? (staffUnlockableOf({ locked: monthLocked, paid: !!paid }) ? <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-att-unlock="1" disabled={attBusy} onClick={() => void confirmMonth(false)}>確定を解除</button> : <span style={{ ...t.sub, fontSize: 11.5 }} data-staff-unlock-blocked="1">{STAFF_PAID_UNLOCK_NOTE}</span>)
+                    ? (staffUnlockableOf({ locked: monthLocked, paid: !!paid }) ? <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-att-unlock="1" disabled={attBusy} onClick={() => { if (window.confirm(STAFF_UNLOCK_CONFIRM(month))) void confirmMonth(false); }}>確定を解除</button> : <span style={{ ...t.sub, fontSize: 11.5 }} data-staff-unlock-blocked="1">{STAFF_PAID_UNLOCK_NOTE}</span>)
                     : month >= todayBiz.slice(0, 7) /* ★0232（食い違い #106）: 今月と先の月は確定させない（月の途中で確定すると、店の端末のスタッフの打刻が月末まで止まる・関数も 'period not ended' で断る） */
                       ? <span style={{ ...t.sub, fontSize: 11.5 }} data-staff-att-month-open="1">{STAFF_MONTH_OPEN_NOTE}</span>
                       : <button type="button" style={{ ...t.btnGold, ...t.btnSm }} data-staff-att-lock="1" disabled={attBusy} onClick={() => { if (window.confirm(`${month.replace("-", "/")} のスタッフ勤怠を確定しますか（以後この月の修正・取消はできません。確定した月は、店の端末でスタッフの打刻もできません）`)) void confirmMonth(true); }}>この月を確定</button>}
@@ -407,6 +414,12 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                     <div style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>区分</span>
                       <SegSelect value={dayEdit.status} onChange={(v) => setDayEdit({ ...dayEdit, status: isStaffDayStatus(v) ? v : "" })} options={[["", "（なし）"], ...(Object.keys(STAFF_DAY_STATUS_LABEL) as StaffDayStatus[]).map((v) => [v, STAFF_DAY_STATUS_LABEL[v]] as const)]} ariaLabel="区分" wrap /></div>
                     <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>メモ（200 字まで・監査に残ります）</span><input value={dayEdit.note} maxLength={200} onChange={(e) => setDayEdit({ ...dayEdit, note: e.target.value })} style={t.input} /></label>
+                    {mig0214On() && (() => { /* ★35（12/8 小さい物）: 休憩の直し（出勤の打刻がある日だけ・キャストの勤怠の表と同じ部品・break_set に membership_id）。要対応の「勤怠の表で直せます」をスタッフでも本当にする */
+                      const d0 = dayRows.find((d) => d.bizDate === dayEdit.date);
+                      if (!dayEdit.date || !d0?.inHm || d0.basis === "shift") return null;
+                      const spans = breakEditSpansOf(breakDayViewOf({ bizDate: dayEdit.date, breaks: staffBreaks.filter((b) => b.membershipId === r.m.id && b.bizDate === dayEdit.date), outHm: d0.outHm ?? null, todayBiz, counted: false }));
+                      return <div data-staff-break-edit={dayEdit.date}><BreakEdit key={`${r.m.id}|${dayEdit.date}`} membershipId={r.m.id} bizDate={dayEdit.date} spans={spans} onSaved={(m) => { setDayEdit(null); setAttMsg({ kind: "success", text: m }); void load(); }} /></div>;
+                    })()}
                     {attMsg && <Message kind={attMsg.kind} style={{ margin: 0 }}>{attMsg.text}</Message>}
                     <div className="nox-actions" data-staff-day-actions="1">
                       <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={attBusy} onClick={() => setDayEdit(null)}>キャンセル</button>

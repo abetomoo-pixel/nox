@@ -35,7 +35,7 @@ export async function notifyCast(supabase: SupabaseClient, p: { castId: string; 
   if (p.line !== false && !(await lineNotifyAllowedOf(supabase, p.castId, p.lineKind ?? p.kind, { remind: p.remind }))) line = "off"; // ★M-114（裁定459）: 種類が OFF の店は LINE に送らない（通知の節には残る）
   else if (p.line !== false) {
     try {
-      const res = await fetch("/api/line/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ castId: p.castId, text: p.body, kind: p.lineKind ?? p.kind }) });
+      const res = await fetch("/api/line/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ notifId: typeof data === "string" ? data : null, lineKind: p.lineKind ?? null, remind: p.remind === true }) }); // ★375（12/8 小さい物）: 字は送らない＝route が今作った通知の行（id）の本文を写す
       line = res.status === 204 ? "skipped" : res.ok ? "sent" : "failed";
     } catch { line = "failed"; }
   }

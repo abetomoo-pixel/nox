@@ -98,7 +98,7 @@ ok("(5-4) 店長の勤怠：行に breakDay・人ごとの合計（1 人の表�
   && ab.includes('extra={mig0214On() && edit.mode === "edit" && edit.row.inHm ? <BreakEdit') && ab.includes("spans={editBreakSpans ?? edit.row.adj?.breaks}")
   && ab.includes('onEdit={canEdit && rowEditableOf(r, finalized) ? (row) => setEdit({ mode: "edit", row }) : null}'));
 ok("(5-5) 休憩の直し＝break_set（理由は必須・監査は RPC）・断りは休憩の言葉を先に・全部消すときだけ確かめる",
-  be.includes('rpc("break_set", { p_cast_id: castId, p_membership_id: null, p_biz_date: bizDate, p_rows: breakSetRowsOf(bizDate, rows), p_reason: reason.trim() })') && be.includes("setMsg(breakSetErrJa(error.message) ?? rpcErrJa(error.message))") && be.includes("を全部消しますか"));
+  /* ★35（12/8 小さい物）の張り替え 1 対 1：キャストか所属（スタッフ）のどちらか */ be.includes('rpc("break_set", { p_cast_id: castId ?? null, p_membership_id: castId ? null : (membershipId ?? null), p_biz_date: bizDate, p_rows: breakSetRowsOf(bizDate, rows), p_reason: reason.trim() })') && be.includes("setMsg(breakSetErrJa(error.message) ?? rpcErrJa(error.message))") && be.includes("を全部消しますか"));
 ok("(5-6) /mine の今月の勤怠一覧：日ごとの休憩（押すと時刻）と月の合計・旗 false は空・読めない時は自分の行（RLS）・今月の勤怠の表は今の呼び出しのまま",
   mine.includes("const mineBreakDays: BreakDayView[] = !mig0214On() || !meCast || !myStore ? [] : kintaiBuilt ? (kintaiBuilt.casts[0]?.breakDays ?? [])") && mine.includes("loadCastBreakRaw(supabase, myStore.id as string") && mine.includes("data-mine-break={bv.totalMin} data-mine-break-open={bv.open}")
   && mine.includes('data-mine-break-total="1"') && mine.includes("<KintaiRow key={r.bizDate} r={r} withBy={false} link={false} />") && mine.includes("hoursLabelOf(r.hours)"));

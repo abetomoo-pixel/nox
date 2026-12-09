@@ -14,15 +14,22 @@ import { browserDeviceFp } from "@/lib/nox/kiosk/device-fp"; // ★0200: heartbe
 export const kioskPersonTouchDueOf = (lastActiveMs: number, nowMs: number): boolean => nowMs - lastActiveMs < 60_000;
 export const KIOSK_PERSON_TOUCH_MS = 60_000;
 
-export default function KioskPersonGuard({ idleMinutes, role, name = null }: { idleMinutes: number; role: string; /** ★便 E: 帯に出す本人の名前（PIN の印のとき） */ name?: string | null }) {
+/** ★356（12/8 小さい物）: 帯と無操作の戻しを動かすか＝端末の手元の印（localStorage）がある時、または印が無くても layout が cookie（nox_kiosk_person）で本人セッションと決めた時。
+ *  前は印だけを見た＝印が書けない・消えた端末では、画面はログアウトを隠す（cookie で決める）のに帯も出ず、cookie の期限（24 時間）まで本人のまま操作できた。
+ *  印が無く cookie がある時は PIN の本人セッションとして扱う（終わりは route の person-end＝cookie を消して本人をサインアウト）。 */
+export const kioskPersonGuardModeOf = (markOn: boolean, markPin: boolean, cookieOn: boolean): { on: boolean; pin: boolean } =>
+  markOn ? { on: true, pin: markPin } : cookieOn ? { on: true, pin: true } : { on: false, pin: false };
+
+export default function KioskPersonGuard({ idleMinutes, role, name = null, cookieOn = false }: { idleMinutes: number; role: string; /** ★便 E: 帯に出す本人の名前（PIN の印のとき） */ name?: string | null; /** ★356: layout が cookie で本人セッションと決めた（kioskPersonOn） */ cookieOn?: boolean }) {
   const [active, setActive] = useState(false);
   const [pin, setPin] = useState(false); // ★便 E（0196 用）: PIN の本人セッション（終了は route 経由・manager／staff）
   const last = useRef(Date.now());
   const leaving = useRef(false);
   useEffect(() => {
-    if (!kioskPersonActive()) return;
+    const mode = kioskPersonGuardModeOf(kioskPersonActive(), kioskPersonMarkOf()?.pin === true, cookieOn); // ★356: 印 または cookie
+    if (!mode.on) return;
     const supabase = createClient();
-    const isPin = kioskPersonMarkOf()?.pin === true; // ★便 E
+    const isPin = mode.pin; // ★便 E ★356: 印が無く cookie だけの時も PIN の本人セッション
     const leave = (reason: "idle" | "manual" = "idle") => { if (leaving.current) return; leaving.current = true; void (isPin ? endKioskPersonSession(supabase, reason) : leaveKioskPersonLogin(supabase)); };
     if (isPin ? !kioskPersonSessionAllowedOf(role) : !kioskPersonAllowedOf(role)) { leave("manual"); return; }
     setPin(isPin);
@@ -37,7 +44,7 @@ export default function KioskPersonGuard({ idleMinutes, role, name = null }: { i
       void fetch("/api/kiosk/person-touch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ device_fp: browserDeviceFp() }) }).catch(() => undefined);
     }, KIOSK_PERSON_TOUCH_MS) : null;
     return () => { for (const e of evs) window.removeEventListener(e, touch); window.clearInterval(timer); if (beat !== null) window.clearInterval(beat); };
-  }, [idleMinutes, role]);
+  }, [idleMinutes, role, cookieOn]);
   // ★M-119（2026-11-06・裁定460）: 帯は本店のレイアウトの上に固定＝名前・無操作の残り（15 秒ごと）・「ロック（端末へ戻る）」＝kiosk_person_end（lock）・「キオスクへ戻る」（manual）
   const [remainMin, setRemainMin] = useState<number>(idleMinutes);
   useEffect(() => {

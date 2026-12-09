@@ -80,6 +80,8 @@ check("ti(3-4) 置き場: 下に開く＝欄の下 +4・上に開く＝欄の上
 check("ti(3-5) 受けられない値の文は共通の Message（赤）・欄は aria-invalid・旧 normalizeHHMM(typed) の黙った return は無い",
   ti.includes('{typedErr && <Message kind="error"') && ti.includes("aria-invalid={typedErr ? true : undefined}") && !ti.includes("normalizeHHMM(typed") && ti.includes("const r = typedTimeOf(typed, maxHour);"));
 
+// ★裁定595（12/8 小さい物）: 時を選び直しても分の色が消えない（前の値・空と列に無い値は 00）
+check("ti(595-1) 分の列の色＝selM（前の値・空は 00）・時が選ばれている間ずっと・前の「selH === curH」の条件 0", ti.includes("const selM = curMOnList ? curM : 0;") && ti.includes('className={`num${selH !== null && selM === m ? " on" : ""}`}') && !ti.includes("selH === curH"));
 if (fails.length) { console.error(`✗ verify:nox-time-input 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-time-input OK (${pass} checks)`);
 console.log("N1 時刻の小窓は portal＋固定（カードに切られない）・N1-e 空の初めの位置は開始＝営業開始／終了＝営業終了（書かない）・N1-f 2610／930／全角を受け、断るときは理由を赤で");

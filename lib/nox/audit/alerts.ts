@@ -9,7 +9,7 @@ import { businessHoursStatus, type BusinessHourRow } from "@/lib/nox/business-ho
 export const AUDIT_HIGH_VOID_YEN = 50_000;
 /** 店 id → その店の営業時間の行（無い店は null＝判定しない） */
 export type AuditHoursOf = (storeId: string | null | undefined) => readonly BusinessHourRow[] | null | undefined;
-const SENSITIVE_ACTIONS = ["read_cast_sensitive", "read_cast_mynumber_masked", "read_cast_mynumber", "cast_create_sensitive"]; // ★#258: 全桁の閲覧も営業時間外の確かめに入れる
+export const SENSITIVE_ACTIONS = ["read_cast_sensitive", "read_cast_mynumber_masked", "read_cast_mynumber", "cast_create_sensitive", "read_staff_sensitive", "read_member_profile"]; // ★#258: 全桁の閲覧も営業時間外の確かめに入れる ★319（12/8 小さい物）: スタッフの機微・本人の情報の閲覧も
 
 const jstHourOf = (iso: string): number => (new Date(iso).getUTCHours() + 9) % 24;
 const num = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" && !Number.isNaN(Number(v)) ? Number(v) : 0);

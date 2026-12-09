@@ -7,7 +7,7 @@ import { shortfallRowsOf } from "../lib/nox/payroll/shortfall";
 import { matchPunches, type AttendanceStatus } from "../lib/nox/punch-match";
 import { lateForPayOf } from "../lib/nox/shift/late";
 import { attendanceWithDohanOf } from "../lib/nox/shift/dohan-mark";
-import { planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, ymAddOf } from "../lib/nox/cast/plan-switch";
+import { planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf, ymAddOf } from "../lib/nox/cast/plan-switch";
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
 let pass = 0; const fails: string[] = [];
@@ -36,6 +36,10 @@ const rg = planMonthRangeOf("2026-12-04", null), rg2 = planMonthRangeOf("2026-12
 check("p(5-1) 8／9：月の形の純関数（翌月が既定・予約してある人はその次・下限は確定した期の翌日を含む月）", ymAddOf("2026-12", 1) === "2027-01" && planMonthLabelOf("2027-01") === "2027 年 1 月分から" && planMonthFromOf("2027-01") === "2027-01-01" && rg.min === "2026-12" && rg.max === "2027-12" && rg2.min === "2026-12" && rg3.min === "2026-12" && planMonthDefaultOf("2026-12-04", null, rg) === "2027-01" && planMonthDefaultOf("2026-12-04", "2027-01-01", rg) === "2027-02", JSON.stringify([rg, rg2, rg3]));
 const cb = src("app/(manage)/casts/casts-board.tsx"), cs = src("app/(manage)/master/cast-comp/comp-sections.tsx");
 check("p(5-2) 8／9：2 つの入口（キャストの画面の切替・割り当ての表）は月で選ぶ・既定はどちらも planMonthDefaultOf", cb.includes('<MonthStep value={planForm.from.slice(0, 7)}') && cb.includes("from: planMonthFromOf(planMonthDefaultOf(today,") && cs.includes("<MonthStep value={rowDate[c.id] || monthDefaultOf(c.id)}") && cs.includes("const validFrom = planMonthFromOf(rowDate[cid] || monthDefaultOf(cid));") && !cs.includes("<DatePicker value={rowDate[c.id]"));
+check("p(5-4) ★9（裁定588・案）：割り当ての表の保存＝今の割り当てと同じ月なら p_valid_from に null（その場で上書き）・違う月なら月の 1 日（新しい行）・割り当てが無い人は月の 1 日",
+  planValidFromArgOf("2026-12-01", "2026-12-01") === null && planValidFromArgOf("2027-01-01", "2027-01-01") === null && planValidFromArgOf("2026-12-01", "2026-12-15") === null
+  && planValidFromArgOf("2027-01-01", "2026-12-01") === "2027-01-01" && planValidFromArgOf("2026-12-01", "2026-10-01") === "2026-12-01" && planValidFromArgOf("2027-01-01", null) === "2027-01-01" && planValidFromArgOf("2027-01-01", undefined) === "2027-01-01"
+  && cs.includes("p_valid_from: planValidFromArgOf(validFrom, cp?.valid_from) });") && !cs.includes("p_valid_from: validFrom || null"));
 check("p(5-3) 月の部品：ボタン（select ではない）・字は折り返さない", src("components/ui/month-step.tsx").includes('aria-label="前の月"') && src("components/ui/month-step.tsx").includes('whiteSpace: "nowrap"') && !src("components/ui/month-step.tsx").includes("<select"));
 
 // (6) ★版 2（相談役 12/4 16:17 の 3b＝N1 の写しで見つけた 2 つ）
@@ -71,6 +75,11 @@ check("p(6-2) スタッフの給与の「働き方を変更／登録」のボタ
 // (9) ★版 4（相談役 12/5 04:40 の 2）: プランの切替の「切り替える／やめる」は自分の行で中央
 { const cb9 = src("app/(manage)/casts/casts-board.tsx"); const i9 = cb9.indexOf('<div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 10 }} data-plan-switch-actions="1">'); const seg = i9 < 0 ? "" : cb9.slice(i9, cb9.indexOf("</div>", i9));
   check("p(9-1) プランの切替のボタン 2 つ（切り替える・やめる）は justifyContent center の行（data-plan-switch-actions）の中", i9 >= 0 && seg.includes("onClick={() => void savePlan(selCast)}>切り替える</button>") && seg.includes(">やめる</button>")); }
+
+// ★108（12/8 小さい物）: スタッフの「確定を解除」にも確かめの窓（確定額も消える＝0237）
+{ const sw108 = src("app/(manage)/staff/staff-work-panel.tsx");
+  check("sm-108 確定を解除＝window.confirm（STAFF_UNLOCK_CONFIRM・「確定額も消えます」）を通ってから confirmMonth(false)・確かめなしで解除する所 0", sw108.includes("onClick={() => { if (window.confirm(STAFF_UNLOCK_CONFIRM(month))) void confirmMonth(false); }}>確定を解除</button>") && !sw108.includes("onClick={() => void confirmMonth(false)}") && sw108.includes("のスタッフ勤怠の確定を解除しますか（確定額も消えます。もう一度確定すると、その時の契約と勤怠で数え直します）") && /delete from public.staff_labor_confirmed/.test(src("supabase/migrations/0237_staff_pay_freeze.sql")));
+}
 
 if (fails.length) { console.log(`verify:nox-p-1204 NG ${fails.length}件`); for (const f of fails) console.log("- " + f); process.exit(1); }
 console.log(`verify:nox-p-1204 OK ${pass} checks（束 P＝133・277・275／278・66・8／9）`);

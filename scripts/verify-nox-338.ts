@@ -56,6 +56,11 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
   check("r341(1-1) レジ（0169 適用後・便 P169）: 場内→本指名は店長以上に切替ダイアログ（チェック既定オフ＝非遡及）・切替記録のある本指名キャストにチェック→check_nomination_rate_apply・無効「（準備中）」0（実走は verify:nox-341）",
     rb.includes('kind === "hon" && nomRow?.kind_changed_at && isManagerUp') && rb.includes("setRateDlg({ castId: ca.id") && rb.includes('supabase.rpc("check_nomination_rate_apply"') && !rb.includes("本指名の率にする（準備中）"));
 }
+{ // ★12/8 小さい物（字だけ 3）：336 率・割合方式のバックの母数の字＝レジに「指名料を追加」は無い（指名は「この卓のキャスト」で本・場内）
+  const NEW = "レジの「この卓のキャスト」で本指名・場内指名にした時に伝票に入る指名料の額が対象です";
+  const pe = src("app/(manage)/master/cast-comp/plan/plan-editor.tsx"), cs = src("app/(manage)/master/cast-comp/comp-sections.tsx"), sim = src("components/simulator-panel.tsx");
+  check("sm-336 率・割合方式の注 3 か所（待遇プラン・待遇の割当・シミュレーター）＝「この卓のキャスト」で本指名・場内指名・旧「「指名料を追加」した伝票」0", pe.includes("※割合方式は、" + NEW + "（本数で数えるバックとは別です）。") && cs.includes("※率方式は、" + NEW + "（指名料を課金しなかった伝票は率バックに入りません）。") && sim.includes("※率方式は、" + NEW + "。期間中の指名料額の合計を入れてください。") && ![pe, cs, sim].some((x) => x.includes("「指名料を追加」した伝票")));
+}
 
 if (fails.length) {
   console.error(`verify:nox-338 FAIL ${fails.length} / pass ${pass}`);

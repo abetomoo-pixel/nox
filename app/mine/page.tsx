@@ -173,6 +173,9 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
   const myStore = myStores?.[0];
   const ms = mineSettingsOf(myStore?.settings_json);
   const vis = mineVisibilityOf((myStore?.settings_json ?? null) as Record<string, unknown> | null, ms.payslip_visibility); // ★裁定491・492 // ★326-8: drink_claim／punch_correction_request／ranking の出し分け（reservation_request の申請カードは M3）
+  // ★280（裁定588）: 明細を「表示しない」店では payslips_select（mig payslips_visibility_280 の後）が本人に 0 行を返す＝修正申請の「確定済みの期」の注（裁定315）を落とさないよう、
+  //   その店だけ期の字をサーバで読む（本人の cast_id・period の列だけ・金額は読まない）。表示する店は今までどおり本人の明細の行から取る。
+  const pFinalPeriods = ms.payslip_visibility === "off" && meId ? go(createAdminClient().from("payslips").select("period").eq("cast_id", meId).order("period", { ascending: false }).limit(12)) : null;
   // 段 D：店が分かったら店の読取を投げる（重い勤怠の表＝buildKintaiSheet もここで並べる）
   const sId = myStore?.id as string | undefined;
   const pWage = meId && sId ? mineCurrentWageOf(supabase, meId, sId, bizToday.slice(0, 7), bizToday) : null;
@@ -189,6 +192,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
   // 先に投げた throw しうる読取は、待つ前に落ちても「未処理」と数えない（待つ所では今までどおり throw する）
   void pWage?.catch(() => {}); void pDays?.catch(() => {});
   const mineWage = pWage ? await pWage : null; // ★便 X13-H H-8
+  const finalizedPeriodsMine: string[] = pFinalPeriods ? ((((await pFinalPeriods).data ?? []) as { period: string }[]).map((r) => r.period)) : ((slips ?? []) as { period: string }[]).map((s) => s.period); // ★280: 修正申請の注（明細がある期＝確定済み）
   // ★0162 ★4（便 M5-2）: 契約確認の要否＝店の contract_ack が ON のときだけ cast_contract_ack_needed()（cast セルフ・非ゲート）。読めなければ出さない（止めない）
   const { data: ackNeeded } = pAck ? await pAck : { data: null };
   // ★便 M5 M-33: showContractAck は要約（termsLines＝出勤ノルマの目標 daysTargets を含む）の後で決める＝下の daysTargets の直後
@@ -568,7 +572,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
         <section className="nox-panel">
           <h3>{term}の修正申請</h3>
           <PunchCorrectionForm castId={meCast.id as string} bizToday={bizToday} punches={(todayPunches ?? []) as { id: string; type: string; punched_at: string }[]} term={term}
-            finalizedPeriods={((slips ?? []) as { period: string }[]).map((s) => s.period)} />{/* ★裁定315（便 AB-3）: 明細がある期＝確定済み */}
+            finalizedPeriods={finalizedPeriodsMine} />{/* ★裁定315（便 AB-3）: 明細がある期＝確定済み */}
           <div style={{ marginTop: 10 }}>
             <PunchCorrectionList rows={(corrRows ?? []) as CorrectionRow[]} term={term} />
           </div>

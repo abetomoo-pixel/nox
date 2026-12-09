@@ -91,6 +91,7 @@ export default function TimeInput(props: TimeInputProps) {
   const hours = timePickerHoursOf(dayStart ?? "06:00", maxHour);
   const minutes = TIME_PICKER_MINUTES;
   const curMOnList = curM !== null && (minutes as readonly number[]).includes(curM);
+  const selM = curMOnList ? curM : 0; // ★裁定595（12/8 小さい物）: 時を選び直しても分は前の値（列に無い値・空は 00）を選んだ色のまま＝前は時を替えると分の色が消えて未選択に見えた
   // ①開いたら選んでいる時・分（空なら営業開始）を列の真ん中へ
   useEffect(() => {
     if (!open) return;
@@ -147,7 +148,7 @@ export default function TimeInput(props: TimeInputProps) {
               <button key={`${next ? "n" : "d"}${h}`} type="button" className={`num${selH === h ? " on" : ""}`} data-center={selH === null && startH === h ? "1" : undefined} onClick={() => setHour(h)}>{next ? "翌" : ""}{String(h).padStart(2, "0")}</button>
             ))}</span>
             <span ref={minCol} className="nox-time-col" aria-label="分" data-time-minutes={minutes.length}>{minutes.map((m) => (
-              <button key={m} type="button" className={`num${curMOnList && curM === m && selH === curH ? " on" : ""}`} disabled={selH === null} onClick={() => { if (selH !== null) pick(selH, m); }}>{String(m).padStart(2, "0")}</button>
+              <button key={m} type="button" className={`num${selH !== null && selM === m ? " on" : ""}`} data-time-min-on={selH !== null && selM === m ? "1" : undefined} disabled={selH === null} onClick={() => { if (selH !== null) pick(selH, m); }}>{String(m).padStart(2, "0")}</button>
             ))}</span>
           </span>
           <span className="nox-time-type">

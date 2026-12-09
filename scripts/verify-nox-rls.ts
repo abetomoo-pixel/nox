@@ -1761,6 +1761,12 @@ let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営�
       check("F2c RLS payslips: manager 自店全（2件）", (mPs ?? []).length === 2, `got ${(mPs ?? []).length}`);
       await mm.auth.signOut();
 
+      // ★280（裁定588）: mig payslips_visibility_280 の後は、店の給与明細の表示（payslip_visibility）が net_only／detail の時だけ本人が読める
+      //   ＝NOX-VERIFY-A1（キーなし＝'off'）は本人の読みの間だけ 'detail' にして、finally で元の settings_json に戻す（mig の前でも後でも同じ返り）
+      const { data: stA1 } = await svc.from("stores").select("settings_json").eq("id", storeA1Id).single();
+      const sjA1 = (stA1?.settings_json ?? {}) as Record<string, unknown>;
+      await svc.from("stores").update({ settings_json: { ...sjA1, payslip_visibility: "detail" } }).eq("id", storeA1Id);
+      try {
       const ca = await signIn("castA1a");
       const { data: caRuns } = await ca.from("payroll_runs").select("id");
       check("F2c RLS payroll_runs: cast 0行", (caRuns ?? []).length === 0, `got ${(caRuns ?? []).length}`);
@@ -1772,6 +1778,9 @@ let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営�
       const { data: cbPs } = await cb.from("payslips").select("cast_id").eq("run_id", runId);
       check("F2c RLS payslips: castA1b 本人のみ（1件・castA1b）", (cbPs ?? []).length === 1 && cbPs?.[0]?.cast_id === castIdB, JSON.stringify(cbPs));
       await cb.auth.signOut();
+      } finally {
+        await svc.from("stores").update({ settings_json: sjA1 }).eq("id", storeA1Id);
+      }
 
       const s = await signIn("staffA1");
       const { data: sRuns } = await s.from("payroll_runs").select("id");

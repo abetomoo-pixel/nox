@@ -88,5 +88,9 @@ check("gvb(10-3) 電話番号は tel: リンク（TelLink／telHrefOf・顧客�
 check("gvb(10-4) can_shift を効かせる＝/shift は staff かつ auth_staff_can_shift≠true で /dashboard へ・nav のシフトは isManagerUp || staffShift・「将来リリース」注記は撤去",
   sp.includes('const { data: canShift } = await supabase.rpc("auth_staff_can_shift");') && sp.includes('if (canShift !== true) redirect(deniedHrefOf("shift"));') && lay.includes('supabase.rpc("auth_staff_can_shift")') && lay.includes('...(isManagerUp || staffShift ? [{ href: "/shift", label: "シフト" }] : [])') && !lay.includes("pubWarnDot") /* ★束 H 版 2（裁定582 Q1）: 警告中だけ赤い点 → ★裁定589-g（12/8 R2-V の張り替え）: 束 H の赤い点は外した（公開の段が無い） */ && !st.includes("シフト権限のシフト管理画面への適用は将来リリース"));
 
+// ★12/8 小さい物（字だけ 3）：53 時間制課金の字＝手動でもセットは開卓で入る（check_open の「両モード共通・額>0 のみ」）／336 指名料の注記 2 か所（割合方式は伝票の指名料に掛かる・ランク別のバックの欄は無い）
+check("gvb(sm-53) 時間制課金の注＝「自動＝セットも延長も経過から算出・手動＝セットは開卓で自動で入ります。延長は明細から手で足します」・旧「明細行を手入力」0・根拠 check_open の両モード共通（0279）", tp.includes('note="自動＝セットも延長も経過から算出・手動＝セットは開卓で自動で入ります。延長は明細から手で足します">') && !tp.includes("明細行を手入力") && src("supabase/migrations/0279_ext_nom_bill_567.sql").includes("開卓時に set 行を自動挿入（両モード共通・額>0 のみ"));
+check("gvb(sm-336) 料金設定の指名料の注＝割合方式は伝票の指名料の額に割合（変えるとバックも変わる）・定額は連動しない・ランク別のバックの欄は無い・旧「連動しません。」「「バック額」は待遇プラン側」0", pb.includes("待遇プランの指名バックが割合方式の時は、伝票に入った指名料の額に割合を掛けてバックを出します（指名料を変えるとバックも変わります）。定額方式のバックは指名料と連動しません。") && pb.includes("（指名料の請求額はこのページ・指名バックの方式と額は待遇プラン側。ランクごとのバックの欄はありません）") && !pb.includes("「指名実績バック」とは連動しません") && !pb.includes("「バック額」は待遇プラン側"));
+
 if (fails.length) { console.error(`✗ verify:nox-gvb 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-gvb OK (${pass} checks)`);

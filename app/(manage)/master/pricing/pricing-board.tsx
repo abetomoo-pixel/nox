@@ -1026,7 +1026,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
         ここで設定するのは<strong style={{ color: "var(--v2-text)" }}>お客様への請求額</strong>です。
         キャストに支払う指名バック・時給は
         <Link href="/master/cast-comp/plan" className="nox-link">待遇プラン・報酬シミュレーター</Link>
-        で管理します（ランク別指名料の「請求額」はこのページ・「バック額」は待遇プラン側）。
+        で管理します（指名料の請求額はこのページ・指名バックの方式と額は待遇プラン側。ランクごとのバックの欄はありません）。{/* ★336（12/8 小さい物）: 待遇プランにランク別のバックの欄は無い */}
       </p>
 
       {/* 3タブ（v3 の master / rules / accounting 写像＝裁定117）→ ★裁定330 追補1（便 MC2）: 内側のピルは撤去＝入口「料金・会計」の外側タブ（?tab=master／rules／checkout・master-subnav）の 1 本 */}
@@ -1457,7 +1457,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>指名・同伴料金</h3>
             <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
               請求単価のみを管理します。{/* ★束 E-3（食い違い 7・32・12/8 の決め＝字を今の動きに合わせる）: 指名料・同伴料は付けた時の額（0282 の頭）・延長指名料は開いている伝票にも次の延長から */}指名料・同伴料は、伝票で付けた時の額で入ります（同伴の帯に当たった伝票は開卓の時の額）。延長指名料の額と ON／OFF は、開いている伝票にも次の延長から効きます。
-              ここで設定するのはお客様への請求額です。待遇プランの「指名実績バック」とは連動しません。
+              ここで設定するのはお客様への請求額です。待遇プランの指名バックが割合方式の時は、伝票に入った指名料の額に割合を掛けてバックを出します（指名料を変えるとバックも変わります）。定額方式のバックは指名料と連動しません。{/* ★336（12/8 小さい物）: 割合方式は伝票の指名料の行（line_total）に掛かる＝collect.ts loadShimeiAmounts */}
             </p>
             <PricingPanel storeId={storeId} fields="shimei" initial={{
               hon_fee: store.hon_fee, jonai_fee: store.jonai_fee, dohan_fee: store.dohan_fee,
