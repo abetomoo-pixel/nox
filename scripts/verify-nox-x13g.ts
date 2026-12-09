@@ -10,6 +10,7 @@ import { NOM_KIND_BADGE, nomKindBadgesOf } from "../components/nox/cast-picker";
 import { groupedDigitsOf } from "../components/ui/grouped-number-input";
 import { isSectionOn } from "../lib/nox/store-systems";
 import { dueBreakdownOf, groupDueFull } from "../lib/nox/check-calc";
+import { payBreakdownRowsOf } from "../lib/nox/register/pay-breakdown"; // ★12/9 頼み 1（入金の窓の内訳）
 import { openEstimateOf, resolveRuleOf, bizClockOf, type EstimateRule } from "../lib/nox/register/open-estimate";
 import { todayRowViewOf } from "../lib/nox/shift/today-row";
 import { shiftPayload } from "../lib/nox/demo/dateshift";
@@ -99,6 +100,13 @@ check("x13g(13) W-13（差し替え）精算調整・控除が OFF の店はタ�
     b.excluded && b.net === 12000 && b.service === 2400 && b.tax === 1440 && b.due === 15840 && b.due === groupDueFull(lines, s)
     && !inc.excluded && inc.due === groupDueFull(lines, { ...s, price_display: "tax_included" }) && inc.tax === Math.floor((inc.due * 10) / 110)
     && reg.includes('data-sum-tax="1"') && reg.includes("消費税（外税 10%）") && reg.includes('data-pay-breakdown="1"') && reg.includes("data-tax-mode={exclTax ?") && !reg.includes("合計（請求・サ料込）"));
+  const ace = { service_rate: 20, round_unit: 1000, round_mode: "up", business_tax_status: "taxable", price_display: "tax_excluded", tax_rounding: "floor" };
+  const rowsOf = (ls: { line_total: number; kind: string; fee_kind?: string }[], st: typeof ace) => { const r = payBreakdownRowsOf(dueBreakdownOf(ls, st), st.service_rate); return { r: r.map((x) => [x.key, x.amount]), sum: r.reduce((a, x) => a + x.amount, 0), due: groupDueFull(ls, st) }; };
+  const a1 = rowsOf([{ line_total: 7000, kind: "charge" }], ace), a2 = rowsOf([{ line_total: 10000, kind: "charge" }, { line_total: 1430, kind: "discount", fee_kind: "pay_discount_total" }], { ...ace, round_unit: 100 });
+  check("x13g(15b) 12/9 頼み 1 の a・b：入金の窓の内訳＝明細の集計と同じ段（外税 1,000 円切り上げ 7,000→小計 7,000＋サ 1,400＋税 840＋端数調整 760＝10,000・合計からの割引も足すと請求）・内税は行なし・窓の「請求（税込）」は頭の 1 回",
+    JSON.stringify(a1.r) === JSON.stringify([["net", 7000], ["service", 1400], ["tax", 840], ["rounding", 760]]) && a1.sum === 10000 && a1.due === 10000 && a2.sum === a2.due
+    && payBreakdownRowsOf(dueBreakdownOf([{ line_total: 7000, kind: "charge" }], { ...ace, price_display: "tax_included" }), 20).length === 0
+    && reg.includes("const rows = payBreakdownRowsOf(bd, check.service_rate ?? 0)") && reg.includes("data-pay-bd={r.key}") && !reg.includes("請求（税込）{yen(bd.due)}"), JSON.stringify({ a1, a2 }));
 }
 // W-16／W-17
 check("x13g(16) W-16 ひな形の表＝900px 未満は 1 ひな形 1 カード", src("components/nox/settlement-presets-editor.tsx").includes('className="nox-presettable"') && css.includes(".nox-presettable td.c-del { grid-column: 2; grid-row: 1;"));

@@ -9,7 +9,7 @@ export const JOIN_ASK_TITLE = "セットを足しますか";
 export const JOIN_ASK_ADD = "セットを足す";
 export const JOIN_ASK_ONLY = "人数だけ";
 export const LINE_QTY_LABEL = "人数を直す";
-export const END_AT_LABEL = "◯時で終わり";
+export const END_AT_LABEL = "先払い"; // ★12/9（Agoora「先払いでいい」）: 前の名前「◯時で終わり」
 export const OVERSTAY_STAYED = "まだいらっしゃる";
 export const OVERSTAY_LEFT = "帰りました";
 
@@ -76,7 +76,7 @@ export function overstayDueOf(leaves: readonly LeaveRow[], endAt: string | null 
 }
 export const overstayBannerOf = (hm: string): string => `${hm}を過ぎました`;
 /** ★束 E-2 版 2 の d：帯が 2 本以上の時に、どの方の分かを書く（会計の名前・人数・帰る時刻）。卓の全員は「卓の全員」 */
-export const overstayWhoOf = (r: { group: string | null; n: number; hm: string; table: boolean }): string => (r.table ? `卓の全員（${r.n}名・${r.hm}で終わり）` : `会計 ${r.group ?? "—"}・${r.n}名・${r.hm}に帰る方`);
+export const overstayWhoOf = (r: { group: string | null; n: number; hm: string; table: boolean }): string => (r.table ? `卓の全員（${r.n}名・${r.hm}まで先払い）` : `会計 ${r.group ?? "—"}・${r.n}名・${r.hm}に帰る方`);
 /** ★束 E-2 版 2 の e：答えの無い先払いがある間の「会計を完了」の止めの字 */
 export const CLOSE_BLOCK_OVERSTAY_JA = "時刻を過ぎた先払いの答えがありません（上の帯で「帰りました」か「まだいらっしゃる」を押してください）";
 /** ★束 E-2 版 2 の f：新しい版の伝票（ext_rule_ver=2）で回に結ばれる行（サーバの 'use ext cancel'＝m0280 の check_remove_line の鏡）＝「削除」でなく延長の回の取消から */
@@ -110,7 +110,7 @@ export function e2ErrJa(msg: string | undefined): string | null {
   if (m.includes("bad started_at")) return "着席の時刻は、今より前で同じ営業日の中、途中でお帰りの時刻より前にしてください";
   if (m.includes("bad end_at")) return "終わりの時刻は、今より先で入店から 24 時間の中にしてください";
   if (m.includes("bad until")) return "時刻は、先にいただいた時刻より後にしてください";
-  if (m.includes("use end_at")) return "入金の前は「◯時で終わり」で時刻を動かしてください";
+  if (m.includes("use end_at")) return "入金の前は「先払い」で時刻を動かしてください";
   if (m.includes("no end_at")) return "終わりの時刻が決まっていません";
   if (m.includes("overstay unanswered")) return "時刻を過ぎた先払いの答えがありません（帯から答えてください）";
   if (m.includes("no join set")) return "この伝票はセットを足せません（人数だけ変えます）";

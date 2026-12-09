@@ -9,7 +9,7 @@ export const LEAVE_BTN_LABEL = "途中で帰る";
 export const LEAVE_TITLE = "途中で帰る";
 export const LEAVE_SHARE_LABEL = "記録して、この額を入金する";
 export const LEAVE_RECORD_LABEL = "記録だけする";
-export const LEAVE_EXCLUDE_NOTE = "ボトル・ドリンクなどは目安に含めません。入金の窓で額を直せます。";
+export const LEAVE_EXCLUDE_NOTE = "ボトル・ドリンクなどは目安に含めません。入金の窓では額を少なくだけ直せます（足す時は、注文か明細でこの方の会計に移してから）。"; // ★12/9 頼み 1 の d: 入金の窓は残額を上に超えられない（check_pay 'exceeds balance'・画面は残額で頭打ち）
 export const LEAVE_RECORD_NOTE = "記録だけの時は伝票を分けません。帰った方のセットと、帰る前に始まった延長は残ります。";
 export const LEAVE_REMOVE_PAID_JA = "入金のあった会計の行は消せません";
 /** ★0281（裁定596）: 明細の行の削除（check_remove_line）の断り。'group paid'＝この行から途中でお帰りの方の会計へ写した分に入金がある／'time line'＝時間の行（反映が作る行）で写した分がある。 */

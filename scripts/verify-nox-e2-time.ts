@@ -49,7 +49,7 @@ check("e2(1-17) ★0286 VIP の行の「人数を直す」：旗の時だけ・�
 { const s0 = new Date(2026, 11, 8, 21, 33, 40).getTime(), n0 = new Date(2026, 11, 8, 21, 33, 50).getTime();
   const a1 = leaveTimeOf("21:33", s0, n0, { allowFuture: true, clampFutureStart: true, sameMinute: true }), a2 = leaveTimeOf("21:33", s0, n0, { allowFuture: true, clampFutureStart: true }), a3 = leaveTimeOf("21:32", s0, n0, { allowFuture: true, clampFutureStart: true, sameMinute: true });
   check("e2(1-18) ★版 2 の a：入店（21:33:40）と同じ分の 21:33＝入店の時刻で通す（字は出さない）・旗の外は今のまま断る・前の分は断る", a1.ms === s0 && a1.sameMinute === true && !a1.clamped && a2.ms === null && a2.err === "before_start" && a3.ms === null, JSON.stringify({ a1, a2, a3 })); }
-check("e2(1-19) ★版 2 の d：帯のどの方（会計・人数・帰る時刻／卓の全員）", overstayWhoOf({ group: "B", n: 1, hm: "21:30", table: false }) === "会計 B・1名・21:30に帰る方" && overstayWhoOf({ group: "A", n: 3, hm: "22:00", table: true }) === "卓の全員（3名・22:00で終わり）");
+check("e2(1-19) ★版 2 の d：帯のどの方（会計・人数・帰る時刻／卓の全員）", overstayWhoOf({ group: "B", n: 1, hm: "21:30", table: false }) === "会計 B・1名・21:30に帰る方" && overstayWhoOf({ group: "A", n: 3, hm: "22:00", table: true }) === "卓の全員（3名・22:00まで先払い）"); /* ★12/9（Agoora「先払いでいい」）: 前の字「卓の全員（3名・22:00で終わり）」 */
 check("e2(1-20) ★版 2 の f：新しい版の回に結ばれる行（延長指名料・手の延長・手の VIP 料金（延長））＝自動の行とセットは対象外", extLineOfV2({ fee_kind: "ext_hon_shimei" }) && extLineOfV2({ fee_kind: "extension", time_auto: false }) && extLineOfV2({ fee_kind: "vip_charge", time_auto: false, kind: "charge" }) && !extLineOfV2({ fee_kind: "extension", time_auto: true }) && !extLineOfV2({ fee_kind: "set", time_auto: false }));
 // (2) 画面の配線
 const rb = src("app/(manage)/register/register-board.tsx");

@@ -14,6 +14,7 @@ import { isVipSeatOf, seatGroupsOf, seatTabsOf, seatTabRestoreOf, seatTabStorage
 import SeatKindTag from "@/components/nox/seat-kind-tag"; // ★v2（Agoora 12/1 19:26）: 席種の札（床・席を選ぶ窓・伝票の上の帯で使い回す）
 import { bizClockOf, openEstimateOf, taxMarkOf, type EstimateRule, type EstimateStore } from "@/lib/nox/register/open-estimate"; // ★便 X13-G W-14／W-15
 import { dueBreakdownOf } from "@/lib/nox/check-calc"; // ★便 X13-G W-15: 合計の内訳（表示だけ）
+import { payBreakdownRowsOf } from "@/lib/nox/register/pay-breakdown"; // ★入金の窓の内訳（12/9 頼み 1・760）: 明細の集計と同じ段・足すと請求
 import { discountArgsOf, discountRateTextOf, payDiscountBaseOf, payDiscountKeyOf, payDiscountModesFor, payDiscountPreviewOf, payDiscountRatesOf, payDiscountRowTextOf, payReceiveOf, PAY_DISCOUNT_BASE_SHORT } from "@/lib/nox/rules-0175/pay-discount"; // ★0187（便 CASH・M-17・2026-10-27 夜）: 入金ごとの割引と受け取る額（フラグ配下）
 import { extGuideLabelOf, extGuidePriceOf, extGuideRowsOf, type ExtSnapItem } from "@/lib/nox/register/ext-guide";
 import ExtEstimateTable from "@/components/nox/ext-estimate-table"; // ★便 B M-70（2026-11-04）: 延長シミュレーション（表）
@@ -769,6 +770,7 @@ export default function RegisterBoard({
   const [cGroup, setCGroup] = useState("A");
   const [payGroup, setPayGroup] = useState("A");
   const [payMethod, setPayMethod] = useState("cash");
+  useEffect(() => { if (payModal && payMethod === "ar" && mig0281On() && leaves.some((x) => x.mode === "share" && x.pay_group === (payGroup || "A"))) setPayMethod("cash"); }, [payModal, payMethod, payGroup, leaves]); // ★12/9（相談役・画面だけ）: 途中で帰る方の会計の入金の窓に売掛は出さない（12/3 の決め）＝前の窓で売掛を選んだままでも現金へ戻す（DB の柵は別の束）
   // ── ★C3 §6-6（裁定90-⑤・v2.0 規則＝台帳収載）: card_surcharge＝通常の課税 charge 行 ──
   //   行の形: check_add_line カスタム経路 kind='charge'・fee_kind=null・name='カード手数料(N%)'
   //   tax_category は RPC 未指定＝列 default 'taxable_10' スナップ（T6）。専用 kind は作らない。
@@ -2615,7 +2617,7 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => { if (!endEdit.busy) setEndEdit(null); }} maxWidth={420}>
             <div data-end-modal="1">
-              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>何時で終わりますか</h3>
+              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>何時までの分を先払いしますか</h3>{/* ★12/9（Agoora「先払いでいい」）: ボタンの名前を「先払い」に・窓の題も同じ向き */}
               <TimeInput value={endEdit.time} onChange={(v) => setEndEdit({ ...endEdit, time: v, msg: null })} maxHour={23} nextDayMark={false} disabled={endEdit.busy} ariaLabel="終わりの時刻" />
               {!ok0 && <p data-end-bad="1" style={{ fontSize: 12, color: "var(--bad)" }}>今より先の時刻にしてください</p>}
               {b != null && <p data-end-blocks={b} style={{ fontSize: 13 }}>延長 {b}回分をいただきます（入金の前は何度でも動かせます）</p>}
@@ -2769,19 +2771,25 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => setPayModal(false)} scroll>
             <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }}>入金{splitOn ? `（会計${g}）` : ""}</h3>
-            {mig0281On() && (() => { const lv = leaves.find((x) => x.mode === "share" && x.pay_group === g); return lv ? <p data-pay-leave-line="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "-4px 0 10px" }}>{leavePayLineOf(lv.n, lv.left_at)}{mig0285On() && lv.prepaid && lv.paid_until ? `（先払い ${hhmmOf(new Date(lv.paid_until).getTime())}まで）` : ""}</p> : null; })()}{/* ★束 E（裁定583・0281）: 入金の窓の 1 行 */}
+            {mig0281On() && (() => { const lv = leaves.find((x) => x.mode === "share" && x.pay_group === g); return lv ? <p data-pay-leave-line="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "-4px 0 10px" }}>{leavePayLineOf(lv.n, lv.left_at)}{mig0285On() && lv.prepaid && lv.paid_until ? (hhmmOf(new Date(lv.paid_until).getTime()) === hhmmOf(new Date(lv.left_at).getTime()) ? "（先払い）" : `（先払い ${hhmmOf(new Date(lv.paid_until).getTime())}まで）`) : ""}</p> : null; })()}{/* ★束 E（裁定583・0281）: 入金の窓の 1 行 ★12/9 頼み 1 の c: 先払いの時刻が帰る時刻と同じ分なら時刻を重ねて出さない */}
             {/* 合計／既入金／残額 */}
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>請求（税込）</span><span style={t.num}>{yen(due)}</span>
               </div>
-              {(() => { const bd = breakdownOfGroup(g); return bd ? (
-                <div data-pay-breakdown="1" style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, color: "var(--sub)", marginBottom: 3, flexWrap: "wrap" }}>
-                  {bd.excluded
-                    ? <><span className="num">税抜 {yen(bd.net + bd.service)}</span><span className="num">消費税 {yen(bd.tax)}</span><span className="num">請求（税込）{yen(bd.due)}</span></>
-                    : <><span className="num">うち消費税 {yen(bd.tax)}（内税）</span></>}
+              {(() => { const bd = breakdownOfGroup(g); if (!bd) return null; const rows = payBreakdownRowsOf(bd, check.service_rate ?? 0); return bd.excluded ? (
+                <div data-pay-breakdown="1" data-pay-bd-sum={rows.reduce((a, r) => a + r.amount, 0)} style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 5px", padding: "1px 0 1px 10px", borderLeft: "2px solid var(--line)" }}>
+                  {rows.map((r, i) => (
+                    <div key={r.key} data-pay-bd={r.key} style={{ display: "flex", justifyContent: "space-between", gap: 8, lineHeight: 1.7 }}>
+                      <span>{i === 0 ? "" : r.amount < 0 ? "− " : "＋ "}{r.label}{r.key === "net" && bd.payFee > 0 ? `（うちカード手数料 ${yen(bd.payFee)}）` : ""}</span><span className="num">{yen(Math.abs(r.amount))}</span>
+                    </div>
+                  ))}
                 </div>
-              ) : null; })()}{/* ★便 X13-G W-15 ②: 請求の内訳 */}
+              ) : (
+                <div data-pay-breakdown="1" style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, color: "var(--sub)", marginBottom: 3, flexWrap: "wrap" }}>
+                  <span className="num">うち消費税 {yen(bd.tax)}（内税）</span>
+                </div>
+              ); })()}{/* ★便 X13-G W-15 ②: 請求の内訳 ★12/9 頼み 1 の a・b: 外税は明細の集計と同じ段（小計・サ料・消費税・端数調整・込みの料金・合計からの割引）を縦に並べ、足すと上の「請求（税込）」＝請求は 1 回だけ */}
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>既入金</span><span style={t.num}>{yen(paid)}</span>
               </div>
@@ -2841,7 +2849,7 @@ export default function RegisterBoard({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
               {/* ★0155（裁定309-1・便 S-2）: ar_enabled=false の店は「売掛」を描画しない（4 値の語彙は不変・payments_method_check も不変） */}
               {/* ★0164（便 W5-2b）: 店設定 payment_methods で カード／電子マネー／QR 決済 を出し分け（現金は常に・その他は残す）。電子マネー／QR＝'other'＋固定 detail */}
-              {([["cash", METHOD_LABEL.cash], ...(payMethodsOn.card ? [["card", METHOD_LABEL.card]] : []), ...(arEnabled ? [["ar", METHOD_LABEL.ar]] : []),
+              {([["cash", METHOD_LABEL.cash], ...(payMethodsOn.card ? [["card", METHOD_LABEL.card]] : []), ...(arEnabled && !(mig0281On() && leaves.some((x) => x.mode === "share" && x.pay_group === g)) ? [["ar", METHOD_LABEL.ar]] : []) /* ★12/9（相談役・画面だけ）: 途中で帰る方の会計（記録して入金の会計）では売掛を出さない（12/3 の決め「帰る人への売掛は作らない」）・ふつうの入金の窓は今のまま */,
                 ...(payMethodsOn.emoney ? [["emoney", OPS_METHOD_LABEL.emoney]] : []), ...(payMethodsOn.qr ? [["qr", OPS_METHOD_LABEL.qr]] : []), ["other", METHOD_LABEL.other]] as [string, string][]).map(([v, l]) => (
                 <button key={v} type="button"
                   style={payMethod === v ? { ...t.btnGold, justifyContent: "center", padding: "12px" } : { ...t.btnGhost, justifyContent: "center", padding: "12px" }}
@@ -3370,7 +3378,7 @@ export default function RegisterBoard({
           )}
           {mig0285On() && check.status === "open" && !orderOnly && !aGate && (/* ★束 E-2（0284・0285・S3）: 卓の全員の「◯時で終わり」（会計 A に入金の前だけ） */
             <button type="button" style={{ ...btnLight, padding: "2px 10px", fontWeight: 700, whiteSpace: "nowrap" }} data-end-open="1"
-              onClick={() => setEndEdit({ time: check.end_at ? hhmmOf(new Date(check.end_at).getTime()) : hhmmOf(Date.now() + 60 * 60_000), busy: false, msg: null })}>{check.end_at ? `${hhmmOf(new Date(check.end_at).getTime())}で終わり` : "◯時で終わり"}</button>
+              onClick={() => setEndEdit({ time: check.end_at ? hhmmOf(new Date(check.end_at).getTime()) : hhmmOf(Date.now() + 60 * 60_000), busy: false, msg: null })}>{check.end_at ? `先払い ${hhmmOf(new Date(check.end_at).getTime())}まで` : "先払い"}{/* ★12/9（Agoora「先払いでいい」）: 「◯時で終わり」→「先払い」・時刻を決めた後は「先払い HH:MMまで」 */}</button>
           )}
           {mig0285On() && check.status === "open" && (() => { /* ★束 E-2（0285・S4）: 時刻を過ぎた先払いの帯（記録ごと・卓の全員） */
             const od = overstayDueOf(leaves, check.end_at, check.end_settled_at, nowMs);
