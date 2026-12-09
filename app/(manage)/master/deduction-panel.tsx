@@ -67,7 +67,7 @@ export default function DeductionPanel({
     setBaseMsg("");
     const { error } = await supabase.rpc("set_store_okuri_base", { p_store_id: storeId, p_amount: v });
     if (error) setBaseMsg(`エラー: ${error.message}`);
-    else { setOkuriBase(v); setBaseMsg(v > 0 ? `送りベース額を ${v.toLocaleString()} 円に設定しました` : "送りベース額を未設定（0）にしました"); }
+    else { setOkuriBase(v); setBaseMsg(v > 0 ? `送りの基本額を ${v.toLocaleString()} 円に設定しました` : "送りの基本額を未設定（0）にしました"); }
     setBaseBusy(false);
   }
 
@@ -119,7 +119,7 @@ export default function DeductionPanel({
         {okuriAsks(okuriMode) && (
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line2)" }}>
             <p style={{ fontSize: 13, margin: "0 0 6px" }}>
-              送りベース額: <strong style={{ color: "var(--champ)" }}>{okuriBase > 0 ? `${okuriBase.toLocaleString()} 円` : "未設定"}</strong>
+              送りの基本額: <strong style={{ color: "var(--champ)" }}>{okuriBase > 0 ? `${okuriBase.toLocaleString()} 円` : "未設定"}</strong>
               <span style={{ fontSize: 12, color: "var(--sub)" }}>（発行フォームの金額に初期表示・日毎・人毎に発行時変更できます）</span>
             </p>
             {isOwner ? (
@@ -130,7 +130,7 @@ export default function DeductionPanel({
                 <span style={{ fontSize: 12, color: "var(--sub)" }}>※0 で未設定（プリフィルなし）。</span>
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>※送りベース額の変更は owner のみ可能です。</p>
+              <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>※送りの基本額の変更は owner のみ可能です。</p>
             )}
             {baseMsg && <Toast msg={baseMsg} style={{ margin: "6px 0 0" }} />}
           </div>
@@ -141,7 +141,7 @@ export default function DeductionPanel({
       {okuriTiersOn() && okuriMode === "flat" && (
         <section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-okuri-tiers="1">
           <h3 style={h3}>送りの距離区分（定額徴収・最大 {OKURI_FLAT_TIERS_MAX} 段）</h3>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>キャスト詳細の「送り区分」で区分を割り当てると、退勤時の送りはその額が既定になります（当日の金額は発行時に変更できます）。区分なしのキャストは送りベース額です。</p>
+          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>キャスト詳細の「送り区分」で区分を割り当てると、退勤時の送りはその額が既定になります（当日の金額は発行時に変更できます）。区分なしのキャストは送りの基本額です。</p>
           {isOwner ? (
             <>
               {tiers.map((tr, i) => (
@@ -159,7 +159,7 @@ export default function DeductionPanel({
               {tiersMsg && <Toast msg={tiersMsg} style={{ margin: "6px 0 0" }} />}
             </>
           ) : (
-            <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{tiers.length ? tiers.map(okuriTierLabelOf).join("／") : "区分なし（送りベース額）"}　※区分の編集は owner のみ可能です。</p>
+            <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{tiers.length ? tiers.map(okuriTierLabelOf).join("／") : "区分なし（送りの基本額）"}　※区分の編集は owner のみ可能です。</p>
           )}
         </section>
       )}

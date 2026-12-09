@@ -2,6 +2,7 @@ import { mig0183On } from "@/lib/nox/rules-0175/flag"; // ★便 M-9（0183）
 import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
 import { currentStoreRowsOf } from "@/lib/nox/store/current-server"; // ★0203
 import { redirect } from "next/navigation";
+import { deniedHrefOf } from "@/lib/nox/nav/denied"; // ★食い違い 42
 import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
 import ShiftBoard from "./shift-board";
@@ -20,7 +21,7 @@ export default async function ShiftPage() {
   let staffCanShift = false; // ★便 M-9（裁定429・Agoora 確定 ⑦）: シフト ON のスタッフ＝店長と同じ操作（RPC は 0183・フラグ true から）
   if (role === "staff") {
     const { data: canShift } = await supabase.rpc("auth_staff_can_shift");
-    if (canShift !== true) redirect("/dashboard");
+    if (canShift !== true) redirect(deniedHrefOf("shift")); // ★食い違い 42: ホームに理由の 1 行（判定は今のまま）
     staffCanShift = true;
   }
   const { data: stores } = await currentStoreRowsOf(supabase, "id, name, settings_json") /* ★0203（■2-e）: 今見ている店（旗 false＝今のまま＝店名順の先頭） */;

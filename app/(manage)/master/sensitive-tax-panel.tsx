@@ -358,7 +358,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
                   )}
                   {!mynumberSet && discarded && (
                     <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 6px" }}>
-                      廃棄済み {new Date(discarded.at).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })}（方法: {discarded.method}）
+                      廃棄済み {new Date(discarded.at).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })}（方法: {discarded.method === "overwrite_null" ? "暗号化した番号を消去" : discarded.method}）
                     </p>
                   )}
                   <input value={mynumber} onChange={(e) => setMynumber(e.target.value)}

@@ -46,9 +46,11 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   // 顧客の staff∧can_crm 判定は nav と同型の既存 RPC 再利用（新規 RPC/集計なし＝表示ゲートのみ）。
   const isManagerUp = role === "owner" || role === "manager";
   let staffCrm = false;
+  let staffShift = false; // ★食い違い 42: シフトの許可（サイドメニュー・/shift の柵と同じ auth_staff_can_shift）
   if (role === "staff") {
-    const { data } = await supabase.rpc("auth_staff_can_crm");
+    const [{ data }, { data: sh }] = await Promise.all([supabase.rpc("auth_staff_can_crm"), supabase.rpc("auth_staff_can_shift")]);
     staffCrm = data === true;
+    staffShift = sh === true;
   }
   // 段H2: アイコンはモック .qi の Unicode 字形を逐語（アイコンライブラリは導入しない＝裁定3・段N と同じ）。
   //   ★href/label/role ゲートは段H から1文字も変えない＝増えたのは icon だけ。
@@ -57,7 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   const regVis = await registerVisibilityServerOf(supabase, role);
   const shortcuts: { href: string; label: string }[] = [
     ...(regVis.show ? [{ href: "/register", label: "レジ" }] : []),
-    { href: "/shift", label: "シフト" },
+    ...(role !== "staff" || staffShift ? [{ href: "/shift", label: "シフト" }] : []), // ★食い違い 42: 許可の無いスタッフには出さない
     { href: "/report", label: "日報" },
     { href: "/notices", label: "お知らせ" },
     ...(isManagerUp || staffCrm ? [{ href: "/customers", label: "顧客" }] : []),

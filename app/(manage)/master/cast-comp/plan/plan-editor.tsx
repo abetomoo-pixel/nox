@@ -77,6 +77,7 @@ const draftOf = (p: Plan): Draft => ({
   normDays: normStr(p.norm_days_target), normDohan: normStr(p.norm_dohan_target), normSales: normStr(p.norm_sales_target), normShimei: normStr(p.norm_shimei_target), // ★裁定347（0171）
 });
 const PB_KEYS: (keyof Draft)[] = ["productBackMode", "productBackRate", "productBackFixed"];
+const NORM_KEYS: (keyof Draft)[] = ["normDays", "normDohan", "normSales", "normShimei"]; // ★67（12/8 の下書き）: ノルマ（プラン既定の目標）の節の未保存の鍵
 
 // ★便 W-10 #13: 第 2 期の項目の「準備中」バッジは撤去（出さない）
 
@@ -696,12 +697,8 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
 
       {/* ── ⑥ ノルマ（プラン既定の目標）── ★裁定347（0171・便 P171）: 4 軸の既定目標（空＝継承なし）。キャスト別（キャスト詳細「今月のノルマ」／キャスト別ノルマ目標）が上書き。採用 OFF の軸（店設定 norm_axes）は入力口を出さない */}
       {isSystemOn(settings, "sys_norms") && (<section id="norm-defaults" /* ★便 GV-C C-5（R-5 の漏れ 5）: ノルマの既定目標は sys_norms だけで判定（planTabQuota の OR をやめる） */ className="nox-cardtop" style={secCard} data-section="norm-defaults">
-        <div style={{ marginBottom: 12 }}>
-          <h2 style={{ ...secTitle, margin: 0, fontSize: 16 }}>
-            ノルマ（プラン既定の目標）<span style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
-          </h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 0" }}>このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（マスタ › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は「基本」の保存と同じボタンです。</p>
-        </div>
+        {/* ★67（12/8 の下書き）: 見出しを SecHead に＝ノルマの 4 つを直すと「未保存」の札が付く（旧＝札なし・鍵に無く気づかずに別の節の保存で一緒に保存された）。保存は今も set_comp_plan 1 本で全部の欄＝字をその動きに合わせた */}
+        <SecHead title="ノルマ（プラン既定の目標）" keys={NORM_KEYS} section="ノルマ" desc="このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（マスタ › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は、どの節の保存ボタンでも、このプランの全部の欄が一緒に保存されます。" />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
           {NORM_AXES.filter((k) => normAxesOf(settings)[k]).map((k) => {
             const field = ({ days: "normDays", dohan: "normDohan", sales: "normSales", shimei: "normShimei" } as const)[k];
@@ -717,6 +714,7 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
         {NORM_AXES.filter((k) => !normAxesOf(settings)[k]).length > 0 && (
           <p style={{ fontSize: 11, color: "var(--sub)", margin: "6px 0 0" }}>採用していない軸（{NORM_AXES.filter((k) => !normAxesOf(settings)[k]).map((k) => NORM_AXIS_LABEL[k]).join("・")}）は「ノルマ設定（店）」で ON にすると入力できます。</p>
         )}
+        <SecSave title="ノルマ（プラン既定の目標）" keys={NORM_KEYS} section="ノルマ" />{/* ★67: この節にも保存（旧＝ボタンなし・「基本」の節が描かれない店では「基本」の保存の口が無かった） */}
       </section>)}
     </div>
   );

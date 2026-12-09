@@ -39,6 +39,7 @@ import { storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode";
 import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203（2 号店の段 1・段 2）
 import { needsSetupOf, pendingSetupStoresOf, storeSwitchShownOf } from "@/lib/nox/store/current";
 import { currentStoreIdOf } from "@/lib/nox/store/current-server";
+import { deniedHrefOf } from "@/lib/nox/nav/denied"; // ★食い違い 45
 import StoreSwitcher from "@/components/nox/store-switcher";
 
 // 店側エリア（register/shift/report/master）の layout。auth_role() rpc は「ここで1回/リクエスト」のみ。
@@ -152,7 +153,7 @@ export default async function ManageLayout({ children }: { children: React.React
     // ★M-158／M-159（2026-11-11）: レジを出すかは 1 つの関数（ホームのクイック操作と同じ）＝can_register ∧ 出勤中（★0200 裁定472＝auth_register_access）
     staffRegister = regVis.show;
     const pathnameReg = (await headers()).get("x-pathname") ?? "";
-    if (!staffRegister && (pathnameReg === "/register" || pathnameReg.startsWith("/register/"))) redirect("/dashboard"); // ★M-43: 権限が無ければ画面に入れない（★0200: 出勤中でなくても）
+    if (!staffRegister && (pathnameReg === "/register" || pathnameReg.startsWith("/register/"))) redirect(regVis.note ? "/dashboard" : deniedHrefOf("register")); // ★M-43: 権限が無ければ画面に入れない（★0200: 出勤中でなくても）・★食い違い 45: 案内の 1 行が無い人（会計の許可が無い）はホームに理由の 1 行
   }
   // ★0201i（裁定486）: お知らせの件数＝未確認・未回答（スタッフ・宛先の店長）
   const noticePending = mig0201iOn() && (role === "staff" || role === "manager") ? await staffNoticePendingOf(supabase, role).catch(() => 0) : 0;

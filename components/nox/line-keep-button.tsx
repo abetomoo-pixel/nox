@@ -26,7 +26,9 @@ export function keepErrJa(msg: string | null | undefined): string {
   return checkCustomerErrJa(m);
 }
 
-export default function LineKeepButton({ storeId, checkId, lineId, productId, lineName, lineCustomerId, kept, onDone }: {
+export default function LineKeepButton({ storeId, checkId, lineId, productId, lineName, lineCustomerId, kept, onDone, noNew = false }: {
+  /** ★340（12/8）: お客様を選ぶ窓で「新規登録して選ぶ」を出さない（キャスト本人のセッション）。既定 false＝今のまま */
+  noNew?: boolean;
   storeId: string; checkId: string; lineId: string; productId: string | null | undefined; lineName: string;
   lineCustomerId?: string | null;
   /** すでにキープ登録済みの行（親の判定） */
@@ -124,7 +126,7 @@ export default function LineKeepButton({ storeId, checkId, lineId, productId, li
         </Modal>
       )}
       {pick && (/* ★裁定377: select モード＝選んだお客様が伝票に未付与なら併存で追加してから持ち主にする */
-        <CustomerPickModal storeId={storeId} checkId={checkId} mode="select" onClose={() => setPick(false)}
+        <CustomerPickModal storeId={storeId} checkId={checkId} mode="select" onClose={() => setPick(false)} noNew={noNew}
           onPicked={async (name, id) => {
             setPick(false);
             if (!id) return;

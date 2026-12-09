@@ -135,7 +135,7 @@ const MSG_DETAIL = "detail";
 // ★C層③（設計書 v1 §4 面 b・相談役ブロック 2026-09-10）: 関所（assert_day_open＝0140／0141）と check_merge（0138／0139）の raise 文言写像。
 //   'day closed' は 16 本の書込 RPC が返す＝どの経路（tb／pay／void／席／時間／人数）でも同じ文言にする（UI で隠さない）。
 const C3_ERR_JA: [string, string][] = [
-  ["feature_disabled:reopen_flow", "締め解除フローが無効です（システム設定 → 機能の公開で店舗行を ON にしてください）"],
+  ["feature_disabled:reopen_flow", "締め解除フローが無効です（店舗設定 › シフトと打刻 の「機能の公開」で ON にしてください）"],
   ["day closed", "この営業日は締め済みです（伝票の操作はできません。訂正するには日報画面で締めを解除してください）"],
   ["merge_conflict:status", "どちらかの伝票が open ではないため合算できません"],
   ["merge_conflict:money", "入金・売掛のある伝票は合算できません"],
@@ -793,7 +793,7 @@ export default function RegisterBoard({
   const [extEstimateOpen, setExtEstimateOpen] = useState(false); // ★便 B M-70: 操作バー「見積」のポップオーバー（注文・指名・席タブからも）
   const [storeSj, setStoreSj] = useState<Record<string, unknown>>({}); // ★追補 2: 店設定（割引・手数料カットの段階）
   const payDiscountRates = payDiscountRatesOf(storeSj); const payDiscountBase = payDiscountBaseOf(storeSj); // ★0187（便 CASH）: 店設定の割引率と基準（フラグ true のときだけ UI と引数に使う）
-  const roleKey = isManagerUp ? "manager" : "staff"; // ★追補 2: レジの操作者（cast 本人のセッションは isManagerUp=false＝staff 扱いだが RPC が cast を弾く）
+  const roleKey = castSelf ? "cast" : isManagerUp ? "manager" : "staff"; // ★追補 2: レジの操作者（★37（12/8）: cast 本人のセッションは "cast"＝割引は none・手数料は店の率だけ＝RPC が cast を断るのと同じ）
   const [feeManual, setFeeManual] = useState("");
   const [feeRateIn, setFeeRateIn] = useState(""); // ★便 M-6: 率を指定の入力（% 小数 1 桁）
   const [payDetail, setPayDetail] = useState(""); // F4c: 手段内訳メモ（card/other のみ・50字・空は null 送信）
@@ -1349,7 +1349,7 @@ export default function RegisterBoard({
     if (m.includes("inactive cast")) return "在籍していないキャストです";
     if (m.includes("bad cast")) return "このお店のキャストを選んでください";
     if (m.includes("not open")) return "この伝票は会計済みまたは取消済みです";
-    if (m.includes("has payments")) return "入金後は指名料・同伴料を変更できません（入金を取り消してから操作してください）";
+    if (m.includes("has payments")) return "入金のあった伝票は指名料・同伴料を変えられません（伝票の取消からやり直します）";
     if (m.includes("off duty")) return offDutyJa(); // ★0190（裁定436 ①a）: check_set_nominations の打刻ゲート ★束 E-2（食い違い 159）
     if (m.includes("forbidden")) return "権限がありません";
     return m;
@@ -1564,7 +1564,7 @@ export default function RegisterBoard({
     }
     const nomFailed = await dropNomAfterShimeiRemoval(target, check);
     setMsg(nomFailed
-      ? { to: MSG_DETAIL, kind: "bad", text: "指名料の行は削除しました。按分は変更できませんでした（指名タブでご確認ください）" }
+      ? { to: MSG_DETAIL, kind: "bad", text: "指名料の行は削除しました。按分は変更できませんでした（「指名・席」タブでご確認ください）" }
       : null);
     await loadCheck(check.id);
   }
@@ -2266,7 +2266,7 @@ export default function RegisterBoard({
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {spDows.map((d) => <button key={d} type="button" style={{ ...t.btnGhost, minWidth: 56 }} disabled={openBusy} onClick={() => void confirmSpecialOpen(d)} data-special-open-dow={d}>{DOW_JA[d]}曜</button>)}
                   </div>
-                  {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（店舗設定の営業時間を確かめてください）</div>}
+                  {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（マスタ › 営業時間・定休日 を確かめてください）</div>}
                   <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 13, cursor: "pointer", color: "var(--sub)", marginTop: 8 }} disabled={openBusy} onClick={() => setSpAsk({ ...spAsk, step: "ask" })}>もどる</button>
                 </>
               )}
@@ -2296,11 +2296,11 @@ export default function RegisterBoard({
       )}
       {/* ★裁定368／370（便 GV-A）: お客様を選ぶ共通モーダル（ボトル投入直後・お客様チップ・キープ登録の未付与） */}
       {openCustPick && openSeatTarget && (/* ★便 GV-C C-2: 開卓前＝伝票なし＝select（選ぶだけ・新規登録はこのモーダルで customer_register）。伝票 id はまだ無い＝空の uuid（この伝票のお客様＝0 件） */
-        <CustomerPickModal storeId={storeId} checkId="00000000-0000-0000-0000-000000000000" mode="select" onClose={() => setOpenCustPick(false)}
+        <CustomerPickModal storeId={storeId} checkId="00000000-0000-0000-0000-000000000000" mode="select" onClose={() => setOpenCustPick(false)} noNew={castSelf} /* ★340（12/8）: キャスト本人には「新規登録して選ぶ」を出さない */
           onPicked={(name, customerId) => { if (customerId && name) setOpenCust({ id: customerId, name }); setOpenCustPick(false); }} />
       )}
       {custPick && check && (
-        <CustomerPickModal storeId={check.store_id} checkId={check.id} target={custPick} castIds={nomSelected.map((c) => c.id)} noKeep={orderOnly} /* ★0231（相談役 11/27 12:10）（12:35 の 1）: 段階 1 はキープを作らない */
+        <CustomerPickModal storeId={check.store_id} checkId={check.id} target={custPick} castIds={nomSelected.map((c) => c.id)} noKeep={orderOnly} /* ★0231（相談役 11/27 12:10）（12:35 の 1）: 段階 1 はキープを作らない */ noNew={castSelf} /* ★340（12/8） */
           onClose={() => setCustPick(null)}
           onPicked={async (name) => {
             const ln = custPick.lineName; setCustPick(null);
@@ -3634,7 +3634,7 @@ export default function RegisterBoard({
                   <p style={{ margin: "0 0 4px" }}>{SEAT_FREE_INFO}</p>
                   <p style={{ margin: 0 }}><b>料金と実績を分離</b>＝指名本数は種別ごとに1人1件で計上します。％は売上とバック金額の取り分にのみ効きます。</p>
                   <p style={{ margin: "4px 0 0" }}>「本／場内／同伴」を変更した時点で実績と料金明細を同期します。注文タブの明細で指名料の行を「削除」すると、そのキャストは「この卓のキャスト」からも外れ、指名本数と指名バックが付かなくなります（同じキャストの同伴料の行が残っているときは外れません）。指名を残して指名料を無料にする店は、料金・会計 › 料金マスタ で指名料を 0 円にしてください。</p>{/* ★331（Agoora 2026-11-29・裁定557-3／111-4 の置き換え）: 取消すと名簿からも外れる・無料にして指名を残すときは料金の設定で 0 円＝文を実際の動きに合わせた（新しい操作は作らない） */}
-                  <p style={{ margin: "4px 0 0" }}>※件数換算は表示上の目安です（バック金額は比率で分配・指名本数の集計は在席キャストに計上）。※延長しても指名本数は増えません（延長指名料を設定している店舗のみ、延長時に料金だけ自動追加します）。</p>
+                  <p style={{ margin: "4px 0 0" }}>※件数換算は表示上の目安です（バック金額は比率で分配・指名本数は途中で外れたキャストの分も、その伝票の指名に数えます）。※延長しても指名本数は増えません（延長指名料を設定している店舗のみ、延長時に料金だけ自動追加します）。</p>
                 </div>
               </details>
               {/* モック seatbadge 相当＝合計バッジ（total===100 ? ok : bad）・分配の人が居るときだけ */}
@@ -3865,7 +3865,7 @@ export default function RegisterBoard({
         </>)}
 
         {/* ★裁定305（mig0153・2026-09-25・D1）: 伝票の顧客（複数）・追加／外す・注文行の「誰の注文」・キープ出し＝共通部品（RPC が二重防御・fetch +1＝3 クエリ並列） */}
-        <CheckCustomersCard checkId={check.id} storeId={storeId} cutoffHm={cutoffHm} /* ★12/01: キープ呼び出しの月日は店の営業日 */ isOpen={check.status === "open"} lines={lines} products={products} onChanged={async () => { await loadCheck(check.id); await loadCustNames(check.id); /* ★便 X13-G W-3: 上部のお客様名も即反映 */ }} castIds={Object.keys(nomWeights)} noRemove={orderOnly} offDutyStore={OFF_DUTY_STORE} /* ★束 N1 門の前（決め 8-2）: キープ出しの 'off duty' の字を打刻しない店で窓の案内に */ />{/* ★0231（相談役 11/27 12:10）: 段階 1 は「外す」を出さない */}
+        <CheckCustomersCard checkId={check.id} storeId={storeId} cutoffHm={cutoffHm} /* ★12/01: キープ呼び出しの月日は店の営業日 */ isOpen={check.status === "open"} lines={lines} products={products} onChanged={async () => { await loadCheck(check.id); await loadCustNames(check.id); /* ★便 X13-G W-3: 上部のお客様名も即反映 */ }} castIds={Object.keys(nomWeights)} noRemove={orderOnly} noNew={castSelf} /* ★340（12/8） */ offDutyStore={OFF_DUTY_STORE} /* ★束 N1 門の前（決め 8-2）: キープ出しの 'off duty' の字を打刻しない店で窓の案内に */ />{/* ★0231（相談役 11/27 12:10）: 段階 1 は「外す」を出さない */}
 
         {/* ★0152（裁定280／298／299・2026-09-25）: 紹介の入口＝owner／manager のレジのみ。1 伝票 1 紹介（check_referrals）＝付与 check_referral_set・取消 check_referral_remove。
             紹介者はマスタ「紹介者」（referrers）から選ぶ。客負担（burden='customer'）は請求（A）に乗る＝表示 due は groupDueFull の第 3 引数で鏡像・印字は初回セット行に合算（298-4）。 */}
@@ -4194,7 +4194,7 @@ export default function RegisterBoard({
 
         {/* カスタム明細（kind/名称/価格）＝段R2 で会計タブへ移設（フォームの中身・送る引数は不変） */}
         {dtab === "pay" && (
-        <Fold key={allCovered ? "pay-custom-done" : "pay-custom"} name="pay-custom" title="カスタム明細を追加" summary="一覧に無い料金・値引きを 1 行足す">{/* ★M-136: 折りたたみ（毎回は使わない） */}
+        <Fold key={allCovered ? "pay-custom-done" : "pay-custom"} name="pay-custom" title="カスタム明細を追加" summary="一覧に無い料金を 1 行足す（値引きは「割引・無料」）">{/* ★M-136: 折りたたみ（毎回は使わない） */}
         <div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             {/* R-A2（0089）: 種別から「セット」を除去＝開卓時の自動行と手打ちの二重計上を封じる */}
@@ -4214,7 +4214,7 @@ export default function RegisterBoard({
         )}
 
         {/* 割引・無料（承認ワークフロー・F3c）＝段R2 で会計タブへ */}
-        {dtab === "pay" && !(rules0175On() && !isManagerUp && staffDiscountLevelOf(storeSj) === 2) && (/* ★追補 2（裁定421 候補）: 2＝不可のスタッフにはカードごと出さない */
+        {dtab === "pay" && !castSelf && !(rules0175On() && !isManagerUp && staffDiscountLevelOf(storeSj) === 2) && (/* ★追補 2（裁定421 候補）: 2＝不可のスタッフにはカードごと出さない・★37（12/8）: キャスト本人にも出さない（キャストは常に不可＝裁定420） */
         <Fold key={allCovered ? "pay-discount-done" : "pay-discount"} name="pay-discount" defaultOpen={!allCovered && approvals.some((a) => a.status === "pending")} /* ★2026-11-13（相談役 A）: 残額 0 なら畳む（開けば使える） */ /* ★M-136: 承認待ちがあれば開いておく */
           title={<>割引・無料（{isManagerUp ? "適用・承認" : rules0175On() && staffDiscountLevelOf(storeSj) === 1 ? `申請・上限 ${yen(staffDiscountCapOf(storeSj))} までは即時` : "申請"}）</>}
           summary={approvals.length === 0 ? "申請なし" : `申請 ${approvals.length} 件（承認待ち ${approvals.filter((a) => a.status === "pending").length}）`}>
@@ -4427,7 +4427,7 @@ export default function RegisterBoard({
                       {/* ★裁定368（便 GV-A）: キープ登録で伝票にお客様が居ないときも顧客セクションへ飛ばず同じモーダル（onNeedCustomer）。★裁定314（便 X-8-10）: ボトル種商品の行に「キープ」→伝票の顧客から選択→bottle_keep_register→「キープ済み」。顧客未付与なら指名・席タブへ */}
                       {l.kind === "bottle" && check && (orderOnly /* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */ || (check.status !== "open" && !keptLineIds.has(l.id) && !isManagerUp) /* ★裁定543-5（キープの行を読める人）・Agoora 11/29 の決め 3（B）: 開いていない伝票の「キープ」は店長以上にだけ残す（印は出す）＝レジの線の人は開いている伝票のキープだけ読める＝印が読めない行に 2 本目を登録させない。店長以上は自店のキープを全部読める＝印が出る */ ? null :
                         <LineKeepButton storeId={check.store_id} checkId={check.id} lineId={l.id} productId={l.product_id} lineName={l.name_snapshot}
-                          lineCustomerId={l.customer_id} kept={keptLineIds.has(l.id)}
+                          lineCustomerId={l.customer_id} kept={keptLineIds.has(l.id)} noNew={castSelf} /* ★340（12/8） */
                           onDone={async (text) => { setMsg({ to: MSG_DETAIL, kind: "ok", text }); await loadCheck(check.id); }}
                           onNeedCustomer={() => setCustPick({ lineId: l.id, lineName: l.name_snapshot, isBottle: true, currentCustomerId: l.customer_id ?? null })} />
                       )}
@@ -4623,7 +4623,7 @@ export default function RegisterBoard({
       /* ── フロアビュー（全幅）＝承認キュー・レシート印刷・卓・ボトルキープはこちらに残置 ── */
       <>
       {/* F3f: ドリンク申告の承認キュー（pending 0 件 or 権限なしなら自身で非表示＝RLS 任せ） */}
-      <DrinkClaimQueue storeId={storeId} />
+      {!castSelf && <DrinkClaimQueue storeId={storeId} />}{/* ★161（12/8）: キャスト本人のセッションには出さない（承認・却下は drink_claim_decide がキャストを断る・キャストの申告はマイページ） */}
       {/* F4b: 会計クローズ後のレシート印刷カード（printer_enabled の店のみ表示＝fail-closed） */}
       {printCard && (
         <section className="nox-cardtop" style={{ ...card, width: "100%" }}>

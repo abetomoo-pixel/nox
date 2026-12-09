@@ -1885,10 +1885,10 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
               <b style={{ fontSize: 13 }}>カード手数料（お客様に請求・伝票に加算）</b>
               <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>カードで入金するとき、入金額に率を掛けた額を「カード手数料」の行として伝票に加えます。率は整数%（既定 10%）。</span>
             </span>
-            <SegSelect value={feeOn ? "on" : "off"} onChange={(v) => setFeeOn(v === "on")} options={[["off", "無効"], ["on", "有効"]] as const} ariaLabel="お客様への加算" />
+            <SegSelect value={feeOn ? "on" : "off"} onChange={(v) => setFeeOn(v === "on")} options={[["off", "無効"], ["on", "有効"]] as const} disabled={!isOwner} ariaLabel="お客様への加算" />{/* ★#146: 保存（set_store_profile）はオーナーだけ＝店長には押せない形で見せる */}
             {feeOn && (
               <UnitBox post="%">{/* ★便 M5b M-50 */}
-                <input inputMode="numeric" value={feeRate} onChange={(e) => setFeeRate(e.target.value.replace(/[^0-9]/g, ""))} style={{ ...input, width: 70, textAlign: "right" }} aria-label="お客様に請求する率（%）" />
+                <input inputMode="numeric" value={feeRate} onChange={(e) => setFeeRate(e.target.value.replace(/[^0-9]/g, ""))} disabled={!isOwner} style={{ ...input, width: 70, textAlign: "right" }} aria-label="お客様に請求する率（%）" />
               </UnitBox>
             )}
           </div>
@@ -1899,7 +1899,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           )}{/* ★便 X13-G W-17: 有効のあいだは契約の注意を出す（文面は /mine の確認と同じ＝contract-ack.ts） */}
           {feeOn && feeSaved === 0 && !ackRecorded && (
             <label style={{ display: "flex", alignItems: "center", gap: 6, margin: "6px 0", fontSize: 12, color: "var(--warning)" }}>
-              <input type="checkbox" checked={feeAck} onChange={(e) => setFeeAck(e.target.checked)} />
+              <input type="checkbox" checked={feeAck} onChange={(e) => setFeeAck(e.target.checked)} disabled={!isOwner} />
               加盟店契約でカード手数料の転嫁が禁止・制限されていないことを確認しました（保存すると記録が残ります）
             </label>
           )}
@@ -1907,7 +1907,8 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             {feeDirty && <span className="nox-stpill warn" data-unsaved="card-fee">未保存</span>}
             {feeMsg && <span data-card-fee-msg="1"><Message kind={feeMsg.includes("保存しました") || feeMsg.includes("無効にしました") ? "success" : "error"}>{feeMsg}</Message></span>}
           </div>
-          <div className="nox-actions" style={{ marginTop: 6 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={btnDark} disabled={feeBusy} onClick={() => void saveCardFee()} data-save-card-fee="1">お客様への加算を保存</button></div>
+          <div className="nox-actions" style={{ marginTop: 6 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={btnDark} disabled={feeBusy || !isOwner} onClick={() => void saveCardFee()} data-save-card-fee="1">お客様への加算を保存</button></div>
+          {!isOwner && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0", textAlign: "center" }} data-card-fee-owner-only="1">お客様に請求するカード手数料は、オーナーだけが変更できます。</p>}{/* ★#146: 前＝店長も押せて、押すと「権限がありません」で断られた */}
           {/* ★0160（起票96・T6・便 M4-4）: 加盟店契約の確認の記録＝店設定 contract_ack（owner／manager・set_store_mine_settings）。記録済みなら有効化時のチェックは出さない。改定時は店が OFF→ON で再確認（仮決め） */}
           <div className="nox-listrow nox-setrow" style={{ marginTop: 6 }}>
             <span style={{ flex: 1, minWidth: 0 }}>

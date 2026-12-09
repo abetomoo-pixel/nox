@@ -138,6 +138,7 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
             footer: typeof sj?.receipt_footer === "string" ? (sj.receipt_footer as string) : "",
           }}
           printRegNo={printedRegNoOf(store)} /* ★裁定536（118）: 印字される登録番号＝料金・会計の列・「登録済み」のときだけ（読むだけの表示） */
+          isOwner={isOwner} /* ★#120（12/8）: 発行者（set_store_invoice_profile＝owner だけ）の欄と「保存」は管理者だけ押せる形に（店長は読むだけ） */
         />
       ),
     });

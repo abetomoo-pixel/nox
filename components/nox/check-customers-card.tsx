@@ -38,7 +38,9 @@ export function checkCustomerErrJa(msg: string | null | undefined): string {
   return errJa(m || "unknown"); // ★裁定467（M-126）
 }
 
-export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _lines, products, onChanged, castIds = [], noRemove = false, cutoffHm = "06:00", offDutyStore = false }: {
+export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _lines, products, onChanged, castIds = [], noRemove = false, cutoffHm = "06:00", offDutyStore = false, noNew = false }: {
+  /** ★340（12/8）: お客様を選ぶ窓で「新規登録して選ぶ」を出さない（キャスト本人のセッション）。既定 false＝今のまま */
+  noNew?: boolean;
   /** ★12/01: キープ呼び出しの月日を店の営業日で出すための切替時刻（店の biz_cutoff_hm・既定 06:00） */
   cutoffHm?: string;
   /** ★束 N1 門の前（決め 8-2）: 打刻しない店（settings_json.punch_mode='store'）＝キープ出しの 'off duty' の字を窓の案内に（レジの OFF_DUTY_STORE と同じ値） */
@@ -117,7 +119,7 @@ export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _l
         </div>
       )}
       {pickOpen && (
-        <CustomerPickModal storeId={storeId} checkId={checkId} mode="add" castIds={castIds} onClose={() => setPickOpen(false)}
+        <CustomerPickModal storeId={storeId} checkId={checkId} mode="add" castIds={castIds} onClose={() => setPickOpen(false)} noNew={noNew}
           onPicked={async (name) => { setPickOpen(false); setMsg({ kind: "success", text: `${name ?? "お客様"} を追加しました` }); await load(); await onChanged(); }} />
       )}
       {/* ★裁定370（GV-21・便 GV-A）: 「誰の注文を付ける」セクションは廃止＝明細の各商品行の「お客様」チップ（register-board）から同じモーダルで付ける。用語は「お客様」で統一 */}

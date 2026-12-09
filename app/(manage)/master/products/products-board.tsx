@@ -947,6 +947,9 @@ function BulkProductModal({
         : m.includes("too many items") ? "商品が多すぎます（300件まで）。"
         : m.includes("too many categories") ? "カテゴリが多すぎます（30件まで）。"
         : m.includes("forbidden") ? "権限がありません。"
+        : m.includes("bad type") ? "会計区分が正しくありません（ドリンク・シャンパン・ボトル・フード・その他）。"
+        : m.includes("bad cost") ? "原価が正しくありません（0 以上の整数・円）。"
+        : m.includes("bad items") ? "登録する商品がありません。"
         : errJa(m),
       );
       return;

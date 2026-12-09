@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const { data: link } = await admin.from("line_links").select("subject_kind, subject_id").eq("org_id", store.orgId).eq("line_user_id", v.sub).maybeSingle();
   if (!link) return NextResponse.json({ error: "not linked" }, { status: 404 });
   const au = await authUserOfSubject(admin, link.subject_kind as "cast" | "membership", link.subject_id as string);
-  if ("error" in au) return NextResponse.json({ error: au.error }, { status: au.error === "no_login" ? 409 : 404 });
+  if ("error" in au) return NextResponse.json({ error: au.error }, { status: au.error === "no_login" || au.error === "inactive" ? 409 : 404 }); // ★#87（12/8）: inactive（在籍が終わった人）も前と同じ 409
   const supabase = await createClient();
   if (!(await createSessionForAuthUser(admin, supabase, au.authUserId))) return NextResponse.json({ error: "session failed" }, { status: 500 });
   const res = NextResponse.json({ ok: true, dest: au.dest });

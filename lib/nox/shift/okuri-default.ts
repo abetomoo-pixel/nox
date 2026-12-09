@@ -26,7 +26,7 @@ export function okuriDefaultForCastOf(baseAmount: unknown, tiers: readonly { cod
 export const okuriDefaultNoteOf = (d: OkuriDefault): string =>
   d.source === "tier" ? "既定＝このキャストの送り区分の額（変更できます）"
     : d.source === "tier0" ? "このキャストの送り区分は 0 円です（送りは記録しません。記録するときだけ金額を入れてください）"
-    : d.source === "store" ? "既定＝店の送りベース額（変更できます）"
+    : d.source === "store" ? "既定＝店の送りの基本額（変更できます）"
     : d.source === "last" ? "既定＝このキャストの前回の送り額（変更できます）"
       : "既定の金額がありません。金額を入力してください";
 

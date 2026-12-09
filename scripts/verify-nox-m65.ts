@@ -97,8 +97,8 @@ check("m80(12-2) /staff＝一覧の契約チップ（押すと編集モーダル
   sbd.includes('<ContractChip dataKey="data-staff-contract-chip" dataSet={contracts[m.id] ? "set" : "none"}') && sbd.includes("onClick={(e) => { e.stopPropagation(); openEdit(m, true); }} text={contracts[m.id] ? staffContractLineOf(contracts[m.id]) : \"働き方を登録\"} />") /* ★便 D M-99: 共通の契約チップ */
   && sbd.includes("function openEdit(m: Mem, work = false) {") && sbd.includes("<StaffWorkSection key={`${sel.id}-${eWorkOpen ? \"w\" : \"c\"}`} memId={sel.id} contract={contracts[sel.id] ?? null} initialOpen={eWorkOpen}") && sbd.includes('canEdit={isOwner || (sel.role === "staff" && sel.store_id === myStoreId)}')
   && sbd.includes('supabase.from("staff_contracts").select(mig0183On() ? "membership_id, contract_kind, pay_kind, hourly, monthly, daily, fixed_allowance, tax_class, withholding_kind" :'));
-check("m80(12-3) 登録モーダル 4 の文言「契約：スタッフの編集か 給与 › 勤怠（スタッフ）で変更」・/staff の案内文「勤怠は 給与 › 勤怠（スタッフ）で見ます。働き方（雇用形態・給与）は行を押して編集します」（リンクは残す）",
-  sbd.includes("<b style={{ color: \"var(--v2-text)\" }}>契約</b>：スタッフの編集か 給与 › 勤怠（スタッフ）で変更。</li>") && !sbd.includes("「勤怠・報酬」タブで区分・時給（月給）と支給見込み")
+check("m80(12-3) 登録モーダル 4 の文言「契約：スタッフの編集か 給与 › スタッフ で変更」（★下書き 12/8＝食い違い 104）・/staff の案内文「勤怠は 給与 › 勤怠（スタッフ）で見ます。働き方（雇用形態・給与）は行を押して編集します」（リンクは残す）",
+  sbd.includes("<b style={{ color: \"var(--v2-text)\" }}>契約</b>：スタッフの編集か 給与 › スタッフ で変更。</li>") && !sbd.includes("「勤怠・報酬」タブで区分・時給（月給）と支給見込み")
   && spg.includes("で見ます。働き方（雇用形態・給与）は行を押して編集します。</p>") && spg.includes("<Link href={STAFF_WORK_HREF}") && !spg.includes("（出勤・退勤の修正と月の確定もそこで）"));
 check("m80(12-4) 編集モーダル＝保存は中央（.nox-actions）・配属店（異動先）は select ではなくボタン群（SegSelect）・異動を実行も中央・脚（在籍を解除／役職）は .nox-formmodal-foot（裁定244＝中央）",
   sbd.includes('<div className="nox-actions" data-staff-edit-actions="1"') && !sbd.includes("style={t.btnPrimary56} disabled={busy} data-staff-save=\"1\"") && sbd.includes('<SegSelect value={eStore} onChange={setEStore} options={stores.filter((s) => s.id !== sel.store_id).map((s) => [s.id, s.name] as const)} ariaLabel="異動先" wrap />')

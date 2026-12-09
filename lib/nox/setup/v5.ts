@@ -69,7 +69,7 @@ export const PAY_RATE_TIERS_HREF = "/master/cast-comp/plan?tab=slides#pay-rate-t
 export const RATE_SLIDE_BASE_UNTIL_TIERS = "段を入れるまでは基本の時給で計算されます";
 export const OKURI_FLAT_BASE_LABEL = "本人の退勤と店の端末から送りを記録するときの額（1 回）";
 /** ★2026-11-16（■6-3）: 初期設定の「キャストのレジ使用」の説明＝実際の最初の値（会計できる卓＝全卓 cast_register_scope 'all'・操作端末＝店の端末だけ・使えるのは本人ごとにレジ使用を許可したキャスト＝can_register） */
-export const CAST_REGISTER_SETUP_NOTE = "最初は全卓・店の端末だけで使えます。使えるのは、キャストの詳細で「レジ使用」を許可した人だけです。伝票の取消・割引・手数料カットは店長以上のまま（卓と端末はあとで権限・情報管理で変えられます）。";
+export const CAST_REGISTER_SETUP_NOTE = "最初は全卓・店の端末だけで使えます。使えるのは、スタッフ・システム › 権限・情報管理 › キャスト会計の許可 で許可した人だけです。伝票の取消・割引・手数料カットは店長以上のまま（卓と端末はあとで権限・情報管理で変えられます）。";
 export const OKURI_FLAT_BASE_REQUIRED = "送りが定額の店は、本人の退勤と店の端末から送りを記録するときの額を入れてください";
 /** ★2026-11-16（Agoora 確定 ■6-2）: 控除の画面（sys_penalties）＝ノルマが ON、または遅刻・当欠の控除の額が 0 より大きい（額を保存したのに画面が隠れる件） */
 export const penaltiesOnOf = (S: { pay: { norma: boolean }; payroll: { lateAmt?: number; absentAmt?: number } }): boolean => S.pay.norma || (S.payroll.lateAmt ?? 0) > 0 || (S.payroll.absentAmt ?? 0) > 0;

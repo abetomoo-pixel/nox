@@ -46,8 +46,10 @@ export const NIL_CHECK_ID = "00000000-0000-0000-0000-000000000000";
 
 const errJa = (m: string): string => m.includes("forbidden") ? "権限がありません（店長か、顧客または会計の許可のあるスタッフから操作してください）" : m.includes("not open") ? "会計済みの伝票には付けられません" : m.includes("exists") ? "すでにこの伝票のお客様です" : m;
 
-export default function CustomerPickModal({ storeId, checkId, target, mode = "line", castIds = [], casts = [], onClose, onPicked, noKeep = false }: {
+export default function CustomerPickModal({ storeId, checkId, target, mode = "line", castIds = [], casts = [], onClose, onPicked, noKeep = false, noNew = false }: {
   storeId: string; checkId: string;
+  /** ★340（12/8）: 「新規登録して選ぶ」を出さない（キャスト本人のセッション＝customer_register がキャストを断る）。既定 false＝今のまま */
+  noNew?: boolean;
   /** ★0231（相談役 11/27 12:10）（12:35 の 1）: 「注文のみ」（段階 1）のキャスト＝ボトルでもキープ（check_line_set_customer の p_keep）を作らない・お客様を付けるだけ */
   noKeep?: boolean;
   /** line のときの対象行。add／select では省略可 */
@@ -156,7 +158,7 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
         </div>
         {!searching && (
           <div className="nox-segtabs" role="tablist" data-cust-tabs="1" style={{ margin: "8px 0" }}>
-            {(["check", "cand", "all", "new"] as const).filter((k) => k !== "check" || showCheckTab).map((k) => (
+            {(["check", "cand", "all", "new"] as const).filter((k) => k !== "check" || showCheckTab).filter((k) => k !== "new" || !noNew).map((k) => (/* ★340（12/8）: noNew のときは「新規登録して選ぶ」を出さない */
               <button key={k} type="button" role="tab" aria-selected={curTab === k} className={curTab === k ? "on" : ""} onClick={() => setTab(k)}>{PICK_TAB_LABEL[k]}{k === "check" && checkList.length ? ` ${checkList.length}` : ""}</button>
             ))}
           </div>
@@ -166,7 +168,7 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
           <div style={{ display: "grid", gap: 6, marginBottom: 8 }}>
             {hits.slice(0, shown).map(row)}
             {hits.length > shown && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setShown((n) => n + PICK_PAGE)}>さらに表示（残り {hits.length - shown}）</button>}
-            {hits.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>該当するお客様がいません。「新規登録して選ぶ」から登録できます。</p>}
+            {hits.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>該当するお客様がいません。{noNew ? "" : "「新規登録して選ぶ」から登録できます。"}</p>}{/* ★340（12/8）: noNew のときは案内を出さない */}
           </div>
         )}
         {named !== null && !searching && curTab === "check" && (

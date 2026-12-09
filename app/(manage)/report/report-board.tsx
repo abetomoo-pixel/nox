@@ -1405,6 +1405,7 @@ export default function ReportBoard({
         {/* ★B4-3: モックの「売上ランキング（キャスト別）」。★この画面はキャスト別売上を**取得していない**
             （checks / payments / check_lines / bottle_keeps / attendance / ar_collections のみ）。
             器だけ置き、実データのある「分析」画面へ送る＝ここで新しい集計を作らない（教訓25）。 */}
+        {isManagerUp && (/* ★食い違い 349: 分析はオーナーと店長だけ＝入れない人には節（分析へのリンク）を出さない */
         <section className="nox-panel">
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <h3 style={{ margin: 0 }}>売上ランキング（キャスト別）</h3>
@@ -1414,6 +1415,7 @@ export default function ReportBoard({
             <a href="/analytics" className="nox-link">分析</a>の「売上貢献ランキング」でご確認ください。
           </p>
         </section>
+        )}
 
         {/* ★裁定196（D49）: 締め確認 3 項目を「締め」直上の独立した節へ寄せる（モーダル化しない・判定式は不変）。 */}
         <section className="nox-panel">
@@ -1528,7 +1530,9 @@ export default function ReportBoard({
             const locked = !!closedReport && !recloseTarget;
             const total = cashPayoutWithOtherOf(payoutParts, otherPay);
             const diffLine = manualPayoutDiffLineOf(closedReport?.cash_payout, total);
-            const issueOf = (k: keyof CashPayoutParts): PayoutIssueKind | null => (k === "daily" ? "daily" : k === "advance" ? "advance" : k === "okuri" && okuriActualStore ? "okuri" : null);
+            // ★食い違い 76: 「＋ 発行」は押して通る人だけ＝日払い・前借りはオーナーと店長（関数が owner／manager 自店だけを通す）・送りは送りを記録できる人（締めの欄の窓と同じ okuriCanRecordOf）
+            const okuriRecOk = okuriCanRecordOf({ isManagerUp, staffCanShift: !isCast && staffPerm.shift, mig0201uOn: mig0201uOn() });
+            const issueOf = (k: keyof CashPayoutParts): PayoutIssueKind | null => (k === "daily" ? (isManagerUp ? "daily" : null) : k === "advance" ? (isManagerUp ? "advance" : null) : k === "okuri" && okuriActualStore && okuriRecOk ? "okuri" : null);
             return (
               <div className="nox-inset nox-payoutbd" data-payout-bd="1" style={{ padding: "8px 12px", marginTop: 8, fontSize: 13 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", color: "var(--sub)", marginBottom: 4 }}>

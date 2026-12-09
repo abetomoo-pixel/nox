@@ -42,7 +42,7 @@ const pen = st((s) => { s.pay.norma = false; s.payroll.lateAmt = 2000; s.payroll
 check("s(2-4) patch の sys_penalties＝penaltiesOnOf（sys_norms はノルマのまま）", patchOf(pen).sys_penalties === true && patchOf(pen).sys_norms === false);
 
 // s(3)
-check("s(3-1) キャストのレジの説明", CAST_REGISTER_SETUP_NOTE.includes("全卓") && CAST_REGISTER_SETUP_NOTE.includes("店の端末だけ") && CAST_REGISTER_SETUP_NOTE.includes("「レジ使用」を許可した人だけ") && sw.includes('<Opt title="キャストのレジ使用" sub={CAST_REGISTER_SETUP_NOTE}>') && !sw.includes("自分の卓だけ・自分のスマホから。"));
+check("s(3-1) キャストのレジの説明", CAST_REGISTER_SETUP_NOTE.includes("全卓") && CAST_REGISTER_SETUP_NOTE.includes("店の端末だけ") && CAST_REGISTER_SETUP_NOTE.includes("キャスト会計の許可 で許可した人だけ") /* ★下書き 12/8（食い違い 49）: 置き場の字を今の許可の画面に */ && sw.includes('<Opt title="キャストのレジ使用" sub={CAST_REGISTER_SETUP_NOTE}>') && !sw.includes("自分の卓だけ・自分のスマホから。"));
 
 // s(4)
 check("s(4-1) kiosk_features は 3 キーのまま（在庫・日報は白名単に無い＝mig が要る）", JSON.stringify(Object.keys((patchOf(fixed800).kiosk_features ?? {}) as object)) === JSON.stringify(["punch", "register", "shift"]));

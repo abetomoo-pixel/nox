@@ -3,6 +3,7 @@ import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
 import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★0203
 import { getSessionRole } from "@/lib/nox/auth";
 import { redirect } from "next/navigation";
+import { deniedHrefOf } from "@/lib/nox/nav/denied"; // ★食い違い 45
 import { registerVisibilityServerOf } from "@/lib/nox/register/register-visibility-server"; // ★M-159 追記
 import RegisterBoard from "./register-board";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
@@ -24,7 +25,8 @@ export default async function RegisterPage() {
   //   ページ自体で同じ判定（registerVisibilityServerOf）を通し、出せない人はホームへ（ホームに案内の 1 行）＝卓や人数を選ばせてから止めない。
   //   ★12/02（相談役）: 行き先のクエリ（reg を off にする札）は dashboard が読まない＝外した（案内の 1 行はホームが regVis.note で自ら出す）。
   //   直開き・再読み込みは layout の柵（クエリなしで /dashboard）が先に効く。ここはホームのリンクからの移動（layout を描き直さない）で効く柵＝行は残す。
-  if (role === "staff" && !(await registerVisibilityServerOf(supabase, role)).show) redirect("/dashboard");
+  //   ★食い違い 45: 案内の 1 行（出勤前）が無い人＝会計の許可が無い人は、ホームに理由の 1 行（?denied=register）。判定は今のまま。
+  if (role === "staff") { const rv = await registerVisibilityServerOf(supabase, role); if (!rv.show) redirect(rv.note ? "/dashboard" : deniedHrefOf("register")); }
   const isManagerUp = role === "owner" || role === "manager";
   const { data: seatsAll } = await supabase
     .from("seats")

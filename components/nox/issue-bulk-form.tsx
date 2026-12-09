@@ -194,7 +194,7 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
         <button type="button" className="nox-btn" onClick={() => void submit()} disabled={busy || disabled || summary.n === 0}>{busy ? "発行中…" : `${label}を一括発行`}</button>{/* 実行＝青塗り（裁定242） */}
       </div>
       <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }}>
-        {kind === "advance" ? "給与から天引きされます（手取り不足時は翌月へ繰越）。1 回の発行は 1 まとまり＝1 人でも拒否されると全員分が発行されません。" : "乗車日の月の給与で精算（繰越なし）。確定済みの月の日付で記録した分は、次の確定していない月の給与で精算します。金額は送りベース額をあらかじめ入れています（行ごとに変更可）。"}
+        {kind === "advance" ? "給与から天引きされます（手取り不足時は翌月へ繰越）。1 回の発行は 1 まとまり＝1 人でも拒否されると全員分が発行されません。" : "乗車日の月の給与で精算（繰越なし）。確定済みの月の日付で記録した分は、次の確定していない月の給与で精算します。金額は送りの基本額をあらかじめ入れています（行ごとに変更可）。"}
       </p>
       {msg && <Message kind={msg.kind} onDismiss={() => setMsg(null)}>{msg.text}</Message>}
 

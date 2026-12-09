@@ -68,7 +68,7 @@ export const OKURI_MODE_PENDING_NOTE = "0177 の適用後に選べます";
 // ★裁定414 追補（0180・2026-10-26）: 定額徴収の距離区分（最大 3 段・{code,name,amount}）＝stores.settings_json.okuri_flat_tiers・キャストの区分＝casts.okuri_tier（code）
 export type OkuriFlatTier = { code: string; name: string; amount: number };
 export const OKURI_FLAT_TIERS_MAX = 3;
-export const OKURI_TIERS_PENDING_NOTE = "0180 の適用後に使えます（それまでは 1 店 1 額の送りベース額）";
+export const OKURI_TIERS_PENDING_NOTE = "0180 の適用後に使えます（それまでは 1 店 1 額の送りの基本額）";
 /** 店設定の値→区分の配列（壊れた要素は捨てる・最大 3） */
 export function okuriFlatTiersOf(settings: Record<string, unknown> | null | undefined): OkuriFlatTier[] {
   const v = settings?.okuri_flat_tiers;

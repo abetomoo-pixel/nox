@@ -172,7 +172,7 @@ check("ms(2-11) 裁定317: okuriDefaultAmountOf の順・okuriAmountOf・文言�
   JSON.stringify(okuriDefaultAmountOf(1500, 2000)) === JSON.stringify({ amount: 1500, source: "store" }) && JSON.stringify(okuriDefaultAmountOf(null, 2000)) === JSON.stringify({ amount: 2000, source: "last" })
   && JSON.stringify(okuriDefaultAmountOf(0, null)) === JSON.stringify({ amount: null, source: null }) && JSON.stringify(okuriDefaultAmountOf("1500", undefined)) === JSON.stringify({ amount: null, source: null })
   && okuriAmountOf("1500") === 1500 && okuriAmountOf(" 0 ") === null && okuriAmountOf("-5") === null && okuriAmountOf("1.5") === null && okuriAmountOf("") === null
-  && /金額を入力してください/.test(okuriDefaultNoteOf({ amount: null, source: null })) && /店の送りベース額/.test(okuriDefaultNoteOf({ amount: 1, source: "store" })) && /前回の送り額/.test(okuriDefaultNoteOf({ amount: 1, source: "last" }))
+  && /金額を入力してください/.test(okuriDefaultNoteOf({ amount: null, source: null })) && /店の送りの基本額/.test(okuriDefaultNoteOf({ amount: 1, source: "store" })) && /前回の送り額/.test(okuriDefaultNoteOf({ amount: 1, source: "last" }))
   && messageKindOf("A の退勤は記録しました。送りの記録に失敗したため、送りは未記録です（x）。日報の締めの前に記録できます") === "error" && messageKindOf("A の退勤を記録しました。送り代 ¥1,500 を立て替えとして記録しました（給与から控除）") === "success" /* ★裁定414: 「記録」 */
   && shiftSrc.includes('p_type: "out", p_note: null, p_okuri: true') && shiftSrc.includes("p_idem_key: punchId as string") && shiftSrc.includes("<OkuriOutDialog") && !shiftSrc.includes("setOkuriMark")
   && shiftSrc.indexOf('p_okuri: true') < shiftSrc.lastIndexOf('rpc("transport_issue_bulk"') /* ★裁定357（便 N1014 A-6）: 退勤後の単独発行（issueOnly）は先に置かれるため最後の発行呼び出しで順を見る */

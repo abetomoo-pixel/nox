@@ -25,7 +25,7 @@ import CastPicker, { type PickerBadge } from "@/components/nox/cast-picker";
 import { useNarrow } from "@/components/ui/bottom-sheet"; // ★便 SH-UI-c2 C2-20 ①: 1,024px の出し分け
 import { bizDateOf } from "@/lib/nox/biz-date"; // ★便 M2 M-18: 予約の日付が今日（営業日）か
 import { castBadgesOf } from "@/lib/nox/register/reservation-badges"; // ★便 SH-UI-c2 C2-20 ③
-import { businessHoursStatus, fmtHoursLabel, type BusinessHourRow } from "@/lib/nox/business-hours";
+import { businessHoursStatus, fmtHoursLabel, shiftDateDow, type BusinessHourRow } from "@/lib/nox/business-hours";
 import Picker from "@/components/nox/picker";
 import SeatKindTag from "@/components/nox/seat-kind-tag"; // ★v2（Agoora 12/1 19:26）: 来店の卓のボタンにも席種の札
 import { isVipSeatOf } from "@/lib/nox/register/seat-tabs"; // ★v2: VIP の席だけ上の縁に金の線
@@ -154,6 +154,8 @@ export default function ReservationPanel({
   const [statusFilter, setStatusFilter] = useState(""); // ''=取消以外すべて
   // B-5: 営業時間マスタ（register の店）＋cutoff（store settings・既定 06:00）
   const [bhRows, setBhRows] = useState<BusinessHourRow[]>([]);
+  // ★78（12/8）: 臨時営業・臨時休業（store_special_days）＝曜日の設定より先に見る（reservation_is_closed_day と同じ順）
+  const [spDays, setSpDays] = useState<{ day: string; kind: string; open_hm: string | null; close_hm: string | null }[]>([]);
   // ★便 SH-UI-c2 C2-20 ③: 担当のバッジ＝「打刻」をやめ、その日の予定（出勤予定 HH:MM／休み／着卓中（A3））＝shifts（確定）・attendance（off／absent）・open 伝票の名簿（純関数 castBadgesOf）
   const [castBadges, setCastBadges] = useState<Map<string, PickerBadge>>(new Map());
   const wide = !useNarrow(1024); // ★便 SH-UI-c2 C2-20 ①
@@ -226,6 +228,9 @@ export default function ReservationPanel({
     const { data: bh } = await supabase.from("store_business_hours")
       .select("dow, is_closed, open_hm, close_hm").eq("store_id", storeId);
     setBhRows((bh ?? []) as BusinessHourRow[]);
+    const { data: sd } = await supabase.from("store_special_days")
+      .select("day, kind, open_hm, close_hm").eq("store_id", storeId);
+    setSpDays((sd ?? []) as { day: string; kind: string; open_hm: string | null; close_hm: string | null }[]);
     const { data: st } = await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle();
     const cut = ((st?.settings_json as Record<string, unknown> | null)?.biz_cutoff_hm as string | undefined) ?? "";
     setCutoffHm(/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(cut) ? cut : "06:00");
@@ -233,6 +238,16 @@ export default function ReservationPanel({
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  // ★78（12/8）: その時刻の営業日に臨時の日があれば、その曜日の行を差し替えて判定する（臨時休業＝定休・臨時営業＝その日の時刻・時刻の無い臨時営業＝判定なし）
+  const hoursAt = (d: Date) => {
+    const ymd = bizDateOf(d.toISOString(), cutoffHm);
+    const sp = spDays.find((x) => x.day === ymd);
+    if (!sp) return businessHoursStatus(d, bhRows, cutoffHm);
+    const dow = shiftDateDow(ymd);
+    const row: BusinessHourRow | null = sp.kind === "closed" ? { dow, is_closed: true, open_hm: null, close_hm: null }
+      : sp.open_hm && sp.close_hm ? { dow, is_closed: false, open_hm: sp.open_hm.slice(0, 5), close_hm: sp.close_hm.slice(0, 5) } : null;
+    return businessHoursStatus(d, [...bhRows.filter((r) => r.dow !== dow), ...(row ? [row] : [])], cutoffHm);
+  };
   const castName = (id: string | null) => casts.find((c) => c.id === id)?.name ?? null;
   const custName = (id: string | null) => customers.find((c) => c.id === id)?.name ?? null;
   const custTel = (id: string | null) => customers.find((c) => c.id === id)?.tel ?? null;
@@ -300,7 +315,7 @@ export default function ReservationPanel({
     const reservedAt = new Date(`${fDate}T${fTime || "20:00"}:00`);
     if (Number.isNaN(reservedAt.getTime())) { setMsg("日付/時刻が不正です"); return; }
     // B-5: 定休日は送信もしない（ボタン無効の保険・二層目は RPC 'closed day'）
-    if (businessHoursStatus(reservedAt, bhRows, cutoffHm).status === "closed") { setMsg("選択された日は定休日です"); return; }
+    if (hoursAt(reservedAt).status === "closed") { setMsg("選択された日は定休日です"); return; }
     if (fSeatOn && !fSeat) { setMsg("確保する卓を選択してください"); return; }
     setBusy(true);
     const { error } = await supabase.rpc("reservation_create", {
@@ -346,7 +361,7 @@ export default function ReservationPanel({
     if (Number.isNaN(reservedAt.getTime())) { setMsg("日付/時刻が不正です"); return; }
     // B-5: 定休日は送信もしない（判定は register の店と同店の予約のみ・他店は RPC 二層目が守る）
     if (r.store_id === storeId
-        && businessHoursStatus(reservedAt, bhRows, cutoffHm).status === "closed") {
+        && hoursAt(reservedAt).status === "closed") {
       setMsg("選択された日は定休日です"); return;
     }
     if (eSeatOn && !eSeat) { setMsg("確保する卓を選択してください"); return; }
@@ -475,7 +490,7 @@ export default function ReservationPanel({
   // B-5: フォーム日時の営業時間判定（date+time のローカル解釈は既存 createReservation と同一）
   const hoursStatusOf = (date: string, time: string) => {
     const d = new Date(`${date}T${time || "20:00"}:00`);
-    return Number.isNaN(d.getTime()) ? null : businessHoursStatus(d, bhRows, cutoffHm);
+    return Number.isNaN(d.getTime()) ? null : hoursAt(d);
   };
   const fHours = hoursStatusOf(fDate, fTime);
   const fClosedDay = fHours?.status === "closed";
@@ -755,7 +770,7 @@ export default function ReservationPanel({
                           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                             {spDows.map((d) => <button key={d} type="button" style={{ ...t.btnGhost, minWidth: 56 }} disabled={busy} onClick={() => void confirmRsvSpecialOpen(r, d)} data-rsv-special-open-dow={d}>{DOW_JA[d]}曜</button>)}
                           </div>
-                          {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（店舗設定の営業時間を確かめてください）</div>}
+                          {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（マスタ › 営業時間・定休日 を確かめてください）</div>}
                           <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 13, cursor: "pointer", color: "var(--sub)", marginTop: 8 }} disabled={busy} onClick={() => setRsvSp({ ...rsvSp, step: "ask" })}>もどる</button>
                         </>
                       )}

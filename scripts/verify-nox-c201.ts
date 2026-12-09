@@ -31,14 +31,14 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
   check("c201(1-2) 案内の文言（M-159 確定）", REGISTER_OFF_DUTY_NOTE_PUNCH === "店の端末で出勤するとレジが使えます" && REGISTER_OFF_DUTY_NOTE_STORE === "確定シフトの時間内にレジが使えます");
   const lay = src("app/(manage)/layout.tsx"), dp = src("app/(manage)/dashboard/page.tsx"), db = src("app/(manage)/dashboard/dashboard-board.tsx");
   check("c201(1-3) ナビ（サイドメニューと下の固定ナビ＝同じ navGroups）・/register の入口・ホームのクイック操作が同じ関数（registerVisibilityServerOf）・クイック操作のレジは regVis.show のときだけ・案内の 1 行",
-    lay.includes("registerVisibilityServerOf(supabase, role)") && lay.includes("staffRegister = regVis.show;") && lay.includes('redirect("/dashboard")')
+    lay.includes("registerVisibilityServerOf(supabase, role)") && lay.includes("staffRegister = regVis.show;") && lay.includes('redirect(regVis.note ? "/dashboard" : deniedHrefOf("register"))')
     && dp.includes("const regVis = await registerVisibilityServerOf(supabase, role);") && dp.includes('...(regVis.show ? [{ href: "/register", label: "レジ" }] : []),') && !dp.includes('    { href: "/register", label: "レジ" },')
     && dp.includes("registerNote={regVis.note}") && db.includes('data-register-note="1"'));
 }
 {
   const rp = src("app/(manage)/register/page.tsx");
   check("c201(1-4) M-159 追記＝/register のページ自体でも同じ判定（レイアウトは画面の移動で描き直さない＝ホームのリンクから入れた）・出せない人はホームへ",
-    rp.includes('if (role === "staff" && !(await registerVisibilityServerOf(supabase, role)).show) redirect("/dashboard");') && !rp.includes("reg=off") /* ★12/02: dashboard が読まないクエリを外した */);
+    rp.includes('if (role === "staff") { const rv = await registerVisibilityServerOf(supabase, role); if (!rv.show) redirect(rv.note ? "/dashboard" : deniedHrefOf("register")); }') && !rp.includes("reg=off") /* ★12/02: dashboard が読まないクエリを外した */);
 }
 // (2)
 {

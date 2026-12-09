@@ -22,6 +22,7 @@ const jaOf = (code: string): string => {
   if (/not linked/.test(code)) return "この LINE はまだ紐付いていません。お店から受け取ったリンク（招待）から開いてください。";
   if (/already linked/.test(code)) return "この LINE は別の人に紐付いています。お店にご確認ください。";
   if (/bad token/.test(code)) return "この招待は使えません（使用済みか期限切れ）。お店に再発行を依頼してください。";
+  if (code === "inactive") return "この店での在籍が終わっているため、LINE ではログインできません。お店にご確認ください。"; // ★#87（12/8）: 退店・在籍解除（未招待の no_login と分ける）
   if (/no_login/.test(code)) return "紐付けは済みましたが、ログインの登録がまだです。お店に「招待」を依頼してください。";
   if (/not configured/.test(code)) return "この店の LINE 連携はまだ設定されていません。";
   if (/not friend/.test(code)) return FRIEND_REQUIRED_TEXT; // ★2026-11-18 夜（相談役 ⑤）

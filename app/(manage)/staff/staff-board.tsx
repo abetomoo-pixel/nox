@@ -318,7 +318,7 @@ export default function StaffBoard({
     try {
       const res = await fetch("/api/staff/password-reissue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ membershipId }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; password?: string; error?: string };
-      if (!res.ok || !b.password) { setMsg(b.error === "has email" ? "メールを登録している人は、本人がログイン画面の「パスワードを忘れた方」から再設定します" : `出し直せませんでした（${res.status}）`); return; }
+      if (!res.ok || !b.password) { setMsg(b.error === "has email" ? "メールを登録している人は、本人がログイン画面の「パスワードをお忘れの方」から再設定します" : `出し直せませんでした（${res.status}）`); return; }
       setPwOnce({ id: membershipId, pw: b.password });
       setMsg("初期パスワードを出し直しました。新しいパスワードは、この編集の窓にだけ表示されます。閉じた後は、もう表示されません"); // ★12/02 夜便 C-9（13 と同じ形）: 窓を閉じた後の緑の 1 行
     } finally { setBusy(false); }
@@ -339,7 +339,7 @@ export default function StaffBoard({
   }
 
   function openAdd() {
-    setAName(""); setAEmail(""); setATel(""); setALine(""); setAStore(isOwner ? (stores[0]?.id ?? "") : myStoreId); // ★裁定381
+    setAName(""); setAEmail(""); setATel(""); setALine(""); setAStore(isOwner ? (myStoreId || stores[0]?.id || "") : myStoreId); // ★裁定381・#286: オーナーの初めの値は今見ている店（無い時だけ先頭の店）
     setARole("staff"); setAErr(null); setAResult(null); setCopied(false);
     setAMethod(LOGIN_METHOD_DEFAULT); setAInvite(null); // ★便 ON-3 ★起票157: 既定は招待リンク
     setAWork({ contract_kind: "parttime", pay_kind: "hourly", amount: "" }); // ★便 M3 M-20／M-21: 追加の時点で働き方
@@ -829,7 +829,7 @@ export default function StaffBoard({
                     </label>
                   )}
                   <div data-staff-add-work="1" style={{ display: "grid", gap: 6 }}>{/* ★便 M3 M-20／M-21: 働き方（任意＝額が空なら契約は後で） */}
-                    <span style={t.fieldLabel}>働き方（任意・あとで「勤怠・報酬」からも）</span>
+                    <span style={t.fieldLabel}>働き方（任意・あとでスタッフの編集か 給与 › スタッフ からも）</span>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
                       {/* ★食い違い 102（2026-12-01）: 給与の形は雇用形態で絞る（staff_contract_set の 'bad pay_kind for contract' と同じ線＝委託＝日給・月額固定・時給（問い 102-1 の起草＝0268）／雇用＝時給・月給）。雇用形態を変えたら合わない形は候補の先頭へ */}
                       <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={aWork.contract_kind} onChange={(v) => setAWork({ ...aWork, contract_kind: v, pay_kind: payKindForContractOf(v, aWork.pay_kind) })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" /></label>
@@ -847,7 +847,7 @@ export default function StaffBoard({
                       <li><b style={{ color: "var(--v2-text)" }}>写真</b>：一覧でそのスタッフを選び「写真」から設定します（任意）。</li>
                       <li><b style={{ color: "var(--v2-text)" }}>権限</b>：一覧の行の権限チップで、できる操作を選びます。</li>
                       <li><b style={{ color: "var(--v2-text)" }}>ログイン</b>：登録したメールアドレスでログインします（初期パスワードは登録直後に 1 回だけ表示）。</li>
-                      <li><b style={{ color: "var(--v2-text)" }}>契約</b>：スタッフの編集か 給与 › 勤怠（スタッフ）で変更。</li>{/* ★便 A M-80 ③ */}
+                      <li><b style={{ color: "var(--v2-text)" }}>契約</b>：スタッフの編集か 給与 › スタッフ で変更。</li>{/* ★便 A M-80 ③ */}
                     </ol>
                   </div>
                   {aErr && <Message kind="error" style={{ margin: 0 }}>{aErr}</Message>}

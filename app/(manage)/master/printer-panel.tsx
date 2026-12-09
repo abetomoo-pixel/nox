@@ -40,7 +40,7 @@ const STATUS_JA: Record<string, string> = {
   queued: "待機中", printing: "印刷中", printed: "印刷済", failed: "失敗", canceled: "取消",
 };
 
-export default function PrinterPanel({ storeId, storeName, initialProfile, printRegNo = "", isOwner = true }: { storeId: string; storeName: string; initialProfile: Profile; printRegNo?: string; isOwner?: boolean }) { // ★追補 2 同乗 R-6: isOwner（省略＝true・RPC が owner を最終判定）
+export default function PrinterPanel({ storeId, storeName, initialProfile, printRegNo = "", isOwner = false }: { storeId: string; storeName: string; initialProfile: Profile; printRegNo?: string; isOwner?: boolean }) { // ★追補 2 同乗 R-6: isOwner（RPC が owner を最終判定）・★#120（12/8）: 省略＝false（押せない側）に＝渡し忘れで店長に押せる形を出さない
   const supabase = createClient();
   const [enabled, setEnabled] = useState(false);
   const [serial, setSerial] = useState("");
