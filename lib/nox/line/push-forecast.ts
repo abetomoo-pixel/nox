@@ -23,7 +23,7 @@ export function lineStatusOf(sent: number, limit: number, forecast: number, dayO
   return "normal";
 }
 export function lineStatusTextOf(st: LineStatus, limit: number, rejected429: number): string {
-  const base = st === "over" ? `今月の上限（${limit.toLocaleString()} 通）に達しました。月末まで LINE の通知は届きません（アプリの画面では確認できます）。`
+  const base = st === "over" ? `今月の上限（${limit.toLocaleString()} 通）に達しました。お知らせは月末まで LINE で送りません（シフトの通知は送りますが、LINE が断った分は届きません・アプリの画面では確認できます）。` /* ★r3 115: 前は「月末まで LINE の通知は届きません」＝シフトの通知は上限を見ずに送る */
     : st === "near" ? `今のペースだと月末に上限（${limit.toLocaleString()} 通）を超えます。` : "";
   const r = rejected429 > 0 ? `LINE から上限に達したと返されました（${rejected429} 件）。` : "";
   return [base, r].filter(Boolean).join(" ");

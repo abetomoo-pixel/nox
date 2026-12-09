@@ -26,7 +26,7 @@ export const rankShiftHmOf = (min: number | null | undefined): string => (min ==
 /** RPC の英語の理由 → 日本語 */
 export function rankShiftTimeErrJa(msg: string): string {
   if (/bad time/.test(msg)) return "時刻が正しくありません（24 時以降の開始・終了が開始以前は入れられません）";
-  if (/billing locked/.test(msg)) return "お支払いの確認が取れないため保存できません";
+  if (/billing locked/.test(msg)) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「お支払いの確認が取れないため保存できません」＝辞書 lib/nox/errors の字へ */;
   if (/not found/.test(msg)) return "ランクが見つかりません（再読込してください）";
   if (/forbidden/.test(msg)) return "この操作の権限がありません";
   return "保存できませんでした";

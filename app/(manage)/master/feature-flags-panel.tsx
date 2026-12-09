@@ -34,7 +34,7 @@ const inp: React.CSSProperties = { ...t.input, width: 260, padding: "8px 10px", 
 function errJa(m: string): string {
   return m.includes("forbidden") ? "権限がありません（管理者のみ）"
     : m.includes("unknown_key") ? "不明な機能です"
-    : m.includes("billing locked") ? "課金が停止中のため変更できません" : m;
+    : m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「課金が停止中のため変更できません」＝辞書 lib/nox/errors の字へ */ : m;
 }
 
 export default function FeatureFlagsPanel({ stores }: { stores: Store[] }) {

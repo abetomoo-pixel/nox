@@ -120,7 +120,7 @@ export default function DayAddPanel({
   const assigned = new Set(assignedCastIds);
   const inBuf = (id: string) => rows.some((r) => r.castId === id);
   const nameOf = (id: string) => casts.find((c) => c.id === id)?.name ?? "?";
-  const dayWishes = wishes.filter((w) => w.date === date && w.status !== "withdrawn");
+  const dayWishes = wishes.filter((w) => w.date === date && w.status !== "withdrawn" && !(w.status === "rejected" && (w.kind ?? "work") === "off")); // ★下書き 12/8（食い違い 226・案 A）: 見送った休みの希望は「不可」にしない（店が休みを断った＝出られる日・本人のカレンダーの「見送り」と合わせる）
   const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
   const stateOf = (id: string) => dayCastStateWithUnavailOf(dayCastStateOf(dayWishes.filter((w) => w.cast_id === id), availByCast[id]?.[dow] ?? null), unavail.has(id) ? unavail.get(id) ?? null : undefined); // ★便 A M-65 (c): 1 本の判定・★裁定501-6: 出勤不可の登録も不可
 

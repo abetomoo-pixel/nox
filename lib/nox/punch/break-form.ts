@@ -8,7 +8,7 @@ export const breakPunchNotAppliedNoteOf = (o: { payTimeBasis?: string | null; pu
   o.punchMode === "store" ? BREAK_PUNCH_NOT_APPLIED_NOTE_STORE : o.payTimeBasis === "shift" ? BREAK_PUNCH_NOT_APPLIED_NOTE_SHIFT : null;
 export function breakPunchErrJa(m: string): string {
   if (m.includes("forbidden")) return "この設定はオーナーだけが変更できます";
-  if (m.includes("billing locked")) return "ご契約の状態により保存できません";
+  if (m.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により保存できません」＝辞書 lib/nox/errors の字へ */;
   if (m.includes("not found")) return "店が見つかりません";
   return "保存できませんでした";
 }

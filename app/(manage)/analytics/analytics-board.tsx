@@ -138,11 +138,13 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
 }
 
 export default function AnalyticsBoard({
-  stores, casts, isOwner,
+  stores, casts, isOwner, defaultStoreId = null,
 }: {
   stores: Store[]; casts: Cast[]; isOwner: boolean;
+  /** ★食い違い 289: 今見ている店（左上の店）。page が currentStoreIdOf で渡す（旗 0203 が false・見えない店なら先頭の店） */
+  defaultStoreId?: string | null;
 }) {
-  const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
+  const [storeId, setStoreId] = useState((defaultStoreId && stores.some((s) => s.id === defaultStoreId) ? defaultStoreId : stores[0]?.id) ?? "");
   const salesSubtotal = stores.find((s) => s.id === storeId)?.salesSubtotal === true; // ★287: 選んでいる店が小計の基準か（注の出し分けだけ・数は変えない）
   const thisMonth = jstThisMonth();
   const [period, setPeriod] = useState(thisMonth);
@@ -193,6 +195,10 @@ export default function AnalyticsBoard({
   const [catRows, setCatRows] = useState<CatRow[] | null>(null);
   const [cohort, setCohort] = useState<CohortRow[] | null>(null);
   const [t4Err, setT4Err] = useState<string | null>(null);
+  // ★食い違い 308: 締め済み日報・売掛・人件費／比較月／指名と出勤の読みの失敗（¥0 や「ありません」と見分けるため赤い行で出す）
+  const [monthErr, setMonthErr] = useState<string | null>(null);
+  const [cmpErr, setCmpErr] = useState<string | null>(null);
+  const [statErr, setStatErr] = useState<string | null>(null);
   // #3: 月間売上目標（store_sales_targets 直読＝RLS owner/manager・目標は常に選択店単位）
   const [target, setTarget] = useState<number | null>(null);
   const [tgtOpen, setTgtOpen] = useState(false);
@@ -236,6 +242,8 @@ export default function AnalyticsBoard({
       supabase.from("daily_reports").select(cols).eq("store_id", storeId)
         .gte("biz_date", `${prev}-01`).lte("biz_date", lastDayOf(prev)).order("biz_date"),
     ]);
+    const errs: string[] = []; // ★食い違い 308: 読みの失敗を集めて最後に 1 行
+    if (cur.error || pre.error) errs.push((cur.error ?? pre.error)!.message);
     setDaily((cur.data ?? []) as DailyRow[]);
     setPrevDaily((pre.data ?? []) as DailyRow[]);
 
@@ -246,6 +254,7 @@ export default function AnalyticsBoard({
         .gte("biz_date", `${period}-01`).lte("biz_date", lastDayOf(period)),
       supabase.from("receivables").select("amount, collected_amount").eq("store_id", storeId).eq("status", "open"),
     ]);
+    if (arc.error || rcv.error) errs.push((arc.error ?? rcv.error)!.message);
     setArCollected(((arc.data ?? []) as { amount: number }[]).reduce((a, x) => a + x.amount, 0));
     setArOpen(((rcv.data ?? []) as { amount: number; collected_amount: number }[])
       .reduce((a, x) => a + (x.amount - (x.collected_amount ?? 0)), 0));
@@ -254,16 +263,18 @@ export default function AnalyticsBoard({
     //   確定（finalized/paid）した run だけを人件費とみなし、draft は「未確定」＝S-2 の予想人件費とは別物）。
     //   E8-6 #10: cast_id も取得して cast 別 gross を残す（報酬率＝gross ÷ 按分売上・確定月のみ）。
     //   ★B6-4: 確定 run の解決・合計・cast 別は labor-cost 純関数（読取は現行どおり runs→確定 run の payslips の 2 段）。
-    const { data: runs } = await supabase.from("payroll_runs")
+    const { data: runs, error: eRuns } = await supabase.from("payroll_runs")
       .select("id, status").eq("store_id", storeId).eq("period", period);
     const laborRuns = (runs ?? []) as LaborRun[];
     const fin = finalRunOf(laborRuns);
-    const { data: slips } = fin
+    const { data: slips, error: eSlips } = fin
       ? await supabase.from("payslips").select("cast_id, breakdown_json").eq("run_id", fin.id)
-      : { data: [] as LaborSlip[] };
+      : { data: [] as LaborSlip[], error: null };
+    if (eRuns || eSlips) errs.push((eRuns ?? eSlips)!.message);
     const lc = laborCostOf(laborRuns, (slips ?? []) as LaborSlip[]);
     setLabor({ state: lc.state, gross: lc.gross });
     setCastGross(lc.byCast);
+    setMonthErr(errs.length ? `締め済み日報・売掛・人件費の読み込みに失敗: ${errJaDict(errs[0])}` : null);
   }, [storeId, period]);
   useEffect(() => { void loadMonth(); }, [loadMonth]);
 
@@ -272,6 +283,7 @@ export default function AnalyticsBoard({
   const loadCompare = useCallback(async () => {
     if (!storeId || !/^\d{4}-\d{2}$/.test(period)) return;
     const supabase = createClient();
+    let cErr: string | null = null; // ★食い違い 308: 比較月の読みの失敗
     const snapOf = async (p: string): Promise<KpiSnap> => {
       const [dr, runs, tg] = await Promise.all([
         supabase.from("daily_reports").select("cash, card_gross, uri, other, slips").eq("store_id", storeId)
@@ -279,6 +291,7 @@ export default function AnalyticsBoard({
         supabase.from("payroll_runs").select("id, status").eq("store_id", storeId).eq("period", p),
         supabase.from("store_sales_targets").select("sales_target").eq("store_id", storeId).eq("period", p).maybeSingle(),
       ]);
+      if (dr.error || runs.error || tg.error) { cErr ??= (dr.error ?? runs.error ?? tg.error)!.message; return EMPTY_SNAP; }
       const rows = (dr.data ?? []) as { cash: number; card_gross: number; uri: number; other: number; slips: number | null }[];
       const sales = rows.length ? rows.reduce((a, r) => a + salesOf(r), 0) : null;
       const slips = rows.length ? rows.reduce((a, r) => a + (r.slips ?? 0), 0) : null;
@@ -296,6 +309,7 @@ export default function AnalyticsBoard({
     };
     const [pm, py] = await Promise.all([snapOf(prevMonthOf(period)), snapOf(prevYearMonthOf(period))]);
     setCmpPrev(pm); setCmpYear(py);
+    setCmpErr(cErr ? `前月・前年同月の読み込みに失敗: ${errJaDict(cErr)}` : null);
   }, [storeId, period]);
   useEffect(() => { void loadCompare(); }, [loadCompare]);
 
@@ -312,6 +326,7 @@ export default function AnalyticsBoard({
     const row = (nom.data as { hon_count: number | null; jonai_count: number | null; dohan_count: number | null }[] | null)?.[0];
     setNomStore(nom.error ? null : nomStoreOf(row));
     setAttStat(att.error ? null : presentDaysOf((att.data ?? []) as { cast_id: string; status: string }[]));
+    setStatErr(nom.error || att.error ? `指名・出勤の読み込みに失敗: ${errJaDict((nom.error ?? att.error)!.message)}` : null); // ★食い違い 308
   }, [storeId, period]);
   useEffect(() => { void loadCastStats(); }, [loadCastStats]);
 
@@ -392,8 +407,8 @@ export default function AnalyticsBoard({
 
   // E8-6 #3: 目標の保存/クリア（store_sales_target_set＝billing ゲート入り・null=削除）
   async function saveTarget(amount: number | null) {
-    if (amount !== null && (!Number.isInteger(amount) || amount < 0)) {
-      setTgtMsg("目標は 0 以上の整数（円）で入力してください");
+    if (amount !== null && (!Number.isInteger(amount) || amount < 1)) { // ★食い違い 305: 0 円は保存しない（空で保存すると目標を外す）
+      setTgtMsg("目標は 1 円以上の整数（円）で入力してください（空で保存すると目標を外します）");
       return;
     }
     setTgtBusy(true);
@@ -497,8 +512,8 @@ export default function AnalyticsBoard({
   //   ★E8-6: 5分類の写像は lib/nox/analytics/category-map.ts に確定済み＝集計経路の提供後に結線する。
   const drinkSales = sum(daily, (r) => r.drink_sales ?? 0);
   const breakdown = [
-    { k: "ドリンク・ボトル", v: drinkSales },
-    { k: "その他（セット・指名料・サービス料 等）", v: Math.max(0, curSales - drinkSales) },
+    { k: "ドリンク・シャンパン", v: drinkSales }, // ★下書き 12/8（食い違い 304 案 A）: 前「ドリンク・ボトル」＝日報の drink_sales は kind drink／champ だけ（0173・ボトルは入らない）
+    { k: "その他（セット・指名料・ボトル・サービス料 等）", v: Math.max(0, curSales - drinkSales) }, // ★下書き 12/8（食い違い 304）: ボトルはこちら側＝字に出す
   ];
   const cmp = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null);
   // E8-6 #9: カード手数料（締め時レートのスナップショット合計）とネット見込み
@@ -667,6 +682,13 @@ export default function AnalyticsBoard({
     </div>
   );
   const castRows = sortCastRows(filterCastRows(castTableRowsOf(castOptions, salesRanking, labor.state, castGross), castQ), castSort.key, castSort.dir);
+  if (!storeId) return (/* ★食い違い 308: 見られる店が 1 つも無い＝どの読みも始まらない（「読み込み中…」のまま止めない） */
+    <div className="nox-mv1 nox-mv1-sm">
+      <PageHead eyebrow="BUSINESS INSIGHTS" title="売上・店舗分析"
+        desc="確定した営業データを比較し、売上・キャスト・顧客の変化を確認します。" />
+      <p style={noneP} data-analytics-nostore="1">見られる店がありません。</p>
+    </div>
+  );
   return (
     <div className="nox-mv1 nox-mv1-sm">
       {/* 段0R 第2陣: モック .head を新シェルの nox-hero へ（/master・/home・/casts と同基準） */}
@@ -704,7 +726,7 @@ export default function AnalyticsBoard({
             <input type="checkbox" checked={allStores} onChange={(e) => setAllStores(e.target.checked)} />
             {/* ★DP2-② 裁定（2026-08-21）: 見出し3語の製品文言化に合わせて語彙を揃えた
                 （旧「リテンション」がこの行にだけ残り画面内で食い違っていた）。 */}
-            全店舗で集計（時間帯別・カテゴリ別・再来店）
+            全店舗で集計（時間帯別・カテゴリ別・商品売上・注目ポイントの売上と指名料・再来店）{/* ★食い違い 305: カテゴリの結果から作る 2 つの節も全店になる */}
           </label>
         )}
         <span className="num" style={{ marginLeft: "auto", fontSize: 12, color: "var(--sub)" }}>
@@ -716,11 +738,14 @@ export default function AnalyticsBoard({
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", fontSize: 11, color: "var(--v2-muted)", margin: "0 0 10px" }}>
         <span>集計: 締め済み営業日のみ</span>
         <span>売上: 会計確定額</span>
-        <span>比較: 同じ締め済み日数で比較</span>
+        <span>比較: 前月同期は同じ締め済み日数・前月比と前年同月比は月全体</span>{/* ★食い違い 308 */}
         <Link href="/report" className="nox-link" style={{ marginLeft: "auto" }}>営業中の速報値は日報で確認 ›</Link>
       </div>
 
       {err && <Message kind="error">{err}</Message>}
+      {monthErr && <Message kind="error">{monthErr}</Message>}{/* ★食い違い 308 */}
+      {cmpErr && <Message kind="error">{cmpErr}</Message>}
+      {statErr && <Message kind="error">{statErr}</Message>}
 
       {/* 段A2: KPI 帯4枚＝すべて締め済み daily_reports の再形（全ビュー共通で常時表示・材料も式も不変）。 */}
       <div className="nox-kpis">
@@ -745,22 +770,24 @@ export default function AnalyticsBoard({
           {diffRow("per", "amount")}
         </div>
         <div className="nox-kpi">
-          <div className="lbl">人件費率（概算）</div>
+          {/* ★下書き 12/8（食い違い 293 案 A）: 前「人件費率（概算）」＝値は給与確定（か支払済み）の月だけ出る（式は触らない） */}
+          <div className="lbl">人件費率（概算・給与確定の月だけ）</div>
           <div className="val num">{laborRate == null ? "—" : `${laborRate}%`}</div>
           <div className="sub">
-            {labor.state === "final" ? `給与確定 ${yen(labor.gross)} ÷ 売上` : labor.state === "draft" ? "給与が未確定" : "給与データなし"}
+            {/* ★下書き 12/8（食い違い 294）: 確定でも売上 ¥0 以下は率が「—」＝その訳を下の行に出す */}
+            {labor.state === "final" ? (curSales > 0 ? `給与確定 ${yen(labor.gross)} ÷ 売上` : `給与確定 ${yen(labor.gross)} ÷ 売上（締め済みの売上が ¥0 のため出せません）`) : labor.state === "draft" ? "給与が未確定" : "給与データなし"}
           </div>
           {diffRow("laborRate", "rate")}
         </div>
         {/* E8-6 #3: 月間目標の進捗＝5枚目（分子は KPI 1枚目と同じ締め済み売上・目標は選択店単位） */}
         <div className="nox-kpi">
           <div className="lbl">月間目標</div>
-          <div className="val num">{target === null ? "未設定" : `${targetPct}%`}</div>
+          <div className="val num">{target === null || target <= 0 /* ★食い違い 305: 0 円は未設定と同じ（「null%」を出さない） */ ? "未設定" : `${targetPct}%`}</div>
           <div className="sub" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <span className="num">{target === null ? "目標を設定すると進捗を表示" : `目標 ${yen(target)}`}</span>
+            <span className="num">{target === null || target <= 0 ? "目標を設定すると進捗を表示" : `目標 ${yen(target)}`}</span>
             <button
               style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 10.5 }}
-              onClick={() => { setTgtInput(target === null ? "" : String(target)); setTgtMsg(null); setTgtOpen(true); }}
+              onClick={() => { setTgtInput(target === null || target <= 0 ? "" : String(target)); setTgtMsg(null); setTgtOpen(true); }}
             >設定</button>
           </div>
           {target !== null && target > 0 && (
@@ -794,7 +821,7 @@ export default function AnalyticsBoard({
               )}
             </div>
             {daily.length === 0
-              ? <p style={noneP}>この月の締め済み日報がありません。</p>
+              ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
               : (
                 <>
                   <div className="nox-barwrap">
@@ -831,7 +858,7 @@ export default function AnalyticsBoard({
           <section className="nox-panel">
             <h3>売上内訳（{period}）</h3>
             {daily.length === 0
-              ? <p style={noneP}>この月の締め済み日報がありません。</p>
+              ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
               : breakdown.map((x) => (
                   <div key={x.k} className="nox-srow">
                     <span>{x.k}</span>
@@ -839,7 +866,8 @@ export default function AnalyticsBoard({
                   </div>
                 ))}
             <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              ※日報が持つ内訳はドリンク・ボトルのみのため、それ以外は「その他」にまとめています。
+              {/* ★下書き 12/8（食い違い 304 案 A）: 前「※日報が持つ内訳はドリンク・ボトルのみのため、…」＝日報の drink_sales にボトルは入らない */}
+              ※日報が持つ内訳はドリンク・シャンパンのみのため、それ以外（ボトル・フード等を含む）は「その他」にまとめています。
             </p>
           </section>
           {/* E8-6 #5（mig0096 結線）: kind×fee_kind 生Σ → category-map 純関数で5分類（E8-2 日報と同じ写像）。
@@ -882,7 +910,7 @@ export default function AnalyticsBoard({
 
           {/* ★B6-12: 商品売上（明細）＝drink＋champ＋bottle／時間料金（明細）＝time（既存 catSums の再形・5 分類ラベルは不触・KPI 売上とは基準が別） */}
           <section className="nox-panel">
-            <h3>商品売上（明細）・時間料金（明細）（{period}）</h3>
+            <h3>商品売上（明細）・時間料金（明細）（{period}{allStores && isOwner ? "・全店舗" : ""}）</h3>{/* ★食い違い 305 */}
             {catRows === null ? <Loading /> : catSums.total === 0 ? (
               <p style={noneP}>この月の会計済み伝票がありません。</p>
             ) : (() => {
@@ -915,7 +943,7 @@ export default function AnalyticsBoard({
                 （「伸長」「好調」「推奨します」はデータからは出てこない＝モックの文言は借りない）。 */}
           <section className="nox-panel">
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <h3 style={{ margin: 0 }}>注目ポイント</h3>
+              <h3 style={{ margin: 0 }}>注目ポイント{allStores && isOwner ? "（売上と指名料は全店舗）" : ""}</h3>{/* ★食い違い 305: 離反リスクの人数は選んだ店のまま */}
             </div>
             {catRows === null ? <Loading /> : catSums.total === 0 ? (
               <p style={noneP}>この月の会計済み伝票がありません。</p>
@@ -980,7 +1008,7 @@ export default function AnalyticsBoard({
           </div>
         </div>
         {trendMode === "daily" && (daily.length === 0
-          ? <p style={noneP}>この月の締め済み日報がありません。</p>
+          ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
           : (
             <div className="nox-barwrap">
               <div className="nox-bars">
@@ -1001,7 +1029,7 @@ export default function AnalyticsBoard({
             </div>
           ))}
         {trendMode === "overlay" && (daily.length === 0
-          ? <p style={noneP}>この月の締め済み日報がありません。</p>
+          ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
           : (
             <>
               {/* 前月重ね＝日番号で対応付けた2本組バー（当月=金・前月=muted）。高さは両月共通の最大値基準 */}
@@ -1049,7 +1077,7 @@ export default function AnalyticsBoard({
           <section className="nox-panel">
             <h3>決済構成（{period}）</h3>
             {payTotal === 0
-              ? <p style={noneP}>この月の締め済み日報がありません。</p>
+              ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
               : (
                 <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
                   <svg width="110" height="110" viewBox="0 0 42 42" role="img" aria-label="決済構成">
@@ -1212,7 +1240,8 @@ export default function AnalyticsBoard({
           );
         })}
         <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>
-          ※卓合計（サ料込・丸め後）を在席指名の重みで按分した金額ベース。構成%は按分売上内の割合。
+          {/* ★下書き 12/8（食い違い 290）: 前「※卓合計（サ料込・丸め後）を在席指名の重みで按分した金額ベース。」＝手数料の除外と等分の設定が抜けていた */}
+          ※卓合計（サ料込・丸め後・お客様負担の手数料を除く）を在席指名の重みで按分した金額ベース（店の設定が「指名した全員で等分」なら本指名・場内の人で等分）。構成%は按分売上内の割合。
           報酬率＝確定給与（源泉前）÷ 按分売上で、給与確定月のみ表示します。
         </p>
         {salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="contrib">{SALES_DUE_NOTE}</p>}{/* ★287 */}

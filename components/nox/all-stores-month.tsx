@@ -28,12 +28,12 @@ export default function AllStoresMonth({ stores, period }: { stores: { id: strin
   if (!by) return null;
   const all = stores.reduce((a, s) => { const x = by.get(s.id) ?? zero(); return { cash: a.cash + x.cash, card: a.card + x.card, uri: a.uri + x.uri, other: a.other + x.other, days: a.days + x.days }; }, zero());
   const row = (name: string, s: Sum, bold = false) => (
-    <tr key={name} style={bold ? { fontWeight: 800 } : undefined}><td>{name}</td><td className="num">{yen(s.cash + s.card + s.uri + s.other)}</td><td className="num">{yen(s.cash)}</td><td className="num">{yen(s.card)}</td><td className="num">{yen(s.uri)}</td><td className="num">{s.days}</td></tr>);
+    <tr key={name} style={bold ? { fontWeight: 800 } : undefined}><td>{name}</td><td className="num">{yen(s.cash + s.card + s.uri + s.other)}</td><td className="num">{yen(s.cash)}</td><td className="num">{yen(s.card)}</td><td className="num">{yen(s.uri)}</td><td className="num">{yen(s.other)}</td>{/* ★食い違い 309: 売上に足している「その他」の列（内訳の和＝売上） */}<td className="num">{s.days}</td></tr>);
   return (
     <div className="nox-inset" style={{ padding: "10px 12px", margin: "0 0 12px" }} data-all-stores-month={period}>
       <b style={{ fontSize: 13.5 }}>全店の合計（{period}・日報の合計）</b>
       <div className="nox-tablewrap"><table className="nox-table" style={{ width: "100%", fontSize: 12.5 }}>
-        <thead><tr><th>店</th><th>売上</th><th>現金</th><th>カード</th><th>売掛</th><th>日報の日数</th></tr></thead>
+        <thead><tr><th>店</th><th>売上</th><th>現金</th><th>カード</th><th>売掛</th><th>その他</th><th>日報の日数</th></tr></thead>
         <tbody>{stores.map((s) => row(s.name, by.get(s.id) ?? zero()))}{row("全店", all, true)}</tbody>
       </table></div>
     </div>

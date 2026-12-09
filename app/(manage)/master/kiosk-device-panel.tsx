@@ -27,6 +27,9 @@ import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★便 M3 M-28 ③
 import { kioskErrJa, kioskDeviceLimit, kioskUrlOf, kioskCopyTextOf, KIOSK_BAN_FAIL_TEXT, KIOSK_AUTH_DELETE_FAIL_TEXT, KIOSK_BAN_REDO_LABEL } from "@/lib/nox/kiosk/device-errors"; // ★便 M3 M-29 ③: 英語の生文を日本語に // ★0190: 上限は kioskDeviceLimit()（3 台 → ★0271 で 5 台）
+import OnOffSeg from "@/components/ui/on-off"; // ★下書き 12/8（食い違い 34）: この端末で使う機能の 5 つのスイッチ
+import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★下書き 12/8（食い違い 34）
+import { KIOSK_FEATURES_ALL, KIOSK_FEATURE_LABEL, kioskFeaturesPatchOf, kioskFeaturesStateOf, KIOSK_FEATURES_SAVED_MSG, type KioskFeature } from "@/lib/nox/rules-0175/kiosk"; // ★下書き 12/8（食い違い 34）
 import { mig0190On, mig0192On } from "@/lib/nox/rules-0175/flag"; // ★便 M5 M-47（裁定435 追補）: 0192 で用途の廃止 // ★0190（裁定436 ①b／M-29 ⑤）: 端末の固定の列・再発行して有効化・削除
 type Store = { id: string; name: string };
 // ★0190: bound＝device_fp の有無（route が boolean に写す・fp そのものは来ない）・bound_at／bound_ua＝初回ログインで束縛した日時と UA
@@ -237,7 +240,9 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   };
   // ★0190: 列＝端末／用途／端末の固定（フラグ true のみ）／最終アクセス／状態／操作
   const purposeHead = mig0192On() ? "タイル" : "用途"; // ★便 M5 M-47（裁定435 追補）: 0192 以降＝用途は無い（1 台で 5 タイル）
-  const columns = mig0190On() ? ["端末", purposeHead, "端末の固定", "最終アクセス", "状態", "操作"] : ["端末", purposeHead, "最終アクセス", "状態", "操作"];
+  // ★下書き 12/8（食い違い 303）: 列名「最終アクセス」→「最終の使用（ログイン・打刻・休憩）」＝last_seen_at を書くのはログイン・打刻・休憩だけ（ログインしたままのレジ・シフト・日報では変わらない）
+  const LAST_SEEN_HEAD = "最終の使用（ログイン・打刻・休憩）";
+  const columns = mig0190On() ? ["端末", purposeHead, "端末の固定", LAST_SEEN_HEAD, "状態", "操作"] : ["端末", purposeHead, LAST_SEEN_HEAD, "状態", "操作"];
   const actorLabel = (uid: string | null): string => {
     const role = uid ? roleByUser[uid] : undefined;
     return role ? (ROLE_LABEL[role] ?? role) : "—";
@@ -269,7 +274,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
               <thead>
                 <tr style={{ textAlign: "left", borderBottom: "1px solid var(--line2)" }}>
                   {columns.map((h) => (
-                    <th key={h} style={{ padding: 6, color: "var(--sub)", fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
+                    <th key={h} style={{ padding: 6, color: "var(--sub)", fontWeight: 700, whiteSpace: "nowrap" }}>{h === LAST_SEEN_HEAD ? <>最終の使用<small style={{ display: "block", fontWeight: 400 }}>（ログイン・打刻・休憩）</small></> : h}</th>/* ★下書き 12/8（食い違い 303）: 長い列名は 2 段（表の幅を広げない＝121s の直しを守る） */
                   ))}
                 </tr>
               </thead>
@@ -392,7 +397,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                   <span className="num" style={{ marginLeft: "auto", color: "var(--v2-muted)", whiteSpace: "nowrap" }}>{relTime(a.at)}</span>
                 </div>
               ))}
-              <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>すべての履歴は「操作履歴」ページ（権限・端末ビュー）で確認できます。</p>
+              <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>すべての履歴は「操作履歴」ページ（オーナーだけ）で確認できます。</p>{/* ★下書き 12/8（食い違い 303）: 操作履歴（/audit）はオーナー以外を戻す＝行き先の字を今の動きに */}
             </section>
           )}
         </div>
@@ -416,5 +421,53 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
         </Modal>
       )}
     </div>
+  );
+}
+
+/** ★下書き 12/8（食い違い 34 案 A）: 「この端末で使う機能」＝店の端末（キオスク）のホームに出すタイル 5 つ（出退勤・レジ・シフト・在庫・日報）を店ごとに ON／OFF。
+ *  保存は set_store_profile の {kiosk_features: 5 つの鍵を常に明示}（原則7・関数は 0233:841-847 で鍵ごと置き換える＝1 つだけ送ると他の鍵が消えて ON に戻る）。
+ *  set_store_profile は owner 限定（0233:161）＝このカードはオーナーにだけ出す（page.tsx 側で isOwner のときだけ置く・店長には出さない＝画面を関数より広くしない）。 */
+export function KioskFeaturesCard({ stores }: { stores: { id: string; name: string; settings: Record<string, unknown> | null }[] }) {
+  const supabase = createClient();
+  const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
+  const savedOf = (sid: string) => kioskFeaturesStateOf(stores.find((s) => s.id === sid)?.settings ?? null);
+  const [saved, setSaved] = useState<Record<KioskFeature, boolean>>(() => savedOf(stores[0]?.id ?? ""));
+  const [state, setState] = useState<Record<KioskFeature, boolean>>(() => savedOf(stores[0]?.id ?? ""));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const dirty = KIOSK_FEATURES_ALL.some((k) => state[k] !== saved[k]);
+  function pickStore(sid: string) { setStoreId(sid); const v = savedOf(sid); setSaved(v); setState(v); setMsg(null); }
+  async function save() {
+    if (!storeId) return;
+    setBusy(true); setMsg(null);
+    const { error } = await supabase.rpc("set_store_profile", { p_store_id: storeId, p_patch: kioskFeaturesPatchOf(state) });
+    setBusy(false);
+    if (error) { setMsg({ kind: "error", text: rpcErrJa(error.message) }); return; }
+    setSaved(state); setMsg({ kind: "success", text: KIOSK_FEATURES_SAVED_MSG });
+  }
+  return (
+    <section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-kiosk-features-card="1">
+      <h3 style={h3}>この端末で使う機能</h3>
+      <p style={sub}>店の端末（キオスク）のホームに出すタイルです。店ごとの設定で、その店のすべての端末に効きます。出退勤は「打刻方法」で店の端末を ON にしているときだけ出ます。</p>
+      {stores.length > 1 && (
+        <label style={{ display: "grid", gap: 3, maxWidth: 320, marginBottom: 10 }}><span style={t.fieldLabel}>店舗</span>
+          <select value={storeId} onChange={(e) => pickStore(e.target.value)} style={inp}>
+            {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+      )}
+      <div style={{ display: "grid", gap: 8 }}>
+        {KIOSK_FEATURES_ALL.map((k) => (
+          <div key={k} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }} data-kiosk-feature={k}>
+            <span style={{ minWidth: "4.5em", fontWeight: 700, fontSize: 13 }}>{KIOSK_FEATURE_LABEL[k]}</span>
+            <OnOffSeg value={state[k]} onChange={(v) => setState((s0) => ({ ...s0, [k]: v === true }))} disabled={busy} ariaLabel={KIOSK_FEATURE_LABEL[k]} />
+          </div>
+        ))}
+      </div>
+      <div className="nox-actions" style={{ marginTop: 10, justifyContent: "center" }}>
+        <button style={{ ...btnOn, whiteSpace: "nowrap" }} disabled={busy || !storeId || !dirty} onClick={() => void save()} data-kiosk-features-save="1">保存</button>
+      </div>
+      {msg && <div style={{ marginTop: 8 }}><Message kind={msg.kind}>{msg.text}</Message></div>}
+    </section>
   );
 }

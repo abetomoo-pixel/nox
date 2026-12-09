@@ -11,7 +11,7 @@
 // ボトルは件数のみ（当時＝bottle_keeps の SELECT は can_register 軸。★裁定543-5 で顧客の権限のあるスタッフも自店のキープを読める）。
 // churn tier の再判定はしない（しきい値は RPC 側の責務）＝詳細は days_since 数値のみ。
 import { jstToday, jstThisMonth } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
 import { lastVisitRelOf } from "@/lib/nox/register/customer-candidates"; // ★便 GV-C C-8（GV-50）
 import Link from "next/link";
@@ -40,6 +40,8 @@ type Summary = {
 type KeepRow = { id: string; bottle_name: string | null; product_id: string; remaining_pct: number | null; shelf_no: string | null; last_used_at: string | null; opened_at: string; status: string; products: { name: string } | null; tag_label?: string | null; expires_on?: string | null; note?: string | null }; // ★連続便 3 追補 P-9: +tag_label／expires_on／note（フラグ true で読む）
 // ★0153（裁定305-9・D2）: 顧客別売上（customer_sales_summary＝owner／manager・期間）
 type SalesRow = { customer_id: string; name: string; amount: number; check_count: number };
+// ★食い違い 203（12/8 下書き）: メモ履歴（customer_notes・is_removed 除外・新しい順）＝一覧の窓のメモと同じ読み・同じ RPC
+type Note = { id: string; body: string; author_user_id: string | null; created_at: string };
 type Visit = {
   check_id: string; visited_at: string; total: number;
   seat_name: string | null; nom_casts: string[] | null; status: string;
@@ -75,6 +77,13 @@ export default function CustomerDetail({
   const [summary, setSummary] = useState<Summary | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [keeps, setKeeps] = useState<KeepRow[] | null>(null); // ★0153 D2（null＝未取得）
+  // ★食い違い 203: メモ履歴（読み・追記・削除は一覧の窓と同じ customer_notes／customer_note_add／customer_note_remove）
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [noteAuthors, setNoteAuthors] = useState<Record<string, string>>({});
+  const [noteBody, setNoteBody] = useState("");
+  const [noteBusy, setNoteBusy] = useState(false);
+  const [noteMsg, setNoteMsg] = useState<string | null>(null);
+  const keepsScrolled = useRef(false); // ★食い違い 229: #keeps で開いたら、キープを読んだ後に 1 回だけその節へ送る
   // ★連続便 3 追補 P-9（裁定419 候補）: キープの行内編集（タグ名・棚・残量・状態）＝bottle_keep_update（+p_tag_label）。フラグ false では列も編集も出ない
   const [keepEdit, setKeepEdit] = useState<{ id: string; tag: string; shelf: string; remaining: string; status: string } | null>(null);
   const [keepBusy, setKeepBusy] = useState(false);
@@ -145,6 +154,16 @@ export default function CustomerDetail({
     // ★0153 D2: キープ一覧（+1）
     const { data: ks } = await supabase.from("bottle_keeps").select(rules0175On() ? "id, bottle_name, product_id, remaining_pct, shelf_no, last_used_at, opened_at, status, tag_label, expires_on, note, products(name)" : "id, bottle_name, product_id, remaining_pct, shelf_no, last_used_at, opened_at, status, products(name)").eq("customer_id", customerId).order("opened_at", { ascending: false }); // ★連続便 3 追補 P-9: tag_label はフラグ true で
     setKeeps((ks ?? []) as unknown as KeepRow[]);
+    // ★食い違い 203: メモ履歴（RLS でキャストは 0 行＝一覧の窓と同じ）＋記入者名
+    const { data: ns } = await supabase.from("customer_notes").select("id, body, author_user_id, created_at")
+      .eq("customer_id", customerId).eq("is_removed", false).order("created_at", { ascending: false });
+    const nl = (ns ?? []) as Note[];
+    setNotes(nl);
+    const uids = [...new Set(nl.map((n) => n.author_user_id).filter(Boolean) as string[])];
+    if (uids.length) {
+      const { data: us } = await supabase.from("users").select("id, name").in("id", uids);
+      setNoteAuthors(Object.fromEntries(((us ?? []) as { id: string; name: string }[]).map((u) => [u.id, u.name])));
+    }
   }, [customerId]);
   // ★0153 D2: 顧客別売上（+1・期間を変えたときだけ再取得）
   const loadSales = useCallback(async (storeId: string) => {
@@ -156,6 +175,36 @@ export default function CustomerDetail({
   }, [customerId, salesFrom, salesTo]);
 
   useEffect(() => { void load(); }, [load]);
+  // ★食い違い 229: キープの一覧から /customers/{id}#keeps で来たとき、キープの節は読み込みの後に出る＝読んだ後にその節へ送る（1 回だけ）
+  useEffect(() => {
+    if (keeps === null || keepsScrolled.current) return;
+    if (typeof window === "undefined" || window.location.hash !== "#keeps") return;
+    keepsScrolled.current = true;
+    document.getElementById("keeps")?.scrollIntoView({ block: "start" });
+  }, [keeps]);
+  // ★食い違い 203: メモの追記・削除（一覧の窓の noteAdd／noteRemove と同じ RPC・同じ字）
+  async function noteAdd() {
+    if (!noteBody.trim() || noteBusy) return;
+    setNoteBusy(true); setNoteMsg(null);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("customer_note_add", { p_customer_id: customerId, p_body: noteBody });
+    setNoteBusy(false);
+    setNoteMsg(error
+      ? (error.message.includes("bad body") ? "メモは1〜2000文字で入力してください" : rpcErrJa(error.message))
+      : "メモを追記しました");
+    if (!error) setNoteBody("");
+    await load();
+  }
+  async function noteRemove(id: string) {
+    if (noteBusy) return;
+    if (!confirm("このメモを削除しますか？（履歴からは非表示になります）")) return;
+    setNoteBusy(true); setNoteMsg(null);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("customer_note_remove", { p_note_id: id });
+    setNoteBusy(false);
+    setNoteMsg(error ? rpcErrJa(error.message) : "メモを削除しました");
+    await load();
+  }
   useEffect(() => { if (cust?.store_id) void loadSales(cust.store_id); }, [cust?.store_id, loadSales]);
 
   function openAssign() {
@@ -300,7 +349,7 @@ export default function CustomerDetail({
             <div style={t.kpiVal}>{summary?.visits ?? "—"}<span style={{ fontSize: 12, color: "var(--sub)" }}> 回</span></div>
           </div>
           <div style={t.kpi}>
-            <div style={t.kpiLabel}>累計利用額</div>
+            <div style={t.kpiLabel}>累計利用額（伝票の最初のお客様に全額）</div>{/* ★下書き 12/8（食い違い 227 案 B）: 数え方を札に出す（下の顧客別売上とは分け方が違う） */}
             <div style={t.kpiValGold}>{summary ? yen(summary.total_spend) : "—"}</div>
           </div>
           <div style={t.kpi}>
@@ -327,7 +376,7 @@ export default function CustomerDetail({
       </section>
 
       {/* ★0153（裁定305-6・D2）: キープ一覧 */}
-      <section className="nox-cardtop" style={t.card}>
+      <section className="nox-cardtop" style={t.card} id="keeps">{/* ★食い違い 229: キープの一覧の行から #keeps で来る先 */}
         <h2 style={secTitle}>キープ</h2>
         {keeps === null && <p style={noneP}>—</p>}
         {keeps !== null && keeps.length === 0 && <p style={noneP}>キープはありません</p>}
@@ -355,7 +404,7 @@ export default function CustomerDetail({
 
       {/* ★0153（裁定305-9・D2）: 顧客別売上（注文者つき行＝この顧客・なし＝伝票の顧客で均等割り・端数は最初の顧客） */}
       <section className="nox-cardtop" style={t.card}>
-        <h2 style={secTitle}>顧客別売上</h2>
+        <h2 style={secTitle}>顧客別売上（注文者ごと・無い分は等分）</h2>{/* ★下書き 12/8（食い違い 227 案 B）: 前「顧客別売上」＝数え方を札に出す */}
         <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 8 }}>
           <label style={{ fontSize: 12, color: "var(--sub)" }}><span style={{ display: "block", marginBottom: 6 }}>開始</span><input type="date" value={salesFrom} onChange={(e) => setSalesFrom(e.target.value)} style={input} /></label>
           <label style={{ fontSize: 12, color: "var(--sub)" }}><span style={{ display: "block", marginBottom: 6 }}>終了</span><input type="date" value={salesTo} onChange={(e) => setSalesTo(e.target.value)} style={input} /></label>
@@ -385,6 +434,36 @@ export default function CustomerDetail({
             <div style={{ fontSize: 12, color: "var(--sub)", marginTop: 2 }}>
               {v.nom_casts?.length ? `指名 ${v.nom_casts.join("、")}` : "指名なし"}
             </div>
+          </div>
+        ))}
+      </section>
+
+      {/* ★食い違い 203（12/8 下書き）: メモ履歴（一覧の窓の「メモ」と同じ中身・新しい順・記入者名）。匿名化の文が言う「メモ履歴」はこれ */}
+      <section className="nox-cardtop" style={t.card} data-cust-notes="1">
+        <h2 style={secTitle}>メモ履歴（{notes.length}件）</h2>
+        {noteMsg && <Toast msg={noteMsg} style={{ margin: "0 0 8px" }} />}
+        {cust.anonymized_at ? (
+          <Message kind="info" style={{ marginBottom: 8 }}>削除済み顧客のためメモは追記できません。</Message>
+        ) : (
+          <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+            <input value={noteBody} onChange={(e) => setNoteBody(e.target.value)} maxLength={2000}
+              placeholder="メモを追記（記入者・日時が残ります）" style={{ ...input, flex: 1 }} />
+            <button type="button" style={{ ...t.btnGold, ...t.btnSm, whiteSpace: "nowrap" }} disabled={!noteBody.trim() || noteBusy}
+              onClick={() => void noteAdd()}>追記</button>
+          </div>
+        )}
+        {notes.length === 0 && <p style={noneP}>メモはありません</p>}
+        {notes.map((n) => (
+          <div key={n.id} style={{ borderBottom: "1px solid var(--line)", padding: "6px 0", fontSize: 12.5 }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+              <span style={{ ...t.num, fontSize: 11, color: "var(--sub)" }}>{fmtWhen(n.created_at)}</span>
+              <span style={{ fontSize: 11, color: "var(--sub)" }}>{n.author_user_id ? noteAuthors[n.author_user_id] ?? "—" : "—"}</span>
+              {canAssign && (
+                <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 10.5, marginLeft: "auto", color: "var(--bad)", whiteSpace: "nowrap" }}
+                  disabled={noteBusy} onClick={() => void noteRemove(n.id)}>削除</button>
+              )}
+            </div>
+            <div style={{ whiteSpace: "pre-wrap" }}>{n.body}</div>
           </div>
         ))}
       </section>

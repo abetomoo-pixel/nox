@@ -23,7 +23,7 @@ const rowLabel: React.CSSProperties = { fontSize: 13, fontWeight: 800 };
 const rowDesc: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 };
 const row: React.CSSProperties = { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" };
 const inp: React.CSSProperties = { ...t.input, width: 130, padding: "8px 10px", fontSize: 13 };
-const errJa = (m: string) => (m.includes("billing locked") ? "ご契約の状態により保存できません" : m.includes("forbidden") ? "この設定はオーナーだけが変更できます" : m.includes("bad ip") ? "IP を読み取れませんでした" : m.includes("range required") ? "ハードで位置情報を使うには、店の位置（緯度・経度）と半径が要ります" : m);
+const errJa = (m: string) => (m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により保存できません」＝辞書 lib/nox/errors の字へ */ : m.includes("forbidden") ? "この設定はオーナーだけが変更できます" : m.includes("bad ip") ? "IP を読み取れませんでした" : m.includes("range required") ? "ハードで位置情報を使うには、店の位置（緯度・経度）と半径が要ります" : m);
 
 export default function PunchRulesPanel({ stores, isOwner = false }: { stores: Store[]; isOwner?: boolean }) {
   const [storeSel, setStoreSel] = useState(stores[0]?.id ?? "");

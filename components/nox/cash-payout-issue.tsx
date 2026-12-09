@@ -68,7 +68,7 @@ export default function CashPayoutIssue({ kind, storeId, bizDate, casts, okuriBa
   }
 
   if (kind === "okuri" && pick && okuriDef) {
-    return <OkuriOutDialog castName={nameOf(pick)} def={okuriDef} busy={busy} error={err} mode="issueOnly" okuriMode={okuriMode} /* ★裁定414: 説明文は方式の 1 文（ダイアログ側） */
+    return <OkuriOutDialog castName={nameOf(pick)} def={okuriDef} busy={busy} error={err} mode="issueOnly" outDone={false} okuriMode={okuriMode} /* ★裁定414: 説明文は方式の 1 文（ダイアログ側）・★食い違い 75: 日報から開く＝退勤したかを見ていない＝「（退勤は記録済み）」を付けない */
       onConfirm={(a) => void issueOkuri(a)} onClose={onClose} />;
   }
   return (

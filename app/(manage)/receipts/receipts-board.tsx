@@ -89,8 +89,8 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
     });
     setBusy(false);
     if (error) {
-      setMsg(isBillingLocked(errJa(error.message)) ? BILLING_LOCKED_MSG
-        : error.message.includes("forbidden") ? "権限がありません" : error.message);
+      setMsg(isBillingLocked(error.message) ? BILLING_LOCKED_MSG /* ★r3 393（12/9）: 判定は生の語で（前は errJa を先に通したので契約の判定が偽になり、英字の billing locked が出た＝同じ画面の再発行は前から生の語） */
+        : error.message.includes("forbidden") ? "権限がありません" : errJa(error.message)); // ★r3 393: 残りも辞書を通す（前は英字のまま）
       return;
     }
     setMsg(`${serialNo(voidTarget.serial)} を取り消しました（公開ページも無効になります）`);

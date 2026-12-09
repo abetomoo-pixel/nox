@@ -21,11 +21,11 @@ import { isoOfBizHm, kintaiEditPlanOf, shiftCellOf, type AttendanceDayRow } from
 import { hm2min, min2hm } from "@/lib/nox/shift-time";
 import { applyAutoPenalty } from "@/lib/nox/payroll/auto-penalty"; // ★便 D 裁定455-3: 遅刻／当欠を付けたら遅刻控除／当欠控除（ひな形の額・0 なら登録しない）
 
-export const ATT_STATUS_OPTIONS = [["", "変えない"], ["shukkin", "出勤"], ["late", "遅刻"], ["absent", "当欠"], ["off", "休み"], ["dohan", "同伴"]] as const;
+export const ATT_STATUS_OPTIONS = [["", "変えない"], ["shukkin", "出勤"], ["late", "遅刻"], ["absent", "当欠"], ["off", "休み"]] as const; // ★r3 337（12/8 の決めの一部）: 勤怠の区分 'dohan' は 0175 で外れた＝選ぶと 'bad status' で断られていた「同伴」を選択肢から外した。同伴は伝票の名簿（is_dohan）で付く。ホームの「本日の同伴」の数え方は決めの後（r3 の README の問い）
 
 /** RPC の例外→日本語（この画面で起きうるもの） */
 export function kintaiErrJa(msg: string): string {
-  if (/billing locked/.test(msg)) return "ご契約の手続きが必要です";
+  if (/billing locked/.test(msg)) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の手続きが必要です」＝辞書 lib/nox/errors の字へ */;
   if (/out of biz window/.test(msg)) return "その営業日の時間帯ではありません（営業日の切替をまたぐ時刻は入れられません）";
   if (/invalid_input/.test(msg)) return "入力が不足しています（時刻か理由）";
   if (/not_found|not found/.test(msg)) return "対象が見つかりません（画面を再読込してください）";

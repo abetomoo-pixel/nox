@@ -13,6 +13,8 @@
  *   素通し＝ここで丸めや符号の発明をしない）。
  */
 
+import { upperKindOf } from "../register/p173"; // ★下書き 12/8（食い違い 304）: 2 分類の境目＝日報（0173 の set_ext_nom／products）と同じ kind の判定
+
 export type CategoryKey = "time" | "drink" | "champ" | "bottle" | "other";
 
 export const CATEGORY_ORDER: readonly CategoryKey[] = ["time", "drink", "champ", "bottle", "other"];
@@ -35,6 +37,8 @@ export type CategorySums = {
   nomFee: { hon: number; jonai: number; dohan: number };
   /** 5分類の合計（discount を含まない・サ料前＝明細行の総和） */
   total: number;
+  /** ★下書き 12/8（食い違い 304）: 2 分類（日報の set_ext_nom／products と同じ境目＝kind set／time／charge が上段・ほかは商品・discount は除外）。5 分類（cats）とは別に kind で数える */
+  two: { upper: number; products: number };
 };
 
 /** 1行の帰属先。'discount' は5分類の外を示す。 */
@@ -50,16 +54,20 @@ export function categoryOf(kind: string, feeKind?: string | null): CategoryKey |
   return "other";
 }
 
-/** ★便 P173（裁定391）: 2 分類＝「セット・延長・指名」（time＋other）／「商品」（drink＋champ＋bottle）＝日報の set_ext_nom／products と同じ境目 */
+/** ★便 P173（裁定391）: 2 分類＝「セット・延長・指名」／「商品」＝日報の set_ext_nom／products と同じ境目
+ *  ★下書き 12/8（食い違い 304 案 A）: 前は time＋other／drink＋champ＋bottle＝food・other・custom・keep_out が上段に入り日報と違った。
+ *  kind で数えた sums.two を返す（food・other・custom・keep_out は商品へ）。5 分類（categoryOf）は E8-2 日報の 5 分類と同じなので変えない */
 export function twoClassOf(sums: CategorySums): { upper: number; products: number } {
-  return { upper: sums.cats.time + sums.cats.other, products: sums.cats.drink + sums.cats.champ + sums.cats.bottle };
+  return { upper: sums.two.upper, products: sums.two.products };
 }
 
 export function sumCategories(lines: readonly CategoryLine[]): CategorySums {
   const cats: Record<CategoryKey, number> = { time: 0, drink: 0, champ: 0, bottle: 0, other: 0 };
   const nomFee = { hon: 0, jonai: 0, dohan: 0 };
   let discount = 0;
+  const two = { upper: 0, products: 0 }; // ★下書き 12/8（食い違い 304）
   for (const l of lines) {
+    if (l.kind !== "discount") { if (upperKindOf(l.kind)) two.upper += l.amount; else two.products += l.amount; } // ★下書き 12/8（食い違い 304）: 日報と同じ境目
     const c = categoryOf(l.kind, l.fee_kind);
     if (c === "discount") {
       discount += Math.abs(l.amount);
@@ -73,5 +81,5 @@ export function sumCategories(lines: readonly CategoryLine[]): CategorySums {
     }
   }
   const total = cats.time + cats.drink + cats.champ + cats.bottle + cats.other;
-  return { cats, discount, nomFee, total };
+  return { cats, discount, nomFee, total, two };
 }

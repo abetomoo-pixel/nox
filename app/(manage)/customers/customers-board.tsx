@@ -652,7 +652,8 @@ export default function CustomersBoard({
 
               {/* E8-3 #3: 詳細4タブ（モック detail-tabs 準拠＝概要/来店/ボトル/メモ・情報種別は現行と同一の再配置） */}
               <div className="nox-dtabs" style={{ marginTop: 10 }}>
-                {([["info", "概要"], ["visits", "来店"], ["bottle", `ボトル（${selRow.active_bottles}）`], ["note", "メモ"]] as const).map(([k, label]) => (
+                {/* ★食い違い 208（12/8 下書き）: ボトルの数は会計前（pending）も数える（裁定392＝詳細の「キープ / 売掛」と同じ）。会計前は明細を読めた時だけ数える＝読めなければ今の active_bottles のまま */}
+                {([["info", "概要"], ["visits", "来店"], ["bottle", `ボトル（${selRow.active_bottles + dBottles.filter((b) => b.status === "pending").length}）`], ["note", "メモ"]] as const).map(([k, label]) => (
                   <button key={k} type="button" className={dtab === k ? "on" : ""} onClick={() => setDtab(k)}>{label}</button>
                 ))}
               </div>
@@ -660,7 +661,7 @@ export default function CustomersBoard({
               {dtab === "info" && (<>
               <div className="nox-dstats">
                 <div className="nox-dstat"><div className="l">来店</div><div className="v num">{selRow.visits}回</div></div>
-                <div className="nox-dstat"><div className="l">累計</div><div className="v num">{yen(selRow.total_spend)}</div></div>
+                <div className="nox-dstat"><div className="l">累計利用額（伝票の最初のお客様に全額）</div><div className="v num">{yen(selRow.total_spend)}</div></div>{/* ★下書き 12/8（食い違い 227 案 B）: 前「累計」＝数え方（伝票の最初の 1 人に全額）を札に出す */}
                 {/* E8-3 #9: 平均会計＝total_spend / visits（RPC 集計値の再形のみ） */}
                 <div className="nox-dstat">
                   <div className="l">平均会計</div>
@@ -729,7 +730,7 @@ export default function CustomersBoard({
               </>)}
 
               {dtab === "bottle" && (<>
-              <div className="nox-sect">ボトルキープ（{selRow.active_bottles}本）</div>
+              <div className="nox-sect">ボトルキープ（{selRow.active_bottles + dBottles.filter((b) => b.status === "pending").length}本{dBottles.some((b) => b.status === "pending") ? `・うち会計前 ${dBottles.filter((b) => b.status === "pending").length}` : ""}）</div>{/* ★食い違い 208 */}
               {dBottles.length === 0
                 ? <p style={{ fontSize: 12, color: "var(--v2-muted)", margin: 0 }}>
                     {selRow.active_bottles > 0 ? "明細は表示できません（権限の範囲外）" : "キープなし"}
@@ -759,10 +760,13 @@ export default function CustomersBoard({
                       </span>
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
                         <span className={`st ${b.status === "active" ? "act" : "emp"}`}>
-                          {b.status === "active" ? "キープ中" : b.status === "empty" ? "空" : "撤去"}
+                          {b.status === "active" ? "保管中" : b.status === "pending" ? "会計前" : b.status === "empty" ? "空" : "返却"}{/* ★食い違い 208: 会計前を「返却」と出さない・★食い違い 228: 札の字は lib の表（keeps.ts の KEEP_STATUS_LABEL）にそろえた */}
                           {b.opened_at ? `（${fmtLastVisit(b.opened_at)}）` : ""}
                         </span>
-                        {isManagerUp && (
+                        {isManagerUp && b.status === "pending" && (
+                          <span style={{ fontSize: 11, color: "var(--v2-muted)", whiteSpace: "nowrap" }}>会計で保管中になります</span>
+                        )}{/* ★食い違い 208: 会計前の行は編集の窓を開かない（保存すると関数が 'bad status' で断る） */}
+                        {isManagerUp && b.status !== "pending" && (
                           <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "2px 10px", fontSize: 11 }}
                             onClick={() => openBtl(b)}>編集</button>
                         )}
@@ -845,7 +849,7 @@ export default function CustomersBoard({
                 </label>
                 <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   <span style={{ fontSize: 12, color: "var(--sub)" }}>状態</span>
-                  {([["active", "キープ中"], ["empty", "空"], ["removed", "撤去"]] as const).map(([v, label]) => (
+                  {([["active", "保管中"], ["empty", "空"], ["removed", "返却"]] as const).map(([v, label]) => (
                     <button key={v} type="button"
                       style={{
                         ...t.btnGhost, ...t.btnSm, padding: "3px 12px", fontSize: 11.5,

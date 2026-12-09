@@ -66,7 +66,7 @@ check("lr(6-1) 設定の画面：公式アカウントの ID の欄（フラグ 
   pn.includes('data-line-field="bot_basic_id"') && pn.includes('supabase.rpc("set_store_line_extra", { p_store_id: storeId, p_patch: { bot_basic_id: botNext } })') && pn.includes("const vb = extraOn ? botBasicIdErrorOf(botId) : null;"));
 check("lr(6-2) 設定の画面：LIFF ID かトークンを入れた保存だけ自動で登録（デモは登録しない）・保存のメッセージは先に出す・作り直す／外す・結果は別の行",
   pn.includes('const auto = extraOn && !isDemo && richMenuAutoOf(!!patch && "liff_id" in patch, !!secrets.access_token.trim());')
-  && pn.indexOf("setMsg(patch || botChanged") > 0 && pn.indexOf("setMsg(patch || botChanged") < pn.indexOf('if (auto) await richMenu("ensure");')
+  && pn.indexOf("setMsg(patch || botChanged") > 0 && pn.indexOf("setMsg(patch || botChanged") < pn.indexOf('if (auto) await richMenu(liffChanged ? "rebuild" : "ensure");')
   && pn.includes('data-line-richmenu-rebuild="1"') && pn.includes('data-line-richmenu-remove="1"') && pn.includes('{rmMsg && <Message kind={rmMsg.ok ? "info" : "error"}>{rmMsg.text}</Message>}'));
 // ★2026-11-20 午後（相談役 ③）: ほかのボタンで保存していない通知の種類を戻さない・未保存の印・結果の文は押したボタンの近く
 check("lr(6-3) 設定の画面：保存のあとの読み直しは押した節だけ（LINE の設定＝config・作り直す／外す＝cfg・上限＝limit・通知の種類＝notify）・通知の種類を DB の値に戻すのは最初と店の切り替えと通知の保存だけ・未保存の印・結果の文は 3 か所",

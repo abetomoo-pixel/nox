@@ -21,7 +21,7 @@ import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者�
 
 export const PENDING_CARD_ID = "pending-card";
 
-export default function PendingCard({ storeId, role }: { storeId: string; role: "owner" | "manager" | "staff" | string }) {
+export default function PendingCard({ storeId, role, registerLinkShown = true }: { storeId: string; role: "owner" | "manager" | "staff" | string; /** ★r3 版 6（12/9）: 予約の申請の「レジの予約で確認 ›」を出すか（会計の許しのある人だけ） */ registerLinkShown?: boolean }) {
   const supabase = createClient();
   const [data, setData] = useState<PendingSummary | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export default function PendingCard({ storeId, role }: { storeId: string; role: 
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState(true);
   const load = useCallback(async () => {
-    if (!storeId) return;
+    if (!storeId) { setData(null); setErr(null); return; } // ★食い違い 306: ホームの「全店（合計）」＝前の店の中身を残さない
     const res = await fetch(`/api/home/pending?store=${encodeURIComponent(storeId)}&full=1`, { cache: "no-store" });
     const j = (await res.json().catch(() => ({}))) as PendingSummary & { error?: string };
     if (!res.ok) { setErr(j.error ?? `読み込めませんでした（${res.status}）`); return; }
@@ -76,7 +76,7 @@ export default function PendingCard({ storeId, role }: { storeId: string; role: 
         {((data?.drinkClaims ?? 0) > 0 || (data?.reservations?.length ?? 0) > 0) && (/* ★M-170（2026-11-11 夜）: スタッフが処理できる承認待ち＝件数と行き先 */
           <ul style={{ margin: "0 0 8px", paddingLeft: 0, listStyle: "none" }} data-pending-staff-todo="1">
             {(data?.drinkClaims ?? 0) > 0 && <li className="nox-pending-row" data-pending-drink={data?.drinkClaims}><span className="nox-pending-l1"><span className="nox-stpill" style={{ marginRight: 6 }}>ドリンク申告</span><span className="num">{data?.drinkClaims} 件</span></span><span className="nox-pending-l2"><a href="#drink-claim-queue" className="nox-link" style={{ fontSize: 12 }}>このページの申告の一覧へ ›</a></span></li>}
-            {(data?.reservations?.length ?? 0) > 0 && <li className="nox-pending-row" data-pending-rsv-staff={data?.reservations?.length}><span className="nox-pending-l1"><span className="nox-stpill" style={{ marginRight: 6 }}>予約の申請</span><span className="num">{data?.reservations?.length} 件</span></span><span className="nox-pending-l2"><Link href="/register" className="nox-link" style={{ fontSize: 12 }}>レジの予約で確認 ›</Link></span></li>}
+            {(data?.reservations?.length ?? 0) > 0 && <li className="nox-pending-row" data-pending-rsv-staff={data?.reservations?.length}><span className="nox-pending-l1"><span className="nox-stpill" style={{ marginRight: 6 }}>予約の申請</span><span className="num">{data?.reservations?.length} 件</span></span><span className="nox-pending-l2">{registerLinkShown ? <Link href="/register" className="nox-link" style={{ fontSize: 12 }}>レジの予約で確認 ›</Link> : <span style={{ fontSize: 12, color: "var(--sub)" }} data-pending-rsv-nolink="1">（店長・オーナーに確認してください）</span>}</span></li>}{/* ★r3 版 6: レジを開けない人（会計の許しが無い）にはリンクを出さず、45 の字の向きの 1 句 */}
           </ul>
         )}
         {mine.length === 0 ? <p style={{ ...t.sub, margin: 0 }}>申請はありません。</p> : (
@@ -98,6 +98,7 @@ export default function PendingCard({ storeId, role }: { storeId: string; role: 
         <h2 style={{ ...t.cardTitle, margin: 0 }} data-pending-head="1">{data ? bellLabelOf(total) : "要承認"}</h2>
         {!none && data && <button type="button" className="nox-link" style={{ marginLeft: "auto", fontSize: 12 }} onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? "畳む" : "開く"}</button>}
       </div>
+      {!storeId && <p style={{ ...t.sub, margin: "4px 0 0" }} data-pending-nostore="1">店を選ぶと出ます</p>}{/* ★食い違い 306 */}
       {err && <div style={{ marginTop: 6 }}><Message kind="error">{err}</Message></div>}
       {msg && <div style={{ marginTop: 6 }}><Message kind={/できません|入力して/.test(msg) ? "error" : "success"}>{msg}</Message></div>}
       {data && !none && open && (

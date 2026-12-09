@@ -24,7 +24,7 @@ import {
 // ★裁定589-d・e（0277・R2b）: 受付の式（今日〜来月の末日・休みの締切・確定の日）＝DB の shift_wish_submit と同じ形の純関数
 import { OFF_BLOCK_TEXT, offBlockedDaysOf, outOfRangeNoteOf, wishLastDayOf } from "@/lib/nox/mine/wish-deadline";
 import { WISH_OFF_DEADLINE_DEFAULT, wishOffDeadlineLabelOf, type WishOffDeadline } from "@/lib/nox/store/mine-settings";
-import WithdrawButton, { WISHES_CHANGED_EVENT } from "./withdraw-button";
+import WithdrawButton, { WISHES_CHANGED_EVENT, WITHDRAW_OFF_DONE } from "./withdraw-button";
 import MonthNav, { useYmQuery } from "@/components/nox/month-nav"; // ★裁定306-4／306-6: 年月見出し＋前月／翌月／今月＝確定タブと同じ部品・?ym 同期
 // ★裁定326-7／追補2-4（0160・便 M4-1）: 店設定 shift_request_mode。'off_only'＝休み希望（kind 'off'・時刻なし＝時間欄を出さない）。'shift'＝従来（kind 'work'）
 import { wishNeedsTimes, wishPageTextOf, wishRowLabelOf, wishSubmitArgsOf, type WishMode } from "@/lib/nox/mine/wish-mode";
@@ -116,7 +116,7 @@ export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline
   }, [month, storeId]);
   // ★M-162（2026-11-11）: 取り下げ（WithdrawButton）の成功で読み直す＝一覧・日付の詳細・カレンダーが再読込なしで一致・取り下げた後は「もう一度提出できます」
   useEffect(() => {
-    const on = () => { void loadWishes(); setMsg({ kind: "success", text: "希望を取り下げました。もう一度提出できます" }); };
+    const on = (e: Event) => { void loadWishes(); const k = (e as CustomEvent<{ kind?: string | null }>).detail?.kind; setMsg({ kind: "success", text: k === "off" ? WITHDRAW_OFF_DONE : "希望を取り下げました。もう一度提出できます" }); }; // ★r3 327: 休みの希望は締切の後は出し直せない
     window.addEventListener(WISHES_CHANGED_EVENT, on);
     return () => window.removeEventListener(WISHES_CHANGED_EVENT, on);
   }, [loadWishes]);
@@ -239,7 +239,7 @@ export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline
         <div className="nox-inset" style={{ padding: "8px 12px", marginTop: 8, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <span className="num" style={{ fontSize: 12.5 }}>{mdDowOf(focusWish.date)} {wishRowLabelOf({ kind: (focusWish as { kind?: string | null }).kind, start_hm: focusWish.start_hm, end_hm: focusWish.end_hm })}</span>
           <span style={{ fontSize: 12, color: "var(--sub)" }}>{wishMarkOf(focusWish.status)}</span>
-          {focusWish.status === "pending" && <WithdrawButton wishId={focusWish.id} />}
+          {focusWish.status === "pending" && <WithdrawButton wishId={focusWish.id} kind={(focusWish as { kind?: string | null }).kind ?? null} />}
         </div>
       )}
 

@@ -212,7 +212,7 @@ export default function ReportBoard({
   // ★B2-a（裁定205・D6）: 店の営業時間（dow 7 行・表示専用・1 クエリ）
   const [bizHours, setBizHours] = useState<BizHour[]>([]);
   // ★B2-a（D8）: 「現在 → 営業日」の時計（1 分更新・純関数 bizDateOf のみ）
-  const [nowIso, setNowIso] = useState(() => new Date().toISOString());
+  const [nowIso, setNowIso] = useState<string | null>(null); // ★r3 418（12/9）: 初めは空＝サーバの描きとブラウザの描きで同じ（時刻は載った後の useEffect で入れる・React #418 の元）
   // ★B2-a（裁定204・D14 / 裁定203・D15 / 裁定202・D12）: 日報タブの追加 KPI（読取のみ・集計は client の件数＋合計）
   const [arNew, setArNew] = useState<{ n: number; sum: number } | null>(null);
   const [pending, setPending] = useState<{ advN: number; advSum: number; trN: number; trSum: number } | null>(null);
@@ -429,6 +429,7 @@ export default function ReportBoard({
   }, [storeId]);
   // ★B2-a（D8）: 1 分ごとに「現在」を更新（表示専用）
   useEffect(() => {
+    setNowIso(new Date().toISOString()); // ★r3 418（12/9）: 載った後に 1 回だけ（その後は今のまま 1 分ごと）
     const id = window.setInterval(() => setNowIso(new Date().toISOString()), 60_000);
     return () => window.clearInterval(id);
   }, []);
@@ -605,6 +606,10 @@ export default function ReportBoard({
   useEffect(() => { setOtherPay(0); setOtherMemo(""); }, [bizDate]);
   // 当日サマリの「売上（暫定）」＝現金＋カード＋売掛＋その他（締め済み日報の売上式と同じ組み立て）
   const previewSales = preview ? preview.cash + preview.card + preview.uri + preview.other : 0;
+  // ★下書き 12/8（食い違い 291 案 A）: 締め済みで解除中でない日は、カードの売上を日報の行（一覧と同じ cash＋card_gross＋uri＋other）にする。
+  //   伝票から数え直した値（previewSales）と違えば、締めた後の会計・取消の差としてカードの下に 1 行出す（表示だけ・お金の記録は変わらない）
+  const closedFixSales = closedReport && !isReopened(closedReport) ? closedReport.cash + closedReport.card_gross + closedReport.uri + closedReport.other : null;
+  const cardSales = closedFixSales ?? previewSales;
 
   // ★0156（裁定309-9・便 V-5）: 締めの直前に「今日の送り n 件」を確認（okuri_mode='actual' の店のみ）。okuri_today_summary（未発行のみ）→ 行ごとに金額（base_amount が null なら必須）
   //   → transport_issue_bulk(p_idem_key＝punch_id・各件 idem＝md5(punch:cast)＝再送 0 件)→ 締め。0 件なら通常どおり締める。'flat' の店は表示なし。
@@ -900,7 +905,7 @@ export default function ReportBoard({
         </div>
       </div>
 
-      {tab === "month" && <MonthReport stores={stores} defaultStoreId={storeId} isManagerUp={isManagerUp} />}
+      {tab === "month" && <MonthReport stores={stores} defaultStoreId={storeId} isManagerUp={isManagerUp} cutoff={cutoff} />}
 
       {/* B6 売掛タブ（案7-A・owner/manager のみ・post-launch で C3 仕訳画面へ移設）。文言はモック現物（教訓D）。 */}
       {tab === "ar" && isManagerUp && (() => {
@@ -1117,10 +1122,12 @@ export default function ReportBoard({
             </span>
           )}
           {/* ★B2-a（D8）: 「現在 HH:MM → 営業日」＝bizDateOf（純関数・cutoff は settings_json の値）の表示のみ */}
+          {nowIso && (/* ★r3 418（12/9）: 時刻が入るまで（載る前）は時計の字を描かない */
           <span className="num" style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>
             現在 {new Date(nowIso).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })}
             {" → "}{bizDateOf(nowIso, cutoff).slice(5).replace("-", "/")} 営業日
           </span>
+          )}
           {!closedReport && (preview?.open ?? 0) > 0 && (
             <span className="nox-repwarn">
               未会計の伝票 {preview?.open}件 — 締めるには全伝票の会計が必要{isManagerUp ? "（店長は強行も可）" : ""}
@@ -1150,13 +1157,17 @@ export default function ReportBoard({
           const prev = reports.find((r) => r.biz_date === prevDate) ?? dayRows[prevDate] ?? null; // ★297 (b): 一覧に無い前の日は別に読んだ行
           const prevSales = prev ? prev.cash + prev.card_gross + prev.uri + prev.other : null;
           const delta = prevSales != null && prevSales > 0
-            ? Math.round(((previewSales - prevSales) / prevSales) * 100) : null;
+            ? Math.round(((cardSales - prevSales) / prevSales) * 100) : null; // ★下書き 12/8（食い違い 291）: 前日比はカードに出す売上で
           const perGuest = preview.guests > 0 ? Math.round(previewSales / preview.guests) : null;
           const perSlip = preview.slips > 0 ? Math.round(previewSales / preview.slips) : null;
           return (
           <div className="nox-repsum five">
             <div className="nox-rs">
-              <div className="l">売上（暫定）</div><div className="v num">{yen(previewSales)}</div>
+              {/* ★下書き 12/8（食い違い 291 案 A）: 締め済みで解除中でない日＝「売上（締めた値）」と日報の行の値。違えば差を 1 行（検査 c201(3-1) は「売上（暫定）」の札から数えるので、締めた値の札を前に置く） */}
+              {closedFixSales != null ? <div className="l">売上（締めた値）</div> : <div className="l">売上（暫定）</div>}<div className="v num">{yen(cardSales)}</div>
+              {closedFixSales != null && closedFixSales !== previewSales && (
+                <div className="l" style={{ marginTop: 2, color: "var(--bad)" }}>締めた後の会計・取消で {yen(Math.abs(previewSales - closedFixSales))} 違います</div>
+              )}
               {delta != null && (
                 <div className="l" style={{ marginTop: 2, color: delta >= 0 ? "var(--ok)" : "var(--bad)" }}>
                   前日比 {delta >= 0 ? "+" : ""}{delta}%

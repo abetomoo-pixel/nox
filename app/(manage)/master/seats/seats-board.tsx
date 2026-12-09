@@ -92,8 +92,7 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
     });
     if (error && seatOpenChecksErrJa(error.message)) { setSeatErr(seatOpenChecksErrJa(error.message)); return; } // ★0248（起票60 の関数の側）: 関数が断ったときも、窓の中に同じ文を出す（窓は開いたまま）
     setMsg(error ? rpcErrJaCommon(error.message) : sId ? "席を更新しました" : "席を登録しました");
-    if (!error) setSeatOpen(false); // ★裁定253 R1: 保存成功で閉じる（失敗時は開いたまま）
-    setSId(null); setSName("");
+    if (!error) { setSeatOpen(false); setSId(null); setSName(""); } // ★裁定253 R1: 保存成功で閉じる（失敗時は開いたまま）・#59: 編集の印と名前も成功の時だけ消す（失敗の後にもう一度押すと新しい席として作られていた）
     await reload();
   }
 

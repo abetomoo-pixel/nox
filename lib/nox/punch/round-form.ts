@@ -43,7 +43,7 @@ export function punchRoundErrJa(m: string): string {
   if (m.includes("consent outdated")) return "同意の文が新しくなりました。もう一度同意にチェックしてください"; // ★0213: 版が上がった（今の丸めは止めない・次の保存でチェック）
   if (m.includes("not found")) return "店が見つかりません";
   if (m.includes("forbidden")) return "この設定はオーナーだけが変更できます";
-  if (m.includes("billing locked")) return "ご契約の状態により保存できません";
+  if (m.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により保存できません」＝辞書 lib/nox/errors の字へ */;
   if (m.includes("bad punch_round")) return "丸めの単位か向きが正しくありません";
   return "保存できませんでした";
 }

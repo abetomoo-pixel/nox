@@ -15,7 +15,7 @@ import Modal from "@/components/ui/modal";
 import Link from "next/link";
 import { noticeLineResultOf } from "@/lib/nox/line/notice-line"; // ★便 W-10 #21
 import { jstMonthOf, type LineMonthRow } from "@/lib/nox/line/push-forecast"; // ★M-114（裁定459）: 送る前の確認（今月の残り）
-import { lineNotifyOnOf, noticeLineConfirmOf } from "@/lib/nox/line/notify-kinds"; // ★M-114（裁定459）
+import { lineNotifyOnOf, noticeLineConfirmOf, noticeLineDefaultOf } from "@/lib/nox/line/notify-kinds"; // ★M-114（裁定459） ★下書き 12/8（食い違い 116）: noticeLineDefaultOf
 import LineQuotaCard from "@/components/nox/line-quota-card"; // ★便 D M-101
 import { mig0200On, mig0201iOn } from "@/lib/nox/rules-0175/flag"; // ★0201i（裁定486）: 確認と出欠
 import NoticeRespond, { NoticeRsvpInfo } from "@/components/nox/notice-respond";
@@ -31,7 +31,7 @@ type Notice = {
   rsvp?: boolean | null; rsvp_at?: string | null; rsvp_place?: string | null; rsvp_due?: string | null; // ★0201i: 出欠
 };
 
-const AUD_LABEL: Record<string, string> = { all: "全員", cast: "キャスト", staff: "スタッフ", targets: NOTICE_TARGETS_LABEL };
+const AUD_LABEL: Record<string, string> = { all: "全員", cast: "キャスト", staff: "スタッフ", targets: NOTICE_TARGETS_LABEL, owners: "オーナーあて" }; // ★r3 321（12/8 の決め）: 自動のお知らせ（管理者の変更・退店）の宛先 'owners' は英字のまま出ていた＝札を日本語に（店長に見せないのは今のまま）
 const AUD_OPTIONS: Array<[string, string]> = [["all", "全員"], ["cast", "キャスト"], ["staff", "スタッフ"]];
 // 掲載期限セグメント（モックの日数セグメント 0/1/3/7 に対応・0=期限なし）
 // ★相談役 11/26 夜便 N の N6 d（#33）: 期限＝営業日の今日＋N 日（その日まで掲載・untilFromSeg）＝「当日」は翌日の日付になっていた＝語を実際に合わせる（値は不変）
@@ -304,6 +304,11 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
   const cntAll = cntCast != null && cntStaff != null ? cntCast + cntStaff : null;
   const audCount: Record<string, number | null> = { all: cntAll, cast: cntCast, staff: cntStaff };
   const nOr = (v: number | null) => (v == null ? "—" : String(v));
+  // ★食い違い 301（12/8 下書き）: KPI の「LINE連携」「未連携」は、宛先の一覧（people＝今の店・在籍・ブロックしていない連携）が読めた時はそこから数える
+  //   （line_links の行数そのままだとブロック中・退店・在籍の解除・ほかの店の行も数える）。読めない時（フラグ false など）は今までどおり
+  const kpiPeople = targetsOn && people.length > 0;
+  const kpiLinked: number | null = kpiPeople ? people.filter((p) => p.linked).length : lineLinked;
+  const kpiUnlinked: number | null = kpiPeople ? people.length - people.filter((p) => p.linked).length : (lineLinked !== null && typeof cntAll === "number" ? Math.max(0, cntAll - lineLinked) : null);
 
   return (
     // ★R3 第1弾: タイポ・余白のモック実値写し（.nox-mv1）。お知らせは announcement 実測が
@@ -328,7 +333,7 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
       <div className="nox-kpirow">
         <div className="nox-kpi2">
           <div className="nox-kpi2-l">LINE連携</div>
-          <div className="nox-kpi2-v num">{lineLinked ?? "—"}<small>人</small></div>
+          <div className="nox-kpi2-v num">{kpiLinked ?? "—"}<small>人</small></div>
           <div className="nox-kpi2-s">店舗設定 › LINE 連携</div>
         </div>
         <div className="nox-kpi2">
@@ -338,7 +343,7 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
         </div>
         <div className="nox-kpi2">
           <div className="nox-kpi2-l">未連携</div>
-          <div className="nox-kpi2-v num">{lineLinked !== null && typeof cntAll === "number" ? Math.max(0, cntAll - lineLinked) : "—"}<small>人</small></div>
+          <div className="nox-kpi2-v num">{kpiUnlinked ?? "—"}<small>人</small></div>
           <div className="nox-kpi2-s">在籍のキャスト・スタッフのうち</div>
         </div>
       </div>
@@ -361,6 +366,7 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
                 value=""
                 onChange={(e) => {
                   const tpl = TEMPLATES.find((x) => x.key === e.target.value);
+                  if (tpl && (fTitle.trim() || fBody.trim()) && !window.confirm("書きかけの件名・本文を定型文で置き換えます。よろしいですか？")) return; /* ★食い違い 302（12/8 下書き）: 書きかけがある時は確かめてから置き換える */
                   if (tpl) { setFTitle(tpl.title); setFBody(fRsvp ? rsvpTemplateBodyOf(tpl.body) : tpl.body); } /* ★C-1: 出欠を取るときは空の「日時：」「場所：」を外す */
                 }}
                 style={{ ...input, width: "auto" }}
@@ -470,7 +476,7 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
             </div>
             {mig0201iOn() && (/* ★0201i（裁定486）: 出欠を取る＝日時は必須・作るときは未来の日時だけ／場所は任意／回答の締切は任意 */
               <div style={{ display: "grid", gap: 6 }} data-notice-rsvp-form="1">
-                <label style={chkLabel}><input type="checkbox" checked={fRsvp} onChange={(e) => { setFRsvp(e.target.checked); if (e.target.checked) setFBody((v) => rsvpTemplateBodyOf(v)); }} data-notice-rsvp-on="1" />{/* ★C-1: ON にしたら本文の空の「日時：」「場所：」を外す（「議題：」は残す） */}{RSVP_CREATE_LABEL}</label>
+                <label style={chkLabel}><input type="checkbox" checked={fRsvp} onChange={(e) => { setFRsvp(e.target.checked); setFLine(noticeLineDefaultOf(e.target.checked)); if (e.target.checked) setFBody((v) => rsvpTemplateBodyOf(v)); }} data-notice-rsvp-on="1" />{/* ★下書き 12/8（食い違い 116 案 A＝裁定486・487 追補）: 出欠を取る ON で「LINE通知を送る」を既定で付ける・OFF に戻したら既定（外す）に戻す（どちらも後から手で変えられる） */}{/* ★C-1: ON にしたら本文の空の「日時：」「場所：」を外す（「議題：」は残す） */}{RSVP_CREATE_LABEL}</label>
                 {fRsvp && (
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
                     <label style={t.fieldLabel}>日時（必須）<br /><input type="datetime-local" value={fRsvpAt} onChange={(e) => setFRsvpAt(e.target.value)} style={{ ...t.input, maxWidth: 220 }} aria-label="出欠の日時" data-notice-rsvp-at="1" /></label>
@@ -528,7 +534,7 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
               <div style={{ background: "#fff", color: "#242424", borderRadius: "4px 12px 12px 12px",
                 padding: 11, fontSize: 11.5, lineHeight: 1.75, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                 {/* ★2026-11-18 夜（相談役 ⑥ C-1）: 送る本文と同じ並び（件名 → 日時・場所 → 本文 → 参加／不参加の案内）＝noticeLineTextOf */}
-                <b>{fTitle.trim() || "お知らせの件名"}</b>
+                <b>【{storeName || "お店"}】{fTitle.trim() || "お知らせの件名"}</b>{/* ★食い違い 302（12/8 下書き）: 送る本文の先頭「【店名】件名」（noticeLineTextOf）と同じ並び */}
                 {fRsvp && fRsvpAt && <><br /><b data-notice-preview-rsvp="1">{rsvpLinesOf({ rsvp: true, rsvp_at: jstLocalToIso(fRsvpAt), rsvp_place: fRsvpPlace.trim() || null, rsvp_due: fRsvpDue ? jstLocalToIso(fRsvpDue) : null }).map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}</b></>}
                 <br />
                 {fBody.trim() || "本文を入力すると、ここに通知の見え方が表示されます。"}

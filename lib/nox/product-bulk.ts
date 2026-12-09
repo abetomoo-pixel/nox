@@ -117,7 +117,7 @@ export function parseProductBulk(text: string): ParsedProducts {
     const typeKey = typeRaw.toLowerCase();
     const type = TYPE_TOKENS[typeKey] ?? TYPE_TOKENS[typeRaw];
     if (!type) {
-      errors.push(`${lineNo}行目: 会計区分は「ドリンク・シャンパン・ボトル」のいずれかです（「${typeRaw}」は不明）。`);
+      errors.push(`${lineNo}行目: 会計区分は「ドリンク・シャンパン・ボトル・フード・その他」のいずれかです（「${typeRaw}」は不明）。`); // ★r3 385: 受ける区分（TYPE_TOKENS・関数 product_bulk_insert の 5 値）に字を合わせた＝前はフード・その他が抜けていた
       continue;
     }
 

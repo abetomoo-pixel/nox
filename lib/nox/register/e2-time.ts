@@ -77,6 +77,53 @@ export function overstayDueOf(leaves: readonly LeaveRow[], endAt: string | null 
 export const overstayBannerOf = (hm: string): string => `${hm}を過ぎました`;
 /** ★束 E-2 版 2 の d：帯が 2 本以上の時に、どの方の分かを書く（会計の名前・人数・帰る時刻）。卓の全員は「卓の全員」 */
 export const overstayWhoOf = (r: { group: string | null; n: number; hm: string; table: boolean }): string => (r.table ? `卓の全員（${r.n}名・${r.hm}まで先払い）` : `会計 ${r.group ?? "—"}・${r.n}名・${r.hm}に帰る方`);
+/** ★P（12/9・Agoora「あるべき形でいい」・相談役の答え 1〜8）: 先払いの札（卓一覧と卓の画面の中）。字と色だけ（額・延長の数え方は変えない＝権威はサーバ）。
+ *  endAt＝checks.end_at（卓の全員の先払いの時刻）・endSettledAt＝帯の答えの印・paidA＝会計 A に入金が 1 件でもある（画面の aGate と同じ判定・答え 1）。
+ *  - end_at が無い → null（今の札＝timeStatusOf のまま）
+ *  - 時刻の前：入金あり「先払い済み・HH:MMまで あとN分」（N＝切上げ＝ちょうど 1 分前は 1）／入金なし「HH:MMまで（未入金）」（答え 2）
+ *  - 時刻になった（今 ≥ end_at＝overstayDueOf と同じ境目）で答えが無い：「居続け N分」（N＝切捨て＝ちょうどは 0）・入金なしは「居続け N分（未入金）」＝目立つ色
+ *  - 答えた後（end_settled_at あり）：数えない「先払い済み・HH:MMまで」／「HH:MMまで（未入金）」。「まだいらっしゃる」で先の時刻まで足した後は end_at が進む＝新しい時刻から数え直す（答え 4）
+ *  札は卓の全員だけ（途中で帰る方の check_leaves は出さない＝答え 5）・手動の店も同じ字（答え 8） */
+export type PrepayBadge = { kind: "paid" | "unpaid" | "over" | "settled"; tone: "ok" | "bad"; label: string; min: number | null };
+const hmOfP = (ms: number): string => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+export function prepayBadgeOf(a: { endAt: string | null | undefined; endSettledAt: string | null | undefined; paidA: boolean; nowMs: number }): PrepayBadge | null {
+  if (!a.endAt) return null;
+  const endMs = new Date(a.endAt).getTime(); if (!Number.isFinite(endMs)) return null;
+  const head = a.paidA ? `先払い済み・${hmOfP(endMs)}まで` : `${hmOfP(endMs)}まで（未入金）`;
+  if (a.endSettledAt) return { kind: "settled", tone: "ok", label: head, min: null };
+  if (endMs <= a.nowMs) { const m = Math.floor((a.nowMs - endMs) / 60_000); return { kind: "over", tone: "bad", label: `居続け ${m}分${a.paidA ? "" : "（未入金）"}`, min: m }; }
+  const m = Math.ceil((endMs - a.nowMs) / 60_000);
+  return a.paidA ? { kind: "paid", tone: "ok", label: `${head} あと${m}分`, min: m } : { kind: "unpaid", tone: "ok", label: head, min: m };
+}
+/** ★P 案 甲（相談役の答え 3）: 入金の無い卓の帯の「まだいらっしゃる」＝check_overstay_add（入金の前は 'use end_at'）でなく check_set_end_at に回す。
+ *  何時までが今より先＝その時刻（先にいただく分を足す）・今以前＝null（先払いの時刻を取り消す＝反映が今まで数える）。お金の式は触らない（今ある関数の今ある道だけ） */
+export const stayEndAtOf = (untilMs: number, nowMs: number): string | null => (untilMs > nowMs ? new Date(untilMs).toISOString() : null);
+export const STAY_UNPAID_NOTE = "まだ入金がありません。今より先の時刻ならその時刻までの分にし、今の時刻か前なら先払いの時刻を外して今まで数えます（額は会計で出ます）。";
+export const STAY_UNPAID_SAVE = "時刻を保存";
+/** ★P 版 2（相談役の答え 3）: 手動の店の窓の字（推奨の 1 本＝時計で額を足さない店なので「今まで数えます」を言わない） */
+export const STAY_UNPAID_NOTE_MANUAL = "まだ入金がありません。今より先の時刻ならその時刻までにします。今の時刻か前なら先払いの時刻を外します。延長は延長のボタンで足してください。";
+/** ★P 版 2（相談役の答え 2）: 何時までが今の時刻か前（＝先払いの時刻を外す道）の時に、保存の前に窓に出す 1 行。手動の店は前半だけ（時計で数え直さない） */
+export const STAY_UNPAID_DROP = "先払いの時刻を外します。今までの分を数え直します。";
+export const STAY_UNPAID_DROP_MANUAL = "先払いの時刻を外します。";
+/** ★P 版 3（相談役の問い 2・3 の答え）: 「まだいらっしゃる」の窓の何時までの初めの値（ms・null＝空）。
+ *  卓の全員で会計 A に入金が無く先払いの時刻がある＝先払いの時刻＋延長 n 回分（n ≥ 1）のうち、今より後になる最初の時刻
+ *  （窓は分まで＝分に切り捨てた時刻が今より後。何も変えずに保存を押してもその時刻までになる＝先払いは外れない・外す時の 1 行は出ない）。
+ *  延長の分が 0 か空の店・入店から 24 時間（サーバの柵＝started_at＋24 時間まで）を超える時＝null（空＝時刻を入れるまで保存できない）。
+ *  ほか（入金のある卓・途中で帰る方・先払いの時刻が無い）＝今のまま「今」 */
+export function stayUntilInitOf(a: { table: boolean; paidA: boolean; endAt: string | null | undefined; extMin: number | null | undefined; startedAt: string; nowMs: number }): number | null {
+  if (!a.table || a.paidA || !a.endAt) return a.nowMs;
+  const endMs = new Date(a.endAt).getTime(); if (!Number.isFinite(endMs)) return a.nowMs;
+  const ext = a.extMin ?? 0; if (!(ext > 0)) return null;
+  const floorMin = (ms: number) => Math.floor(ms / 60_000) * 60_000;
+  let n = Math.max(1, Math.floor((a.nowMs - endMs) / (ext * 60_000)));
+  while (floorMin(endMs + n * ext * 60_000) <= a.nowMs) n++;
+  const t = floorMin(endMs + n * ext * 60_000);
+  const startMs = new Date(a.startedAt).getTime();
+  if (!Number.isFinite(startMs) || t > startMs + 24 * 3600_000) return null;
+  return t;
+}
+/** ★P 版 3（相談役の答え 3）: 初めの値が空の時（延長の分が 0 か空の店・24 時間を超える時）に、時刻の欄の下に出す字 */
+export const STAY_UNPAID_NEED_TIME = "何時までかを入れてください。";
 /** ★束 E-2 版 2 の e：答えの無い先払いがある間の「会計を完了」の止めの字 */
 export const CLOSE_BLOCK_OVERSTAY_JA = "時刻を過ぎた先払いの答えがありません（上の帯で「帰りました」か「まだいらっしゃる」を押してください）";
 /** ★束 E-2 版 2 の f：新しい版の伝票（ext_rule_ver=2）で回に結ばれる行（サーバの 'use ext cancel'＝m0280 の check_remove_line の鏡）＝「削除」でなく延長の回の取消から */

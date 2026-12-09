@@ -89,18 +89,23 @@ function rpcErrJa(msg: string | undefined): string {
   if (msg.includes("too many dates")) return "一度に登録できるのは62日までです";
   if (msg.includes("duplicate")) return "この日にはすでにシフトがあります（1日1枠）";
   if (msg.includes("already decided")) return "この希望はすでに処理済みです";
+  if (msg.includes("past wish")) return "過ぎた日の希望は採用できません（見送りはできます）"; // ★r3 195（12/9 夜）: 断りの語（mig の前は来ない＝害なし）
   if (msg.includes("inactive cast")) return "このキャストは退店済みです";
   if (msg.includes("not found")) return "対象が見つかりません";
   if (msg.includes("bad range")) return "取得範囲が不正です";
-  if (msg.includes("billing locked")) return "現在このお店では操作できません（責任者にご確認ください）";
+  if (msg.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「現在このお店では操作できません（責任者にご確認ください）」＝辞書 lib/nox/errors の字へ */;
   if (msg.includes("forbidden")) return "権限がありません";
   return msg;
 }
+/** ★r3 195（12/9 夜・相談役）: まとめて追加で選んだ日のうち、過ぎた日（今日の営業日より前）の希望は採用に回さない＝その件数の 1 行（窓の脚と保存の後の明細） */
+const pastWishSkipJa = (n: number): string => `過ぎた日の希望 ${n} 件は採用に回しません（承認待ちのタブで見送ってください）`;
 const SKIP_JA: Record<string, string> = { closed: "定休日", duplicate: "既に登録あり", unavailable: "出勤不可（理由未入力）" };
 
 export default function ShiftAddForm({
-  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {},
+  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, bizToday,
 }: {
+  /** ★r3 195（12/9 夜・相談役）: 今日の営業日（親の bizDateOf＝承認待ちのタブと同じ判定）。これより前の日の希望は採用に回さない。渡されない時は今のまま */
+  bizToday?: string;
   // ★裁定589（12/7 夜・R2a）: 知らせの柵 notifyOkOf（本人に見える日か）は外した＝確定はいつの分でも本人に見える
   /** 左ペイン CastPicker の母集団（裁定108: select 禁止＝Picker 維持） */
   casts: Cast[];
@@ -287,6 +292,8 @@ export default function ShiftAddForm({
   // 防御: 選択中×既存あり×非編集＝競合（通常到達しない・保存不可）
   const conflicts = Object.keys(sel).filter((d) => sel[d].src === "new" && !!existOf(d));
   const selCount = Object.keys(sel).length;
+  // ★r3 195（12/9 夜）: 選んだ日のうち、過ぎた日の希望（採用に回さない日）。bizToday が渡されない時は 0（今のまま）
+  const pastWishDays = bizToday ? Object.entries(sel).filter(([d, e]) => e.src === "wish" && d < bizToday).map(([d]) => d) : [];
 
   // ★裁定318 追補（便 X-10-3）: 一括・日別のどれかが範囲外なら保存できない
   const hmBad = hmRangeErrorOf(bulkStart, 23) !== null || hmRangeErrorOf(bulkEnd) !== null
@@ -300,7 +307,8 @@ export default function ShiftAddForm({
 
     const entries = Object.entries(sel).sort(([a], [b]) => (a < b ? -1 : 1));
     const newDays = entries.filter(([, e]) => e.src === "new");
-    const wishDays = entries.filter(([, e]) => e.src === "wish");
+    const wishDays = entries.filter(([d, e]) => e.src === "wish" && !(bizToday && d < bizToday)); // ★r3 195（12/9 夜）: 過ぎた日の希望は採用に回さない（shift_wish_decide を呼ばない＝その日は保存しない）
+    if (pastWishDays.length > 0) notes.push(pastWishSkipJa(pastWishDays.length));
     const editDays = entries.filter(([, e]) => e.src === "edit");
     // ★裁定589-c（12/7 夜・R2a）: 新規・希望取り込みで状態（fStatus）どおりに保存できた日だけ知らせる（旧＝時刻／状態の変更に失敗した希望日も確定として知らせていた）
     const savedDays: { id: string | null; date: string; start: string; end: string }[] = [];
@@ -632,6 +640,7 @@ export default function ShiftAddForm({
       {/* フッター（裁定112-H: 0件時 disabled・「保存して次のキャスト」は成功後に選択のみリセット） */}
       <div className="nox-bulkadd-foot nox-formmodal-foot" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9, padding: "12px 16px", borderTop: "1px solid var(--line)" }} data-bulk-add-foot="1">{/* ★便 D M-97: 脚（保存ボタン）は PC 幅でも固定＝M-81 の共通クラス（sticky bottom） */}{/* ★便 A M-65 (c)・教訓133: 下段のボタンは中央寄せ */}
         <small style={{ color: "var(--sub)" }} className="num">{selCast?.name ?? "—"} ／ {selCount}日分</small>
+        {pastWishDays.length > 0 && <small data-past-wish-skip={pastWishDays.length} style={{ color: "var(--warn, #e0b341)", fontWeight: 700 }}>{pastWishSkipJa(pastWishDays.length)}</small>}{/* ★r3 195（12/9 夜）: 回さない件数の 1 行 */}
         <span className="nox-bulkadd-btns nox-actions" style={{ display: "inline-flex", gap: 9 }}>
           <button style={btnLight} className="nox-bulkadd-cancel" onClick={onClose}>キャンセル</button>
           <button style={{ ...btnLight, opacity: selCount === 0 || conflicts.length > 0 || busy || hmBad ? 0.45 : 1 }}

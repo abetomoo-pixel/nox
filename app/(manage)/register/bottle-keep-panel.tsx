@@ -21,9 +21,10 @@ import Picker from "@/components/nox/picker";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
 import { bizDateOf } from "@/lib/nox/biz-date"; // ★12/01: 開けた日は店の営業日
 import { tagLabelDefaultOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
+import { errJa as dictErrJa } from "@/lib/nox/errors"; // ★231（12/8）: 専用の文言に無い語は共通の辞書へ（'off duty' など）
 
 type Product = { id: string; name: string; type: string; price: number };
-type Customer = { id: string; name: string; furigana?: string | null };
+type Customer = { id: string; name: string; furigana?: string | null; store_id?: string; is_active?: boolean };
 type Keep = { id: string; customer_id: string | null; product_id: string; opened_at: string; note: string | null };
 
 const card: React.CSSProperties = t.card;
@@ -37,7 +38,7 @@ function errJa(msg: string | undefined): string {
   if (msg.includes("inactive item")) return "この商品は無効化されています";
   if (msg.includes("bad item")) return "商品が不正です";
   if (msg.includes("forbidden")) return "権限がありません";
-  return msg;
+  return dictErrJa(msg); // ★231（12/8）: 前は生の語（'off duty' が英字のまま）
 }
 
 export default function BottleKeepPanel({ storeId, products, limited = false, cutoffHm = "06:00" }: { storeId: string; products: Product[]; limited?: boolean; /** ★12/01: 開けた日を店の営業日で出すための切替時刻（店の biz_cutoff_hm・既定 06:00） */ cutoffHm?: string }) {
@@ -56,7 +57,7 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const { data: cs } = await supabase.from("customers").select("id, name, furigana").order("name");
+    const { data: cs } = await supabase.from("customers").select("id, name, furigana, store_id, is_active").order("name"); // ★231（12/8）: 店と在籍を持つ（選ぶ候補は今の店・在籍だけ＝下の pickCustomers・一覧の名前は全部から引く）
     const { data: ks } = await supabase.from("bottle_keeps")
       .select((mig0203On() ? "id, customer_id, product_id, opened_at, note, store_id" : "id, customer_id, product_id, opened_at, note") as string)
       .eq("status", "active").order("opened_at", { ascending: false }).limit(30);
@@ -87,7 +88,9 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
 
   const customerName = (id: string | null) => (id && customers.find((c) => c.id === id)?.name) ?? "—";
   const productName = (id: string) => bottles.find((p) => p.id === id)?.name ?? products.find((p) => p.id === id)?.name ?? "?";
-  const selCustomer = customers.find((c) => c.id === fCustomer) ?? null;
+  // ★231（12/8）: 登録で選べるお客様＝今の店・在籍（匿名化すると is_active が false＝0155／0229）。前は 2 店以上のオーナーに全店と休眠・削除済みが並び、よその店を選ぶと 'invalid customer' で断られた
+  const pickCustomers = customers.filter((c) => c.store_id === storeId && c.is_active === true);
+  const selCustomer = pickCustomers.find((c) => c.id === fCustomer) ?? null;
   const selBottle = bottles.find((p) => p.id === fProduct) ?? null;
   // ★連続便 3 追補 P-9: 顧客・ボトルを選ぶとタグ名の既定値を入れる（手で直したら上書きしない）
   useEffect(() => { if (!rules0175On() || tagTouched) return; if (selCustomer && selBottle) setFTag(tagLabelDefaultOf(selCustomer.name, selBottle.name)); }, [selCustomer, selBottle, tagTouched]);
@@ -128,7 +131,7 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
             <div>
               <div style={{ ...t.fieldLabel, marginBottom: 6 }}>顧客{selCustomer && <span style={{ color: "var(--champ)", marginLeft: 8 }}>{selCustomer.name}</span>}</div>
               <Picker
-                items={customers.map((c) => ({ id: c.id, label: c.name, sublabel: c.furigana ?? undefined, avatar: true }))}
+                items={pickCustomers.map((c) => ({ id: c.id, label: c.name, sublabel: c.furigana ?? undefined, avatar: true }))}
                 value={fCustomer || null} onPick={setFCustomer} placeholder="顧客を検索（名前・ふりがな）" empty="該当する顧客がいません" limit={20} dense />
             </div>
             <div>

@@ -65,10 +65,12 @@ import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（
 import TimeInput from "@/components/ui/time-input"; // ★束 E: 「途中で帰る」の帰る時刻
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U／AB）: メッセージ表示の共通部品
 import { errJa } from "@/lib/nox/errors";
+import { useLiveReload } from "@/lib/nox/ui/use-live-reload"; // ★329（12/8）: 卓の一覧の読み直し
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
 import { mig0210On } from "@/lib/nox/rules-0175/flag";
 import { mig0279On, mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
 import { STARTED_AT_FIX_LABEL, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
+import { prepayBadgeOf, stayEndAtOf, stayUntilInitOf, STAY_UNPAID_NOTE, STAY_UNPAID_NOTE_MANUAL, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME, STAY_UNPAID_SAVE, type PrepayBadge } from "@/lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
 import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
 import { specialOpenStepOf, priceDowChoicesOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
@@ -150,7 +152,7 @@ let OFF_DUTY_STORE = false; // ★便 E（0197 用＝裁定455 の 5）: 打刻�
 const offDutyJa = (): string => (OFF_DUTY_STORE ? OFF_DUTY_TEXT_STORE : "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）");
 /** ★束 E-2 版 2 の c（食い違い 159 の残り）: レジの書込の断りの字の部品 1 つ＝'off duty' は打刻しない店で窓の案内（offDutyJa）・ほかは共通の写像 */
 const registerErrJa = (m: string): string => (m.includes("off duty") ? offDutyJa() : rpcErrJaCommon(m));
-const c3ErrJa = (m: string) => (m.includes("off duty") ? offDutyJa() : (C3_ERR_JA.find(([k]) => m.includes(k))?.[1] ?? m));
+const c3ErrJa = (m: string) => (m.includes("off duty") ? offDutyJa() : (C3_ERR_JA.find(([k]) => m.includes(k))?.[1] ?? errJa(m))); // ★167（12/8）: 写しに無い語は共通の辞書（errJa＝和文はそのまま・知らない語は「処理できませんでした（語）」）
 const MSG_PAY = "pay";
 const MSG_TIME = "time";
 // feeMsg の描画点（1つ）＝指名カード。★0124: 同伴料カード撤去で FEE_DOHAN は廃止。
@@ -397,20 +399,8 @@ export default function RegisterBoard({
   const [openCusts, setOpenCusts] = useState<Record<string, string[]>>({}); // ★便 S（S-5）: checkId → お客様名[]（position 順・卓タイルの 1 行）
   const [nomConflict, setNomConflict] = useState<string | null>(null); // ★裁定415（S-7）: 他卓に着卓中のキャストをタップ→ダイアログ（cast id）
   const [stockOf, setStockOf] = useState<Record<string, number>>({});
-  // ★B3 裁定217（R28）: この端末で直近にタップした商品 id（localStorage・店ごと・最大 8・金額や顧客は保存しない）
-  const recentKey = `nox.register.recent.${storeId}`;
-  const [recentIds, setRecentIds] = useState<string[]>([]);
-  useEffect(() => {
-    try { const raw = window.localStorage.getItem(recentKey); const arr = raw ? JSON.parse(raw) : []; if (Array.isArray(arr)) setRecentIds(arr.filter((x) => typeof x === "string")); }
-    catch { /* 保存領域が使えない環境＝空のまま（表示だけの補助） */ }
-  }, [recentKey]);
-  const noteRecent = (id: string) => {
-    setRecentIds((prev) => {
-      const next = [id, ...prev.filter((x) => x !== id)].slice(0, 8);
-      try { window.localStorage.setItem(recentKey, JSON.stringify(next)); } catch { /* 同上 */ }
-      return next;
-    });
-  };
+  // ★下書き 12/8（食い違い 310 案 A）: 裁定217 の端末ローカルの「最近使った」（recentIds／noteRecent・localStorage nox.register.recent.*）は外した。
+  //   表示は便 GV-C C-6（GV-44）の「この伝票の注文履歴」だけ（記録しても読む所が無かった）。
   // ★席種のタブ（Agoora 12/1 19:21）: 床の卓を席種で絞る（表示だけ・空席も出す）。選んだタブはこの端末に店ごとに覚える（無い席種を覚えていたら「すべて」）
   const seatTabKey = seatTabStorageKeyOf(storeId);
   const [seatTab, setSeatTab] = useState<string>(SEAT_TAB_ALL);
@@ -442,6 +432,7 @@ export default function RegisterBoard({
   //   （RLS は行スコープ＝列追加は素通り・段B started_at 追加と同じ presentation 扱い）。
   //   ★R-A4（0089）: 表示は両モード共通（スナップは manual 店も凍結済み）＝store の time_mode 取得は不要になった。
   const [openTime, setOpenTime] = useState<Record<string, { setMin: number; extMin: number; timePer: string; people: number | null; firstVisit?: boolean; timeEnd?: string }>>({}); // ★0210: 初回の 2 値（旗の後ろで読む）
+  const [openPrepay, setOpenPrepay] = useState<Record<string, { endAt: string; endSettledAt: string | null; paidA: boolean }>>({}); // ★P（12/9）: 主席 seat_id→先払い（end_at があって入金の読めた卓だけ・旗 0285 の後ろ）
   // レジ時間UX R1: 開卓モーダル（フリー卓タップ→即 open を廃止・人数は任意＝空欄なら null 送信）
   const [openSeatTarget, setOpenSeatTarget] = useState<Seat | null>(null);
   const [openPeople, setOpenPeople] = useState("");
@@ -554,6 +545,8 @@ export default function RegisterBoard({
   }, [openCust?.id]);
   // ★0210: 札の色（黄＝あと 10 分・赤＝時間）
   const fvToneStyle = (tone: FirstVisitTone): React.CSSProperties => tone === "bad" ? { color: "var(--bad)", fontWeight: 700 } : tone === "warn" ? { color: "var(--warn, #e0b341)", fontWeight: 700 } : { color: "var(--v2-text)", fontWeight: 600 };
+  // ★P（12/9・Agoora「居続けは目立つ色で」）: 先払いの札の色（居続け＝赤の字に薄い赤の地と枠・ほか＝初回の札のふつうと同じ）
+  const prepayToneStyle = (tone: PrepayBadge["tone"]): React.CSSProperties => tone === "bad" ? { color: "var(--bad)", fontWeight: 800, background: "var(--danger-soft)", border: "1px solid var(--danger-bd)", borderRadius: 6, padding: "0 6px", display: "inline-block" } : { color: "var(--v2-text)", fontWeight: 600 };
   // E8-1 ⑤: 「本日出勤」＝最終打刻が 'in' のキャスト（直近20h の punches・表示順とバッジのみの近似）。
   //   RLS は自店スコープ＝直 SELECT 可。金額・按分・RPC には一切関与しない。
   const [todayIds, setTodayIds] = useState<Set<string>>(new Set());
@@ -682,6 +675,7 @@ export default function RegisterBoard({
   const [mergeInto, setMergeInto] = useState("");
   const [mergeReason, setMergeReason] = useState("");
   const [mergeBusy, setMergeBusy] = useState(false);
+  const [mergeErr, setMergeErr] = useState<string | null>(null); // ★169（12/8）: 合算の失敗は窓の中に出す（前は伝票の画面＝窓の裏）
   const [lines, setLines] = useState<Line[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [payRefreshing, setPayRefreshing] = useState(false); // ★C-2（2026-11-13）: 入金の後、伝票を読み直す間は入金済み・残額を「反映中…」（古い額を見せない）
@@ -831,19 +825,34 @@ export default function RegisterBoard({
     // 段B 滞在タイマー: started_at を追加取得（クライアント直 SELECT の列追加＝presentation 扱い・RPC 非改変）。
     // 段R2: total も追加（席タイルの会計金額）。★列を1つ増やしただけで RPC も RLS も触っていない。
     // レジ時間UX R2: set_min/ext_min/time_per/people を列追加（卓タイルの超過バッジ用スナップ4値）
-    const { data } = await supabase.from("checks").select((mig0210On() ? "id, seat_id, started_at, total, set_min, ext_min, time_per, people, first_visit, time_end" : "id, seat_id, started_at, total, set_min, ext_min, time_per, people") as "id, seat_id, started_at, total, set_min, ext_min, time_per, people").eq("status", "open"); // ★0210: 初回の札の 2 値（旗の後ろ）
+    const { data } = await supabase.from("checks").select((mig0210On() ? "id, seat_id, started_at, total, set_min, ext_min, time_per, people, first_visit, time_end" : "id, seat_id, started_at, total, set_min, ext_min, time_per, people") + (mig0285On() ? ", end_at, end_settled_at" : "") as "id, seat_id, started_at, total, set_min, ext_min, time_per, people").eq("status", "open"); // ★0210: 初回の札の 2 値（旗の後ろ） ★P（12/9）: 先払いの札の 2 値（旗 0285 の後ろ）
     const m: Record<string, string> = {};      // 主席 seat_id → checkId
     const pm: Record<string, string> = {};      // checkId → 主席 seat_id（ホスト名解決）
     const st: Record<string, string> = {};      // 主席 seat_id → started_at（席タイルの経過表示）
     const tt: Record<string, number> = {};      // checkId → total（席タイルの会計金額）
     const ot: Record<string, { setMin: number; extMin: number; timePer: string; people: number | null; firstVisit?: boolean; timeEnd?: string }> = {};
+    const pe: Record<string, { endAt: string; endSettledAt: string | null }> = {}; // ★P: checkId → 先払いの時刻と答えの印
     for (const r of data ?? []) {
       m[r.seat_id as string] = r.id as string; pm[r.id as string] = r.seat_id as string;
       st[r.seat_id as string] = r.started_at as string; tt[r.id as string] = (r.total as number) ?? 0;
       const r0210 = r as unknown as { first_visit?: boolean; time_end?: string };
       ot[r.seat_id as string] = { setMin: r.set_min as number, extMin: r.ext_min as number, timePer: r.time_per as string, people: (r.people as number | null) ?? null, firstVisit: r0210.first_visit === true, timeEnd: r0210.time_end ?? "extend" };
+      const r0285 = r as unknown as { end_at?: string | null; end_settled_at?: string | null };
+      if (r0285.end_at) pe[r.id as string] = { endAt: r0285.end_at, endSettledAt: r0285.end_settled_at ?? null };
     }
     setOpenTime(ot);
+    // ★P（12/9・Agoora「卓一覧に先払い済み・◯時まで あと◯分」）: end_at のある卓だけ、入金（payments の pay_group）を 1 クエリで読む＝会計 A に 1 件でもあれば「先払い済み」（画面の aGate と同じ判定・相談役の答え 1）。
+    //   payments の RLS は伝票の詳細の読みと同じ役（payments_select・payments_select_kiosk）。読めない時は札を出さない（今の札のまま＝「未入金」と誤って出さない）
+    const pp: Record<string, { endAt: string; endSettledAt: string | null; paidA: boolean }> = {};
+    const endIds = Object.keys(pe);
+    if (mig0285On() && endIds.length > 0) {
+      const { data: pays, error: payErr } = await supabase.from("payments").select("check_id, pay_group").in("check_id", endIds);
+      if (!payErr) {
+        const paidA = new Set((pays ?? []).filter((p) => !mig0281On() || ((p.pay_group as string | null) || "A") === "A").map((p) => p.check_id as string));
+        for (const id of endIds) if (pm[id]) pp[pm[id]] = { ...pe[id], paidA: paidA.has(id) };
+      }
+    }
+    setOpenPrepay(pp);
     // 段R2: 着卓キャスト（open 伝票の指名）＝席タイルの顔チップ。check_nominations の RLS は
     //   register を使えるロールと同じゲート＝ここでロール判定を書かない（真の防御は RLS）。
     const openIds = Object.values(m);
@@ -984,6 +993,8 @@ export default function RegisterBoard({
   }, []);
 
   useEffect(() => { void loadOpenMap(); }, [loadOpenMap]);
+  // ★329（12/8）: ほかの端末で開いた卓・閉じた卓を拾う＝共通の useLiveReload（画面に戻った時・タブが見えた時・見えている間は 60 秒ごと・重複は抑止）で卓の一覧を読み直す（読むだけ・前は開いた時と自分の操作の後だけ）
+  useLiveReload(loadOpenMap);
 
   // 段R2: 在庫（Σdelta）＝低在庫「残N」の材料。④d-1: 独自集計を撤去し fetchStockTotals
   //   （mig0078/0079 の product_stock_totals RPC・p_store_id=null）へ一本化。
@@ -1150,7 +1161,7 @@ export default function RegisterBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [check, prodGroup, dayClosed],
   );
-  const reloadCurrent = useCallback(async () => { if (check) await loadCheck(check.id); }, [check, loadCheck]);
+  const reloadCurrent = useCallback(async () => { if (check) await loadCheck(check.id); void loadStock(); /* ★167（12/8）: 注文の後に在庫（「在庫N」「残N」）も読み直す */ }, [check, loadCheck, loadStock]);
   const tb = useTapBatch(commitLine, reloadCurrent, (m) => setMsg({ to: MSG_DETAIL, text: m, kind: "bad" }));
   // ★裁定368（GV-19）: ボトル（キープ対象の商品）を明細に入れた直後にお客様モーダル＝この伝票を開いてから増えたボトル行（お客様未指定）だけ。顧客セクションへは飛ばない
   useEffect(() => {
@@ -1175,22 +1186,23 @@ export default function RegisterBoard({
     if (!check || !mergeInto || mergeBusy) return;
     if (!(await tb.flush())) return; // money 系: 保留を先に確定（失敗＝中止）
     const reason = mergeReason.trim();
-    if (reason.length < 1 || reason.length > 200) { setMsg({ to: MSG_DETAIL, text: "reason_required", kind: "bad" }); return; }
-    setMergeBusy(true);
+    if (reason.length < 1 || reason.length > 200) { setMergeErr(c3ErrJa("reason_required")); return; } // ★169（12/8）: 窓の中に出す
+    setMergeBusy(true); setMergeErr(null);
     const { error } = await supabase.rpc("check_merge", {
       p_from_check_id: check.id, p_into_check_id: mergeInto, p_reason: reason, p_idem_key: crypto.randomUUID(),
     });
     setMergeBusy(false);
     if (error) {
-      setMsg({ to: MSG_DETAIL, kind: "bad",
+      setMergeErr(c3ErrJa( // ★169（12/8）: 失敗は合算の窓の中に出す（字の写しは前と同じ c3ErrJa を通す）
         // ★C③-20 追随: 写像にない想定外エラー（unique 違反等の生文言）は汎用文言で包む＝生文言は残す（隠さない）
-        text: error.message.includes("off duty") ? offDutyJa() // ★0190（裁定436 ①a）: check_merge の打刻ゲート ★束 E-2（食い違い 159）
+        error.message.includes("off duty") ? offDutyJa() // ★0190（裁定436 ①a）: check_merge の打刻ゲート ★束 E-2（食い違い 159）
           : error.message.includes("forbidden") ? "合算できません（同じ伝票・別の店の伝票・権限のいずれか）"
+          : error.message.includes("referral on from") ? "この伝票に紹介が付いているため合算できません（先に紹介を外してください）" // ★169（12/8）: check_merge の 'referral on from'（0152）
           : C3_ERR_JA.some(([k]) => error.message.includes(k)) ? error.message
-          : `合算できませんでした: ${errJa(error.message)}` }); // ★裁定467（M-126）
+          : `合算できませんでした: ${errJa(error.message)}`)); // ★裁定467（M-126）
       return;
     }
-    setMergeModal(false); setMergeInto(""); setMergeReason("");
+    setMergeModal(false); setMergeInto(""); setMergeReason(""); setMergeErr(null);
     setFeeMsg(null);
     await loadOpenMap();
     await loadCheck(mergeInto);
@@ -1321,7 +1333,7 @@ export default function RegisterBoard({
     setRateBusy(false);
     if (error) {
       const m = error.message;
-      const ja = m.includes("forbidden") ? "権限がありません（店長以上）" : m.includes("billing locked") ? "課金が停止中のため変更できません"
+      const ja = m.includes("forbidden") ? "権限がありません（店長以上）" : m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「課金が停止中のため変更できません」＝辞書 lib/nox/errors の字へ */
         : m.includes("not open") ? "会計済みの伝票は変更できません" : m.includes("not found") ? "名簿にいないキャストです" : m;
       setMsg({ to: MSG_DETAIL, text: `率変更に失敗: ${ja}`, kind: "bad" });
       await loadCheck(check.id);
@@ -1972,6 +1984,7 @@ export default function RegisterBoard({
     setMsg(null);
     setFeeMsg(null);
     setCheck(null);
+    if (mig0285On()) void loadOpenMap(); // ★P（12/9）: フロアへ戻る時に読み直す＝卓の中でした入金・先払い・帯の答えを卓一覧の札に出す（前は戻っても前の読みのまま）
   }
 
   // F3c: 割引/無料 申請（スタッフ can_register）・適用（owner/manager 直接）
@@ -2425,6 +2438,7 @@ export default function RegisterBoard({
             <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
               この伝票の明細・指名・席を、選んだ伝票へ移します。この伝票は「合算済み」になり一覧から消えます（元に戻せません）。
               入金・売掛のある伝票、同じキャストの指名が両方にある伝票、会計グループ A 以外の明細がある伝票は合算できません。
+              この伝票に紹介が付いているときは、先に紹介を外してください。{/* ★169（12/8）: check_merge の 'referral on from' */}
             </p>
             <label style={{ ...t.fieldLabel, display: "block", marginBottom: 10 }}>
               合算先（同じ店の open 伝票）
@@ -2441,6 +2455,7 @@ export default function RegisterBoard({
               <input value={mergeReason} onChange={(e) => setMergeReason(e.target.value)} maxLength={200}
                 placeholder="例: 2 卓を 1 伝票にまとめる" style={{ ...t.input, display: "block", marginTop: 5 }} />
             </label>
+            {mergeErr && <div data-merge-err="1"><Message kind="error" style={{ margin: "0 0 10px" }}>{mergeErr}</Message></div>}{/* ★169（12/8）: 合算の失敗は窓の中（共通の Message の error） */}
             <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
               <button style={btnLight} disabled={mergeBusy} onClick={() => setMergeModal(false)}>やめる</button>
               <button style={{ ...btnLight, opacity: mergeInto && mergeReason.trim() ? 1 : 0.4 }}
@@ -2635,8 +2650,17 @@ export default function RegisterBoard({
       {check && mig0285On() && stay && (() => { /* ★束 E-2（0285・S4）: 時刻を過ぎた後の「まだいらっしゃる」＝追加の分 */
         const nowMs0 = Date.now(); const startMs = new Date(check.started_at).getTime();
         const lt = leaveTimeOf(stay.until, startMs, nowMs0, { allowFuture: true, clampFutureStart: false });
+        const viaEnd = stay.leaveId == null && !aGate; // ★P 案 甲（相談役の答え 3）: 卓の全員で会計 A に入金が無い＝先払いではない＝check_set_end_at に回す（check_overstay_add は 'use end_at' で断る道）
+        async function saveEnd() {
+          if (!check || !stay || stay.busy || lt.ms == null) return;
+          setStay({ ...stay, busy: true, msg: null });
+          const { error } = await supabase.rpc("check_set_end_at", { p_check_id: check.id, p_end_at: stayEndAtOf(lt.ms, Date.now()), p_idem_key: crypto.randomUUID() });
+          if (error) { setStay({ ...stay, busy: false, msg: e2ErrJa(error.message) ?? (error.message.includes("off duty") ? offDutyJa() : rpcErrJaCommon(error.message)) }); return; }
+          setStay(null); autoTimeKeyRef.current = null; await loadCheck(check.id);
+        }
         async function add() {
           if (!check || !stay || stay.busy || lt.ms == null) return;
+          if (viaEnd) { await saveEnd(); return; }
           setStay({ ...stay, busy: true, msg: null });
           const { data, error } = await supabase.rpc("check_overstay_add", { p_check_id: check.id, p_leave_id: stay.leaveId, p_until: new Date(lt.ms).toISOString(), p_n: stay.n, p_idem_key: crypto.randomUUID() });
           if (error) { setStay({ ...stay, busy: false, msg: e2ErrJa(error.message) ?? (error.message.includes("off duty") ? offDutyJa() : rpcErrJaCommon(error.message)) }); return; }
@@ -2648,16 +2672,22 @@ export default function RegisterBoard({
           <Modal onClose={() => { if (!stay.busy) setStay(null); }} maxWidth={440}>
             <div data-stay-modal="1">
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{OVERSTAY_STAYED}（{stay.hm} の後）</h3>
-              <p style={{ fontSize: 12.5, color: "var(--sub)" }}>何時までの分をいただきますか。先にいただいた会計に足します。</p>
+              {viaEnd
+                ? <p data-stay-unpaid="1" style={{ fontSize: 12.5, color: "var(--sub)" }}>{timeMode === "auto" ? STAY_UNPAID_NOTE : STAY_UNPAID_NOTE_MANUAL}</p>/* ★P 版 2（相談役の答え 3）: 手動の店は推奨の 1 本 */
+                : <p style={{ fontSize: 12.5, color: "var(--sub)" }}>何時までの分をいただきますか。先にいただいた会計に足します。</p>}
               <TimeInput value={stay.until} onChange={(v) => setStay({ ...stay, until: v, msg: null })} maxHour={23} nextDayMark={false} disabled={stay.busy} ariaLabel="何時まで" />
-              <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginTop: 8 }}>
+              {viaEnd && lt.ms != null && stayEndAtOf(lt.ms, nowMs0) == null && <p data-stay-drop="1" style={{ fontSize: 12.5, color: "var(--warn, #e0b341)", fontWeight: 700, margin: "8px 0 0" }}>{timeMode === "auto" ? STAY_UNPAID_DROP : STAY_UNPAID_DROP_MANUAL}</p>}
+              {viaEnd && lt.ms == null && <p data-stay-need-time="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "8px 0 0" }}>{STAY_UNPAID_NEED_TIME}</p>}{/* ★P 版 3: 時刻が空（か読めない）の間は「時刻を保存」は押せない（disabled は lt.ms == null のまま） */}{/* ★P 版 2（相談役の答え 2・3）: 何時までが今の時刻か前＝先払いの時刻を外す道は残し、保存の前に 1 行を出す（手動の店の 1 行は窓の字の 1 本にまとめた） */}
+              {!viaEnd && <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginTop: 8 }}>
                 <button type="button" style={{ ...btnLight, padding: "6px 16px", fontWeight: 800 }} disabled={stay.busy || stay.n <= 1} onClick={() => setStay({ ...stay, n: stay.n - 1 })} aria-label="人数を減らす">−</button>
                 <span className="num" data-stay-n={stay.n} style={{ fontSize: 18, fontWeight: 800 }}>{stay.n}名</span>
                 <button type="button" style={{ ...btnLight, padding: "6px 16px", fontWeight: 800 }} disabled={stay.busy || stay.n >= stay.max} onClick={() => setStay({ ...stay, n: stay.n + 1 })} aria-label="人数を増やす">＋</button>
-              </div>
+              </div>}
               {stay.msg && <div data-stay-msg="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{stay.msg}</Message></div>}
               <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12 }}>
-                <button type="button" data-stay-add="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={stay.busy || lt.ms == null} onClick={() => void add()}>追加の額を出して入金へ</button>
+                {viaEnd
+                  ? <button type="button" data-stay-end-save="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={stay.busy || lt.ms == null} onClick={() => void saveEnd()}>{STAY_UNPAID_SAVE}</button>
+                  : <button type="button" data-stay-add="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={stay.busy || lt.ms == null} onClick={() => void add()}>追加の額を出して入金へ</button>}
                 <button type="button" style={{ ...t.btnSecondary48 }} disabled={stay.busy} onClick={() => setStay(null)}>やめる</button>
               </div>
             </div>
@@ -3408,7 +3438,7 @@ export default function RegisterBoard({
                       if (error) { setMsg({ to: MSG_DETAIL, kind: "bad", text: e2ErrJa(error.message) ?? rpcErrJaCommon(error.message) }); return; }
                       await loadCheck(check.id);
                     }}>{OVERSTAY_LEFT}</button>
-                    <button type="button" data-overstay-stayed={r.key} style={{ ...btnLight, padding: "2px 10px" }} onClick={() => setStay({ leaveId: r.leaveId, hm: r.hm, n: r.n, max: r.leaveId ? r.n : 50, until: hhmmOf(Date.now()), busy: false, msg: null })}>{OVERSTAY_STAYED}</button>
+                    <button type="button" data-overstay-stayed={r.key} style={{ ...btnLight, padding: "2px 10px" }} onClick={() => setStay({ leaveId: r.leaveId, hm: r.hm, n: r.n, max: r.leaveId ? r.n : 50, until: ((u) => (u == null ? "" : hhmmOf(u)))(stayUntilInitOf({ table: r.leaveId == null, paidA: aGate, endAt: check.end_at, extMin: check.ext_min, startedAt: check.started_at, nowMs: Date.now() })), busy: false, msg: null })}>{OVERSTAY_STAYED}</button>{/* ★P 版 3（相談役の問い 2・3 の答え）: 入金の無い卓の全員は、初めの値＝先払いの時刻＋延長 n 回分のうち今より後の最初の時刻・延長の分が 0 か空／24 時間を超える時は空（ほかは今のまま「今」） */}
                   </div>
                 ))}
               </div>
@@ -3433,6 +3463,8 @@ export default function RegisterBoard({
                 )}
               </span>
             );
+            const pb = mig0285On() ? prepayBadgeOf({ endAt: check.end_at, endSettledAt: check.end_settled_at, paidA: aGate, nowMs }) : null;
+            if (pb) return <span className="stay" data-prepay-badge={pb.kind} style={prepayToneStyle(pb.tone)}>{pb.label}</span>; // ★P（12/9）: 先払いの卓は卓一覧と同じ札（「延長 N 回目（次 HH:MM）」を出さない＝先払いの時刻で自動延長は止まる・入金の後も時刻が見える）
             const ts = timeStatusOf(new Date(check.started_at).getTime(), nowMs, check.set_min, check.ext_min);
             const next = new Date(ts.nextAtMs).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
             return ts.inSet ? (
@@ -3565,7 +3597,7 @@ export default function RegisterBoard({
           {/* ★C層③（設計書 v1 §4 面 b）: 合算＝open 伝票同士（into を同店の open 伝票から選ぶ・理由必須）。flag off＝導線不在。
               owner∨manager のみ（RPC も同じ判定＝二重）。締め済み日は関所で拒否されるためボタンも出さない */}
           {reopenFlag && isManagerUp && check.status === "open" && !dayClosed && (
-            <button onClick={() => { setMergeInto(""); setMergeReason(""); setMergeModal(true); }} style={btnLight}>合算</button>
+            <button onClick={() => { setMergeInto(""); setMergeReason(""); setMergeErr(null); setMergeModal(true); }} style={btnLight}>合算</button>
           )}
           {/* void は manager 以上のみ表示（RPC 側でも owner/manager を強制＝二重） */}
           {isManagerUp && (
@@ -4238,7 +4270,7 @@ export default function RegisterBoard({
                     const n = tb.badgeOf(p.id);
                     return (
                       <button key={`recent-${p.id}`} type="button" className="nox-tile"
-                        onClick={() => { noteRecent(p.id); if (p.back_exempt_from_split === true && drinkCountBackOn(storeSj) && !castSelf) setDrinkPick({ mode: "product", product: p }); else tb.tap(p.id); }}>{/* ★便 ON-2（CANON ⑨）: ドリンクバック OFF の店は「誰のドリンクか」を聞かない */}
+                        onClick={() => { /* ★下書き 12/8（食い違い 310）: noteRecent を外した */ if (p.back_exempt_from_split === true && drinkCountBackOn(storeSj) && !castSelf) setDrinkPick({ mode: "product", product: p }); else tb.tap(p.id); }}>{/* ★便 ON-2（CANON ⑨）: ドリンクバック OFF の店は「誰のドリンクか」を聞かない */}
                         {n > 0 && <span className="nox-tile-badge">+{n}</span>}
                         <span className="nox-tile-name">{p.name}</span>
                         <span className="nox-tile-price">{yen(p.price)}{taxMk && <small className="nox-taxmark">{exclTax ? "税抜" : "税込"}</small>}</span>
@@ -4260,7 +4292,7 @@ export default function RegisterBoard({
                     const stock = stockLabelOf(p);
                     return (
                       <button key={p.id} type="button" className="nox-tile"
-                        onClick={() => { noteRecent(p.id); // ★B3 裁定217: 最近使ったへ記録（表示補助・送る引数は不変）
+                        onClick={() => { // ★下書き 12/8（食い違い 310）: 裁定217 の noteRecent（端末ローカルの記録）を外した＝送る引数は不変
                           if (p.back_exempt_from_split === true && drinkCountBackOn(storeSj) && !castSelf) // ★便 ON-2（CANON ⑨）: OFF の店は聞かない・★0231（相談役 11/27 12:10）: キャスト本人は聞かない（キャストに付けるはキャストに無い）
                             // E8-1 #8: キャストドリンク対象＝タップ時にキャスト指定モーダル（指定しない追加も可）
                             setDrinkPick({ mode: "product", product: p });
@@ -4822,6 +4854,8 @@ export default function RegisterBoard({
                     {openStarted[s.id] && openTime[s.id] && (() => {
                       const fvb = mig0210On() ? firstVisitBadgeOf({ firstVisit: openTime[s.id].firstVisit, timeEnd: openTime[s.id].timeEnd, startedAtMs: new Date(openStarted[s.id]).getTime(), nowMs, setMin: openTime[s.id].setMin }) : null;
                       if (fvb) return <div className="stay num" data-first-visit-badge={fvb.tone} style={fvToneStyle(fvb.tone)}>{fvb.label}</div>; // ★0210（起票140）: 初回の卓の札（10 分前に黄色・0 分で赤・無制限は数えない）
+                      const pb = mig0285On() && openPrepay[s.id] ? prepayBadgeOf({ ...openPrepay[s.id], nowMs }) : null;
+                      if (pb) return <div className="stay num" data-prepay-badge={pb.kind} style={prepayToneStyle(pb.tone)}>{pb.label}</div>; // ★P（12/9・Agoora「先払い済み・◯時まで あと◯分」「居続け ◯分＝目立つ色」）: 先払いの卓（end_at のある卓）は延長の回数の字の代わりに先払いの札
                       const ts = timeStatusOf(new Date(openStarted[s.id]).getTime(), nowMs, openTime[s.id].setMin, openTime[s.id].extMin);
                       const toNext = Math.max(0, Math.ceil((ts.nextAtMs - nowMs) / 60_000));
                       return ts.inSet ? (

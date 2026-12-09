@@ -54,13 +54,13 @@ const J = JSON.stringify;
     J(lowOnly.map((r) => r.id)) === J(["a"]) && J(stocktakeRowsOf(sp, ss, [], { lowOnly: true, showInactive: true }).map((r) => r.id)) === J(["a", "c"]));
   const sb = src("app/(manage)/master/stock/stock-board.tsx");
   check("c(2-7) 画面＝帯は lowStockOf／lowStockSummaryOf(…, 3)・商品名の並び（data-low-stock-list）と「ほか n 件」",
-    sb.includes("const lowItems = useMemo(() => lowStockOf(managedProducts, stock), [managedProducts, stock]);") && sb.includes("const lowSummary = lowStockSummaryOf(lowItems, 3);")
+    sb.includes("const lowItems = useMemo(() => lowStockOf(managedProducts.filter((p) => p.is_active), stock), [managedProducts, stock]);") && sb.includes("const lowSummary = lowStockSummaryOf(lowItems, 3);")
     && sb.includes('data-low-stock-list="1"') && sb.includes('{lowSummary.shown.join("・")}') && sb.includes("ほか {lowSummary.rest} 件") && sb.includes('className="nox-alert danger" data-low-stock={lowStock}'));
   check("c(2-8) 画面＝表の該当行に赤い印と基準の本数（data-stocktake-low・var(--bad)）・現在庫も赤",
-    sb.includes("{r.low && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: \"var(--bad)\", borderColor: \"var(--bad)\" }} data-stocktake-low={r.id}>● 基準 {r.reorderPoint}{r.unit}</span>")
+    sb.includes("{r.low && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: \"var(--bad)\", borderColor: \"var(--bad)\" }} data-stocktake-low={r.id}>● 発注点 {r.reorderPoint}{r.unit}</span>") /* ★下書き 12/8（食い違い 151）: 前「● 基準 」 */
     && sb.includes('style={{ color: r.low ? "var(--bad)" : "var(--sub)" }}>現在庫 {r.current}{r.unit}</span>'));
   check("c(2-9) 画面＝絞り込み「基準を下回っている商品だけ（n 件）」・行の取り出しに lowOnly を渡す・該当なしの文",
-    sb.includes("基準を下回っている商品だけ（{lowRowCount} 件）") && sb.includes('data-stocktake-low-only="1"') && sb.includes("stocktakeRowsOf(managedProducts, stock, categories, { q: tq, showInactive, lowOnly })")
+    sb.includes("発注点を下回っている商品だけ（{lowRowCount} 件）") && sb.includes('data-stocktake-low-only="1"') && sb.includes("stocktakeRowsOf(managedProducts, stockT, categories, { q: tq, showInactive, lowOnly })") /* ★下書き 12/8（食い違い 151）: 前「基準を下回っている商品だけ」・stocktakeRowsOf(managedProducts, stock,（表は記録の無い管理ありの商品を 0 で埋めた stockT） */
     && sb.includes('{tq.trim() || lowOnly ? "該当する商品がありません。" :'));
 }
 

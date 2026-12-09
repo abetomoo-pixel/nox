@@ -20,6 +20,7 @@ type OpenCheck = { check_id: string; seat_name: string; seat_kind: string | null
 type Product = { id: string; name: string; type: string };
 type Claim = {
   id: string; qty: number; back_amount: number; status: string; created_at: string;
+  voided_by: string | null; // ★#163（12/8）: 取り下げ（本人）と取消（店）の出し分け
   products: { name: string } | { name: string }[] | null;
 };
 
@@ -45,13 +46,17 @@ export default function DrinkClaimForm({ month }: { month: string }) {
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [meId, setMeId] = useState<string | null>(null); // ★#163（12/8）: 本人の users.id（voided_by と照らす）
 
   const load = useCallback(async () => {
+    const { data: au } = await supabase.auth.getUser();
+    const me = au.user ? await supabase.from("users").select("id").eq("auth_user_id", au.user.id).maybeSingle() : null;
+    setMeId((me?.data?.id as string | undefined) ?? null);
     const [oc, pr, cl] = await Promise.all([
       supabase.rpc("cast_open_checks"),
       supabase.from("products").select("id, name, type").in("type", ["drink", "champ"]).eq("is_active", true).order("name"),
       supabase.from("drink_claims")
-        .select("id, qty, back_amount, status, created_at, products(name)")
+        .select("id, qty, back_amount, status, created_at, voided_by, products(name)")
         .gte("created_at", `${month}-01T00:00:00+09:00`)
         .order("created_at", { ascending: false }),
     ]);
@@ -152,7 +157,7 @@ export default function DrinkClaimForm({ month }: { month: string }) {
           <span style={{
             marginLeft: "auto", fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "2px 9px",
             color: STATUS_COLOR[c.status] ?? "var(--sub)", background: "var(--card2)", border: "1px solid var(--line2)", whiteSpace: "nowrap",
-          }}>{STATUS_LABEL[c.status] ?? c.status}</span>
+          }}>{c.status === "void" && meId != null && c.voided_by === meId ? WITHDRAW_LABEL : (STATUS_LABEL[c.status] ?? c.status)}</span>{/* ★#163（12/8）: 本人が取り下げた行（voided_by＝本人の users.id）は「取り下げ」・店の取消は「取消」のまま */}
           {canWithdrawOf(c.status) && (
             <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy} data-drink-withdraw="1" onClick={() => void withdraw(c)}>{WITHDRAW_LABEL}</button>
           )}

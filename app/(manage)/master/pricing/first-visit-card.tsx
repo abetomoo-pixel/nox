@@ -39,7 +39,7 @@ export default function FirstVisitCard({ storeId, isOwner, version, setMin, onCh
   }, [supabase, storeId]);
   useEffect(() => { void load(); }, [load, version]);
 
-  const errOf = (m: string) => firstVisitErrJa(m) ?? (m.includes("billing locked") ? "ご利用プランが停止中のため保存できません" : m.includes("forbidden") ? "権限がありません" : m);
+  const errOf = (m: string) => firstVisitErrJa(m) ?? (m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご利用プランが停止中のため保存できません」＝辞書 lib/nox/errors の字へ */ : m.includes("forbidden") ? "権限がありません" : m);
   async function setFirst(c: Cat, on: boolean) {
     if (!on && !window.confirm(`「${c.name}」の初回料金の印を外します。この区分のセットの行は「サービス料と税を足す・延長に移る」に戻ります。よろしいですか？`)) return;
     setBusy(true);

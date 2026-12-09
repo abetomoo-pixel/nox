@@ -23,7 +23,7 @@ export default function ShiftConfirmButton({ shiftId }: { shiftId: string }) {
     if (error) {
       const m = error.message ?? "";
       setErr(m.includes("bad status") ? "このシフトは確認できない状態です（更新してください）"
-        : m.includes("billing locked") ? "現在このお店では操作できません（責任者にご確認ください）"
+        : m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「現在このお店では操作できません（責任者にご確認ください）」＝辞書 lib/nox/errors の字へ */
         : m.includes("forbidden") ? "権限がありません"
         : m);
       return;

@@ -19,6 +19,7 @@ import Modal from "@/components/ui/modal"; // ★便 A M-67: 日の修正はモ�
 import DatePicker from "@/components/ui/date-picker"; // ★便 A M-67: 営業日は共通のカレンダー
 import TimePicker from "@/components/ui/time-picker"; // ★便 A M-67: 出勤・退勤は共通のピッカー（26:00 の手打ちは廃止）
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
+import { monthLastDayOf } from "@/lib/nox/month"; // ★278（12/8 の下書き）: ＋ 日を追加・修正 の営業日の上限＝表示している月の末日
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { ResponsiveTable } from "@/components/ui/responsive-kit";
@@ -30,7 +31,7 @@ import { openBreakSummaryOf } from "@/lib/nox/payroll/view"; // ★0214（G3）:
 import { mig0183On, mig0188On, mig0192On, mig0194On, mig0195On } from "@/lib/nox/rules-0175/flag"; // ★裁定432（0183 ★4）・★0192 ★1／M-38: スタッフ勤怠の修正・確定・退勤の取消 ★0194: 確定額の凍結
 import { CONTRACT_KIND_OPTS, effectivePayKindOf, payAmountKeyOf, payKindForContractOf, payKindOptsOf, staffAllowanceAllowedOf, staffAllowanceDropNoteOf, staffAllowanceDropOf } from "@/lib/nox/staff/work"; // ★M-90 ★決め 3（2026-11-28）: 月給・日給で保存するときに外れる固定手当
 import { mig0200On } from "@/lib/nox/rules-0175/flag"; // ★M-130（裁定471・0200）: 支払い済み
-import { STAFF_PAID_UNLOCK_NOTE, STAFF_PAY_METHOD_LABEL, staffPayMarkableOf, staffUnlockableOf, type StaffLaborPayment, type StaffPayMethod } from "@/lib/nox/staff/labor-payment"; // ★M-130
+import { STAFF_PAID_UNLOCK_NOTE, STAFF_PAY_NO_FROZEN_NOTE, STAFF_PAY_METHOD_LABEL, staffPayMarkableOf, staffUnlockableOf, type StaffLaborPayment, type StaffPayMethod } from "@/lib/nox/staff/labor-payment"; // ★M-130
 import { isStaffLaborPayMismatch, staffLaborMismatchJa, staffLaborRowOf, type StaffLaborRow } from "@/lib/nox/staff/labor"; // ★0194（裁定445 ①②）: 月の確定と同時に送る確定額の行（内訳つき） ★決め 3（2026-11-28）: 断られたときの文
 import { staffListedMemsOf } from "@/lib/nox/staff/listed"; // ★#109（決め 11/29 の 3）: 表と月の確定に並べる人（在籍中＋解除した人のうちその月に打刻か確定額の行がある人）
 import Withholding432Panel from "@/components/nox/withholding-432-panel";
@@ -214,7 +215,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
   async function setKind(memId: string, v: string) { // ★裁定432 ①: 区分の変更（店長以上・契約の行がある人だけ）
     setKindMsg(null);
     const { error } = await supabase.rpc("set_withholding_kind", { p_subject_kind: "staff", p_subject_id: memId, p_kind: v === "" ? null : v });
-    setKindMsg(error ? `源泉区分の保存エラー: ${error.message}` : "源泉区分を保存しました");
+    setKindMsg(error ? `源泉区分の保存エラー: ${rpcErrJa(error.message)}` /* ★105（12/8 の下書き）: 生の語（forbidden 等）を日本語に＝同じ画面の 200 行と同じ形 */ : "源泉区分を保存しました");
     await load();
   }
   /** ★0237（#101）・決め 3（2026-11-28 Agoora）: 月の確定が月給・日給の検算で断られたときの文。送った行の人の契約（と名称つきの手当）を読み直し、0237 と同じ検算の写し（staffLaborMismatchJa）で人を特定する。
@@ -307,6 +308,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
         // ★0200 フラグ便（2026-11-10）: 支払い済みの月は確定済みと同じに扱う（DB も 'paid period' で解除・再確定を拒む）。
         //   デモは勤怠の確定（staff_attendance_locks）を reset で読み込まない＝支払い記録だけの月が「未確定＋確定ボタン」に見えて押すと弾かれる食い違いを画面で起こさない。
         const monthLocked = lockedStores.has(r.m.store_id) || !!paid;
+        const storeFrozen = rows.some((x) => x.m.store_id === r.m.store_id && !!frozen[x.m.id]); // ★r3 107: この店・この月の確定額の行が 1 つでもあるか
         const todayOutRow = dayRows.find((d) => d.bizDate === todayBiz && !!d.outHm) ?? null;
         const openDay = (d: { bizDate: string; inHm: string | null; outHm: string | null }) => setDayEdit({ mem: r.m.id, date: d.bizDate, punches: false, inHm: d.inHm ?? "", outHm: d.outHm ?? "", status: statusOfMem[d.bizDate] ?? "", note: "" });
         const saveDay = async () => {
@@ -371,12 +373,13 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
             {att ? (/* ★0192 ★1／M-38 */
               <div data-staff-att="0192" style={{ display: "grid", gap: 8, marginTop: 8 }}>
                 <div className="nox-actions" data-staff-att-actions="1">{/* ★M-63（2026-11-04 Agoora 実機）: 「＋ 日を追加・修正」「この月を確定」は左右端ではなく 2 つ並べて中央（.nox-actions の既定＝裁定242／教訓122・間隔 gap 8 は既存のボタン群と同じ・marginLeft:auto を外す） */}
-                  {monthLocked ? <span className="nox-stpill" data-staff-att-locked="1">この月は確定済み</span> : <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-att-add="1" disabled={attBusy} onClick={() => openDay({ bizDate: todayBiz, inHm: null, outHm: null })}>＋ 日を追加・修正</button>}
+                  {monthLocked ? <span className="nox-stpill" data-staff-att-locked="1">この月は確定済み</span> : <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-att-add="1" disabled={attBusy} onClick={() => openDay({ bizDate: todayBiz <= monthLastDayOf(month) ? todayBiz : monthLastDayOf(month) /* ★278: 前の月を表示している時は、その月の末日から（今日は表示している月の外） */, inHm: null, outHm: null })}>＋ 日を追加・修正</button>}
                   {!monthLocked && todayOutRow && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-cancel-out="1" disabled={attBusy} onClick={() => void cancelOut()}>今日の退勤を取り消す</button>}
                   {monthLocked && paid && (/* ★M-130: 支払い済みの印＋取消（店長以上）＝キャスト報酬の支払済みと同じピル */
                     <><span className="nox-runbadge paid" data-staff-paid={paid.paid_on}>支払済 {paid.paid_on.slice(5).replace("-", "/")}・{STAFF_PAY_METHOD_LABEL[paid.method]}</span>
                     <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-unpaid="1" disabled={attBusy} onClick={() => void unmarkPaid()}>支払い済みを取り消す</button></>)}
-                  {mig0200On() && staffPayMarkableOf({ managerUp: att, locked: monthLocked, paid: !!paid }) && <button type="button" style={{ ...t.btnGold, ...t.btnSm }} data-staff-mark-paid="1" disabled={attBusy} onClick={() => setPayForm({ storeId: r.m.store_id, paidOn: todayBiz, method: "transfer", idem: crypto.randomUUID() })}>支払い済みにする</button>}
+                  {mig0200On() && staffPayMarkableOf({ managerUp: att, locked: monthLocked, paid: !!paid }) && !storeFrozen && <span style={{ ...t.sub, fontSize: 11.5 }} data-staff-pay-nofrozen="1">{STAFF_PAY_NO_FROZEN_NOTE}</span>}{/* ★r3 107 */}
+                  {mig0200On() && staffPayMarkableOf({ managerUp: att, locked: monthLocked, paid: !!paid }) && storeFrozen && <button type="button" style={{ ...t.btnGold, ...t.btnSm }} data-staff-mark-paid="1" disabled={attBusy} onClick={() => setPayForm({ storeId: r.m.store_id, paidOn: todayBiz, method: "transfer", idem: crypto.randomUUID() })}>支払い済みにする</button>}
                   {monthLocked
                     ? (staffUnlockableOf({ locked: monthLocked, paid: !!paid }) ? <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-staff-att-unlock="1" disabled={attBusy} onClick={() => { if (window.confirm(STAFF_UNLOCK_CONFIRM(month))) void confirmMonth(false); }}>確定を解除</button> : <span style={{ ...t.sub, fontSize: 11.5 }} data-staff-unlock-blocked="1">{STAFF_PAID_UNLOCK_NOTE}</span>)
                     : month >= todayBiz.slice(0, 7) /* ★0232（食い違い #106）: 今月と先の月は確定させない（月の途中で確定すると、店の端末のスタッフの打刻が月末まで止まる・関数も 'period not ended' で断る） */
@@ -403,7 +406,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                   <Modal onClose={() => { if (!attBusy) setDayEdit(null); }} maxWidth={460} scroll>
                   <div data-staff-day-edit={dayEdit.date || "new"} style={{ display: "grid", gap: 8, padding: "4px 2px" }}>
                     <h3 style={{ ...t.cardTitle, margin: 0 }}>{r.name}：{dayEdit.date ? `${Number(dayEdit.date.slice(5, 7))}/${Number(dayEdit.date.slice(8, 10))} の修正` : "日を追加・修正"}</h3>
-                    <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>営業日</span><DatePicker value={dayEdit.date} onChange={(v) => setDayEdit({ ...dayEdit, date: v })} min={`${month}-01`} /* ★278（B13）: 表示している月の 1 日から（前の月は月を替えてから直す） */ max={todayBiz} todayYmd={todayBiz} ariaLabel="営業日" width={220} testId="staff-day-date" /></label>
+                    <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>営業日</span><DatePicker value={dayEdit.date} onChange={(v) => setDayEdit({ ...dayEdit, date: v })} min={`${month}-01`} /* ★278（B13）: 表示している月の 1 日から（前の月は月を替えてから直す） */ max={todayBiz <= monthLastDayOf(month) ? todayBiz : monthLastDayOf(month)} /* ★278（12/8 の下書き）: 表示している月の末日と今日の早い方まで（旧＝今日まで＝前の月の表から今の月の日も保存でき、この表に出なかった） */ todayYmd={todayBiz} ariaLabel="営業日" width={220} testId="staff-day-date" /></label>
                     <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5 }}><input type="checkbox" checked={dayEdit.punches} onChange={(e) => setDayEdit({ ...dayEdit, punches: e.target.checked })} />打刻を差し替える（下の出勤・退勤で置き換え・空欄は打たない）</label>
                     {dayEdit.punches && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>

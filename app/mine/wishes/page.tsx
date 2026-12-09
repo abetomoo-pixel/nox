@@ -104,7 +104,7 @@ export default async function WishesPage() {
               <span style={t.num}>{w.date}</span>
               <span style={t.num}>{wishRowLabelOf({ kind: w.kind as string | null, start_hm: w.start_hm as string | null, end_hm: w.end_hm as string | null })}</span>
               {stateCell(w.status as WishStatusLike, shiftByWish.get(w.id as string)?.status ?? null)}
-              {w.status === "pending" && <WithdrawButton wishId={w.id as string} />}
+              {w.status === "pending" && <WithdrawButton wishId={w.id as string} kind={(w.kind as string | null) ?? null} />}
             </li>
           ))}
         </ul>

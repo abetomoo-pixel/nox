@@ -29,7 +29,7 @@ export const EXT_SHIMEI_AUTO_NOTE = "自動で延長する店では、今は加�
 export function extShimeiErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
   if (msg.includes("bad amount")) return "金額は 1〜999,999 円の整数で入力してください";
-  if (msg.includes("billing locked")) return "課金の状態により設定を変更できません";
+  if (msg.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「課金の状態により設定を変更できません」＝辞書 lib/nox/errors の字へ */;
   if (msg.includes("forbidden")) return "権限がありません";
   return msg;
 }

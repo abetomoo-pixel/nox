@@ -15,7 +15,7 @@ export const DECLINE_CONFIRM = "このシフト案を辞退します。店が再
 export const DECLINE_DONE = "辞退しました（店に戻りました）";
 export function declineErrJa(msg: string): string {
   if (/not proposed/.test(msg)) return "このシフトは辞退できない状態です（更新してください）";
-  if (/billing locked/.test(msg)) return "現在このお店では操作できません（責任者にご確認ください）";
+  if (/billing locked/.test(msg)) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「現在このお店では操作できません（責任者にご確認ください）」＝辞書 lib/nox/errors の字へ */;
   if (/forbidden/.test(msg)) return "権限がありません";
   if (/bad reason/.test(msg)) return `理由は ${DECLINE_REASON_MAX} 文字までです`;
   return msg;

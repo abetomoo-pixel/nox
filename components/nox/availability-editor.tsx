@@ -112,7 +112,7 @@ export default function AvailabilityEditor({ castId, storeId, employment, bySelf
                 ))}
               </tbody>
             </table>
-            <p style={{ ...t.sub, margin: 0 }} data-avail-self-terms="1">週の目安 {form.terms.week_days_target !== null ? `${form.terms.week_days_target} 日` : "—"}・適用開始日 {form.terms.effective_from ?? "—"}{form.terms.memo ? `・メモ ${form.terms.memo}` : ""}</p>
+            <p style={{ ...t.sub, margin: 0 }} data-avail-self-terms="1">週の目安 {form.terms.week_days_target !== null ? `${form.terms.week_days_target} 日` : "—"}・適用開始日{castId ? "（記録だけ・シフトの画面の可否は今の設定で出ます）" : ""} {form.terms.effective_from ?? "—"}{form.terms.memo ? `・メモ ${form.terms.memo}` : ""}</p>
             <p style={{ ...t.sub, margin: 0 }}>店が設定した内容です（変更は店にご相談ください）。</p>
           </div>
         ) : <p style={{ ...t.sub, margin: 0 }} data-avail-self-none="1">店がまだ設定していません</p>
@@ -147,7 +147,7 @@ export default function AvailabilityEditor({ castId, storeId, employment, bySelf
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12.5 }}>
             <label>週の目安 <input type="number" min={0} max={7} value={form.terms.week_days_target ?? ""} disabled={busy} aria-label="週の出勤日数の目安" style={{ ...t.input, width: 56, padding: "2px 6px" }}
               onChange={(e) => setForm((f) => ({ ...f, terms: { ...f.terms, week_days_target: e.target.value === "" ? null : Math.max(0, Math.min(7, Number(e.target.value))) } }))} /> 日</label>
-            <label>適用開始日 <DatePicker value={form.terms.effective_from ?? ""} disabled={busy} ariaLabel="適用開始日" width={150} onChange={(v) => setForm((f) => ({ ...f, terms: { ...f.terms, effective_from: v || null } }))} /></label>{/* ★M-82 */}
+            <label>適用開始日{castId ? "（記録だけ・シフトの画面の可否は今の設定で出ます）" : ""} <DatePicker value={form.terms.effective_from ?? ""} disabled={busy} ariaLabel="適用開始日" width={150} onChange={(v) => setForm((f) => ({ ...f, terms: { ...f.terms, effective_from: v || null } }))} /></label>{/* ★M-82 */}{/* ★下書き 12/8（食い違い 330・案 A1・相談役 12/8）: キャストの時だけ「記録だけ」の字（キャストのシフトの画面は曜日だけで日付を見ない＝shift-board の availability の読み）。スタッフ（castId が空＝staff-work-section.tsx の呼び方）は配置の窓が適用開始日を見る（lib/nox/shift/staff-place.ts の effectiveFrom）ので字を足さない */}
           </div>
           <input value={form.terms.memo ?? ""} placeholder="メモ（200 字まで）" maxLength={200} disabled={busy} aria-label="基本の働き方のメモ" style={{ ...t.input }}
             onChange={(e) => setForm((f) => ({ ...f, terms: { ...f.terms, memo: e.target.value || null } }))} />

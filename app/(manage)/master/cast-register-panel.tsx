@@ -77,7 +77,7 @@ export default function CastRegisterPanel({
   return (
     <div style={{ marginTop: 24 }} data-cast-register-panel="473">
       <h2 style={h2}>キャスト会計の許可</h2>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "-4px 0 10px" }}>キャストがレジを使う条件はここで決めます（段階 → 操作端末 → 会計できる卓 → キャスト別の許可）。段階が「OFF」以外で有効です。</p>
+      <p style={{ fontSize: 12, color: "var(--sub)", margin: "-4px 0 10px" }}>キャストがレジを使う条件はここで決めます（段階 → 操作端末 → 会計できる卓 → キャスト別の許可）。段階が「使わない」以外で有効です。</p>{/* ★下書き 12/8（食い違い 49）: 段階の呼び名を初期設定にそろえた（前「OFF」） */}
 
       {rules0175On() && (/* ★追補 2（裁定420）: 3 段階＝OFF／注文のみ／会計まで（owner のみ） */
         <section className="nox-cardtop" style={card} data-cast-register-level={level}>
@@ -150,7 +150,7 @@ export default function CastRegisterPanel({
         {rows.some((r) => r.canClose !== undefined) && <p data-cast-register-off-clears-close="1" style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>{CAST_REGISTER_OFF_CLEARS_CLOSE}</p>}
         {!enabled && (
           <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>
-            ※段階が「OFF」のため、ここで許可しても実際には使えません（段階を「注文のみ」か「会計まで」にすると効きます）。
+            ※段階が「使わない」のため、ここで許可しても実際には使えません（段階を「注文まで」か「会計まで」にすると効きます）。{/* ★下書き 12/8（食い違い 49）: 前「OFF」「注文のみ」 */}
           </p>
         )}
         <div style={{ overflowX: "auto" }}>

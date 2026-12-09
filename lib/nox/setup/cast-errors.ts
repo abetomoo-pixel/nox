@@ -10,7 +10,7 @@ const BY_RPC: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 const COMMON: Readonly<Record<string, string>> = {
   forbidden: "権限がありません（オーナーか、この店の店長で登録してください）",
-  "billing locked": "ご契約の状態により、いまは登録できません",
+  "billing locked": "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により、いまは登録できません」＝辞書 lib/nox/errors の字へ */,
   "bad name": "源氏名が長すぎるか、使えない文字が含まれています",
   "bad real name": "本名が長すぎます（80 文字まで）",
   "bad birthday": "生年月日を入れてください",

@@ -3,7 +3,7 @@ import { currentStoreRowsOf } from "@/lib/nox/store/current-server"; // ★0203
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionRole } from "@/lib/nox/auth";
-import KioskDevicePanel from "../kiosk-device-panel";
+import KioskDevicePanel, { KioskFeaturesCard } from "../kiosk-device-panel"; // ★下書き 12/8（食い違い 34）: この端末で使う機能（オーナーだけ）
 import KioskPinPanel from "../kiosk-pin-panel";
 import PrinterPanel from "../printer-panel";
 import { mig0194On } from "@/lib/nox/rules-0175/flag"; // ★0194（裁定444 ①②）
@@ -69,7 +69,7 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
   // ★DP-R 第3弾（教訓26＝構造照合）: モックの KPI帯4枚。**数えられるものだけ数える**。
   //   ・登録端末: kiosk_devices は **deny-all**（owner でも直 SELECT 不可・管理用の読み口は
   //     /api/kiosk/provision の GET だけ＝mig0043）＝server では数えられない → 「—」。
-  //   ・プリンタ: settings_json.printer_enabled が実体（printer-panel と同じキー）。
+  //   ・プリンタ: printer_config.printer_enabled が実体（★#212: get_printer_config＝printer-panel と同じ読み口）。
   //   ・要確認（セキュリティ）: 該当する集計が無い → 「—」＋準備中。
   // ★M-11b（mig0108）: staff_pin も deny-all のまま **staff_pin_status**（読取専用 RPC）で
   //   「設定済み数」を数えられるようになった＝KPI を「PIN設定済み X / 対象 Y名」へ。
@@ -89,7 +89,13 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
     }
     pinSet = ok || pinTargets > 0 ? setCnt : null;
   }
-  const printerOn = sj?.printer_enabled === true;
+  // ★#212: プリンタの有効は printer_config 表が実体（set_printer_config が書く・印刷の関数も見る）＝設定の枠と同じ読み口 get_printer_config で読む。
+  //   前＝settings_json.printer_enabled（今は書かれない古い鍵）を読んでいて、設定の枠と上の数が食い違った。読めないとき（権限・店無し）は「無効」のまま。
+  let printerOn = false;
+  if (storeId) {
+    const { data: pc } = await supabase.rpc("get_printer_config", { p_store_id: storeId });
+    printerOn = (pc as { printer_enabled?: boolean } | null)?.printer_enabled === true;
+  }
 
   // ★M-11a B-0（起票#32 の解消）: KPI「登録端末」を実数にする。
   //   kiosk_devices は deny-all＝ユーザーセッションでは読めないため、/api/kiosk/provision GET と同じく
@@ -111,11 +117,24 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
     }
   }
 
+  // ★下書き 12/8（食い違い 34 案 A）: 「この端末で使う機能」の 5 つのスイッチ＝set_store_profile（owner 限定＝0233:161）で保存＝オーナーにだけ出す（店長は端末の発行はできても、この欄は出さない＝画面を関数より広くしない）。
+  //   店ごとの今の値は stores.settings_json.kiosk_features（RLS で見える店だけ・並びは allStores と同じ＝今見ている店が先頭）
+  let kioskFeatureStores: { id: string; name: string; settings: Record<string, unknown> | null }[] = [];
+  if (canDevices && isOwner) {
+    const { data: fs0 } = await supabase.from("stores").select("id, name, settings_json").order("name");
+    kioskFeatureStores = [...(fs0 ?? [])].sort((x, y) => Number(y.id === storeId) - Number(x.id === storeId))
+      .map((s2) => ({ id: s2.id as string, name: s2.name as string, settings: (s2.settings_json ?? null) as Record<string, unknown> | null }));
+  }
   const tabs: SystemTab[] = [];
   if (canDevices) {
     tabs.push({
       key: "devices", label: "▣ キオスク端末",
-      node: <KioskDevicePanel stores={(isOwner ? (allStores ?? []) : (allStores ?? []).filter((s2) => s2.id === storeId)) as { id: string; name: string }[]} />, // ★0194: 店長は自店だけ（route と RPC も自店で照合）
+      node: (
+        <>
+          <KioskDevicePanel stores={(isOwner ? (allStores ?? []) : (allStores ?? []).filter((s2) => s2.id === storeId)) as { id: string; name: string }[]} />{/* ★0194: 店長は自店だけ（route と RPC も自店で照合） */}
+          {isOwner && kioskFeatureStores.length > 0 && <KioskFeaturesCard stores={kioskFeatureStores} />}{/* ★下書き 12/8（食い違い 34）: オーナーだけ */}
+        </>
+      ),
     });
   }
   // ★M-11b: PIN タブは manager にも出す（staff_pin_status が owner ∨ manager 自店を許可＝mig0108。

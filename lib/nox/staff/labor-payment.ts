@@ -10,6 +10,8 @@ export const staffPayMarkableOf = (i: { managerUp: boolean; locked: boolean; pai
 /** 「確定を解除」を出すか＝支払い済みの間は出さない（先に支払い済みを取り消す＝RPC も 'paid period'） */
 export const staffUnlockableOf = (i: { locked: boolean; paid: boolean }): boolean => i.locked && !i.paid;
 export const STAFF_PAID_UNLOCK_NOTE = "支払い済みの月は確定を解除できません（先に支払い済みを取り消してください）";
+/** ★r3 107（12/8 の決め＝小さい物の残りの表）: 確定額（staff_labor_confirmed）は契約のある人だけ凍る＝店に 1 行も無い月は、支払いの記録が関数で「先にこの月を確定してください」と断られる。ボタンを出さず、この字を出す */
+export const STAFF_PAY_NO_FROZEN_NOTE = "契約の無い月は支払いの記録を付けません";
 
 export type ExpenseRow = { kind: "daily" | "staff_payroll"; label: string; amount: number; date: string | null; note: string | null; inProfit: boolean };
 /** 月報の経費一覧＝日報の諸経費（月合計・利益に含める）＋給与（スタッフ）の支払い記録（利益に含めない） */

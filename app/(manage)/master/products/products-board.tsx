@@ -408,9 +408,12 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
   const reorderCatId = selCat === "__uncat" ? null : selCat;
   // 並び替えモードのときは「そのスコープの全商品」を sort_order 順で扱う
   //   （is_active 不問＝RPC が全件要求するため。無効も表示 OFF でも配列には含める）
+  // ★下書き 12/8（食い違い 310 案 A）: 「未分類」の ∧∨ は category_id が空の商品だけ（関数 product_reorder は p_category_id=null を
+  //   category_id is not distinct from null で数える＝無効にしたカテゴリの商品が混ざると断られる）。無効カテゴリの商品は ∧∨ を出さず「無効のカテゴリ」の印。
+  const inDeadCat = (p: Product) => catMode && !!p.category_id && !knownCatIds.has(p.category_id);
   const scopeAll = reorderMode
     ? products
-        .filter((p) => (reorderCatId === null ? (!p.category_id || !knownCatIds.has(p.category_id)) : p.category_id === reorderCatId))
+        .filter((p) => (reorderCatId === null ? !p.category_id : p.category_id === reorderCatId))
         .slice()
         .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, "ja"))
     : [];
@@ -581,6 +584,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                       <span className="nox-pt-name">{p.name}</span>
                       {/* 状態列を畳む幅（901〜1180）だけ、無効を名前の隣にバッジで戻す＝情報を消さない */}
                       {!p.is_active && <span className="nox-statebadge nox-pt-inlinestate"><i />無効</span>}
+                      {inDeadCat(p) && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)", whiteSpace: "nowrap" }} data-product-dead-cat={p.id} title="無効にしたカテゴリの商品です（「未分類」に出ます・並び替えの対象外）">無効のカテゴリ</span>}{/* ★下書き 12/8（食い違い 310）: 無効カテゴリの商品の印 */}
                       {/* ★#50: 下段のバック設定サブテキストは独立列（col-back）へ昇格＝重複表示しない */}
                     </span>
                   </td>
@@ -620,7 +624,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                       <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
                         {/* ★mig0081: 並び替え ∧∨。単一カテゴリ絞り込み＋数値ソート未適用のときだけ出す。
                             端（先頭/末尾）は disabled＝押せるのに何も起きない状態を作らない。 */}
-                        {reorderMode && (() => {
+                        {reorderMode && !inDeadCat(p) && (() => {/* ★下書き 12/8（食い違い 310）: 無効のカテゴリの商品は ∧∨ を出さない */
                           const i = scopeAll.findIndex((x) => x.id === p.id);
                           return (
                             <>
@@ -950,6 +954,7 @@ function BulkProductModal({
         : m.includes("bad type") ? "会計区分が正しくありません（ドリンク・シャンパン・ボトル・フード・その他）。"
         : m.includes("bad cost") ? "原価が正しくありません（0 以上の整数・円）。"
         : m.includes("bad items") ? "登録する商品がありません。"
+        : m.includes("bad name") ? "商品名は 1〜80 字で入力してください。" /* ★r3 386: 関数 product_bulk_insert の上限は 80 字（0256:225）＝辞書の「名称を入力してください（50 字以内）」は合わない（辞書はほかの関数と共用なので、ここだけで字を替えた） */
         : errJa(m),
       );
       return;

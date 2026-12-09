@@ -12,7 +12,9 @@ import * as t from "@/lib/nox/ui/theme";
 import { okuriAmountOf, okuriDefaultNoteOf, type OkuriDefault } from "@/lib/nox/shift/okuri-default";
 import { OKURI_MODE_NOTE, okuriOutTextOf, type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 説明文＝方式の 1 文・「発行」→「記録」
 
-export default function OkuriOutDialog({ castName, def, busy, error, onConfirm, onClose, mode = "outAndIssue", onOutOnly, lead, okuriMode = "actual" }: {
+export default function OkuriOutDialog({ castName, def, busy, error, onConfirm, onClose, mode = "outAndIssue", onOutOnly, lead, okuriMode = "actual", outDone = true }: {
+  /** ★食い違い 75: issueOnly のとき「（退勤は記録済み）」を足すか（既定 true＝今日タブの退勤後。日報の内訳から開くときは false） */
+  outDone?: boolean;
   /** ★裁定414（S-4）: 店の送り方式（説明文の 1 文と注記を出し分ける・既定 actual＝従来） */
   okuriMode?: OkuriMode;
   castName: string;
@@ -39,7 +41,7 @@ export default function OkuriOutDialog({ castName, def, busy, error, onConfirm, 
       </div>
       <p style={{ fontSize: 12.5, margin: "0 0 10px" }} data-okuri-mode={mode} data-okuri-text={okuriMode}>
         {/* ★裁定414（S-4）: 説明文＝方式の 1 文（金額は欄の値に追随）。issueOnly＝退勤は記録済み／onOutOnly＝「退勤のみ」の 2 択 */}
-        {lead ?? `${castName}：${okuriOutTextOf(okuriMode, amount)}${mode === "issueOnly" ? "（退勤は記録済み）" : onOutOnly ? "。本日の送りは未記録です＝送りを記録して退勤しますか？" : ""}`}
+        {lead ?? `${castName}：${okuriOutTextOf(okuriMode, amount)}${mode === "issueOnly" ? (outDone ? "（退勤は記録済み）" : "") : onOutOnly ? "。本日の送りは未記録です＝送りを記録して退勤しますか？" : ""}`}
       </p>
       <label style={{ ...t.fieldLabel, display: "block", marginBottom: 6 }}>
         金額

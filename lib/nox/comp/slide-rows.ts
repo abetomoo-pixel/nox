@@ -27,10 +27,11 @@ export function slideErrOf(rows: SlideRow[]): string | null {
   return null;
 }
 
-/** 警告（保存は止めない）＝時給が上の段より下がる段がある */
-export function slideWarnOf(rows: SlideRow[]): string | null {
+/** 警告（保存は止めない）＝時給が上の段より下がる段がある・★267（12/8 の下書き）: 基本時給（任意）より低い段がある（計算は max(売上の段, pt の段, 基本)＝黙って基本時給になる） */
+export function slideWarnOf(rows: SlideRow[], base?: number | null): string | null {
   const s = slideToSave(rows);
   for (let i = 1; i < s.length; i++) if (s[i].wage < s[i - 1].wage) return `${i + 1} 段目の時給が上の段より低くなっています（保存はできます）`;
+  if (typeof base === "number" && base > 0) for (let i = 0; i < s.length; i++) if (s[i].wage < base) return `${i + 1} 段目の時給が基本時給より低くなっています（計算では基本時給になります・保存はできます）`;
   return null;
 }
 

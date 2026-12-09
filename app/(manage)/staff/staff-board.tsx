@@ -25,7 +25,7 @@ import StaffWorkSection, { type StaffWorkContract } from "@/components/nox/staff
 import { attachStaffAllowances, type StaffAllowanceRow } from "@/lib/nox/staff/pay"; // ★0195: 名称つきの固定手当 // ★便 A M-80: 編集モーダルの「働き方」（給与側と同じ保存先）
 import { staffContractLineOf } from "@/lib/nox/staff/pay"; // ★便 A M-80: 一覧の契約チップ
 import { CONTRACT_KIND_OPTS, payAmountKeyOf, payKindForContractOf, payKindOptsOf } from "@/lib/nox/staff/work"; // ★食い違い 102: 追加の窓の給与の形を雇用形態で絞る
-import { retireAuthFailNoteOf, unbanRedoShownOf, UNBAN_REDO_CONFIRM, UNBAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_STAFF, STAFF_RETIRE_CONFIRM, banRedoShownOf, BAN_REDO_CONFIRM, BAN_REDO_DONE } from "@/lib/nox/staff/retire-auth"; // ★食い違い 111: ログインの止めを外し直す
+import { retireAuthFailNoteOf, unbanRedoShownOf, UNBAN_REDO_CONFIRM, UNBAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_STAFF, STAFF_RETIRE_CONFIRM, banRedoShownOf, BAN_REDO_CONFIRM, BAN_REDO_DONE, RETIRE_SESSIONS_WARN_NOTE, retireWarnOf } from "@/lib/nox/staff/retire-auth"; // ★食い違い 111: ログインの止めを外し直す
 import { FieldStack, TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B W-10）・★0172: TelLink（スタッフの電話）
 
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★N7-2 ③
@@ -34,7 +34,7 @@ import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { resolveOrgId } from "@/lib/nox/cast-photo";
 import { photoActionLabelOf, removeUserPhoto, signUserPhotos, uploadUserPhoto } from "@/lib/nox/staff-photo";
 import { mig0183On, mig0190On, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★追補 3 R-8 // ★便 M-9（0183） // ★0190（裁定436 ①c）: 在籍解除の失効（route）
-import { ownerOnlyNoteOf, roleChangeTargetsOf, roleChangeTextOf, roleLabelOf, rolePillKindOf, staffListRolesOf, staffListOwnerRowsShownOf, staffListOwnerRowKeptOf, STAFF_OWNER_ROW_NOTE } from "@/lib/nox/rules-0175/roles"; // ★起票281（段ア）: 管理者にした人を一覧に残す
+import { roleRpcErrJaOf, ownerOnlyNoteOf, roleChangeTargetsOf, roleChangeTextOf, roleLabelOf, rolePillKindOf, staffListRolesOf, staffListOwnerRowsShownOf, staffListOwnerRowKeptOf, STAFF_OWNER_ROW_NOTE } from "@/lib/nox/rules-0175/roles"; // ★起票281（段ア）: 管理者にした人を一覧に残す
 import { INVITE_ADD_NOTE, INVITE_STATE_LABEL, LOGIN_METHOD_DEFAULT, LOGIN_METHOD_NOTE, LOGIN_METHOD_OPTIONS, loginEmailLabelOf, inviteContractOf, inviteErrJa, inviteExpiryTextOf, inviteFormErrorOf, inviteStateOf, type LoginMethod } from "@/lib/nox/people/invite"; // ★便 ON-3（0176 ★2 I-1）: 登録→招待の 2 段
 import { liffBindUrlOf, siteOriginOf } from "@/lib/nox/line/liff-endpoint";
 import LineBindLink from "@/components/nox/line-bind-link"; // ★2026-11-16 夜（N6）: 招待リンクの QR
@@ -68,11 +68,12 @@ const labelOf = (r: string) => (rules0175On() ? roleLabelOf(r) : t.roleLabelJa(r
 // 段L2: 権限チップの定義＝現行テーブルの見出し語彙をそのまま使う（会計/顧客/シフト*/バック†）。
 //   4つとも出す＝can_view_backs を落とさない（表示項目を減らさない）。
 type PermKey = "can_register" | "can_crm" | "can_shift" | "can_view_backs" | "can_close" | "can_reopen";
-const PERM_DEFS: Array<[ PermKey, string ]> = [
+// ★下書き 12/8（食い違い 46）: チップ「バック」を外した（付けても見える画面が無い＝案 A）。列 can_view_backs と set_staff_perms の引数は残す＝toggleFlag は今の値をそのまま送る。
+// ★下書き 12/8（食い違い 47）: 3 つ目＝注の印（名の横に小さく描く・title「◯◯権限を切り替え」は名だけ）
+const PERM_DEFS: Array<[ PermKey, string, string? ]> = [
   ["can_register", "会計"],
   ["can_crm", "顧客"],
-  ["can_shift", "シフト"],
-  ["can_view_backs", "バック"],
+  ["can_shift", "シフト", "*"],
   ["can_close", "締め"],   // ★C③-11: 日報の締め・差異承認（staff∧can_close）
   ["can_reopen", "解除"],  // ★C③-11: 日報／給与の解除（staff∧can_reopen）
 ];
@@ -127,6 +128,7 @@ export default function StaffBoard({
   const [aPinMark, setAPinMark] = useState<number>(0); // 0＝未発行・n＝発行した桁数
   const [invites, setInvites] = useState<{ id: string; store_id: string; email: string; name: string; role: string; expires_at: string; accepted_at: string | null }[]>([]);
   const [lineLinked, setLineLinked] = useState<Set<string>>(new Set());
+  const [lineBlocked, setLineBlocked] = useState<Set<string>>(new Set()); // ★食い違い 181（12/8 下書き）: unfollow でブロック中（blocked_at）＝キャストの画面と同じ（0195 M-77 ②）
   const [pinStatus, setPinStatus] = useState<Record<string, StaffPinStatus>>({}); // ★M-133: staff_pin_status（owner＝全店／manager＝自店）
   const [contracts, setContracts] = useState<Record<string, StaffWorkContract>>({}); // ★便 A M-80: 働き方（staff_contracts＝RLS owner 全店／manager 自店）
   const [eWorkOpen, setEWorkOpen] = useState(false); // ★便 A M-80 追記: 契約チップから開いたときは「働き方」の入力を開いた状態
@@ -195,10 +197,12 @@ export default function StaffBoard({
     // ★便 ON-3: 招待中（未受諾・期限内）と LINE 連携済み（line_links subject membership）＝RLS（owner 全店／manager 自店）
     const [{ data: inv }, { data: ll }] = await Promise.all([
       (mig0211On() ? supabase.from("staff_invites").select("id, store_id, email, name, role, expires_at, accepted_at").is("accepted_at", null).is("revoked_at", null).gt("expires_at", new Date(Date.now() - INVITE_EXPIRED_SHOWN_DAYS * 86_400_000).toISOString()) : supabase.from("staff_invites").select("id, store_id, email, name, role, expires_at, accepted_at").is("accepted_at", null)).order("created_at", { ascending: false }).limit(100), // ★0211: 取り消していない・期限切れは 30 日まで
-      supabase.from("line_links").select("subject_id").eq("subject_kind", "membership"),
+      supabase.from("line_links").select(mig0195On() ? "subject_id, blocked_at" : "subject_id").eq("subject_kind", "membership"), // ★食い違い 181: ブロック中も読む（キャストの画面と同じ形・0195 の後）
     ]);
     setInvites(((inv ?? []) as typeof invites).filter((i) => mig0211On() || inviteStateOf(i, Date.now()) === "ok")); // ★0211: 期限切れも出す（出し直せる）
-    setLineLinked(new Set(((ll ?? []) as { subject_id: string }[]).map((x) => x.subject_id)));
+    const llRows = (ll ?? []) as unknown as { subject_id: string; blocked_at?: string | null }[];
+    setLineLinked(new Set(llRows.map((x) => x.subject_id)));
+    setLineBlocked(new Set(llRows.filter((x) => !!x.blocked_at).map((x) => x.subject_id)));
     { // ★M-133: PIN の状態（店ごと・読めない店は行なし＝「未設定」と言わない＝チップは出さない）
       const ps: Record<string, StaffPinStatus> = {};
       for (const st of (isOwner ? stores : stores.filter((x) => x.id === myStoreId))) {
@@ -219,10 +223,11 @@ export default function StaffBoard({
 
   const isSelf = (m: Mem) => users[m.user_id]?.auth_user_id === myAuthUserId;
 
-  async function rpc(label: string, fn: string, args: Record<string, unknown>) {
+  // ★下書き 12/8（食い違い 282）: 写しの関数を渡せるように（既定は errJa）。set_membership_role だけ roleRpcErrJaOf を通す
+  async function rpc(label: string, fn: string, args: Record<string, unknown>, errOf: (m: string) => string = errJa) {
     setBusy(true); setMsg(null);
     const { error } = await supabase.rpc(fn, args);
-    setMsg(error ? `${label}に失敗: ${errJa(error.message)}` : `${label}しました`);
+    setMsg(error ? `${label}に失敗: ${errOf(error.message)}` : `${label}しました`);
     setBusy(false);
     await load();
     return !error;
@@ -237,8 +242,9 @@ export default function StaffBoard({
     try {
       const res = await fetch("/api/auth/retire", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "staff", id: membershipId, mode }) });
       ok = res.ok;
-      const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string };
-      if (ok && mode === "ban" && j.banned === false && j.reason === "other active role") setMsg((m) => `${m ?? ""}${RETIRE_OTHER_ROLE_NOTE_STAFF}`); // ★食い違い 112（束 L）: 兼務の人はキャストとしてのログインが続く
+      const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string; warn?: string };
+      if (ok && mode === "ban" && j.banned === false && j.reason === "other active role") setMsg((m) => `${m ?? ""}${RETIRE_OTHER_ROLE_NOTE_STAFF}`);
+      if (ok && mode === "ban" && retireWarnOf(j)) setMsg((m) => `${m ?? ""}${RETIRE_SESSIONS_WARN_NOTE}`); // ★r3 377 // ★食い違い 112（束 L）: 兼務の人はキャストとしてのログインが続く
     } catch { ok = false; }
     if (!ok) setMsg((m) => `${m ?? ""}${retireAuthFailNoteOf(mode)}`);
     return ok;
@@ -503,7 +509,7 @@ export default function StaffBoard({
                   {isSelf(m) && <span style={{ ...t.sub, marginLeft: 5 }}>(自分)</span>}
                   <span style={{ ...rolePillMini(m.role), marginLeft: 6 }} data-role-pill={m.role}>{labelOf(m.role)}</span>
                   <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: m.is_active ? "var(--ok)" : "var(--bad)" }}>
-                    {m.is_active ? "在籍" : "解除"}
+                    {m.is_active ? "在籍" : "在籍解除"}{/* ★下書き 12/8（食い違い 47）: 権限チップの「解除」と見分ける */}
                   </span>
                   {m.is_active && pinStatus[m.id] && !pinStatus[m.id].has_pin && <span className="nox-stpill" style={{ marginLeft: 6 }} data-staff-pin-chip="none">PIN 未設定</span>}{/* ★M-133 */}
                   {m.role !== "owner" && <ContractChip dataKey="data-staff-contract-chip" dataSet={contracts[m.id] ? "set" : "none"} style={{ marginLeft: 6 }} title="働き方を編集"
@@ -514,9 +520,9 @@ export default function StaffBoard({
                 </div>
               </div>
               <div className="nox-perms" onClick={(e) => e.stopPropagation()}>
-                {PERM_DEFS.map(([k, label]) => (m.role !== "staff" || !m.is_active) ? (
+                {PERM_DEFS.map(([k, label, mark]) => (m.role !== "staff" || !m.is_active) ? (
                   <span key={k} className={`nox-perm ro ${m[k] ? "on" : ""}`} data-perm-ro="1"
-                    title={m.role !== "staff" ? "管理者/店長は役職で権限固定（権限の切替の対象外）" : "退店済み（権限は変えられません）"}>{label}</span>
+                    title={m.role !== "staff" ? "管理者/店長は役職で権限固定（権限の切替の対象外）" : "退店済み（権限は変えられません）"}>{label}{mark && <sup style={{ fontSize: 9, marginLeft: 1 }}>{mark}</sup>}</span>
                 ) : (
                   <button
                     key={k} type="button"
@@ -525,7 +531,7 @@ export default function StaffBoard({
                     title={m.role !== "staff" ? "管理者/店長は役職で権限固定（権限の切替の対象外）" : `${label}権限を切り替え`}
                     onClick={() => void toggleFlag(m, k)}
                   >
-                    {label}
+                    {label}{mark && <sup style={{ fontSize: 9, marginLeft: 1 }}>{mark}</sup>}{/* ★下書き 12/8（食い違い 47）: 注の印（名の字には入れない） */}
                   </button>
                 ))}
                 {m.role !== "staff" && <span style={{ ...t.sub, fontSize: 10, alignSelf: "center" }}>固定</span>}
@@ -534,8 +540,10 @@ export default function StaffBoard({
           );
         })}
         <LoadMoreBar {...pageStaff} unit="名" testId="staff" />{/* ★便 M5b M-60: 50 名ずつ */}
-        <p style={{ ...t.sub, margin: "8px 0 0" }} data-staff-shift-note={mig0183On() ? "manager" : "open"}>{mig0183On() ? "* シフト＝シフトの作成・配置・承認まで（店長と同じ）。OFF のスタッフはメニューに出ず、開いてもホームへ戻ります。" : "* シフト＝シフト画面を開ける権限（OFF のスタッフはメニューに出ず、開いてもホームへ戻ります）。"}</p>{/* ★便 M-9（裁定429）: 0183 手貼り後に注記を「店長と同じ」に */}{/* ★裁定381（GV-B W-10）: can_shift を効かせた（shift/page.tsx・layout.tsx） */}
-        <p style={{ ...t.sub, margin: "3px 0 0" }}>† バック＝キャストのバック金額（報酬）の閲覧権限。会計権限とは独立です（既定オフ・必要なスタッフのみ付与）。</p>
+        <p style={{ ...t.sub, margin: "8px 0 0" }} data-staff-shift-note={mig0183On() ? "manager" : "open"}>{mig0183On() ? "* シフト＝キャストのシフトの作成・配置・承認まで（スタッフのシフトは店長以上）。OFF のスタッフはメニューに出ず、開いてもホームへ戻ります。" : "* シフト＝シフト画面を開ける権限（OFF のスタッフはメニューに出ず、開いてもホームへ戻ります）。"}</p>{/* ★便 M-9（裁定429）: 0183 手貼り後に注記を「店長と同じ」に */}{/* ★裁定381（GV-B W-10）: can_shift を効かせた（shift/page.tsx・layout.tsx） */}
+        {/* ★下書き 12/8（食い違い 326）: 上の注を動きに合わせた（スタッフシフトの配置・確定は関数 staff_shift_can_manage＝店長以上のまま）。 */}
+        {/* ★下書き 12/8（食い違い 46）: 「† バック＝…」の注はチップと一緒に外した。★下書き 12/8（食い違い 47）: 締め・解除の注を 1 行 */}
+        <p style={{ ...t.sub, margin: "3px 0 0" }} data-staff-close-note="1">締め＝日報の締めと差異の承認／解除＝日報と給与の締めの解除</p>
       </section>
 
       {/* 編集パネル（Q-1 編集5RPC）。★裁定253 R5（2026-09-14）: インラインの nox-panel をやめ共通 Modal へ（器のみ＝5 RPC・引数・confirm は不変）。
@@ -546,7 +554,7 @@ export default function StaffBoard({
             <strong>編集: {users[sel.user_id]?.name ?? "—"}</strong>
             <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={closeEdit} data-staff-edit-close="1">×</button>
           </div>
-          <p style={{ ...t.sub, margin: "-8px 0 12px" }}>{storeName(sel.store_id)} / {labelOf(sel.role)} / {sel.is_active ? "在籍" : "解除"}</p>
+          <p style={{ ...t.sub, margin: "-8px 0 12px" }}>{storeName(sel.store_id)} / {labelOf(sel.role)} / {sel.is_active ? "在籍" : "在籍解除"}</p>{/* ★下書き 12/8（食い違い 47）: 一覧の在籍の印と同じ字 */}
           {/* ★X-13-4（便 X-13a）: 名前の横に写真（現在・変更・削除）＝共通部品 PhotoEdit（キャスト詳細 X-13-5 と同じ経路）。デモは表示するが無効（裁定328 ④） */}
           <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
             <PhotoEdit name={users[sel.user_id]?.name ?? ""} url={photoUrls.get(sel.user_id)} hasPhoto={!!users[sel.user_id]?.photo_updated_at} busy={phBusy || busy || !orgId} size={56}
@@ -577,7 +585,8 @@ export default function StaffBoard({
             {/* ★便 ON-3（0176 ★1 401）: LINE 連携（line_links）＝紐付けのリンクを発行（line_bind_token_create 'membership'・7 日・1 回だけ）→ 本人が LINE で開く。デモは出さない */}
             <FieldStack label="LINE 連携" htmlFor="staff-edit-line-bind">
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }} data-staff-line-bind={lineLinked.has(sel.id) ? "linked" : "none"}>
-                <span style={{ fontSize: 12.5, color: lineLinked.has(sel.id) ? "var(--ok)" : "var(--sub)" }}>{lineLinked.has(sel.id) ? "連携済み（LINE に通知が届きます）" : "未連携"}</span>
+                <span style={{ fontSize: 12.5, color: lineLinked.has(sel.id) ? "var(--ok)" : "var(--sub)" }}>{lineLinked.has(sel.id) ? (lineBlocked.has(sel.id) ? "連携済み" : "連携済み（LINE に通知が届きます）") : "未連携"}</span>
+                {lineBlocked.has(sel.id) && <span className="nox-stpill" style={{ color: "var(--bad)" }} data-staff-line-blocked="1">LINE ブロック中（通知は止まっています・本人が連携のリンクを開き直すと復帰）</span>}{/* ★食い違い 181（12/8 下書き）: キャストの画面（data-cast-line-blocked）と同じ字 */}
                 {!isDemo && <button id="staff-edit-line-bind" type="button" style={btnGhost} disabled={busy} onClick={() => void issueBind(sel)}>{lineLinked.has(sel.id) ? "別の LINE に付け替えるリンク" : "連携のリンクを発行"}</button>}
                 {mig0195On() && lineLinked.has(sel.id) && !isDemo && (isOwner || (sel.role === "staff" && sel.store_id === myStoreId)) && <button type="button" style={btnGhost} disabled={busy} data-staff-line-unlink="1" onClick={() => void unlinkLine(sel)}>紐付けを解除</button>}{/* ★0228（#110）・相談役 11/28 16:35 の 0-2: 店長には自店のスタッフの行にだけ出す（ほかの店長・管理者・オーナーの行はオーナーと管理者にだけ）。関数 line_link_remove は変えない */}
               </div>
@@ -633,7 +642,7 @@ export default function StaffBoard({
                 {roleChangeTargetsOf(roleRaw, sel.role).map((to) => (
                   <button key={to} style={btnGhost} disabled={busy} data-role-to={to} onClick={async () => {
                     if (!confirm(`${users[sel.user_id]?.name ?? ""} を ${roleChangeTextOf(sel.role, to)}しますか？${to === "admin" ? "（管理者は管理者と同じ権限＝解約・移譲・契約と請求・管理者任命だけ不可）" : ""}`)) return;
-                    await rpc("役職を変更", "set_membership_role", { p_membership_id: sel.id, p_new_role: to });
+                    await rpc("役職を変更", "set_membership_role", { p_membership_id: sel.id, p_new_role: to }, (m) => errJa(roleRpcErrJaOf(m))); // ★下書き 12/8（食い違い 282）: no change・self・bad target を和文に
                     setSel(null);
                   }}>{roleChangeTextOf(sel.role, to)}</button>
                 ))}

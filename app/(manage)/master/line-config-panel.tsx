@@ -10,9 +10,9 @@ import * as t from "@/lib/nox/ui/theme";
 import Toast, { Message } from "@/components/ui/toast";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { useIsDemo } from "@/lib/nox/demo/context";
-import { LINE_CONFIG_KEYS, LINE_CONFIG_LABEL, LINE_LIMIT_NOTE, LINE_PLAN_TIERS, LINE_SECRET_KINDS, LINE_SECRET_LABEL, LINE_SECRET_PLACEHOLDER, siteOriginOf, lineConfigErrorOf, lineConfigPatchOf, lineConfiguredOf, lineLimitErrorOf, lineLimitLabelOf, lineLimitStepOf, lineLoginReadyOf, type LineConfig, type LineConfigKey, type LineSecretKind } from "@/lib/nox/line/liff-endpoint";
+import { LINE_CONFIG_KEYS, LINE_CONFIG_LABEL, LINE_DEST_NOTE, LINE_LIMIT_NOTE, LINE_PLAN_TIERS, LINE_SECRET_KINDS, LINE_SECRET_LABEL, LINE_SECRET_PLACEHOLDER, siteOriginOf, lineConfigErrorOf, lineConfigPatchOf, lineConfiguredOf, lineLimitErrorOf, lineLimitLabelOf, lineLimitStepOf, lineLoginReadyOf, type LineConfig, type LineConfigKey, type LineSecretKind } from "@/lib/nox/line/liff-endpoint";
 import { jstMonthOf, lineForecastOf, lineMonthLineOf, lineStatusOf, lineStatusTextOf, type LineMonthRow } from "@/lib/nox/line/push-forecast";
-import { LINE_NOTIFY_COUNT_NOTE, LINE_NOTIFY_DEFAULT, LINE_NOTIFY_KINDS, LINE_NOTIFY_KINDS_SHOWN, LINE_NOTIFY_LABEL, LINE_NOTIFY_OWNER_NOTE, LINE_NOTIFY_SAVE_PENDING_NOTE, LINE_NOTIFY_SAVED_MSG, lineNotifyOf, lineNotifyPatchOf, type LineNotifyKind } from "@/lib/nox/line/notify-kinds"; // ★M-114（裁定459）★0199（種類ごとの保存）
+import { LINE_NOTIFY_COUNT_NOTE, LINE_NOTIFY_DEFAULT, LINE_NOTIFY_KINDS, LINE_NOTIFY_KINDS_SHOWN, LINE_NOTIFY_LABEL, LINE_NOTIFY_NOTE, LINE_NOTIFY_OWNER_NOTE, LINE_NOTIFY_SAVE_PENDING_NOTE, LINE_NOTIFY_SAVED_MSG, lineNotifyOf, lineNotifyPatchOf, type LineNotifyKind } from "@/lib/nox/line/notify-kinds"; // ★M-114（裁定459）★0199（種類ごとの保存）
 import { mig0199On } from "@/lib/nox/rules-0175/flag"; // ★0199（M-114）: 保存は白名単 line_notify の後
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）
 import LineUrls from "@/components/nox/line-urls"; // ★2026-11-22: LINE Developers に貼る URL（運営の代行と同じ部品）
@@ -25,6 +25,13 @@ type Store = { id: string; name: string };
 type LoadPart = "all" | "config" | "notify" | "limit" | "cfg";
 /** 結果の文を出す場所＝押したボタンの近く */
 type MsgAt = "config" | "notify" | "limit";
+/** ★食い違い 117（12/8 下書き）: POST /api/line/secret の語（辞書に無い 3 つ）を和文に。ほかは今までどおり rpcErrJa（forbidden・デモの断りなど） */
+const lineSecretErrJa = (code: string): string =>
+  code === "bad secret" ? "1,000 文字以内で入れてください"
+  : code === "save failed" ? "保存できませんでした。時間をおいてもう一度お試しください"
+  : code === "forbidden store" ? rpcErrJa("forbidden")
+  : code === "bad input" ? "画面を読み直して、もう一度お試しください"
+  : rpcErrJa(code);
 
 export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; isOwner: boolean }) {
   const supabase = createClient();
@@ -82,19 +89,22 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
     const patch = lineConfigPatchOf(form, cfg);
     const botNext = botBasicIdNormOf(botId) || null, botChanged = extraOn && botNext !== (cfg?.bot_basic_id ?? null);
     const auto = extraOn && !isDemo && richMenuAutoOf(!!patch && "liff_id" in patch, !!secrets.access_token.trim()); // ★相談役 ⑤: LIFF ID かアクセストークンを入れた保存のときだけ自動で登録
+    const liffChanged = !!patch && "liff_id" in patch; // ★食い違い 299: LIFF ID が変わった保存（auto の 1 つ目の値と同じ）
     setBusy(true); setErr(null); setMsg(null); setRmMsg(null);
     try {
       if (patch) { const { error } = await supabase.rpc("set_store_line_config", { p_store_id: storeId, p_patch: patch }); if (error) { setErr(rpcErrJa(error.message)); return; } }
       if (botChanged) { const { error } = await supabase.rpc("set_store_line_extra", { p_store_id: storeId, p_patch: { bot_basic_id: botNext } }); if (error) { setErr(rpcErrJa(error.message)); return; } }
+      let savedSome = !!patch || botChanged; // ★食い違い 117（12/8 下書き）: 秘密の値の前に保存した項目があるか（失敗の文に「保存済み」を足す）
       for (const k of LINE_SECRET_KINDS) {
         if (!secrets[k].trim()) continue;
         const res = await fetch("/api/line/secret", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId, kind: k, secret: secrets[k] }) });
-        if (!res.ok) { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(`${LINE_SECRET_LABEL[k]}の保存に失敗: ${rpcErrJa(j.error ?? String(res.status))}`); return; }
+        if (!res.ok) { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(`${LINE_SECRET_LABEL[k]}の保存に失敗: ${lineSecretErrJa(j.error ?? String(res.status))}${savedSome ? "（それより前の項目は保存済みです）" : ""}`); if (savedSome) await load("config"); return; }
+        savedSome = true;
       }
       setSecrets({ channel_secret: "", access_token: "" });
       setMsg(patch || botChanged || secrets.channel_secret || secrets.access_token ? "LINE の設定を保存しました" : "変更がありません");
       await load("config");
-      if (auto) await richMenu("ensure"); // ★相談役 ⑤: 失敗しても設定の保存は済んでいる（理由は別の行）
+      if (auto) await richMenu(liffChanged ? "rebuild" : "ensure"); // ★相談役 ⑤: 失敗しても設定の保存は済んでいる（理由は別の行）。★食い違い 299（12/8 下書き）: LIFF ID を変えた保存は作り直す（ensure は今のメニューがあると古い LIFF ID のまま返す）・トークンだけは今までどおり ensure
     } finally { setBusy(false); }
   }
   async function saveLimit(n: number) {
@@ -137,11 +147,17 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
       </div>
       </details>
       <div style={{ display: "grid", gap: 10, maxWidth: 560 }} data-line-form="1">
-        {LINE_CONFIG_KEYS.map((k) => (
+        {LINE_CONFIG_KEYS.filter((k) => k !== "bot_destination").map((k) => (
           <label key={k} style={row}><span style={t.fieldLabel}>{LINE_CONFIG_LABEL[k]}</span>
-            <input value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} style={t.input} maxLength={100} placeholder={k === "bot_destination" ? "U で始まる 33 文字（任意）" : ""} data-line-field={k} />
+            <input value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} style={t.input} maxLength={100} placeholder="" data-line-field={k} />
           </label>
         ))}
+        <details data-line-dest-fold="1">{/* ★r3 298: destination は「詳しい設定」に畳む（値が入っている時は見出しに印＝open を値で動かすと、消した時に閉じて打てなくなる） */}
+          <summary style={{ cursor: "pointer", fontSize: 12.5, color: "var(--sub)" }}>詳しい設定（bot の destination）{form.bot_destination ? "（destination が入っています）" : ""}</summary>
+          <label style={{ ...row, marginTop: 8 }}><span style={t.fieldLabel}>{LINE_CONFIG_LABEL.bot_destination}<InfoTip>{LINE_DEST_NOTE}</InfoTip></span>
+            <input value={form.bot_destination} onChange={(e) => setForm((f) => ({ ...f, bot_destination: e.target.value }))} style={t.input} maxLength={100} placeholder="U で始まる 33 文字（任意）" data-line-field="bot_destination" />
+          </label>
+        </details>
         {extraOn && (/* ★2026-11-18 夜（相談役 ⑤）: 公式アカウントの ID＝入れると友だち追加が必須（set_store_line_extra） */
           <label style={row}><span style={t.fieldLabel}>公式アカウントの ID（任意）<InfoTip>{BOT_BASIC_ID_NOTE}</InfoTip></span>
             <input value={botId} onChange={(e) => setBotId(e.target.value)} style={t.input} maxLength={41} placeholder="@ で始まる ID（例 @123abcde）" data-line-field="bot_basic_id" />
@@ -175,9 +191,12 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
         <span style={t.fieldLabel}>LINE で送る通知の種類<InfoTip>{LINE_NOTIFY_COUNT_NOTE}</InfoTip></span>
         <div style={{ display: "grid", gap: 4 }}>
           {LINE_NOTIFY_KINDS_SHOWN.map((k) => ( /* ★R2a-4: 催促は出さない */
-            <label key={k} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, minHeight: 32 }} data-line-notify-kind={k} data-line-notify-on={notify[k] ? "1" : "0"}>
+            <div key={k}>{/* ★下書き 12/8（食い違い 116・相談役 12/8）: 種類の名の下に 1 行の注（括弧を 1 つに） */}
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, minHeight: 32 }} data-line-notify-kind={k} data-line-notify-on={notify[k] ? "1" : "0"}>
               <input type="checkbox" checked={notify[k]} disabled={!notifyEditable || busy} onChange={(e) => setNotify((n) => ({ ...n, [k]: e.target.checked }))} aria-label={LINE_NOTIFY_LABEL[k]} />{LINE_NOTIFY_LABEL[k]}{LINE_NOTIFY_DEFAULT[k] ? "（既定 ON）" : "（既定 OFF）"}
             </label>
+            {LINE_NOTIFY_NOTE[k] && <p style={{ ...t.sub, margin: "0 0 0 28px", fontSize: 12 }} data-line-notify-note={k}>{LINE_NOTIFY_NOTE[k]}</p>}
+            </div>
           ))}
         </div>
         {notifyEditable

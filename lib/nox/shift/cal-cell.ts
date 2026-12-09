@@ -40,9 +40,10 @@ export function aheadDaysOf(today: string, n: number = SHORT_DAYS_AHEAD): string
 export function shortDaysAheadOf(today: string, statOf: (ymd: string) => CellStat, n: number = SHORT_DAYS_AHEAD): string[] {
   return aheadDaysOf(today, n).filter((ymd) => { const st = statOf(ymd); return st.required > 0 && st.assigned < st.required; });
 }
-/** 承認待ちの見出し＝「承認待ち 13 件（希望どおり 7・要調整 0・確認待ち 14）」・未処理 0 は「承認待ちなし」 */
+/** 承認待ちの見出し＝「承認待ち 13 件（希望どおり 7・要調整 0・確認待ち 14）」・未処理 0 は「承認待ちなし（確認待ち 14 件）」（確認待ちも 0 なら「承認待ちなし」） */
+// ★下書き 12/8（食い違い 220）: 未処理 0 でも確認待ちがあれば件数を言う（見出しのボタンは確認待ちだけでも押せる）
 export function queueHeadTextOf(n: { pending: number; asIs: number; adjust: number; waiting: number }): string {
-  return n.pending === 0 ? "承認待ちなし" : `承認待ち ${n.pending} 件（希望どおり ${n.asIs}・要調整 ${n.adjust}・確認待ち ${n.waiting}）`;
+  return n.pending === 0 ? (n.waiting > 0 ? `承認待ちなし（確認待ち ${n.waiting} 件）` : "承認待ちなし") : `承認待ち ${n.pending} 件（希望どおり ${n.asIs}・要調整 ${n.adjust}・確認待ち ${n.waiting}）`;
 }
 /** 右端の合計＝「合計 27 件（未処理 13＋確認待ち 14）」 */
 export const queueTotalTextOf = (pending: number, waiting: number): string => `合計 ${pending + waiting} 件（未処理 ${pending}＋確認待ち ${waiting}）`;

@@ -46,6 +46,11 @@ export function nextWageOfPay(p: NextWagePayLike | null | undefined, opts: { sal
   // 'next'（前月の累計で判定）＝months の sales は前月の値＝今期の値は日次の合計。それ以外＝months の値（期首〜今日の累計）
   // ★ON-4 live: core は月次／半月で apply を monthly／half に書き換える＝「前月の累計で判定」は prevMonth ≠ month で見分ける（slide.ts slideBasisForPeriodOf）
   const prevJudged = sb?.apply === "next" || (!!cur && !!cur.prevMonth && cur.prevMonth !== cur.month);
+  // ★r3 265（12/8 の決め＝小さい物の残りの表の 13 行目「daily と current のプランは見込みの行を出さない」）: スライドの見込みは「月次・半月で、前の期の累計で判定する」プランだけに出す（来期の時給が今期の累計で決まる形）。
+  //   slideBasis.apply の値（core.ts:290 の slideBasisForPeriodOf・pay.ts:543）＝'next'＝日次で前月の合計で判定（pay.ts が作る形・期間のプランは core が書き換える）／'monthly'・'half'＝期間のプラン（prevMonth≠month＝前の期の累計・prevMonth＝month＝今の期の累計）／'daily'＝日次の件数基準（slideScopeFreezeOf）／無い＝日次で今日の値。
+  //   出さない＝null を返すだけ（行は額 0 の表示＝breakdown-lines.ts:258・式・額・丸めは触らない）。報酬率の軸（canon.forecast）は上で返すので今のまま。
+  const periodNext = (sb?.apply === "monthly" || sb?.apply === "half") && !!cur && !!cur.prevMonth && cur.prevMonth !== cur.month;
+  if (!periodNext) return null;
   const salesNow = prevJudged || !cur ? fromDays("sales") : cur.sales;
   const ptsNow = prevJudged || !cur ? fromDays("pts") : cur.pts;
   if ((opts.salesOn ?? true) && (plan.salesSlide?.length ?? 0) > 0) return slideNextWageOf({ base, slides: plan.salesSlide!, value: salesNow, axis: "sales" });

@@ -37,6 +37,10 @@ function diffKeys(before: Record<string, unknown> | null, after: Record<string, 
   }
   return out;
 }
+// ★食い違い 318: 記録の型＝前後とも無し（操作の記録だけ）／前だけ無し（新規）／後だけ無し（削除）／両方あり（変更）
+type LogKind = "none" | "new" | "del" | "change";
+const logKindOf = (l: { before_json: unknown; after_json: unknown }): LogKind =>
+  l.before_json === null && l.after_json === null ? "none" : l.before_json === null ? "new" : l.after_json === null ? "del" : "change";
 
 // ★束の候補（12/01 写し 121）: DB の時刻の字（UTC・…+00:00）をそのまま切っていた＝「2026-12-01 07:28:07」と UTC で出ていた＝JST に直してから切る（lib/nox/audit/alerts.ts:49 と同じ形）
 const fmtAt = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString().replace("T", " ").slice(0, 19);
@@ -367,9 +371,10 @@ export default function AuditBoard({ users, stores }: {
                 <span className="act" title={l.action}>{auditActionJa(l.action)}</span>
                 <span className="tgt" style={{ flex: 1 }} />
                 <span style={{ flex: "0 0 96px", color: "var(--v2-text)" }}>{userName(l.actor_user_id)}</span>
-                <span style={{ color: l.before_json === null ? "var(--ok)" : "var(--gold2)", fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap" }}>
-                  {l.before_json === null ? "新規" : `変更 ${diffs.length}項目`}
-                </span>
+                {(() => { const k = logKindOf(l); /* ★食い違い 318: 前後とも無い記録に「新規」を付けない・削除は「削除」 */ return (
+                <span style={{ color: k === "new" ? "var(--ok)" : k === "change" ? "var(--gold2)" : k === "del" ? "var(--v2-text)" : "var(--sub)", fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap" }} data-audit-kind={k}>
+                  {k === "none" ? "記録のみ" : k === "new" ? "新規" : k === "del" ? "削除" : `変更 ${diffs.length}項目`}
+                </span>); })()}
               </div>
             </div>
           );
@@ -406,7 +411,16 @@ export default function AuditBoard({ users, stores }: {
               <div className="nox-listrow"><span style={{ flex: 1 }}>店舗 / IP</span><b>{storeName(l.store_id)}{l.ip ? ` ・ ${l.ip}` : ""}</b></div>
               <div style={{ margin: "10px 0 0" }}>
                 <span style={{ fontSize: 11.5, color: "var(--sub)", fontWeight: 700 }}>変更内容</span>
-                {l.before_json === null ? (
+                {logKindOf(l) === "none" ? (/* ★食い違い 318: 前後とも無い＝「null」と出さない */
+                  <p style={{ margin: "6px 0 0", color: "var(--sub)", fontSize: 12 }}>変更前・変更後の内容はありません（操作の記録だけです）</p>
+                ) : logKindOf(l) === "del" ? (/* ★食い違い 318: 削除＝消した中身（変更前）を出す */
+                  <>
+                    <p style={{ margin: "6px 0 0", color: "var(--sub)", fontSize: 12 }}>削除した内容（変更前）</p>
+                    <pre style={{ margin: "6px 0 0", whiteSpace: "pre-wrap", wordBreak: "break-all", color: "var(--ink)", fontSize: 11.5, background: "var(--card2)", borderRadius: 8, padding: 8 }}>
+                      {JSON.stringify(l.before_json, null, 1)}
+                    </pre>
+                  </>
+                ) : l.before_json === null ? (
                   <pre style={{ margin: "6px 0 0", whiteSpace: "pre-wrap", wordBreak: "break-all", color: "var(--ink)", fontSize: 11.5, background: "var(--card2)", borderRadius: 8, padding: 8 }}>
                     {JSON.stringify(l.after_json, null, 1)}
                   </pre>

@@ -4,6 +4,8 @@
 export const LINE_CONFIG_KEYS = ["login_channel_id", "liff_id", "bot_destination"] as const;
 export type LineConfigKey = (typeof LINE_CONFIG_KEYS)[number];
 export const LINE_CONFIG_LABEL: Record<LineConfigKey, string> = { login_channel_id: "LINE ログイン チャネル ID", liff_id: "LIFF ID", bot_destination: "bot の destination（任意）" };
+/** ★r3 298（12/8 の決め＝小さい物の残りの表）: destination の欄は「詳しい設定」に畳み、何の値かを書く（違う値だと Webhook が全部 401 になり、友だち追加への返事とブロックの記録が止まる・画面には出ない） */
+export const LINE_DEST_NOTE = "Webhook の destination（bot の ID）。分からなければ空のまま";
 export const LINE_SECRET_KINDS = ["channel_secret", "access_token"] as const;
 export type LineSecretKind = (typeof LINE_SECRET_KINDS)[number];
 export const LINE_SECRET_LABEL: Record<LineSecretKind, string> = { channel_secret: "チャネルシークレット（Messaging API）", access_token: "チャネルアクセストークン（長期・Messaging API）" };
@@ -64,7 +66,7 @@ export function lineLimitStepOf(cur: number, dir: -1 | 1): number {
   const below = [...LINE_PLAN_TIERS].reverse().find((t) => t < cur);
   return dir === 1 ? (above ?? cur) : (below ?? cur);
 }
-export const LINE_LIMIT_NOTE = "上限を超えそうでも、アプリから通知を止めることはありません（LINE 側が 429 を返した分は台帳に残ります）。";
+export const LINE_LIMIT_NOTE = "お知らせは、上限に足りない時は送りません。シフトの通知は上限を見ずに送ります（LINE が断った分は届きません・台帳に残ります）。"; // ★r3 115（12/8 の決め＝小さい物の残りの表）: 前は「上限を超えそうでも、アプリから通知を止めることはありません」＝お知らせは上限で止まる今の動きと合わなかった
 export const LINE_SECRET_PLACEHOLDER = "変更時のみ入力";
 export const LINE_BIND_NOTE = "このリンクを本人の LINE へ送ってください（7 日有効・1 回だけ）。開くと LINE でログインし、この人として紐付きます。";
 /** 台帳の kind＝0176 の CHECK（line_push_log.kind）と 1 字一致（4 つ）。キャスト通知は shift_*→shift_changed／それ以外→notice に写す */

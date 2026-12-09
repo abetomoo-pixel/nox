@@ -120,7 +120,7 @@ export default function DeductionPanel({
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line2)" }}>
             <p style={{ fontSize: 13, margin: "0 0 6px" }}>
               送りの基本額: <strong style={{ color: "var(--champ)" }}>{okuriBase > 0 ? `${okuriBase.toLocaleString()} 円` : "未設定"}</strong>
-              <span style={{ fontSize: 12, color: "var(--sub)" }}>（発行フォームの金額に初期表示・日毎・人毎に発行時変更できます）</span>
+              <span style={{ fontSize: 12, color: "var(--sub)" }} data-okuri-base-note="1">（発行フォームの金額に初期表示・日毎・人毎に発行時変更できます。本人の退勤と店の端末の記録は、この額のままです{okuriMode === "flat" ? "（送りの区分を付けたキャストは区分の額）" : ""}）</span>{/* ★r3 版 7（食い違い 69 の残り ア）: 本人の退勤と店の端末の記録の額＝okuriRecordAmountOf（lib/nox/shift/okuri-self.ts:34〜40）＝定額の店で区分の付いたキャストは区分の額（okuriTiersInEffectOf＝okuri-mode.ts:81〜83）・ほかはこの額。欄は送りの方式が「なし」以外の店に出る（okuriAsks） */}
             </p>
             {isOwner ? (
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

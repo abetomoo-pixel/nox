@@ -28,7 +28,7 @@ const mn = src("app/mine/notices/page.tsx"), nb = src("app/(manage)/notices/noti
 const order = (s: string, a: string, b: string, c: string) => { const x = s.indexOf(a), y = s.indexOf(b, x), z = s.indexOf(c, y); return x > 0 && y > x && z > y; };
 check("n(3-1) キャストのお知らせ：日時・場所（NoticeRsvpInfo）→ 本文 → 掲載期限 → 参加／不参加（hideInfo）", order(mn, "{mig0201iOn() && <NoticeRsvpInfo n={n} />}", "{n.body as string}", "nowMs={nowMs} hideInfo />"));
 check("n(3-2) 店の一覧：日時・場所 → 本文 → 掲載期限 → 参加／不参加・作る側の集計の重複の行は外す", order(nb, "{mig0201iOn() && <NoticeRsvpInfo n={n} />}", '<p className="nox-nbody">{n.body}</p>', "onDone={load} hideInfo />") && !nb.includes('{n.rsvp && <div className="num" style={{ color: "var(--ink)" }}>{rsvpLinesOf(n).join("・")}</div>}'));
-check("n(3-3) 掲載確認：件名 → 日時・場所 → 本文 の見本・LINE プレビュー：件名 → 日時・場所 → 本文 → 案内", nb.includes('data-notice-confirm-preview="1"') && order(nb, "<b>{fTitle.trim() || \"お知らせの件名\"}</b>", "data-notice-preview-rsvp=\"1\"", "{NOTICE_LINE_RSVP_TAIL}"));
+check("n(3-3) 掲載確認：件名 → 日時・場所 → 本文 の見本・LINE プレビュー：件名 → 日時・場所 → 本文 → 案内", nb.includes('data-notice-confirm-preview="1"') && order(nb, "<b>【{storeName || \"お店\"}】{fTitle.trim() || \"お知らせの件名\"}</b>", "data-notice-preview-rsvp=\"1\"", "{NOTICE_LINE_RSVP_TAIL}"));
 const lt0 = noticeLineTextOf({ storeName: "CLUB ACE", title: "ミーティング", body: "本文" });
 const lt1 = noticeLineTextOf({ storeName: "CLUB ACE", title: "ミーティング", body: "本文", rsvpLines: ["日時 11/20（金）19:00", "場所 店"] });
 check("n(3-4) LINE の本文：出欠なしは今までどおり・出欠つきは件名 → 日時・場所 → 本文 → 案内", lt0 === "【CLUB ACE】ミーティング\n\n本文" && lt1 === `【CLUB ACE】ミーティング\n\n日時 11/20（金）19:00\n場所 店\n\n本文\n\n${NOTICE_LINE_RSVP_TAIL}` && src("app/api/line/notice/route.ts").includes("rsvpLines: rsvpLinesOf(n as unknown as NoticeRsvpCols)"));

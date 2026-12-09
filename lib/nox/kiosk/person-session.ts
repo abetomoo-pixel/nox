@@ -46,6 +46,8 @@ export const KIOSK_PERSON_PIN_NOTE = "店長・スタッフ（レジを任され
 export const KIOSK_PERSON_DENY_ADMIN = "管理者は通常のログインをお使いください（この端末の PIN の入口は店長・スタッフ用です）";
 /** ★食い違い #44（相談役 11/26 22:10 の段イ）: route の forbidden はキャストにも返る（レジの許可が無い・店がキャストのレジを使わない）＝管理者向けの文だけでは意味が通らない。役を問わない 1 行 */
 export const KIOSK_PERSON_DENY = "この人は端末で本人の画面を開けません（管理者は通常のログイン・キャストはレジの許可が要ります）";
+/** ★#51（12/8）: (manage)/layout が本人セッションの役で通さなかった時の行き先 /kiosk?person=deny を /kiosk が読む（純関数・URL の検索部分だけを見る） */
+export const kioskPersonDeniedOf = (search: string): boolean => new URLSearchParams(search).get("person") === "deny";
 export const kioskPersonBandTextOf = (name: string | null, minutes: number): string => `端末で${name ? ` ${name} さんとして` : ""}操作中・無操作 ${minutes} 分でキオスクへ戻ります`;
 export const KIOSK_PERSON_LEAVE = "キオスクへ戻る";
 /** ★起票342（段ア・2026-11-26）: 店の端末で本人として入っている間の「自分の情報」＝ログアウトの代わりの 1 行（ログアウトは端末をログインの画面で止めた） */

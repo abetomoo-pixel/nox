@@ -13,6 +13,9 @@ export const unbanRedoShownOf = (a: { isActive: boolean; isSelf: boolean; isOwne
 
 /** ★食い違い 112（束 L・12/3）: 兼務（キャストとしても在籍中）でログインを止めなかった時に、成功の文の後ろに足す注記（route の banned:false・reason 'other active role'） */
 export const RETIRE_OTHER_ROLE_NOTE_STAFF = "（キャストとしても在籍中のため、ログインは止めていません。キャストとしてのログインは続きます）";
+/** ★r3 377（12/9）: route（/api/auth/retire）は ban の後のセッションの削除に失敗すると 200 と warn を返す＝前は画面が warn を読まず成功だけを出した（124 と同じ形）。ログインは止まっているが、開いている画面は印の期限まで残る */
+export const RETIRE_SESSIONS_WARN_NOTE = "（ログインは止めました。ただ、開いている画面のログインを切れませんでした＝その画面は印の期限まで開いたままのことがあります。「ログインの止めをやり直す」から、もう一度切れます）";
+export const retireWarnOf = (j: { warn?: unknown } | null | undefined): boolean => typeof j?.warn === "string" && j.warn.length > 0;
 export const RETIRE_OTHER_ROLE_NOTE_CAST = "（スタッフとしても在籍中のため、ログインは止めていません。スタッフとしてのログインは続きます）";
 /** ★食い違い 112：在籍を解除する前の確かめの文（前＝「ログイン権限が即時に失効します」＝兼務の人は止まらない・出し済みの印は期限まで残る）
  *  ★114（裁定588）: 店の端末（キオスク）の PIN も消える事（staff_deactivate が staff_pin を消す＝0228:208）を 1 文で足す＝キャストの退店の窓（casts-board.tsx の「キオスク打刻ができなくなります」）とそろえる */

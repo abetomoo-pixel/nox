@@ -23,7 +23,8 @@ import PageHead from "@/components/ui/page-head";
 import Link from "next/link";
 import { useRouter } from "next/navigation"; // ★M2-7
 import { createClient } from "@/lib/supabase/client";
-import { bizDateOf } from "@/lib/nox/biz-date";
+import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
+import InfoTip from "@/components/ui/info-tip"; // ★r3 337: 本日の同伴の数え方の 1 行
 import { fmtWin, hm2min } from "@/lib/nox/shift-time";
 import * as t from "@/lib/nox/ui/theme";
 import CastAvatar from "@/components/ui/cast-avatar";
@@ -71,8 +72,18 @@ const dowOf = (ymd: string) => {
 const mdOf = (iso: string) =>
   new Date(iso).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" });
 
-export default function DashboardBoard({ storeId, storeName, cutoff, casts, shortcuts, stores = [], isOwner = false, isManagerUp = false, registerNote = null, deniedNote = null }: {
+/** ★r3 337（12/9）: 本日の同伴の数え方（カードの ⓘ） */
+export const HOME_DOHAN_NOTE = "営業中の卓も入れた、同伴のキャストの人数です（1 人が 2 卓でも 1 人）。日報の「同伴」（会計が済んだ伝票の数）とは数え方が違います。";
+export default function DashboardBoard({ storeId, storeName, cutoff, casts, castNames = [], shortcuts, stores = [], isOwner = false, isManagerUp = false, registerNote = null, deniedNote = null, dohanCardShown = false, shiftLinkShown = true, registerLinkShown = true }: {
+  /** ★r3 版 6（12/9）: 要承認の「予約の申請」の行の /register へのリンクを出すか（会計の許しのある人）。件数の行は今のまま */
+  registerLinkShown?: boolean;
+  /** ★r3 版 5（12/9）: 「今日のシフト」のカードの /shift へのリンクを出すか＝クイック操作の「シフト」と同じ判定（店長以上・シフトの許しのあるスタッフ）。カード（今日のシフトの数）は今のまま出す */
+  shiftLinkShown?: boolean;
+  /** ★r3 337（12/9）: 「本日の同伴」のカードを出すか＝レジの入口と同じ判定（店長以上・会計の許しがあり出勤中のスタッフ＝伝票と名簿を読める人の内側） */
+  dohanCardShown?: boolean;
   storeId: string; storeName: string; cutoff: string; casts: Cast[];
+  /** ★食い違い 306: 売上ランキングの名前（退店した人も含む＝is_active で絞らない・analytics と同じ） */
+  castNames?: { id: string; name: string }[];
   shortcuts: { href: string; label: string }[]; // ★306-16: icon は NavIcon（href キー）
   /** ★M-159（2026-11-11）: 出勤していない間のレジの案内（レジが許可されたスタッフだけ・それ以外は null） */
   registerNote?: string | null;
@@ -100,6 +111,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
   const bizToday = bizDateOf(new Date().toISOString(), curCutoff);
   const month = bizToday.slice(0, 7);
   const [atts, setAtts] = useState<Att[]>([]);
+  const [dohanCasts, setDohanCasts] = useState(0); // ★r3 337: 本日の同伴＝その営業日の伝票（open・closed）の名簿の同伴のキャストの人数
   const [monthSales, setMonthSales] = useState(0);
   const [reportDays, setReportDays] = useState(0);
   const [ranking, setRanking] = useState<RankRow[]>([]);
@@ -151,11 +163,20 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
     setGuaNotices(guaranteeNoticesOf(casts.filter((c) => !sid || c.store_id === sid).map((c) => ({ name: c.name, rows: rowsOf[c.id] ?? [] })), calToday));
     const reports = (rs ?? []) as ReportRow[];
     setAtts((at ?? []) as Att[]);
+    // ★r3 337（Agoora 12/9「キャストの人数で数える」）: その営業日（日報と同じ切り方＝開卓の時刻が [切替の時刻, 翌日の切替の時刻)）の伝票のうち open と closed に付いた同伴（check_nominations.is_dohan）のキャストの人数（1 人が 2 卓でも 1）。
+    //   void は外す。merged は外す＝合算は名簿を合算先へ移す（0190 check_merge:2184）・同じキャストが両方にいる時は断る（:2169）＝合算先（open）で 1 回だけ数える。読めない人はカードごと出さない（dohanCardShown）＝読まない
+    if (dohanCardShown) {
+      const { startIso, endIso } = bizDateRange(bizToday, curCutoff);
+      const { data: ck } = await supabase.from("checks").select("id").in("status", ["open", "closed"]).gte("started_at", startIso).lt("started_at", endIso).match(storeFilter);
+      const ids = ((ck ?? []) as { id: string }[]).map((c) => c.id);
+      const { data: dn } = ids.length ? await supabase.from("check_nominations").select("cast_id").in("check_id", ids).eq("is_dohan", true) : { data: [] };
+      setDohanCasts(new Set(((dn ?? []) as { cast_id: string }[]).map((n) => n.cast_id)).size);
+    }
     setMonthSales(reports.reduce((a, r) => a + r.cash + r.card_gross + r.uri + r.other, 0));
     setReportDays(reports.length);
     setRanking(((rk ?? []) as RankRow[]).slice(0, 5));
     setRankLoaded(true);
-    setSalesRanking(castSalesRankingOf((sr ?? []) as CastSalesRow[], (id) => casts.find((c) => c.id === id)?.name ?? "—").slice(0, 5));
+    setSalesRanking(castSalesRankingOf((sr ?? []) as CastSalesRow[], (id) => casts.find((c) => c.id === id)?.name ?? castNames.find((c) => c.id === id)?.name ?? "—").slice(0, 5)); // ★食い違い 306: 退店した人の名前も引く
     setTodayShifts((sh ?? []) as Shift[]);
     setNeeds((ns ?? []) as Need[]);
     setNotices((nt ?? []) as Notice[]);
@@ -180,7 +201,6 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
 
   const castName = (id: string) => casts.find((c) => c.id === id)?.name ?? "?";
   const present = atts.filter((a) => PRESENT.has(a.status));
-  const dohanToday = atts.filter((a) => a.status === "dohan").length;
   const allStoresView = mig0203On() && isOwner && stores.length > 1 && !curStoreId; // ★0203（12:00 の ■2-c）: ホームの「全店（合計）」
   const honMonth = ranking.reduce((a, r) => a + r.hon_count, 0);
 
@@ -205,6 +225,10 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
   const lateToday = atts.filter((a) => a.status === "late").length;
   const absentToday = atts.filter((a) => a.status === "absent").length;
   const proposedToday = todayShifts.filter((s) => s.status === "proposed").length;
+  // ★下書き 12/8（食い違い 307 案 A）: 「本日の出勤 / M名」と「出勤予定」は確定と確認待ち（confirmed・proposed）だけを数える＝店の仮（planned・辞退を含む）は本人に見えないので外す。
+  //   充足（todayBands）は S-1 と同じ式のまま（全行）・「確定 a / 予定 b」の b に「うち調整中 c」を添える
+  const expectedToday = todayShifts.filter((s) => s.status === "confirmed" || s.status === "proposed").length;
+  const plannedToday = todayShifts.filter((s) => s.status === "planned").length;
   const worstBand = todayBands.reduce<(typeof todayBands)[number] | null>(
     (w, b) => (b.required - b.assigned > (w ? w.required - w.assigned : 0) ? b : w), null);
   const hmOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
@@ -221,7 +245,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
     <div className="nox-mv1 nox-mv1-sm">
       {deniedNote && <p className="nox-inset" role="status" data-denied-note="1" style={{ fontSize: 13, margin: "0 0 12px", padding: "8px 12px" }}>{deniedNote}</p>/* ★M-169 */}
       {/* ★便 SH-UI-c2 C2-13: 最上段（デモ帯の直下）＝要承認カード（店長・オーナー＝種別ごとの行と承認／却下・スタッフ＝自分の申請の状態） */}
-      <PendingCard storeId={curStoreId} role={isManagerUp ? "manager" : "staff"} />
+      <PendingCard storeId={curStoreId} role={isManagerUp ? "manager" : "staff"} registerLinkShown={registerLinkShown} />
       {/* 段0R 第1陣: モック .head を新シェルの nox-hero へ（ページ名＋店名＋営業日） */}
       <PageHead eyebrow="STORE OVERVIEW" title="ホーム"
         desc="本日の出勤・同伴、今月の売上（締め済み日報）、やることの状況をひと目で確認します。"
@@ -249,14 +273,16 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
         <div className="nox-kpi">
           {/* ★裁定157（v2.1 M8）: 「N / 予定N名」＋内訳「未着・遅刻／欠勤」（atts の既存 status から導出・式不変） */}
           <div className="lbl">本日の出勤</div>
-          <div className="val num">{present.length}<small>/ {todayShifts.length}名</small></div>
+          <div className="val num">{present.length}<small>/ {expectedToday}名</small></div>{/* ★下書き 12/8（食い違い 307）: 前 todayShifts.length（店の仮・辞退も数えていた） */}
           <div className="sub">未着・遅刻 {lateToday}・欠勤 {absentToday}・確定シフト {confirmedToday}人</div>
         </div>
-        <div className="nox-kpi">
-          <div className="lbl">本日の同伴</div>
-          <div className="val num">{dohanToday}<small>件</small></div>
-          <div className="sub">出勤のうち同伴</div>
+        {dohanCardShown && (/* ★r3 337: 前は勤怠の区分 'dohan'（0175 で外れた）を数えて、いつも 0 だった */
+        <div className="nox-kpi" data-home-dohan={dohanCasts}>
+          <div className="lbl">本日の同伴<InfoTip>{HOME_DOHAN_NOTE}</InfoTip></div>
+          <div className="val num">{dohanCasts}<small>人</small></div>
+          <div className="sub">営業中の卓も入れた人数</div>
         </div>
+        )}
         {/* money＝売上カードの意味づけ（モック .kpi.money と同じマーカー）。
             段0R 第1陣その2: 金の3役（選択・主ボタン・バッジ）に KPI 強調は含まれないため
             gold 枠は撤去し、枠は他カードと同一・数値は白（.val の var(--ink)）。 */}
@@ -267,8 +293,8 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
         </div>
         <div className="nox-kpi">
           <div className="lbl">本指名（今月）</div>
-          <div className="val num">{honMonth}<small>本</small></div>
-          <div className="sub">ランキング上位5名の合計</div>
+          <div className="val num">{allStoresView ? "—" : <>{honMonth}<small>本</small></>}</div>{/* ★食い違い 306: 全店ではランキングを読まない＝0 本と出さない */}
+          <div className="sub">{allStoresView ? "店を選ぶと出ます" : "ランキング上位5名の合計"}</div>
         </div>
       </div>
 
@@ -305,17 +331,17 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9 }}>
           <h2 style={{ ...secTitle, margin: 0 }}>今日のシフト</h2>
           {/* ★裁定154（M12／M15）: 不足があるときは導線文言を「追加配置へ」に（遷移先は同じ /shift＝日付起点の配置面・裁定121） */}
-          <Link href="/shift" className="nox-link" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }}>{shortageToday > 0 ? "追加配置へ ›" : "シフト管理へ ›"}</Link>
+          {shiftLinkShown && <Link href="/shift" className="nox-link" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }} data-home-shift-link="1">{shortageToday > 0 ? "追加配置へ ›" : "シフト管理へ ›"}</Link>}{/* ★r3 版 5: シフトの許しの無いスタッフには出さない（/shift は戻される） */}
         </div>
         <div className="nox-hshift">
-          <span className={`nox-stpill ${todayFill === "none" ? "" : todayFill}`}>{FILL_LABEL[todayFill]}</span>
-          <span className="num">確定 {confirmedToday} / 予定 {todayShifts.length - confirmedToday}</span>
+          {allStoresView ? <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }} data-fill-all="1">充足は店を選ぶと出ます</span> /* ★食い違い 306: 必要人数は店ごと＝全店のシフトを各店の必要人数と比べない */ : <span className={`nox-stpill ${todayFill === "none" ? "" : todayFill}`}>{FILL_LABEL[todayFill]}</span>}
+          <span className="num">確定 {confirmedToday} / 予定 {todayShifts.length - confirmedToday}{plannedToday > 0 ? `（うち調整中 ${plannedToday}）` : ""}</span>{/* ★下書き 12/8（食い違い 307）: 充足と同じ全行の数のまま、店の仮（planned）の数を添える */}
           {/* ★裁定154（M9）: 不足は最悪バンドの帯ラベル付き（from–to・計算済み todayBands から表示のみ） */}
-          <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>
+          {!allStoresView && <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>
             {requiredToday > 0
               ? `必要 ${requiredToday}人${shortageToday > 0 && worstBand ? `・${bandLabel(worstBand)} あと${shortageToday}人` : ""}`
               : "必要人数 未設定"}
-          </span>
+          </span>}
           {/* ★裁定154（M14）: 仮シフト未確認＝proposed 件数（0 件は出さない） */}
           {proposedToday > 0 && (
             <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>・配置の未確認 {proposedToday}名</span>
@@ -323,14 +349,14 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, shor
         </div>
         {/* ★裁定154（M22）: 4分割＝出勤予定／出勤済み／未着・遅刻／欠勤（atts・todayShifts の既存 state から導出） */}
         <div className="nox-repsum" style={{ marginBottom: 8 }}>
-          <div className="nox-rs"><div className="l">出勤予定</div><div className="v num">{todayShifts.length}<small>名</small></div></div>
+          <div className="nox-rs"><div className="l">出勤予定</div><div className="v num">{expectedToday}<small>名</small></div></div>{/* ★下書き 12/8（食い違い 307）: 確定と確認待ちだけ */}
           <div className="nox-rs"><div className="l">出勤済み</div><div className="v num">{arrivedToday}<small>名</small></div></div>
           <div className="nox-rs"><div className="l">未着・遅刻</div><div className="v num">{lateToday}<small>名</small></div></div>
           <div className="nox-rs"><div className="l">欠勤</div><div className="v num">{absentToday}<small>名</small></div></div>
         </div>
         {/* ★裁定154／159（M23）: 時間帯バー＝todayBands の展開（計算済み・表示のみ）。色は既存ピルと同じ nox-stpill の
             ok／warn／ng（裁定B の3色＝警告面）＝Danger 系トークンは使わない。 */}
-        {todayBands.length > 0 && (
+        {!allStoresView && todayBands.length > 0 && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
             {todayBands.map((b) => (
               <span key={`${b.from_min}-${b.to_min}`} className={`nox-stpill ${b.fill === "none" ? "" : b.fill}`}>

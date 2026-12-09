@@ -90,7 +90,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
   const dp = src("app/(manage)/dashboard/page.tsx"), pg = src("app/(manage)/shift/mine/page.tsx"), card = src("app/mine/schedule-card.tsx");
   check("c201(6-2) M-160 ホームのカード（スタッフ・店長・シフトの権限が無くても）と自分の分だけの一覧ページ（/shift/mine＝全体の表は出さない）・部品は readOnly で確認／辞退を出さない",
     dp.includes('const my = role === "staff" || role === "manager" ? await myStaffScheduleOf(supabase, cutoffOf(store)) : null;') && dp.includes('<Link href="/shift/mine"') && pg.includes("<ScheduleCard tabs={my.tabs} readOnly")
-    && !pg.includes("ShiftBoard") && card.includes("{x.proposed && !readOnly && <ShiftConfirmButton") && card.includes("{wishHref && <Link href={wishHref}"));
+    && !/(^|[^A-Za-z])ShiftBoard/.test(pg) /* ★下書き 12/8（食い違い 326）: 前 !pg.includes("ShiftBoard")＝全体の表（ShiftBoard）は出さないまま・許可の無いスタッフの希望の板（StaffShiftBoard）は出す */ && card.includes("{x.proposed && !readOnly && <ShiftConfirmButton") && card.includes("{wishHref && <Link href={wishHref}"));
 }
 
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }

@@ -67,6 +67,6 @@ export function roleRpcErrJaOf(msg: string): string {
   if (/bad role/.test(msg)) return "役割の指定が正しくありません";
   if (/no change/.test(msg)) return "すでにその役割です";
   if (/forbidden/.test(msg)) return "管理者の任命・解除と管理者の変更は管理者のみ行えます";
-  if (/billing locked/.test(msg)) return "ご契約の手続きが必要です";
+  if (/billing locked/.test(msg)) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の手続きが必要です」＝辞書 lib/nox/errors の字へ */;
   return msg;
 }

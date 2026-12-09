@@ -58,11 +58,13 @@ export default function DrinkClaimQueue({ storeId }: { storeId?: string } = {}) 
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase
+    // ★162（12/8）: 今の店の申告だけ（ホームの件数 app/api/home/pending と同じ店で数える・2 店以上のオーナーでよその店の申告が混ざらない）
+    let qy = supabase
       .from("drink_claims")
       .select("id, qty, status, created_at, cast_id, check_id, casts(name), products(name, price, back_mode, back_value, unit4_json), checks(nom_type)")
-      .eq("status", "pending")
-      .order("created_at", { ascending: true });
+      .eq("status", "pending");
+    if (storeId) qy = qy.eq("store_id", storeId);
+    const { data } = await qy.order("created_at", { ascending: true });
     const rows = (data ?? []) as Claim[];
     setClaims(rows);
     // ★R-2b: 申告キャストの名簿行（nom_kind/is_dohan）を1回で読む＝目安式をキャスト別キーへ。

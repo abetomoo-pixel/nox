@@ -5,7 +5,8 @@ import { getSessionRole } from "@/lib/nox/auth";
 import AnalyticsBoard from "./analytics-board";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
 import { salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287: 小計の店だけ「請求額」の注を出す
-import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
+import { mig0201qOn, mig0203On } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
+import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★食い違い 289: 店の初めの値＝今見ている店
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,12 @@ export default async function AnalyticsPage() {
   const { data: stores } = await supabase.from("stores").select("id, name, settings_json").order("name"); // ★287: settings_json は売上の基準（sales_basis）を見るだけ（画面へは印 1 つだけ渡す）
   const { data: casts } = await supabase.from("casts")// 段P/A2: photo_updated_at＝ランキングのアバターを写真にする（null=写真なし＝頭文字）。
     .select("id, name, store_id, is_active, photo_updated_at");
+  const defaultStoreId = mig0203On() ? await currentStoreIdOf(supabase) : null; // ★食い違い 289（staff/page と同じ形）: 旗 false は今のまま（名前の順で先頭の店）
   return (
     <AnalyticsBoard
       stores={((stores ?? []) as { id: string; name: string; settings_json: Record<string, unknown> | null }[]).map((s) => ({ id: s.id, name: s.name, ...(salesBasisOf(s.settings_json, mig0201qOn()) === "subtotal" ? { salesSubtotal: true } : {}) }))}
       casts={(casts ?? []) as { id: string; name: string; store_id: string; is_active: boolean; photo_updated_at: string | null }[]}
+      defaultStoreId={defaultStoreId}
       isOwner={role === "owner"}  // E8-6 #17: 全店合算トグルの表示ゲート（真の防御は RPC の owner 判定）
     />
   );

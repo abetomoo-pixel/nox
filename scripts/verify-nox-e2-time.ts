@@ -6,6 +6,8 @@
  */
 import fs from "node:fs";
 import { overstayWhoOf, extLineOfV2, CLOSE_BLOCK_OVERSTAY_JA } from "../lib/nox/register/e2-time"; // ★束 E-2 版 2
+import { prepayBadgeOf, stayEndAtOf, STAY_UNPAID_NOTE, STAY_UNPAID_SAVE } from "../lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
+import { stayUntilInitOf, STAY_UNPAID_NOTE_MANUAL, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME } from "../lib/nox/register/e2-time"; // ★P 版 2・版 3（12/9・相談役の答え 2・3・問い 2・3 の答え）
 import { startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureExtOf, overstayDueOf, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, timeNearOf, LEAVE_COPIED_JA } from "../lib/nox/register/e2-time";
 import { MIG_0283_APPLIED, MIG_0284_APPLIED, MIG_0285_APPLIED, mig0285On, __set0285ForTest } from "../lib/nox/rules-0175/flag";
 const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
@@ -83,5 +85,55 @@ check("e2(3-6) 0285：check_close の 'overstay unanswered'", M[2].includes("rai
   check("e2(2-13) ★版 2 の d・e・f：帯のどの方（2 本以上）・「会計を完了」を先に止める（字）・新しい版の回の行の削除", rb2.includes("rows.length >= 2 && <span data-overstay-who") && rb2.includes("disabled={!allCovered || closeOverstayBlock}") && rb2.includes(CLOSE_BLOCK_OVERSTAY_JA.slice(0, 0) + "CLOSE_BLOCK_OVERSTAY_JA}") && rb2.includes("data-remove-ext-v2")); }
 { const m7 = src("supabase/migrations/0287_leave_same_minute_ext_sum.sql");
   check("e2(3-7) ★0287：単一トランザクション・同じ分の柵 2 つ・返りの延長の額は全部の会計", (m7.match(/^begin;$/gm) ?? []).length === 1 && m7.trimEnd().endsWith("commit;") && m7.split("date_trunc('minute', v_left) = date_trunc('minute', v_chk.started_at)").length - 1 === 2 && m7.includes("where l.check_id = p_check_id and l.fee_kind = 'extension';")); }
+// ★P（12/9・Agoora「あるべき形でいい」・相談役の答え 1〜8）: 先払いの札と案 甲
+{ const E = new Date(at(90)).toISOString(); const P = (now: number, paidA: boolean, settled: string | null = null) => prepayBadgeOf({ endAt: E, endSettledAt: settled, paidA, nowMs: now });
+  check("e2(1-21) ★P 先払いの札：end_at が無い＝null（今の札のまま）", prepayBadgeOf({ endAt: null, endSettledAt: null, paidA: true, nowMs: at(80) }) === null && prepayBadgeOf({ endAt: undefined, endSettledAt: null, paidA: false, nowMs: at(80) }) === null);
+  const a = P(at(89), true), a2 = P(at(89) + 30_000, true), b = P(at(90), true), c = P(at(91), true), c2 = P(at(91) - 1, true);
+  check("e2(1-22) ★P 入金あり（答え 1）：1 分前＝「先払い済み・21:30まで あと1分」・30 秒前も 1 分・ちょうど＝「居続け 0分」（赤）・1 分後＝「居続け 1分」・1 分後の 1ms 前＝0 分",
+    a?.kind === "paid" && a.label === "先払い済み・21:30まで あと1分" && a.tone === "ok" && a2?.label === "先払い済み・21:30まで あと1分" && b?.kind === "over" && b.label === "居続け 0分" && b.tone === "bad" && c?.label === "居続け 1分" && c.min === 1 && c2?.label === "居続け 0分", JSON.stringify({ a, b, c, c2 }));
+  const u = P(at(89), false), u0 = P(at(90), false), u1 = P(at(91), false);
+  check("e2(1-23) ★P 入金 0 件（答え 2）：時刻の前＝「21:30まで（未入金）」（あとは出さない）・ちょうど＝「居続け 0分（未入金）」・1 分後＝「居続け 1分（未入金）」（赤）",
+    u?.kind === "unpaid" && u.label === "21:30まで（未入金）" && u.tone === "ok" && u0?.label === "居続け 0分（未入金）" && u0.tone === "bad" && u1?.label === "居続け 1分（未入金）", JSON.stringify({ u, u0, u1 }));
+  const s1 = P(at(120), true, new Date(at(100)).toISOString()), s0 = P(at(120), false, new Date(at(100)).toISOString());
+  check("e2(1-24) ★P 答えた後（end_settled_at）は数えない：「先払い済み・21:30まで」／「21:30まで（未入金）」", s1?.kind === "settled" && s1.label === "先払い済み・21:30まで" && s1.tone === "ok" && s0?.label === "21:30まで（未入金）", JSON.stringify({ s1, s0 }));
+  const n1 = prepayBadgeOf({ endAt: new Date(at(120)).toISOString(), endSettledAt: null, paidA: true, nowMs: at(100) });
+  check("e2(1-25) ★P 答えの後に end_at が進んだ（まだいらっしゃる＝22:00 まで）＝新しい時刻から数え直す（答え 4）", n1?.label === "先払い済み・22:00まで あと20分", JSON.stringify(n1));
+  check("e2(1-26) ★P 手動の店も同じ字（答え 8）＝札の関数は店の形を受け取らない（引数 1 つ・endAt／endSettledAt／paidA／nowMs だけ）", prepayBadgeOf.length === 1);
+  check("e2(1-27) ★P 案 甲（答え 3）：何時までが今より先＝その時刻・今と同じ／前＝null（先払いの時刻を外す）・字", stayEndAtOf(at(100), at(95)) === new Date(at(100)).toISOString() && stayEndAtOf(at(95), at(95)) === null && stayEndAtOf(at(94), at(95)) === null && STAY_UNPAID_SAVE === "時刻を保存" && STAY_UNPAID_NOTE.includes("先払いの時刻を外して今まで数えます")); }
+  { const ui = (o: { paidA?: boolean; table?: boolean; endMin?: number | null; endSec?: number; extMin?: number | null; nowMin: number; nowSec?: number }) => stayUntilInitOf({ table: o.table ?? true, paidA: o.paidA ?? false, endAt: o.endMin == null ? null : new Date(at(o.endMin) + (o.endSec ?? 0) * 1000).toISOString(), extMin: o.extMin === undefined ? 30 : o.extMin, startedAt: new Date(at(0)).toISOString(), nowMs: at(o.nowMin) + (o.nowSec ?? 0) * 1000 });
+  check("e2(1-28) ★P 版 3（問い 2 の答え）：初めの値＝先払いの時刻＋延長 n 回分のうち今より後の最初の時刻（先払い 21:00・延長 30 分）",
+    ui({ endMin: 60, nowMin: 65 }) === at(90)        // 1 回分の内
+    && ui({ endMin: 60, nowMin: 89 }) === at(90)     // 区切り（21:30）の 1 分前＝21:30
+    && ui({ endMin: 60, nowMin: 90 }) === at(120)    // ちょうど区切りの分（21:30:00）＝次の 22:00（今と同じは「今より後」でない）
+    && ui({ endMin: 60, nowMin: 90, nowSec: 30 }) === at(120) // 区切りの分の中（21:30:30）＝22:00
+    && ui({ endMin: 60, nowMin: 91 }) === at(120)    // 区切りの 1 分後＝22:00
+    && ui({ endMin: 60, nowMin: 100 }) === at(120)   // 居続けが延長 1 回分より長い（40 分）＝22:00
+    && ui({ endMin: 60, nowMin: 151 }) === at(180)   // 3 回分を過ぎた＝23:00
+    && ui({ endMin: 60, endSec: 45, nowMin: 90, nowSec: 30 }) === at(120)); // 先払いの時刻に秒がある：21:30:45 は分に切ると 21:30＝今以前＝次の 22:00
+  check("e2(1-28b) ★P 版 3（問い 3 の答え）：延長の分が 0 か空＝空（null）・入店から 24 時間を超える＝空・入金あり／途中で帰る方／先払いなし＝今のまま「今」",
+    ui({ endMin: 60, extMin: 0, nowMin: 65 }) === null && ui({ endMin: 60, extMin: null, nowMin: 65 }) === null
+    && ui({ endMin: 60, nowMin: 1430 }) === at(1440) // ちょうど 24 時間（サーバは started_at＋24 時間まで通す）
+    && ui({ endMin: 60, nowMin: 1440 }) === null     // 次の区切りが 24 時間を超える
+    && ui({ paidA: true, endMin: 60, nowMin: 65 }) === at(65) && ui({ table: false, endMin: 60, nowMin: 65 }) === at(65) && ui({ endMin: null, nowMin: 65 }) === at(65)
+    && STAY_UNPAID_NEED_TIME === "何時までかを入れてください。"); }
+  check("e2(1-29) ★P 版 2（答え 2・3）：外す時の 1 行・手動の店の窓の字", STAY_UNPAID_DROP === "先払いの時刻を外します。今までの分を数え直します。" && STAY_UNPAID_DROP_MANUAL === "先払いの時刻を外します。"
+    && STAY_UNPAID_NOTE_MANUAL === "まだ入金がありません。今より先の時刻ならその時刻までにします。今の時刻か前なら先払いの時刻を外します。延長は延長のボタンで足してください。");
+{ const rb3 = src("app/(manage)/register/register-board.tsx");
+  check("e2(2-14) ★P 卓一覧の読み：checks に end_at・end_settled_at（旗 0285 の後ろ）・end_at のある卓だけ payments を 1 クエリ・会計 A で判定・読めない時は札を出さない",
+    rb3.includes(`+ (mig0285On() ? ", end_at, end_settled_at" : "")`) && rb3.includes(`supabase.from("payments").select("check_id, pay_group").in("check_id", endIds)`) && rb3.includes(`((p.pay_group as string | null) || "A") === "A"`) && rb3.includes("if (!payErr) {") && rb3.includes("setOpenPrepay(pp);"));
+  const fl = rb3.indexOf("const pb = mig0285On() && openPrepay[s.id] ? prepayBadgeOf({ ...openPrepay[s.id], nowMs }) : null;");
+  check("e2(2-15) ★P 卓一覧の札：初回の札の後・延長の回数（timeStatusOf）の前・印 data-prepay-badge・色の部品",
+    fl > rb3.indexOf("if (fvb) return <div className=\"stay num\" data-first-visit-badge") && fl < rb3.indexOf("const ts = timeStatusOf(new Date(openStarted[s.id]).getTime()") && rb3.includes("data-prepay-badge={pb.kind} style={prepayToneStyle(pb.tone)}") && rb3.includes(`tone === "bad" ? { color: "var(--bad)", fontWeight: 800, background: "var(--danger-soft)"`));
+  const hd = rb3.indexOf("prepayBadgeOf({ endAt: check.end_at, endSettledAt: check.end_settled_at, paidA: aGate, nowMs })");
+  check("e2(2-16) ★P 卓の画面の中：同じ札（入金の判定は aGate）・初回の札の後・「延長 N 回目」の前・フロアへ戻ると読み直す",
+    hd > 0 && hd < rb3.indexOf("const ts = timeStatusOf(new Date(check.started_at).getTime(), nowMs, check.set_min, check.ext_min);") && rb3.includes("if (mig0285On()) void loadOpenMap(); // ★P"));
+  check("e2(2-17) ★P 案 甲：卓の全員で入金なし＝check_set_end_at（stayEndAtOf）・入金ありと途中で帰る方は今のまま check_overstay_add（data-stay-add は残す）",
+    rb3.includes("const viaEnd = stay.leaveId == null && !aGate;") && rb3.includes(`supabase.rpc("check_set_end_at", { p_check_id: check.id, p_end_at: stayEndAtOf(lt.ms, Date.now()), p_idem_key: crypto.randomUUID() })`) && rb3.includes("data-stay-end-save=\"1\"") && rb3.includes("data-stay-add=\"1\"") && rb3.includes("if (viaEnd) { await saveEnd(); return; }")); }
+{ const rb3 = src("app/(manage)/register/register-board.tsx");
+  check("e2(2-18) ★P 版 2：初めの値（stayUntilInitOf）・外す時の 1 行（data-stay-drop）・手動の店は 1 本の字（前の手動の注の行は窓に無い）",
+    rb3.includes("until: ((u) => (u == null ? \"\" : hhmmOf(u)))(stayUntilInitOf({ table: r.leaveId == null, paidA: aGate, endAt: check.end_at, extMin: check.ext_min, startedAt: check.started_at, nowMs: Date.now() }))")
+    && rb3.includes("{viaEnd && lt.ms == null && <p data-stay-need-time=\"1\"") && rb3.includes("data-stay-end-save=\"1\" style={{ ...t.btnGold, minHeight: 44, padding: \"0 18px\" }} disabled={stay.busy || lt.ms == null}")
+    && rb3.includes("{viaEnd && lt.ms != null && stayEndAtOf(lt.ms, nowMs0) == null && <p data-stay-drop=\"1\"") && rb3.includes("{timeMode === \"auto\" ? STAY_UNPAID_DROP : STAY_UNPAID_DROP_MANUAL}")
+    && rb3.includes("{timeMode === \"auto\" ? STAY_UNPAID_NOTE : STAY_UNPAID_NOTE_MANUAL}") && !rb3.includes("{viaEnd && timeMode !== \"auto\" && <p")); }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-e2-time OK ${pass} checks（束 E-2＝0283〜0285・人数の決め・17:45 の件）`);

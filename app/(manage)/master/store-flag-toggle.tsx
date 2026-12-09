@@ -26,7 +26,7 @@ export function storeProfileErrJa(msg: string | undefined): string {
   if (msg.includes("bad key")) return "送信内容に設定できない項目が含まれています";
   if (msg.includes("bad type")) return "送信内容の形式が不正です";
   if (msg.includes("bad patch")) return "変更がありません";
-  if (msg.includes("billing locked")) return "課金の状態により設定を変更できません";
+  if (msg.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「課金の状態により設定を変更できません」＝辞書 lib/nox/errors の字へ */;
   if (msg.includes("forbidden")) return "権限がありません（管理者のみ変更できます）";
   return msg;
 }

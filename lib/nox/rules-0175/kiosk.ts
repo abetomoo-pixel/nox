@@ -24,6 +24,14 @@ export function kioskHomeTilesOf(settings: Record<string, unknown> | null | unde
 }
 /** タイルを描くか＝1 つ以上（出退勤だけのときは描かない＝その画面自体が出退勤） */
 export const kioskTilesShownOf = (tiles: readonly KioskFeature[]): boolean => tiles.length >= 1 && !(tiles.length === 1 && tiles[0] === "punch");
+/** ★下書き 12/8（食い違い 34 案 A）: 設定の画面（スタッフ・システム › キオスク端末「この端末で使う機能」）の今の値＝無い鍵は ON（kioskTilesOf と同じ読み）。 */
+export function kioskFeaturesStateOf(settings: Record<string, unknown> | null | undefined): Record<KioskFeature, boolean> {
+  const f = (settings?.kiosk_features ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(KIOSK_FEATURES_ALL.map((k) => [k, f[k] !== false])) as Record<KioskFeature, boolean>;
+}
+/** ★下書き 12/8（食い違い 34）: set_store_profile の patch＝5 つの鍵を常に明示（関数は kiosk_features を鍵ごと置き換える＝0233:847） */
+export const kioskFeaturesPatchOf = (st: Record<KioskFeature, boolean>): { kiosk_features: Record<KioskFeature, boolean> } => ({ kiosk_features: Object.fromEntries(KIOSK_FEATURES_ALL.map((k) => [k, st[k] === true])) as Record<KioskFeature, boolean> });
+export const KIOSK_FEATURES_SAVED_MSG = "この端末で使う機能を保存しました（店の端末のホームは次に開いたときから変わります）";
 export const KIOSK_NO_TILES_NOTE = "この端末で使える機能は店の設定で OFF です（スタッフは PIN で本人の画面を開けます）";
 export const KIOSK_PUNCH_OFF_NOTE = "この端末では出退勤の打刻を使いません（店の設定＝打刻方法）";
 /** タイルの行き先がこの便で開くか（シフト・在庫・日報の本体は K client 第 2 便＝今は案内画面） */
@@ -37,6 +45,14 @@ export function kioskIdleSecOf(settings: Record<string, unknown> | null | undefi
 export const UNLOCK_ROLE_LABEL: Record<string, string> = { owner: "オーナー", admin: "管理者", manager: "店長", staff: "スタッフ", cast: "キャスト" };
 export const unlockRoleLabelOf = (role: string): string => UNLOCK_ROLE_LABEL[role] ?? "スタッフ";
 /** ★0201m: 名前で入れる人がいないとき（一覧＝PIN を設定した、レジに入れる人） */
+/** ★下書き 12/8（食い違い 179 ①案 A）: PIN の後、本人セッションでは開けないタイルだったとき（黙ってホームへ戻さず、この字を出す）。判定は今のまま（kioskPersonNavOf・person-session の役）＝字だけ */
+export const KIOSK_TILE_ROLE_NOTE = "このタイルは店長以上（シフトは許可のある人）が使えます";
+/** ★下書き 12/8（食い違い 179 ②案 A）: 「名前を選んで入る」一覧の注記＝オーナーは本人セッションに入れない（person-session は manager／staff／cast だけ） */
+export const UNLOCK_OWNER_NOTE = "オーナーは店の端末のタイルからは入れません（出退勤の打刻だけ）";
+/** ★下書き 12/8（食い違い 179 ①）: タイルの行き先が本人のナビ（kioskPersonNavOf）に入っているか＝入っていなければ「入れない」（ホームは除く） */
+export function kioskPersonTileOkOf(href: string, nav: { items: { href: string }[] }[]): boolean {
+  return nav.some((g) => g.items.some((it) => href === it.href || href.startsWith(`${it.href}/`)));
+}
 export const UNLOCK_PEOPLE_EMPTY = "名前で入れる人がいません（PIN を設定した、この端末のレジに入れる人だけが出ます）";
 /** 上部バーの文言「操作中: 林（スタッフ）・残り 2:40」 */
 export function operatorBarTextOf(name: string, role: string, remainSec: number): string {
@@ -89,4 +105,10 @@ export function kioskPersonNavOf(role: string, perms: { crm?: boolean; shift: bo
     { href: "/report", label: "日報" },
   ];
   return [{ label: null, items }];
+}
+/** ★下書き 12/8（食い違い 179 ①案 A）: タイルの行き先が、PIN で分かった役では**許可があっても**開けないか（＝在庫は店長だけ・キャストはレジと日報だけ）。
+ *  kioskPersonNavOf を「許可は全部あり」と見て読むだけ＝役の判定は変えない。本人セッションに入れない役（owner 等）は false（route の断り KIOSK_PERSON_DENY に任せる）・役が分からない時も false（今までどおり進む） */
+export function kioskTileDeniedOf(dest: string, role: string | null | undefined): boolean {
+  if (role !== "manager" && role !== "staff" && role !== "cast") return false;
+  return !kioskPersonTileOkOf(dest, kioskPersonNavOf(role, { crm: true, shift: true, register: true, castClose: true }));
 }

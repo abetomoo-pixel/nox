@@ -10,6 +10,8 @@ import { Message } from "@/components/ui/toast";
 import { specialDayLineOf, specialDayErrorOf, priceDowChoicesOf, DOW_JA, type SpecialDay } from "@/lib/nox/business-hours-special";
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 料金の曜日・過去の日と卓がある日は消せない
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★#82: 営業日の今日
+import { bizDateRange } from "@/lib/nox/biz-date"; // ★#82: 営業日の窓
 
 export default function SpecialDaysPanel({ storeId, editable }: { storeId: string; editable: boolean }) {
   const [rows, setRows] = useState<SpecialDay[]>([]);
@@ -26,12 +28,16 @@ export default function SpecialDaysPanel({ storeId, editable }: { storeId: strin
 
   const load = useCallback(async () => {
     if (!storeId) return;
-    const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+    // ★#82: 「今日以降」の今日＝店の切替時刻で数えた営業日（暦の 0 時で切ると、0 時〜切替時刻の間は前の営業日の行が一覧から消えていた）
+    const { data: st } = await createClient().from("stores").select("settings_json").eq("id", storeId).maybeSingle();
+    const cutoff = cutoffHmOf((st as { settings_json?: unknown } | null)?.settings_json);
+    const today = bizToday(cutoff);
     const { data } = await createClient().from("store_special_days").select(mig0201dOn() ? "day, kind, open_hm, close_hm, note, price_dow" : "day, kind, open_hm, close_hm, note").eq("store_id", storeId).gte("day", today).order("day");
     setRows((data ?? []) as unknown as SpecialDay[]);
     if (mig0201dOn() && ((data ?? []) as unknown as { day: string }[]).some((r) => r.day === today)) {
-      // ★0201d: 今日の行＝卓が 1 つでもあれば消せない（server の store_day_has_checks が権威・ここは表示だけ＝今日の 0 時〜翌日 12 時の開卓で近似）
-      const { count } = await createClient().from("checks").select("id", { count: "exact", head: true }).eq("store_id", storeId).gte("started_at", `${today}T00:00:00+09:00`).lt("started_at", new Date(Date.parse(`${today}T12:00:00+09:00`) + 86400_000).toISOString());
+      // ★0201d: 今日の行＝卓が 1 つでもあれば消せない（server の store_day_has_checks が権威・ここは表示だけ）・★#82: 窓は営業日の窓（切替時刻〜翌日の切替時刻＝server の biz_date_of と同じ切り方）
+      const win = bizDateRange(today, cutoff);
+      const { count } = await createClient().from("checks").select("id", { count: "exact", head: true }).eq("store_id", storeId).gte("started_at", win.startIso).lt("started_at", win.endIso);
       setLockedDays(new Set((count ?? 0) > 0 ? [today] : []));
     } else setLockedDays(new Set());
     // ★便 M5b M-51 追補 2: 時刻の初期値＝店の営業時間（最初の営業曜日の開始／終了・閉店が開店以前なら翌日＝24 時超の形）。固定の 20:00〜26:00 をやめる

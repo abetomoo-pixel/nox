@@ -83,6 +83,7 @@ function rpcErrJa(msg: string | undefined): string {
   if (msg.includes("invalid store")) return "卓の店舗が一致しません";
   if (msg.includes("not editable")) return "この予約は変更できません（確定済み）";
   if (msg.includes("closed day")) return "選択された日は定休日です";
+  if (msg.includes("invalid customer")) return "この店のお客様ではありません"; // ★325（12/8）: 前は英字のまま
   // ★0160（裁定326-4／追補1-1・便 M3-3）: 申請の決裁（reservation_decide）
   if (msg.includes("not pending")) return "この申請はすでに決裁済みです";
   if (msg.includes("bad decision")) return "決裁の種別が正しくありません";
@@ -215,10 +216,11 @@ export default function ReservationPanel({
     const { data: rs } = await supabase
       .from("reservations")
       .select("id, store_id, customer_id, cast_id, guest_name, reserved_at, party_size, nom_type, status, memo, check_id, seat_id, stay")
+      .eq("store_id", storeId) // ★325（12/8）: 今の店の予約だけ（店長・スタッフは RLS で自店だけ・2 店以上のオーナーに全店分が並んでいた）
       .order("reserved_at", { ascending: true });
     setRows((rs ?? []) as Reservation[]);
     const { data: cs } = await supabase
-      .from("customers").select("id, name, tel").eq("is_active", true).order("name");
+      .from("customers").select("id, name, tel").eq("store_id", storeId).eq("is_active", true).order("name"); // ★325（12/8）: 選べるお客様も今の店だけ（よその店のお客様は 'invalid customer' で断られる）
     setCustomers((cs ?? []) as Customer[]);
     const { data: oc } = await supabase.from("checks").select("id, seat_id").eq("status", "open");
     const m: Record<string, string> = {};
@@ -427,8 +429,8 @@ export default function ReservationPanel({
   }
 
   async function setStatus(r: Reservation, status: "cancelled" | "no_show") {
-    const label = status === "cancelled" ? "取消" : "不来店（no-show）";
-    if (!confirm(`${fmtWhen(r.reserved_at)} ${dispName(r)} の予約を${label}にしますか？`)) return;
+    const label = status === "cancelled" ? "取消" : "不来店"; // ★325（12/8）: 英字の（no-show）を外す
+    if (!confirm(`${fmtWhen(r.reserved_at)} ${dispName(r)} の予約を${label}にしますか？（元に戻せません）`)) return; // ★325（12/8）: reservation_set_status は予約中からだけ動かす＝戻す道が無い
     setMsg(null); setBusy(true);
     const { error } = await supabase.rpc("reservation_set_status", { p_reservation_id: r.id, p_status: status });
     setBusy(false);
@@ -690,7 +692,7 @@ export default function ReservationPanel({
                       onClick={() => (editId === r.id ? setEditId(null) : openEdit(r))}>編集</button>
                   )}
                   {overdue(r) && (
-                    <button style={btnLight} disabled={busy} onClick={() => void setStatus(r, "no_show")}>no_show</button>
+                    <button style={btnLight} disabled={busy} onClick={() => void setStatus(r, "no_show")} /* ★325（12/8）: 前は英字の no_show */>不来店</button>
                   )}
                   {r.status === "booked" && (
                     <button style={{ ...btnLight, color: "var(--bad)" }} disabled={busy}

@@ -45,7 +45,7 @@ function policyErrJa(m: string): string {
   return m.includes("bad max_fail") ? "回数は3〜10で指定してください"
     : m.includes("bad lock_minutes") ? "時間は5〜60分で指定してください"
     : m.includes("forbidden") ? "権限がありません（管理者のみ）"
-    : m.includes("billing locked") ? "課金が停止中のため変更できません" : m;
+    : m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「課金が停止中のため変更できません」＝辞書 lib/nox/errors の字へ */ : m;
 }
 
 export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; isOwner: boolean }) {
@@ -176,7 +176,7 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
       ? await supabase.rpc("staff_pin_unlock", { p_membership_id: id })
       : await supabase.rpc("cast_pin_unlock", { p_cast_id: id });
     setBusy(false);
-    if (error) { const m = error.message; setPinMsg(m.includes("no pin") ? "PIN が未設定です" : m.includes("forbidden") ? "権限がありません（自店の担当のみ解除できます）" : m.includes("billing locked") ? "課金が停止中のため変更できません" : m); return; }
+    if (error) { const m = error.message; setPinMsg(m.includes("no pin") ? "PIN が未設定です" : m.includes("forbidden") ? "権限がありません（自店の担当のみ解除できます）" : m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「課金が停止中のため変更できません」＝辞書 lib/nox/errors の字へ */ : m); return; }
     setPinMsg("ロックを解除しました（失敗回数も 0 に）");
     if (kind === "staff") void loadPinStatus(); else void loadCastRows();
   }

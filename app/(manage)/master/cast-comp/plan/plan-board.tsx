@@ -196,7 +196,7 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
       <div ref={bodyRef} style={{ flex: "3 1 560px", minWidth: 0 }}>
 
       {/* 編集4節＝PlanEditor 常時マウント（display 切替＝draft がタブ移動で消えない） */}
-      <PlanEditor storeId={storeId} isOwner={isOwner} plans={data.plans} backs={data.backs}
+      <PlanEditor storeId={storeId} isOwner={isOwner} isManagerUp={isManagerUp} /* ★下書き 12/8（食い違い 68）: 自由バック（BackTab）へ店長も */ plans={data.plans} backs={data.backs}
         selId={selId} setSelId={setSelId} setMsg={setMsg} reload={data.reload}
         show={{ base: tab === "base", backs: tab === "backs", slides: tab === "slides", achieve: tab === "quota" }}
         settings={settings}

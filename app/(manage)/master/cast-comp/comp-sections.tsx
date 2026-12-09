@@ -265,12 +265,14 @@ export function useCompData(storeId: string, onError?: (m: string) => void) {
 /** ★2026-11-16（Agoora 17:50）: 件数の段にこれ以上の値＝売上の額のまま残っている疑い */
 export const SLIDE_COUNT_SUSPECT_AT = 1000;
 export const SLIDE_COUNT_SUSPECT_NOTE = "段の値が件数としては大きすぎます。判定基準を売上から件数に変えたときは、段の値を件数で入れ直してください。";
-export function SlideInput({ label, slide, setSlide, basis = "yen", desc, monthly = false, period }: {
+export function SlideInput({ label, slide, setSlide, basis = "yen", desc, monthly = false, period, base }: {
   label: string; slide: Slide[]; setSlide: (s: Slide[]) => void; basis?: "yen" | "pt" | "count"; desc?: string; // ★裁定343: "count"＝件数基準（本指名／同伴の件数・単位は件）
   /** ★N3b（裁定288-7）: 店の slide_apply='next' なら閾値は「月間」（前月合計）・それ以外は「1 日」（period 未指定のとき） */
   monthly?: boolean;
   /** ★裁定338（0168・便 P168）: プランの判定期間＝閾値の単位ラベル（monthly／half／daily） */
   period?: SlidePeriod;
+  /** ★267（12/8 の下書き）: プランの基本時給（渡すと、基本時給より低い段に警告＝計算では基本時給になる）。省略＝従来どおり */
+  base?: number;
 }) {
   // ★便 P174 T-1（裁定390・0174 ★1）: 段数を可変（1〜10 行・追加／削除）・初期 3 行（保存済みが空のとき）。昇順は保存前に検査（slideErrOf＝RPC と同条件）・時給の単調増加は警告のみ（slideWarnOf）。
   // ★X-13-19（便 X-13d-1）: 1 段 1 行「n段 [判定] 円 以上 → 時給 [時給] 円」。通貨は接尾「円」のみ・≤899 は .nox-sliderow の入力欄が伸縮して折り返さない（globals.css）。保存形 [{at, wage}]（at=0 は送信時に除外）は不変。
@@ -279,7 +281,7 @@ export function SlideInput({ label, slide, setSlide, basis = "yen", desc, monthl
     const next = rows.map((r, j) => (j === i ? { ...r, [key]: v } : r));
     setSlide(next);
   };
-  const err = slideErrOf(rows); const warn = err ? null : slideWarnOf(rows);
+  const err = slideErrOf(rows); const warn = err ? null : slideWarnOf(rows, base);
   const atLabel = period ? slideAtLabelOf(period, basis) : basis === "yen" ? (monthly ? "以上（月間売上）" : "以上（1 日の売上）") : (monthly ? "pt 以上（月間）" : "pt 以上（1 日）"); // ★裁定338: period 優先
   return (
     <div style={{ marginTop: 6 }}>

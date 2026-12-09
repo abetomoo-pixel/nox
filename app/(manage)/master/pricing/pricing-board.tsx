@@ -421,7 +421,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
   const [taxMsg, setTaxMsg] = useState<string | null>(null);
 
   function taxErrJa(msg: string): string {
-    if (msg.includes("billing locked")) return "ご利用プランが停止中のため保存できません";
+    if (msg.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご利用プランが停止中のため保存できません」＝辞書 lib/nox/errors の字へ */;
     if (msg.includes("invoice requires taxable")) return "インボイス登録は課税事業者のみ選択できます";
     if (msg.includes("registration number required")) return "インボイス登録済みの場合は登録番号が必要です";
     if (msg.includes("bad registration number")) return "登録番号は T＋数字13桁で入力してください";
@@ -486,7 +486,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     if (msg.includes("duplicate name")) return "同名の区分があります";
     if (msg.includes("bad name")) return "区分名は1〜40文字で入力してください";
     if (msg.includes("bad sort")) return "表示順は数値で入力してください";
-    if (msg.includes("billing locked")) return "ご利用プランが停止中のため保存できません";
+    if (msg.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご利用プランが停止中のため保存できません」＝辞書 lib/nox/errors の字へ */;
     if (msg.includes("not found")) return "対象の区分が見つかりません（再読込してください）";
     if (msg.includes("forbidden")) return "権限がありません";
     return msg;

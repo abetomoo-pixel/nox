@@ -111,8 +111,9 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
   }
 
   const periodNote = dailyPayPeriodNoteOf(runStatus, date.slice(0, 7));
-  const overNote = dailyPayOverNoteOf((paid ?? []).reduce((s, p) => s + p.gross, 0), gross ?? 0, expectedNet); // ★便 L-3-2: 過徴収 warn（止めない） // ★起票93: 支払済みの期でも発行できる（裁定312＝翌月へ繰り下げ）＝発行欄は常に出す
   const live = activeRowsOf(paid ?? []); // ★便 P175-prep P-2: 合計は取消済みを除く（フラグ false＝cancelled_at 無し＝全件）
+  const overNote = dailyPayOverNoteOf(live.reduce((s, p) => s + p.gross, 0), gross ?? 0, expectedNet); // ★便 L-3-2: 過徴収 warn（止めない） // ★起票93: 支払済みの期でも発行できる（裁定312＝翌月へ繰り下げ）＝発行欄は常に出す ★131（12/8 の下書き）: 累計は取消済みを除く（旧＝取消も数えた・見込み手取りに足し戻す日払いの額＝collect は取消を数えない）
+  const cancelledN = (paid ?? []).length - live.length; // ★131: 一覧の件数は取消を除く（合計と同じ）・取消があれば「取消 N 件を除く」を添える
   const sumG = live.reduce((s, p) => s + p.gross, 0), sumW = live.reduce((s, p) => s + p.withholding, 0);
   // ★便 P175-prep P-2（裁定413 I-3・0175 v2 ★4 daily_pay_cancel）: 取消＝行を消さず印（理由必須・paid の期は RPC が 'paid period'）。フラグ false ではボタンを出さない
   // ★裁定443 18-⑦（2026-11-04）: 理由は ReasonModal（対象＝キャスト・営業日・金額を見せる）。空は Modal が送らせない
@@ -189,7 +190,7 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
                 <span style={{ fontSize: 11.5, color: "var(--sub)" }}>源泉 <span className="num">{yen(p.withholding)}</span>・手取り <span className="num">{yen(p.net)}</span>・{p.withholding_category}・{p.kind === "advance" ? "前払" : "日次精算"}</span>
               </div>
             ))}
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "4px 0 0" }}>合計 <span className="num">{yen(sumG)}</span>（源泉既徴収 <span className="num">{yen(sumW)}</span>・<span className="num">{paid.length}</span> 件）＝月次の給与では「日払い済み」として差し引かれます</p>
+            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "4px 0 0" }}>合計 <span className="num">{yen(sumG)}</span>（源泉既徴収 <span className="num">{yen(sumW)}</span>・<span className="num">{live.length}</span> 件{cancelledN > 0 && <>・取消 <span className="num">{cancelledN}</span> 件を除く</>}）＝月次の給与では「日払い済み」として差し引かれます</p>
           </div>
         )}
       </div>

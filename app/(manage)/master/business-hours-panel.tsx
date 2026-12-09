@@ -127,6 +127,8 @@ export default function BusinessHoursPanel({
 
   const patch = (dow: number, p: Partial<DowForm>) =>
     setForms((fs) => fs.map((f, i) => (i === dow ? { ...f, ...p } : f)));
+  // ★#79: 開店・閉店の欄を変えたら「翌」のチェックを欄の「翌」の印（TimeInput＝閉店が開店より前）に合わせる（チェックは手でも変えられる）
+  const nextDayOf = (open: string, close: string, cur: boolean) => (open && close ? hm2min(close) < hm2min(open) : cur);
 
   async function saveDow(dow: number) {
     const f = forms[dow];
@@ -335,13 +337,13 @@ export default function BusinessHoursPanel({
                   </td>
                   <td>
                     {f.closed ? <span style={{ color: "var(--v2-muted)" }}>—</span> : (
-                      <TimeInput value={f.open} onChange={(v) => patch(dow, { open: v, dirty: true })} maxHour={23} width={112} />
+                      <TimeInput value={f.open} onChange={(v) => patch(dow, { open: v, nextDay: nextDayOf(v, f.close, f.nextDay), dirty: true })} maxHour={23} width={112} />
                     )}
                   </td>
                   <td>
                     {f.closed ? <span style={{ color: "var(--v2-muted)" }}>—</span> : (
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                        <TimeInput value={f.close} onChange={(v) => patch(dow, { close: v, dirty: true })} maxHour={23} after={f.open} width={112} />
+                        <TimeInput value={f.close} onChange={(v) => patch(dow, { close: v, nextDay: nextDayOf(f.open, v, f.nextDay), dirty: true })} maxHour={23} after={f.open} width={112} />
                         <label style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
                           <input type="checkbox" checked={f.nextDay} onChange={(e) => patch(dow, { nextDay: e.target.checked, dirty: true })} />翌
                         </label>

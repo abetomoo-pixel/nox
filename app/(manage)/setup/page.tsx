@@ -39,7 +39,10 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   ]);
   const sj = target.settings_json ?? {};
   const str = (k: string) => (typeof sj[k] === "string" ? (sj[k] as string) : "");
-  const stepN = Number(sp.step ?? ""); const initialStep = Number.isInteger(stepN) && stepN >= 1 && stepN <= 9 ? stepN - 1 : undefined;
+  // ★下書き 12/8（食い違い 100 案 A）: 初期設定の済んだ店のオーナーは ?step=10 で完了の画面（キャストの 1 人ずつ・CSV の一括登録）を開ける（wizard は step 9＝完了）。
+  //   済んでいない店は今のまま 1〜9 だけ（完了の画面へは確定でだけ進む）。オーナー以外は上の SetupWaiting のまま。
+  const stepMax = target.settings_json?.setup_done === true ? 10 : 9;
+  const stepN = Number(sp.step ?? ""); const initialStep = Number.isInteger(stepN) && stepN >= 1 && stepN <= stepMax ? stepN - 1 : undefined;
   // ★2026-11-21 夜（相談役 18:40 の 3）: 業態に host。業態がすでに入っている初回の店（運営の追加で入る）は STEP 1 をその値で固定＝lockedType（確定で biz_type を書かない）
   // ★0203（■2-b）: 1 店目から写すもの（運営が店を足したときに下書きに入れた {copy}）＝旗 true・初期設定の前の店だけ
   let copy: { from: string; fromName: string; parts: string[] } | null = null;

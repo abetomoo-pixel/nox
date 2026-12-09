@@ -40,6 +40,8 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   //   ★裁定192: store_id を足して board 側で選択店に絞る（取得範囲＝RLS のまま）。
   const { data: casts } = await supabase
     .from("casts").select("id, name, photo_updated_at, store_id").eq("is_active", true).order("name");
+  // ★食い違い 306: 売上ランキングの名前＝退店した人も含めて引く（is_active で絞らない・店長以上だけ＝ランキングの売上を見る人）
+  const { data: castNames } = role === "owner" || role === "manager" ? await supabase.from("casts").select("id, name") : { data: [] };
 
   // 段H: home コマンドセンター化のショートカット（クイックアクション）＝既存ルートへの純ナビ。
   // role gate は (manage)/layout の nav と同一（逐語据置ラベル・ホーム/スタッフ/監査は除外）。
@@ -97,9 +99,13 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
       isOwner={role === "owner"}
       isManagerUp={isManagerUp} // ★N4-3
       casts={(casts ?? []) as { id: string; name: string; photo_updated_at: string | null; store_id: string }[]}
+      castNames={(castNames ?? []) as { id: string; name: string }[]}
       shortcuts={shortcuts}
       registerNote={regVis.note}
       deniedNote={deniedNote}
+      registerLinkShown={regVis.show || !!regVis.note} /* ★r3 版 6: 要承認の「予約の申請」の「レジの予約で確認 ›」＝会計の許しのある人（出勤前で案内の 1 行が出る人を含む＝layout.tsx の /register の入口と同じ線・食い違い 45） */
+      shiftLinkShown={role !== "staff" || staffShift} /* ★r3 版 5（1 回目の本番の写し・12/9）: 「今日のシフト」の「シフト管理へ ›」も、クイック操作の「シフト」と同じ判定（食い違い 42＝auth_staff_can_shift）で出し分ける */
+      dohanCardShown={regVis.show} /* ★r3 337（12/9 相談役＝案 2）: 「本日の同伴」は伝票と名簿を読める人だけ＝レジの入口と同じ判定（registerVisibilityServerOf）。読めないスタッフにはカードごと出さない */
     />
     {mig0201On() && (role === "staff" || role === "manager") && <section style={{ marginTop: 14 }}><PinSelfCard kind="staff" /></section>}{/* ★0201（M-133）: 本人の PIN 変更（店長・スタッフ＝staff_pin） */}
     </>

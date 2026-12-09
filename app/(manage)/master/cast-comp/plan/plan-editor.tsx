@@ -214,8 +214,8 @@ function BonusRows({ comps, isOwner, salesAxisOn, onSave, onErr }: {
   );
 }
 
-export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setSelId, setMsg, reload, show, onDirtyCounts, settings }: {
-  storeId: string; isOwner: boolean; plans: Plan[]; backs: BackDef[];
+export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs, selId, setSelId, setMsg, reload, show, onDirtyCounts, settings }: {
+  storeId: string; isOwner: boolean; isManagerUp: boolean /* ★下書き 12/8（食い違い 68）: 自由バックは店長も（set_custom_back_def＝owner と自店の manager を通す） */; plans: Plan[]; backs: BackDef[];
   selId: string | null; setSelId: (v: string | null) => void;
   setMsg: (m: string) => void; reload: () => Promise<void>;
   /** ★裁定106 B1: タブ表示制御＝display 切替（PlanEditor は常時マウント＝draft/snapshot がタブ移動で消えない）。
@@ -269,7 +269,7 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
     onDirtyCounts?.({
       base: dirty(["name", "base", "active"]) ? 1 : 0,
       backs: dirty(["honBack", "jonaiBack", "dohanBack", "honMode", "honRate", "jonaiMode", "jonaiRate", ...PB_KEYS]) ? 1 : 0,
-      slides: dirty(["salesSlide", "pointSlide"]) ? 1 : 0,
+      slides: dirty(["salesSlide", "pointSlide", "slidePeriod", "slideApply", "slideBasis", "slideRankIds"]) ? 1 : 0, // ★268（12/8 の下書き）: 右の「保存状態」も節の札と同じ鍵（旧＝売上・pt の段だけ＝対象ランク・判定期間・判定のタイミングを変えても「保存済み」のまま）
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, snap]);
@@ -421,6 +421,11 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
   const Unit = ({ pre, post, children }: { pre?: string; post?: string; children: React.ReactNode }) => <UnitBox pre={pre} post={post}>{children}</UnitBox>;
   const lbl: React.CSSProperties = { fontSize: 12, display: "inline-flex", flexDirection: "column", gap: 6 };
   const secCard: React.CSSProperties = { ...t.card, padding: 18, marginBottom: 20 };
+  // ★139（12/8 の下書き）: 前借り（貸付）の同意の印＝描かれている最初の節に出す（planCreateSectionOf と同じ置き方）。旧＝「基本・保証」の節の中だけ＝その節を使わない店では出なかった
+  const advLoanEl = (<>
+          {mig0198On() && (<label data-advance-loan-agreed style={{ ...lbl, flexDirection: "row", alignItems: "center", paddingBottom: 9 }}>{/* ★0198 ★1（裁定458 ②・夜便レーン 3）: 同意の有無は貸付の audit に残るだけ（拒否しない＝仮置き 5） */}
+            <input type="checkbox" checked={draft.advanceLoanAgreed} onChange={(e) => d({ advanceLoanAgreed: e.target.checked })} disabled={!isOwner} /> 前借り（貸付）の取扱いに同意</label>)}
+  </>);
 
   const PRESETS = ["ドリンクバック", "シャンパンバック", "ボトルバック"] as const;
 
@@ -445,8 +450,7 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
             <MoneyInput value={draft.base} onChange={(v) => d({ base: Number(v || 0) })} style={t.input} width={120} disabled={!isOwner} ariaLabel="基本時給" /></label>
           <label style={{ ...lbl, flexDirection: "row", alignItems: "center", paddingBottom: 9 }}>
             <input type="checkbox" checked={draft.active} onChange={(e) => d({ active: e.target.checked })} disabled={!isOwner} /> 有効</label>
-          {mig0198On() && (<label data-advance-loan-agreed style={{ ...lbl, flexDirection: "row", alignItems: "center", paddingBottom: 9 }}>{/* ★0198 ★1（裁定458 ②・夜便レーン 3）: 同意の有無は貸付の audit に残るだけ（拒否しない＝仮置き 5） */}
-            <input type="checkbox" checked={draft.advanceLoanAgreed} onChange={(e) => d({ advanceLoanAgreed: e.target.checked })} disabled={!isOwner} /> 前借り（貸付）の取扱いに同意</label>)}
+          {advLoanEl}{/* ★139（12/8 の下書き）: 「基本・保証」の節が描かれている店はここ（節が描かれない店は、描かれている最初の節に出す＝下の各種バック・スライド） */}
         </div>
         <label style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
           <input type="checkbox" checked={useGuarantee} onChange={(e) => setUseGuarantee(e.target.checked)} disabled={!isOwner} />
@@ -472,6 +476,7 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
           <div style={{ marginBottom: 10 }} data-plan-create-name="各種バック"><label style={lbl}>プラン名
             <input placeholder="プラン名" value={draft.name} onChange={(e) => d({ name: e.target.value })} style={{ ...t.input, width: 240, maxWidth: "100%" }} disabled={!isOwner} /></label></div>
         )}
+        {createSection === "各種バック" && mig0198On() && <div style={{ marginBottom: 10 }} data-advance-loan-in="各種バック">{advLoanEl}</div>}{/* ★139: 「基本・保証」の節が描かれない店＝この節に同意の印 */}
         {/* ★N2: 指名実績バック＝3ブロック（本指名／場内指名／同伴）。方式トグルは「固定額 円/本｜割合 %」（v3.1 逐語）・
             方式切替で単位 UI も同時に切替（規約 §4）。値の保持・送信形（rate は mode='rate' のときだけ）は不変。 */}
         <b style={{ fontSize: 14, display: "block", marginBottom: 6 }}>指名実績バック</b>
@@ -560,18 +565,25 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
               {secErr["各種バック"] && <span style={{ fontSize: 12, color: "var(--bad)" }}>{secErr["各種バック"]}</span>}
             </div>
           )}
-          {on.backTab && <BackTab backs={backs} isManagerUp={isOwner} storeId={storeId} setMsg={setMsg} reload={reload} />}{/* ★裁定269-4: compBackTab */}
+          {on.backTab && <BackTab backs={backs} isManagerUp={isManagerUp} storeId={storeId} setMsg={setMsg} reload={reload} />}{/* ★裁定269-4: compBackTab */}{/* ★下書き 12/8（食い違い 68）: isOwner→isManagerUp＝店長も足し・直せる（関数 set_custom_back_def と字「マネージャー以上」に合わせる） */}
+          {/* ★下書き 12/8（食い違い 266）: 歩合の段の表を「スライド・ポイント」の節から「歩合・バック」の節へ（スライドを使わない店では節ごと出なかった・タブの出し分けの判定は触らない・先例＝時間帯の時給の 11/25 便 G1） */}
+          {/* ★0202f（ホストの骨格 B・枝 night1122-host-core・旗の後ろ）: 歩合の段の表＝owner だけ・保存済みプラン（売上の全額 × 届いた段の率・既定の売上歩合を使わない） */}
+          {mig0202fOn() && draft.id && isOwner && (() => {
+            const pl = plans.find((x) => x.id === draft.id) as { commission_tiers?: CommissionTier[] | null } | undefined;
+            return <CommissionTiersEditor planId={draft.id} tiers={pl?.commission_tiers} onErr={(m) => setSecErr((e) => ({ ...e, "各種バック": m }))} onSaved={async (m) => { setSecErr((e) => ({ ...e, "各種バック": "" })); setMsg(m); await reload(); }} />;
+          })()}
         </div>
         <SecSave title="歩合・バック" keys={["honBack", "jonaiBack", "dohanBack", "honMode", "honRate", "jonaiMode", "jonaiRate", ...PB_KEYS]} section="各種バック" />
       </section>)}
 
       {/* ── ④ スライド・ポイント ── */}
       {on.slides && (<section id="slides" className="nox-cardtop" style={{ ...secCard, display: vis.slides ? undefined : "none" }}>{/* ★裁定269-4: planEditorSlides */}
-        <SecHead title="スライド・ポイント" keys={["salesSlide", "pointSlide", "slidePeriod", "slideApply"]} section="スライド" desc="売上・ポイント実績に応じた時給スライドを設定します。" />
+        <SecHead title="スライド・ポイント" keys={["salesSlide", "pointSlide", "slidePeriod", "slideApply", "slideBasis", "slideRankIds"] /* ★268（12/8 の下書き）: 判定基準・対象ランクも */} section="スライド" desc="売上・ポイント実績に応じた時給スライドを設定します。" />
         {draft.id === null && createSection === "スライド" && (/* ★起票65（段ア）: 「基本・保証」の節が描かれない店＝この節でプラン名を入れて作る */
           <div style={{ marginBottom: 10 }} data-plan-create-name="スライド"><label style={lbl}>プラン名
             <input placeholder="プラン名" value={draft.name} onChange={(e) => d({ name: e.target.value })} style={{ ...t.input, width: 240, maxWidth: "100%" }} disabled={!isOwner} /></label></div>
         )}
+        {createSection === "スライド" && mig0198On() && <div style={{ marginBottom: 10 }} data-advance-loan-in="スライド">{advLoanEl}</div>}{/* ★139: 「基本・保証」の節が描かれない店＝この節に同意の印 */}
         {/* ★裁定338＋追補1（0168・便 P168）: 判定期間＝3 択（月次（既定）／半月／日次）・owner・保存は set_comp_plan 23 引数。青ピルと説明文は期間で切替（翌日反映の語は使わない）。判定基準・対象（C5）は準備中のまま */}
         <div style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span>判定期間:</span>
@@ -642,11 +654,6 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
           const pl = plans.find((x) => x.id === draft.id) as { pay_rate_tiers?: PayRateTier[] | null; slide_streak_n?: number | null } | undefined;
           return <PayRateTiersEditor planId={draft.id} tiers={pl?.pay_rate_tiers} streak={pl?.slide_streak_n} onErr={(m) => setSecErr((e) => ({ ...e, スライド: m }))} onSaved={async (m) => { setSecErr((e) => ({ ...e, スライド: "" })); setMsg(m); await reload(); }} />;
         })()}
-        {/* ★0202f（ホストの骨格 B・枝 night1122-host-core・旗の後ろ）: 歩合の段の表＝owner だけ・保存済みプラン（売上の全額 × 届いた段の率・既定の売上歩合を使わない） */}
-        {mig0202fOn() && draft.id && isOwner && (() => {
-          const pl = plans.find((x) => x.id === draft.id) as { commission_tiers?: CommissionTier[] | null } | undefined;
-          return <CommissionTiersEditor planId={draft.id} tiers={pl?.commission_tiers} onErr={(m) => setSecErr((e) => ({ ...e, スライド: m }))} onSaved={async (m) => { setSecErr((e) => ({ ...e, スライド: "" })); setMsg(m); await reload(); }} />;
-        })()}
         {/* ★便 P174 T-4（裁定395・395 追補2）: 判定のタイミング＝詳細設定の奥（主表示は上の判定期間）。null＝店設定に従う・前期の実績（既定）・当期の累計（稀） */}
         <details data-slide-apply="1" style={{ margin: "0 0 8px", fontSize: 12, color: "var(--sub)" }}>
           <summary style={{ cursor: "pointer" }}>詳細設定（判定のタイミング: {SLIDE_APPLY_LABEL[effApply]}）</summary>
@@ -692,9 +699,9 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
                 {f.kind === "sales" ? (/* ★便 GV-C C-5（GV-43）: 売上スライドの節＝sys_sales_slide 単独 */
                 <SlideInput label={draft.slideBasis === "sales" ? "売上スライド" : `${SLIDE_BASIS_LABEL[draft.slideBasis]}スライド` /* ★便 P174 T-1（裁定390）: 段数は可変＝見出しから「3段」を外す */}
                   desc={draft.slideBasis === "sales" ? slideDescOf(draft.slidePeriod, "yen", effApply === "next") : slideDescOf(draft.slidePeriod, "count", effApply === "next", SLIDE_BASIS_LABEL[draft.slideBasis])}
-                  basis={draft.slideBasis === "sales" ? "yen" : "count"} period={draft.slidePeriod} slide={draft.salesSlide} setSlide={(s) => d({ salesSlide: s })} />
+                  basis={draft.slideBasis === "sales" ? "yen" : "count"} period={draft.slidePeriod} base={draft.base} /* ★267 */ slide={draft.salesSlide} setSlide={(s) => d({ salesSlide: s })} />
                 ) : (/* ★便 GV-C C-5（GV-43）: pt スライドの節＝sys_point_slide かつ sys_points */
-                <SlideInput label="ポイントスライド" desc={slideDescOf(draft.slidePeriod, "pt", effApply === "next")} basis="pt" period={draft.slidePeriod} slide={draft.pointSlide} setSlide={(s) => d({ pointSlide: s })} />
+                <SlideInput label="ポイントスライド" desc={slideDescOf(draft.slidePeriod, "pt", effApply === "next")} basis="pt" period={draft.slidePeriod} base={draft.base} /* ★267 */ slide={draft.pointSlide} setSlide={(s) => d({ pointSlide: s })} />
                 )}
               </div>
             ));
@@ -703,7 +710,7 @@ export default function PlanEditor({ storeId, isOwner, plans, backs, selId, setS
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
 
         </div>
-        <SecSave title="スライド・ポイント" keys={["salesSlide", "pointSlide", "slidePeriod", "slideApply"]} section="スライド" />
+        <SecSave title="スライド・ポイント" keys={["salesSlide", "pointSlide", "slidePeriod", "slideApply", "slideBasis", "slideRankIds"] /* ★268（12/8 の下書き）: 判定基準・対象ランクも */} section="スライド" />
       </section>)}
 
       {/* ── ⑤ 達成ボーナス ── */}

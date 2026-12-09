@@ -5,14 +5,21 @@
 export const LINE_NOTIFY_KINDS = ["notice", "shift_published", "shift_changed", "remind"] as const;
 export type LineNotifyKind = (typeof LINE_NOTIFY_KINDS)[number];
 export const LINE_NOTIFY_LABEL: Record<LineNotifyKind, string> = {
-  notice: "お知らせ（「LINE で送る」にチェックしたとき）",
+  notice: "お知らせ", // ★下書き 12/8（食い違い 116 案 A・相談役 12/8＝括弧を 1 つに）: 前「お知らせ（「LINE で送る」にチェックしたとき）」。1 通ごとの既定の説明は LINE_NOTIFY_NOTE へ分けた（店の種類の「（既定 ON）」と括弧が 2 つ並ばないように）
   shift_published: "シフトの確定", // ★裁定590 Q10（12/7 夜・R2a）: 鍵の名前と値はそのまま・字だけ「シフトの公開（期間の確定）」→「シフトの確定」（確定の時の知らせ＝人ごとに 1 通）
   shift_changed: "シフトの変更（追加／外し／時間変更・送り返し・基本の働き方の変更）",
   remind: "シフト希望の催促",
 };
+/** ★下書き 12/8（食い違い 116 案 A・相談役 12/8）: 種類の名の下に出す 1 行の注＝お知らせ 1 通ごとの「LINE で送る」の初めの値（裁定486・487 追補）。店の種類の ON／OFF（既定 ON／OFF）とは別の物 */
+export const LINE_NOTIFY_NOTE: Partial<Record<LineNotifyKind, string>> = {
+  notice: "出欠を取るお知らせは、作るときに「LINE で送る」が最初から付きます（ほかのお知らせは付けたときだけ）",
+};
 export const LINE_NOTIFY_DEFAULT: Record<LineNotifyKind, boolean> = { notice: true, shift_published: false, shift_changed: false, remind: false };
 /** ★裁定590 Q14・R2a-4（12/7 夜）: 店舗設定の画面に出す種類＝催促（remind）は送る所が 0 になったので出さない（鍵と値は DB に残す・保存は 4 鍵を今のまま明示） */
 export const LINE_NOTIFY_KINDS_SHOWN: readonly LineNotifyKind[] = LINE_NOTIFY_KINDS.filter((k) => k !== "remind");
+/** ★下書き 12/8（食い違い 116 案 A）: お知らせ 1 通ごとの「LINE通知を送る」の初めの値＝出欠を取るお知らせだけ付ける（ほかは外す＝今と同じ）。
+ *  店の種類の ON／OFF（LINE_NOTIFY_DEFAULT.notice＝店がお知らせを LINE で送ってよいか）とは別の物＝LINE_NOTIFY_DEFAULT は変えない */
+export const noticeLineDefaultOf = (rsvp: boolean): boolean => rsvp === true;
 export const LINE_NOTIFY_KEY = "line_notify";
 export const LINE_NOTIFY_COUNT_NOTE = "1 回の送信＝友だち（連携している人）の数ぶん数えられます。無料枠は月 200 通。";
 export const LINE_PLAN_UPGRADE_NOTE = "無料枠を超えて送る店は、LINE 側でライトプラン（5,000 通／月・5,000 円＋税）へ。";

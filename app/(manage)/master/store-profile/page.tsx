@@ -18,14 +18,16 @@ import { mig0201On, mig0201cOn } from "@/lib/nox/rules-0175/flag";
 import TrialTermsPanel from "../trial-terms-panel"; // ★0201c（裁定480）: 体験入店の条件（店の既定）
 import { managePageGate } from "@/lib/nox/nav/page-gate";
 import ManagerPunchPanel from "../manager-punch-panel"; // ★2026-11-16（■8）: 店長の打刻の許可（set_store_manager_punch）＝シフトと打刻
+import * as t from "@/lib/nox/ui/theme"; // ★#96: オーナーだけのタブの一言
 
 export const dynamic = "force-dynamic";
 
 // 店舗設定（★起票86・便 V-7 → ★裁定330／330 追補1・便 MC2・2026-10-01）: 1 ページ・?tab= の 3 面。
-//   利用機能（既定）＝報酬制度（SystemsBoard・sys_* 9＝ノルマを使う を含む）／売掛（StoreProfilePanel ar 節）／機能の公開（FeatureFlagsPanel・owner）／
+//   利用機能（既定）＝報酬制度（SystemsBoard・sys_* 9＝ノルマを使う を含む）／売掛（StoreProfilePanel ar 節）／
 //                   勤務時間の計算基準（0159・StoreProfilePanel timeBasis 節）／キャスト画面の設定（M1・MineSettingsPanel）
 //   店舗情報＝店舗名・送りの基本額（★2026-11-18 Agoora の決定: 略称・店舗コード・表示名は画面から外した）（StoreProfilePanel profile 節）＋キャスト確認（shift 節）。住所・電話・インボイス登録番号は端末・印刷 ＞ レシート・プリンタ（二重編集を作らない）
 //   データ管理（権限・情報管理の入口のタブ）＝顧客情報の利用目的・保持年数・操作ログの保持（StoreProfilePanel data 節＝店舗情報から分離）
+//   ★r3 387（12/9）: 機能の公開（FeatureFlagsPanel・owner）は今は「シフトと打刻」のタブ（tab === "shift"）に出る＝上の「利用機能」から外した（注だけ・画面の字は前から合っている）。タブは今 8 つ（info・register・shift・pay・tax・line・mine・data）
 //   ★各パネルは 1 文字も変えていない（StoreProfilePanel に「どの節を描くか」の sections を足しただけ）。ページレベルでも isManagerUp を要求（master/layout.tsx の入口ガードと二重）。
 //   真の防御＝set_store_profile の owner 判定・set_store_mine_settings の owner／manager 自店・flag_set の owner・stores の RLS。
 export default async function MasterStoreProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -90,6 +92,7 @@ export default async function MasterStoreProfilePage({ searchParams }: { searchP
       {targetNote && <p data-target-store="1" style={{ margin: "-4px 0 12px", fontSize: 13 }}>対象の店：<b>{targetNote}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>（店は左上で切り替えます）</span></p>}
       {/* ★2026-11-16（相談役・Agoora 14:41 の確認）: タブの並びは 1 つだけ＝ページの上のマスタの共通のタブ（MASTER_NAV の店舗設定の tabs）。見出しの下に足していた同じ 7 つの並びは外した */}
       {/* ★2026-11-16（■8）: 各パネルは中身を変えていない（StoreProfilePanel は節の鍵を細かくしただけ）＝保存する値と RPC は不変。対応表＝docs/tmp/settings_map_1116.md */}
+      {!isOwner && (tab === "info" || tab === "register" || tab === "tax" || tab === "data") && <p data-owner-only-tab="1" style={{ ...t.sub, fontSize: 13, margin: "0 0 12px" }}>この画面の設定はオーナーだけが見て変更できます。</p>}{/* ★#96: 店長にはこの 4 つのタブの枠が出ない（StoreProfilePanel の profile／data／regprof／opsReg／opsTax／ar はオーナーだけ）＝見出しの下が空にならないよう一言だけ出す（権限の判定は変えない） */}
       {tab === "info" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["profile"]} />}
       {tab === "register" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsReg"]} />}
       {tab === "register" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["regprof"]} />}

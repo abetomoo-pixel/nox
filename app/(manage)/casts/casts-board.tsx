@@ -6,7 +6,7 @@
 import { jstToday, jstThisMonth, bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）: 切替は月で選ぶ
 import { planMonthDefaultOf, planMonthFromOf, planMonthRangeOf } from "@/lib/nox/cast/plan-switch"; // ★0274 の画面（8／9）
-import { BAN_REDO_CONFIRM, BAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_CAST } from "@/lib/nox/staff/retire-auth"; // ★束 L（12/3）: 食い違い 26・112
+import { BAN_REDO_CONFIRM, BAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_CAST, RETIRE_SESSIONS_WARN_NOTE, retireWarnOf } from "@/lib/nox/staff/retire-auth"; // ★束 L（12/3）: 食い違い 26・112
 import { mig0201fOn } from "@/lib/nox/rules-0175/flag"; // ★0201f
 import { MYNUMBER_DISCARD_NOTE_0201F, MYNUMBER_DUE_LABEL, MYNUMBER_IN_SERVICE_LABEL, MYNUMBER_LAST_PAY_YEAR_LABEL } from "@/lib/nox/mynumber/discard-text";
 import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more"; // ★便 M5b M-60
@@ -624,7 +624,7 @@ export default function CastsBoard({
       try {
         const res = await fetch("/api/auth/retire", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "cast", id: c.id, mode: kind === "leave" ? "ban" : "unban" }) });
         if (!res.ok) retireNote = "（ログインの失効は後で再実行できます。退店したキャストを開いて「ログインの止めをやり直す」から）"; // ★食い違い 26（束 L）: やり直す場所を言う
-        else if (kind === "leave") { const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string }; if (j.banned === false && j.reason === "other active role") retireNote = RETIRE_OTHER_ROLE_NOTE_CAST; } // ★食い違い 112（束 L）: 兼務
+        else if (kind === "leave") { const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string; warn?: string }; if (j.banned === false && j.reason === "other active role") retireNote = RETIRE_OTHER_ROLE_NOTE_CAST; else if (retireWarnOf(j)) retireNote = RETIRE_SESSIONS_WARN_NOTE; /* ★r3 377 */ } // ★食い違い 112（束 L）: 兼務
       } catch { retireNote = "（ログインの失効は後で再実行できます。退店したキャストを開いて「ログインの止めをやり直す」から）"; }
     }
     setMsg(error ? (key ? LEAVE_MSG[key] : `${label}に失敗: ${errJa(error.message)}`) : `${label}しました${retireNote}`);
@@ -638,8 +638,8 @@ export default function CastsBoard({
     setBusy(true); setMsg(null);
     try {
       const res = await fetch("/api/auth/retire", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "cast", id: c.id, mode: "ban" }) });
-      const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string };
-      setMsg(!res.ok ? "ログインの止めをやり直せませんでした（もう一度押してください）" : j.banned === false && j.reason === "other active role" ? `ログインの止めはしていません${RETIRE_OTHER_ROLE_NOTE_CAST}` : BAN_REDO_DONE);
+      const j = (await res.json().catch(() => ({}))) as { banned?: boolean; reason?: string; warn?: string };
+      setMsg(!res.ok ? "ログインの止めをやり直せませんでした（もう一度押してください）" : j.banned === false && j.reason === "other active role" ? `ログインの止めはしていません${RETIRE_OTHER_ROLE_NOTE_CAST}` : retireWarnOf(j) ? `ログインの止めをやり直しました${RETIRE_SESSIONS_WARN_NOTE}` /* ★r3 377 */ : BAN_REDO_DONE);
     } catch { setMsg("ログインの止めをやり直せませんでした（もう一度押してください）"); }
     setBusy(false);
   }
@@ -732,7 +732,7 @@ export default function CastsBoard({
     setMsg(null); setBusy(true);
     const { error } = await supabase.rpc("set_cast_okuri_tier", { p_cast_id: c.id, p_tier: tier });
     setBusy(false);
-    if (error) { setMsg(error.message.includes("forbidden") ? "権限がありません" : error.message.includes("billing locked") ? "ご契約の状態により変更できません" : error.message.includes("bad tier") ? "区分の値が正しくありません（店設定の区分から選びます）" : errJa(error.message)); return; }
+    if (error) { setMsg(error.message.includes("forbidden") ? "権限がありません" : error.message.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により変更できません」＝辞書 lib/nox/errors の字へ */ : error.message.includes("bad tier") ? "区分の値が正しくありません（店設定の区分から選びます）" : errJa(error.message)); return; }
     setLoginCasts((rows) => rows.map((r) => (r.id === c.id ? { ...r, okuri_tier: tier } : r)));
     setMsg(tier === null ? "送り区分を「区分なし（ベース額）」にしました" : `送り区分を「${okuriTiersOf(c.store_id).find((t) => t.code === tier)?.name ?? tier}」にしました`);
   }
@@ -742,7 +742,7 @@ export default function CastsBoard({
     const { error } = await supabase.rpc("set_cast_shift_request_mode", { p_cast_id: c.id, p_mode: mode });
     setBusy(false);
     if (error) {
-      setMsg(error.message.includes("forbidden") ? "権限がありません" : error.message.includes("billing locked") ? "ご契約の状態により変更できません" : error.message.includes("bad mode") ? "方式の値が正しくありません" : errJa(error.message));
+      setMsg(error.message.includes("forbidden") ? "権限がありません" : error.message.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により変更できません」＝辞書 lib/nox/errors の字へ */ : error.message.includes("bad mode") ? "方式の値が正しくありません" : errJa(error.message));
       return;
     }
     setLoginCasts((rows) => rows.map((r) => (r.id === c.id ? { ...r, shift_request_mode: mode } : r)));
@@ -849,7 +849,7 @@ export default function CastsBoard({
       : sortKey === "rate" ? normRateOf(normAxesOfCast(b)) - normRateOf(normAxesOfCast(a)) || a.name.localeCompare(b.name, "ja")
       : a.name.localeCompare(b.name, "ja")); // ★裁定374: 並び替え＝名前・時給・達成率 // ★裁定353: 今日出勤＝確定シフトあり／出勤中／退勤
   const shownTrials = trials.filter((tr) => hit(tr.name));
-  const pageCasts = useLoadMore(shownCasts, 24, `${filter}|${q}|${rankFilter}|${planFilter}|${sortKey}`); // ★便 M5b M-60: キャストのカードは 24 枚ずつ・絞り込みは全件に掛けてから・条件が変われば最初の 24 枚に戻す
+  const pageCasts = useLoadMore(shownCasts, 24, `${filter}|${q}|${rankFilter}|${planFilter}|${normFilter}|${wageFilter}|${sortKey}`) /* ★328（12/8 の下書き）: ノルマ・時給の絞り込みも鍵に（旧＝変えても最初の 24 枚に戻らなかった） */; // ★便 M5b M-60: キャストのカードは 24 枚ずつ・絞り込みは全件に掛けてから・条件が変われば最初の 24 枚に戻す
   const storeName = (id: string) => stores.find((s) => s.id === id)?.name ?? "—";
   const nomTotal = (id: string) => { const r = rankOf[id]; return r ? r.hon + r.jonai + r.dohan : 0; };
   // E8-5 casts#1: KPI 4枚（在籍/体入/未招待/今月出勤者）＝既存 state の再形のみ

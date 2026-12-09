@@ -83,7 +83,7 @@ export function inviteErrJa(msg: string): string {
   if (/invite exists/.test(msg)) return "このメールアドレスには有効な招待があります（一覧の「招待中」から再表示できます）";
   if (/bad email/.test(msg)) return "メールアドレスの形式を確認してください";
   if (/bad role/.test(msg)) return "役職が正しくありません";
-  if (/billing locked/.test(msg)) return "現在このお店では操作できません（ご契約をご確認ください）";
+  if (/billing locked/.test(msg)) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「現在このお店では操作できません（ご契約をご確認ください）」＝辞書 lib/nox/errors の字へ */;
   if (/forbidden/.test(msg)) return "権限がありません";
   if (/bad token/.test(msg)) return INVITE_NOT_FOUND;
   if (/user exists/.test(msg)) return "このログインはすでに登録されています";

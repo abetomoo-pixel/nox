@@ -33,7 +33,7 @@ export function checkCustomerErrJa(msg: string | null | undefined): string {
   if (m.includes("not on check")) return "この伝票に付いていない顧客です（先に顧客を追加してください）";
   if (m.includes("keep not active")) return "このキープは出せません（保管中ではありません）";
   if (m.includes("not open")) return "会計済みの伝票には操作できません";
-  if (m.includes("billing locked")) return "ご契約の状態により操作できません";
+  if (m.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により操作できません」＝辞書 lib/nox/errors の字へ */;
   if (m.includes("forbidden")) return "権限がありません";
   return errJa(m || "unknown"); // ★裁定467（M-126）
 }

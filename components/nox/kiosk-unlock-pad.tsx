@@ -5,6 +5,7 @@
 //   旧向き（キオスクのカメラでスマホの QR を読む＝kiosk_unlock_qr）は撤去。QR のタブは mig0185On() の間だけ（false＝PIN だけ）。
 //   同じ PIN が 2 人いたら名前を選ぶ（ambiguous）。RULES_0175_APPLIED=false の間は mount されない（kiosk-register が rules0175On() で出し分け＝従来の操作担当選択）。
 import { useCallback, useEffect, useState } from "react";
+import { BILLING_LOCKED_MSG_KIOSK, isBillingLocked } from "@/lib/billing/messages"; // ★下書き 12/8（食い違い 172・相談役 12/8）: 端末の画面の契約で止まった時の字＝端末向けの定数（責任者に）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
@@ -12,7 +13,7 @@ import { mig0185On, mig0190On, mig0201mOn } from "@/lib/nox/rules-0175/flag";
 import { browserDeviceFp } from "@/lib/nox/kiosk/device-fp"; // ★M-110（2026-11-06・0196 フラグ便）: 束縛済み端末の印
 import KioskQrDisplay from "@/components/nox/kiosk-qr-display";
 import PinPad from "@/components/nox/pin-pad"; // ★M-154
-import { unlockNextOf, unlockRoleLabelOf, UNLOCK_PEOPLE_EMPTY, type UnlockResult } from "@/lib/nox/rules-0175/kiosk";
+import { unlockNextOf, unlockRoleLabelOf, UNLOCK_PEOPLE_EMPTY, UNLOCK_OWNER_NOTE, type UnlockResult } from "@/lib/nox/rules-0175/kiosk"; // ★下書き 12/8（食い違い 179 ②）: オーナーの注記
 import { deviceLockActiveOf, deviceLockNoteOf, deviceLockProbeOf, DEVICE_LOCK_PROBE_ARGS } from "@/lib/nox/kiosk/device-lock"; // ★2026-11-18 夜（相談役 ⑥ B）
 
 type Cand = { membership_id: string; name: string; role: string };
@@ -75,7 +76,7 @@ export default function KioskUnlockPad({ onUnlocked }: { onUnlocked: (r: { membe
     setBusy(true); setMsg(null);
     const { data, error } = await supabase.rpc("kiosk_unlock", { p_pin: pin, p_membership_id: membershipId ?? null, ...(mig0190On() ? { p_device_fp: browserDeviceFp() } : {}) }); // ★M-110（裁定457）: 端末の印を添える（束縛済み端末で 'device bound' にならない＝kiosk-workspace の kiosk_login と同じ型）
     setBusy(false);
-    if (error) { setMsg("この端末は現在使用できません（店にご確認ください）"); setPin(""); return; }
+    if (error) { setMsg(isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */ : "この端末は現在使用できません（店にご確認ください）"); setPin(""); return; }
     await handle(data as UnlockResult);
   }
   return (
@@ -117,6 +118,7 @@ export default function KioskUnlockPad({ onUnlocked }: { onUnlocked: (r: { membe
           <div style={{ display: "grid", gap: 8 }} data-kiosk-unlock-people="1">
             {people.map((c) => <button key={c.membership_id} style={{ ...t.btnGhost, padding: "12px 0", fontSize: 16, fontWeight: 800 }} disabled={busy} onClick={() => { setNamed(c); setPeople(null); setPin(""); setMsg(null); }}>{c.name}<span style={{ fontSize: 11, color: "var(--sub)", marginLeft: 8 }}>{unlockRoleLabelOf(c.role)}</span></button>)}
           </div>)}
+          {mig0201mOn() && <p style={{ textAlign: "center", ...t.sub, margin: "10px 0 0" }} data-kiosk-unlock-owner-note="1">{UNLOCK_OWNER_NOTE}</p>}{/* ★下書き 12/8（食い違い 179 ②案 A）: 一覧にはオーナーも出る（kiosk_unlock_people）が、本人セッションは店長・スタッフ・キャストだけ（person-session の役は変えない）＝先に言う */}
           <button style={{ ...t.btnGhost, ...t.btnSm, width: "100%", marginTop: 10 }} onClick={() => { setPeople(null); setMsg(null); }}>もどる</button>{/* ★2026-11-20（相談役 ⑤ 場面 4）: 画面を戻ったら前の失敗の文を消す（「名前を選び直す」・候補の「もどる」も同じ） */}
         </>
       )}

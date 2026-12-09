@@ -67,10 +67,12 @@ export const RATE_SLIDE_TIERS_LATER = "段はあとで待遇プランで設定�
 /** ★2026-11-17 夜（相談役 Y3b）: 段を入れる場所＝待遇プランのスライド・ポイントの「報酬率の段」（pay-rate-tiers-editor の id） */
 export const PAY_RATE_TIERS_HREF = "/master/cast-comp/plan?tab=slides#pay-rate-tiers"; // ★2026-11-18: タブを開いて着く（# だけでは基本のタブのまま）
 export const RATE_SLIDE_BASE_UNTIL_TIERS = "段を入れるまでは基本の時給で計算されます";
-export const OKURI_FLAT_BASE_LABEL = "本人の退勤と店の端末から送りを記録するときの額（1 回）";
+export const OKURI_FLAT_BASE_LABEL = "送りの基本額（1 回）"; // ★r3 版 7（食い違い 69 の残り イ）: 呼び名を「送りの基本額」にそろえた（前＝「本人の退勤と店の端末から送りを記録するときの額（1 回）」・説明は ⓘ の OKURI_FLAT_BASE_NOTE へ）
+/** ★r3 版 7（食い違い 69 の残り イ）: 初期設定 STEP 5 の定額の店の「送りの基本額（1 回）」の ⓘ */
+export const OKURI_FLAT_BASE_NOTE = "本人の退勤と店の端末から送りを記録するときの額です";
 /** ★2026-11-16（■6-3）: 初期設定の「キャストのレジ使用」の説明＝実際の最初の値（会計できる卓＝全卓 cast_register_scope 'all'・操作端末＝店の端末だけ・使えるのは本人ごとにレジ使用を許可したキャスト＝can_register） */
 export const CAST_REGISTER_SETUP_NOTE = "最初は全卓・店の端末だけで使えます。使えるのは、スタッフ・システム › 権限・情報管理 › キャスト会計の許可 で許可した人だけです。伝票の取消・割引・手数料カットは店長以上のまま（卓と端末はあとで権限・情報管理で変えられます）。";
-export const OKURI_FLAT_BASE_REQUIRED = "送りが定額の店は、本人の退勤と店の端末から送りを記録するときの額を入れてください";
+export const OKURI_FLAT_BASE_REQUIRED = "送りが定額の店は、送りの基本額を入れてください"; // ★r3 版 7（食い違い 69 の残り イ）: 同じ呼び名に
 /** ★2026-11-16（Agoora 確定 ■6-2）: 控除の画面（sys_penalties）＝ノルマが ON、または遅刻・当欠の控除の額が 0 より大きい（額を保存したのに画面が隠れる件） */
 export const penaltiesOnOf = (S: { pay: { norma: boolean }; payroll: { lateAmt?: number; absentAmt?: number } }): boolean => S.pay.norma || (S.payroll.lateAmt ?? 0) > 0 || (S.payroll.absentAmt ?? 0) > 0;
 export const cardFeePctOf = (S: { cardfee: number }): number => Math.max(0, Math.min(100, Number.isInteger(S.cardfee) ? S.cardfee : Math.trunc(S.cardfee || 0)));
@@ -400,7 +402,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     punch_methods: { self: S.punch.how === "any", proxy: true, kiosk: true },
     punch_round_unit: S.punch.round, punch_round_mode: S.punch.roundMode ?? "nearest", // ★0213: 向きも選べる（既定は今と同じ四捨五入）
     ...(S.punch.round > 1 && S.punch.consent === true ? { punch_round_consent_version: PUNCH_ROUND_CONSENT_VERSION } : {}), // ★2026-11-24: 丸めの同意の版（丸め 1 分は送らない＝今のまま）
-    kiosk_features: { punch: S.reg.kiosk, register: S.reg.kiosk, shift: S.reg.kiosk }, // ★2026-11-16（■6-4 は入れられない）: 在庫・日報のキーは set_store_profile の白名単が punch／register／shift だけ＝足すと 'bad kiosk_features' で保存が止まる（mig が要る＝報告）
+    kiosk_features: { punch: S.reg.kiosk, register: S.reg.kiosk, shift: S.reg.kiosk, inventory: S.reg.kiosk, report: S.reg.kiosk }, // ★下書き 12/8（食い違い 34）: 5 つの鍵を書く（set_store_profile は 0201o／0233 から inventory・report も受ける＝0233:844）。前は 3 つだけ＝OFF でも在庫・日報のタイルが出た（無い鍵は ON）。前の注「白名単が punch／register／shift だけ」は古い
     sys_cast_register: S.reg.castReg === "pay" ? 2 : S.reg.castReg === "order" ? 1 : 0,
     sys_staff_discount: S.reg.staffDisc === "limit" ? 1 : S.reg.staffDisc === "no" ? 2 : 0,
     pay_fee_rates: { card: cardFeePctOf(S), emoney: 0, other: 0 }, // ★2026-11-13（相談役 B）: 確認の画面と同じ値

@@ -10,6 +10,10 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import { FORGOT_SENT_TEXT } from "@/lib/nox/auth/forgot"; // ★page から定数を export しない（next build の制約）
+// ★食い違い 91: お店が作ったログイン ID（スタッフ・キャストの作成と店の端末＝「…@o-xxxxxxxx.nox.local」）はメールが届かない宛先＝送らずにこの文を出す。
+//   入れた字の形だけで決める（登録の有無は読まない・漏らさない）。形は staff-board の初期パスワードの出し直しと同じ。
+const SHOP_ID_RE = /@o-[0-9a-f]{8}\.nox\.local$/i;
+const SHOP_ID_TEXT = "この ID はお店が作ったログイン ID のため、再設定のメールは届きません。お店のオーナーか店長にお問い合わせください。";
 
 
 export default function ForgotPasswordPage() {
@@ -23,6 +27,7 @@ export default function ForgotPasswordPage() {
     if (busy) return;
     const v = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setErr("メールアドレスの形式を確かめてください"); return; }
+    if (SHOP_ID_RE.test(v)) { setErr(SHOP_ID_TEXT); return; } // ★食い違い 91
     setBusy(true); setErr(null);
     const supabase = createClient();
     const redirectTo = `${window.location.origin}/auth/set-password`;

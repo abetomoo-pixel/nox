@@ -66,7 +66,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
   // ★裁定330（便 MC1）: 発注推奨＝在庫が発注基準（reorder_point）以下の商品数（旧マスタトップの KPI・警告と同じ式）
   const managedProducts = useMemo(() => products.filter((p) => p.track_stock !== false), [products]); // ★X-13-8（0166）: 在庫を管理しない商品は在庫画面の対象外
   // ★2026-11-18 夜（相談役 ⑥ C-2）: 件数だけでなく商品名と「現在庫／基準」を帯に（判定は lowStockOf＝今までと同じ式・在庫 ≤ reorder_point）
-  const lowItems = useMemo(() => lowStockOf(managedProducts, stock), [managedProducts, stock]);
+  const lowItems = useMemo(() => lowStockOf(managedProducts.filter((p) => p.is_active), stock), [managedProducts, stock]); // ★#311: 帯は有効な商品だけ数える（無効にした商品は発注しない）
   const lowStock = lowItems.length;
   const lowSummary = lowStockSummaryOf(lowItems, 3);
   const [msg, setMsg] = useState<string | null>(null);
@@ -115,11 +115,14 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
   }
 
   // ★裁定323: 行（在庫管理ありだけ・カテゴリ順）と、記録する行（実数が整数で差分 ≠ 0）
-  const tRows = useMemo(() => stocktakeRowsOf(managedProducts, stock, categories, { q: tq, showInactive, lowOnly }), [managedProducts, stock, categories, tq, showInactive, lowOnly]);
-  const lowRowCount = useMemo(() => stocktakeRowsOf(managedProducts, stock, categories, { showInactive, lowOnly: true }).length, [managedProducts, stock, categories, showInactive]); // ★C-2: 絞り込みの「（n 件）」＝表に出る行のうち基準を下回る行
-  const tPlan = useMemo(() => stocktakePlanOf(managedProducts, stock, actuals), [managedProducts, stock, actuals]);
-  const inactiveCount = useMemo(() => managedProducts.filter((p) => !p.is_active && stock[p.id] !== undefined).length, [managedProducts, stock]); // ★便 SH-UI-c2 C2-8 ④: 「無効の商品も表示（n 件）」
-  const unmanaged = products.filter((p) => p.is_active && (p.track_stock === false || stock[p.id] === undefined)).length; // ★X-13-8: track_stock=false も「管理なし」に数える
+  // ★下書き 12/8（食い違い 151 案 A）: 在庫を管理する商品（track_stock≠false）は入荷の記録が無くても 0 本で表に出す（上の帯 lowStockOf と同じ数え方）。
+  //   純関数 stocktake.ts は変えない＝表に渡す現在庫だけ、記録の無い管理ありの商品を 0 で埋める（記録すると差分＝実数 − 0 を product_stock_add で入れる）。
+  const stockT = useMemo(() => { const m: Record<string, number> = { ...stock }; for (const p of managedProducts) if (m[p.id] === undefined) m[p.id] = 0; return m; }, [managedProducts, stock]);
+  const tRows = useMemo(() => stocktakeRowsOf(managedProducts, stockT, categories, { q: tq, showInactive, lowOnly }), [managedProducts, stockT, categories, tq, showInactive, lowOnly]);
+  const lowRowCount = useMemo(() => stocktakeRowsOf(managedProducts, stockT, categories, { showInactive, lowOnly: true }).length, [managedProducts, stockT, categories, showInactive]); // ★C-2: 絞り込みの「（n 件）」＝表に出る行のうち発注点を下回る行
+  const tPlan = useMemo(() => stocktakePlanOf(managedProducts, stockT, actuals), [managedProducts, stockT, actuals]);
+  const inactiveCount = useMemo(() => managedProducts.filter((p) => !p.is_active).length, [managedProducts]); // ★便 SH-UI-c2 C2-8 ④: 「無効の商品も表示（n 件）」 ★下書き 12/8（食い違い 151）: 記録の無い商品も数える（表と同じ）
+  const unmanaged = products.filter((p) => p.is_active && p.track_stock === false).length; // ★X-13-8: track_stock=false も「管理なし」に数える ★下書き 12/8（食い違い 151）: 記録の無い商品は表に出すので数えない
 
   async function recordStocktakeAll() {
     if (busy || tPlan.length === 0) return;
@@ -155,7 +158,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
       {/* ★2026-11-18 夜（相談役 ⑥ C-2）: 件数に加えて、足りない順に先頭 3 件の「商品名 現在庫／基準」・残りは「ほか n 件」 */}
       {lowStock > 0 && (
         <div className="nox-alert danger" data-low-stock={lowStock}>
-          <div>在庫が発注基準を下回っている商品が <span className="num">{lowStock}</span> 件あります。商品マスターから補充基準を確認してください。</div>
+          <div>在庫が発注点を下回っている商品が <span className="num">{lowStock}</span> 件あります。商品マスターから発注点を確認してください。</div>{/* ★下書き 12/8（食い違い 151）: 呼び名を商品マスタの欄の名「発注点」に（前「発注基準」「補充基準」） */}
           <div className="num" style={{ marginTop: 4, fontWeight: 700, overflowWrap: "anywhere" }} data-low-stock-list="1">
             {lowSummary.shown.join("・")}{lowSummary.rest > 0 && <span style={{ fontWeight: 400 }}>　ほか {lowSummary.rest} 件</span>}
           </div>
@@ -174,7 +177,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
               <p style={{ margin: "6px 0 0", lineHeight: 1.7 }}>実数の既定値は現在庫（差分 0）。−／＋で 1 ずつ・長押しで連続・直接入力も可。差分のある行だけ記録します（差分 0 の行は送りません）。入荷・返品（数を足す／引く）は<Link href="/master/products" className="nox-link">商品ページ</Link>の行「入荷」から。売上による減算は注文した時点で自動で入ります。</p>
             </details>
           </div>
-          {unmanaged > 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }} data-stocktake-unmanaged={unmanaged}>在庫を持たない商品（入荷の記録が無い商品）<span className="num">{unmanaged}</span> 件は表示していません。</p>}
+          {unmanaged > 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }} data-stocktake-unmanaged={unmanaged}>在庫を管理しない商品 <span className="num">{unmanaged}</span> 件は表示していません。</p>}{/* ★下書き 12/8（食い違い 151）: 記録の無い商品は 0 本で表に出す＝注記は管理しない商品だけ */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
             <input value={tq} onChange={(e) => setTq(e.target.value)} placeholder="商品名で絞り込み" aria-label="棚卸しの商品を絞り込み"
               style={{ ...ctlInput, width: "100%", maxWidth: 240 }} />
@@ -183,13 +186,13 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
             </label>
             {(lowRowCount > 0 || lowOnly) && (/* ★2026-11-18 夜（相談役 ⑥ C-2）: 基準を下回っている商品だけ（基準を下回る行が無く、オフのときは出さない） */
               <label style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", color: "var(--bad)" }}>
-                <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} data-stocktake-low-only="1" /> 基準を下回っている商品だけ（{lowRowCount} 件）
+                <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} data-stocktake-low-only="1" /> 発注点を下回っている商品だけ（{lowRowCount} 件）{/* ★下書き 12/8（食い違い 151）: 前「基準を…」 */}
               </label>
             )}
             <span style={{ fontSize: 11.5, color: "var(--sub)" }}><span className="num">{tRows.length}</span> 件</span>
           </div>
           {tRows.length === 0 ? (
-            <p style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>{tq.trim() || lowOnly ? "該当する商品がありません。" : "在庫を持つ商品がありません（商品ページの「入荷」で在庫を登録すると、ここに出ます）。"}</p>
+            <p style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>{tq.trim() || lowOnly ? "該当する商品がありません。" : "在庫を管理する商品がありません（在庫を管理しない設定の商品は出ません）。"}{/* ★下書き 12/8（食い違い 151）: 記録の無い管理ありの商品も出るので「入荷で登録すると出る」の字を外した */}</p>
           ) : (
             <div className="nox-ptwrap">
               <table className="nox-ptable nox-sttable">
@@ -214,7 +217,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
                         <tr key={r.id} style={r.isActive ? undefined : { opacity: 0.75 } /* ★M-139 */} data-stocktake-row={r.id} data-stocktake-delta={d ?? ""}>
                           <td data-label="商品" className="col-name">
                             <span className="nox-st-name">{r.name}{!r.isActive && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)" }}>無効</span>}
-                              {r.low && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: "var(--bad)", borderColor: "var(--bad)" }} data-stocktake-low={r.id}>● 基準 {r.reorderPoint}{r.unit}</span>/* ★2026-11-18 夜（相談役 ⑥ C-2）: 基準を下回る行に赤い印と基準の本数 */}</span>
+                              {r.low && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: "var(--bad)", borderColor: "var(--bad)" }} data-stocktake-low={r.id}>● 発注点 {r.reorderPoint}{r.unit}</span>/* ★2026-11-18 夜（相談役 ⑥ C-2）: 基準を下回る行に赤い印と基準の本数 ★下書き 12/8（食い違い 151）: 呼び名「基準」→「発注点」 */}</span>
                             <span className="nox-st-cur num" style={{ color: r.low ? "var(--bad)" : "var(--sub)" }}>現在庫 {r.current}{r.unit}</span>
                           </td>
                           <td data-label="現在庫" className="col-cur" style={{ textAlign: "right" }}><span style={{ ...t.num, ...(r.low ? { color: "var(--bad)", fontWeight: 700 } : {}) }}>{r.current}{r.unit}</span></td>

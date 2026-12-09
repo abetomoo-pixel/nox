@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
+import { BILLING_LOCKED_MSG_KIOSK, isBillingLocked } from "@/lib/billing/messages"; // ★下書き 12/8（食い違い 172・相談役 12/8）: 端末の画面の契約で止まった時の字＝端末向けの定数（責任者に）
 import { Message } from "@/components/ui/toast"; // ★裁定281: メッセージ表示の共通部品
 import { kioskQrClaimMessageOf, kioskQrTokenFromScanOf } from "@/lib/nox/rules-0175/kiosk-qr";
 
@@ -35,7 +36,7 @@ export default function KqClient() {
     setBusy(true); setMsg(null);
     const { data, error } = await createClient().rpc("kiosk_qr_claim", { p_token: tok });
     setBusy(false);
-    if (error || !data) { setMsg({ kind: "error", text: "キオスクを開けませんでした（ログインし直すか店に確認してください）" }); return; }
+    if (error || !data) { setMsg({ kind: "error", text: error && isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */ : "キオスクを開けませんでした（ログインし直すか店に確認してください）" }); return; }
     const r = data as { ok: boolean; reason?: string; store_name?: string; name?: string };
     setMsg(kioskQrClaimMessageOf(r));
     if (r.ok) setPhase("done");

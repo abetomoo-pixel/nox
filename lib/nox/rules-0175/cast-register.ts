@@ -3,7 +3,8 @@
 //   正本＝マスタ › 権限・情報管理 › キャスト会計の許可（段階 → 操作端末 → 会計できる卓 → キャスト別）＝裁定473（2026-11-10）。「店のキャスト会計 有効／無効」は廃止（段階 ≠ OFF＝有効）。
 //   RULES_0175_APPLIED=false の間は従来（boolean の ON／OFF＝ON なら注文も会計も RPC 側の cast ゲートどおり）。
 export type CastRegisterLevel = 0 | 1 | 2;
-export const CAST_REGISTER_LEVEL_LABEL: Record<CastRegisterLevel, string> = { 0: "OFF", 1: "注文のみ", 2: "会計まで" };
+// ★下書き 12/8（食い違い 49）: 呼び名を初期設定（setup-wizard の「使わない／注文まで／会計まで」）にそろえた（前「OFF／注文のみ／会計まで」＝英字を出さない）
+export const CAST_REGISTER_LEVEL_LABEL: Record<CastRegisterLevel, string> = { 0: "使わない", 1: "注文まで", 2: "会計まで" };
 export const CAST_REGISTER_LEVEL_DESC: Record<CastRegisterLevel, string> = {
   0: "キャストはレジを使えません",
   1: "注文の追加と伝票の閲覧（会計・入金・領収書は出しません）",

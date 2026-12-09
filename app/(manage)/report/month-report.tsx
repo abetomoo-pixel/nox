@@ -28,6 +28,7 @@ import { finalRunOf, laborCostOf, laborRatePct, type LaborRun, type LaborSlip } 
 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { monthLastDayOf } from "@/lib/nox/month";
+import { bizToday } from "@/lib/nox/jst-today"; // ★食い違い 292
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 臨時営業の日の印
 import { SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { DOW_JA } from "@/lib/nox/business-hours-special"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
@@ -39,17 +40,14 @@ type Labor = { state: "final" | "draft" | "none"; gross: number };
 const yen = (n: number) => "¥" + n.toLocaleString();
 const empty = (): Split => ({ sales: 0, groups: 0, guests: 0, dohan: 0, drink: 0, shimei: 0 });
 const per = (s: Split) => (s.guests > 0 ? Math.round(s.sales / s.guests) : 0); // 客単価＝売上/来客数（モック準拠）
-function currentMonth(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-export default function MonthReport({ stores, defaultStoreId, isManagerUp }: {
+export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutoff = "06:00" }: {
   stores: Store[]; defaultStoreId: string; isManagerUp: boolean;
+  /** ★食い違い 292（裁定12 ②＝営業月）: 開いたときの月＝営業日の今日の月（日報の画面の店の締めの時刻） */
+  cutoff?: string;
 }) {
   const supabase = createClient();
   const [storeId, setStoreId] = useState(defaultStoreId || stores[0]?.id || "");
-  const [period, setPeriod] = useState(currentMonth());
+  const [period, setPeriod] = useState(() => bizToday(cutoff).slice(0, 7)); // ★食い違い 292: ブラウザの暦月 → 営業日の月（ホームと同じ）
   const [h1, setH1] = useState<Split>(empty());
   const [h2, setH2] = useState<Split>(empty());
   const [labor, setLabor] = useState<Labor>({ state: "none", gross: 0 });

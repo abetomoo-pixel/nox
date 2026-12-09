@@ -186,8 +186,9 @@ export default function StaffShiftBoard({ storeId, role, cutoff }: { storeId: st
               placeholder="備考（11時まで など）" maxLength={200} style={{ ...input, width: 220 }} disabled={locked(selDay)} />
             <button style={btnLight} disabled={busy || locked(selDay)} onClick={() => void saveNote(selDay)}>備考を保存</button>
           </div>
+          {/* ★下書き 12/8（食い違い 326）: 見る所の名を「自分のシフト」（/shift/mine の見出し）に */}
           <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
-            ◯＝出られる・×＝出られない・—＝未入力。配置された日は店長の確定後に「確定シフト」で見えます（本人分＝
+            ◯＝出られる・×＝出られない・—＝未入力。配置された日は店長の確定後に「自分のシフト」で見えます（本人分＝
             <span className="num">{loaded ? shifts.filter((s) => s.staff_id === myMid).length : "—"}</span> 行）。
           </p>
         </>

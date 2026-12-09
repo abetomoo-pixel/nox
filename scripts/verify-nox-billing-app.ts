@@ -273,8 +273,9 @@ const jstMidnight = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d, -
   check("(9) 前後に文脈があっても拾う", isBillingLocked('new row violates ... "billing locked"'));
   check("(9) forbidden は拾わない", !isBillingLocked("forbidden"));
   check("(9) null/空は false", !isBillingLocked(null) && !isBillingLocked(undefined) && !isBillingLocked(""));
-  eq("(9) 管理者向け文言", BILLING_LOCKED_MSG, "ご利用プランの制限で更新できません（管理者にご確認ください）");
-  eq("(9) kiosk 向けは責任者", BILLING_LOCKED_MSG_KIOSK, "ご利用プランの制限で更新できません（責任者にご確認ください）");
+  // ★下書き 12/8（食い違い 172 案 A）: 前「ご利用プランの制限で更新できません（管理者にご確認ください）」→ 辞書の字 1 つ／kiosk「…（責任者にご確認ください）」→ 辞書の字＋「責任者にお伝えください」（相談役 12/8）
+  eq("(9) 管理者向け文言", BILLING_LOCKED_MSG, "ご契約の状態により、この操作は現在できません");
+  eq("(9) kiosk 向けは辞書の字に責任者への一言（食い違い 172・相談役 12/8）", BILLING_LOCKED_MSG_KIOSK, "ご契約の状態により、この操作は現在できません。責任者にお伝えください");
   eq("(9) code", BILLING_LOCKED_CODE, "billing_read_only");
   check("(9) 画面文言に英字トークンを混ぜない", !BILLING_LOCKED_MSG.includes("billing") && !BILLING_LOCKED_MSG_KIOSK.includes("billing"));
 }

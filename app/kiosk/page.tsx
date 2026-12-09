@@ -19,6 +19,7 @@ import { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メ
 // ★裁定319／319 追補1（0158・便 AB-4）: 退勤の前に kiosk_punch_state を読み、送りの方式が実費（actual）の店だけ「送り あり／なし」を聞く。
 //   あり＝kiosk_punch(p_okuri=true)→kiosk_transport_issue(punch_id)（金額はサーバが店の基本額で決める）。基本額が未設定の店は発行せず注記のみ。一律（flat）の店は口を出さない。
 import { okuriSelfPlanOf, OKURI_PENDING_NOTE, OKURI_ZERO_NOTE, type OkuriSelfPlan } from "@/lib/nox/shift/okuri-self";
+import { BILLING_LOCKED_MSG_KIOSK, isBillingLocked } from "@/lib/billing/messages"; // ★下書き 12/8（食い違い 172・相談役 12/8）: 端末の画面の契約で止まった時の字＝端末向けの定数（責任者に）
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★裁定327（0161・便 M1-4）: 順序検査の拒否 3 語は端末にも同じ和文
 import { mig0190On, mig0196On, mig0198On, mig0201On, okuriTiersOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★0236 追補（11/27）: okuriTiersOn
 import { DAY_DED_PICK_HEAD, dayDedPickLabelOf, dayDedPickRowsOf, dayDedAppliedTextOf, type DayDedPickRule, type DayDedApplied } from "@/lib/nox/payroll/day-ded-pick"; // ★便 D M-103 ★0198（裁定461 ②） // ★追補 2 同乗 R-7 ★0190: mig0190On
@@ -27,6 +28,7 @@ import { KIOSK_FEATURE_READY, KIOSK_NO_TILES_NOTE, KIOSK_PUNCH_OFF_NOTE, kioskTi
 import CastAvatar from "@/components/ui/cast-avatar"; // ★便 M5 M-42: 写真＝本体画面と同じ部品（url は /api/kiosk/photos の署名 URL）
 import { KIOSK_FEATURE_HREF, KIOSK_FEATURE_LABEL, type KioskFeature } from "@/lib/nox/rules-0175/kiosk"; // ★追補 2 同乗 R-7（裁定423 候補）
 import { KIOSK_PERSON_LINK } from "@/lib/nox/kiosk/person-login"; // ★便 M5 M-49: 本人でログイン（店長以上）
+import { KIOSK_PERSON_DENY, kioskPersonDeniedOf } from "@/lib/nox/kiosk/person-session"; // ★#51（12/8）: /kiosk?person=deny の訳
 import { leaveKioskPersonLogin, startKioskPersonLogin } from "@/lib/nox/kiosk/person-login-client"; // ★0273（食い違い 114）: leaveKioskPersonLogin
 import PinPad from "@/components/nox/pin-pad"; // ★M-154: PIN 入力の共通部品
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★夜便レーン 1（2026-11-11）: デモの端末だけ名前の下に PIN
@@ -74,6 +76,7 @@ export default function KioskPage() {
   const [tileDest, setTileDest] = useState<string | null>(null); // ★裁定469（M-128）: タイルで選んだ行き先＝PIN の後に本店のページへ
   const [kioskPunchOff, setKioskPunchOff] = useState(false); // ★裁定468（M-127）: 打刻方法「店の端末で押す」OFF＝この端末では出退勤を出さない（名前タイルも出さない）
   const [storePunchOff, setStorePunchOff] = useState(false); // ★便 E（0197 用＝裁定455）: punch_mode='store'＝キャストもスタッフも打刻しない（店が勤怠を付ける） // ★便 X13-G W-23 ①: キャストの打刻を使わない店＝キャスト群を出さない（スタッフ群は今のまま）
+  const [personDeny, setPersonDeny] = useState(false); // ★#51（12/8）: /kiosk?person=deny（本人として入れない役で戻された）
   const [bindMsg, setBindMsg] = useState<string | null>(null); // ★0190: 端末の束縛（'device bound'＝別の端末に固定済み→denied）
   const [photoUrls, setPhotoUrls] = useState<{ casts: Record<string, string>; operators: Record<string, string> }>({ casts: {}, operators: {} }); // ★便 M5 M-42: 端末は署名できない（auth_org_id null）＝route が admin で署名
 
@@ -106,6 +109,7 @@ export default function KioskPage() {
 
   useEffect(() => {
     (async () => {
+      if (kioskPersonDeniedOf(window.location.search)) setPersonDeny(true); // ★#51（12/8）: (manage)/layout から戻された＝訳を 1 行出す
       const { data: { user } } = await supabase.auth.getUser();
       if (!user && new URLSearchParams(window.location.search).get("person_end") === "1") { await leaveKioskPersonLogin(supabase); return; } // ★0273（食い違い 114）: 本人のセッションが消えた端末＝控えた端末のセッションへ戻す（無ければ /login）
       if (!user) { setPhase("login"); return; }
@@ -151,7 +155,7 @@ export default function KioskPage() {
     setBusy(false);
     const j = (data ?? null) as { ok?: boolean; reason?: string; at?: string; locked_until?: string } | null;
     let r: PunchResult;
-    if (error) r = { kind: "ng", message: /confirmed/.test(error.message) ? "この月の勤怠は確定済みです（打刻の修正は店長以上に依頼してください）" : rpcErrJa(error.message) };
+    if (error) r = { kind: "ng", message: /confirmed/.test(error.message) ? "この月の勤怠は確定済みです（打刻の修正は店長以上に依頼してください）" : isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */ : rpcErrJa(error.message) };
     else if (j?.ok) r = { kind: "ok", name: target.cast_name, type: action === "start" ? "break_start" : "break_end", time: new Date(j.at ?? Date.now()).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }) };
     else if (j?.reason === "wrong_pin") r = { kind: "ng", message: "PINが違います" };
     else if (j?.reason === "locked") r = { kind: "ng", message: "ロック中です" };
@@ -223,6 +227,7 @@ export default function KioskPage() {
       r = { kind: "ng", message: /already in|already out|no open punch/.test(error.message) ? rpcErrJa(error.message)
         : /confirmed/.test(error.message) ? "この月の勤怠は確定済みです（打刻の修正は店長以上に依頼してください）" // ★M-62（0193 ★5）: staff_punch が月の確定（staff_attendance_locks）を見る
         : /not in/.test(error.message) ? "出勤の打刻がありません（先に出勤を打刻してください）" // ★便 P174 T-6: staff_punch の順序検査
+        : isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */
         : "この端末は現在使用できません（店に確認してください）" };
     } else {
       const j = data as { ok: boolean; reason?: string; punched_at?: string; locked_until?: string };
@@ -258,6 +263,8 @@ export default function KioskPage() {
           <span style={{ ...t.brand, fontSize: 26 }}>NOX</span>
           <span style={{ marginLeft: 12, fontSize: 13, color: "var(--sub)" }}>タイムレコーダー</span>
         </div>
+
+        {personDeny && <Message kind="error" style={{ margin: "0 0 14px" }}><span data-kiosk-person-deny="1">{KIOSK_PERSON_DENY}</span></Message>}{/* ★#51（12/8）: 店の端末で本人として入れない人（layout の redirect の行き先）＝訳を 1 行 */}
 
         {phase === "loading" && <Loading />}
 

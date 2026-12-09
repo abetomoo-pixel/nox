@@ -18,6 +18,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { errJa } from "@/lib/nox/errors"; // ★2026-11-24
 import * as t from "@/lib/nox/ui/theme";
+import InfoTip from "@/components/ui/info-tip"; // ★r3 版 7（69 の残り イ）
 import SegSelect from "@/components/ui/seg-select";
 import { PUNCH_ROUND_MODE_NOTE, PUNCH_ROUND_MODE_OPTIONS, PUNCH_ROUND_UNIT_OPTIONS, punchRoundLineOf, type PunchRoundMode } from "@/lib/nox/punch/round-form"; // ★0213: 店舗設定と同じ選び方
 import { Message } from "@/components/ui/toast";
@@ -27,7 +28,7 @@ import {
   CSV_HEADER, PIN_RE, TRIAL_NOT_HERE, V5_STEPS, V5_TYPES, WD, applyType, buildV5Plan, castPlanOf, clone, genPin, kindVal, menuCount, normRule, parseCsv, rebuildBack, seatNames, slideTiersFor, v5CheckSelectorOf, v5Checks, v5DefaultState, v5TypeName, v5ZeroPriceItems,
   PUNCH_ROUND_CONSENT_LABEL, PUNCH_ROUND_CONSENT_REQUIRED, PUNCH_ROUND_CONSENT_TEXT, punchRoundConsentMissingOf, // ★2026-11-24 丸めの同意
   TRIAL_ANS_OPTIONS, TRIAL_LATER_NOTE, TRIAL_NO_NOTE, TRIAL_PLAN_NOTE, TRIAL_REDO_NOTE, TRIAL_WAGE_EMPTY_NOTE, trialAnsOf, trialConfirmOf, trialWagePatchOf, // ★c12: 体験入店はありますか？
-  type V5Cast, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE, setupPayBasisForKindOf, setupPayBasisMismatchTextOf, setupPayBasisOptsOf } from "@/lib/nox/setup/v5"; // ★#102
+  type V5Cast, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_NOTE, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE, setupPayBasisForKindOf, setupPayBasisMismatchTextOf, setupPayBasisOptsOf } from "@/lib/nox/setup/v5"; // ★#102
 import { castStepFailTextOf } from "@/lib/nox/setup/cast-errors"; // ★起票143（■1-c）
 import { PAY_RATE_NOT_APPLIED_NOTE } from "@/lib/nox/comp/pay-rate-tiers"; // ★263: 報酬率の段は今は金額に効かない（段の画面と同じ文）
 import { mig0190On, mig0191On, mig0197On, mig0202bOn } from "@/lib/nox/rules-0175/flag"; // ★0190／0191 のフラグ true 便: 器が入った項目は「後で（マスタから）」を出さない
@@ -659,7 +660,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             <Field label="中距離（1 回）"><Money value={pr.okuriTiers[1]} unit="円" pre onChange={(n) => up((s) => { s.payroll.okuriTiers[1] = n; })} width={90} /></Field>
             <Field label="遠距離（1 回）"><Money value={pr.okuriTiers[2]} unit="円" pre onChange={(n) => up((s) => { s.payroll.okuriTiers[2] = n; })} width={90} /></Field></div>}
           {pr.okuriMode === "fixed" && <div style={{ marginTop: 8 }} data-setup-okuri-flat="1" data-setup-field="payroll:okuriFlat">{/* ★2026-11-16（Agoora 確定 ■6-1）: 定額の店＝本人の退勤と店の端末の送りの記録額（区分を見ない経路）を聞く・最初は空・入れないと先へ進めない（聞いていない 1000 を書かない） */}
-            <Field label={OKURI_FLAT_BASE_LABEL}><UnitInput value={pr.okuriFlatBase == null ? "" : String(pr.okuriFlatBase)} type="text" inputMode="numeric" pre="¥" width={124} ariaLabel={OKURI_FLAT_BASE_LABEL} invalid={okuriFlatBaseMissingOf(S)}
+            <Field label={<>{OKURI_FLAT_BASE_LABEL}<InfoTip>{OKURI_FLAT_BASE_NOTE}</InfoTip></>} /* ★r3 版 7（69 の残り イ）: 呼び名＋ⓘ */><UnitInput value={pr.okuriFlatBase == null ? "" : String(pr.okuriFlatBase)} type="text" inputMode="numeric" pre="¥" width={124} ariaLabel={OKURI_FLAT_BASE_LABEL} invalid={okuriFlatBaseMissingOf(S)}
               onChange={(v) => { const d = String(v).replace(/[^0-9]/g, "").slice(0, 5); up((s) => { s.payroll.okuriFlatBase = d === "" ? null : Number(d); }); }} /></Field>
             {okuriFlatBaseMissingOf(S) && <p style={{ ...note, color: "var(--bad)" }} data-setup-okuri-flat-required="1">{/* ★M2-2: 入力の不足は赤 */}{OKURI_FLAT_BASE_REQUIRED}（入れると「次へ」が押せます）</p>}</div>}
           {pr.okuriMode === "actual" && <div style={{ marginTop: 8 }}><Field label="送りの基本額（1 回）"><Money value={pr.okuri} unit="円" pre onChange={(n) => up((s) => { s.payroll.okuri = n; })} width={90} /></Field></div>}
