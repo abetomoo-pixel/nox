@@ -3331,7 +3331,7 @@ export default function RegisterBoard({
       <div className="nox-checkview">
         {/* backbar（sticky）＝「← フロア」は既存 closeDetail の再利用（新規ロジックなし）＋卓名・滞在・合計 */}
         <div className="nox-regsticky" data-regsticky="1">{/* ★裁定367（GV-15〜18・便 GV-A）: 伝票の操作バー（卓名・人数・延長・合計・伝票取消・合算）＋セグメントの 2 段を sticky（上部ヘッダーが流れた後は最上部に張り付く・背景は不透明） */}
-        <div className="nox-backbar">
+        <div className="nox-backbar nox-backbar--head">{/* ★tabs_1209 案 A: 上に残す 1 段目＝← フロア・卓名・お客様・席種・税・区分・指名・開卓した人・合計（合計は 2 段目から移した） */}
           <button type="button" className="nox-backbtn" onClick={() => void closeDetail()}>← フロア</button>
           <span className="t">{seats.find((s) => s.id === check.seat_id)?.name}</span>
           {/* ★便 S（S-5）: 卓名の直後＝伝票の最初のお客様（併存）を太字「やまだ様」・2 人目以降「やまだ様 ＋1」・未登録は出さない（「フリー」は指名の有無の印＝別物）。
@@ -3357,6 +3357,21 @@ export default function RegisterBoard({
           <span style={{ fontSize: 13, color: "var(--v2-muted)" }}>{NOM_LABEL[check.nom_type]}</span>
           {/* ★便 P173（裁定389）: 操作者（開卓した membership）＝キャストのレジ運用の記録 */}
           {openedBy && <span style={{ fontSize: 11, color: "var(--sub)" }} data-opened-by="1">開卓: {openedBy.name}{openedBy.role === "cast" ? "（キャスト）" : ""}</span>}
+          <span className="total num"><small>合計</small>{yen(check.total)}</span>
+        </div>
+        {/* 段R2: 3タブ（planA .dtabs）。★キー・ラベル・切替ハンドラは不変＝収容先だけを変えた。
+            ★裁定360（GV-8・便 GV-A）: 3 分割セグメント（等幅・高さ 1.5 倍・アイコン・選択中 金塗り・会計は右端で主ボタン色）＝伝票上部に sticky（裁定367 の器） */}
+        <div className="nox-dtabs nox-dtabs--seg" data-dtabs-seg="1">
+          {([["order", "注文"], ["nom", "指名・席"], ["pay", "会計"]] as const).filter(([k]) => !(k === "pay" && castLevel === 1)).map(([k, label]) => (/* ★裁定473: 注文のみのキャストに会計タブは出さない */
+            <button key={k} type="button" className={`${dtab === k ? "on" : ""}${k === "pay" ? " pay" : ""}`} onClick={() => setDtab(k)}>{DTAB_ICON[k]}{label}</button>
+          ))}
+        </div>
+        {dtab === "pay" && (() => { const paidSum = groupInfo.reduce((a, gi) => a + gi.paid, 0); const remSum = groupInfo.reduce((a, gi) => a + Math.max(0, gi.remaining), 0); return (
+          <div className="nox-paysticky num" data-pay-sticky="1">{/* ★M-136: 会計中は卓名（上の段）・請求額・入金済み・残額を上に固定 */}
+            <span>請求 <b>{yen(sumDue)}</b></span><span>入金済み <b data-pay-refreshing={payRefreshing ? "1" : undefined}>{payRefreshing ? PAY_REFRESHING_JA : yen(paidSum)}</b></span><span>残額 <b style={{ color: payRefreshing ? "var(--sub)" : remSum > 0 ? "var(--bad)" : "var(--ok)" }}>{payRefreshing ? PAY_REFRESHING_JA : yen(remSum)}</b></span>
+          </div>); })()}
+        </div>{/* /nox-regsticky */}
+        <div className="nox-backbar nox-backbar--ops">{/* ★tabs_1209 案 A: タブの下＝人数・時間の札・先払いの帯・延長・その他の操作（流れる・字と条件は前のまま） */}
           {/* E8-1 #9（mig0090）: 人数±カウンタ。入金後はサーバ拒否＝ボタンも無効化して意図を明示 */}
           {check.status === "open" && orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 は人数を見せるだけ */
             <span className="num" data-order-only-people="1" style={{ fontSize: 13, fontWeight: 700 }}>{check.people != null ? `${check.people}名` : "—名"}</span>
@@ -3375,10 +3390,6 @@ export default function RegisterBoard({
                 onClick={() => void setPeopleN((check.people ?? 0) + 1)}
                 aria-label="人数を増やす">＋</button>
             </span>
-          )}
-          {mig0285On() && check.status === "open" && !orderOnly && !aGate && (/* ★束 E-2（0284・0285・S3）: 卓の全員の「◯時で終わり」（会計 A に入金の前だけ） */
-            <button type="button" style={{ ...btnLight, padding: "2px 10px", fontWeight: 700, whiteSpace: "nowrap" }} data-end-open="1"
-              onClick={() => setEndEdit({ time: check.end_at ? hhmmOf(new Date(check.end_at).getTime()) : hhmmOf(Date.now() + 60 * 60_000), busy: false, msg: null })}>{check.end_at ? `先払い ${hhmmOf(new Date(check.end_at).getTime())}まで` : "先払い"}{/* ★12/9（Agoora「先払いでいい」）: 「◯時で終わり」→「先払い」・時刻を決めた後は「先払い HH:MMまで」 */}</button>
           )}
           {mig0285On() && check.status === "open" && (() => { /* ★束 E-2（0285・S4）: 時刻を過ぎた先払いの帯（記録ごと・卓の全員） */
             const od = overstayDueOf(leaves, check.end_at, check.end_settled_at, nowMs);
@@ -3403,10 +3414,6 @@ export default function RegisterBoard({
               </div>
             );
           })()}
-          {mig0281On() && check.status === "open" && !orderOnly && (check.people ?? 0) >= 2 && !aGate && (/* ★束 E（裁定583・0281）: 卓の「途中で帰る」の入口 */
-            <button type="button" style={{ ...btnLight, padding: "2px 10px", fontWeight: 700, whiteSpace: "nowrap" }} data-leave-open="1"
-              disabled={leaveBusy} onClick={() => { setLeaveN(1); setLeaveTime(hhmmOf(mig0284On() ? Math.max(Date.now(), new Date(check.started_at).getTime()) : Date.now())); setLeaveMsg(null); setLeaveOpen(true); }}>{LEAVE_BTN_LABEL}</button>
-          )}
           {mig0281On() && leaves.length > 0 && <span className="nox-stpill" data-leave-count={leaves.reduce((a, x) => a + x.n, 0)} title={leaves.map((x) => `${hhmmOf(new Date(x.left_at).getTime())} ${x.n}名${x.mode === "share" ? "（会計" + x.pay_group + "）" : "（記録だけ）"}`).join("・")}>途中でお帰り {leaves.reduce((a, x) => a + x.n, 0)}名</span>}
           {/* ★便 P173（裁定386・0173）: セット終了後の人数変更＝セット料金は引き直さない（＋は店設定 join_mode＝合流セット行／延長のみ・−は不変） */}
           {check.set_frozen && <span className="nox-stpill" data-set-frozen="1" title={setFrozenNoteOf(true) ?? ""}>セット確定</span>}
@@ -3438,12 +3445,6 @@ export default function RegisterBoard({
           })()}
           {/* ★便 X-8-7 (a)（裁定306 の型）: 2 段目＝延長／合計／伝票取消（／合算）。PC は display: contents＝従来の 1 行の並びのまま・≤899px は 100% 幅の 1 段（横はみ出し 0） */}
           <div className="nox-backbar-row2">
-          {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 見積＝延長 1〜3 回後の合計（注文・指名・席タブからも同じ表をポップオーバー） */
-            <button type="button" style={btnLight} data-ext-estimate-open="1" onClick={() => setExtEstimateOpen(true)}>見積</button>
-          )}
-          {extBtn.extend && !orderOnly && mig0187On() && check.status === "open" && extGuideRows.length > 0 && (/* ★0187（便 EXT）: 延長のご案内（お客様向け全画面）＝延長パターンがある店だけ・★0231（相談役 11/27 12:10）: 段階 1 は出さない */
-            <button type="button" style={btnLight} data-ext-guide-open="1" onClick={() => { setExtGuideConfirm(null); setExtGuide(true); }}>延長のご案内</button>
-          )}
           {/* ★便 P173（裁定385 追補・0173）: 自動延長の店＝既定パターンを自動適用（選択は出さない）・切替は「延長パターン ▾」（snap 2 件以上）＝check_set_ext_rule（確定ブロックの差額引き直し） */}
           {extBtn.extend && !orderOnly && timeMode === "auto" && check.status === "open" && !aGate /* ★束 E（裁定583・0281） ★#41（0234 と組）: 入金の後は出さない＝関数も 'has payments' で断る（手動の店の延長ボタン・時間料金の反映と同じ） */ && (check.ext_menu_snap?.length ?? 0) >= 2 && (() => { /* ★0231（相談役 11/27 12:10）: 段階 1 は延長パターンを出さない */
             const menu = check.ext_menu_snap ?? [];
@@ -3544,7 +3545,28 @@ export default function RegisterBoard({
               </span>
             );
           })()}
-          <span className="total num"><small>合計</small>{yen(check.total)}</span>
+          <details key={`more-${check.id}-${dtab}`} className="nox-moreops" data-more-ops="1">{/* ★tabs_1209 案 A（Agoora 12/9「推奨で」）: その他の操作＝先払い（◯時で終わり）・途中で帰る・見積・延長のご案内・合算・伝票取消（赤は一番下）。中の字・条件・押した時の動きは前のまま＝器だけ。中のボタンを押すと閉じる（窓が開く前に畳む）・タブを替える／別の伝票を開くと閉じた形で出直す（key） */}
+            <summary>その他の操作 ▾</summary>
+            <div className="nox-moreops-list" onClick={(e) => { if ((e.target as HTMLElement).closest("button")) (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); }}>
+          {mig0285On() && check.status === "open" && !orderOnly && !aGate && (/* ★束 E-2（0284・0285・S3）: 卓の全員の「◯時で終わり」（会計 A に入金の前だけ） */
+            <button type="button" style={{ ...btnLight, padding: "2px 10px", fontWeight: 700, whiteSpace: "nowrap" }} data-end-open="1"
+              onClick={() => setEndEdit({ time: check.end_at ? hhmmOf(new Date(check.end_at).getTime()) : hhmmOf(Date.now() + 60 * 60_000), busy: false, msg: null })}>{check.end_at ? `先払い ${hhmmOf(new Date(check.end_at).getTime())}まで` : "先払い"}{/* ★12/9（Agoora「先払いでいい」）: 「◯時で終わり」→「先払い」・時刻を決めた後は「先払い HH:MMまで」 */}</button>
+          )}
+          {mig0281On() && check.status === "open" && !orderOnly && (check.people ?? 0) >= 2 && !aGate && (/* ★束 E（裁定583・0281）: 卓の「途中で帰る」の入口 */
+            <button type="button" style={{ ...btnLight, padding: "2px 10px", fontWeight: 700, whiteSpace: "nowrap" }} data-leave-open="1"
+              disabled={leaveBusy} onClick={() => { setLeaveN(1); setLeaveTime(hhmmOf(mig0284On() ? Math.max(Date.now(), new Date(check.started_at).getTime()) : Date.now())); setLeaveMsg(null); setLeaveOpen(true); }}>{LEAVE_BTN_LABEL}</button>
+          )}
+          {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 見積＝延長 1〜3 回後の合計（注文・指名・席タブからも同じ表をポップオーバー） */
+            <button type="button" style={btnLight} data-ext-estimate-open="1" onClick={() => setExtEstimateOpen(true)}>見積</button>
+          )}
+          {extBtn.extend && !orderOnly && mig0187On() && check.status === "open" && extGuideRows.length > 0 && (/* ★0187（便 EXT）: 延長のご案内（お客様向け全画面）＝延長パターンがある店だけ・★0231（相談役 11/27 12:10）: 段階 1 は出さない */
+            <button type="button" style={btnLight} data-ext-guide-open="1" onClick={() => { setExtGuideConfirm(null); setExtGuide(true); }}>延長のご案内</button>
+          )}
+          {/* ★C層③（設計書 v1 §4 面 b）: 合算＝open 伝票同士（into を同店の open 伝票から選ぶ・理由必須）。flag off＝導線不在。
+              owner∨manager のみ（RPC も同じ判定＝二重）。締め済み日は関所で拒否されるためボタンも出さない */}
+          {reopenFlag && isManagerUp && check.status === "open" && !dayClosed && (
+            <button onClick={() => { setMergeInto(""); setMergeReason(""); setMergeModal(true); }} style={btnLight}>合算</button>
+          )}
           {/* void は manager 以上のみ表示（RPC 側でも owner/manager を強制＝二重） */}
           {isManagerUp && (
             <button onClick={() => { setVoidReason(""); setVoidModal(true); }}
@@ -3552,26 +3574,11 @@ export default function RegisterBoard({
               伝票取消
             </button>
           )}
-          {/* ★C層③（設計書 v1 §4 面 b）: 合算＝open 伝票同士（into を同店の open 伝票から選ぶ・理由必須）。flag off＝導線不在。
-              owner∨manager のみ（RPC も同じ判定＝二重）。締め済み日は関所で拒否されるためボタンも出さない */}
-          {reopenFlag && isManagerUp && check.status === "open" && !dayClosed && (
-            <button onClick={() => { setMergeInto(""); setMergeReason(""); setMergeModal(true); }} style={btnLight}>合算</button>
-          )}
+            </div>
+          </details>
           </div>
         </div>
         {/* ★便 S（S-5）: 旧 W-3 の「K様 ほか n 名」の行は上段（卓名の直後）へ統合＝ここには出さない */}
-        {/* 段R2: 3タブ（planA .dtabs）。★キー・ラベル・切替ハンドラは不変＝収容先だけを変えた。
-            ★裁定360（GV-8・便 GV-A）: 3 分割セグメント（等幅・高さ 1.5 倍・アイコン・選択中 金塗り・会計は右端で主ボタン色）＝伝票上部に sticky（裁定367 の器） */}
-        <div className="nox-dtabs nox-dtabs--seg" data-dtabs-seg="1">
-          {([["order", "注文"], ["nom", "指名・席"], ["pay", "会計"]] as const).filter(([k]) => !(k === "pay" && castLevel === 1)).map(([k, label]) => (/* ★裁定473: 注文のみのキャストに会計タブは出さない */
-            <button key={k} type="button" className={`${dtab === k ? "on" : ""}${k === "pay" ? " pay" : ""}`} onClick={() => setDtab(k)}>{DTAB_ICON[k]}{label}</button>
-          ))}
-        </div>
-        {dtab === "pay" && (() => { const paidSum = groupInfo.reduce((a, gi) => a + gi.paid, 0); const remSum = groupInfo.reduce((a, gi) => a + Math.max(0, gi.remaining), 0); return (
-          <div className="nox-paysticky num" data-pay-sticky="1">{/* ★M-136: 会計中は卓名（上の段）・請求額・入金済み・残額を上に固定 */}
-            <span>請求 <b>{yen(sumDue)}</b></span><span>入金済み <b data-pay-refreshing={payRefreshing ? "1" : undefined}>{payRefreshing ? PAY_REFRESHING_JA : yen(paidSum)}</b></span><span>残額 <b style={{ color: payRefreshing ? "var(--sub)" : remSum > 0 ? "var(--bad)" : "var(--ok)" }}>{payRefreshing ? PAY_REFRESHING_JA : yen(remSum)}</b></span>
-          </div>); })()}
-        </div>{/* /nox-regsticky */}
         {peopleMsg && <Toast msg={peopleMsg} style={{ margin: "6px 0 0" }} />}
         {/* E8-1c: 人数±の注記（person 制のみ＝table 制は人数が料金に効かないため出さない・嘘をつかない）。
             ★R2-b（mig0097/0097b・裁定 R2-6/R2-7b）: auto 店も時点起算になった＝確定済み延長ブロックは

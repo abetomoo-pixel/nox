@@ -2517,18 +2517,30 @@ body {
 /* 358: 今日タブの右カラム（時間帯別の充足・出勤ボーナス）は ≥1280 だけ横並び・900〜1279 は表の下へ（表は全幅） */
 .nox-2col.nox-2col--today { grid-template-columns: 1fr; }
 @media (min-width: 1280px) { .nox-2col.nox-2col--today { grid-template-columns: 1fr 380px; } }
-/* 360: 伝票の「注文／指名・席／会計」＝3 分割セグメント（等幅・高さ 1.5 倍・アイコン・選択中 金塗り・未選択 枠のみ・会計は右端で主ボタン色） */
-.nox-dtabs.nox-dtabs--seg { gap: 8px; margin-bottom: 10px; }
-.nox-dtabs.nox-dtabs--seg button { flex: 1 1 0; min-width: 0; min-height: 52px; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line2); color: var(--ink); background: transparent; border-radius: 10px; }
-.nox-dtabs.nox-dtabs--seg button svg { width: 18px; height: 18px; flex: 0 0 auto; }
-.nox-dtabs.nox-dtabs--seg button.on { background: var(--gold); border-color: var(--gold); color: #000; }
-.nox-dtabs.nox-dtabs--seg button.pay { border-color: var(--primary); color: var(--primary-hover); }
+/* 360: 伝票の「注文／指名・席／会計」＝3 分割セグメント（等幅・アイコン）
+   ★tabs_1209（Agoora 12/9「注文・指名・会計は根幹の導線・初めて見た時に気付きにくい」）: 3 つを 1 本の切り替えに＝外の枠で 1 つに囲む・選んでいる所だけ青で塗る・ほかの 2 つは同じ見た目（会計だけの青い枠はやめた）・金は使わない（金は見出しと飾りだけ）・高さ 56・字 16・字は折り返さない */
+.nox-dtabs.nox-dtabs--seg { gap: 4px; margin-bottom: 10px; padding: 4px; border: 1px solid var(--line2); border-radius: 14px; background: rgba(255, 255, 255, .04); }
+.nox-dtabs.nox-dtabs--seg button { flex: 1 1 0; min-width: 0; min-height: 56px; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; color: var(--ink); background: transparent; border-radius: 10px; white-space: nowrap; }
+.nox-dtabs.nox-dtabs--seg button svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.nox-dtabs.nox-dtabs--seg button.on { background: var(--primary-fill); border-color: var(--primary-fill); color: #fff; }
 .nox-dtabs.nox-dtabs--seg button.pay.on { background: var(--primary-fill); border-color: var(--primary-fill); color: #fff; } /* ★M-139 */
 /* 367: 上部ヘッダー（ロゴ・店名・ユーザーチップ）は非固定＝スクロールで流れる（下部ナビ・サイドバーは不変）。レジは操作バー＋セグメントの 2 段だけ sticky（不透明） */
 .nox-tb { position: static; }
 .nox-regsticky { position: sticky; top: 0; z-index: 6; background: var(--bg); padding-top: 2px; }
 .nox-regsticky .nox-backbar { position: static; }
 .nox-regsticky .nox-dtabs { margin-bottom: 0; padding-bottom: 8px; }
+.nox-regsticky .nox-dtabs.nox-dtabs--seg { padding: 4px; margin-bottom: 8px; } /* ★tabs_1209: 1 本の切り替えの枠の内の余白は上下同じ */
+/* ★tabs_1209 案 A: 上に残すのは 1 段目（← フロア・卓名・合計）と 3 つのタブだけ。人数・時間・延長・その他の操作は帯の下（流れる） */
+.nox-regsticky .nox-backbar.nox-backbar--head { margin-bottom: 8px; padding-bottom: 8px; }
+.nox-backbar.nox-backbar--ops { border-bottom: 0; margin-bottom: 10px; padding-top: 0; }
+/* ★tabs_1209 案 A: その他の操作（◯時で終わり・途中で帰る・見積・延長のご案内・伝票取消・合算）＝押すと下に 1 列で開く。中が 0 の時は出さない */
+.nox-moreops { position: relative; }
+.nox-moreops:not(:has(button)) { display: none; }
+.nox-moreops > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+.nox-moreops > summary::-webkit-details-marker { display: none; }
+.nox-moreops[open] > summary { color: var(--ink); }
+.nox-moreops-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 200px; background: var(--card); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.nox-moreops-list button { width: 100%; justify-content: center; text-align: center; white-space: nowrap; }
 /* 361: サイドバー＝900〜1279 はアイコンのレール（64px・ラベルは title・現在地は金）・≥1280 は全幅・手動トグル（localStorage）・/register /floor はレールも畳んで ≡ ドロワー */
 /* ★HF-1（便 HF-1・2026-10-16）: この 2 行は ≥901 だけ＝900px 未満では :has の詳細度が上の「.nox-layout { 1 列 }」に勝って本文が 64px に潰れていた（V46 V-1 実測） */
 @media (min-width: 901px) {
@@ -2829,6 +2841,8 @@ body {
 /* ═══ 便 GV-B（2026-10-15・裁定372〜384＝目視指摘 GV-23〜37）═══ */
 /* 372①: body の横スクロールを 0 に（固定幅・min-width・長い行は折り返す／切る） */
 html, body { overflow-x: hidden; }
+/* ★tabs_1209 案 A: 伝票を開いている間は横の切り捨てを clip に＝hidden は body をスクロールの器にして、卓の上の帯（.nox-regsticky の sticky）が上に残らなかった（10/15 の 372① から）。clip は器を作らない。clip の無い古いブラウザは hidden のまま */
+@supports (overflow-x: clip) { html:has(.nox-checkview), html:has(.nox-checkview) body { overflow-x: clip; } }
 .nox-mainarea, .nox-mainwrap, .nox-main { min-width: 0; }
 .nox-mainarea > * { max-width: 100%; }
 .nox-mainarea table { max-width: 100%; }
