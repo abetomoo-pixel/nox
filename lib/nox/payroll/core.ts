@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { payOf, type PayResult, type TaxMode } from "../pay";
 import { allocDue } from "../sales-alloc"; // #32 pooled の最大剰余法（sales 按分と同一の整数分配・純関数）
 import { takeHomeFloor } from "../money"; // F2e-1 手取り0下限（social gate TODO）
+import { arBudgetOf } from "./ar-deduct"; // ★売掛の束（PLAN_AR_1208 Q3＝B）
 import { resolvePayrollWindow, periodDaysBetween } from "./window";
 import { collectPeriod, loadPayrollAdjustments, loadDailyPays, loadDeductionOverrides, loadDeductionRuleCasts, loadDayDeductions } from "./collect"; // ★0156: 日払い済み・run 別控除上書き ★0195: キャスト別の適用・日ごとの on／off
 import { mig0195On } from "../rules-0175/flag"; // ★0195
@@ -21,6 +22,7 @@ import { bizDateOf } from "../biz-date";
 import { effectiveAdjustmentsOf, frozenAdjustmentsOf, splitAdditionsOf, additionExtrasOf, type FrozenAdjustment, type AdjustmentRow } from "./adjust"; // 裁定264-10: 凍結形（show_detail=true の行だけ理由を持つ） ★0239（裁定511-8b）: 加算の行を分ける
 import { buildPayInput, applyDeductionOverrides, type Extra, type DeductionOverride } from "./assemble";
 import type { Advance, Transport } from "./collect"; // ★0239（裁定511-8a）: 前の月の分の行（origPeriod）
+import { loadFirstHalfRows, type FirstHalfRowSum } from "./first-half-load"; // ★裁定571（案 B-1）: 前半分の行（月 2 回の店だけ）
 import type { PriorMonthLine } from "./breakdown-lines"; // ★0239（裁定511-8a）
 
 /** ★0239（裁定511-8a・#70）: 今期に引く送り・前借りのうち、記録の日の月（乗車日・貸付日）が今期より前の分＝明細の「送り（10月分）」等の行。
@@ -201,8 +203,18 @@ export async function computePayrollDraft(
   const [dailyByCast, ovByCast] = await Promise.all([loadDailyPays(admin, storeId, win), loadDeductionOverrides(admin, storeId, period)]);
   // ★0195（裁定447 差し替え版＋④）: キャスト別の適用（deduction_rule_casts）と日ごとの on／off（cast_day_deductions）＝フラグ true のときだけ読む・無い cast はキーを持たない＝従来と 1 バイト同値
   const [rcByCast, ddByCast] = mig0195On() ? await Promise.all([loadDeductionRuleCasts(admin, storeId), loadDayDeductions(admin, storeId, win)]) : [new Map<string, never[]>(), new Map<string, never[]>()];
+  // ★裁定571（案 B-1）: 月 2 回払いの店だけ、前半分の行（額面・源泉・D1）を読む。前半分の額面は前払（advanceGross）の和に入っているので、そこから外して firstHalf に分ける（dailyPaid.gross と withheld はそのまま＝差引から額面を引き、凍結の dailyWithheld に W1 が入る）。
+  //   月 1 回の店（鍵なし）は読まない＝空＝従来と 1 バイト同値
+  const fhByCast = masters.paySplit === "twice" ? await loadFirstHalfRows(admin, storeId, period) : new Map<string, FirstHalfRowSum>();
   for (const c of casts) {
     const dp = dailyByCast.get(c.castId); if (dp) c.dailyPaid = dp;
+    const fh = fhByCast.get(c.castId);
+    if (fh && fh.gross > 0 && c.dailyPaid) {
+      // ★0291（裁定575-1・束 F Q2）: 1〜15 日の前払（h1Advance*）は前半分の累計に入る＝firstHalf に寄せ、16 日〜の前払の源泉だけを月末の精算（advanceWithheld）に残す。1〜15 日の前払が無い人は今の文と同じ値
+      const h1g = c.dailyPaid.h1AdvanceGross ?? 0, h1w = c.dailyPaid.h1AdvanceWithheld ?? 0;
+      c.firstHalf = h1g > 0 ? { ...fh, advanceGross: h1g, advanceWithheld: h1w } : fh;
+      c.dailyPaid = { ...c.dailyPaid, advanceGross: Math.max(0, (c.dailyPaid.advanceGross ?? 0) - fh.gross - h1g), ...(c.dailyPaid.advanceWithheld != null ? { advanceWithheld: Math.max(0, c.dailyPaid.advanceWithheld - h1w) } : {}) };
+    }
     const ov = ovByCast.get(c.castId); if (ov && ov.length) c.deductionOverrides = ov;
     const rc = rcByCast.get(c.castId); if (rc && rc.length) c.ruleCastOverrides = rc;
     const dd = ddByCast.get(c.castId); if (dd && dd.length) c.dayDeductions = dd;
@@ -276,7 +288,7 @@ export async function computePayrollDraft(
     const recvs = receivablesByCast.get(c.castId) ?? [];
     const okuriPlan = allocateCategory(trs, rem0, false); // 送り（繰越なし）を最優先で消費
     const advPlan = allocateCategory(advs, okuriPlan.remAfter, true); // 次に前借り（繰越あり）
-    const arPlan = allocateCategory(recvs, advPlan.remAfter, true); // 最後に売掛（繰越あり）
+    const arPlan = allocateCategory(recvs, arBudgetOf({ remAfterAdv: advPlan.remAfter, net0: pay0.net, employment: c.employment ?? null, capQuarter: masters.arDeductCapQuarter === true }), true); // 最後に売掛（繰越あり）・★売掛の束（Q3＝B）: 上限が ON の店の雇用は源泉の後の額の 1/4 まで（残りは翌月へ）
 
     const okuriDeducted: OkuriDeducted[] = okuriPlan.deducted.map((x) => ({ transport_id: x.id, amount: x.amount }));
     const priorMonths = priorMonthLinesOf(period, okuriPlan.deducted, trs, advPlan.deducted, advs); // ★0239（裁定511-8a）: 前の月の分（無ければ空）

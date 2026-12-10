@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { buildPayrollCsv, type PayrollCsvRow, type PayrollCsvPay } from "@/lib/nox/payroll/csv";
 import PayslipSlip, { SLIP_PROVISIONAL_MARK, type PayslipRow } from "@/components/payslip-slip";
+import FirstHalfPanel from "./first-half-panel"; // ★裁定560（月 2 回払い）: 前半分の支払いの窓（月 2 回の店の下書きの月だけ）
+import { firstHalfPayDayOf, negativeNetNoticeOf, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560
 import { slipPdfTitleOf } from "@/lib/nox/payroll/list"; // ★M-132: PDF のファイル名
 import CastAvatar from "@/components/ui/cast-avatar";
 import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
@@ -887,6 +889,13 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
           </div>
         </section>
       )}
+      {/* ★裁定560（Agoora 2026-11-29・月 2 回払い）: 月 2 回の店（settings_json.pay_split = 'twice'）の下書きの月だけ＝前半分の支払いの窓と、差引がマイナスの人の知らせ（止めない）。月 1 回の店（鍵なし）は何も出ない */}
+      {rows && paySplitOf(storeSettings) === "twice" && (runInfo?.status ?? "draft") === "draft" && (
+        <>
+          <FirstHalfPanel storeId={storeId} period={period} payDay={firstHalfPayDayOf(storeSettings)} onChanged={() => void preview()} />
+          {(() => { const n = negativeNetNoticeOf(rows.map((r) => ({ castName: r.castName, net: r.net }))); return n ? <p className="nox-alert" style={{ fontSize: 12, margin: "0 0 12px" }} data-negative-net-notice="1">{n}</p> : null; })()}
+        </>
+      )}
       {rows && (
         <>
           {/* U-1（裁定99-④）: blockers/warnings は「要対応」区画へ統合。是正C: 参考値注記は KPI 下の1回に一本化。 */}
@@ -1125,6 +1134,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                     </div>
                     <p style={{ fontSize: 11.5, fontWeight: 800, color: "var(--champ)", margin: "10px 0 2px" }}>控除</p>
                     {bd.ded.map((ln) => line(ln.label, ln.amount, true, ln.key))}
+                    {bd.payTwiceNote && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "4px 0 0", lineHeight: 1.6 }} data-pay-twice-note="1">{bd.payTwiceNote}</p>}{/* ★裁定571-3: 前半分の支払いがある人だけ＝説明の 1 行（赤にしない） */}
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 800, borderTop: "1px solid var(--line2)", marginTop: 4, paddingTop: 4 }}>
                       <span>控除合計</span><span className="num" style={{ color: dedTotal > 0 ? "var(--bad)" : undefined }}>{dedTotal > 0 ? `−¥${dedTotal.toLocaleString()}` : "¥0"}</span>
                     </div>
@@ -1238,7 +1248,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                     {(r.dailyN ?? 0) > 0 && (
                       <p style={{ fontSize: 12, margin: "8px 0 0" }}>
                         <b style={{ color: "var(--champ)" }}>日払い済み</b> <span className="num">¥{(r.dailyPaidGross ?? 0).toLocaleString()}</span>
-                        <span style={{ color: "var(--sub)" }}>（源泉既徴収 <span className="num">¥{(r.dailyWithheld ?? 0).toLocaleString()}</span>・<span className="num">{r.dailyN}</span> 件）＝差引支給から引かれます。日次精算で支払済みの額は源泉の基礎から除きます</span>{/* ★裁定431 ④: 実装どおりの文言（既徴収の相殺はしない＝T17 待ち） */}
+                        <span style={{ color: "var(--sub)" }}>（源泉既徴収 <span className="num">¥{(r.dailyWithheld ?? 0).toLocaleString()}</span>・<span className="num">{r.dailyN}</span> 件）＝差引支給から引かれます。日次精算で支払済みの額は源泉の基礎から除きます{(() => { const fh = (pay as { firstHalf?: { gross: number; withholding: number; days: number; secondHalfDays: number } } | undefined)?.firstHalf; return fh && fh.gross > 0 ? <span data-first-half-in-daily="1">（うち前半分の支払い 額面 <span className="num">¥{fh.gross.toLocaleString()}</span>・源泉 <span className="num">¥{fh.withholding.toLocaleString()}</span>（1〜15 日の {fh.days} 日）＝額面は後半分の源泉の基礎から除き、後半分の源泉は 16 日〜末日の {fh.secondHalfDays} 日で計算します）</span> : null; })()}</span>{/* ★裁定431 ④: 実装どおりの文言（既徴収の相殺はしない＝T17 待ち） */}
                       </p>
                     )}
                     {/* ★裁定432（0183 ★4・フラグ配下）: 源泉と控除の入れ方＝委託は自動額＋「額を指定」・社員は控除 4 欄（前月と同じ）・注記 */}

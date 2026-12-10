@@ -83,7 +83,7 @@ export function newOrgFormErrOf(f: NewOrgForm): string | null {
 export const newOrgConfirmOf = (f: NewOrgForm): string => `${f.orgName.trim()} を作り、${f.ownerEmail.trim()} に招待を送ります。よろしいですか`;
 export const REFERRAL_FIELD_NOTE = "最初の契約の前に、Yuiba の代理店の画面のコードと同じものを入れてください";
 export const ROUTE_FIELD_NOTE = "報酬の帰属は Yuiba で管理しています。ここを変えても報酬の行き先は変わりません";
-export const TESTER_NOTE = "契約の画面を押さないよう伝えてください。テストを終えるときは詳細の画面で戻します";
+export const TESTER_NOTE = "契約の画面を押さないよう伝えてください。テストを終えるときは、会社の詳細の「契約」の「テスターを外す」で 1 か月のお試しに戻します（運営の管理者だけ）"; // ★0311（束 OPSTESTER）: 戻す操作の名前に合わせた
 /** 運営者でない人（店の人・運営者の行が無い人・止めた運営者）にもパスワード違いと同じ文（運営の画面があることを教えない）。
  *  ★相談役 11/26 の便 M2-1: 運営者でない人がログインしても 404 にせず、この文でログインの画面に留める（作られたセッションは消す＝店の人としてログインしたままにしない）。 */
 export const LOGIN_FAIL_TEXT = "ログインできません。メールアドレスかパスワードをご確認ください";
@@ -107,6 +107,13 @@ const ERR: Record<string, string> = {
   demo: "デモの会社は変えられません",
   "not found": "会社が見つかりません",
   "bad state": "状態の値が違います",
+  // ★0311（束 OPSTESTER）: テスターの印（ops_org_set_tester）。語は 'tester …' で始める＝上の語（demo・not found・forbidden）を含まない
+  "bad tester": "テスターの印の値がありません（画面を読み直してください）",
+  "tester has subscription": "定期の契約（Stripe）がある会社はテスターにも、テスターを外す事もできません",
+  "tester billing state": "支払い遅れ・解約の会社はテスターにできません（契約の状態は Stripe が決めます）",
+  "tester not tester": "この会社はテスターではありません（外す物がありません）",
+  "tester verify org": "検査の会社（NOX-VERIFY）の契約は変えられません",
+  "tester no billing": "この会社には契約の行がありません（運営で確かめてください）",
 };
 export function opsErrJa(msg: string | null | undefined): string {
   const m = String(msg ?? "");

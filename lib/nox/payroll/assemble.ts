@@ -19,6 +19,7 @@ import type {
 } from "../pay";
 import type { AdjustmentRow } from "./adjust"; // 裁定258／264
 import { rateHistoryInputOf, type RateHistoryRow } from "@/lib/nox/rules-0175/rate-history"; // ★便 P175-prep P-1
+import { halfDaysOf } from "./pay-split"; // ★裁定571（案 B-1）: 前半分／後半分の暦日数
 import type { CanonCtx } from "@/lib/nox/rules-0175/canon"; // ★便 P175-prep P-5
 
 // breakdown_json の器: { pay: PayResult, extras: Extra[] }。
@@ -39,7 +40,7 @@ export type CastRaw = {
   jonaiShimeiAmt: number;
   ext?: import("../pay").ExtNomInput; // ★0279（裁定567・568・525）: 延長指名のバック・無料の指名の除外（旗 mig0279On() が true のときだけ collect が格納）
   daily: { bizDate: string; sales: number; hours: number }[];
-  /** ★時間帯の時給（旗 HOURLY_BANDS_ON の後ろ・帯のあるプランで上書きの無い人だけ）: 営業日→帯で切った区切り・シフトの区間で切った区切り・シフトの開始と終了の時刻の帯の額 */
+  /** ★時間帯の時給（旗 HOURLY_BANDS_ON の後ろ・帯のあるプランの人・★束 T（裁定584 の 1）: 上書きのある人は 0 円の区切りがある日だけ＝0 円でない区切りは null）: 営業日→帯で切った区切り・シフトの区間で切った区切り・シフトの開始と終了の時刻の帯の額 */
   hourlyBands?: { byDay: Record<string, import("./hourly-bands").BandSeg[]>; shiftByDay: Record<string, import("./hourly-bands").BandSeg[]>; edges: Record<string, [number | null, number | null]> };
   productBack: { drink: number; champ: number; bottle: number };
   calculatedBack: number; // ★裁定113: Σ check_cast_backs.calculated_back_amount（null=0・collect が必ず格納）
@@ -97,7 +98,9 @@ export type CastRaw = {
   attendanceDays?: number;                   // 出勤区分（shukkin／late／dohan）の回数（per_shift 用）
   calcPeriod?: { start: string; end: string }; // 計算期間（入店日／退店日で run の期間を切る・payslips.calc_period_* へ凍結）
   // ★0156（裁定309-6／309-8・便 V-2）: 日払い済み（期間内の daily_pays 合計）と run 別控除上書き（当該 cast 分）。core が格納・fixture は省略＝従来と同値
-  dailyPaid?: { gross: number; withheld: number; n: number; settlementGross?: number; advanceGross?: number }; // ★0172（裁定349）: 種別別の合計（collect が格納）
+  dailyPaid?: { gross: number; withheld: number; n: number; settlementGross?: number; advanceGross?: number; advanceWithheld?: number; h1AdvanceGross?: number; h1AdvanceWithheld?: number }; // ★0172（裁定349）: 種別別の合計（collect が格納）・★0291: 前払で引いた源泉（あるときだけ）
+  /** ★裁定571（案 B-1）: 前半分の支払いの行の和（額面・源泉・D1＝行の値）。月 2 回の店で行がある人だけ core が格納（無ければキーなし＝従来と同値） */
+  firstHalf?: { gross: number; withholding: number; days: number; advanceGross?: number; advanceWithheld?: number }; // ★0291: 1〜15 日の前払（前半分の累計）
   deductionOverrides?: DeductionOverride[];
   /** ★0195（裁定447 ④）: キャスト別の適用（deduction_rule_casts＝enabled／amount_override）。run 別（deductionOverrides）はこの後＝最優先のまま。無ければキーなし＝従来と同値 */
   ruleCastOverrides?: DeductionOverride[];
@@ -173,6 +176,7 @@ export function dailyDeductionsOf(deductions: readonly Deduction[], rows: readon
 // 店共通マスタ（loadStoreMasters が組む）。
 export type StoreMasters = {
   payTimeBasis?: "punch" | "shift"; // ★裁定324（便 L-2-3）
+  paySplit?: "twice"; // ★裁定571（案 B-1）: 月 2 回払いの店だけ（collect が格納・月 1 回の店はキーなし＝従来と同値）。core が前半分の行を読むかの印
   salesBasis?: "subtotal"; // ★2026-11-19（相談役 ②）: 店の売上の基準が小計のときだけ（請求額の店はキーなし＝従来と 1 バイト同値）＝明細の凍結形へ写す
   lateGraceMin?: number; // ★裁定324-3（便 L-2-4）: 遅刻の猶予（penalty_config.late_grace_min・未設定＝punch-match の既定 10）: 店の勤務時間の計算基準（run の期の初日で解決済み・未指定＝'punch'）
   penalty: PenaltyConfig;
@@ -183,6 +187,8 @@ export type StoreMasters = {
   customBackDefs: BackDef[];
   /** ★便 GV-C C-10（R-5c）: 店の sys_sales_rate が OFF のとき []（売上率テーブルを効かせない）。未指定＝pay.ts の既定（従来どおり・golden 不変） */
   salesBackTable?: SalesBackStep[];
+  /** ★売掛の束（PLAN_AR_1208 Q3＝B）: 雇用のキャストの売掛の天引きを源泉の後の額の 1/4 まで（店の設定 ar_deduct_cap_quarter が true の時だけ・既定はキーなし） */
+  arDeductCapQuarter?: true;
 };
 
 // 'YYYY-MM-DD' → 日（payOf の DailyRecord.d は日次表示用の識別子・期間は単月なので日で一意）。
@@ -318,6 +324,9 @@ export function buildPayInput(
     adjustments: raw.adjustments ?? [], // ★裁定258／264: 行のまま渡す（率の分母 gross は payOf 内で確定）
     // ★0156（309-6）: 日払い済み（無ければキーを足さない＝従来と 1 バイト同値）
     ...(raw.dailyPaid && (raw.dailyPaid.gross > 0 || raw.dailyPaid.withheld > 0) ? { dailyPaidGross: raw.dailyPaid.gross, dailyWithheld: raw.dailyPaid.withheld, dailySettlementGross: raw.dailyPaid.settlementGross ?? 0, dailyAdvanceGross: raw.dailyPaid.advanceGross ?? 0 } : {}), // ★0172（裁定349）: 種別別
+    ...(raw.dailyPaid && (raw.dailyPaid.advanceWithheld ?? 0) > 0 ? { advanceWithheld: raw.dailyPaid.advanceWithheld } : {}), // ★0291（裁定575-1）: 前払で源泉を引いた人だけ（無ければキーなし＝従来と 1 バイト同値）
+    // ★裁定571（案 B-1）: 前半分の行がある人だけ＝後半分の日数 D2（計算期間のうち 16 日〜末日の暦日数・計算期間が無ければ期の 16 日〜末日）を足して渡す
+    ...(raw.firstHalf && raw.firstHalf.gross > 0 ? { firstHalf: { ...raw.firstHalf, secondHalfDays: halfDaysOf(raw.calcPeriod ?? { start: "", end: "" }, periodDays).d2 } } : {}),
     ...(taxMode === "雇用" ? { taxClass: employeeTaxClassOf(raw.dependentsForm) } : {}), // ★0172（裁定349）: 雇用の甲／乙（委託はキーなし＝golden 不変）
     ...(raw.w432 ? { withholdingKind: withholdingKindOf(raw.w432.stored, defaultWithholdingKindOf({ subject: "cast", taxMode })), withholdingOverride: raw.w432.override, employeeDeductions: raw.w432.deductions } : {}), // ★裁定432
   };

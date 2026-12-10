@@ -126,7 +126,7 @@ check("sf(6-2) 崩れ 2：カレンダーの下の説明の 2 回目（セル＝
 
 // ── (B) DB の段（0277 を当てて収蔵した後・verify_after_0277.patch で足した）＝本番の関数を 1 つの取引の中で役を替えて呼ぶ（材料は取引の中だけ・最後に ROLLBACK）。
 //   docs/tmp/plan_1203/R/trial_0277.mjs（全 106 件 OK）の段から、本体を流す所を抜いて代表を残した物。NOX-VERIFY-A1／A2 の fixture（scripts/seed-f0.ts）だけを使う
-const MD5_0277 = { shift_day_visible_to_cast: "f6e9608b755cbc516c75d8b36a2c0dc1", shift_wish_submit: "d91b931187ed1ae3a23de0e8a9f93480", set_store_mine_settings: "66186eacf5e0bc60e3985ae24c976820", store_copy_settings: "3c76ecd8a6398341fd20b487b682ee14" /* ★束 E（0279 が 0277 の本文の上に延長の行の割合と指名のバックの列を足して作り直す・0277 の 2 鍵は残る）: 9f37dcf2…→3c76ecd8… */ } as const;
+const MD5_0277 = { shift_day_visible_to_cast: "f6e9608b755cbc516c75d8b36a2c0dc1", shift_wish_submit: "d91b931187ed1ae3a23de0e8a9f93480", set_store_mine_settings: "66186eacf5e0bc60e3985ae24c976820", store_copy_settings: "93417970c573b5b0af66abddeca5eef9" /* ★03ck（丙・相談役 12/9・店舗設定の写す鍵の名簿の 1 行＝ar_deduct_cap_quarter を足し daily_pay_cap_tiers を外す）: 6f4fd958→93417970 */ /* ★束 T（0293・T-4: 'hours' の写しにシフトの時間の 2 列を足して作り直す）: 3c76ecd8→6f4fd958 */ /* ★束 E（0279 が 0277 の本文の上に延長の行の割合と指名のバックの列を足して作り直す・0277 の 2 鍵は残る）: 9f37dcf2…→3c76ecd8… */ } as const;
 async function dbPart() {
   const MIG = "supabase/migrations/0277_shift_flow_589.sql";
   const mig = fs.existsSync(MIG) ? src(MIG) : "";

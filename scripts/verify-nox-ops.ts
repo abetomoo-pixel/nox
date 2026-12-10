@@ -10,8 +10,9 @@
 import fs from "node:fs";
 import { Client } from "pg";
 import { loadEnvOrExit } from "./fixtures-f0";
-import { MIG_0202A_APPLIED, mig0202aOn } from "../lib/nox/rules-0175/flag";
-import { fmtJst, inviteLabelOf, kindLabelOf, lineLabelOf, LOGIN_FAIL_TEXT, newOrgConfirmOf, newOrgFormErrOf, OPS_BIZ_TYPES, opsApiStatusOf, opsErrJa, opsFilterOf, opsGateOf, REFERRAL_FIELD_NOTE, ROUTE_FIELD_NOTE, routeLabelOf, setupLabelOf, type OpsOrgRow } from "../lib/nox/ops/labels";
+import { MIG_0202A_APPLIED, mig0202aOn, MIG_0311_APPLIED, mig0311On } from "../lib/nox/rules-0175/flag";
+import { addStoreBlockedOf, addStoreFieldErrsOf, opsLogWhatOf, opsTesterConfirmOf, opsTesterCtlOf, OPS_TESTER_BTN, type OpsBilling } from "../lib/nox/ops/view"; // ★0311（束 OPSTESTER）
+import { fmtJst, inviteLabelOf, kindLabelOf, lineLabelOf, LOGIN_FAIL_TEXT, newOrgConfirmOf, newOrgFormErrOf, OPS_BIZ_TYPES, opsApiStatusOf, opsErrJa, opsFilterOf, opsGateOf, REFERRAL_FIELD_NOTE, ROUTE_FIELD_NOTE, routeLabelOf, setupLabelOf, TESTER_NOTE, type OpsOrgRow } from "../lib/nox/ops/labels";
 let pass = 0;
 const fails: string[] = [];
 function check(label: string, ok: boolean, d?: unknown) { if (ok) pass++; else fails.push(`${label}${d !== undefined ? `: ${JSON.stringify(d)}` : ""}`); }
@@ -32,7 +33,7 @@ check("o2(1) 旗 MIG_0202A_APPLIED＝true（★0202a 本番適用 2026-11-21 12:
 const pages = ["app/ops/page.tsx", "app/ops/orgs/new/page.tsx", "app/ops/orgs/[id]/page.tsx"];
 check("o2(2) 一覧・追加・詳細の画面は requireOperatorPage()（MFA を済ませた運営者だけ・★裁定559 の小さい直し: 詳細は自分のパスを戻り先に渡す）", pages.every((p) => rd(p).includes(p === "app/ops/orgs/[id]/page.tsx" ? "await requireOperatorPage({ next: `/ops/orgs/${id}` });" : "await requireOperatorPage();")));
 check("o2(3) MFA の画面は aal1 を通す（requireOperatorPage({ allowMfa: true })）・済んでいれば /ops", rd("app/ops/mfa/page.tsx").includes("await requireOperatorPage({ allowMfa: true, next });") && rd("app/ops/mfa/page.tsx").includes('if (gate === "ok") redirect(opsLandOf(next));')); // ★裁定559 の小さい直し: next が無ければ /ops のまま
-const apis = ["app/api/ops/orgs/route.ts", "app/api/ops/orgs/[id]/invite/route.ts", "app/api/ops/orgs/[id]/agency/route.ts", "app/api/ops/orgs/[id]/onboarding/route.ts"];
+const apis = ["app/api/ops/orgs/route.ts", "app/api/ops/orgs/[id]/invite/route.ts", "app/api/ops/orgs/[id]/agency/route.ts", "app/api/ops/orgs/[id]/onboarding/route.ts", "app/api/ops/orgs/[id]/tester/route.ts" /* ★0311（束 OPSTESTER） */];
 check("o2(4) /api/ops/* の全部が requireOperatorApi を最初に", apis.every((p) => { const s = rd(p); const i = s.indexOf("const g = await requireOperatorApi();"); return i > 0 && s.indexOf("if (g.res) return g.res;") > i && s.indexOf("createAdminClient()", i) > i; }));
 check("o2(5) 関数には運営者の auth id（p_ops）を渡す＝関数の中でも ops_operator_ok（二重）", apis.every((p) => rd(p).includes("p_ops: g.op.authUserId")));
 
@@ -66,8 +67,47 @@ check("o4(6) 招待 → 作成・作成の失敗は今回できた auth だけ�
 // ── o5 ──
 const od = rd("app/ops/orgs/[id]/org-detail.tsx");
 check("o5(1) 版 1 に入れない＝「リンクを出す」・「導入中に戻す」・generateLink", !od.includes("リンクを出す</button>") && !od.includes("導入中に戻す</button>") && !apis.some((p) => rd(p).includes("generateLink")));
-check("o5(2) 詳細＝出し直しは未受諾だけ・経路の保存と外す・導入完了は導入中だけ・運営の記録・ボタンは中央", od.includes("row.owner_email && !row.owner_accepted") && od.includes(">外す（直販にする）</button>") && od.includes('row.onboarding_state === "onboarding" && (') && od.includes('aria-label="運営の記録"') && (od.match(/className="nox-actions"/g) ?? []).length === 8 /* ★0207（2026-11-25）: サポート許可を頼む・取り下げの行で 2 つ増えた */ /* ★枝 night1121-ops-v2: 「導入を代行する」の入口で 1 つ増えた */ /* ★起票152（2026-11-24）: サポート許可の URL のコピーで 1 つ増えた */ /* ★起票153（2026-11-24）: 「店を追加」と「経路」を開くボタンの行で 1 つ増えた */);
+check("o5(2) 詳細＝出し直しは未受諾だけ・経路の保存と外す・導入完了は導入中だけ・運営の記録・ボタンは中央", od.includes("row.owner_email && !row.owner_accepted") && od.includes(">外す（直販にする）</button>") && od.includes('row.onboarding_state === "onboarding" && (') && od.includes('aria-label="運営の記録"') && (od.match(/className="nox-actions"/g) ?? []).length === 9 /* ★0311（束 OPSTESTER・門 3 2026-12-10）: テスターの印のボタンの行で 1 つ増えた（束の検査の patch に入っていなかった） */ /* ★0207（2026-11-25）: サポート許可を頼む・取り下げの行で 2 つ増えた */ /* ★枝 night1121-ops-v2: 「導入を代行する」の入口で 1 つ増えた */ /* ★起票152（2026-11-24）: サポート許可の URL のコピーで 1 つ増えた */ /* ★起票153（2026-11-24）: 「店を追加」と「経路」を開くボタンの行で 1 つ増えた */);
 
+
+// ── o7 ★0311（束 OPSTESTER・12/9）テスターの印＝押せる操作・字・画面と route（旗 MIG_0311_APPLIED の後ろ）──
+{
+  const B = (status: string, sub = false, te: string | null = "2026-12-31T03:00:00Z"): OpsBilling => ({ status, trial_ends_at: te, current_period_end: null, quantity: 1, cancel_at_period_end: false, has_customer: sub, has_subscription: sub });
+  const now = new Date("2026-12-09T03:00:00Z");
+  const C = (b: OpsBilling | null, name = "CLUB X", edit = true, demo = false) => opsTesterCtlOf({ billing: b, isDemo: demo, orgName: name, canEdit: edit }, now);
+  check("o7(1) 押せる操作＝trialing・inactive は付ける・active（契約なし）は外す・契約あり・past_due・canceled・NOX-VERIFY は無し（理由つき）・デモは出さない",
+    C(B("trialing"))?.action === "set" && C(B("inactive", false, "2026-12-01T03:00:00Z"))?.action === "set" && C(B("active"))?.action === "unset"
+    && C(B("active", true))?.action === null && !!C(B("active", true))?.blocked && C(B("past_due"))?.action === null && C(B("canceled"))?.action === null
+    && C(B("trialing"), "NOX-VERIFY-A")?.action === null && C(B("trialing"), "NOX-CHECK-写し")?.action === "set" && C(B("trialing"), "X", true, true) === null && C(B("trialing"), "X", false)?.canEdit === false);
+  check("o7(2) 今の形の 1 行と確かめの窓の字・ボタンの名前",
+    C(B("active"))?.line === "テスター：はい（契約なし・お試しの期限なし）" && C(B("trialing"))?.line === "テスター：いいえ（お試し 〜12/31）" && C(B("trialing", false, "2026-12-01T03:00:00Z"))?.line === "テスター：いいえ（お試しの期限切れ 〜12/1）"
+    && OPS_TESTER_BTN.set === "テスターにする" && OPS_TESTER_BTN.unset === "テスターを外す" && opsTesterConfirmOf("set", "CLUB X", now).startsWith("CLUB X をテスターにします。") && opsTesterConfirmOf("unset", "CLUB X", now).includes("今日から 1 か月のお試しにします"), C(B("trialing"))?.line);
+  const od7 = rd("app/ops/orgs/[id]/org-detail.tsx"), pg7 = rd("app/ops/orgs/[id]/page.tsx"), rt7 = rd("app/api/ops/orgs/[id]/tester/route.ts");
+  check("o7(3) 画面＝旗の後ろ（page が mig0311On で作る）・押せるのは管理者だけ（isOpsAdminRole）・確かめの窓 1 回 → POST {tester: boolean}・担当には「管理者だけ」の 1 行",
+    pg7.includes("mig0311On() ? opsTesterCtlOf(") && pg7.includes("canEdit: isOpsAdminRole(op.role)") && od7.includes("tester.canEdit && tester.action && (") && od7.includes("window.confirm(opsTesterConfirmOf(a, row.org_name, new Date()))")
+    && od7.includes("{ tester: a === \"set\" }") && od7.includes("{OPS_TESTER_ADMIN_ONLY}") && MIG_0311_APPLIED === mig0311On());
+  check("o7(4) route＝requireOperatorApi を最初に・旗 false は 404・担当は 403（opsAdminApiRes）・tester は boolean だけ・関数に p_ops",
+    rt7.indexOf("const g = await requireOperatorApi();") > 0 && rt7.indexOf("if (!mig0311On())") > rt7.indexOf("if (g.res) return g.res;") && rt7.indexOf("const deny = opsAdminApiRes(g.op);") > rt7.indexOf("if (!mig0311On())")
+    && rt7.includes('if (typeof body.tester !== "boolean")') && rt7.includes('rpc("ops_org_set_tester", { p_ops: g.op.authUserId, p_org: id, p_tester: body.tester })'));
+  check("o7(5) 例外の文（部分一致・長い順で混ざらない）・記録の文・テスターの注は外す操作の名前",
+    opsErrJa("P0001: tester has subscription") === "定期の契約（Stripe）がある会社はテスターにも、テスターを外す事もできません" && opsErrJa("tester not tester") === "この会社はテスターではありません（外す物がありません）"
+    && opsErrJa("tester verify org") === "検査の会社（NOX-VERIFY）の契約は変えられません" && opsErrJa("demo") === "デモの会社は変えられません" && opsErrJa("bad tester").startsWith("テスターの印の値")
+    && opsLogWhatOf({ action: "ops.org.tester", before: { status: "trialing" }, after: { tester: true } }) === "テスターにした（前はお試し）"
+    && opsLogWhatOf({ action: "ops.org.tester", before: { status: "active" }, after: { tester: false, trial_ends_at: "2027-01-09T03:00:00Z" } }) === "テスターを外した（お試し 〜1/9）"
+    && TESTER_NOTE.includes("「テスターを外す」") && !TESTER_NOTE.includes("詳細の画面で戻します"));
+}
+
+// ── o8 ★相乗り（束 OPSTESTER・相談役 12/9）: 店を追加が通った後に、空の店名の赤（欄の横とボタンの近くの 2 か所）を緑の字と同時に出さない ──
+{
+  const asp8 = rd("app/ops/orgs/[id]/add-store-panel.tsx");
+  const okAt = asp8.indexOf("を足しました（初期設定の前）。");
+  check("o8(1) 店名の赤は触れた後だけ（触れた印 nameTouched・欄の横は fe.name・ボタンの近くは why）・足した後は空にするのと同じ所で印を戻す",
+    asp8.includes("const fe = { ...feAll, name: nameTouched ? feAll.name : null };") && asp8.includes("const why = blocked && (nameTouched || blocked !== feAll.name) ? blocked : null;")
+    && asp8.includes("{why && !busy && <p style={{ ...OPS_ERR_TEXT_STYLE, textAlign: \"center\" }} data-ops-add-store-why=\"1\">{why}</p>}") && !asp8.includes("{blocked && !busy && <p")
+    && okAt > 0 && asp8.indexOf("setName(\"\"); setNameTouched(false);", okAt) > okAt && asp8.includes("onChange={(e) => { setName(e.target.value); setNameTouched(true); }}")
+    && asp8.includes("disabled={busy || !!blocked}") /* 押せない条件は今のまま */ && asp8.includes("{errLine(fe.name, \"name\")}") /* verify:nox-inquiry (2-12) の字は残す */);
+  check("o8(2) 純関数の文は今のまま（空の店名＝「店名を入れてください」・押せない理由も同じ語）", addStoreFieldErrsOf({ name: "", biz: "bar", from: "", parts: 0 }).name === "店名を入れてください" && addStoreBlockedOf({ name: "", biz: "bar", from: "", parts: 0 }) === "店名を入れてください");
+}
 
 // ── o6 DB（★旗 true の便 2026-11-21：0202a 本番適用 12:06 の後・試走 trial_0202a の (a)〜(j) を本番の BEGIN…ROLLBACK で・(k) 消す SQL は運用の紙なので入れない）──
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -78,10 +118,10 @@ async function dbSection() {
   const q = async (s: string, p?: unknown[]): Promise<Row[]> => (await c.query(s, p)).rows;
   const fp = async () => (await q("select (select count(*)::int from pg_proc where pronamespace='public'::regnamespace) f, (select count(*)::int from pg_tables where schemaname='public') t, (select count(*)::int from information_schema.columns where table_schema='public' and table_name in ('orgs','audit_logs')) cols"))[0];
   const before = await fp();
-  check("o6(0) 0202b の後の形＝関数・表の数（数は式）・orgs と audit_logs の列 33（★0202b 2026-11-21 21:57: 463→478・124→126・27→32＝orgs に代理店の代行 3 列・audit_logs に行い手 2 列・★0203 版 4 2026-11-24 11:21:19: 32→33＝orgs.pay_day）", before.f === 551 /* ★束 E-2（0283〜0285・関数 +6＝check_people_join・check_line_set_qty・check_set_started_at・check_set_end_at・check_overstay_add・check_overstay_settle）: 545→551 */ /* ★束 E（0278〜0282・関数 +6＝ext_nom_attach・check_group_paid・check_ext_cancel・check_ext_correct・check_leave_share・check_leave_record）: 539→545 */ /* ★0275（569・束 D・新しい関数 2 本）: 537→539 */ /* ★0274（66・束 P）: 536→537 */ /* ★0273（114・束 L）: 535→536 */ /* ★0266（111・staff_auth_unban_note・2026-12-02 CC が適用）: 534→535 */ /* ★0264（121・端末の再発行の後に操作担当を閉じる・2026-12-01 Agoora が適用）: 533→534 */ /* ★0255（キープ A・裁定543-5・2026-11-29 13:21 CC が適用）: 531→533 */ /* ★0245（#93・当てた時刻）: 529→531・133→134 */ /* ★0239c（2026-11-28 21:34 CC が適用・後の 7 本＝payroll_carry_period_of）: 528→529・表 133 のまま */ /* ★0231・0247（2026-11-28 12:36 CC 適用・先の 8 本＝assert_cast_register_level2・auth_cast_order_only）: 526→528・表 133 のまま */ /* ★0235（2026-11-27 19:35 CC 適用）: 525→526・表 133 のまま */ /* ★0217（2026-11-26 14:42 CC 適用）: 524→525・表 133 のまま */ /* ★0216（2026-11-26 12:48 CC 適用）: 522→524・表 133 のまま */ /* ★0210 版 3（2026-11-25 22:39 CC 適用）: 518→522・表 133 のまま */ /* ★0214 版 2（2026-11-25 19:48 CC 適用）: 511→518・132→133 */ /* ★0212・0215（2026-11-25 17:05 CC 適用）: 501→511・129→132 */  /* ★0213・0209（2026-11-25 CC 適用）: 490→501・128→129 */ /* ★0211（2026-11-25 11:13:41 CC 適用）: 487→490 */ /* ★0207・0208（2026-11-25 CC 適用）: 483→487・127→128 */ /* ★0203 版 4（2026-11-24 11:21:19 CC 適用）: 478→483 */ && before.t === 137 /* ★束 E（0278 の check_extensions・check_ext_nominations＋0281 の check_leaves）: 134→137 */ /* ★0245（#93）: 133→134 */ /* ★0214 版 2: 132→133 */ /* ★0212（2026-11-25 17:05）: 129→132 */  /* ★0213（2026-11-25）: 128→129＝表 punch_round_rules */ /* ★0207（2026-11-25）: 127→128＝表 ops_support_requests */ /* ★0206（2026-11-24 CC 適用）: 126→127＝表 cast_employment */ && before.cols === 33 /* ★0203 版 4: 32→33＝orgs.pay_day */, before);
+  check("o6(0) 0202b の後の形＝関数・表の数（数は式）・orgs と audit_logs の列 33（★0202b 2026-11-21 21:57: 463→478・124→126・27→32＝orgs に代理店の代行 3 列・audit_logs に行い手 2 列・★0203 版 4 2026-11-24 11:21:19: 32→33＝orgs.pay_day）", before.f === 569 /* ★0311（束 OPSTESTER・ops_org_set_tester 1 本・当てた時刻をここに書く）: 568→569 */ /* ★売掛の束（0298・関数 +1＝receivable_unmark_deduct・載せ直しで足した pin）: 567→568 */ /* ★束 T（0292・0293・関数 +14＝shift_tier_* 13 本＋set_store_shift_hours）: 553→567（★E-2・E-3・F の後は当てる直前の数に合わせて作り直す） */ /* ★束 F（0291・関数 +2＝advance_withholding_step・first_half_pay_issue_bulk）: 551→553 */ /* ★束 E-2（0283〜0285・関数 +6＝check_people_join・check_line_set_qty・check_set_started_at・check_set_end_at・check_overstay_add・check_overstay_settle）: 545→551 */ /* ★束 E（0278〜0282・関数 +6＝ext_nom_attach・check_group_paid・check_ext_cancel・check_ext_correct・check_leave_share・check_leave_record）: 539→545 */ /* ★0275（569・束 D・新しい関数 2 本）: 537→539 */ /* ★0274（66・束 P）: 536→537 */ /* ★0273（114・束 L）: 535→536 */ /* ★0266（111・staff_auth_unban_note・2026-12-02 CC が適用）: 534→535 */ /* ★0264（121・端末の再発行の後に操作担当を閉じる・2026-12-01 Agoora が適用）: 533→534 */ /* ★0255（キープ A・裁定543-5・2026-11-29 13:21 CC が適用）: 531→533 */ /* ★0245（#93・当てた時刻）: 529→531・133→134 */ /* ★0239c（2026-11-28 21:34 CC が適用・後の 7 本＝payroll_carry_period_of）: 528→529・表 133 のまま */ /* ★0231・0247（2026-11-28 12:36 CC 適用・先の 8 本＝assert_cast_register_level2・auth_cast_order_only）: 526→528・表 133 のまま */ /* ★0235（2026-11-27 19:35 CC 適用）: 525→526・表 133 のまま */ /* ★0217（2026-11-26 14:42 CC 適用）: 524→525・表 133 のまま */ /* ★0216（2026-11-26 12:48 CC 適用）: 522→524・表 133 のまま */ /* ★0210 版 3（2026-11-25 22:39 CC 適用）: 518→522・表 133 のまま */ /* ★0214 版 2（2026-11-25 19:48 CC 適用）: 511→518・132→133 */ /* ★0212・0215（2026-11-25 17:05 CC 適用）: 501→511・129→132 */  /* ★0213・0209（2026-11-25 CC 適用）: 490→501・128→129 */ /* ★0211（2026-11-25 11:13:41 CC 適用）: 487→490 */ /* ★0207・0208（2026-11-25 CC 適用）: 483→487・127→128 */ /* ★0203 版 4（2026-11-24 11:21:19 CC 適用）: 478→483 */ && before.t === 141 /* ★束 T（0292・表 +4＝shift_tiers・shift_tier_runs・shift_tier_assignments・shift_tier_exclusions）: 137→141 */ /* ★束 E（0278 の check_extensions・check_ext_nominations＋0281 の check_leaves）: 134→137 */ /* ★0245（#93）: 133→134 */ /* ★0214 版 2: 132→133 */ /* ★0212（2026-11-25 17:05）: 129→132 */  /* ★0213（2026-11-25）: 128→129＝表 punch_round_rules */ /* ★0207（2026-11-25）: 127→128＝表 ops_support_requests */ /* ★0206（2026-11-24 CC 適用）: 126→127＝表 cast_employment */ && before.cols === 33 /* ★0203 版 4: 32→33＝orgs.pay_day */, before);
   await q("begin");
   try {
-      const SVC = new Set(["b1", "b2", "b3", "c1", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "e1", "e2", "e3", "e4", "f1", "f2", "f3", "g1", "g2", "i1", "c2", "d8", "d9", "d10", "d11", "d12"]);
+      const SVC = new Set(["b1", "b2", "b3", "c1", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "e1", "e2", "e3", "e4", "f1", "f2", "f3", "g1", "g2", "i1", "c2", "d8", "d9", "d10", "d11", "d12", "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8" /* ★0311（束 OPSTESTER）: route と同じ service_role で呼ぶ（k0 は anon／authenticated） */]);
       const sp = async (name: string, fn: () => Promise<Row[]>): Promise<{ ok: boolean; r: Row[]; err: string }> => { await q(`savepoint ${name}`); try { if (SVC.has(name)) { await q("select set_config('request.jwt.claims', '', true)"); await q("set local role service_role"); } const r = await fn(); if (SVC.has(name)) await q("reset role"); await q(`release savepoint ${name}`); return { ok: true, r, err: "" }; } catch (e) { await q(`rollback to savepoint ${name}`); return { ok: false, r: [], err: (e as Error).message }; } };
       const asRole = async (role: string, sub: string | null) => { await q("reset role"); if (sub) { await q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub, role })]); await q("select set_config('request.jwt.claim.sub', $1, true)", [sub]); } else { await q("select set_config('request.jwt.claims', '', true)"); } await q(`set local role ${role}`); };
       const back = async () => { await q("reset role"); };
@@ -212,6 +252,35 @@ async function dbSection() {
         check("(g) 受諾済み＝accepted", !rg2.ok && /accepted/.test(rg2.err), rg2.err ?? "");
       }
       await back();
+      // (t) ★0311（束 OPSTESTER）テスターの印＝役ごとの「できる・できない」（本番に 0311 が無い間は飛ばす）
+      const hasT = (await q("select to_regprocedure('public.ops_org_set_tester(uuid, uuid, boolean)') is not null h"))[0].h === true;
+      if (!hasT) console.log("  (t) ops_org_set_tester が本番に無い（0311 の前）＝飛ばす");
+      else if (org1) {
+        const sup = await mk("sup"); await q("insert into public.ops_operators (auth_user_id, email, name, role) values ($1, $2, '試走 担当', 'ops_support')", [sup, await emailOf(sup)]);
+        const st = async () => (await q("select status, stripe_subscription_id is null nosub, (select count(*)::int from ops_audit_logs where org_id = $1 and action = 'ops.org.tester') n, (select count(*)::int from audit_logs where org_id = $1 and action = 'ops.org.tester') s from org_billing where org_id = $1", [org1]))[0];
+        const s0 = await st();
+        for (const [role, sub, tag] of [["anon", null, "anon"], ["authenticated", demoOwner, "店のオーナー"]] as const) {
+          await asRole(role, sub);
+          const r = await sp("k0", () => q("select public.ops_org_set_tester($1, $2, true)", [op, org1]));
+          check(`(t) ${tag}＝ops_org_set_tester は permission denied`, !r.ok && /permission denied for function/.test(r.err), r.err || "通った");
+          await back();
+        }
+        const rk1 = await sp("k1", () => q("select public.ops_org_set_tester($1, $2, true)", [sup, org1]));
+        const rk2 = await sp("k2", () => q("select public.ops_org_set_tester($1, $2, true)", [demoOwner, org1]));
+        const rk3 = await sp("k3", () => q("select public.ops_org_set_tester($1, $2, null)", [op, org1]));
+        check("(t) 運営の担当・運営者でない id＝forbidden・印 null＝bad tester・行は同じ", !rk1.ok && /forbidden/.test(rk1.err) && !rk2.ok && /forbidden/.test(rk2.err) && !rk3.ok && /bad tester/.test(rk3.err) && JSON.stringify(await st()) === JSON.stringify(s0), [rk1.err, rk2.err, rk3.err]);
+        const rk4 = await sp("k4", () => q("select public.ops_org_set_tester($1, $2, true)", [op, org1])); const s4 = await st();
+        const rk5 = await sp("k5", () => q("select public.ops_org_set_tester($1, $2, true)", [op, org1])); const s5 = await st();
+        check("(t) 運営の管理者＝付ける（trialing → active）・同じ値は何もしない・運営の監査 1 行・店の監査 0", s0.status === "trialing" && rk4.ok && s4.status === "active" && s4.n === 1 && s4.s === 0 && rk5.ok && s5.n === 1, [rk4.err, rk5.err, s4, s5]);
+        const kd = await sp("k6", () => q("select kind from public.ops_org_list($1) where org_id = $2", [op, org1]));
+        check("(t) NOX-CHECK- の会社は印を付けても一覧の札は verify のまま（札の分け方は名前が先＝0202e）", kd.ok && kd.r[0]?.kind === "verify", kd.err || kd.r);
+        const rk7 = await sp("k7", () => q("select public.ops_org_set_tester($1, $2, false)", [op, org1])); const s7 = await st();
+        const te = (await q("select trial_ends_at > now() + interval '27 days' and trial_ends_at < now() + interval '32 days' t from org_billing where org_id = $1", [org1]))[0].t;
+        check("(t) 外す＝trialing・期限は今＋1 か月・監査 2 行", rk7.ok && s7.status === "trialing" && te === true && s7.n === 2, [rk7.err, s7]);
+        const demoOrg2 = (await q("select id from orgs where name='NOX-DEMO-MUSE'"))[0].id;
+        const rk8 = await sp("k8", () => q("select public.ops_org_set_tester($1, $2, true)", [op, demoOrg2]));
+        check("(t) デモ＝demo", !rk8.ok && /demo/.test(rk8.err), rk8.err || "通った");
+      }
       // (h) 柵のトリガ
       const rh1 = await sp("h1", () => q("insert into users (org_id, auth_user_id, email, name) select org_id, $1, 'nox-verify-ops-op@example.invalid', 'x' from users where auth_user_id = $2", [op, demoOwner]));
       check("(h) 運営者の auth id で users を作る＝拒否", !rh1.ok && /operator cannot be a store user/.test(rh1.err), rh1.err ?? "");

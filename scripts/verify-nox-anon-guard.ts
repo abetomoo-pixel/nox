@@ -390,6 +390,11 @@ async function mainBody() {
     const { error } = await anon.rpc(fn, args);
     check(`anon ${fn} BLOCKED`, isFnBlocked(error), error?.message ?? "実行できてしまった");
   }
+  // ★束 T（0292・0293）: 新しい公開 RPC 8 本 anon BLOCKED（段の表・外す・手の直し・対象外・今すぐ判定・押す前の件数・そろえる／シフトの時間）
+  for (const [fn, args] of [["shift_tier_set", { p_id: null, p_store_id: null, p_name: null, p_min_sales: null, p_start_min: null, p_end_min: null, p_sort: null, p_is_active: null }], ["shift_tier_remove", { p_id: null }], ["shift_tier_assign", { p_cast_id: null, p_period_key: null, p_tier_id: null, p_reason: null }], ["shift_tier_exclude_set", { p_cast_id: null, p_excluded: null, p_reason: null }], ["shift_tier_run_now", { p_store_id: null }], ["shift_tier_realign_preview", { p_store_id: null, p_period_key: null }], ["shift_tier_realign", { p_store_id: null, p_period_key: null, p_expected: null }], ["set_store_shift_hours", { p_store_id: null, p_dow: null, p_start_hm: null, p_end_hm: null }]] as const) {
+    const { error } = await anon.rpc(fn, args);
+    check(`anon ${fn} BLOCKED（束 T）`, isFnBlocked(error), error?.message ?? "実行できてしまった");
+  }
   // ★束 E（0280・0281）: 新しい公開 RPC 4 本 anon BLOCKED（延長の回の取消・訂正／途中で帰る＝記録して入金・記録だけ）
   for (const [fn, args] of [["check_ext_cancel", { p_ext_id: null, p_reason: null }], ["check_ext_correct", { p_ext_id: null, p_rule_id: null, p_reason: null }], ["check_leave_share", { p_check_id: null, p_group: null, p_n: null, p_left_at: null, p_idem_key: null }], ["check_leave_record", { p_check_id: null, p_n: null, p_left_at: null, p_idem_key: null }], ["check_people_join", { p_check_id: null, p_n: null, p_idem_key: null }], ["check_line_set_qty", { p_line_id: null, p_qty: null }], ["check_set_started_at", { p_check_id: null, p_started_at: null, p_idem_key: null }], ["check_set_end_at", { p_check_id: null, p_end_at: null, p_idem_key: null }], ["check_overstay_add", { p_check_id: null, p_leave_id: null, p_until: null, p_n: null, p_idem_key: null }], ["check_overstay_settle", { p_check_id: null, p_leave_id: null }]] /* ★束 E-2（0283〜0285）: 新しい公開 6 本 */ as Array<[string, Record<string, unknown>]>) {
     const { error } = await anon.rpc(fn, args);
@@ -482,6 +487,9 @@ async function mainBody() {
     check("anon receivable_collect BLOCKED", isFnBlocked(e1), e1?.message ?? "実行できてしまった");
     const { error: e2 } = await anon.rpc("receivable_mark_deduct", { p_receivable_id: null, p_consent: null, p_note: null });
     check("anon receivable_mark_deduct BLOCKED", isFnBlocked(e2), e2?.message ?? "実行できてしまった");
+    // ★売掛の束（0298）: 印を外す RPC も anon BLOCKED
+    const { error: e3 } = await anon.rpc("receivable_unmark_deduct", { p_receivable_id: null, p_note: null });
+    check("anon receivable_unmark_deduct BLOCKED", isFnBlocked(e3), e3?.message ?? "実行できてしまった");
   }
 
   // ── 段9a: F2a-2 get_cast_sales anon BLOCKED ──
@@ -508,6 +516,8 @@ async function mainBody() {
     ["payroll_run_create", { p_store_id: null, p_period: null }],
     ["payroll_finalize", { p_org_id: null, p_actor: null, p_run_id: null, p_idem_key: null, p_payslips: null }],
     ["payroll_mark_paid", { p_org_id: null, p_actor: null, p_run_id: null, p_idem_key: null }],
+    ["first_half_pay_issue_bulk", { p_org_id: null, p_actor: null, p_store_id: null, p_period: null, p_items: null, p_idem_key: null }], // ★束 F（0291）: service_role だけ
+    ["advance_withholding_step", { p_kind: null, p_gross: null, p_prev_gross: null, p_prev_wh: null, p_days_to_date: null, p_days_since_prev: null, p_pay_date: null }], // ★束 F（0291）: 内部専用
     ["period_bounds", { p_period: null }],
     // #32 出勤インセンティブ（mig0017・authenticated grant＝anon のみ BLOCKED）
     ["incentive_publish", { p_store_id: null, p_biz_date: null, p_kind: null, p_amount_mode: null, p_amount: null }],
@@ -911,6 +921,8 @@ async function mainBody() {
     const F2C_SVC_ONLY: Array<[string, Record<string, unknown>]> = [
       ["payroll_finalize", { p_org_id: null, p_actor: null, p_run_id: null, p_idem_key: null, p_payslips: null }],
       ["payroll_mark_paid", { p_org_id: null, p_actor: null, p_run_id: null, p_idem_key: null }],
+      ["first_half_pay_issue_bulk", { p_org_id: null, p_actor: null, p_store_id: null, p_period: null, p_items: null, p_idem_key: null }], // ★束 F（0291）: service_role だけ＝authenticated でも BLOCKED
+      ["advance_withholding_step", { p_kind: null, p_gross: null, p_prev_gross: null, p_prev_wh: null, p_days_to_date: null, p_days_since_prev: null, p_pay_date: null }], // ★束 F（0291）: 内部専用＝authenticated でも BLOCKED
       ["lp_inquiry_submit", { p_page: null, p_name: null, p_email: null, p_store: null, p_topic: null, p_message: null, p_ip_hash: null, p_ua: null, p_idem_key: null }], // ★0245（#93）: service_role 専用＝authenticated でも BLOCKED
       ["lp_inquiry_purge", {}], // ★0245（#93）: 内部専用＝authenticated でも BLOCKED
       ["demo_entries_purge", {}], // ★mig0163（裁定328 追補1）: service_role 専用＝authenticated でも BLOCKED（anon は上の公開 probe 一覧で BLOCKED）

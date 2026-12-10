@@ -1,12 +1,13 @@
 // ★M-150（2026-11-10 夜便・外部レビュー 2 回目）: 監査の操作名を業務の言葉に（辞書 1 本）。内部の操作名と ID は画面の「技術詳細」に畳む。
 //   個別の辞書（よく出る操作）→ 無ければ語の組み合わせ（対象＋動作）→ それも無ければ「その他の操作」。純関数＝verify:nox-night1110 の単体対象。
 const EXACT: Record<string, string> = {
+  first_half_pay_issue: "前半分の支払いを発行", // ★裁定560（月 2 回払い）: 新しい関数 first_half_pay_issue_bulk の監査の名前（辞書に無いと「その他の操作」と出る）
   check_open: "伝票を開いた（開卓）", check_add_line: "注文を追加", check_remove_line: "注文を取り消し", check_set_nominations: "指名を設定", check_pay: "入金",
   check_close: "会計を確定", check_void: "伝票を取り消し", check_set_people: "人数を変更", check_extension_add: "延長を追加", check_shimei_add: "指名料を追加",
   check_dohan_add: "同伴料を追加", check_move_seat: "席を移動", check_add_seat: "相席を追加", check_merge: "伝票を統合", check_time_charge_apply: "時間料金を計算",
   check_customer_add: "伝票にお客様を追加", check_customer_remove: "伝票のお客様を外す", check_line_set_group: "明細の会計グループを変更", check_referral_set: "紹介を設定",
   check_add_referral: "紹介を追加", check_open_set_line: "開卓のセット料金", off_duty_exempt: "出勤前の操作（店長以上）", receipt_issue: "領収書を発行", receipt_issue_void: "領収書を取り消し",
-  bottle_keep_register: "ボトルキープを登録", bottle_keep_out: "ボトルキープを出庫", receivable_open: "売掛を計上", receivable_collect: "売掛を回収", receivable_set_due: "売掛の期日を変更",
+  bottle_keep_register: "ボトルキープを登録", bottle_keep_out: "ボトルキープを出庫", receivable_open: "売掛を計上", receivable_collect: "売掛を回収", receivable_set_due: "売掛の期日を変更", receivable_unmark_deduct: "売掛の給与天引きの印を外す", /* ★売掛の束（0298） */
   payment_record_add: "支払いを記録", approval_request: "割引などを申請", approval_approve: "申請を承認", approval_reject: "申請を却下", approval_direct: "割引などを直接適用",
   daily_report_close: "日報を締めた", daily_report_reclose: "日報を締め直し", report_reopen: "日報の締めを解除", cash_diff_approve: "現金差異を承認",
   read_cast_sensitive: "キャストの機微情報を閲覧", read_staff_sensitive: "スタッフの機微情報を閲覧", cast_create_sensitive: "キャストの機微情報を登録",

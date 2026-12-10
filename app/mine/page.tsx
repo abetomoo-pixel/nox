@@ -3,6 +3,7 @@ import { storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（
 import KintaiRow, { KintaiHead } from "@/components/nox/kintai-row"; // ★便 SH-UI-c C-2 ④
 import { attendanceDayRowsOf, attendanceSummaryOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet";
 import { buildKintaiSheet } from "@/lib/nox/payroll/kintai-sheet";
+import { mineFirstHalfLineOf, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）
 import { yenCellOf } from "@/lib/nox/payroll/daily-pay"; // ★便 SH-UI-c2 C2-3／C2-5 ④: 日計あり（店長の表と同じ関数・編集なし・修正者名なし）
 import { createAdminClient } from "@/lib/supabase/admin"; // ★便 SH-UI-c2: builder の読取（本人の cast だけ・get_cast_sales は本人セッション＝自分の行）
 import { payTimeBasisOf } from "@/lib/nox/payroll/time-basis";
@@ -179,6 +180,9 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
   // 段 D：店が分かったら店の読取を投げる（重い勤怠の表＝buildKintaiSheet もここで並べる）
   const sId = myStore?.id as string | undefined;
   const pWage = meId && sId ? mineCurrentWageOf(supabase, meId, sId, bizToday.slice(0, 7), bizToday) : null;
+  // ★裁定560（月 2 回払い・決め 13）: 月 2 回の店だけ、その月の自分の前半分の支払いの行（額と日付）を読む（RLS＝自分の行だけ）。給与明細を表示しない店（裁定492）は読まない・月 1 回の店は読まない
+  const pFirstHalf = meId && sId && !vis.payHidden && paySplitOf((myStore?.settings_json ?? null) as Record<string, unknown> | null) === "twice"
+    ? go(supabase.from("daily_pays").select("biz_date, gross, withholding, method").eq("cast_id", meId).eq("settle_period", month).eq("purpose", "first_half").is("cancelled_at", null).order("biz_date")) : null;
   const pAck = ms.contract_ack ? go(supabase.rpc("cast_contract_ack_needed")) : null;
   const pDedRules = mig0196On() && !mig0198On() && sId ? go(supabase.from("deductions").select("id, name, amount").eq("store_id", sId).eq("is_active", true).eq("per", "day").eq("day_rule", "pick").order("name")) : null;
   const pApplied = mig0198On() && meId && sId ? go(supabase.rpc("cast_day_applied_of", { p_cast_id: meId, p_biz_date: bizToday })) : null;
@@ -215,6 +219,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
     : null;
   const mineClosedDows: number[] = pClosed ? (((await pClosed).data ?? []) as { dow: number; is_closed: boolean }[]).filter((x) => x.is_closed).map((x) => x.dow) : [];
   const kintaiBuilt = pKintai ? await pKintai : null;
+  const mineFirstHalf: { biz_date: string; gross: number; withholding: number; method: string | null }[] = pFirstHalf ? ((((await pFirstHalf).data) ?? []) as { biz_date: string; gross: number; withholding: number; method: string | null }[]) : []; // ★裁定560・★裁定571: 源泉も出す
   const kintaiBuiltRows: AttendanceDayRow[] | null = kintaiBuilt?.casts[0]?.rows ? (vis.payHidden ? stripKintaiPay(kintaiBuilt.casts[0].rows) : kintaiBuilt.casts[0].rows) : null; // ★裁定492: 表示しない店は金額を外してから渡す
   const kintaiRows = (kintaiBuiltRows ?? attendanceDayRowsOf({
     punches: ((monthPunches ?? []) as { id: string; type: string; punched_at: string }[]).map((p) => ({ id: p.id, punched_at: p.punched_at, type: p.type as "in" | "out" })),
@@ -555,6 +560,9 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
           </div>
         )}
         <p style={{ ...noteP, marginTop: 6 }}>{ATTENDANCE_MONTH_NOTE}</p>
+        {mineFirstHalf.map((f) => (/* ★裁定560（月 2 回払い・決め 13）: 確定の前から、受け取った前半分の支払いの額と日付を見せる（月 2 回の店・行がある月だけ） */
+          <p key={f.biz_date + ":" + f.gross} style={{ ...noteP, marginTop: 6 }} data-mine-first-half={f.gross}>{mineFirstHalfLineOf(f)}</p>
+        ))}
       </section>
       {/* ★便 ON-3（0176 ★4＝400 の残り）: 本人の連絡先（連絡用メール・電話＝set_my_contact・変更は店が確認） */}
       <section className="nox-panel" data-mine-contact-card="1">

@@ -1,7 +1,7 @@
 // ★夜間便 N3（2026-09-24・週末バックログ 4＝給与の表示・文言）: /payroll 系の表示だけの純関数（DB を知らない・金額の再計算をしない）。
 //   AV-1 日付は M/D・期は YYYY/M／AV-4 退勤の記録が無い勤務の警告文／AV-2 確定済み run は凍結値（payslips）をそのまま行にする。
 import type { PayrollCsvPay } from "./csv";
-import { readFrozenAdjustments, totalDeductionsOf, dailyPaidOf } from "./adjust"; // ★251: 日払い済みは控除計の外（dailyPaidOf）
+import { readFrozenAdjustments, totalDeductionsOf, dailyPaidOf, withholdingTotalOf } from "./adjust"; // ★251: 日払い済みは控除計の外（dailyPaidOf）
 
 /** 'YYYY-MM' → 'YYYY/M'（期の表示・形が違えばそのまま） */
 export function fmtPeriodYM(period: string | null | undefined): string {
@@ -77,7 +77,7 @@ export function runSummaryOf(slips: readonly { net: number; breakdown_json: { pa
     const pay = sl.breakdown_json.pay as PayrollCsvPay;
     gross += z(pay.gross);
     ded += totalDeductionsOf(pay);
-    wh += z(pay.withholding);
+    wh += withholdingTotalOf(pay); // ★裁定571: 前半分の源泉 W1 も足す（無い人は withholding のまま）
     net += z(sl.net);
     daily += dailyPaidOf(pay); // ★251（Agoora 2026-11-29・案 B）: 凍結値の和（控除計とは別・無い人は 0）
   }

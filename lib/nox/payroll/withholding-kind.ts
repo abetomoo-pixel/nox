@@ -131,3 +131,21 @@ export function overrideLineOf(auto: number, amount: number | null | undefined, 
   if (typeof amount !== "number") return null;
   return `自動 ¥${auto.toLocaleString("en-US")} → 指定 ¥${amount.toLocaleString("en-US")}${confirmed ? "（税理士確認済み）" : ""}`;
 }
+
+// ── ★0291（裁定575-1＝前払の源泉 案 A・束 F）: 式の札と、発行の時の 1 回分（SQL advance_withholding_step の写し） ──
+/** 前払の源泉の式の札（差し替え点 3 か所＝SQL advance_withholding_step の本文・TS advanceSettleWithholdingOf（pay.ts）・この札）。
+ *  cumulative＝期（月 2 回の店は半月）の初めから渡す日までの暦日数で、前払の累計に月の式を当て、もう引いた分との差を今回引く（今）。
+ *  per_payment＝その回の額面に、前の前払の次の日から渡す日までの暦日数で月の式を当てる（税理士の答えで差し替える時の形）。 */
+export type AdvanceWithholdingFormula = "cumulative" | "per_payment";
+export const ADVANCE_WITHHOLDING_FORMULA: AdvanceWithholdingFormula = "cumulative";
+export const ADVANCE_WITHHOLDING_FORMULA_LABEL: Record<AdvanceWithholdingFormula, string> = { cumulative: "累計の式", per_payment: "1 回ごとの式" };
+/** 発行の時に引く源泉（SQL advance_withholding_step と同じ式・整数円）。manual／none・0 以下は 0。0 以上・その回の額面以下に挟む（束 F Q9）。 */
+export function advanceWithholdingStepOf(a: { kind: WithholdingKind; gross: number; prevGross: number; prevWithheld: number; daysToDate: number; daysSincePrev: number; payDate?: string | null }): number {
+  if (!isAutoWithholdingKind(a.kind) || !(a.gross > 0)) return 0;
+  const g = Math.trunc(a.gross);
+  if (ADVANCE_WITHHOLDING_FORMULA === "per_payment") return Math.min(g, autoWithholdingOf(a.kind, g, Math.max(1, Math.trunc(a.daysSincePrev)), a.payDate));
+  const cum = autoWithholdingOf(a.kind, Math.trunc(a.prevGross) + g, Math.max(1, Math.trunc(a.daysToDate)), a.payDate);
+  return Math.min(g, Math.max(0, cum - Math.trunc(a.prevWithheld)));
+}
+/** 前払の窓の 1 行（赤ではない・束 F Q10）＝旗 mig0291On() の時だけ出す */
+export const ADVANCE_WITHHOLDING_NOTE = "前払も、渡す時に源泉を引きます（この月に渡した前払の累計に月の式を当て、もう引いた分との差を引きます）。月末の給与で月の式と照らして精算します（引きすぎた分は月末に戻ります）。";

@@ -58,7 +58,8 @@ import {} from "@/components/nox/shift-cal-cell"; // ★便 SH-UI-c2 C2-19: 日�
 import { queueHeadTextOf, queueTotalTextOf, shortDaysAheadOf, SHORT_DAYS_AHEAD } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-19: 日セルの地色（充足）・承認待ちの見出し ★裁定590 Q9: これから 14 日の不足日
 import { cellNamesOf } from "@/lib/nox/shift/cell-names";
 // ★0125（裁定112-A）: 自動配置 UI は撤去（autoAssign import ごと）。RPC/器（shift_auto_apply 等）は残置。
-import { shiftHoursStatus, fmtHoursLabel, type BusinessHourRow } from "@/lib/nox/business-hours";
+import { shiftHoursStatus, hoursOutsideTextOf, shiftWindowRowsOf, type BusinessHourRow } from "@/lib/nox/business-hours"; // ★0293: シフトの時間
+import { mig0293On } from "@/lib/nox/rules-0175/flag"; // ★0293（裁定579）
 import * as t from "@/lib/nox/ui/theme";
 import Toast, { Message } from "@/components/ui/toast";
 import MonthNav, { useYmQuery } from "@/components/nox/month-nav"; // ★裁定306-1／306-6: 年月見出し＋前月／翌月／今月（確定タブの部品を切り出して共用）・?ym 同期
@@ -498,7 +499,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     // B-5②: 営業時間（シフトは date 直判定＝cutoff 不要なので stores.settings_json は読まない）
     // ★裁定590 Q9（12/7 夜・R2a）: 期間ごとの必要人数（shift_period_needs）の読みは外した（本番 0 行）
     const { data: bh } = await supabase.from("store_business_hours")
-      .select("dow, is_closed, open_hm, close_hm").eq("store_id", storeId);
+      .select(mig0293On() ? "dow, is_closed, open_hm, close_hm, shift_start_hm, shift_end_hm" : "dow, is_closed, open_hm, close_hm").eq("store_id", storeId); // ★0293: 旗 false の間は列を読まない
     setWishes((ws ?? []) as Wish[]);
     setShifts((ss ?? []) as Shift[]);
     setNeeds((ns ?? []) as Need[]);
@@ -510,7 +511,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         .eq("store_id", storeId).in("status", ["planned", "proposed"]).order("date").limit(2000);
       setWaitShifts((wsh ?? []) as Shift[]);
     }
-    setBhRows((bh ?? []) as BusinessHourRow[]);
+    setBhRows(mig0293On() ? shiftWindowRowsOf((bh ?? []) as unknown as BusinessHourRow[]) : ((bh ?? []) as unknown as BusinessHourRow[])); // ★0293（裁定579）: シフトの物差し＝シフトの時間（無ければ営業時間）
     // ★便 A M-65: 基本の働き方＝availability（membership_id か cast_id・RLS＝店スコープ）→ cast_id に写す（memberships.user_id＝casts.user_id）
     {
       const [{ data: av }, { data: cu }, { data: mu }] = await Promise.all([
@@ -2736,7 +2737,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 </div>
               </div>
               {wh.status === "closed" && <p style={{ fontSize: 11.5, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }}>この日は定休日です（採用できません）</p>}
-              {wh.status === "outside" && wh.row && <p style={{ fontSize: 11.5, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }}>営業時間外です（営業 {fmtHoursLabel(wh.row)}）</p>}
+              {wh.status === "outside" && wh.row && <p style={{ fontSize: 11.5, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }}>{hoursOutsideTextOf(wh.row)}</p>}
               <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>確定すると本人に「採用・確定」で出ます。送り返すと本人が確認するまで「採用・確認待ち」です。</p>
               <div style={{ display: "grid", gap: 8, marginTop: 17 }}>
                 <button type="button" style={t.btnPrimary56} disabled={wBusy || bad} data-wish-confirm="1" onClick={() => void adjustWish(false)}>調整して確定</button>
@@ -2839,7 +2840,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               )}
               {aHours.status === "outside" && aHours.row && (
                 <p style={{ fontSize: 11.5, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }}>
-                  営業時間外です（営業 {fmtHoursLabel(aHours.row)}）
+                  {hoursOutsideTextOf(aHours.row)}
                 </p>
               )}
               {adjTarget.status === "confirmed" ? (

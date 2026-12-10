@@ -1,5 +1,6 @@
 "use client";
-import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
+import { mig0203On, mig0292On } from "@/lib/nox/rules-0175/flag"; // ★0203・★0292（旧 0221）（起票168）
+import ShiftTierNotice from "@/components/nox/shift-tier/shift-tier-notice"; // ★0292（旧 0221）（起票168）: 段の付け替えのお知らせ（旗の後ろ）
 import { ALL_STORES_NO_RANKING } from "@/lib/nox/store/current"; // ★0203（12:00 の ■2-c）
 
 // ホームのボード（E5）。読取専用＝書込 RPC なし（承認操作は DrinkClaimQueue 内で完結）。
@@ -429,6 +430,8 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
           <Link href="/notices" className="nox-link" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }}>すべて ›</Link>
         </div>
         {/* ★夜間便 N4-3（裁定282-3）: 保証時給がまもなく終了（7 日以内）＝お知らせ枠の先頭に warn 1 枚（owner/manager・該当なしは出さない） */}
+        {/* ★0292（旧 0221）（起票168・D14）: 出勤の時刻の段を付け替えた 1 枚（店長とオーナー・判定から 7 日・旗 false＝描かない） */}
+        {mig0292On() && isManagerUp && !allStoresView && curStoreId && <ShiftTierNotice storeId={curStoreId} />}
         {guaNotices.length > 0 && (
           <Message kind="warn" style={{ margin: "0 0 8px" }}>
             保証時給がまもなく終了: {guaNotices.map((g) => `${g.name}（あと${g.daysLeft}日・${mdOf(g.to)}まで）`).join("、")}

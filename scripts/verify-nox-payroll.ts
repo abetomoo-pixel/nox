@@ -1023,7 +1023,12 @@ async function main() {
     check("F2e-1 cutoff 跨ぎ期間帰属: 3/31 22:00 の売掛が 2027-03 の E9 に入る", !!rFe3.arDeducted.find((a) => a.receivable_id === rCut), JSON.stringify(rFe3.arDeducted));
     const dApr = await computePayrollDraft(admin, manager, storeA1Id, "2027-04", { previewDefaults: false });
     const rFe3Apr = dApr.rows.find((r) => r.castId === fe3);
-    check("F2e-1 cutoff 跨ぎ: 同売掛は 2027-04 の E9 に入らない（biz 基準）", !rFe3Apr?.arDeducted.find((a) => a.receivable_id === rCut), JSON.stringify(rFe3Apr?.arDeducted));
+    // ★売掛の束（238・PLAN_AR_1208 Q2＝A の安全網・Agoora 12/8）: 引く月がその期と同じか前の売掛を読む＝2027-03 の確定前に作った 2027-04 の下書きは、3 月の残りとして拾う（3 月の確定で引かれれば 4 月は読まない）。
+    //   biz 基準の確かめは「先の月は読まない」＝2027-02 の E9 に入らないことで見る（暦の 3/31 と営業日の 3/31 の区別は上の 2027-03 の段）。
+    check("F2e-1 cutoff 跨ぎ: 同売掛は 2027-04 では前の月（2027-03）の残りとして読む（Q2＝A の安全網）", !!rFe3Apr?.arDeducted.find((a) => a.receivable_id === rCut), JSON.stringify(rFe3Apr?.arDeducted));
+    const dFeb = await computePayrollDraft(admin, manager, storeA1Id, "2027-02", { previewDefaults: false });
+    const rFe3Feb = dFeb.rows.find((r) => r.castId === fe3);
+    check("F2e-1 cutoff 跨ぎ: 同売掛は 2027-02 の E9 に入らない（先の月は読まない・biz 基準）", !rFe3Feb?.arDeducted.find((a) => a.receivable_id === rCut), JSON.stringify(rFe3Feb?.arDeducted));
 
     // ── Group3: void 連動（部分天引き済み receivable の伝票 void 拒否）2027-05 ──
     const fev = await addCast(CAST_NAMES[15]);

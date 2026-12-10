@@ -5,7 +5,7 @@
 //   DB の c_wipe の直し（0198 ★5＝6 表）は手貼り待ち＝それまでも落ちないよう route（service role）が先に消す。DDL なし。
 //   表が増えたときは verify:nox-wipe-cover（pg 直結＝org_id を持つ全表が c_wipe∪c_keep∪PREWIPE∪KEEP_EXTRA に入っているか）が赤になる。
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { mig0213On, mig0214On } from "../rules-0175/flag"; // ★0213／0214（0212 の 3 表は消さない名簿へ＝下の DEMO_KEEP_EXTRA）
+import { mig0213On, mig0214On, mig0292On } from "../rules-0175/flag"; // ★0213／0214（0212 の 3 表は消さない名簿へ＝下の DEMO_KEEP_EXTRA）
 
 /** org_id で消す表＝子から親へ（cast_rate_history → slide_decisions は set null・kiosk_qr_claims → kiosk_sessions／kiosk_devices／memberships は no action＝wipe の前に必ず消す） */
 export const DEMO_PREWIPE_TABLES: readonly string[] = [
@@ -18,7 +18,8 @@ export const DEMO_PREWIPE_TABLES: readonly string[] = [
   "staff_sensitive", "store_special_days",
   "cast_employment",   // ★0206 版 2（2026-11-24 08:05 適用）: 契約区分の履歴（casts の削除で連鎖して消えるが、store_id→stores は no action＝wipe の前に route が先に消す・DDL なし・入れ直しのデモには行が無い＝今の値で計算）
   ...(mig0213On() ? ["punch_round_rules"] : []),   // ★0213（相談役 11/25 の D4）: 丸めの履歴（stores の削除で連鎖して消えるが、名簿に載せる＝wipe-cover・旗 false の間は表が無い＝消さない）
-  ...(mig0214On() ? ["punch_breaks"] : []),        // ★0214（D5）: 休憩（casts・memberships の削除で連鎖して消える・旗 false の間は表が無い）
+  ...(mig0214On() ? ["punch_breaks"] : []),
+  ...(mig0292On() ? ["shift_tier_assignments", "shift_tier_exclusions", "shift_tier_runs", "shift_tiers"] : []),   // ★0292（束 T・起票168）: 子が先（人×期の段 → 対象外 → 判定の記録 → 段の表）。stores／casts の削除で連鎖して消えるが、assignments.tier_id→shift_tiers は no action＝名簿に載せて先に消す（旗 false の間は表が無い＝消さない）        // ★0214（D5）: 休憩（casts・memberships の削除で連鎖して消える・旗 false の間は表が無い）
 ];
 /** org_id が無く、端末（kiosk_devices）経由で消す表 */
 export const DEMO_PREWIPE_BY_DEVICE: readonly string[] = ["kiosk_qr_keys"];

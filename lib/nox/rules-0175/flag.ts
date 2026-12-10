@@ -507,3 +507,45 @@ export const MIG_0287_APPLIED = true; // ★0287 を本番に適用＝2026-12-08
 let override0287: boolean | null = null;
 export function mig0287On(): boolean { return override0287 ?? MIG_0287_APPLIED; }
 export function __set0287ForTest(v: boolean | null): void { override0287 = v; }
+
+/** ★0291（束 F・裁定571／572＝月 2 回払い B-1・裁定575-1＝前払の源泉 案 A・食い違い 134＝日払いの上限を外す）。
+ *  true＝前払の窓に源泉の見込みと説明の 1 行・給与の集計が前払の源泉（daily_pays の purpose／biz_date）を読む・店舗設定に「支払いの回数」。
+ *  false＝今のまま（前払は源泉 0 の字・新しい列を読まない・支払いの回数の欄を出さない）。0291 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0291_APPLIED = true; // ★0291 を本番に適用＝2026-12-10 13:22:04 JST（検証の全行が期待どおり・相談役 12/10 13:55 の合図＝門 3）
+let override0291: boolean | null = null;
+export function mig0291On(): boolean { return override0291 ?? MIG_0291_APPLIED; }
+export function __set0291ForTest(v: boolean | null): void { override0291 = v; }
+
+/** ★0292（束 T・起票168＝旧 0221 の載せ直し・裁定579／584・12/8 夜便の下書き・本番は未適用）。出勤の時刻の段＝前の期の売上で期が替わる営業日に段を自動で付け替える
+ *  （表 shift_tiers・shift_tier_runs・shift_tier_assignments・shift_tier_exclusions と RPC shift_tier_*）。
+ *  true＝「営業時間・定休日」に段の表と今の期の段の一覧（手の直し・対象外・今すぐ判定・作成済みのシフトをそろえる）・ホームのお知らせ枠に付け替えの 1 枚。
+ *  false＝今のまま（表の無い本番で読まない・画面に何も足さない）。 */
+export const MIG_0292_APPLIED = true; // ★0292 を本番に適用＝2026-12-10 13:22:27 JST（検証の全行が期待どおり・相談役 12/10 13:55 の合図＝門 3）
+let override0292: boolean | null = null;
+export function mig0292On(): boolean { return override0292 ?? MIG_0292_APPLIED; }
+export function __set0292ForTest(v: boolean | null): void { override0292 = v; }
+
+/** ★0293（束 T・裁定579 の 2 つ目・12/8 夜便の下書き・本番は未適用）。シフトの時間（出勤を組める時間・曜日ごと・null＝営業時間と同じ）＝store_business_hours の列 shift_start_hm／shift_end_hm と RPC set_store_shift_hours。
+ *  true＝「営業時間・定休日」の曜日の行に「シフトの時間」の 2 欄・新しいシフトの初めの時刻と時間の外の黄の警告の物差しをシフトの時間に。
+ *  false＝今のまま（列を select しない＝列の無い本番で 400 にならない）。 */
+export const MIG_0293_APPLIED = true; // ★0293 を本番に適用＝2026-12-10 13:22:39 JST（検証の全行が期待どおり・相談役 12/10 13:55 の合図＝門 3）
+let override0293: boolean | null = null;
+export function mig0293On(): boolean { return override0293 ?? MIG_0293_APPLIED; }
+export function __set0293ForTest(v: boolean | null): void { override0293 = v; }
+
+/** ★売掛の束（PLAN_AR_1208・食い違い 238・239・Agoora 12/8「全部推奨で」・mig 0298＝番号は仮）。
+ *  true＝店舗設定 › 税と請求 の「売掛」に 2 段目のスイッチ「キャストの給与から天引きできる」と「雇用のキャストは 1/4 まで」（set_store_receivable_policy の 3 引数＝p_cap_quarter）・
+ *        日報の売掛タブに「◯月の給与で天引き予定」と「印を外す」（receivable_unmark_deduct）・印のある売掛にも「回収を登録」（Q4）。
+ *  false＝今のまま（2 段目を出さない・2 引数で呼ぶ・印の後は「次回給与で天引き予定」だけ）。0298 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0298_APPLIED = true; // ★0298 を本番に適用＝2026-12-10 13:22:55 JST（検証の全行が期待どおり・相談役 12/10 13:55 の合図＝門 3）
+let override0298: boolean | null = null;
+export function mig0298On(): boolean { return override0298 ?? MIG_0298_APPLIED; }
+export function __set0298ForTest(v: boolean | null): void { override0298 = v; }
+
+/** ★0311（束 OPSTESTER・12/9）。運営の画面の会社の詳細で、作った後にテスターの印を付ける／外す（ops_org_set_tester・運営の管理者だけ）。
+ *  true＝詳細の「契約」にテスターの今の形と「テスターにする／テスターを外す」（管理者だけ）・route /api/ops/orgs/[id]/tester が通る。
+ *  false＝今のまま（出さない・route は 404）。0311 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0311_APPLIED = true; // ★0311 を本番に適用＝2026-12-10 13:23:14 JST（検証の全行が期待どおり・相談役 12/10 13:55 の合図＝門 3）
+let override0311: boolean | null = null;
+export function mig0311On(): boolean { return override0311 ?? MIG_0311_APPLIED; }
+export function __set0311ForTest(v: boolean | null): void { override0311 = v; }

@@ -15,6 +15,10 @@ import { hm2min, min2hm, spanMinutes } from "@/lib/nox/shift-time";
 
 export type BusinessHourRow = {
   dow: number; is_closed: boolean; open_hm: string | null; close_hm: string | null;
+  /** ★0293（裁定579）: シフトの時間（null＝営業時間と同じ）。旗 mig0293On の後ろでだけ select する */
+  shift_start_hm?: string | null; shift_end_hm?: string | null;
+  /** ★0293: shiftWindowRowsOf で open／close をシフトの時間に差し替えた行の印（字を「シフトの時間」にする） */
+  by_shift?: boolean;
 };
 export type HoursStatus = "closed" | "outside" | "inside" | "unset";
 
@@ -82,4 +86,33 @@ export function shiftHoursStatus(
   const closeRaw = hm2min(row.close_hm ?? "00:00");
   const close = closeRaw <= open ? closeRaw + 1440 : closeRaw; // ★M-147: 終了が開始以下は翌日（businessHoursStatus と同じ規則）
   return { status: open <= start && end <= close ? "inside" : "outside", row, dow };
+}
+
+/* ── ★0293（束 T・裁定579）: シフトの時間（出勤を組める時間・曜日ごと・null＝営業時間と同じ）──
+ * シフトの物差し（新しいシフトの初めの時刻・時間の外の黄の警告・必要人数の時刻の選択肢）は、シフトの時間があればそれ、無ければ営業時間。
+ * 定休日の行はシフトの時間を使わない（定休日に組む事は RPC が今のまま断る）。DB の判定（shift_is_closed_day）は定休日だけ＝変えない。 */
+export function shiftWindowRowsOf(rows: readonly BusinessHourRow[]): BusinessHourRow[] {
+  return rows.map((r) => (!r.is_closed && r.shift_start_hm && r.shift_end_hm ? { ...r, open_hm: r.shift_start_hm, close_hm: r.shift_end_hm, by_shift: true } : r));
+}
+/** 時間の外の黄の警告の字（シフトの時間で見た行は「シフトの時間の外です」） */
+export function hoursOutsideTextOf(row: BusinessHourRow): string {
+  return row.by_shift ? `シフトの時間の外です（シフトの時間 ${fmtHoursLabel(row)}）` : `営業時間外です（営業 ${fmtHoursLabel(row)}）`;
+}
+/** 店舗設定の欄の止め（null＝通る）。両方空＝営業時間と同じ・片方だけは不可・終わり＞始まり・始まりは 23:59 まで・終わりは 47:59 まで */
+export function shiftHoursErrOf(start: string, end: string): string | null {
+  if (!start && !end) return null;
+  if (!start || !end) return "始まりと終わりの両方を入れるか、両方を空にしてください（空＝営業時間と同じ）";
+  if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(start) || !/^([0-3][0-9]|4[0-7]):[0-5][0-9]$/.test(end)) return "時刻の形を確かめてください";
+  if (hm2min(end) <= hm2min(start)) return "終わりは始まりより後にしてください（日をまたぐ時は「翌」を付けます）";
+  return null;
+}
+export const SHIFT_HOURS_NOTE = "出勤を組める時間です。空のときは営業時間と同じです。新しいシフトの初めの時刻と、時間の外の黄色の注意（保存はできます）に使います。時給の時間帯とは別です（「出勤は 16 時、時給は 20 時から」は、ここを 16:00 にして、時間帯の時給で 16:00〜20:00 を 0 円にします）。";
+/** set_store_shift_hours の断りの字 */
+export function shiftHoursRpcErrJa(msg: string | undefined): string | null {
+  if (!msg) return null;
+  if (msg.includes("closed day")) return "定休日の曜日にはシフトの時間を入れられません";
+  if (msg.includes("no hours")) return "先にこの曜日の営業時間を保存してください";
+  if (msg.includes("bad hours")) return "時刻の指定が正しくありません（終わりは始まりより後）";
+  if (msg.includes("forbidden")) return "シフトの時間を変更する権限がありません";
+  return null;
 }

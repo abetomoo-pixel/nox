@@ -147,13 +147,17 @@ export type DeductionParts = {
   // 裁定264-3: 新キーはここにだけ足す（旧 payslip は欠落＝0）。★251: 日払い済み（dailyPaidGross）は足さない＝控除計の外（dailyPaidOf）
   adjBefore?: number;
   adjAfter?: number;
+  /** ★裁定571（案 B-1）: 前半分の支払い（月 2 回払いで前半分の行があった人だけ）。源泉 W1 は控除計の「源泉」に入れ、日払い済みからは外す（下の 2 関数） */
+  firstHalf?: { withholding?: number; advanceWithheld?: number } | null;
+  /** ★0291（裁定575-1）: 前払で引いた源泉（16 日〜／月 1 回の店は全部）。控除計の「源泉」に入れ、日払い済みからは外す（前半分の W1 と同じ扱い） */
+  advanceWithheld?: number;
 };
 
 /** 控除計（264-3 集約）＝ fixedDed + fine + withholding + arDeduct + advanceDeduct + okuriDeduct + normPenalty + adjBefore + adjAfter。
  *  ★率計算も丸め直しも整合補正もしない（欠落キーは 0）。恒等: net = gross − totalDeductionsOf(pay) − dailyPaidOf(pay) + adjustOverflow（★251: 日払い済みはこの式に入れない）。 */
 export function totalDeductionsOf(p: DeductionParts): number {
   const z = (v: number | undefined) => v ?? 0;
-  return z(p.fixedDed) + z(p.fine) + z(p.withholding) + z(p.arDeduct)
+  return z(p.fixedDed) + z(p.fine) + withholdingTotalOf(p) + z(p.arDeduct) // ★裁定571: 源泉＝後半分＋前半分（前半分の無い人は withholding のまま）
     + z(p.advanceDeduct) + z(p.okuriDeduct) + z(p.normPenalty)
     + z(p.adjBefore) + z(p.adjAfter) + z(p.employeeDeductionTotal); // ★裁定432 ③
 }
@@ -161,6 +165,20 @@ export function totalDeductionsOf(p: DeductionParts): number {
 /** ★251（Agoora 2026-11-29・案 B）: 日払い済み＝pay.ts が差引から引いた額（PayResult／凍結 pay の dailyPaidGross・日払いの無い人と旧 payslip は欠落＝0）。
  *  控除計（totalDeductionsOf）には入れない。一覧・上の合計・明細 CSV はこの値を「日払い済み」の列で別に見せる（払う額＝pay.ts の式は変えない・読むだけ）。
  *  調整の超過（adjustOverflow）が無い人は 総支給 − 控除計 − 日払い済み ＝ 差引。 */
-export function dailyPaidOf(p: { dailyPaidGross?: number | null } | null | undefined): number {
-  return typeof p?.dailyPaidGross === "number" ? p.dailyPaidGross : 0;
+export function dailyPaidOf(p: { dailyPaidGross?: number | null; firstHalf?: { withholding?: number; advanceWithheld?: number } | null; advanceWithheld?: number } | null | undefined): number {
+  return (typeof p?.dailyPaidGross === "number" ? p.dailyPaidGross : 0) - firstHalfWithheldOf(p) - advanceWithheldOf(p); // ★0291: 前払で引いた源泉も控除計の源泉の側（日払い済み＝お渡しの額） // ★裁定571: 前半分の源泉 W1 は控除計の源泉の側で数える（日払い済み＝お渡しの額）＝総支給 − 控除計 − 日払い済み ＝ 差引 のまま
+}
+/** ★裁定571（案 B-1）: 前半分の支払いで引いた源泉 W1（無い人・旧 payslip は 0） */
+export function firstHalfWithheldOf(p: { firstHalf?: { withholding?: number } | null } | null | undefined): number {
+  const w = p?.firstHalf?.withholding;
+  return typeof w === "number" && Number.isFinite(w) && w > 0 ? w : 0;
+}
+/** ★0291（裁定575-1）: 前払で引いた源泉の和（16 日〜の分＝pay.advanceWithheld・1〜15 日の分＝pay.firstHalf.advanceWithheld）。無い人・旧 payslip は 0 */
+export function advanceWithheldOf(p: { advanceWithheld?: number; firstHalf?: { advanceWithheld?: number } | null } | null | undefined): number {
+  const a = p?.advanceWithheld, b = p?.firstHalf?.advanceWithheld;
+  return (typeof a === "number" && Number.isFinite(a) && a > 0 ? a : 0) + (typeof b === "number" && Number.isFinite(b) && b > 0 ? b : 0);
+}
+/** ★裁定571（案 B-1）: 月の源泉の合計（一覧・上の合計・CSV の「うち源泉」）＝後半分（pay.withholding）＋前半分 W1。前半分の無い人は pay.withholding のまま。★0291: ＋前払で引いた源泉（月末の withholding は「月の式 − 前払の源泉」＝足して月の式） */
+export function withholdingTotalOf(p: { withholding?: number; firstHalf?: { withholding?: number; advanceWithheld?: number } | null; advanceWithheld?: number } | null | undefined): number {
+  return (typeof p?.withholding === "number" ? p.withholding : 0) + firstHalfWithheldOf(p) + advanceWithheldOf(p);
 }

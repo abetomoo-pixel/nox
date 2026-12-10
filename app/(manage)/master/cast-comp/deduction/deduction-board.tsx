@@ -11,7 +11,7 @@ import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
 import Link from "next/link"; // ★便 NR-1: 罰金ひな形への案内
 import DeductionPanel from "../../deduction-panel";
-import { DeductionTab, PenaltyTab, useCompData, secTitle } from "../comp-sections"; // ★便 NR-1: 遅刻・当欠の検知（閾値）をノルマ設定から移設
+import { DeductionTab, useCompData, secTitle } from "../comp-sections"; // ★便 NR-1 → ★束 T（276）: 検知（猶予）は 店舗設定 › シフトと打刻 へ（grace-panel）
 import { isSectionOn, type StoreSettings } from "@/lib/nox/store-systems"; // ★裁定269: 使う制度の出し分け
 import { advanceHiddenForStoreOf } from "@/lib/nox/payroll/advance-okuri"; // ★税の束 0270（#135【重大】）: 1 人の窓と同じ判定（settlement_cycle＝'daily'）
 
@@ -57,16 +57,14 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
         dailyStore={advanceHiddenForStoreOf(settings)} // ★税の束 0270（#135【重大】・裁定458 ⑤）: 日次の店は一括の窓でも前借り（貸付）を出さない
       />)}{/* ★裁定269-4: deductionPanel */}
 
-      {/* ★便 NR-1（裁定428 候補・2026-10-26）: 遅刻・当欠の検知（閾値）＝ノルマ設定（店）から移設（保存先 penalty_config・owner のみ編集）。罰金の既定額は精算調整のひな形（利用機能タブ） */}
-      {isSectionOn(settings, "compPenaltyTab") && (<section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-penalty-detect-panel="1">
-        <h2 style={secTitle}>遅刻・当欠の検知（閾値）</h2>
-        <div data-penalty-link="1" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 10px" }}>
-          <span style={{ fontSize: 12.5, color: "var(--sub)", flex: "1 1 240px" }}>遅刻・当欠の罰金（委託キャスト）の既定額は「報酬制度 → 精算調整のひな形（委託）」で設定します。ここは検知の閾値だけです。</span>
-          <Link href="/master/cast-comp/systems#settlement-presets" style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>ひな形を開く</Link>
+      {/* ★束 T（食い違い 276・案 A）: 遅刻・当欠の検知（猶予）は 店舗設定 › シフトと打刻 へ移した（制度の ON／OFF に関わらず出す・二重に編集する場所を作らない）。ここは案内の 1 行だけ */}
+      <section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-penalty-detect-moved="276">
+        <h2 style={secTitle}>遅刻・当欠の検知（猶予）</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 12.5, color: "var(--sub)", flex: "1 1 240px" }}>遅刻・早退・残留の猶予は 店舗設定 › シフトと打刻 で設定します。遅刻・当欠の罰金（委託キャスト）の既定額は「報酬制度 → 精算調整のひな形（委託）」です。</span>
+          <Link href="/master/store-profile?tab=shift" style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-open-grace="1">シフトと打刻を開く</Link>
         </div>
-        <PenaltyTab settings={settings} penalty={data.penalty} setPenalty={data.setPenalty} exists={data.penaltyExists}
-          isOwner={isOwner} storeId={storeId} setMsg={setMsg} reload={data.reload} part="detect" />
-      </section>)}
+      </section>
 
       {/* ③ 注意事項（モックの静的文言のみ・変更履歴セクションは作らない） */}
       <section className="nox-cardtop" style={{ ...card, marginTop: 14 }}>

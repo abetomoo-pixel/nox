@@ -37,7 +37,7 @@ check("nr1(2-2) 軸と減額パネル＝軸チェックと同じ行（data-norm-
   && np.includes('supabase.rpc("set_store_norm_axes", { p_store_id: storeId, p_axes: normAxesArgsOf(axes) })') && np.includes('supabase.rpc("set_store_norm_config", { p_store_id: storeId, p_sales_enabled: axes.sales, p_shimei_enabled: axes.shimei, p_shimei_scope: shimeiScope })') && np.includes('supabase.rpc("set_penalty_config", penaltyArgsOf(storeId, penalty))')
   && (np.match(/data-norm-save="axes"/g) ?? []).length === 1 && np.includes("<InfoNote text=") && !np.includes("※"));
 check("nr1(2-3) 閾値は控除・送りタブ（deduction-board）＝data-penalty-detect-panel・PenaltyTab part=\"detect\"・ひな形への案内（/master/cast-comp/systems#settlement-presets）",
-  ddb.includes('data-penalty-detect-panel="1"') && ddb.includes('part="detect"') && ddb.includes('href="/master/cast-comp/systems#settlement-presets"') && ddb.includes(">ひな形を開く</Link>") && ddb.includes("<h2 style={secTitle}>遅刻・当欠の検知（閾値）</h2>"));
+  ddb.includes('data-penalty-detect-moved="276"') && src("app/(manage)/master/grace-panel.tsx").includes('part="detect"') && ddb.includes('href="/master/store-profile?tab=shift"') && ddb.includes("精算調整のひな形（委託）") && ddb.includes("<h2 style={secTitle}>遅刻・当欠の検知（猶予）</h2>")); // ★束 T（食い違い 276・案 A）: 閾値は 店舗設定 › シフトと打刻（grace-panel）へ・ここは道と字だけ（前＝data-penalty-detect-panel・ひな形を開く）
 check("nr1(2-4) comp-sections＝同伴の単位「回」・NormTab の ※ 注記なし・ラベル「同伴 不足1回につき」", cs.includes('["dohan", "同伴", "norm_dohan_flat", "norm_dohan_per", "回"]') && !cs.includes("※未達の減額（4 軸") && cs.includes('norm_dohan_per: "同伴 不足1回につき"'));
 check("nr1(2-5) CSS .nox-normax＝≤430 でセグメント 2 択 50／50・金額欄 100%・保存は中央（flex-direction column・justify-content center）",
   /* ★M-155 ②（2026-11-10）: PC は方式の切替を必要な幅だけ・金額は MoneyInput（.nox-normax-amt）＝≤430 の 50／50・金額 100%・保存は中央は不変 */

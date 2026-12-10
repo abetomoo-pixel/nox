@@ -17,7 +17,8 @@ import { DOW_LABELS, type BusinessHourRow } from "@/lib/nox/business-hours";
 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import SpecialDaysPanel from "@/components/nox/special-days-panel"; // ★便 W-10 #10（0186）
-import { mig0186On } from "@/lib/nox/rules-0175/flag";
+import { mig0186On, mig0293On } from "@/lib/nox/rules-0175/flag"; // ★0293: シフトの時間
+import ShiftHoursCard from "@/components/nox/shift-hours-card"; // ★0293（束 T・裁定579）
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { DowMark } from "@/components/ui/dow-chips"; // ★M-144 ①: 定休日の曜日は赤＋「定休」
 import { stripClosedDowsFromPricing } from "@/lib/nox/pricing/strip-closed-client"; // ★M-144 ③
@@ -377,6 +378,8 @@ export default function BusinessHoursPanel({
         </div>
       </section>
 
+      {/* ★0293（束 T・裁定579）: シフトの時間（出勤を組める時間・空＝営業時間と同じ）。旗 false の間は出さない（列の無い本番で読まない） */}
+      {mig0293On() && storeSel && <ShiftHoursCard key={storeSel} storeId={storeSel} />}
       {/* ★便 W-10 #10: 特別営業日・臨時休業＝store_special_days（0186）。フラグ false の間は出さない（準備中の器は撤去） */}
       {mig0186On() && storeSel && <SpecialDaysPanel storeId={storeSel} editable />}
     </>

@@ -3,7 +3,7 @@
 // allocateCategory / sanctionWarningsOf と同じ建付け）。
 // 欠落キーは 0 円扱い（2026-07-28 既定＝payroll-board の確定期 sum4 と同一の既定・率計算も整合補正もしない）。
 
-import { totalDeductionsOf, dailyPaidOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約 ★251: 日払い済みは控除計の外（dailyPaidOf）
+import { totalDeductionsOf, dailyPaidOf, withholdingTotalOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約 ★251: 日払い済みは控除計の外（dailyPaidOf）
 import { listGrossOf } from "./list"; // ★足し 8: 総支給の式は 1 本
 
 export type DraftKpiRow = {
@@ -13,6 +13,7 @@ export type DraftKpiRow = {
       gross?: number; fixedDed?: number; fine?: number; withholding?: number;
       arDeduct?: number; advanceDeduct?: number; okuriDeduct?: number; normPenalty?: number;
       dailyPaidGross?: number; // ★251: 日払い済み（日払いのある人だけ）
+      firstHalf?: { withholding?: number } | null; // ★裁定571: 前半分の支払い（ある人だけ）
     };
     extras?: { amount?: number }[];
   };
@@ -29,7 +30,7 @@ export function kpiOfDraftRows(rows: DraftKpiRow[]): Kpi4 {
     const pay = r.breakdown?.pay ?? {};
     gross += listGrossOf(r.breakdown); // ★決めの足し 8（#21 と同じ根・裁定515 で push 可）: extras は pay.gross に内在（裁定303 追補1）＝足さない＝確定の後の合計（runSummaryOf）・一覧・CSV と同じ 1 本の式
     ded += totalDeductionsOf(pay); // 裁定264-3（旧: z(fixedDed)+z(fine)+z(withholding)+z(arDeduct)+z(advanceDeduct)+z(okuriDeduct)+z(normPenalty)）
-    wh += z(pay.withholding);
+    wh += withholdingTotalOf(pay); // ★裁定571: 前半分の源泉 W1 も足す（無い人は withholding のまま）
     net += r.net;
     daily += dailyPaidOf(pay); // ★251（Agoora 2026-11-29・案 B）: 控除計とは別に足す＝総支給 − 控除計 − 日払い済み ＝ 差引（調整の超過が無いとき）
   }

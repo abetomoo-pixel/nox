@@ -10,6 +10,7 @@ import { Message } from "@/components/ui/toast";
 import { OpsProgressCard } from "../../ops-progress";
 import { supportUrlShownOf } from "@/lib/nox/ops/assist"; // ★起票152
 import { opsContractOf, opsContractRowsOf, opsLogLineOf, opsStoreSetupLineOf, OPS_CONTRACT_NOT_SHOWN, type OpsBilling, type OpsStoreSetup } from "@/lib/nox/ops/view"; // ★起票153・154
+import { opsTesterConfirmOf, OPS_TESTER_ADMIN_ONLY, OPS_TESTER_BTN, OPS_TESTER_DONE, type OpsTesterCtl } from "@/lib/nox/ops/view"; // ★0311（束 OPSTESTER）
 import { SUPPORT_GRANT_URL } from "@/lib/nox/support/grant-entry"; // ★起票152
 import { SUPPORT_ASK_MESSAGE_MAX, supportAskMessageErrOf, supportAskSentLineOf, type SupportAskRow } from "@/lib/nox/support/support-ask"; // ★0207
 import { mig0207On } from "@/lib/nox/rules-0175/flag"; // ★0207
@@ -75,10 +76,10 @@ function SupportAskBox({ orgId, ask }: { orgId: string; ask: SupportAskRow | nul
 }
 
 export type OpsLogRow ={ id: string; at: string; who: string; action: string; before: unknown; after: unknown; reason: string | null };
-const ACTION_LABEL: Record<string, string> = { "ops.org.create": "作成", "ops.agency_code": "経路", "ops.onboarding": "導入", "ops.org.reinvite": "招待の出し直し" };
+const ACTION_LABEL: Record<string, string> = { "ops.org.create": "作成", "ops.agency_code": "経路", "ops.onboarding": "導入", "ops.org.reinvite": "招待の出し直し", "ops.org.tester": "テスター" /* ★0311 */ };
 const brief = (v: unknown): string => (v == null ? "—" : typeof v === "object" ? Object.entries(v as Record<string, unknown>).map(([k, x]) => `${k}: ${x ?? "—"}`).join("・") : String(v));
 
-export default function OrgDetail({ row, logs, nowIso, assist, stores, storeSetups, billing, supportAsk }: { /** ★0207 */ supportAsk?: SupportAskRow | null; /** ★起票153 */ storeSetups?: OpsStoreSetup[] | null; /** ★起票154 */ billing?: OpsBilling | null; row: OpsOrgRow; logs: OpsLogRow[]; nowIso: string; /** ★0203（■2-a）: 店を追加（旗の後ろ・null＝出さない） */ stores?: { id: string; name: string; setupDone: boolean; /** ★M2-3: 店の業態 */ biz?: string | null }[] | null; /** ★枝 night1121-ops-v2（0202b 版 4・旗の後ろ）: 導入を代行する（書けるかと理由） */ assist?: { ok: boolean; reason: string | null } | null }) {
+export default function OrgDetail({ row, logs, nowIso, assist, stores, storeSetups, billing, supportAsk, tester }: { /** ★0311（束 OPSTESTER）: テスターの印（旗 MIG_0311_APPLIED の後ろ・null＝出さない） */ tester?: OpsTesterCtl | null; /** ★0207 */ supportAsk?: SupportAskRow | null; /** ★起票153 */ storeSetups?: OpsStoreSetup[] | null; /** ★起票154 */ billing?: OpsBilling | null; row: OpsOrgRow; logs: OpsLogRow[]; nowIso: string; /** ★0203（■2-a）: 店を追加（旗の後ろ・null＝出さない） */ stores?: { id: string; name: string; setupDone: boolean; /** ★M2-3: 店の業態 */ biz?: string | null }[] | null; /** ★枝 night1121-ops-v2（0202b 版 4・旗の後ろ）: 導入を代行する（書けるかと理由） */ assist?: { ok: boolean; reason: string | null } | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [out, setOut] = useState<{ at: string; ok: boolean; text: string } | null>(null);
@@ -131,6 +132,22 @@ export default function OrgDetail({ row, logs, nowIso, assist, stores, storeSetu
             </dl>
             <p style={{ ...t.sub, fontSize: 11.5, margin: "8px 0 0" }}>{OPS_CONTRACT_NOT_SHOWN}</p>
           </>
+        )}
+        {tester && (/* ★0311（束 OPSTESTER）: テスターの印＝今の形の 1 行・押せるのは運営の管理者だけ（確かめの窓 1 回）・検証用とテスターの会社（対象外）にも出す */
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }} aria-label="テスター" data-ops-tester={tester.action ?? "none"}>
+            <p style={{ margin: 0, fontSize: 13 }} data-ops-tester-line="1">{tester.line}</p>
+            {tester.canEdit && tester.action && (
+              <div className="nox-actions" style={{ marginTop: 10 }}>
+                <button type="button" style={tester.action === "set" ? t.btnGold : t.btnGhost} disabled={!!busy} data-ops-tester-btn={tester.action}
+                  onClick={() => { const a = tester.action!; if (window.confirm(opsTesterConfirmOf(a, row.org_name, new Date()))) void post("tester", `/api/ops/orgs/${row.org_id}/tester`, { tester: a === "set" }, OPS_TESTER_DONE[a]); }}>
+                  {busy === "tester" ? "保存中…" : OPS_TESTER_BTN[tester.action]}
+                </button>
+              </div>
+            )}
+            {tester.canEdit && !tester.action && tester.blocked && <p style={{ ...t.sub, fontSize: 12, margin: "6px 0 0" }} data-ops-tester-why="1">{tester.blocked}</p>}
+            {!tester.canEdit && tester.action && <p style={{ ...t.sub, fontSize: 12, margin: "6px 0 0" }} data-ops-tester-admin-only="1">{OPS_TESTER_ADMIN_ONLY}</p>}
+            {msgAt("tester")}
+          </div>
         )}
       </section>
 

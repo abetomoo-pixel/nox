@@ -25,6 +25,9 @@ type Row = {
 };
 
 const UNFROZEN = "(未凍結)";
+// ★食い違い 261（束 F）: 確定済みで「支払済み」にしていない給与の月を、会社の全店・全部の月で数える（今開いている店と月だけを見ない）。
+//   読みは payroll_runs の SELECT だけ（RLS＝owner は会社の全店・このパネルは owner のときだけ描く）。字の組み立ては lib の 1 か所（unpaidFinalizedNoteOf）
+import { unpaidFinalizedNoteOf, type UnpaidFinalizedRun } from "@/lib/nox/payroll/unpaid-finalized";
 
 // RPC の raise 文字列 → 固定の日本語（生メッセージは出さない＝invoice-panel 同流儀）。
 const MSG: Record<string, string> = {
@@ -43,12 +46,15 @@ export default function PaymentTaxPanel({ hasUnpaidFinalized }: { hasUnpaidFinal
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [paidOn, setPaidOn] = useState<Record<string, string>>({});
+  const [unpaid, setUnpaid] = useState<UnpaidFinalizedRun[] | null>(null); // ★261: 会社の全店の確定済み・未払いの月（読めない間は null＝親の印だけで出す）
 
   const load = useCallback(async () => {
     setBusy(true); setMsg("");
     const { data, error } = await supabase.rpc("withholding_monthly_summary");
     if (error) setMsg(`読込に失敗: ${errJa(error.message)}`);
     else setRows((data ?? []) as Row[]);
+    const { data: ur, error: ue } = await supabase.from("payroll_runs").select("period, store_id, stores(name)").eq("status", "finalized").order("period", { ascending: true }); // ★261
+    setUnpaid(ue ? null : ((ur ?? []) as unknown as { period: string; store_id: string; stores: { name: string | null } | null }[]).map((r) => ({ period: r.period, storeName: r.stores?.name ?? "（店名なし）" })));
     setBusy(false);
   }, [supabase]);
 
@@ -103,11 +109,11 @@ export default function PaymentTaxPanel({ hasUnpaidFinalized }: { hasUnpaidFinal
       </p>
       {msg && <Toast msg={msg} style={{ margin: "6px 0 0" }} />}
 
-      {hasUnpaidFinalized && (
-        <p style={{ ...t.alert, marginTop: 10 }}>
-          確定済みでまだ「支払済み」にしていない給与があります。納付管理は<b>支払済みの給与のみ</b>を集計するため、
-          支払が済んだら給与 月次一覧の「支払済みにする」を実行してください（未実行のあいだ、その月はこの表に出ません）。
-        </p>
+      {(hasUnpaidFinalized || (unpaid?.length ?? 0) > 0) && (
+        <p style={{ ...t.alert, marginTop: 10 }} data-unpaid-finalized={unpaid ? String(unpaid.length) : "?"}><span style={{ minWidth: 0 }}>{/* ★261: t.alert は flex＝字と太字と店の並びを 1 つの span に包む（包まないと幅 375 で字が縦の列に割れる＝前から） */}
+          確定済みでまだ「支払済み」にしていない給与があります{unpaid && unpaid.length > 0 ? <>（<span data-unpaid-finalized-list="1">{unpaidFinalizedNoteOf(unpaid)}</span>）</> : null}。納付管理は<b>支払済みの給与のみ</b>を集計するため、
+          支払が済んだら給与 月次一覧の「支払済みにする」を実行してください（未実行のあいだ、その月はこの表に出ません）。{/* ★261: 会社の全店・全部の月を並べる（今の店と月だけを見ない） */}
+        </span></p>
       )}
 
       {rows && rows.length === 0 && (

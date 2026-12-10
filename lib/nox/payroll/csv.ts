@@ -8,7 +8,7 @@
 //   「控除計 = 総支給 − 差引」と「時給計＋バック計＋加算計 = 総支給」は gross 内在モデルでそのまま恒等成立する（verify:nox-payroll-csv が係留）。
 //   ★251（Agoora 2026-11-29・案 B）: 日払い済みのある人は「控除計 = 総支給 − 差引 − 日払い済み」（控除計には入れない＝終わりの「日払い済み」の列に分けて出す）。
 
-import { totalDeductionsOf, dailyPaidOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約 ★251: 日払い済みは控除計の外（dailyPaidOf）
+import { totalDeductionsOf, dailyPaidOf, withholdingTotalOf } from "./adjust"; // 裁定264-3: 控除計の式は 1 本に集約 ★251: 日払い済みは控除計の外（dailyPaidOf）
 
 // 凍結 payslips.breakdown_json.pay（PayResult のうち CSV が使う部分集合）
 export type PayrollCsvPay = {
@@ -24,6 +24,7 @@ export type PayrollCsvPay = {
   normPenalty: number;
   gross: number;
   dailyPaidGross?: number; // ★251: 日払い済み（日払いのある人だけキーを持つ＝無ければ 0）
+  firstHalf?: { withholding?: number } | null; // ★裁定571（案 B-1）: 前半分の支払い（ある人だけ）
 };
 
 export type PayrollCsvRow = {
@@ -59,7 +60,7 @@ export function payrollCsvCells(r: PayrollCsvRow): (string | number)[] {
   const grossTotal = p.gross; // ★裁定303 追補1: extras は gross 内在（裁定26）＝足さない
   return [
     r.castName, r.taxMode, r.period,
-    p.timePay, backTotal, addTotal, dedTotal, p.withholding, grossTotal, r.net,
+    p.timePay, backTotal, addTotal, dedTotal, withholdingTotalOf(p) /* ★裁定571: うち源泉＝後半分＋前半分（無い人は withholding のまま） */, grossTotal, r.net,
     payrollRowStatus(r.paidTotal, r.net),
   ];
 }

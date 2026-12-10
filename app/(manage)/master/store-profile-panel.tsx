@@ -1,5 +1,5 @@
 "use client";
-import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203（■2-c）
+import { mig0203On, mig0291On } from "@/lib/nox/rules-0175/flag"; // ★0203（■2-c）
 
 // ★mig0144（店舗設定の統合 setter＝set_store_profile）: /master/business-hours の先頭に置く 2 節。
 //   ① 店舗情報（owner のみ表示）: 店舗名（name・必須 1..50）／略称（short・0..20）／店舗コード（store_code・0..20）／
@@ -11,7 +11,7 @@ import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203（■2-c）
 import { jstToday } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
-import { PUNCH_CHOICE_NOTE, PUNCH_CHOICE_OPTIONS, punchModeOf, registerWindowOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
+import { PUNCH_CHOICE4_NOTE, PUNCH_CHOICE4_OPTIONS, punchChoice4FormOf, punchChoice4Of, punchModeOf, registerWindowOf, type PunchChoice4 } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）→ ★束 T（99）: 4 択
 import UnitInput from "@/components/ui/unit-input"; // ★便 M5b M-50
 import { kioskPersonIdleMinutesOf, kioskPersonIdleValidOf } from "@/lib/nox/kiosk/person-login"; // ★0192 M-49 ★2026-11-13（相談役■2 c）
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -38,12 +38,13 @@ import { OPS_DEFAULT, PAYMENT_METHOD_LABEL, PUNCH_METHOD_LABEL, opsPatchErrorOf,
 import { KIOSK_PUNCH_OFF_WARN } from "@/lib/nox/store/ops-profile"; // ★0233（食い違い #174）
 import { mig0233On } from "@/lib/nox/rules-0175/flag"; // ★0233
 import { MID_PAY_OPTIONS, SETTLEMENT_CYCLE_OPTIONS, midPayOf, settlementCycleOf } from "@/lib/nox/payroll/settlement-cycle"; // ★0172（裁定349・便 P172）: 店設定 2 キー
+import { FIRST_HALF_PAY_DAY_LABEL, FIRST_HALF_PAY_DAY_TIP, PAY_SPLIT_FIELD_LABEL, PAY_SPLIT_FIELD_TIP, PAY_SPLIT_OPTIONS, firstHalfPayDayInputOf, firstHalfPayDayOf, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 店設定 2 キー（支払いの回数・前半分の支払日）
 import { SHIFT_AUTO_CONFIRM_OPTIONS, autoConfirmHoursOf } from "@/lib/nox/shift/auto-confirm"; // ★0172（裁定380・便 P172）: 自動確定時間
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（B6）: 補足は項目の横の ⓘ
 import { PUNCH_CONFLICT_TEXT_STORE_PROFILE, punchChoiceConflictOf } from "@/lib/nox/punch/choice-conflict"; // ★177（裁定588）: 3 択と判定方法の食い違い
-type Profile = { kind_back: { hon: string; jonai: string; free: string }; /* ★決め 8（#182・Agoora 2026-11-28）: 源泉区分の既定（wht_cast／wht_staff）は外した＝どこも読まない設定を置かない。今ある settings_json の値は消さない（読まないだけ） */ cash_float: string; close_day: string; /* ★0191 ★1（2026-10-30）: 店設定 5 キー（指名区分ごとの割合・源泉区分の既定 2・釣銭準備金・締め日）＝文字列で持ち patch で数値に */ duty_gate: boolean; kiosk_person_idle: string; punch_mode: "punch" | "store"; reg_win_before: string; reg_win_after: string; /* ★便 E（0197 用） */ /* ★0192 M-49: キオスクの本人でログイン＝無操作で戻す分（1〜120・欠損＝10） */ /* ★0190（裁定436 ①a）: 打刻ゲート＝settings_json.duty_gate（欠損＝true＝DB の duty_gate_of と同じ既定） */ pay_disc_cash: string; pay_disc_base: PayDiscountBase; pay_disc_rates_raw: Record<PayDiscountKey, number>; /* ★0187（便 CASH） */ name: string; short: string; store_code: string; display_name: string; shift_cast_confirm: boolean; customer_purpose: string; customer_retention_years: string; ar_enabled: boolean; okuri_base_amount: string; okuri_actual: boolean; ops: OpsProfile; settlement_cycle: string; mid_pay: string; shift_auto_confirm_hours: string; pay_fee: Record<PayFeeKey, string> }; // ★便 P173: pay_fee（393・％の文字列・空＝0）★束 E-3 版 4: join_mode（386）は外した（欄も送る行も無い・settings_json の値は消さない＝読まないだけ） // ★0153（裁定305-11／293-4）: 利用目的・保持年数（1〜10・既定 5）・★0172（裁定349／380）: 精算方式・途中払い・自動確定時間
-const EMPTY: Profile = { kind_back: { hon: "100", jonai: "50", free: "30" }, cash_float: "", close_day: "31", duty_gate: true, kiosk_person_idle: "10", punch_mode: "punch", reg_win_before: "30", reg_win_after: "60", pay_disc_cash: "", pay_disc_base: "total", pay_disc_rates_raw: { cash: 0, card: 0, other: 0 }, name: "", short: "", store_code: "", display_name: "", shift_cast_confirm: false, customer_purpose: "", customer_retention_years: "5", ar_enabled: false, okuri_base_amount: "", okuri_actual: false, settlement_cycle: "monthly", mid_pay: "none", shift_auto_confirm_hours: "0", ops: OPS_DEFAULT, pay_fee: { card: "", emoney: "", other: "" } };
+type Profile = { kind_back: { hon: string; jonai: string; free: string }; /* ★決め 8（#182・Agoora 2026-11-28）: 源泉区分の既定（wht_cast／wht_staff）は外した＝どこも読まない設定を置かない。今ある settings_json の値は消さない（読まないだけ） */ cash_float: string; close_day: string; /* ★0191 ★1（2026-10-30）: 店設定 5 キー（指名区分ごとの割合・源泉区分の既定 2・釣銭準備金・締め日）＝文字列で持ち patch で数値に */ duty_gate: boolean; kiosk_person_idle: string; punch_mode: "punch" | "store"; reg_win_before: string; reg_win_after: string; /* ★便 E（0197 用） */ /* ★0192 M-49: キオスクの本人でログイン＝無操作で戻す分（1〜120・欠損＝10） */ /* ★0190（裁定436 ①a）: 打刻ゲート＝settings_json.duty_gate（欠損＝true＝DB の duty_gate_of と同じ既定） */ pay_disc_cash: string; pay_disc_base: PayDiscountBase; pay_disc_rates_raw: Record<PayDiscountKey, number>; /* ★0187（便 CASH） */ name: string; short: string; store_code: string; display_name: string; shift_cast_confirm: boolean; customer_purpose: string; customer_retention_years: string; ar_enabled: boolean; okuri_base_amount: string; okuri_actual: boolean; ops: OpsProfile; settlement_cycle: string; mid_pay: string; /* ★裁定560 */ pay_split: string; first_half_pay_day: string; shift_auto_confirm_hours: string; pay_fee: Record<PayFeeKey, string> }; // ★便 P173: pay_fee（393・％の文字列・空＝0）★束 E-3 版 4: join_mode（386）は外した（欄も送る行も無い・settings_json の値は消さない＝読まないだけ） // ★0153（裁定305-11／293-4）: 利用目的・保持年数（1〜10・既定 5）・★0172（裁定349／380）: 精算方式・途中払い・自動確定時間
+const EMPTY: Profile = { kind_back: { hon: "100", jonai: "50", free: "30" }, cash_float: "", close_day: "31", duty_gate: true, kiosk_person_idle: "10", punch_mode: "punch", reg_win_before: "30", reg_win_after: "60", pay_disc_cash: "", pay_disc_base: "total", pay_disc_rates_raw: { cash: 0, card: 0, other: 0 }, name: "", short: "", store_code: "", display_name: "", shift_cast_confirm: false, customer_purpose: "", customer_retention_years: "5", ar_enabled: false, okuri_base_amount: "", okuri_actual: false, settlement_cycle: "monthly", mid_pay: "none", pay_split: "once", first_half_pay_day: "", shift_auto_confirm_hours: "0", ops: OPS_DEFAULT, pay_fee: { card: "", emoney: "", other: "" } };
 
 const secTitle: React.CSSProperties = t.cardTitle;
 const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 13 };
@@ -70,6 +71,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
   const [loaded, setLoaded] = useState(false);
   const [restrictModeSaved, setRestrictModeSaved] = useState<string | null>(null); // ★177（裁定588）: 打刻の設定の判定方法（保存済み）＝食い違いの赤の 1 行だけに使う
   const [arPolicy, setArPolicy] = useState<string | null>(null); // ★0201b の前提: 売掛の列（cast_liability_allowed の店は ON のまま変えない）
+  const [arCap, setArCap] = useState(false); // ★売掛の束（PLAN_AR_1208 Q3＝B）: settings_json.ar_deduct_cap_quarter（既定 OFF）
   const [adj, setAdj] = useState<PayAdjustMode>("none"); // ★0187（便 CASH）: 支払方法の調整（なし／カード手数料／現金割引／両方）＝読み込み時に現値から決める
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -88,6 +90,8 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
     const sj = (data?.settings_json ?? {}) as Record<string, unknown>;
     setArPolicy(((data as Record<string, unknown> | null)?.receivable_policy as string | null) ?? null);
     setRestrictModeSaved(((data as Record<string, unknown> | null)?.punch_restrict_mode as string | null) ?? null); // ★177
+
+    setArCap(sj.ar_deduct_cap_quarter === true); // ★売掛の束（Q3＝B）
     const p: Profile = {
       ops: opsProfileOf(data as Record<string, unknown> | null), // ★0164（便 W5-2a）
       name: typeof data?.name === "string" ? data.name : "",
@@ -100,6 +104,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
       okuri_base_amount: typeof sj.okuri_base_amount === "number" && sj.okuri_base_amount > 0 ? String(sj.okuri_base_amount) : "", // ★裁定317: 0／キー無し＝未設定
       okuri_actual: okuriAsks(okuriModeOf(sj)), // ★裁定414: 基本額は 'none' 以外の 3 方式で使う（名前は従来のまま）
       ar_enabled: sj.ar_enabled === true, // ★0155（裁定309-1）: 既存店は 0155 で true・新規店はキー無し＝false（サーバの ar_policy_ok と同じ既定）
+      pay_split: paySplitOf(sj), first_half_pay_day: (() => { const d = firstHalfPayDayOf(sj); return d == null ? "" : String(d); })(), // ★裁定560: 欠損＝月 1 回・支払日は空欄（触らなければ差分が出ず鍵は書かない）
       settlement_cycle: settlementCycleOf(sj), mid_pay: midPayOf(sj), shift_auto_confirm_hours: String(autoConfirmHoursOf(sj)), // ★0172（裁定349／380）: 欠損＝既定（monthly／advance／0）★裁定539-3（2026-11-28）: 途中払いは鍵が無ければ「前払」（前は「なし」）＝触らなければ差分が出ず鍵は書かない
       pay_fee: (() => { const r = payFeeRatesOf(sj); return { card: r.card ? String(r.card) : "", emoney: r.emoney ? String(r.emoney) : "", other: r.other ? String(r.other) : "" }; })(), // ★便 P173（裁定393）: 欠損＝0（空欄）
       pay_disc_cash: (() => { const r = payDiscountRatesOf(sj); return r.cash ? String(r.cash) : ""; })(), pay_disc_base: payDiscountBaseOf(sj), pay_disc_rates_raw: payDiscountRatesOf(sj), // ★0187（便 CASH）: 現金割引の率・基準・他キーの現値（patch で丸ごと送るため）
@@ -133,6 +138,9 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
     // ★0172（裁定349／380・便 P172）: 店設定 3 キー（文字列 2・整数 1＝set_store_profile の白名単と検証 'bad settlement_cycle'／'bad mid_pay'／'bad shift_auto_confirm_hours'）
     if (form.settlement_cycle !== cur.settlement_cycle) out.settlement_cycle = form.settlement_cycle;
     if (form.mid_pay !== cur.mid_pay) out.mid_pay = form.mid_pay;
+    // ★裁定560（mig pay_twice_560 の白名単と検証 'bad pay_split'／'bad first_half_pay_day'）: 支払いの回数（文字列 2 値）・前半分の支払日（整数 16〜31・空欄＝null＝鍵を消す）。変えた時だけ送る
+    if (form.pay_split !== cur.pay_split) out.pay_split = form.pay_split;
+    if (form.first_half_pay_day.trim() !== cur.first_half_pay_day) { const d = firstHalfPayDayInputOf(form.first_half_pay_day); out.first_half_pay_day = d.ok ? d.value : form.first_half_pay_day.trim(); }
     if (form.shift_auto_confirm_hours !== cur.shift_auto_confirm_hours) out.shift_auto_confirm_hours = Number(form.shift_auto_confirm_hours);
     // ★便 P173（裁定393・0173 set_store_profile 白名単）: pay_fee_rates（object・整数 0〜100・空欄＝0）。★束 E-3 版 4（Agoora 12/9・案 1）: join_mode は送らない（欄を外した・set_store_profile は patch に無い鍵を触らない＝今の値が残る）
     if (PAY_FEE_KEYS.some((k) => form.pay_fee[k] !== cur.pay_fee[k])) out.pay_fee_rates = Object.fromEntries(PAY_FEE_KEYS.map((k) => [k, form.pay_fee[k].trim() === "" ? 0 : Number(form.pay_fee[k])]));
@@ -169,6 +177,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
     if ("kiosk_person_idle_minutes" in patch && !kioskPersonIdleValidOf(String(patch.kiosk_person_idle_minutes))) { setMsg("操作が無いと戻るまでの時間は 3〜10 分の整数にしてください"); return; } // ★2026-11-13（相談役■2 c）
     if ("customer_retention_years" in patch && (!Number.isInteger(patch.customer_retention_years) || (patch.customer_retention_years as number) < 1 || (patch.customer_retention_years as number) > 10)) { setMsg("保持年数は 1〜10 の整数で入力してください"); return; }
     if ("customer_purpose" in patch && String(patch.customer_purpose).length > 200) { setMsg("利用目的は 200 文字までです"); return; }
+    if ("first_half_pay_day" in patch) { const d = firstHalfPayDayInputOf(form.first_half_pay_day); if (!d.ok) { setMsg(d.err); return; } } // ★裁定560: RPC の 'bad first_half_pay_day' を先回り
     if ("okuri_base_amount" in patch && (!Number.isInteger(patch.okuri_base_amount) || (patch.okuri_base_amount as number) < 0 || (patch.okuri_base_amount as number) > 99999)) { setMsg("送りの基本額は 0〜99,999 の整数で入力してください"); return; }
     if ("pay_discount_rates" in patch && ((patch.pay_discount_rates as { cash: number }).cash < 0)) { setMsg("現金割引の率は 0〜100（小数 1 桁まで）で入力してください"); return; } // ★0187（便 CASH）: RPC の 'bad pay_discount_rates' を先回り
     // ★0164（便 W5-2a）: 会計と運用＝RPC の 'bad pay_day'／'bad payment_methods'／'bad punch_methods' と同じ条件を先回り（二重防御の外側）
@@ -302,6 +311,16 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
               <span style={label}>途中払い<InfoTip>前払（仮払）は控除なし＝期の精算で控除</InfoTip></span>
               <span data-mid-pay="1" style={{ display: "block" }}><SegSelect value={form.mid_pay} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, mid_pay: v }))} options={MID_PAY_OPTIONS} ariaLabel="途中払い" /></span>{/* ★M-82 */}
             </label>}
+            {/* ★裁定560（Agoora 2026-11-29・月 2 回払い）: 支払いの回数＝月 1 回（既定・鍵なし）／月 2 回。締め（確定）は月 1 回のまま＝給与の計算はこの鍵を読まない。「途中払い」とは別の軸 */}
+            {on("payprof") && mig0291On() && <label style={{ display: "block", minWidth: 0 }}>{/* ★0291: 旗 true（白名単に pay_split が入った後）だけ */}
+              <span style={label}>{PAY_SPLIT_FIELD_LABEL}<InfoTip>{PAY_SPLIT_FIELD_TIP}</InfoTip></span>
+              <span data-pay-split="1" style={{ display: "block" }}><SegSelect value={form.pay_split} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, pay_split: v }))} options={PAY_SPLIT_OPTIONS} ariaLabel={PAY_SPLIT_FIELD_LABEL} wrap /></span>
+            </label>}
+            {on("payprof") && mig0291On() && form.pay_split === "twice" && <label style={{ display: "block", minWidth: 0 }}>
+              <span style={label}>{FIRST_HALF_PAY_DAY_LABEL}<InfoTip>{FIRST_HALF_PAY_DAY_TIP}</InfoTip></span>
+              <span style={{ display: "block" }} data-first-half-pay-day="1"><UnitBox pre="当月" post="日" width={156}><input type="number" min={16} max={31} step={1} inputMode="numeric" value={form.first_half_pay_day} disabled={busy || !loaded} onChange={(e) => setForm((f) => ({ ...f, first_half_pay_day: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) }))} style={input} aria-label={FIRST_HALF_PAY_DAY_LABEL} /></UnitBox></span>
+              <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4 }}>前半分の額は、給与の画面の「前半分の支払い（1〜15 日）」が 1〜15 日の実績から出します。月の締めと確定は今までどおり月 1 回です。</span>
+            </label>}
             {/* ★MC2: データ管理の面には操作ログの保持（7 年固定）の注記を同じカードに */}
             {on("data") && !on("ar") && (
               <p style={{ fontSize: 12, color: "var(--sub)", margin: 0, lineHeight: 1.7, gridColumn: "1 / -1" }}>
@@ -359,13 +378,13 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                 </div>
               </div>}
               {on("opsShift") && <div style={{ minWidth: 0 }}>
-                {mig0197On() && (/* ★便 E（0197 用＝裁定455 の 4）: 3 択（店の端末だけ／本人のスマホからも／打刻しない）＝'store' のとき punch_methods は無視・窓の 2 欄 */
-                  <div style={{ margin: "0 0 10px" }} data-punch-choice={form.punch_mode === "store" ? "store" : form.ops.punch_methods.self ? "any" : "device"}>
+                {mig0197On() && (/* ★便 E（0197 用＝裁定455 の 4）→ ★束 T（食い違い 99・案 A）: 「打刻」と「キャストの打刻」を 1 つの問い（4 択）に＝保存する値（punch_mode と punch_methods）は今のまま */
+                  <div style={{ margin: "0 0 10px" }} data-punch-choice={punchChoice4Of(form.punch_mode, form.ops.punch_methods)}>
                     <span style={label}>打刻</span>
-                    <SegSelect value={form.punch_mode === "store" ? "store" : form.ops.punch_methods.self ? "any" : "device"}
-                      onChange={(v) => { if (v === "store") setForm((f) => ({ ...f, punch_mode: "store" })); else { setForm((f) => ({ ...f, punch_mode: "punch" })); setOps({ punch_methods: { ...form.ops.punch_methods, self: v === "any" } }); } }}
-                      options={PUNCH_CHOICE_OPTIONS} disabled={busy} ariaLabel="打刻" wrap />
-                    <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4, lineHeight: 1.7 }}>{PUNCH_CHOICE_NOTE[form.punch_mode === "store" ? "store" : form.ops.punch_methods.self ? "any" : "device"]}</span>
+                    <SegSelect value={punchChoice4Of(form.punch_mode, form.ops.punch_methods)}
+                      onChange={(v) => { const x = punchChoice4FormOf(v as PunchChoice4, form.ops.punch_methods); setForm((f) => ({ ...f, punch_mode: x.punch_mode, ops: { ...f.ops, punch_methods: x.punch_methods } })); }}
+                      options={PUNCH_CHOICE4_OPTIONS} disabled={busy} ariaLabel="打刻" wrap />
+                    <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4, lineHeight: 1.7 }} data-punch-choice-note="1">{PUNCH_CHOICE4_NOTE[punchChoice4Of(form.punch_mode, form.ops.punch_methods)]}</span>
                     {form.punch_mode === "store" && (
                       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 6, fontSize: 12.5 }} data-register-window="1">
                         <span>スマホのレジを開ける窓＝確定シフトの開始</span>
@@ -380,12 +399,14 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                 {punchChoiceConflictOf({ punchMode: form.punch_mode, selfOn: form.ops.punch_methods.self, restrictMode: restrictModeSaved }) && (/* ★177（裁定588）: 「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
                   <p data-punch-conflict="store-profile" style={{ margin: "0 0 10px", fontSize: 12.5, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_STORE_PROFILE}</p>
                 )}
-                <span style={label}>キャストの打刻</span>{/* ★便 X13-G W-23: 使う／使わない（店が勤怠を記録）＝下の打刻方法（punch_methods）の組合せ */}
+                {!mig0197On() && (<>
+                <span style={label}>キャストの打刻</span>{/* ★便 X13-G W-23: 使う／使わない（店が勤怠を記録）＝下の打刻方法（punch_methods）の組合せ（★束 T＝99: 旗 0197 の後は上の 4 択に畳んだ） */}
                 <div style={{ margin: "0 0 8px" }} data-cast-punch="1">
-                  <SegSelect value={castPunchOffOf(form.ops.punch_methods) ? "off" : "on"} onChange={(v) => { if (v !== "on") selfBeforeOff.current = form.ops.punch_methods.self; setOps({ punch_methods: castPunchMethodsOf(v === "on", form.ops.punch_methods, undefined, v === "on" ? selfBeforeOff.current : undefined) }); }} /* ★176（裁定573-5）: 「使う」に戻す時は「使わない」の前の本人のスマホの値を保つ（読み込んだ時に「使わない」の店は端末だけ＝上の「打刻」で選び直す） */
+                  <SegSelect value={castPunchOffOf(form.ops.punch_methods) ? "off" : "on"} onChange={(v) => { if (v !== "on") selfBeforeOff.current = form.ops.punch_methods.self; setOps({ punch_methods: castPunchMethodsOf(v === "on", form.ops.punch_methods, undefined, v === "on" ? selfBeforeOff.current : undefined) }); }}
                     options={[["on", "使う"], ["off", "使わない（店が勤怠を記録）"]] as const} disabled={busy} ariaLabel="キャストの打刻" />
                   <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4, lineHeight: 1.7 }}>{CAST_PUNCH_OFF_NOTE}</span>
                 </div>
+                </>)}
                 <span style={label}>出退勤の打刻<InfoTip>使う方法を 1 つ以上・OFF は導線を出しません</InfoTip></span>
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12.5 }}>
                   {PUNCH_METHOD_LABEL.map(([k, l]) => (
@@ -480,7 +501,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
         <section className="nox-cardtop" style={t.card}>
           <h2 style={{ ...secTitle, margin: "0 0 8px" }}>{on("data") ? "売掛・記録の保持" : "売掛"}</h2>
           {loaded && (
-            <ReceivableSwitch key={`${storeSel}:ar:${cur.ar_enabled}:${arPolicy}`} storeId={storeSel} isOwner={isOwner} initialOn={cur.ar_enabled} currentPolicy={arPolicy} onSaved={() => load()} />/* ★0201b の前提（2026-11-11）: 書き手は set_store_receivable_policy の 1 本（0201b の前は ar_enabled も）＝StoreFlagToggle の ar_enabled は使わない */
+            <ReceivableSwitch key={`${storeSel}:ar:${cur.ar_enabled}:${arPolicy}:${arCap}`} storeId={storeSel} isOwner={isOwner} initialOn={cur.ar_enabled} currentPolicy={arPolicy} capQuarter={arCap} onSaved={() => load()} />/* ★0201b の前提（2026-11-11）: 書き手は set_store_receivable_policy の 1 本（0201b の前は ar_enabled も）＝StoreFlagToggle の ar_enabled は使わない */
           )}
           {on("data") && <p style={{ fontSize: 12, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
             操作ログの保持: <b style={{ color: "var(--v2-text)" }}>7 年（固定）</b>。7 年を過ぎた操作ログは運用者が定期的に削除し、削除した件数と期間だけが記録に残ります（店ごとの変更はできません）。

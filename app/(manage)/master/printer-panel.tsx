@@ -99,12 +99,12 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
     setBusy(true); setMsg("");
     // 原則7: 4項目とも常に明示送信（部分 null で黙って消さない）
     const { error } = await supabase.rpc("set_store_receipt_profile", {
-      p_store_id: storeId, p_address: profile.address, p_tel: profile.tel,
+      p_store_id: storeId, p_address: initialProfile.address, p_tel: initialProfile.tel, // ★束 T（裁定579）: 住所・電話は店舗情報が正本＝読み込んだ値をそのまま送り返す
       p_reg_no: initialProfile.regNo, p_footer: profile.footer, // ★裁定536（118）: 登録番号はここから変えない＝読み込んだ値をそのまま送り返す
     });
     setMsg(error
       ? error.message.includes("bad reg_no") ? "エラー: 登録番号は T+13桁で入力してください（例 T1234567890123）" : `エラー: ${error.message}`
-      : "レシートヘッダを保存しました");
+      : "フッタを保存しました");
     setBusy(false);
   }
 
@@ -195,15 +195,17 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
         {/* ── 右: レシートヘッダ＋プレビュー ── */}
         <section className="nox-cardtop" style={{ ...card, alignSelf: "start" }}>
           <h3 style={h3}>レシートヘッダ</h3>
-          <p style={sub}>店舗情報とフッタを編集（適格簡易請求書の記載事項）</p>
+          <p style={sub}>フッタを編集（住所・電話は 店舗設定 › 店舗情報 で）</p>
           <div style={{ display: "grid", gap: 8 }}>
             <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>店舗名</span>
               <input value={storeName} readOnly disabled style={{ ...t.input, opacity: 0.7 }} />
               <span style={{ fontSize: 10.5, color: "var(--sub)" }}>店舗名は店舗設定で変更します。</span></label>
-            <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>住所</span>
-              <input value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} style={t.input} maxLength={200} /></label>
-            <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>電話番号</span>
-              <input value={profile.tel} onChange={(e) => setProfile({ ...profile, tel: e.target.value })} style={{ ...t.input, width: 220 }} maxLength={50} /></label>
+            {/* ★束 T（裁定579）: 住所・電話は 店舗設定 › 店舗情報 が正本＝ここは見せるだけ（保存のときは読み込んだ値をそのまま送り返す＝フッタだけ変える） */}
+            <label style={{ display: "grid", gap: 3 }} data-contact-readonly="address"><span style={t.fieldLabel}>住所</span>
+              <input value={profile.address || "（未設定）"} readOnly disabled aria-label="住所" style={{ ...t.input, opacity: 0.7 }} /></label>
+            <label style={{ display: "grid", gap: 3 }} data-contact-readonly="tel"><span style={t.fieldLabel}>電話番号</span>
+              <input value={profile.tel || "（未設定）"} readOnly disabled aria-label="電話番号" style={{ ...t.input, width: 220, maxWidth: "100%", opacity: 0.7 }} />
+              <span style={{ fontSize: 10.5, color: "var(--sub)" }}>住所・電話は <Link href="/master/store-profile?tab=info" style={{ color: "var(--champ)" }} data-open-store-info="1">店舗設定 › 店舗情報</Link> で編集します（ここでは変えられません）。</span></label>
             {/* ★裁定536（決め 11・食い違い 118）: 登録番号は読むだけの表示＝料金・会計の列（「登録済み」のときだけ）。ここからは保存しない */}
             <div style={{ display: "grid", gap: 3 }} data-regno-readonly="1"><span style={t.fieldLabel}>適格請求書発行事業者 登録番号</span>
               <input value={printRegNo || "未登録（登録番号は印字されません）"} readOnly disabled aria-label="適格請求書発行事業者 登録番号" style={{ ...t.input, width: 280, maxWidth: "100%", opacity: 0.7 }} />
@@ -212,7 +214,7 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
               <textarea value={profile.footer} onChange={(e) => setProfile({ ...profile, footer: e.target.value })} rows={2}
                 style={{ ...t.input, resize: "vertical", fontFamily: "inherit" }} maxLength={200} /></label>
             <div className="nox-actions">
-              <button onClick={() => void saveProfile()} disabled={busy} style={btnOn}>ヘッダを保存</button>
+              <button onClick={() => void saveProfile()} disabled={busy} style={btnOn}>フッタを保存</button>
             </div>
           </div>
           {/* E8-5 staff#6: レシート実プレビュー＝入力中の profile state の再描画のみ（保存前でも反映・

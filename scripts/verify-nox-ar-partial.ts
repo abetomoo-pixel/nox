@@ -163,7 +163,7 @@ async function main() {
     // (1) 部分回収 3000
     const idem1 = randomUUID();
     const { data: col1, error: e1 } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: A.recvId, p_biz_date: "2028-06-15", p_method: "cash", p_note: "段50部分",
+      p_receivable_id: A.recvId, p_biz_date: "2019-06-15" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: "段50部分",
       p_idem_key: idem1, p_amount: 3000,
     });
     const s1 = await recvState(A.recvId);
@@ -175,7 +175,7 @@ async function main() {
 
     // (2) 同一 idem リプレイ
     const { data: col2, error: e2 } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: A.recvId, p_biz_date: "2028-06-15", p_method: "cash", p_note: "段50部分",
+      p_receivable_id: A.recvId, p_biz_date: "2019-06-15" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: "段50部分",
       p_idem_key: idem1, p_amount: 3000,
     });
     const s2 = await recvState(A.recvId);
@@ -186,18 +186,18 @@ async function main() {
 
     // (3) 残高超過
     const { error: e3 } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: A.recvId, p_biz_date: "2028-06-15", p_method: "cash", p_note: null,
+      p_receivable_id: A.recvId, p_biz_date: "2019-06-15" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: null,
       p_idem_key: randomUUID(), p_amount: A.amount - 3000 + 1,
     });
     check("段50(3) ★残高超過（残高+1）は 'bad amount'", has(e3, "bad amount"), e3?.message ?? "通ってしまった");
 
     // (4) 0 / 負
     const { error: e4a } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: A.recvId, p_biz_date: "2028-06-15", p_method: "cash", p_note: null,
+      p_receivable_id: A.recvId, p_biz_date: "2019-06-15" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: null,
       p_idem_key: randomUUID(), p_amount: 0,
     });
     const { error: e4b } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: A.recvId, p_biz_date: "2028-06-15", p_method: "cash", p_note: null,
+      p_receivable_id: A.recvId, p_biz_date: "2019-06-15" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: null,
       p_idem_key: randomUUID(), p_amount: -5,
     });
     check("段50(4) 0 円は 'bad amount'", has(e4a, "bad amount"), e4a?.message ?? "通ってしまった");
@@ -205,7 +205,7 @@ async function main() {
 
     // (5) 残額指定なし（null）＝全額
     const { error: e5 } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: A.recvId, p_biz_date: "2028-06-16", p_method: "cash", p_note: null,
+      p_receivable_id: A.recvId, p_biz_date: "2019-06-16" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: null,
       p_idem_key: randomUUID(), p_amount: null,
     });
     const s5 = await recvState(A.recvId);
@@ -216,7 +216,7 @@ async function main() {
 
     // (6) collected への再回収
     const { error: e6 } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: A.recvId, p_biz_date: "2028-06-17", p_method: "cash", p_note: null,
+      p_receivable_id: A.recvId, p_biz_date: "2019-06-17" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: null,
       p_idem_key: randomUUID(), p_amount: null,
     });
     check("段50(6) collected への再回収は 'not open'", has(e6, "not open"), e6?.message ?? "通ってしまった");
@@ -244,7 +244,7 @@ async function main() {
     const { error: eMk } = await mgr.rpc("receivable_mark_deduct", { p_receivable_id: C.recvId, p_consent: true, p_note: null });
     check("段50（準備）mark_deduct 成功（deduct_from_cast=true）", !eMk, eMk?.message);
     const { error: eC3 } = await mgr.rpc("receivable_collect", {
-      p_receivable_id: C.recvId, p_biz_date: "2028-06-18", p_method: "cash", p_note: null,
+      p_receivable_id: C.recvId, p_biz_date: "2019-06-18" /* ★売掛の束（0297・Q7）: 先の日付は 'bad date'＝締めていない過去の日へ */, p_method: "cash", p_note: null,
       p_idem_key: randomUUID(), p_amount: 3000,
     });
     check("段50（準備）売掛C へ部分現金回収 3000", !eC3 && (await recvState(C.recvId)).collected_amount === 3000, eC3?.message);

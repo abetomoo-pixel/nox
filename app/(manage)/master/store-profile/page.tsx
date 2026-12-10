@@ -17,7 +17,9 @@ import { mig0203On, mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0214
 import { mig0201On, mig0201cOn } from "@/lib/nox/rules-0175/flag";
 import TrialTermsPanel from "../trial-terms-panel"; // ★0201c（裁定480）: 体験入店の条件（店の既定）
 import { managePageGate } from "@/lib/nox/nav/page-gate";
-import ManagerPunchPanel from "../manager-punch-panel"; // ★2026-11-16（■8）: 店長の打刻の許可（set_store_manager_punch）＝シフトと打刻
+import ManagerPunchPanel from "../manager-punch-panel";
+import StoreContactPanel from "../store-contact-panel"; // ★束 T（裁定579・597）: 住所・電話の正本＋営業時間の要約（インボイス登録番号は料金・会計のまま）
+import GracePanel from "../grace-panel"; // ★束 T（食い違い 276）: 遅刻の猶予＝シフトと打刻 // ★2026-11-16（■8）: 店長の打刻の許可（set_store_manager_punch）＝シフトと打刻
 import * as t from "@/lib/nox/ui/theme"; // ★#96: オーナーだけのタブの一言
 
 export const dynamic = "force-dynamic";
@@ -75,9 +77,9 @@ export default async function MasterStoreProfilePage({ searchParams }: { searchP
 
   // ★2026-11-16（■8・裁定499-10）: 6 タブ＝店舗情報／レジ／シフトと打刻／給与／キャスト画面／税と請求（＋データ管理は権限・情報管理の入口・LINE 連携は従来の入口）
   const HEADS: Record<string, { eyebrow: string; title: string; desc: string }> = {
-    info: { eyebrow: "STORE PROFILE", title: "店舗設定 › 店舗情報", desc: "店舗名。営業時間と定休日は「営業時間・定休日」で。住所・電話・インボイス登録番号は「スタッフ・システム › キオスク端末 › レシート・プリンタ」で編集します（二重に編集する場所を作りません）。" },
+    info: { eyebrow: "STORE PROFILE", title: "店舗設定 › 店舗情報", desc: "店舗名・住所・電話（レシートと領収書に印字します・編集はここだけ）。インボイス登録番号は「料金・会計 › 会計設定」で。営業時間と定休日は「営業時間・定休日」で。" }, // ★束 T（裁定579・597）: 住所・電話の置き場をここへ（330 追補2 の 2 を直す）・登録番号は料金・会計のまま
     register: { eyebrow: "REGISTER", title: "店舗設定 › レジ", desc: "お客様の支払い方法・支払方法の調整と手数料・フロアの席種・釣銭準備金。" },
-    shift: { eyebrow: "SHIFT & PUNCH", title: "店舗設定 › シフトと打刻", desc: "打刻の方法と判定・店長の打刻・送り返しの自動確定・店の端末で本人がログインしたとき・機能の公開（「打刻」のカードと「店の端末で本人がログインしたとき」はオーナーだけに出ます）。" },
+    shift: { eyebrow: "SHIFT & PUNCH", title: "店舗設定 › シフトと打刻", desc: "打刻の方法と判定・遅刻の猶予・店長の打刻・送り返しの自動確定・店の端末で本人がログインしたとき・機能の公開（「打刻」のカードと「店の端末で本人がログインしたとき」はオーナーだけに出ます）。" }, // ★束 T（食い違い 276）
     pay: { eyebrow: "PAYROLL", title: "店舗設定 › 給与", desc: "報酬制度（ノルマを使うかを含む）・精算方式・途中払い・支払日・送りの基本額・勤務時間の計算基準・指名の区分ごとの割合・体験入店の条件。金額や計算条件は各マスタで管理します。" },
     mine: { eyebrow: "CAST PAGE", title: "店舗設定 › キャスト画面", desc: "キャストのマイページ（スマホ）に出すもの。" },
     tax: { eyebrow: "TAX & BILLING", title: "店舗設定 › 税と請求", desc: "インボイス登録日・消費税の表示・売掛。" /* ★決め 8（#182・2026-11-28）: 源泉区分の既定の欄を外した */ },
@@ -94,10 +96,12 @@ export default async function MasterStoreProfilePage({ searchParams }: { searchP
       {/* ★2026-11-16（■8）: 各パネルは中身を変えていない（StoreProfilePanel は節の鍵を細かくしただけ）＝保存する値と RPC は不変。対応表＝docs/tmp/settings_map_1116.md */}
       {!isOwner && (tab === "info" || tab === "register" || tab === "tax" || tab === "data") && <p data-owner-only-tab="1" style={{ ...t.sub, fontSize: 13, margin: "0 0 12px" }}>この画面の設定はオーナーだけが見て変更できます。</p>}{/* ★#96: 店長にはこの 4 つのタブの枠が出ない（StoreProfilePanel の profile／data／regprof／opsReg／opsTax／ar はオーナーだけ）＝見出しの下が空にならないよう一言だけ出す（権限の判定は変えない） */}
       {tab === "info" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["profile"]} />}
+      {tab === "info" && <StoreContactPanel stores={stores} />}{/* ★束 T（裁定579・T-6＝店長にも出す＝関数が店長の自店を通す） */}
       {tab === "register" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsReg"]} />}
       {tab === "register" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["regprof"]} />}
       {tab === "shift" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsShift"]} />}
       {tab === "shift" && mig0201On() && <ManagerPunchPanel stores={stores} isOwner={isOwner} />}{/* ★■8: 店長の打刻の許可＝シフトと打刻 */}
+      {tab === "shift" && <GracePanel stores={stores} isOwner={isOwner} />}{/* ★束 T（食い違い 276・案 A）: 遅刻・早退・残留の猶予（制度の ON／OFF に関わらず出す） */}
       {tab === "shift" && <PunchRoundPanel stores={stores} isOwner={isOwner} />}
       {tab === "shift" && mig0214On() && <BreakPunchPanel stores={stores} isOwner={isOwner} />}{/* ★0214（相談役 11/25 の D5）: 休憩の打刻を使う（店舗設定だけ・オーナーだけ） */}{/* ★起票159（相談役 11/24 夜）: 勤務時間の丸めと同意（店ごと・set_store_profile の 3 キー＝DB 変更 0） */}
       {tab === "shift" && mig0201On() && <PunchRulesPanel stores={stores} isOwner={isOwner} />}{/* ★0201（裁定474）: 打刻の設定（判定・方法・位置・Wi-Fi・予定外） */}

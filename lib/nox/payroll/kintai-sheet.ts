@@ -6,7 +6,7 @@
 //   確定済みの月＝payslips の凍結値（wdays・gross・net）を出す（確定時の値のまま）。
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { punchModeOf } from "../shift/punch-mode"; // ★便 E（0197 用）
-import { computePayrollDraft, type PreviewRow } from "./core";
+import { computePayrollDraft, type PayrollDraft, type PreviewRow } from "./core";
 import { resolvePayrollWindow } from "./window";
 import { bizDateOf } from "../biz-date";
 import { attendanceDayRowsOf, attendanceSummaryOf, type AttendanceDayRow, type AttendanceSummary, type SheetAttendance } from "./attendance-sheet";
@@ -33,10 +33,14 @@ export type KintaiCast = {
 };
 export type KintaiSheet = { period: string; storeId: string; storeName: string; cutoffHm: string; basis: "punch" | "shift"; todayBiz: string; finalized: boolean; runStatus: string | null; periodStart: string; periodEnd: string; casts: KintaiCast[] };
 
+/** ★裁定560（月 2 回払い）: 前半分の支払いの見込み（lib/nox/payroll/first-half-sheet.ts）だけが使う覗き口。この組み立てが中で作った下書き（給与の画面と同じ値）と、人ごとの日別の算定給与の行を、返りの形を変えずに渡す。
+ *  opts.tap を渡さない呼び方（/api/attendance/sheet・/mine）は、返りも読みも今までと 1 字も同じ */
+export type KintaiTap = { draft: PayrollDraft; dailyRowsByCast: Map<string, DailyPayRow[]> };
+
 type Rec = Record<string, unknown>;
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v ?? 0) || 0);
 
-export async function buildKintaiSheet(admin: SupabaseClient, managerClient: SupabaseClient, storeId: string, period: string, opts: { castId?: string } = {}): Promise<KintaiSheet> {
+export async function buildKintaiSheet(admin: SupabaseClient, managerClient: SupabaseClient, storeId: string, period: string, opts: { castId?: string; tap?: (x: KintaiTap) => void } = {}): Promise<KintaiSheet> {
   const win = await resolvePayrollWindow(admin, storeId, period);
   const draft = await computePayrollDraft(admin, managerClient, storeId, period, { previewDefaults: true });
   const basis: "punch" | "shift" = draft.payTimeBasis === "shift" ? "shift" : "punch";
@@ -101,6 +105,7 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
   // ★起票170（便 M の M2-8）: 休憩の行（キャストだけ・旗 false は空）＝表の行に時刻と合計を出す材料。合計は日の窓の分（adj.breakMin）があればそれ＝給与と同じ数
   const breakRaw = mig0214On() ? await loadCastBreakRaw(admin, storeId, win.periodStart, win.periodEnd, opts.castId ?? null) : [];
   const breakCounted = dayAdjAppliesOf({ payTimeBasis: basis, punchMode: punchModeOf((storeR.data?.settings_json ?? null) as Record<string, unknown> | null) });
+  const tapRows = new Map<string, DailyPayRow[]>(); // ★裁定560: opts.tap のときだけ詰める
   const casts: KintaiCast[] = ((castsR.data ?? []) as { id: string; name: string; is_active: boolean | null; employment?: string | null }[]).map((c) => {
     const rows = attendanceDayRowsOf({
       punches: ((punchR.data ?? []) as Rec[]).filter((p) => p.cast_id === c.id).map((p) => ({ id: p.id as string, punched_at: p.punched_at as string, type: p.type as "in" | "out", source: p.source as string, okuri: p.okuri as boolean | null })),
@@ -127,6 +132,7 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
       const worked = new Set(rows.filter((r) => !r.future && !r.cancelled && !!r.inHm).map((r) => r.bizDate)); // ★0195: 出勤した日（打刻あり）だけ日ごとの控除の対象
       const deds = dayRules.length ? dailyDeductionsOf(effectiveDeductionsOf(dayRules, rcByCast.get(c.id), ovByCast.get(c.id)), ddByCast.get(c.id), worked) : undefined;
       const dailyRows: DailyPayRow[] = dailyPayRowsOf({ dates: rows.filter((r) => !r.future).map((r) => r.bizDate), wage, backs, fines, ...(deds ? { deds } : {}) });
+      if (opts.tap) tapRows.set(c.id, dailyRows); // ★裁定560
       const byDate = new Map(dailyRows.map((r) => [r.bizDate, r]));
       for (const r of rows) { const p = byDate.get(r.bizDate); if (p) r.pay = p; }
       const month = monthSummaryOf({ gross: src.gross, net: src.net, rows: dailyRows, frozen: !!frozen });
@@ -136,5 +142,6 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
     const breakDays = breakRaw.length ? breakDayViewsOf(breakRaw, c.id, (bd) => { const r = rowBy.get(bd); return { outHm: r?.outHm ?? null, appliedMin: r?.adj ? r.adj.breakMin : null }; }, todayBiz, breakCounted) : []; // ★起票170
     return { castId: c.id, castName: c.name, active: c.is_active !== false, payroll, summary, rows, pay, ...(breakDays.length ? { breakDays } : {}) };
   }).filter((c) => c.active || c.rows.some((r) => r.inHm || r.shift));
+  opts.tap?.({ draft, dailyRowsByCast: tapRows }); // ★裁定560
   return { period, storeId, storeName: (storeR.data?.name as string | undefined) ?? "", cutoffHm: win.cutoffHm, basis, todayBiz, finalized, runStatus: run?.status ?? null, periodStart: win.periodStart, periodEnd: win.periodEnd, casts };
 }

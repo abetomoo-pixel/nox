@@ -1,8 +1,9 @@
 /* verify:nox-hourly-bands — 時間帯の時給（2026-11-24 夕・相談役の便【9】・枝 hourly-bands-1124・旗 HOURLY_BANDS_ON＝false・DB を使わない純関数の検査）。
- *  決め：帯の額は基本の代わり（段・保証が上回れば段・保証）／額 0 は 0／体入の日は帯を使わない／上書きのある人は帯を使わない（collect）／shift_guarantee は打刻とシフトで切った額の高い方／
+ *  決め：帯の額は基本の代わり（段・保証が上回れば段・保証）／額 0 は 0／体入の日は帯を使わない／上書きのある人は帯を使わない（collect）・★束 T（裁定584 の 1）で 0 円の帯だけは効く（(4)）／shift_guarantee は打刻とシフトで切った額の高い方／
  *  不足の控除は開始・終了の時刻の帯の時給／重なりは画面で止める／開始日は持たない。帯の無い入力は今と 1 バイト同じ（キーを足さない）。 */
 import { payOf, type PayInput, type CompPlan } from "../lib/nox/pay";
-import { bandSegmentsOf, bandAmountAt, bandHourlyOf, hourlyBandRowsErrOf } from "../lib/nox/payroll/hourly-bands";
+import { bandSegmentsOf, bandAmountAt, bandHourlyOf, hourlyBandRowsErrOf, zeroOnlySegsOf, zeroOnlyEdgeOf } from "../lib/nox/payroll/hourly-bands";
+import { readFileSync } from "node:fs"; // ★束 T（裁定584 の 1）: collect の配線の字の pin
 import { shortfallRowsOf } from "../lib/nox/payroll/shortfall";
 import type { RateBand } from "../lib/nox/rules-0175/canon";
 import { HOURLY_BANDS_ON } from "../lib/nox/rules-0175/flag";
@@ -59,6 +60,36 @@ const day = { bizDate: "2026-11-01", shiftId: "s", startHm: "19:00", endHm: "23:
 const sfOld = shortfallRowsOf({ days: [day], hourlyByDate: { "2026-11-01": 1733 }, lateGraceMin: 10 });
 const sfNew = shortfallRowsOf({ days: [day], hourlyByDate: { "2026-11-01": 1733 }, lateGraceMin: 10, edgeRatesByDate: { "2026-11-01": [1500, 1800] } });
 check("(3) 不足の控除＝遅刻 30 分×開始の時給 1,500＋早上がり 30 分×終了の時給 1,800＝1,650（帯が無い日は今の式）", sfNew[0]?.amount === 1650 && sfOld[0]?.amount === Math.round(1733 * 60 / 60), [sfOld[0]?.amount, sfNew[0]?.amount]);
+
+// (4) ★束 T（裁定584 の 1・案 A＝T-2）: 時給を個別に上書きしている人にも 0 円の時間帯を効かせる（ほかの時間は今の上書きの式）。
+//     例＝案の紙 docs/tmp/plan_1203/T/PLAN_shift_tier_1207.md 2-3：帯 16:00〜20:00＝0 円／20:00〜26:00＝5,000 円・打刻 16:00〜25:00＝9 時間・休憩なし。
+{
+  const ZB = [B(H(16), H(20), 0), B(H(20), H(26), 5000)];
+  const raw = bandSegmentsOf(H(16), H(25), ZB);
+  const zo = zeroOnlySegsOf(raw);
+  check("(4) 区切り：0 円 240 分と 5,000 円 300 分 → 上書きの人は 0 円 240 分と null（＝上書きの額）300 分", JSON.stringify(raw) === JSON.stringify([{ minutes: 240, amount: 0 }, { minutes: 300, amount: 5000 }]) && JSON.stringify(zo) === JSON.stringify([{ minutes: 240, amount: 0 }, { minutes: 300, amount: null }]), { raw, zo });
+  check("(4) 0 円の区切りの無い日は null（＝帯を渡さない＝今の上書きの式のまま）・端の額は 0 だけ残す", zeroOnlySegsOf(bandSegmentsOf(H(20), H(25), ZB)) === null && zeroOnlySegsOf(seg1923) === null && zeroOnlyEdgeOf(0) === 0 && zeroOnlyEdgeOf(5000) === null && zeroOnlyEdgeOf(null) === null);
+  const d9 = [{ d: 1, hours: 9, sales: 0 }];
+  const rows: [string, Partial<PayInput>, number, number][] = [
+    ["上書き 4,000 円・段なし", { override: { base: 4000 } }, 36000, 20000],
+    ["上書き 4,000 円＋段 6,000 円", { override: { base: 4000 }, plan: { ...plan, salesSlide: [{ at: 0, wage: 6000 }] } }, 54000, 30000],
+    ["上書き 4,000 円＋保証 6,000 円", { override: { base: 4000 }, guaranteeByDay: { 1: 6000 }, guaranteeSpans: [{ from: "2026-11-01", to: null, base: 6000 }] }, 54000, 30000],
+    ["上書き 6,000 円・段なし", { override: { base: 6000 } }, 54000, 30000],
+  ];
+  for (const [label, over, before, after] of rows) {
+    const pb = payOf(baseInput({ daily: d9, ...over }));
+    const pa = payOf(baseInput({ daily: d9, ...over, hourlyBandsByDay: { 1: zo! } }));
+    check(`(4) ${label}：前 ${before.toLocaleString()} → 後 ${after.toLocaleString()}（整数円）`, pb.timePay === before && pa.timePay === after && Number.isInteger(pa.timePay), { before: pb.timePay, after: pa.timePay });
+  }
+  const pn = payOf(baseInput({ daily: d9, hourlyBandsByDay: { 1: raw } }));
+  check("(4) ふつうの人（上書きなし・基本 1,500）＝0×4h＋5,000×5h＝25,000（変わらない＝今の帯の式）", pn.timePay === 25000, pn.timePay);
+  const pt = payOf(baseInput({ daily: d9, override: { base: 4000 }, trialWageByDay: { 1: 3000 }, hourlyBandsByDay: { 1: zo! } }));
+  check("(4) 体入の日は帯を使わない（上書きの人でも体入の時給 3,000×9＝27,000）", pt.timePay === 27000 && !pt.bands, pt.timePay);
+  const pe = payOf(baseInput({ daily: d9, override: { base: 4000 }, hourlyBandsByDay: { 1: zo! }, hourlyBandEdgesByDay: { 1: [zeroOnlyEdgeOf(0), zeroOnlyEdgeOf(5000)] } }));
+  check("(4) 不足の控除の時給の元＝開始 0 円・終了は上書きの額 4,000", JSON.stringify(pe.wdays[0].edgeRates) === JSON.stringify([0, 4000]), pe.wdays[0].edgeRates);
+  const col = readFileSync("lib/nox/payroll/collect.ts", "utf8");
+  check("(4) collect の配線：上書きの人は 0 円の帯のあるプランだけ・zeroOnlySegsOf を通す・上書きの無い人は今の式", col.includes("if (ovBase && !bands.some((b) => b.target === \"hourly\" && b.value_amount === 0)) return {};") && col.includes("const zp = w ? zeroOnlySegsOf(") && col.includes("if (!ovBase) {"));
+}
 
 if (fails.length) { console.log(`verify:nox-hourly-bands FAIL ${fails.length}（pass ${pass}）`); for (const f of fails) console.log(" - " + f); process.exit(1); }
 console.log(`verify:nox-hourly-bands OK (${pass} checks)`);

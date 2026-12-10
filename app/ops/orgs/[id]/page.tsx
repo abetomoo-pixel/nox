@@ -5,13 +5,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOperatorPage } from "@/lib/nox/ops/require-operator";
 import type { OpsOrgRow } from "@/lib/nox/ops/labels";
 import OpsShell from "../../ops-shell";
-import { mig0202bOn, mig0203On, mig0207On } from "@/lib/nox/rules-0175/flag";
+import { mig0202bOn, mig0203On, mig0207On, mig0311On } from "@/lib/nox/rules-0175/flag";
 import { supportAskShownOf, type SupportAskRow } from "@/lib/nox/support/support-ask"; // ★0207
 import { assistGateOf } from "@/lib/nox/ops/assist";
 import OrgDetail, { type OpsLogRow } from "./org-detail";
 import { OPS_INQUIRY_MAIL_ACTION } from "@/lib/nox/inquiry/labels"; // ★M2-5
 import { opsInquiryWaitingCountOf } from "@/lib/nox/ops/inquiry-waiting"; // ★M2-4
-import type { OpsBilling, OpsStoreSetup } from "@/lib/nox/ops/view"; // ★起票153・154
+import { opsTesterCtlOf, type OpsBilling, type OpsStoreSetup, type OpsTesterCtl } from "@/lib/nox/ops/view"; // ★起票153・154・★0311
+import { isOpsAdminRole } from "@/lib/nox/ops/operators"; // ★0311: 押せるのは運営の管理者だけ
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,8 @@ export default async function OpsOrgPage({ params }: { params: Promise<{ id: str
   // ★起票154（2026-11-24）: 契約のカード＝org_billing にある値だけ（キーの有無だけ＝Stripe の ID は画面に出さない）
   const b = bill as { status: string | null; trial_ends_at: string | null; current_period_end: string | null; quantity: number | null; cancel_at_period_end: boolean | null; stripe_customer_id: string | null; stripe_subscription_id: string | null } | null;
   const billing: OpsBilling | null = b ? { status: b.status, trial_ends_at: b.trial_ends_at, current_period_end: b.current_period_end, quantity: b.quantity, cancel_at_period_end: b.cancel_at_period_end, has_customer: !!b.stripe_customer_id, has_subscription: !!b.stripe_subscription_id } : null;
+  // ★0311（束 OPSTESTER・旗 MIG_0311_APPLIED の後ろ）: テスターの印＝org_billing の今の形・押せるのは管理者だけ（デモは出さない）
+  const tester: OpsTesterCtl | null = mig0311On() ? opsTesterCtlOf({ billing, isDemo: orgRow?.is_demo === true, orgName: row.org_name, canEdit: isOpsAdminRole(op.role) }, new Date()) : null;
   // ★0207（相談役 11/25 朝の便 M3）: 開いている頼み（頼みの後に許可が出ていれば済んだもの＝出さない）
   let supportAsk: SupportAskRow | null = null;
   if (mig0207On()) {
@@ -63,5 +66,5 @@ export default async function OpsOrgPage({ params }: { params: Promise<{ id: str
     ]);
     supportAsk = supportAskShownOf(req as SupportAskRow | null, (lastGrant?.granted_at as string | undefined) ?? null);
   }
-  return <OpsShell name={op.name} role={op.role} waiting={await opsInquiryWaitingCountOf(admin)}><OrgDetail supportAsk={supportAsk} row={row} logs={logRows} nowIso={new Date().toISOString()} assist={assist} stores={stores} storeSetups={storeSetups} billing={billing} /></OpsShell>;
+  return <OpsShell name={op.name} role={op.role} waiting={await opsInquiryWaitingCountOf(admin)}><OrgDetail supportAsk={supportAsk} row={row} logs={logRows} nowIso={new Date().toISOString()} assist={assist} stores={stores} storeSetups={storeSetups} billing={billing} tester={tester} /></OpsShell>;
 }

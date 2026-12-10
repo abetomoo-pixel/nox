@@ -15,7 +15,11 @@ import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
 import { cashPayoutRowsOf, cashPayoutTotalOf, cashPayoutWithOtherOf, otherPayoutMemoMissing, noteWithOtherPayoutOf, otherPayoutFromNoteOf, manualPayoutDiffLineOf, type CashPayoutParts } from "@/lib/nox/report/cash-payout";
 import CashPayoutIssue, { type PayoutIssueKind } from "@/components/nox/cash-payout-issue";
 import { OKURI_ROW_LABEL, okuriAsks, okuriCashOf, okuriExpenseOf, okuriModeOf, type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 送りの 4 方式＝現金支払／諸経費の読み分け // ★便 X13-G W-24 ②: 内訳の ＋発行 // ★裁定311-②／④（便 Y-4）: 現金支払のプレフィル集計と内訳
+import { isCashPayMethod, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 日報の現金支払＝払い方が現金の行だけ（月 2 回の店だけ読む）
 import { mig0191On, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep P-2
+import { arCollectErrJa, arDeductLabelOf, arUnmarkErrJa, arUnmarkDoneOf } from "@/lib/nox/report/ar-collect"; // ★売掛の束（237・238・Q4）
+import { mig0298On } from "@/lib/nox/rules-0175/flag"; // ★売掛の束（0298）
+import { CAST_LIABILITY_CONSENT_NOTE } from "@/lib/nox/store/receivable-switch"; // ★売掛の束（Q8＝A）: 同意の書面の注記
 import { AR_COLLECT_ONLY_NOTE, arTabShownOf, canMarkDeductOf, castCloseOf } from "@/lib/nox/report/gates"; // ★0201h（裁定485）: 給与天引きは cast_liability_allowed の店だけ・★0201e（裁定481）: キャストの締め
 import { mig0201eOn, mig0201nOn, mig0201uOn, mig0201vOn } from "@/lib/nox/rules-0175/flag"; // ★0201n（相談役 C）
 import { staffDirectDiscountOf } from "@/lib/nox/rules-0175/staff-discount"; // ★追補 2（裁定421 候補）
@@ -73,6 +77,7 @@ type Report = {
 type Recv = {
   id: string; amount: number; deducted_amount: number; cast_id: string | null; customer_id: string | null; deduct_from_cast: boolean;
   collected_amount: number; due: string | null; // E8-2（mig0092/0093）: 部分回収済み額・支払期日
+  deduct_period?: string | null; // ★売掛の束（238・0298 の後）: 引く月＝「◯月の給与で天引き予定」
   created_at: string; // ★B2-b（裁定204・D40）: 「今月発生」フィルタ用（既存 select に列追加のみ）
   checks: { started_at: string; seats: { name: string } | null } | null;
   customers: { name: string } | null;
@@ -371,7 +376,7 @@ export default function ReportBoard({
   const loadRecvs = useCallback(async () => {
     const { data } = await supabase
       .from("receivables")
-      .select("id, amount, deducted_amount, collected_amount, due, cast_id, customer_id, deduct_from_cast, created_at, checks(started_at, seats(name)), customers(name), casts(name)")
+      .select("id, amount, deducted_amount, collected_amount, due, cast_id, customer_id, deduct_from_cast, deduct_period, created_at, checks(started_at, seats(name)), customers(name), casts(name)") // ★売掛の束（238）: deduct_period
       .eq("store_id", storeId).eq("status", "open")
       .order("created_at", { ascending: false });
     setRecvs((data ?? []) as unknown as Recv[]);
@@ -524,7 +529,9 @@ export default function ReportBoard({
           ? supabase.from("transport").select("*").eq("store_id", storeId).eq("biz_date", bizDate).neq("status", "cancelled")
           : Promise.resolve({ data: [] as { cast_id: string; amount: number }[] }),
         supabase.from("advances").select("cast_id, amount").eq("store_id", storeId).eq("advanced_on", bizDate).neq("status", "cancelled"),
-        (() => { const q = supabase.from("daily_pays").select("cast_id, net").eq("store_id", storeId).eq("biz_date", bizDate); return rules0175On() ? q.is("cancelled_at", null) : q; })(), // ★便 P175-prep P-2（裁定413 I-3）: 取消済みの日払いは現金支払に数えない（フラグ false＝列を触らない）
+        paySplitOf(sj) === "twice"
+          ? supabase.from("daily_pays").select("cast_id, net, method").eq("store_id", storeId).eq("biz_date", bizDate).is("cancelled_at", null).then((r) => ({ ...r, data: ((r.data ?? []) as { cast_id: string; net: number; method: string | null }[]).filter((x) => isCashPayMethod(x.method)) })) // ★裁定560（月 2 回払い・決め 9）: 月 2 回の店は払い方（method）を読み、現金（と列が空＝今までの行）だけ現金支払に数える＝振込・その他で払った前半分はレジ内現金から引かない
+          : (() => { const q = supabase.from("daily_pays").select("cast_id, net").eq("store_id", storeId).eq("biz_date", bizDate); return rules0175On() ? q.is("cancelled_at", null) : q; })(), // ★便 P175-prep P-2（裁定413 I-3）: 取消済みの日払いは現金支払に数えない（フラグ false＝列を触らない）
         supabase.from("payment_records").select("cast_id, paid_amount").eq("store_id", storeId).eq("paid_at", bizDate).eq("method", "cash"),
         isCast && mig0201nOn() /* ★0201n（相談役 C）: キャストの立場（締めの許可）＝register_cast_roster の 3 列（貼った後は casts の RLS が自分の行だけ） */
           ? supabase.rpc("register_cast_roster", { p_store_id: storeId }).then((r) => ({ ...r, data: ((r.data ?? []) as { id: string; name: string; is_active: boolean }[]).map(({ id, name, is_active }) => ({ id, name, is_active })) }))
@@ -760,7 +767,7 @@ export default function ReportBoard({
     // ★D45: cash＝現金へ振替（在高加算）・card／other＝在高外（日報の カード回収／その他回収 に別掲）
     const how = collectMethod === "cash" ? "現金へ振替" : collectMethod === "card" ? "カード回収・現金在高には含めません" : "その他回収・現金在高には含めません";
     setMsg(error
-      ? (error.message.includes("bad amount") ? "回収額が残額を超えています" : rpcErrJaCommon(error.message))
+      ? arCollectErrJa(error.message, reopenFlag) // ★売掛の束（237・Q6・Q7）: 締めた日・先の日付は売掛の回収の向きの文（'bad amount' は今の字のまま）
       : `売掛 ${yen(amt ?? remaining)} を回収（${how}・${amt !== null && amt < remaining ? "残額 " + yen(remaining - amt) : "完済"}）。`);
     setCollectPick(null);
     await loadRecvs();
@@ -788,6 +795,14 @@ export default function ReportBoard({
       p_receivable_id: r.id, p_consent: true, p_note: null,
     });
     setMsg(error ? rpcErrJaCommon(error.message) : `${r.casts?.name ?? "本人"} さんの売掛を次回給与で天引き予定にしました。`);
+    await loadRecvs();
+  }
+
+  // ★売掛の束（238・0298 の後）: 給与天引きの印を外す（receivable_unmark_deduct・印だけ＝すでに引いた分と引く月は動かさない）
+  async function unmarkDeductRecv(r: Recv) {
+    setMsg(null);
+    const { error } = await supabase.rpc("receivable_unmark_deduct", { p_receivable_id: r.id, p_note: null });
+    setMsg(error ? arUnmarkErrJa(error.message) : arUnmarkDoneOf(r.casts?.name));
     await loadRecvs();
   }
 
@@ -989,7 +1004,16 @@ export default function ReportBoard({
                         {r.due ? `期日 ${r.due}${isOver ? "（超過）" : ""}` : "期日を設定"}
                       </button>
                     </span>
-                    {r.deduct_from_cast ? (
+                    {r.deduct_from_cast && mig0298On() ? (
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }} data-ar-marked="1">
+                        <span style={{ ...t.sub, fontSize: 12 }}>{arDeductLabelOf(r.deduct_period)}</span>{/* ★売掛の束（238）: 引く月 */}
+                        <button style={btnLight} data-ar-unmark="1" onClick={() => unmarkDeductRecv(r)}>印を外す</button>
+                        {/* ★売掛の束（Q4＝A）: 印のある売掛にも回収を入れられる（入れた分だけ天引きが減る） */}
+                        <button style={btnLight} onClick={() => { setCollectPick(r); setCollectAmt(""); setCollectMethod("cash"); }}>
+                          {r.collected_amount > 0 ? "追加回収" : "回収を登録"}
+                        </button>
+                      </div>
+                    ) : r.deduct_from_cast ? (
                       <span style={{ ...t.sub, fontSize: 12 }}>次回給与で天引き予定</span>
                     ) : (
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -1002,7 +1026,7 @@ export default function ReportBoard({
                         )}
                         {r.cast_id && castLiabilityOk && (
                           <button style={btnLight} disabled={!consent[r.id]} data-ar-deduct="1"
-                            title={!consent[r.id] ? "本人同意が未取得のため天引きできません（労基法・全額払い）" : ""}
+                            title={!consent[r.id] ? "本人同意が未取得のため天引きできません（労基法・全額払い）" : mig0298On() ? CAST_LIABILITY_CONSENT_NOTE : ""}
                             onClick={() => markDeductRecv(r)}>給与天引き</button>
                         )}
                         {/* E8-2 #13: 回収はモーダル経由（部分回収・空欄=全額） */}

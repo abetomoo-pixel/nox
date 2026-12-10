@@ -7,6 +7,8 @@ import BusinessHoursPanel from "../business-hours-panel";
 import StaffShiftPanel from "../staff-shift-panel"; // ★C層② 面 a（設計書 v1 §4・flag off＝節ごと不在）
 import MasterPageHead from "../master-page-head";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
+import { mig0292On } from "@/lib/nox/rules-0175/flag"; // ★0292（旧 0221）（起票168）
+import ShiftTierPanel from "@/components/nox/shift-tier/shift-tier-panel"; // ★0292（旧 0221）（起票168）: 出勤の時刻の段（旗の後ろ）
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,8 @@ export default async function MasterBusinessHoursPage() {
       <BusinessHoursPanel stores={(allStores ?? []) as { id: string; name: string }[]} isOwner={role === "owner"} />
       {/* ★C層② 面 a: 勤務パターン枠＋希望締切（店舗運用の一部＝営業時間の隣・flag_enabled('staff_shift') が true の店だけ） */}
       <StaffShiftPanel stores={(allStores ?? []) as { id: string; name: string }[]} />
+      {/* ★0292（旧 0221）（起票168・D10）: 出勤の時刻の段＝段の表・今の期の段・作成済みのシフトをそろえる（旗 false＝何も描かない） */}
+      {mig0292On() && <div id="shift-tier"><ShiftTierPanel stores={(allStores ?? []) as { id: string; name: string }[]} /></div>}
     </div>
   );
 }

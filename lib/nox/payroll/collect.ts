@@ -18,7 +18,7 @@ import { beforeJoinedDatesOf } from "./finalize-guard"; // ★起票255（決め
 import { baseOverrideOf } from "./base-override"; // ★便 P174 T-5（R-11 (d)）
 import { attendanceWithDohanOf } from "@/lib/nox/shift/dohan-mark"; // ★便 PR-1 R-4（裁定417）: 同伴の正本＝伝票
 import { payTimeBasisOf } from "./time-basis"; // ★裁定324（便 L-2-3）
-import { mig0183On, mig0197On, mig0201lOn, rules0175On, mig0202fOn, mig0279On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep: 0175 v2 の列・表を読むのはフラグ true のときだけ（false＝従来と 1 バイト同値）
+import { mig0183On, mig0197On, mig0201lOn, rules0175On, mig0202fOn, mig0279On, mig0291On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep: 0175 v2 の列・表を読むのはフラグ true のときだけ（false＝従来と 1 バイト同値）
 import { loadCanonCtx, loadCastMeta0175, loadRateHistory, loadRules0175Store } from "./rules-0175-collect"; // ★便 P175-prep P-1／P-5
 import type { ShortfallDay } from "./shortfall"; // ★裁定324-3（便 L-2-4）: 不就労控除の入力（営業日ごとの確定シフト×打刻）: 勤務時間の計算基準（store 設定・期の初日で解決）
 /** ★0154 D2: 'HH:MM'（0-47 域）→ 分（shift-time.hm2min と同式・collect 内で閉じる） */
@@ -32,13 +32,14 @@ import { anomalyFlagsOf, punchCountsUpToOf, shiftHoursUpToOf } from "./anomaly";
 import { salesBasisOf, salesRpcOf, salesBackDefaultOffOf } from "./sales-basis"; // ★2026-11-18 夜（相談役 ③）
 import { mig0206On } from "../rules-0175/flag"; // ★0206（起票146 案）
 import { employmentByCastOf } from "./employment-at"; // ★0206（起票146 案）
+import { arBelongsTo, arRemainingOf, arCapQuarterOf } from "./ar-deduct"; // ★売掛の束（238・239・Q3）
 import { mig0201qOn } from "../rules-0175/flag"; // ★0201q
 
 import { castPts } from "../pay"; // ★N3b: 前月 pts＝当月と同じ式
 import { trialRangeOf, trialRawOf, trialTouchesOf, trialWageOf, inTrialRange, type TrialRange } from "./trial"; // ★裁定490（0201l の後の結線）: 体入の期間・体入の時給・バック「なし」の除外
 import { trialStoreTermsOf } from "../cast/trial-terms";
 import { noShiftHoursOf } from "./no-shift";
-import { bandAmountAt, bandSegmentsOf, bandSegmentsOfSpans, bandWindowOf, type BandSeg } from "./hourly-bands";
+import { bandAmountAt, bandSegmentsOf, bandSegmentsOfSpans, bandWindowOf, zeroOnlyEdgeOf, zeroOnlySegsOf, type BandSeg } from "./hourly-bands"; // ★束 T（裁定584 の 1）: zeroOnly＝上書きの人は 0 円の時間帯だけ
 import { hourlyBandsOn } from "../rules-0175/flag"; // ★時間帯の時給（旗 HOURLY_BANDS_ON の後ろ）
 import { liftPunchAt } from "../punch-io"; // ★時間帯の時給: シフトの無い日の区間（0〜47 時）
 import { mig0213On, mig0214On } from "../rules-0175/flag"; // ★0213（丸め）・0214（休憩）
@@ -46,6 +47,7 @@ import { dayWindowOf, minOfBizDay } from "../punch/day-window"; // ★0213／021
 import { EMPTY_DAY_ADJ, dayAdjOfSource, loadDayAdjSource } from "../punch/day-adj-load"; // ★0213／0214
 import type { RateBand } from "../rules-0175/canon"; // ★裁定501-8 // ★裁定490: 店の体入の条件（trial_wage・trial_back）
 import { monthsInRange, prevMonthOf, lastDayOf, periodKeysInRange, periodRangeOfKey, prevPeriodKeyOf, slidePeriodOf, slideBasisOf, slideBasisValueOf, slideRankIncludedOf, type SlideBasis, type SlidePeriod, type SlideTotals } from "./slide"; // ★N3b（裁定288）・★裁定338（0168・便 P168）
+import { paySplitOf } from "./pay-split"; // ★裁定571（案 B-1）
 import type { PayrollWindow as _PW } from "./window";
 const addDaysYmd = (ymd: string, n: number) => { const [y, mo, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, mo - 1, d + n)).toISOString().slice(0, 10); }; // ★N3b
 void (0 as unknown as _PW);
@@ -59,11 +61,13 @@ export type Incentive = {
 };
 
 // F2e-1 売掛天引き（E9 対象＝open・deduct_from_cast・当該 period 帰属）。remaining=amount−deducted_amount。
+//   ★売掛の束（239）: remaining＝amount−deducted_amount−collected_amount（一部回収した分は引かない）・★（238）: 帰属＝引く月がその期と同じか前（ar-deduct.ts）
 export type Receivable = {
   id: string;
   castId: string;
   amount: number;
   deductedAmount: number;
+  collectedAmount: number; // ★売掛の束（239）
   remaining: number;
   effPeriod: string; // coalesce(deduct_period, biz_date→'YYYY-MM')
   createdAt: string;
@@ -219,6 +223,9 @@ async function loadMasters(admin: SupabaseClient, storeId: string, period: strin
     ...(isSystemOn((stR.data?.settings_json ?? null) as Record<string, unknown> | null, "sys_backs") && !salesBackDefaultOffOf((stR.data?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) ? {} : { salesBackTable: [] }), /* ★2026-11-18 夜（③）: sales_back_default_off＝true の店は既定の売上歩合だけを止める（各種バックの行は隠さない） */ /* ★便 SH-UI-c2 C2-10（裁定412 の残り）: 売上歩合＝各種バックに統合（sys_sales_rate は読まない） */ // ★便 GV-C C-10（R-5c）: 売上歩合 OFF の店は売上率テーブルを効かせない（ON／欠損＝従来の既定＝golden 不変）
     ...(salesBasisOf((stR.data?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "subtotal" ? { salesBasis: "subtotal" as const } : {}), /* ★2026-11-19（相談役 ②）: 小計の店だけ（明細に基準を出す・凍結形に salesBasis） */
     ...(basis === "shift" ? { payTimeBasis: "shift" as const } : {}), // ★324（便 L-2-3）: 'punch'／未設定はキーを足さない（従来と 1 バイト同値）
+    ...(paySplitOf((stR.data?.settings_json ?? null) as Record<string, unknown> | null) === "twice" ? { paySplit: "twice" as const } : {}), // ★裁定571（案 B-1）: 月 2 回払いの店だけ（キーなし＝月 1 回＝従来と 1 バイト同値）
+
+    ...(arCapQuarterOf((stR.data?.settings_json ?? null) as Record<string, unknown> | null) ? { arDeductCapQuarter: true as const } : {}), // ★売掛の束（Q3＝B）: ON の店だけキーを足す（既定 OFF＝従来と 1 バイト同値）
     penalty: {
       fineAbsent: (pen?.fine_absent as number) ?? 0,
       fineLate: (pen?.fine_late as number) ?? 0,
@@ -572,7 +579,7 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
 async function loadReceivables(admin: SupabaseClient, storeId: string, win: PayrollWindow): Promise<Map<string, Receivable[]>> {
   const { data, error } = await admin
     .from("receivables")
-    .select("id, cast_id, amount, deducted_amount, deduct_period, created_at, check_id, checks(started_at)")
+    .select("id, cast_id, amount, deducted_amount, collected_amount, deduct_period, created_at, check_id, checks(started_at)") // ★売掛の束（239）: collected_amount
     .eq("store_id", storeId).eq("status", "open").eq("deduct_from_cast", true);
   if (error) throw new Error(`receivables: ${error.message}`);
   const rows: Receivable[] = [];
@@ -583,12 +590,15 @@ async function loadReceivables(admin: SupabaseClient, storeId: string, win: Payr
     const chk = r.checks as { started_at?: string } | null;
     const bizPeriod = chk?.started_at ? bizDateOf(chk.started_at, win.cutoffHm).slice(0, 7) : null;
     const effPeriod = deductPeriod ?? bizPeriod;
-    if (effPeriod !== win.period) continue; // 当該 period 帰属のみ
+    if (!arBelongsTo(effPeriod, win.period)) continue; // ★売掛の束（238・Q2＝A の安全網）: 当該 period と、それより前の月に残った物（先の月は読まない）
     const amount = r.amount as number;
     const deductedAmount = (r.deducted_amount as number) ?? 0;
+    const collectedAmount = (r.collected_amount as number) ?? 0; // ★売掛の束（239）
+    const remaining = arRemainingOf({ amount, deductedAmount, collectedAmount });
+    if (remaining <= 0) continue; // ★売掛の束（239）: 回収で残りが無い行は読まない
     rows.push({
-      id: r.id as string, castId: r.cast_id as string, amount, deductedAmount,
-      remaining: amount - deductedAmount, effPeriod, createdAt: r.created_at as string,
+      id: r.id as string, castId: r.cast_id as string, amount, deductedAmount, collectedAmount,
+      remaining, effPeriod: effPeriod as string, createdAt: r.created_at as string,
     });
   }
   // 古い順（effPeriod asc, created_at asc, id asc）
@@ -830,18 +840,27 @@ export async function loadPayrollAdjustments(admin: SupabaseClient, storeId: str
 //   支払済み期の営業日で発行した日払いは翌月へ繰り下がる（settle_period＝翌月）＝営業日の月の run には載せず、繰り下げ先の run に載せる。前借り（advances）は deduct_period のまま
 //   （payroll_adjustments と同型・RLS は definer 相当のバイパス・storeId は route guard が org 内を照合済み）。式は RPC と同一（store×期間・cast 別 Σgross／Σwithholding／count）。
 // ★0172（裁定349・便 P172）: 種別 kind（settlement＝日次精算／advance＝前払）を別に合計する＝settlement は課税ベースから除外・advance は支給後控除のみ（pay.ts）。
-export type DailyPaidSum = { gross: number; withheld: number; n: number; settlementGross: number; advanceGross: number };
+// ★0291（裁定575-1・束 F）: 前払（kind 'advance'・purpose なし）で引いた源泉の和（advanceWithheld）と、そのうち 1〜15 日（その月の営業日・繰り下げでない行）の額面と源泉（h1Advance*＝月 2 回の店の前半分の累計に入る分）。
+//   旗 false・列が無い間は 0（今の行は源泉 0＝同じ値）。
+export type DailyPaidSum = { gross: number; withheld: number; n: number; settlementGross: number; advanceGross: number; advanceWithheld?: number; h1AdvanceGross?: number; h1AdvanceWithheld?: number };
 export async function loadDailyPays(admin: SupabaseClient, storeId: string, win: PayrollWindow): Promise<Map<string, DailyPaidSum>> {
   const byCast = new Map<string, DailyPaidSum>();
-  const q0 = admin.from("daily_pays").select("cast_id, gross, withholding, kind")
+  const q0 = admin.from("daily_pays").select(mig0291On() ? "cast_id, gross, withholding, kind, purpose, biz_date" : "cast_id, gross, withholding, kind") // ★0291: 旗 true の時だけ purpose・biz_date
     .eq("store_id", storeId)
     .or(`settle_period.eq.${win.period},and(settle_period.is.null,biz_date.gte.${win.periodStart},biz_date.lte.${win.periodEnd})`);
   const { data, error } = await (rules0175On() ? q0.is("cancelled_at", null) : q0); // ★便 P175-prep P-2（裁定413 I-3・0175 v2 ★12）: 取消済みの日払いは既払いに数えない（フラグ false＝列を触らない）
   if (error) throw new Error(`daily_pays: ${error.message}`);
-  for (const r of (data ?? []) as { cast_id: string; gross: number; withholding: number; kind: string | null }[]) {
+  const h1End = `${win.period}-15`; // ★0291: 前半分（1〜15 日）の境＝その月の 15 日（月 2 回の店だけ core が使う）
+  for (const r of (data ?? []) as unknown as { cast_id: string; gross: number; withholding: number; kind: string | null; purpose?: string | null; biz_date?: string | null }[]) {
     const cur = byCast.get(r.cast_id) ?? { gross: 0, withheld: 0, n: 0, settlementGross: 0, advanceGross: 0 };
     cur.gross += r.gross; cur.withheld += r.withholding; cur.n += 1;
     if (r.kind === "advance") cur.advanceGross += r.gross; else cur.settlementGross += r.gross; // 既定（null・旧行）＝settlement（0172 の列既定と同じ）
+    if (r.kind === "advance" && !r.purpose && r.withholding > 0) { // ★0291（裁定575-1）: 前払で引いた源泉（前半分の行＝purpose 'first_half' は firstHalf の側）
+      cur.advanceWithheld = (cur.advanceWithheld ?? 0) + r.withholding;
+    }
+    if (r.kind === "advance" && !r.purpose && typeof r.biz_date === "string" && r.biz_date >= `${win.period}-01` && r.biz_date <= h1End) { // ★0291（束 F Q2）: 1〜15 日の前払＝前半分の累計
+      cur.h1AdvanceGross = (cur.h1AdvanceGross ?? 0) + r.gross; cur.h1AdvanceWithheld = (cur.h1AdvanceWithheld ?? 0) + r.withholding;
+    }
     byCast.set(r.cast_id, cur);
   }
   return byCast;
@@ -1121,9 +1140,13 @@ export async function collectPeriod(
       ...(calcPeriodById.has(cid) ? { calcPeriod: calcPeriodById.get(cid) } : {}), // ★0154 D6
       ...(() => { const bj = p && calcPeriodById.has(cid) ? beforeJoinedDatesOf(p.inDates, win, calcPeriodById.get(cid)!.start) : []; return bj.length ? { beforeJoinedDates: bj } : {}; })(), // ★起票255（決め ウ）: 入店日より前の出勤の日（期の初日以上・計算期間の始まり＝入店日より前・ある cast だけ）＝表示と確定の止めだけ（お金の式は読まない）
       plan: planEff, // ★裁定343: 対象外は段なし（base のまま）
-      ...(() => { // ★時間帯の時給：プランに帯があり、個別の時給の上書き（override.base）が無い人だけ（上書きが勝つ＝帯を使わない）。体入の日は pay.ts が帯を使わない
+      ...(() => { // ★時間帯の時給：プランに帯がある人。体入の日は pay.ts が帯を使わない
+        //   ★束 T（裁定584 の 1・案 A＝T-2）: 個別の時給の上書き（override.base）がある人は、0 円の時間帯だけ効かせる（ほかの時間は今の上書きの式＝帯の額を使わない）。
+        //     0 円の区切りが無い日は帯を渡さない＝今と 1 バイトも同じ（0 円の帯の無いプラン・上書きの無い人は何も変わらない）。
         const bands = cp ? hourlyBandsByPlan.get(cp.planId) : undefined;
-        if (!bands || bands.length === 0 || !p || (cp?.override && typeof (cp.override as { base?: unknown }).base === "number")) return {};
+        if (!bands || bands.length === 0 || !p) return {};
+        const ovBase = !!(cp?.override && typeof (cp.override as { base?: unknown }).base === "number");
+        if (ovBase && !bands.some((b) => b.target === "hourly" && b.value_amount === 0)) return {};
         const byDay: Record<string, BandSeg[]> = {}, shiftByDay: Record<string, BandSeg[]> = {}, edges: Record<string, [number | null, number | null]> = {};
         for (const d of daily) {
           if (!(d.hours > 0)) continue;
@@ -1131,8 +1154,16 @@ export async function collectPeriod(
           const shiftHoursDefined = p.shiftHoursByDate[d.bizDate] !== undefined; // ★2026-11-25（M4 ア）: pay.ts の dailyBase と同じ条件（今日までの確定シフトの時間）
           const w = bandWindowOf({ punch: pw, shift: sw, noShift: nw }, { storeShift: p.win.storeShift.has(d.bizDate), shiftBasis: masters.payTimeBasis === "shift", shiftHoursDefined });
           const segs = w && w === pw ? p.win.punchSegs?.get(d.bizDate) : w && w === nw ? p.win.noShiftSegs?.get(d.bizDate) : undefined; // ★0214: 休憩で割った区間（無ければ今の 1 区間）
-          if (w) byDay[d.bizDate] = segs ? bandSegmentsOfSpans(segs, bands) : bandSegmentsOf(w[0], w[1], bands);
-          if (sw && shiftHoursDefined) { shiftByDay[d.bizDate] = bandSegmentsOf(sw[0], sw[1], bands); edges[d.bizDate] = [bandAmountAt(bands, sw[0]), bandAmountAt(bands, sw[1] - 1)]; }
+          if (!ovBase) {
+            if (w) byDay[d.bizDate] = segs ? bandSegmentsOfSpans(segs, bands) : bandSegmentsOf(w[0], w[1], bands);
+            if (sw && shiftHoursDefined) { shiftByDay[d.bizDate] = bandSegmentsOf(sw[0], sw[1], bands); edges[d.bizDate] = [bandAmountAt(bands, sw[0]), bandAmountAt(bands, sw[1] - 1)]; }
+            continue;
+          }
+          // ★束 T（裁定584 の 1）: 上書きの人＝0 円の区切りがある日だけ（打刻で切った区切りに 0 円が無い日は今の式のまま）
+          const zp = w ? zeroOnlySegsOf(segs ? bandSegmentsOfSpans(segs, bands) : bandSegmentsOf(w[0], w[1], bands)) : null;
+          if (!zp) continue;
+          byDay[d.bizDate] = zp;
+          if (sw && shiftHoursDefined) { shiftByDay[d.bizDate] = zeroOnlySegsOf(bandSegmentsOf(sw[0], sw[1], bands)) ?? [{ minutes: sw[1] - sw[0], amount: null }]; edges[d.bizDate] = [zeroOnlyEdgeOf(bandAmountAt(bands, sw[0])), zeroOnlyEdgeOf(bandAmountAt(bands, sw[1] - 1))]; }
         }
         return Object.keys(byDay).length ? { hourlyBands: { byDay, shiftByDay, edges } } : {};
       })(),

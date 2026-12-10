@@ -6,6 +6,7 @@
 import { mig0197On } from "@/lib/nox/rules-0175/flag";
 import { hm2min } from "@/lib/nox/shift-time";
 import { hmLabelOf } from "@/lib/nox/time/hhmm";
+import { castPunchMethodsOf, castPunchOffOf, type PunchMethods } from "@/lib/nox/store/ops-profile"; // ★束 T（99）: 4 択の写し
 
 export type PunchMode = "punch" | "store";
 export type PunchChoice = "device" | "any" | "store";
@@ -84,4 +85,29 @@ export function storeModeFinalOf(attStatus: string | null | undefined, hasShift:
   if (attStatus === "absent" || attStatus === "off") return "absent";
   if (attStatus === "late") return "late";
   return "ok";
+}
+
+// ★束 T（食い違い 99・案 A）: 店舗設定 › シフトと打刻の「打刻」と「キャストの打刻」の 2 つの問いを 1 つの問い（4 択）にまとめる。
+//   保存する値（settings_json.punch_mode と stores.punch_methods）と RPC（set_store_profile）は今のまま＝写し方だけ。初期設定の 3 択（PUNCH_CHOICE_OPTIONS）は変えない。
+//   4 つ目「キャストだけ打刻しない」＝今の「キャストの打刻：使わない」（punch_mode 'punch'＋本人のスマホと端末のキャストの打刻を OFF・代行 ON）。記録の無い日は 0 時間（確定シフトの時間にはならない）。
+export type PunchChoice4 = PunchChoice | "cast_off";
+export const PUNCH_CHOICE4_OPTIONS: ReadonlyArray<readonly [PunchChoice4, string]> = [["device", "店の端末（キオスク）だけ"], ["any", "本人のスマホからも"], ["store", "打刻しない（確定シフトの時間）"], ["cast_off", "キャストだけ打刻しない（店が時刻を記録）"]];
+export const PUNCH_CHOICE4_NOTE: Record<PunchChoice4, string> = {
+  device: PUNCH_CHOICE_NOTE.device,
+  any: PUNCH_CHOICE_NOTE.any,
+  store: "キャストもスタッフも打刻しません。実働は確定シフトの時間になります（店が勤怠で時刻を記録した日はその時刻）。遅刻・当欠・時刻の違いは店が勤怠で直します。スマホのレジは確定シフトの時間内（前後の窓）か「今日だけ許可」で開けます。",
+  cast_off: "キャストは打刻しません。キャストの出勤・退勤は店が今日タブで時刻を記録し、その時刻が実働になります。記録の無い日は 0 時間です（確定シフトの時間にはなりません）。スタッフ・店長は今までどおり店の端末で打刻します。",
+};
+/** 4 択の今の値 ← punch_mode＋punch_methods（打刻しないが先・次にキャストの打刻を使わない店） */
+export function punchChoice4Of(punchMode: PunchMode, pm: PunchMethods): PunchChoice4 {
+  if (punchMode === "store") return "store";
+  if (castPunchOffOf(pm)) return "cast_off";
+  return pm.self ? "any" : "device";
+}
+/** 4 択 → 保存する形（'store'＝punch_methods は触らない・ほかは punch_mode 'punch'） */
+export function punchChoice4FormOf(choice: PunchChoice4, pm: PunchMethods): { punch_mode: PunchMode; punch_methods: PunchMethods } {
+  if (choice === "store") return { punch_mode: "store", punch_methods: pm };
+  if (choice === "cast_off") return { punch_mode: "punch", punch_methods: castPunchMethodsOf(false, pm) };
+  if (choice === "device") return { punch_mode: "punch", punch_methods: castPunchMethodsOf(true, pm, undefined, false) };   // 端末を ON（キャストの打刻も）・本人のスマホ OFF・代行は今のまま
+  return { punch_mode: "punch", punch_methods: castPunchOffOf(pm) ? castPunchMethodsOf(true, pm, undefined, true) : { ...pm, self: true } };
 }

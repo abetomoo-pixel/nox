@@ -107,6 +107,7 @@ export default function PayslipSlip({ slip, castName, compact = false, systems =
         {(pay.gross ?? 0) > 0 && (<div style={t.slipRowB}><span>総支給（賞与等含む）</span><span style={t.num}>{yen(pay.gross ?? 0)}</span></div>)}
         {hasDed && <div style={t.slipSec}>控除</div>}
         {bd.ded.map((ln) => ded(ln.label, ln.amount, ln.key))}
+        {bd.payTwiceNote && <div style={{ fontSize: 10.5, color: "var(--sub)", lineHeight: 1.6, padding: "4px 0" }} data-pay-twice-note="1">{bd.payTwiceNote}</div>}{/* ★裁定571-3 */}
         <div className="ps-foot" style={t.slipFoot}><span>手取り</span><b style={t.slipFootVal}>{yen(slip.net)}</b></div>
       </div>
     );
@@ -130,6 +131,7 @@ export default function PayslipSlip({ slip, castName, compact = false, systems =
 
       {hasDed && <div style={t.slipSec}>控除</div>}
       {bd.ded.map((ln) => ded(ln.label, ln.amount, ln.key))}{/* 264-2: 理由行は before＝源泉の直前・after＝直後（関数が並べる）・非表示分は「明細非表示」行＝控除計と一致 */}
+      {bd.payTwiceNote && <div style={{ fontSize: 10.5, color: "var(--sub)", lineHeight: 1.6, padding: "4px 0" }} data-pay-twice-note="1">{bd.payTwiceNote}</div>}{/* ★裁定571-3: 前半分の支払いがある人だけ（説明・赤にしない） */}
 
       <div className="ps-foot" style={t.slipFoot}><span>手取り</span><b style={t.slipFootVal}>{yen(slip.net)}</b></div>
     </div>

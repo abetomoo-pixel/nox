@@ -14,7 +14,7 @@ export const STORE_KEYS_0175 = {
   bonusTierMode: "bonus_tier_mode",
   salesSplit: "sales_split",
   ptRulesDefault: "pt_rules_default",
-  dailyPayCapTiers: "daily_pay_cap_tiers",
+  // ★0291（食い違い 134・DECISIONS 12/8「日払いの上限は仕組みごと外す」）: dailyPayCapTiers（daily_pay_cap_tiers）を外した＝関数 daily_pay_issue は上限を読まず、set_store_profile の白名単からも外した
 } as const;
 
 export const SALES_SUBTOTAL_MODE_LABEL = { due: "会計額（サ料込・手数料除く）＝今まで", pre_tax_service: "税サ前・割引前（セット料金を含む）" } as const;

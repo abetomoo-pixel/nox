@@ -10,7 +10,7 @@ export const MUST_CHANGE_CLEAR = { must_change_password: false } as const;
 export const mustChangePasswordOf = (user: { app_metadata?: Record<string, unknown> | null } | null | undefined): boolean => user?.app_metadata?.must_change_password === true;
 
 /** 止めない道（API・認証・ログイン・デモの入口・公開面・端末・運営） */
-const EXEMPT = ["/api", "/auth", "/login", "/logout", "/demo", "/i/", "/r/", "/liff", "/legal", "/privacy", "/terms", "/lp", "/kiosk", "/ops", "/_next", "/favicon", "/icons", "/brand", "/manifest", "/sw", "/robots", "/sitemap"];
+const EXEMPT = ["/api", "/auth", "/login", "/logout", "/demo", "/i/", "/r/", "/liff", "/legal", "/help", "/privacy", "/terms", "/lp", "/kiosk", "/ops", "/_next", "/favicon", "/icons", "/brand", "/manifest", "/sw", "/robots", "/sitemap"];
 export const mustChangeExemptPathOf = (path: string): boolean => EXEMPT.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p || path.startsWith(p + "/") || path.startsWith(p + ".")));
 
 /** middleware の行き先（null＝止めない）。next は同じサイトのパスだけ */

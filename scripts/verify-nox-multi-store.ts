@@ -112,11 +112,19 @@ const has0210 = fs.existsSync("supabase/migrations/0210_first_visit_price.sql");
 // ★0277（裁定590 Q1・12/8 R2-V の張り替え＝verify_after_0277.patch）: store_copy_settings の今の定義＝0277（本番の本文＝0210 版 2 の上に v_settings_keys の 2 鍵 wish_off_deadline_days／_hm を足した物）。
 //   lib の名簿（store-copy-keys の part "settings"）にも同じ 2 鍵＝0277 を収蔵した後は 0277 の本体と突き合わせる
 const has0277 = fs.existsSync("supabase/migrations/0277_shift_flow_589.sql");
-const copyMig = has0277 ? src("supabase/migrations/0277_shift_flow_589.sql") : has0210 ? src("supabase/migrations/0210_first_visit_price.sql") : (MIG_0214_APPLIED as boolean) ? src("supabase/migrations/0214_punch_breaks.sql") : mig;
+// ★03ck（丙・相談役 12/9＝docs/tmp/plan_1203/COPYKEYS/v1_1209）: store_copy_settings の今の定義＝03ck（0293 の本文の店舗設定の鍵の名簿の 1 行だけ変えた物＝ar_deduct_cap_quarter を足し daily_pay_cap_tiers を外した）。
+//   ★番号は仮＝収蔵の時に本当の番号のファイル名に張り替える（MIG_03CK の 1 か所）
+const MIG_03CK = "supabase/migrations/0300_store_copy_keys.sql"; // ★0300（台帳 12/9 の予約）: 03ck から張り替え
+const has03ck = fs.existsSync(MIG_03CK);
+const copyMig = has03ck ? src(MIG_03CK) : has0277 ? src("supabase/migrations/0277_shift_flow_589.sql") : has0210 ? src("supabase/migrations/0210_first_visit_price.sql") : (MIG_0214_APPLIED as boolean) ? src("supabase/migrations/0214_punch_breaks.sql") : mig;
 const sqlArr = (name: string): string[] => { const m = copyMig.match(new RegExp(name + String.raw`\s+text\[\]\s*:=\s*array\[([^\]]*)\]`)); return m ? [...m[1].matchAll(/'([a-z_0-9]+)'/g)].map((x) => x[1]).sort() : ["(none)"]; };
 const copyKeysNow = (pt: "pricing" | "comp" | "settings" | "hours") => copyKeysOf(pt).filter((k) => has0210 || k !== "first_visit_in_sales");
 const keyDiff = (["pricing", "comp", "settings", "hours"] as const).filter((pt) => JSON.stringify(sqlArr(`v_${pt}_keys`)) !== JSON.stringify(copyKeysNow(pt)));
 check("(2) ★版 2 SQL の写す鍵の名簿（料金・待遇・店舗設定・営業時間）は lib の名簿と同じ・除く鍵の名簿（v_never_keys）は無い", keyDiff.length === 0 && !mig.includes("v_never_keys") && !copyMig.includes("v_never_keys"), keyDiff);
+check("(2) ★03ck（丙・相談役 12/9）店舗設定の写す鍵＝ar_deduct_cap_quarter は写す（AR 0298・receivable_policy と対）・daily_pay_cap_tiers は写さない（F 0291 で外した）・pay_split／first_half_pay_day は写さない（F の決め）＝SQL（03ck）と lib の両方",
+  has03ck && sqlArr("v_settings_keys").includes("ar_deduct_cap_quarter") && !sqlArr("v_settings_keys").includes("daily_pay_cap_tiers") && !sqlArr("v_settings_keys").includes("pay_split") && !sqlArr("v_settings_keys").includes("first_half_pay_day")
+  && STORE_SETTING_KEYS.ar_deduct_cap_quarter?.part === "settings" && STORE_SETTING_KEYS.daily_pay_cap_tiers?.part === null && STORE_SETTING_KEYS.pay_split?.part === null && STORE_SETTING_KEYS.first_half_pay_day?.part === null,
+  { has03ck, settings: sqlArr("v_settings_keys").filter((k) => ["ar_deduct_cap_quarter", "daily_pay_cap_tiers", "pay_split", "first_half_pay_day"].includes(k)) });
 // ★0279（延長指名の作り替え ②）: 料金の列の写しは 0279 の store_copy_settings（free_nom_back を足した版）があればそれで読む（無ければ 0203）
 const mig0279 = fs.existsSync("supabase/migrations/0279_ext_nom_bill_567.sql") ? src("supabase/migrations/0279_ext_nom_bill_567.sql") : mig;
 const setCols = (part: string): string[] => { const body = part === "pricing" ? mig0279.slice(mig0279.indexOf("update public.stores d set hon_fee"), mig0279.indexOf("from public.stores s where s.id = p_src and d.id = p_dst;", mig0279.indexOf("update public.stores d set hon_fee")))

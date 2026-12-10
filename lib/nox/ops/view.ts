@@ -49,6 +49,36 @@ export function opsContractRowsOf(r: Pick<OpsOrgRow, "store_count">, b: OpsBilli
     ["支払いの登録（Stripe）", b ? (b.has_subscription ? "あり（定期の契約あり）" : b.has_customer ? "顧客だけあり（定期の契約なし）" : "なし") : "—"],
   ];
 }
+// ── ★0311（束 OPSTESTER・12/9）: テスターの印（会社の詳細の「契約」の下）＝関数 ops_org_set_tester と同じ分け方（DB を知らない） ──
+export type OpsTesterCtl = { line: string; action: "set" | "unset" | null; blocked: string | null; canEdit: boolean };
+/** 今の形の 1 行と、押せる操作（無ければ null と理由）。デモの会社は null（出さない）。canEdit＝運営の管理者（担当には今の形だけ出す） */
+export function opsTesterCtlOf(o: { billing: OpsBilling | null; isDemo: boolean; orgName: string; canEdit: boolean }, now: Date): OpsTesterCtl | null {
+  if (o.isDemo) return null;
+  const b = o.billing;
+  if (!b || !b.status) return { line: "テスター：—（契約の行がありません）", action: null, blocked: null, canEdit: o.canEdit };
+  const until = fmtJst(b.trial_ends_at, false);
+  const expired = !!b.trial_ends_at && new Date(b.trial_ends_at).getTime() <= now.getTime();
+  const line = b.has_subscription ? "テスター：いいえ（定期の契約あり）"
+    : b.status === "active" ? "テスター：はい（契約なし・お試しの期限なし）"
+    : b.status === "trialing" ? `テスター：いいえ（お試し${expired ? "の期限切れ" : ""} 〜${until}）`
+    : b.status === "inactive" ? "テスター：いいえ（停止＝お試しの期限切れ）"
+    : `テスター：いいえ（${b.status === "past_due" ? "支払い遅れ" : "解約"}）`;
+  if (/^NOX-VERIFY/.test(o.orgName)) return { line, action: null, blocked: "検査の会社（NOX-VERIFY）の契約は変えられません", canEdit: o.canEdit };
+  if (b.has_subscription) return { line, action: null, blocked: "定期の契約がある会社はテスターにできません", canEdit: o.canEdit };
+  if (b.status === "active") return { line, action: "unset", blocked: null, canEdit: o.canEdit };
+  if (b.status === "trialing" || b.status === "inactive") return { line, action: "set", blocked: null, canEdit: o.canEdit };
+  return { line, action: null, blocked: "支払い遅れ・解約の会社はテスターにできません（契約の状態は Stripe が決めます）", canEdit: o.canEdit };
+}
+/** 確かめの窓の文（押す前に 1 回） */
+export function opsTesterConfirmOf(action: "set" | "unset", orgName: string, now: Date): string {
+  if (action === "set") return `${orgName} をテスターにします。お試しの期限が無くなり、契約なしで使い続けられます（停止の会社は今から書けるようになります）。運営の記録に残ります。よろしいですか`;
+  const end = fmtJst(new Date(now.getTime() + 30 * 86_400_000).toISOString(), false);
+  return `${orgName} のテスターを外し、今日から 1 か月のお試しにします（期限 ${end} ごろ）。期限を過ぎると書けなくなります。運営の記録に残ります。よろしいですか`;
+}
+export const OPS_TESTER_BTN = { set: "テスターにする", unset: "テスターを外す" } as const;
+export const OPS_TESTER_DONE = { set: "テスターにしました", unset: "テスターを外しました（1 か月のお試しにしました）" } as const;
+export const OPS_TESTER_ADMIN_ONLY = "テスターの印は運営の管理者だけが変えられます";
+
 /** DB に無いので出していない値（案＝Stripe へ取りに行く作り） */
 export const OPS_CONTRACT_NOT_SHOWN = "月額・直近の請求の結果・支払い方法の種類は、Stripe に取りに行く作りが要るので、まだ出していません";
 
@@ -65,6 +95,7 @@ export function opsLogWhatOf(l: Pick<OpsLogLike, "action" | "before" | "after">)
     case "ops.store.add": return `店を追加：${str(a.store)}（${BIZ_JA[String(a.biz_type)] ?? str(a.biz_type)}）`;
     case "ops.agency_code": return a.agency_code ? `経路を代理店（${str(a.agency_code)}）に` : `経路を直販に（前は ${b.agency_code ? `代理店（${str(b.agency_code)}）` : "直販"}）`;
     case "ops.org.reinvite": return `オーナーに招待をもう一度送った（${str(a.owner_email)}）`;
+    case "ops.org.tester": return a.tester ? `テスターにした（前は${b.status === "inactive" ? "停止" : "お試し"}）` : `テスターを外した（お試し 〜${fmtJst(typeof a.trial_ends_at === "string" ? a.trial_ends_at : null, false)}）`; // ★0311
     case "ops.onboarding": return a.onboarding_state === "done" ? "導入完了にした" : `導入の状態を「${str(a.onboarding_state)}」に`;
     case "ops.support_request": return `オーナーにサポート許可を頼んだ${a.message ? `（ひとこと：${str(a.message)}）` : ""}`; // ★0207
     case "ops.support_request_withdraw": return "サポート許可の頼みを取り下げた"; // ★0207

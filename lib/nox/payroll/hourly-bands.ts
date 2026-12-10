@@ -1,7 +1,7 @@
 // ★時間帯の時給（2026-11-24 夕・相談役の便【9】＝docs/tmp/hourly_1124/plan.md の A・枝 hourly-bands-1124・旗 HOURLY_BANDS_ON＝false）。DB を知らない純関数。
 //   器＝0175 v2 の plan_rate_bands（target 'hourly'・from_min／to_min＝営業日の分 0〜2880・value_amount＝時給）＝新しい表は作らない・mig なし。
 //   決め（相談役 11/24 夕）：帯の額は基本時給の代わり（段・保証が上回れば段・保証）／額 0 の時間は段や保証があっても 0／体入の日は今のまま（帯を使わない）／
-//     個別の時給の上書きがある人は上書きが勝つ（帯を使わない）／shift_guarantee は打刻で切った額とシフトで切った額の高い方／不足の控除は開始・終了の時刻の帯の時給／
+//     個別の時給の上書きがある人は上書きが勝つ（帯を使わない・★束 T＝裁定584 の 1 で 0 円の帯だけは効かせる＝zeroOnlySegsOf）／shift_guarantee は打刻で切った額とシフトで切った額の高い方／不足の控除は開始・終了の時刻の帯の時給／
 //     帯の重なりは画面で止める（mig なし）／書けるのは owner だけ／開始日は持たせない。
 //   帯の境は営業日の中の時刻（0〜47 時・締めより前は +24 時間＝打刻とシフトと同じ軸）。帯は from ≦ t ＜ to。帯の隙間は直前の帯を引き継ぐ（canon.ts の bandValueOf と同じ）。最初の帯より前は帯なし＝基本。
 import { bandValueOf, type RateBand } from "../rules-0175/canon";
@@ -69,3 +69,15 @@ export function hourlyBandRowsErrOf(rows: readonly { from_min: number; to_min: n
 
 /** ★相談役 11/26 の便 L2: 新しいプラン（保存の前）は時間帯の時給の枠が見えない＝「基本・保証」の枠に出す一言 */
 export const HOURLY_AFTER_SAVE_JA = "保存すると、時間帯の時給を設定できます";
+
+/** ★束 T（裁定584 の 1・案 A＝T-2）: 時給を個別に上書きしている人には、0 円の時間帯だけを効かせる。
+ *  区切りを作った「後」で、額 0 でない区切りを null（＝基本＝上書きの額）にする（帯そのものを絞ると、帯の隙間が直前の 0 円の帯を引き継いで伸びる＝canon.ts の bandValueOf）。
+ *  隣り合う同じ額はまとめる。0 円の区切りが 1 つも無ければ null（＝その日は帯を使わない＝今の上書きの式のまま・1 バイトも変えない）。 */
+export function zeroOnlySegsOf(segs: readonly BandSeg[]): BandSeg[] | null {
+  if (!segs.some((s) => s.amount === 0)) return null;
+  const out: BandSeg[] = [];
+  for (const s of segs) { const amount = s.amount === 0 ? 0 : null; const last = out[out.length - 1]; if (last && last.amount === amount) last.minutes += s.minutes; else out.push({ minutes: s.minutes, amount }); }
+  return out;
+}
+/** ★束 T（裁定584 の 1）: 上書きの人の不足の控除の時給の元（開始・終了の時刻の帯の額）＝0 円だけ残し、ほかは null（＝上書きの額） */
+export const zeroOnlyEdgeOf = (a: number | null): number | null => (a === 0 ? 0 : null);

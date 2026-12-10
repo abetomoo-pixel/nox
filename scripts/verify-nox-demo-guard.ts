@@ -60,6 +60,7 @@ const ALLOW = new Set<string>([
   "store/current" /* ★0203（■2-e）: 今見ている店の cookie だけ（DB に書かない・旗 false は 404・デモは 1 店＝切り替えを出さない） */,
   "payroll/adjustment/add", "payroll/adjustment/delete", "payroll/finalize", "payroll/mark-paid", "payroll/preview", "payroll/tax-overview",
   "payroll/reopen", "payroll/tax-report-csv",
+  "payroll/first-half", "payroll/first-half/issue", // ★0291（束 F・裁定571 B-1）: 前半分の支払いの読みと発行＝guardPayroll（給与の確定の route と同じ C・関数 first_half_pay_issue_bulk は service_role だけ）
   "payment/record", "advance/issue", "advance/cancel", "transport/issue", "transport/cancel", "incentive/publish", "incentive/cancel",
   "advance/issue-bulk", "transport/issue-bulk", // ★mig0157（裁定302／304・2026-09-25）: 一括発行＝単発と同じ C（RPC が二重防御・デモ org も可）
   "mine/norm-progress", "store/okuri-mode", // ★便 M2-1（裁定326-3）: mine/norm-set は削除（set_cast_norm_self は 0160 で drop＝cast の自己設定は廃止）
@@ -78,7 +79,7 @@ const ALLOW = new Set<string>([
 ]);
 
 // D) 運営（★夜便 2026-11-20 N5・枝 night1120-ops-console）: 運営コンソールの道＝店の会社に属さない運営者だけ（requireOperatorApi＝getUser → ops_operators → aal2・旗 false は 404）。デモのユーザーは運営者の表に居ない＝404。
-const OPS = new Set<string>(["ops/inquiries/[id]" /* ★0212（2026-11-25 17:05:45 適用）: 問い合わせの返事・状態・ポイント・取り消し・2 店目を足す（運営専用） */, "ops/operators", "ops/operators/[id]/invite", "ops/operators/[id]/active", "ops/operators/[id]/role", "ops/operators/[id]/mfa-reset", "ops/me/password" /* ★0209（起票155 の 2・2026-11-25）: 運営者の管理（管理者だけ・旗 MIG_0209_APPLIED の後ろ）と自分のパスワード */, "ops/orgs/[id]/support-ask" /* ★0207（2026-11-25）: サポート許可を頼む・取り下げ（運営専用） */, "ops/orgs/[id]/stores" /* ★0203（■2-a）: 店を追加（旗の後ろ） */, "ops/orgs", "ops/orgs/[id]/invite", "ops/orgs/[id]/agency", "ops/orgs/[id]/onboarding", "ops/orgs/[id]/assist" /* ★枝 night1121-ops-v2（0202b 版 4 の画面・旗 MIG_0202B_APPLIED の後ろ） */]);
+const OPS = new Set<string>(["ops/inquiries/[id]" /* ★0212（2026-11-25 17:05:45 適用）: 問い合わせの返事・状態・ポイント・取り消し・2 店目を足す（運営専用） */, "ops/operators", "ops/operators/[id]/invite", "ops/operators/[id]/active", "ops/operators/[id]/role", "ops/operators/[id]/mfa-reset", "ops/me/password" /* ★0209（起票155 の 2・2026-11-25）: 運営者の管理（管理者だけ・旗 MIG_0209_APPLIED の後ろ）と自分のパスワード */, "ops/orgs/[id]/support-ask" /* ★0207（2026-11-25）: サポート許可を頼む・取り下げ（運営専用） */, "ops/orgs/[id]/stores" /* ★0203（■2-a）: 店を追加（旗の後ろ） */, "ops/orgs", "ops/orgs/[id]/invite", "ops/orgs/[id]/agency", "ops/orgs/[id]/onboarding", "ops/orgs/[id]/tester" /* ★0311（束 OPSTESTER・12/9）: テスターの印を付ける／外す（運営の管理者だけ・旗 MIG_0311_APPLIED の後ろ） */, "ops/orgs/[id]/assist" /* ★枝 night1121-ops-v2（0202b 版 4 の画面・旗 MIG_0202B_APPLIED の後ろ） */]);
 
 function walk(dir: string, out: string[]) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

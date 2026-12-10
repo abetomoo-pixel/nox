@@ -10,6 +10,7 @@ import { nextWageLineOf, nextWageOfPay, type NextWagePayLike } from "@/lib/nox/p
 import { periodLabelOf } from "./slide"; // ★裁定338（0168・便 P168）
 import type { FrozenAdjustment } from "./adjust";
 import { wageSpanLabelOf, wageSpansOf } from "./wage-spans"; // ★便 PR-1 R-2（裁定416）: 時給の区間行
+import { DAILY_PAID_HANDED_LABEL, FIRST_HALF_PAID_HANDED_LABEL, PAY_TWICE_WITHHOLDING_NOTE, firstHalfWhLabelOf, secondHalfWhLabelOf } from "./pay-split"; // ★裁定571（案 B-1・月 2 回払い）: 源泉の 2 行と「前半分 支払済み（お渡し）」の行
 import { PUNCH_BREAK_NOTE_KIND, workHoursBreakLineOf } from "../punch/break-view"; // ★起票170（便 M の M2-8）: 明細の「勤務 ○ 時間（休憩 ○ 分を除く）」
 
 export type BreakdownPayLike = {
@@ -40,6 +41,9 @@ export type BreakdownPayLike = {
   arDeduct?: number; advanceDeduct?: number; okuriDeduct?: number;
   adjBefore?: number; adjAfter?: number; adjustOverflow?: number;
   dailyPaidGross?: number; dailyWithheld?: number; dailyWithholdingShort?: number; // ★0156（裁定309-6）: 日払い済み（無ければ 0）
+  /** ★裁定571（案 B-1）: 前半分の支払い（額面・源泉 W1・D1・D2）＝月 2 回払いの店で前半分の行があった人だけ（pay.ts の PayResult・凍結 pay） */
+  firstHalf?: { gross: number; withholding: number; days: number; secondHalfDays: number; advanceGross?: number; advanceWithheld?: number } | null;
+  advanceWithheld?: number; // ★0291（裁定575-1）: 前払で引いた源泉（あるときだけ）
   taxMode?: string; net?: number;
 };
 /** ★2026-11-19（相談役 ②）: 売上の基準が小計の店の明細に出す 1 行（請求額の店には出さない） */
@@ -97,7 +101,7 @@ export function systemOfLineKey(key: string): string | null {
   return null;
 }
 const sysOn = (systems: Record<string, unknown> | null | undefined, k: string | null): boolean => !systems || !k || systems[k] !== false;
-export type Breakdown = { earn: BreakdownLine[]; ded: BreakdownLine[]; earnTotal: number; dedTotal: number; net: number; whLabel: string; overflow: number };
+export type Breakdown = { earn: BreakdownLine[]; ded: BreakdownLine[]; earnTotal: number; dedTotal: number; net: number; whLabel: string; overflow: number; /** ★裁定571-3: 月 2 回払いで前半分の支払いがある人だけ＝説明の 1 行（警告ではない） */ payTwiceNote?: string };
 
 const yen = (n: number) => "¥" + n.toLocaleString("en-US");
 const z = (v: number | undefined | null) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -297,7 +301,12 @@ export function breakdownLinesOf(input: BreakdownInput): Breakdown {
   const adjB = input.adjustments?.before ?? [], adjA = input.adjustments?.after ?? [];
   for (const [i, a] of adjB.entries()) dpush(`adj-b${i}`, a.reason || "調整控除（源泉前）", z(a.amount));
   dpush("adjBeforeHidden", adjB.length ? "調整控除（源泉前・明細非表示）" : "調整控除（源泉前）", z(p.adjBefore) - adjB.reduce((s, a) => s + z(a.amount), 0));
-  dpush("withholding", whLabel432Of(p), z(p.withholding)); // ★裁定432: 区分・指定額のラベル（旧データは従来どおり）
+  // ★裁定571（案 B-1）: 前半分の支払いがある人だけ源泉を 2 行（前半分 W1＝発行の時に引いた額・後半分 W2＝pay.withholding）。無い人は従来の 1 行のまま（1 字も同じ）
+  const fh = p.firstHalf && z(p.firstHalf.gross) > 0 ? p.firstHalf : null;
+  // ★0291（裁定575-1）: 前払で引いた源泉は源泉の行に足す（月末の withholding＝月の式 − 前払の源泉＝足すと月の式）＝負の行を作らない。無い人は 0＝今の行と同じ
+  const advH1 = fh ? z(fh.advanceWithheld) : 0, advH2 = z(p.advanceWithheld);
+  if (fh) dpush("withholdingFirstHalf", firstHalfWhLabelOf(whLabel432Of(p)), z(fh.withholding) + advH1);
+  dpush("withholding", fh ? secondHalfWhLabelOf(whLabel432Of(p)) : whLabel432Of(p), z(p.withholding) + advH2); // ★裁定432: 区分・指定額のラベル（旧データは従来どおり）
   for (const [i, a] of adjA.entries()) dpush(`adj-a${i}`, a.reason || "調整控除（源泉後）", z(a.amount));
   dpush("adjAfterHidden", adjA.length ? "調整控除（源泉後・明細非表示）" : "調整控除（源泉後）", z(p.adjAfter) - adjA.reduce((s, a) => s + z(a.amount), 0));
   dpush("normPenalty", "ノルマ未達", z(p.normPenalty));
@@ -319,13 +328,17 @@ export function breakdownLinesOf(input: BreakdownInput): Breakdown {
     const byMonth = new Map<string, number>(); for (const l of prior.filter((x) => x.kind === "okuri")) byMonth.set(l.period, (byMonth.get(l.period) ?? 0) + z(l.amount)); // 方式が分からない画面は月ごとに 1 行
     for (const [per, amt] of [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b))) dpush(`okuriPrior-${per}`, `送り（${priorMonthLabelOf(per, input.period)}）`, amt); // ★0239
   }
-  dpush("dailyPaid", "日払い済み", z(p.dailyPaidGross)); // ★0156（裁定309-6）: 支給後控除（無ければ 0＝行は出ない）
+  // ★裁定571（案 B-1）: 日払い済み（dailyPaidGross＝額面の和）のうち前半分を「前半分 支払済み（お渡し）」＝P1 − W1 の行に分ける（W1 は上の源泉の前半分の行）。
+  //   源泉の前半分の行＋お渡しの行＝P1＝日払い済みから外した額＝控除の合計は今と同じ。前半分の無い人は「日払い済み」1 行のまま（1 字も同じ）
+  const fhGross = fh ? Math.min(z(p.dailyPaidGross), z(fh.gross)) : 0;
+  if (fh) dpush("firstHalfPaid", FIRST_HALF_PAID_HANDED_LABEL, fhGross - z(fh.withholding));
+  dpush("dailyPaid", advH1 + advH2 > 0 ? DAILY_PAID_HANDED_LABEL : "日払い済み", z(p.dailyPaidGross) - fhGross - advH1 - advH2); // ★0291: 前払で源泉を引いた人は「日払い済み（お渡し）」＝額面 − 引いた源泉 // ★0156（裁定309-6）: 支給後控除（無ければ 0＝行は出ない）
   for (const [i, e] of (p.employeeDeductions ?? []).entries()) dpush(`empDed-${i}`, e.label, z(e.amount)); // ★裁定432 ③: 社員の控除＝入れた項目だけ（明細 PDF・CSV・/mine も同じ行）
 
   const earnTotal = earn.filter((l) => !l.sub && !l.info).reduce((s, l) => s + l.amount, 0);
   const dedTotal = ded.reduce((s, l) => s + l.amount, 0);
   const overflow = z(p.adjustOverflow);
-  return { earn, ded, earnTotal, dedTotal, net: earnTotal - dedTotal + overflow, whLabel: whLabel432Of(p), overflow };
+  return { earn, ded, earnTotal, dedTotal, net: earnTotal - dedTotal + overflow, whLabel: whLabel432Of(p), overflow, ...(fh ? { payTwiceNote: PAY_TWICE_WITHHOLDING_NOTE } : {}) }; // ★裁定571-3: 前半分の無い人はキーなし
 }
 
 /** 303-3: 一覧の時間セル。0h かつ日数>0 は「打刻なし／不完全」の注記（303 追補1）（値は変えない）。hours が無ければ "-" */

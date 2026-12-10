@@ -14,7 +14,7 @@
 import { roundYen, roundPt1, floorYen, withholding1021Of } from "./money";
 import { canonApplyOf, canonNextWageOf, canonOutcomeOf, type CanonCtx, type CanonOutcome, type NextWage } from "./rules-0175/canon"; // ★便 P175-prep P-5（裁定418）: フラグ true のときだけ collect が input.rules0175 を渡す
 import { adjustOf, effectiveAdjustmentsOf, type AdjustmentRow } from "./payroll/adjust"; // 裁定258／264: run 別調整控除（純関数・roundYen は money.ts）
-import { autoWithholdingOf, effectiveWithholdingOf, employeeDeductionLinesOf, employeeDeductionsTotalOf, type EmployeeDeductionRow, type WithholdingKind } from "./payroll/withholding-kind"; // ★裁定432: 源泉区分と控除の入れ方
+import { ADVANCE_WITHHOLDING_FORMULA, autoWithholdingOf, effectiveWithholdingOf, isAutoWithholdingKind, employeeDeductionLinesOf, employeeDeductionsTotalOf, type EmployeeDeductionRow, type WithholdingKind } from "./payroll/withholding-kind"; // ★裁定432: 源泉区分と控除の入れ方
 import { bonusOf, bonusTiersOf } from "./bonus-tiers";
 import { bandHourlyOf, type BandSeg } from "./payroll/hourly-bands"; // ★時間帯の時給（枝 hourly-bands-1124・旗 HOURLY_BANDS_ON＝false の間は collect が渡さない＝1 バイト同値） // ★便 P173 T-2（起票110）: 達成ボーナスの多段（純関数）
 
@@ -244,6 +244,10 @@ export type Product = {
   type: "drink" | "champ" | "bottle" | "food" | "other"; // ★裁定272-4: food／other（バック計算は kind 別＝food/other は 0）
 };
 
+/** ★裁定571（案 B-1）: 前半分の支払いの行の和（額面・源泉・D1）と後半分の日数 D2 */
+export type FirstHalfPay = { gross: number; withholding: number; days: number; secondHalfDays: number; /** ★裁定572-9: 結果だけ＝指定額（月の合計）がある人のその額 */ overrideTotal?: number;
+  /** ★0291（裁定575-1・束 F Q2）: 1〜15 日に渡した前払（purpose なし）の額面と引いた源泉＝前半分の累計に入る（前半分の行がある人だけ・無ければキーなし） */ advanceGross?: number; advanceWithheld?: number };
+
 export type PayInput = {
   cast: {
     hon: number; jonai: number; dohan: number; days: number; sales: number;
@@ -316,6 +320,15 @@ export type PayInput = {
   //   advance（前払・仮払＝控除なし）は従来どおり支給後控除（日払い済み）だけ。未指定＝両方 0（golden 不変）。
   dailySettlementGross?: number;
   dailyAdvanceGross?: number;
+  // ★裁定571（案 B-1・半月ごとの独立計算・2026-12-02）: 前半分の支払い（daily_pays purpose 'first_half'・取消でない・控除する月＝この期）。
+  //   gross＝額面 P1・withholding＝発行の時に引いた源泉 W1（行の値・ここでは計算し直さない）・days＝D1（行の値）・secondHalfDays＝D2（計算期間のうち 16 日〜末日の暦日数）。
+  //   渡したときだけ：後半分の源泉＝源泉の式(総支給 − 源泉前の調整 − 日次精算 − P1, D2)。使い残しの控除は回さない。W1 は dailyWithheld（凍結）に入っている＝ここでは引かない。
+  //   未指定（月 1 回の店・前半分の行が無い人）＝従来と 1 バイト同値（golden 不変）。
+  firstHalf?: FirstHalfPay;
+  // ★0291（裁定575-1＝前払の源泉 案 A 累計・束 F）: 前払（daily_pays kind 'advance'・purpose なし・取消でない）を渡す時に引いた源泉の和。
+  //   月末は「月の式 − これ」を引く（負は返す＝束 F Q3）。指定額の人は max(0, 指定額 − これ)（束 F Q4）。月 2 回の店で前半分の行がある人は 16 日〜の前払の分だけ（1〜15 日の分は firstHalf の累計）。
+  //   未指定・0＝従来と 1 バイト同値（golden 不変）。式は advanceSettleWithholdingOf の 1 か所（札＝withholding-kind.ts の ADVANCE_WITHHOLDING_FORMULA）。
+  advanceWithheld?: number;
   // ★0172（裁定349）: 雇用の甲欄／乙欄（扶養控除等申告書の提出あり＝甲・なし＝乙）。税額表は器なし（起票113＝第 2 期）＝源泉は 0 のまま・区分だけ凍結に残す
   taxClass?: EmployeeTaxClass;
   // ★便 P175-prep P-5（裁定418 CANON 型・0175 v2）: 報酬率軸のスライド・支給率・倍率・規定・免除・提案の文脈。未指定＝従来と 1 バイト同値（golden 不変）。RULES_0175_APPLIED=false の間は collect が渡さない
@@ -398,6 +411,8 @@ export type PayResult = {
   dailyWithholdingShort?: number;
   dailySettlementGross?: number; // ★0172（裁定349）: 日次精算の合計（課税ベースから除外した額・あるときだけ）
   dailyAdvanceGross?: number;    // ★0172（裁定349）: 前払の合計（支給後控除のみ・あるときだけ）
+  firstHalf?: FirstHalfPay;      // ★裁定571（案 B-1）: 前半分の支払いがある人だけ（月の源泉の合計＝withholding（後半分）＋firstHalf.withholding（前半分））
+  advanceWithheld?: number;      // ★0291（裁定575-1）: 前払で引いた源泉の和（月末の源泉＝月の式 − これ・あるときだけ＝0 の人はキーなし）
   taxClass?: EmployeeTaxClass;   // ★0172（裁定349）: 雇用の甲／乙（雇用のときだけ・表示用＝税額は計算しない＝裁定432）
   // ★裁定432: 区分を渡した cast だけキーを持つ（凍結の互換）。withholdingAuto＝自動額・withholdingOverride＝指定額（あるときだけ）・employeeDeductions＝入れた行だけ
   withholdingKind?: WithholdingKind;
@@ -645,6 +660,17 @@ export function fixedDedOf(
             : d.amount),
     0,
   );
+}
+
+/** ★0291（裁定575-1＝前払の源泉 案 A・束 F）: 月末の源泉の精算（式の差し替え点 TS の 1 か所・SQL は advance_withholding_step の 1 か所）。
+ *  札（withholding-kind.ts の ADVANCE_WITHHOLDING_FORMULA）が "cumulative"（今）のとき：月末＝月の式 − 前払で引いた源泉（負＝返す）。
+ *  指定額の人（overridden）＝max(0, 指定額 − 前払で引いた源泉)（束 F Q4・B-1 の 572-9 と同じ形）。
+ *  "per_payment"（差し替え）のとき：前払の源泉はその回で完結＝月末は呼ぶ側が「残りの報酬と残りの日数」で月の式を作って monthly に渡す（ここは引かない）。 */
+export function advanceSettleWithholdingOf(a: { monthly: number; advanceWithheld: number; overridden: boolean }): number {
+  const w = Math.trunc(a.advanceWithheld);
+  if (!(w > 0)) return a.monthly;
+  if (ADVANCE_WITHHOLDING_FORMULA === "per_payment") return a.monthly;
+  return a.overridden ? Math.max(0, a.monthly - w) : a.monthly - w;
 }
 
 /** 源泉（精密仕様 §0.3・裁定23/23-b で確定）: 委託のみ。
@@ -935,17 +961,31 @@ export function payOf(input: PayInput): PayResult {
   const dailySettlement = input.dailySettlementGross ?? 0;
   const dailyAdvance = input.dailyAdvanceGross ?? 0;
   const taxBase = Math.max(0, gross - adj.before - dailySettlement);
+  // ★裁定571（案 B-1）: 前半分の行がある人だけ、後半分の課税の基礎から P1 を外し（taxBase2）、日数を D2 にする。無い人は下の式が今の文のまま（1 バイト同値）
+  const fh = input.firstHalf && input.firstHalf.gross > 0 ? input.firstHalf : null;
+  const taxBase2 = fh ? Math.max(0, taxBase - fh.gross - (fh.advanceGross ?? 0)) : taxBase; // ★0291: 1〜15 日の前払も前半分の累計に入る（無い人は 0＝今の式）
+  const whDays = fh ? Math.max(0, fh.secondHalfDays) : input.periodDays;
   const wkind = input.withholdingKind ?? null; // ★裁定432: 区分を渡したときだけ区分の式（hostess＝従来の委託と同値・other_fee＝定率・manual／none＝0）
   // ★0188（裁定434 ④・T17 ②）: 二重控除の除外＝日次精算（settlement）は settlement_cycle='daily' の店だけ（RPC が拒否）。daily の店は日次で完結（課税ベースから除外＝上の dailySettlement）・
   //   それ以外の店は前払（advance）だけ＝課税ベースを変えず支給後控除だけ。したがって月次の 5,000 円×日数の控除と日次の 5,000 円×1 日が同じ期で重なることは無い。
   //   区分の自動額は税率表（withholding-rates.ts）を支払日で引く（withholdingPayDate・省略＝今日）。
-  const withholdingAuto = wkind ? autoWithholdingOf(wkind, taxBase, input.periodDays, input.withholdingPayDate) : withholdingOf(taxBase, input.periodDays, input.taxMode, input.taxClass);
-  const withholdingFull = wkind ? effectiveWithholdingOf(wkind, withholdingAuto, input.withholdingOverride) : withholdingAuto;
+  const withholdingAuto = fh
+    ? (wkind ? autoWithholdingOf(wkind, taxBase2, whDays, input.withholdingPayDate) : withholdingOf(taxBase2, whDays, input.taxMode, input.taxClass)) // ★裁定571: 後半分＝(残り − 5,000×D2)
+    : wkind ? autoWithholdingOf(wkind, taxBase, input.periodDays, input.withholdingPayDate) : withholdingOf(taxBase, input.periodDays, input.taxMode, input.taxClass);
+  // ★裁定572-9: 指定額（裁定432-②＝その期の源泉の額の上書き）は月の合計と読む＝前半分の行がある人の後半分＝max(0, 指定額 − W1)。前半分の無い人は今の文のまま
+  const overrideHalf = fh && typeof input.withholdingOverride === "number" && Number.isFinite(input.withholdingOverride) && input.withholdingOverride >= 0 ? Math.max(0, Math.trunc(input.withholdingOverride) - fh.withholding - (fh.advanceWithheld ?? 0)) : null;
+  const withholdingFull = fh && overrideHalf != null
+    ? (wkind ? effectiveWithholdingOf(wkind, withholdingAuto, overrideHalf) : withholdingAuto)
+    : wkind ? effectiveWithholdingOf(wkind, withholdingAuto, input.withholdingOverride) : withholdingAuto;
   const empDedLines = wkind === "manual" ? employeeDeductionLinesOf(input.employeeDeductions) : []; // ★裁定432 ③: 社員の控除＝入れた分だけ
   const empDed = employeeDeductionsTotalOf(empDedLines);
-  const dailyPaid = input.dailyPaidGross ?? dailySettlement + dailyAdvance;
+  const dailyPaid = input.dailyPaidGross ?? dailySettlement + dailyAdvance + (fh ? fh.gross : 0); // ★裁定571: 前半分の額面 P1 も支給後控除（collect の dailyPaidGross には入っている）
   const dailyWithheld = input.dailyWithheld ?? 0;
-  const withholding = withholdingFull;
+  // ★0291（裁定575-1・案 A 累計）: 前払で引いた源泉がある人だけ月末で精算（advanceSettleWithholdingOf＝式の 1 か所）。無い人は今の文のまま（1 バイト同値）
+  const advWh = typeof input.advanceWithheld === "number" && Number.isFinite(input.advanceWithheld) && input.advanceWithheld > 0 ? Math.trunc(input.advanceWithheld) : 0;
+  const withholding = advWh > 0
+    ? advanceSettleWithholdingOf({ monthly: withholdingFull, advanceWithheld: advWh, overridden: wkind != null && isAutoWithholdingKind(wkind) && (fh ? overrideHalf != null : typeof input.withholdingOverride === "number" && Number.isFinite(input.withholdingOverride) && input.withholdingOverride >= 0) })
+    : withholdingFull;
   const dailyWithholdingShort = 0;
   // ★0154 D3（裁定293-3）: ノルマ未達の罰金も撤去＝常に 0（normPenaltyOf は純関数として残す・normConfig は検知の器）。
   const normPenalty = 0;
@@ -1017,6 +1057,8 @@ export function payOf(input: PayInput): PayResult {
     ...(dailyPaid || dailyWithheld ? { dailyPaidGross: dailyPaid, dailyWithheld, dailyWithholdingShort } : {}), // ★0156: 日払いがある cast だけキーを持つ（golden 不変）
     ...(dailySettlement ? { dailySettlementGross: dailySettlement } : {}), // ★0172（裁定349）: 種別別の合計（あるときだけ）
     ...(dailyAdvance ? { dailyAdvanceGross: dailyAdvance } : {}),
+    ...(fh ? { firstHalf: { gross: fh.gross, withholding: fh.withholding, days: fh.days, secondHalfDays: fh.secondHalfDays, ...(overrideHalf != null && wkind ? { overrideTotal: Math.trunc(input.withholdingOverride as number) } : {}), ...(fh.advanceGross ? { advanceGross: fh.advanceGross, advanceWithheld: fh.advanceWithheld ?? 0 } : {}) } } : {}), // ★0291: 1〜15 日の前払がある人だけ
+    ...(advWh > 0 ? { advanceWithheld: advWh } : {}), // ★0291（裁定575-1）: 前払で源泉を引いた人だけキーを持つ（golden 不変） // ★裁定572-9: 指定額の人だけ月の合計の指定額を残す // ★裁定571（案 B-1）: 前半分の行がある人だけキーを持つ（凍結の互換・golden 不変）
     ...(input.taxMode === "雇用" && input.taxClass ? { taxClass: input.taxClass } : {}), // ★0172（裁定349）: 雇用の甲／乙（雇用のときだけ）
     ...(wkind ? { withholdingKind: wkind, withholdingAuto, ...(withholdingFull !== withholdingAuto || typeof input.withholdingOverride === "number" ? { withholdingOverride: withholdingFull } : {}) } : {}), // ★裁定432
     ...(empDedLines.length ? { employeeDeductions: empDedLines, employeeDeductionTotal: empDed } : {}), // ★裁定432 ③
