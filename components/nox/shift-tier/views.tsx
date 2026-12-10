@@ -59,7 +59,8 @@ export function TierTableEditor({ rows, onSave, onRemove, busy = false }: {
         <span>〜</span>
         <TimeInput value={d.end} onChange={(x) => set({ ...d, end: x })} ariaLabel="出勤の終了" width={104} after={d.start || undefined} />
       </span>
-      <span style={{ display: "inline-flex", gap: 6, marginLeft: "auto" }}>
+      {/* ★門 h27（2026-12-10・相談役 14:55）: 主ボタンは行の中央（verify-nox-actions-center・裁定240／244 の .nox-actions）＝右寄せ（marginLeft auto）をやめ、ボタンの組を 1 行使って中央に */}
+      <span className="nox-actions" style={{ flexBasis: "100%", gap: 6 }}>
         <button type="button" disabled={busy} onClick={() => void save(key, d, isBase)} style={{ ...t.btnGold, ...t.btnSm }}>保存</button>
         {removable && <button type="button" disabled={busy} onClick={() => void remove(key)} style={{ ...t.btnGhost, ...t.btnSm }}>外す</button>}
         {key === "new" && <button type="button" disabled={busy} onClick={() => setAdding(null)} style={{ ...t.btnSm, border: "none", background: "transparent", color: "var(--sub)" }}>やめる</button>}
