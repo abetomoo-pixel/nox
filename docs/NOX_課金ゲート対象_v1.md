@@ -449,10 +449,27 @@ kiosk_provision（新規 kiosk の追加＝拡大操作）
 - check_overstay_add
 - check_overstay_settle
 
+### A40. 0291（1 本・束 F・裁定571 月 2 回払い B-1・当てる前の下書き・規則A形でゲート内蔵＝billing_writable_of(v_org)・service_role だけ）
+
+- first_half_pay_issue_bulk
+
+### A41. 0292（6 本・束 T・起票168＝出勤の時刻の段・当てる前の下書き＝合図の後に当てた日時を足す・規則A形でゲート内蔵）
+
+- shift_tier_set
+- shift_tier_remove
+- shift_tier_assign
+- shift_tier_exclude_set
+- shift_tier_run_now
+- shift_tier_realign
+
+### A42. 0293（1 本・束 T・裁定579 シフトの時間・当てる前の下書き・規則A形でゲート内蔵）
+
+- set_store_shift_hours
+
 ## B. 除外（99本）
 
 ### B(a) 構造除外＝authenticated 実行不可（service/内部・28本）→ ゲート不要（B7 回避型(1)）
-approval_apply / ar_policy_ok / audit_log_write / audit_log_write_service / cast_create_apply /
+approval_apply / ar_policy_ok / audit_log_write / audit_log_write_service / cast_create_apply / **advance_withholding_step**（0291＝束 F・裁定575-1 前払の源泉の式・内部専用 4 ロール revoke・書かない純計算） /
 cast_sales_aggregate / check_group_due / check_recalc / check_round_amount / **nom_unit4_key** / **nom_type_summary**（mig0119＝R-2b 補助・IMMUTABLE/STABLE の純ヘルパー・4者 revoke＝呼び出し元の公開 RPC が二重防御済み＝原則8 の check_round_amount 型） / **check_tax_round**（mig0113＝税丸め・IMMUTABLE・4者 revoke 済＝教訓43） / comp_plan_slide_check /
 consent_ok / daily_report_aggregate / get_cast_mynumber / payroll_finalize / payroll_mark_paid /
 payroll_reopen / print_claim / print_result / stock_on_check_line / stock_on_check_void /
@@ -553,7 +570,7 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 ### B(i) 保留裁定による除外（10本・2026-08-17）
 | 関数 | 適用原理 |
 |---|---|
-| receivable_collect / receivable_mark_deduct | **清算**（売掛の回収＝過去取引の清算。payroll 同型・止めると事故） |
+| receivable_collect / receivable_mark_deduct / receivable_unmark_deduct | **清算**（売掛の回収＝過去取引の清算。payroll 同型・止めると事故）。★売掛の束（0298・2026-12-08 起草）: receivable_unmark_deduct＝給与天引きの印を外す（本人の同意の撤回・支払いが止まった店でも止めない＝mark と同じ） |
 | daily_report_close / daily_report_reclose | **清算・事実記録**（過去営業日の締め＝集計スナップの確定。新規の金銭記録を作らない） |
 | shift_wish_submit / shift_wish_withdraw | **事実記録**（cast の希望提出。BANZEN 0014「希望提出除外」前例と一致・設計 v1.1 §4 文言修正で明文化） |
 | set_cast_tax_profile / set_cast_sensitive | **給与前提**（税区分・口座＝給与支払いの前提入力。no_tax blocker 解消経路を失効中も塞がない） |
@@ -791,6 +808,24 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - check_group_paid
 
 （対象 228→**232**・除外 311→**313**・全数 539→**545**（0278〜0282 で ＋6））
+
+### B(bd). 0292 新設の除外（7本・束 T・内部専用 6＝4 ロール revoke・grant なし／読むだけ 1＝shift_tier_realign_preview（書かない＝課金ゲートなし・SECURITY DEFINER・authenticated だけ）・当てる前の下書き）
+
+- shift_tier_period_key_of
+- shift_tier_period_range_of
+- shift_tier_sales_of
+- shift_tier_apply
+- shift_tier_apply_all
+- shift_tier_realign_rows
+- shift_tier_realign_preview
+
+（対象 232→**239**・除外 313→**320**・全数 545→**559**（0292・0293 で ＋14））
+
+### B(be). 0311 新設の除外（1本・束 OPSTESTER・service_role 専用＝4 ロール revoke → service_role に grant・当てる前の下書き＝合図の後に当てた日時を足す）
+
+- 構造除外（B(a)・B(ai) と同列＝運営コンソールの route から admin で呼ぶ・会社をまたぐ運営の操作＝店の課金ゲートの外。課金の状態（org_billing.status）を運営の管理者が替える関数そのもの＝ゲートを持たない）: ops_org_set_tester
+
+（除外 322→**323**・全数 568→**569**（0311 ＋1＝B +1）・ゲートを持つ関数は門 3 の後の数のまま）
 
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
