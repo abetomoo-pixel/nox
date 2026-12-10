@@ -68,7 +68,7 @@ export function opsFilterOf(rows: readonly OpsOrgRow[], f: { kind: string; route
     && (!q || r.org_name.toLowerCase().includes(q) || (r.owner_email ?? "").toLowerCase().includes(q)));
 }
 
-/** テナント追加の欄の検査（関数と同じ形＝先に画面で止める） */
+/** 会社を追加の欄の検査（関数と同じ形＝先に画面で止める） */
 export type NewOrgForm = { orgName: string; storeName: string; bizType: string; ownerEmail: string; agencyCode: string; tester: boolean };
 export function newOrgFormErrOf(f: NewOrgForm): string | null {
   const on = f.orgName.trim(), sn = f.storeName.trim(), em = f.ownerEmail.trim(), code = f.agencyCode;

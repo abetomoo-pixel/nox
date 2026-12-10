@@ -67,7 +67,7 @@ check("(5) 運営のログインと MFA＝運営の殻は戻しを持たない�
 //   戻り先は自分のサイトの中の 5 種類のページだけ（相談の一覧・1 件／窓口の一覧・1 件／会社の 1 件）。通らなければ今までどおり運営の最初の画面。DB は使わない。
 {
   const U = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
-  const OK_NEXT = ["/ops/leads", `/ops/leads/${U}`, "/ops/inquiries", `/ops/inquiries/${U}`, `/ops/orgs/${U}`];
+  const OK_NEXT = ["/ops/leads", `/ops/leads/${U}`, "/ops/inquiries", `/ops/inquiries/${U}`, `/ops/orgs/${U}`, "/ops/orgs", "/ops/more" /* ★運営の画面の作り直し（相談役 12/10 16:05 の決め 5・下書き 版 2）: 会社の一覧とその他 */];
   const NG_NEXT: unknown[] = [
     // 外の URL・スキーム・// ・\
     "https://example.com", `https://example.com/ops/leads/${U}`, "http://example.com/ops/leads", "//example.com", "//example.com/ops/leads", "/\\example.com", "\\\\example.com", "javascript:alert(1)", `/ops/leads/${U}:80`, `/ops/leads/${U}\\`, `/ops/leads//${U}`, `/ops//leads/${U}`, `/ops/leads/${U}@example.com`,
@@ -76,7 +76,7 @@ check("(5) 運営のログインと MFA＝運営の殻は戻しを持たない�
     // ログインと 6 桁の画面（ぐるぐる回らない）
     "/ops/login", "/ops/login?again=1", `/ops/login?next=/ops/leads/${U}`, "/ops/mfa", "/ops/mfa?next=/ops/leads",
     // ほかの運営の画面・会社の下の画面（決めに無い）
-    "/ops", "/ops/", "/ops/me", "/ops/operators", "/ops/orgs", "/ops/orgs/", "/ops/orgs/new", `/ops/orgs/${U}/assist`, `/ops/orgs/${U}/`, "/ops/leads/", `/ops/leads/${U}/`, `/ops/inquiries/${U}/x`, "/ops/leads/new", "/ops/leadsx", "/ops/inquiriesx",
+    "/ops", "/ops/", "/ops/me", "/ops/operators", "/ops/orgs/", "/ops/orgsx", "/ops/more/", "/ops/morex", `/ops/more/${U}`, "/ops/orgs/new", `/ops/orgs/${U}/assist`, `/ops/orgs/${U}/`, "/ops/leads/", `/ops/leads/${U}/`, `/ops/inquiries/${U}/x`, "/ops/leads/new", "/ops/leadsx", "/ops/inquiriesx",
     // 店の側・公開の側
     "/dashboard", "/master/system", "/master/system?tab=support", "/login", "/", "/api/ops/orgs",
     // ? と #
@@ -89,7 +89,7 @@ check("(5) 運営のログインと MFA＝運営の殻は戻しを持たない�
     "/ops/leads/" + "a".repeat(OPS_NEXT_MAX - 10), "/".repeat(OPS_NEXT_MAX + 1), "", null, undefined, 0, true, ["/ops/leads"], ["/ops/leads", "https://example.com"], { toString: () => "/ops/leads" },
   ];
   const ngHit = NG_NEXT.filter((x) => opsNextOf(x) !== null);
-  check("(6-1) 通す＝5 種類のページだけ（相談の一覧・1 件／窓口の一覧・1 件／会社の 1 件）・返す字は入れた字と同じ", OK_NEXT.length === 5 && OK_NEXT.every((x) => opsNextOf(x) === x), OK_NEXT.map((x) => opsNextOf(x)));
+  check("(6-1) 通す＝7 種類のページだけ（相談の一覧・1 件／窓口の一覧・1 件／会社の 1 件・★版 2 会社の一覧・その他）・返す字は入れた字と同じ", OK_NEXT.length === 7 && OK_NEXT.every((x) => opsNextOf(x) === x), OK_NEXT.map((x) => opsNextOf(x)));
   check(`(6-2) 断る＝外の URL・// ・\\ ・: ・? ・# ・.. ・ログインと 6 桁の画面・ほかの運営の画面・会社の下の画面・uuid でない形・201 字以上・空・文字列でない物（${NG_NEXT.length} 例）`, ngHit.length === 0 && NG_NEXT.length >= 70 && OPS_NEXT_MAX === 200 && ("/ops/leads/" + "a".repeat(OPS_NEXT_MAX - 10)).length === 201, ngHit);
   check("(6-3) 戻り先が無い・通らない時の行き先は今までと 1 字も同じ（/ops/login・/ops/login?again=1・/ops/mfa・/ops）",
     opsLoginPathOf() === "/ops/login" && opsLoginPathOf({}) === "/ops/login" && opsLoginPathOf({ again: true }) === "/ops/login?again=1" && opsLoginPathOf({ again: false, next: null }) === "/ops/login" && opsMfaPathOf() === "/ops/mfa" && opsMfaPathOf(null) === "/ops/mfa" && opsLandOf() === "/ops" && opsLandOf(null) === "/ops"
@@ -132,9 +132,11 @@ check("(5) 運営のログインと MFA＝運営の殻は戻しを持たない�
     ["app/ops/inquiries/page.tsx", 'await requireOperatorPage({ next: "/ops/inquiries" });'],
     ["app/ops/inquiries/[id]/page.tsx", "const { id } = await params;\n  const op = await requireOperatorPage({ next: `/ops/inquiries/${id}` });"],
     ["app/ops/orgs/[id]/page.tsx", "const { id } = await params;\n  const op = await requireOperatorPage({ next: `/ops/orgs/${id}` });"],
+    ["app/ops/orgs/page.tsx", "const op = await requireOperatorPage({ next: \"/ops/orgs\" });"], // ★版 2（決め 5）
+    ["app/ops/more/page.tsx", "const op = await requireOperatorPage({ next: \"/ops/more\" });"], // ★版 2（決め 5）
   ];
   const pagesWithNext = walk(path.join("app", "ops")).filter((f) => /requireOperator(?:Admin)?Page\(\{[^)]*\bnext\b/.test(src(f))).map((f) => f.split(path.sep).join("/")).sort();
-  check("(6-10) 自分のパスを関所に渡すのは 5 種類のページと 6 桁の画面だけ（旗の 404 は今のまま・ほかの運営のページは 1 字も変えない）",
+  check("(6-10) 自分のパスを関所に渡すのは 7 種類のページ（★版 2 で会社の一覧とその他を足した）と 6 桁の画面だけ（旗の 404 は今のまま・ほかの運営のページは 1 字も変えない）",
     pass5.every(([f, w]) => src(f).includes(w)) && JSON.stringify(pagesWithNext) === JSON.stringify([...pass5.map(([f]) => f), "app/ops/mfa/page.tsx"].sort())
     && src("app/ops/leads/page.tsx").includes("if (!mig0245On()) notFound();") && src("app/ops/leads/[id]/page.tsx").includes("if (!mig0245On()) notFound();") && src("app/ops/inquiries/page.tsx").includes("if (!mig0212On()) notFound();") && src("app/ops/inquiries/[id]/page.tsx").includes("if (!mig0212On()) notFound();")
     && ["app/ops/page.tsx", "app/ops/orgs/new/page.tsx", "app/ops/orgs/[id]/assist/page.tsx"].every((f) => src(f).includes("await requireOperatorPage();")) && src("app/ops/me/page.tsx").includes("await requireOperatorPage();") && src("app/ops/operators/page.tsx").includes("await requireOperatorAdminPage();"), pagesWithNext);

@@ -37,7 +37,7 @@ type Store = { id: string; name: string };
 import { OPS_DEFAULT, PAYMENT_METHOD_LABEL, PUNCH_METHOD_LABEL, opsPatchErrorOf, opsPatchOf, opsProfileOf, type OpsProfile, castPunchOffOf, castPunchMethodsOf, CAST_PUNCH_OFF_NOTE } from "@/lib/nox/store/ops-profile"; // 純関数＝lib（setup page（server）と共用）
 import { KIOSK_PUNCH_OFF_WARN } from "@/lib/nox/store/ops-profile"; // ★0233（食い違い #174）
 import { mig0233On } from "@/lib/nox/rules-0175/flag"; // ★0233
-import { MID_PAY_OPTIONS, SETTLEMENT_CYCLE_OPTIONS, midPayOf, settlementCycleOf } from "@/lib/nox/payroll/settlement-cycle"; // ★0172（裁定349・便 P172）: 店設定 2 キー
+import { MID_PAY_OPTIONS, MID_PAY_OPTIONS_0291, MID_PAY_TIP_0291, SETTLEMENT_CYCLE_OPTIONS, midPayOf, settlementCycleOf } from "@/lib/nox/payroll/settlement-cycle"; // ★0172（裁定349・便 P172）: 店設定 2 キー
 import { FIRST_HALF_PAY_DAY_LABEL, FIRST_HALF_PAY_DAY_TIP, PAY_SPLIT_FIELD_LABEL, PAY_SPLIT_FIELD_TIP, PAY_SPLIT_OPTIONS, firstHalfPayDayInputOf, firstHalfPayDayOf, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 店設定 2 キー（支払いの回数・前半分の支払日）
 import { SHIFT_AUTO_CONFIRM_OPTIONS, autoConfirmHoursOf } from "@/lib/nox/shift/auto-confirm"; // ★0172（裁定380・便 P172）: 自動確定時間
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
@@ -308,8 +308,8 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
               <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4 }}>店負担のカード決済手数料（経費の見込み）は 料金・会計 › 会計設定 の「カード手数料（店の負担）」の率で別に集計します。</span>
             </div>}
             {on("payprof") && <label style={{ display: "block", minWidth: 0 }}>
-              <span style={label}>途中払い<InfoTip>前払（仮払）は控除なし＝期の精算で控除</InfoTip></span>
-              <span data-mid-pay="1" style={{ display: "block" }}><SegSelect value={form.mid_pay} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, mid_pay: v }))} options={MID_PAY_OPTIONS} ariaLabel="途中払い" /></span>{/* ★M-82 */}
+              <span style={label}>途中払い<InfoTip>{mig0291On() ? MID_PAY_TIP_0291 : "前払（仮払）は控除なし＝期の精算で控除"}</InfoTip></span>
+              <span data-mid-pay="1" style={{ display: "block" }}><SegSelect value={form.mid_pay} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, mid_pay: v }))} options={mig0291On() ? MID_PAY_OPTIONS_0291 : MID_PAY_OPTIONS} ariaLabel="途中払い" /></span>{/* ★M-82 */}
             </label>}
             {/* ★裁定560（Agoora 2026-11-29・月 2 回払い）: 支払いの回数＝月 1 回（既定・鍵なし）／月 2 回。締め（確定）は月 1 回のまま＝給与の計算はこの鍵を読まない。「途中払い」とは別の軸 */}
             {on("payprof") && mig0291On() && <label style={{ display: "block", minWidth: 0 }}>{/* ★0291: 旗 true（白名単に pay_split が入った後）だけ */}

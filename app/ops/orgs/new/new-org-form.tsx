@@ -1,5 +1,5 @@
 "use client";
-// ★運営コンソール 版 1（夜便 2026-11-20 N5）: テナント追加の欄（画面の案 §4）。押したら確かめ 1 回 → POST /api/ops/orgs → 詳細へ。結果の文は押したボタンの近く。
+// ★運営コンソール 版 1（夜便 2026-11-20 N5）: 会社を追加の欄（画面の案 §4）。押したら確かめ 1 回 → POST /api/ops/orgs → 詳細へ。結果の文は押したボタンの近く。
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -30,7 +30,7 @@ export default function NewOrgFormView() {
   const lbl = (s: string, need = false) => <span style={t.fieldLabel}>{s}{need && <span style={{ color: "var(--bad)" }}>（必須）</span>}</span>;
   return (
     <section style={{ ...t.card, maxWidth: 560, margin: "0 auto" }} data-ops-new="1">
-      <h1 style={{ ...t.cardTitle, fontSize: 16, margin: "0 0 12px" }}>テナントを追加</h1>
+      <h1 style={{ ...t.cardTitle, fontSize: 16, margin: "0 0 12px" }}>会社を追加</h1>
       <div style={{ display: "grid", gap: 12 }}>
         <label style={{ display: "grid", gap: 4 }}>{lbl("会社名", true)}<input value={f.orgName} maxLength={60} onChange={(e) => set({ orgName: e.target.value })} style={t.input} /></label>
         <label style={{ display: "grid", gap: 4 }}>{lbl("店名", true)}<input value={f.storeName} maxLength={60} onChange={(e) => set({ storeName: e.target.value })} style={t.input} /></label>
@@ -51,7 +51,7 @@ export default function NewOrgFormView() {
         </label>
       </div>
       <div className="nox-actions" style={{ marginTop: 16 }}>
-        <Link href="/ops" style={{ ...t.btnGhost, textDecoration: "none" }}>やめる</Link>
+        <Link href="/ops/orgs" style={{ ...t.btnGhost, textDecoration: "none" }}>やめる</Link>
         <button type="button" style={t.btnGold} disabled={busy} onClick={() => void submit()} data-ops-create="1">{busy ? "作成中…" : "作成して招待を送る"}</button>
       </div>
       {msg && <div data-ops-new-msg={msg.ok ? "ok" : "err"}><Message kind={msg.ok ? "success" : "error"} style={{ margin: "10px 0 0" }}>{msg.text}</Message></div>}

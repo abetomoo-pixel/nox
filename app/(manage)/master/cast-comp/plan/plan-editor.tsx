@@ -30,6 +30,7 @@ import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep P-3
 import { mig0279On } from "@/lib/nox/rules-0175/flag"; // ★束 E-3（U12）: 延長時のバック額
 import { PLAN_AXIS_CONFIRM_TEXT, PLAN_REWARD_AXIS_LABEL, planAxisNeedsConfirmOf, planRewardAxisOf, planRewardAxisPatchOf, slideFieldsOf, STORE_AXIS_SHORT, type PlanRewardAxis } from "@/lib/nox/rules-0175/settings";
 import { rewardAxisOf } from "@/lib/nox/store-systems"; // ★便 P175-prep P-3（裁定412 追補）→★便 M5 M-36: 表示だけ（planRewardAxisPatchOf は使わない）
+import { EXT_NOM_EFFECT_NOTE } from "@/lib/nox/pricing/ext-shimei"; // ★EXT2 版 2（V2・案）
 import {
   SlideInput, compErrJa, secTitle, BackTab, PRODUCT_BACK_OPTIONS, productBackArgsOf, productBackErrOf,
   type Plan, type Slide, type BackModeRow, type CompRow, type BackDef, type ProductBackMode,
@@ -646,6 +647,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
               <label style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>場内指名 <MoneyInput value={shown.jonai} onChange={(v) => setExtBack({ ...shown, jonai: v })} disabled={!isOwner || extBackBusy} width={110} ariaLabel="延長場内指名のバック" /></label>
               {isOwner && extBack && <button type="button" data-plan-ext-back-save="1" style={{ ...t.btnGold, ...t.btnSm }} disabled={extBackBusy} onClick={() => void save()}>{extBackBusy ? "保存中…" : "保存"}</button>}
               {isOwner && extBack && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={extBackBusy} onClick={() => setExtBack(null)}>やめる</button>}
+              <span data-ext-nom-note="plan" style={{ flexBasis: "100%", fontSize: 11.5 }}>{EXT_NOM_EFFECT_NOTE}</span>{/* ★EXT2 版 2（V2・7 節の推奨イ・案） */}
             </div>
           );
         })()}

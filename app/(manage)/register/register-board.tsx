@@ -42,6 +42,7 @@ import ReservationPanel from "./reservation-panel";
 import DrinkClaimQueue from "./drink-claim-queue";
 import BottleKeepPanel from "./bottle-keep-panel";
 import { mdJa } from "@/lib/nox/register/closed-void"; // ★食い違い 39: 前の営業日の伝票の窓の見出し
+import { extSwitchDoneV2Of, EXT_SWITCH_TITLE_V2, EXT_SWITCH_BAD_RULE_V2 } from "@/lib/nox/register/e2-time"; // ★EXT2 版 2（V2・U2＝版で出し分け・案）: 別の行（ほかの束が触る 69〜76 行の import の塊に当てない）
 import ClosedChecksPanel from "./closed-checks-panel"; // ★裁定514-2（#63／#39）: 会計を完了した伝票の取消（店長以上・★裁定526・527＝締めた日も画面では止めない／領収書を先に取り消してから伝票）と、領収書を後から出す入口
 import { keptLineIdsOf } from "@/lib/nox/register/kept-lines"; // ★裁定314（便 AB-7）: キープ済みの行の判定（check_line_id の一致）
 import LineKeepButton from "@/components/nox/line-keep-button";
@@ -1750,11 +1751,11 @@ export default function RegisterBoard({
     setExtRuleBusy(false);
     if (error) {
       const m = error.message ?? "";
-      setMsg({ to: MSG_DETAIL, kind: "bad", text: m.includes("bad rule") ? "この延長パターンはこの伝票では使えません（開卓時点のメニューのみ）" : m.includes("has payments") ? "入金の後は延長パターンを変えられません（訂正は伝票の取消から）" : m.includes("not open") ? "この伝票は締められています" : isBillingLocked(m) ? BILLING_LOCKED_MSG : rpcErrJaCommon(m) });
+      setMsg({ to: MSG_DETAIL, kind: "bad", text: m.includes("bad rule") ? (check.ext_rule_ver === 2 ? EXT_SWITCH_BAD_RULE_V2 /* ★EXT2 版 2（V2・案）: 新しい版の伝票＝延長が始まった後の長さ違い（0280）。前の版は今の字 */ : "この延長パターンはこの伝票では使えません（開卓時点のメニューのみ）") : m.includes("has payments") ? "入金の後は延長パターンを変えられません（訂正は伝票の取消から）" : m.includes("not open") ? "この伝票は締められています" : isBillingLocked(m) ? BILLING_LOCKED_MSG : rpcErrJaCommon(m) });
       return;
     }
     const label = check.ext_menu_snap?.find((x) => x.rule_id === ruleId)?.label ?? "延長パターン";
-    setMsg({ to: MSG_DETAIL, kind: "ok", text: `延長パターンを「${label}」に切り替えました（確定済みの延長は新しい単価で引き直し）` });
+    setMsg({ to: MSG_DETAIL, kind: "ok", text: check.ext_rule_ver === 2 ? extSwitchDoneV2Of(label) /* ★EXT2 版 2（V2・U2＝版で出し分け・案）: 新しい版は付いた回を引き直さない（0280 check_set_ext_rule） */ : `延長パターンを「${label}」に切り替えました（確定済みの延長は新しい単価で引き直し）` });
     autoTimeKeyRef.current = null;
     await loadCheck(check.id);
   }
@@ -3484,7 +3485,7 @@ export default function RegisterBoard({
             return (
               <span style={{ position: "relative", display: "inline-flex" }} data-ext-pattern="1">
                 <button type="button" style={{ ...btnLight, opacity: extRuleBusy ? 0.45 : 1 }} disabled={extRuleBusy} aria-expanded={extAutoMenu}
-                  title="自動延長の延長パターン（切替は確定済みの延長を新単価で引き直します）"
+                  title={check.ext_rule_ver === 2 ? EXT_SWITCH_TITLE_V2 : "自動延長の延長パターン（切替は確定済みの延長を新単価で引き直します）"} /* ★EXT2 版 2（V2・U2・案） */
                   onClick={() => setExtAutoMenu((v) => !v)}>
                   延長パターン: {cur?.label ?? `${check.ext_min}分 ${yen(check.ext_fee)}`} ▾
                 </button>

@@ -57,8 +57,9 @@ function blocksOf(md: string): Block[] {
 
 const cell: React.CSSProperties = { border: "1px solid var(--line)", padding: "6px 8px", verticalAlign: "top", textAlign: "left", fontSize: 12.5 };
 
-/** 本文 1 節。images＝この節の絵（置き場にある物だけが来る＝load.ts） */
-export default function HelpMd({ md, ids, images = [] }: { md: string; ids: ReadonlySet<number>; images?: HelpImage[] }) {
+/** 本文 1 節。images＝この節の絵（置き場にある物だけが来る＝load.ts）。
+ *  ★作り直し（相談役 12/10 17:45・下書き）: steps＝番号の箇条（1. ）を見本の「操作の流れ」の番号つきの箱にする（手順の節だけ・字はそのまま） */
+export default function HelpMd({ md, ids, images = [], steps = false }: { md: string; ids: ReadonlySet<number>; images?: HelpImage[]; steps?: boolean }) {
   const blocks = blocksOf(md);
   const placed = new Set<number>();
   const imgEl = (g: HelpImage, k: string) => { const src = helpImageSrcOf(g.名前); return src ? <HelpImageView key={k} src={src} caption={g.説明} /> : null; };
@@ -89,6 +90,18 @@ export default function HelpMd({ md, ids, images = [] }: { md: string; ids: Read
               <tbody>{b.rows.slice(1).map((r, ri) => <tr key={ri}>{r.map((c, ci) => <td key={ci} style={cell}>{inline(c, ids, `td${bi}-${ri}-${ci}`)}</td>)}</tr>)}</tbody>
             </table>
           </div>
+        );
+        if (steps && b.kind === "ol") return (
+          <ol key={bi} className="nox-help-steps" data-help-steps="1" start={b.items[0]?.no ? Number(b.items[0].no) : undefined}>
+            {b.items.map((it, ii) => (
+              <li key={ii} className="nox-help-step">
+                <span className="nox-help-stepnum num" aria-hidden="true">{it.no}</span>
+                <div className="nox-help-step-body">{inline(it.text, ids, `li${bi}-${ii}`)}
+                  {it.sub.length > 0 && <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{it.sub.map((x, si) => <li key={si}>{inline(x, ids, `ls${bi}-${ii}-${si}`)}</li>)}</ul>}
+                  {imgsUnder(bi, it.no).map((g, gi) => imgEl(g, `img-${bi}-${ii}-${gi}`))}
+                </div>
+              </li>))}
+          </ol>
         );
         const Tag = b.kind === "ol" ? "ol" : "ul";
         return (

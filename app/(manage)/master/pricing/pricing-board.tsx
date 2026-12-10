@@ -44,7 +44,7 @@ import MasterPageHead from "../master-page-head";
 import PricingPanel from "../pricing-panel";
 import RankShiftTimeCard from "./rank-shift-time-card"; // ★0208（N6）
 import ExtShimeiCard from "./ext-shimei-card"; // ★0217（起票167）: 延長指名（ON／OFF・額）＝指名・同伴料金の枠の中
-import { extShimeiAmountOf } from "@/lib/nox/pricing/ext-shimei";
+import { extShimeiAmountOf, EXT_NOM_EFFECT_NOTE } from "@/lib/nox/pricing/ext-shimei";
 import { priceDisplaySwitchConfirmOf, priceDisplaySwitchNoteOf, taxSavedTextOf } from "@/lib/nox/pricing/price-display-switch"; // ★束 N1（12/3・312 案 A）: 内税⇄外税は換算しない＝切り替える時に確かめる
 import FirstVisitCard from "./first-visit-card"; // ★0210（起票140）: 初回料金（旗の後ろ）
 import { firstVisitErrJa, firstVisitShadowBlockOf } from "@/lib/nox/register/first-visit"; // ★0210 v2（相談役 11/25 の便 F【F5】の決め）: 初回の区分のセットの行が当たらない並びになる保存は止める
@@ -2126,6 +2126,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                     <option value="50/100">指名料 50%・バック 100%</option>
                     <option value="0/0">延長指名料なし・バックなし</option>
                   </select>
+                  <span data-ext-nom-note="pricing" style={{ display: "block", fontSize: 11.5, marginTop: 4 }}>{EXT_NOM_EFFECT_NOTE}</span>{/* ★EXT2 版 2（V2・7 節の推奨イ・案） */}
                 </label>
               )}
               <label style={{ fontSize: 12, color: "var(--sub)" }}>同伴料金（人数分加算）

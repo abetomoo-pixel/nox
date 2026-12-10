@@ -24,6 +24,7 @@ import OpsLoginForm from "../app/ops/login/login-form";
 import OpsMfaForm from "../app/ops/mfa/mfa-form";
 import OpsShell from "../app/ops/ops-shell";
 import OrgList from "../app/ops/org-list";
+import OpsHome from "../app/ops/ops-home"; // ★運営の画面の作り直し（相談役 12/10 15:45・下書き）: ホーム（3 つの数・優先して対応・道具なしの一覧）
 import NewOrgFormView from "../app/ops/orgs/new/new-org-form";
 import OrgDetail, { type OpsLogRow } from "../app/ops/orgs/[id]/org-detail";
 import { daysAgoJa, opsNextStepOf, opsProgressOf, type OpsOrgRow } from "../lib/nox/ops/labels";
@@ -75,6 +76,7 @@ const SCREENS: { key: string; html: string }[] = [
   { key: "mfa-enroll", html: wrap(React.createElement(OpsMfaForm, { initial: { kind: "enroll", factorId: "f", qr: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/>", secret: "JBSWY3DPEHPK3PXP" } })) },
   { key: "mfa-verify", html: wrap(React.createElement(OpsMfaForm, { initial: { kind: "verify", factorId: "f" } })) },
   { key: "list", html: wrap(React.createElement(OpsShell, { name: "Agoora", children: React.createElement(OrgList, { rows }) })) },
+  { key: "home", html: wrap(React.createElement(OpsShell, { name: "Agoora", waiting: 2, children: React.createElement(OpsHome, { rows: [...rows, { ...base, org_id: "00000000-0000-4000-8000-000000000004", org_name: "CLUB 見本 支払い遅れ", kind: "past_due", billing_status: "past_due" }, { ...base, org_id: "00000000-0000-4000-8000-000000000005", org_name: "CLUB 見本 期限間近", kind: "trial", billing_status: "trialing", trial_ends_at: "2026-11-27T05:41:16Z" }, { ...base, org_id: "00000000-0000-4000-8000-000000000006", org_name: "CLUB 見本 期限切れ", kind: "inactive", billing_status: "inactive", trial_ends_at: "2026-11-20T05:41:16Z" }], billing: {}, nowIso: NOW, waitingBy: { [base.org_id]: 2 } }) })) }, // ★版 3・版 4: 優先して対応の札（支払い遅れ・未対応 n 件・期限間近・期限切れ）を出して量る。★作り直し（下書き 版 2）: 未対応 2 件（帯の赤い数の札＝運営の殻の中だけ濃い赤・ホームの赤の数と枠）・導入中・管理している会社
   { key: "new", html: wrap(React.createElement(OpsShell, { name: "Agoora", children: React.createElement(NewOrgFormView) })) },
   { key: "detail", html: wrap(React.createElement(OpsShell, { name: "Agoora", children: React.createElement(OrgDetail, { row: base, logs, nowIso: NOW }) })) },
   { key: "detail-done", html: wrap(React.createElement(OpsShell, { name: "Agoora", children: React.createElement(OrgDetail, { row: rows[1], logs, nowIso: NOW }) })) },

@@ -7,8 +7,15 @@
  *   h(5) 絵の「下」の 5 つの形（数字・数字の中・英字・丸数字・小見出しの名前）
  *   h(6) 柵の外・静的・noindex・DB と外の通信を持たない・/lp と規約に触れない
  *   h(7) 差し込み口（askSlot・headerRight）は空の時に今のまま
+ *   ★作り直し（相談役 12/10 17:45・下書き）:
+ *   h(8) よく検索される操作＝固定の 5 語・3 つの入口の行き先・左の「よく使うガイド」は分け方の絞り込み（記事 1 本ではない）・?c= は束の名前だけ通す
+ *   h(9) 右上＝ログインしていない時「ログイン」・ログイン中「画面に戻る」・見本の「デモ画面へ」「NOX デモを開く」「役に立った」は出さない
+ *   h(10) 探す欄＝見本の字と「検索する」・ボタンの字は折り返さない（white-space: nowrap）
+ *   h(11) 記事＝ページのまま・操作の流れ（番号の箱）・注意は赤（--danger）・金は見出しと飾りだけ・束に無い「このガイドでできること」は作らない
+ *   ★版 2（相談役 12/10 18:20）: h(8) の 5 語は札の字と探す語を分けて見る（「源泉徴収」の札は「源泉」で探す）・h(12) 解決しないときはのボタンは字の下に中央・h(13) 殻の地は背景の色だけ
  */
 import fs from "node:fs";
+import { HELP_POPULAR_WORDS, HELP_QUICK, HELP_RAIL_GUIDES, HELP_ALERT_SECTIONS, helpCatOf, helpCatHrefOf, helpRailKeyOf } from "../lib/nox/help/nav";
 import { helpBundleOf, helpInnerHitOf, helpRefSplitOf, helpImageSrcOf, helpImageSectionOk, helpSubKeyOf, helpUnderOf, HELP_BUNDLE_PATH } from "../lib/nox/help/bundle";
 
 let pass = 0;
@@ -44,13 +51,34 @@ check("h(5) 絵の「下」の形（小見出しの頭の字・中は -N）", he
 
 // h(6)
 const pg = src("app/help/page.tsx"), ap = src("app/help/[id]/page.tsx"), mw = src("lib/supabase/middleware.ts");
-const files = ["app/help/page.tsx", "app/help/[id]/page.tsx", "app/help/help-shell.tsx", "lib/nox/help/bundle.ts", "lib/nox/help/load.ts", "components/nox/help/help-md.tsx", "components/nox/help/help-image.tsx", "components/nox/help/help-index.tsx"];
+const files = ["app/help/page.tsx", "app/help/[id]/page.tsx", "app/help/help-shell.tsx", "lib/nox/help/bundle.ts", "lib/nox/help/load.ts", "components/nox/help/help-md.tsx", "components/nox/help/help-image.tsx", "components/nox/help/help-index.tsx", "components/nox/help/help-drawer.tsx", "lib/nox/help/nav.ts"];
 check("h(6) 静的・noindex・束に無い id は作らない", pg.includes('export const dynamic = "force-static";') && pg.includes("robots: { index: false, follow: false }") && ap.includes("export const dynamicParams = false;") && ap.includes("robots: { index: false, follow: false }"));
 check("h(6b) 柵の外：app/(manage) の外・middleware の PROTECTED に /help が無い", fs.existsSync("app/help/page.tsx") && !fs.existsSync("app/(manage)/help") && !/PROTECTED = \[[^\]]*"\/help"/.test(mw));
 check("h(6c) DB・外の通信・env を持たない／/lp と規約に触れない", files.every((f) => { const s = src(f); return !/createClient|supabase|fetch\(|process\.env/.test(s) && !/["'`]\/lp|\/terms|lib\/nox\/legal|lib\/nox\/terms/.test(s); }));
 
 // h(7)
 check("h(7) 差し込み口は空の時に今のまま（質問箱は出さない・右上はログイン）", src("components/nox/help/help-index.tsx").includes('{askSlot && <div style={{ marginTop: 12 }} data-help-ask-slot="1">{askSlot}</div>}') && src("app/help/help-shell.tsx").includes("{headerRight === undefined ? HELP_LOGIN_LINK : headerRight}"));
+
+// h(8)〜h(11)（作り直し・12/10 17:45）
+const idx = src("components/nox/help/help-index.tsx"), shell = src("app/help/help-shell.tsx"), drawer = src("components/nox/help/help-drawer.tsx");
+const names = b.分け方.map((g) => g.名前);
+check("h(8) よく検索される操作は固定の 5 語・入口 3 つの行き先・よく使うガイドは分け方の絞り込み", HELP_POPULAR_WORDS.map((w) => w.label).join() === "初期設定,延長,シフト,領収書,源泉徴収" && HELP_POPULAR_WORDS.map((w) => w.q).join() === "初期設定,延長,シフト,領収書,源泉"
+  && idx.includes("onClick={() => run(w.q)}")
+  && HELP_QUICK.map((q) => q.href).join() === [helpCatHrefOf("はじめに"), "/help#categories", helpCatHrefOf("困ったとき")].join()
+  && HELP_RAIL_GUIDES.every((g) => g.cat !== null && names.includes(g.cat) && g.href === helpCatHrefOf(g.cat) && !/\/help\/\d/.test(g.href))
+  && ["はじめに", "困ったとき"].every((n) => names.includes(n)) && helpRailKeyOf("毎日の営業") === "register" && helpRailKeyOf("お知らせ") === null);
+check("h(8b) ?c= は束の分け方の名前だけ通す", helpCatOf("困ったとき", b.分け方) === "困ったとき" && helpCatOf("<x>", b.分け方) === null && helpCatOf(null, b.分け方) === null && helpCatHrefOf("報酬と給与") === "/help?c=%E5%A0%B1%E9%85%AC%E3%81%A8%E7%B5%A6%E4%B8%8E#articles");
+check("h(9) 右上＝ログイン／画面に戻る・デモへの道と「役に立った」を出さない", shell.includes('data-help-head="login">ログイン</Link>') && shell.includes('data-help-head="back">画面に戻る</a>')
+  && files.every((f) => !/デモ画面へ|NOX デモを開く|役に立った|改善が必要|href="\/demo/.test(src(f))));
+check("h(10) 探す欄＝見本の字と「検索する」・ボタンの字は折り返さない", idx.includes('placeholder="例：延長料金の変更、打刻、給与"') && idx.includes('data-help-search-go="1">検索する</button>')
+  && /\.nox-help-search button \{[^}]*white-space: nowrap/.test(idx) && /\.nox-help-tag \{[^}]*white-space: nowrap/.test(idx) && /\.nox-help-more button \{[^}]*white-space: nowrap/.test(idx)
+  && /\.nox-help-toggle \{[^}]*white-space: nowrap/.test(shell) && drawer.includes('aria-controls="nox-help-rail"'));
+check("h(11) 記事＝ページ・操作の流れの箱・注意は赤・金は飾りだけ・束に無い欄は作らない", ap.includes('sec("手順", "操作の流れ", a.本文.手順)') && src("components/nox/help/help-md.tsx").includes('className="nox-help-steps"')
+  && /\.nox-help-alert \{[^}]*border-left: 4px solid var\(--danger\)/.test(ap) && HELP_ALERT_SECTIONS.join() === "できないこと"
+  && !/このガイドでできること/.test(ap) && !/color: var\(--champ\)/.test(ap));
+check("h(12) 解決しないときはのボタンは字の下に中央（390 も同じ＝狭い幅で横並びに戻さない）", /\.nox-help-callout \{[^}]*flex-direction: column; align-items: center; text-align: center;/.test(idx)
+  && !/justify-content: space-between[^}]*\}\s*\.nox-help-callout strong/.test(idx) && !/@media[^{]*\{[^@]*\.nox-help-callout \{[^}]*(display: flex|flex-direction: row|justify-content)/.test(idx));
+check("h(13) 殻の地はログインの背景の色だけ（loginBg の中央寄せの flex を持ち込まない＝狭い幅で中身の幅に広がって切れる）", !shell.includes("...t.loginBg") && shell.includes("background: t.loginBg.background") && /\.nox-help-shell \{[^}]*width: 100%/.test(shell));
 
 if (fails.length) { console.error(`✗ verify:nox-help 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help OK (${pass} checks)`);

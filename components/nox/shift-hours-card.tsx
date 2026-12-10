@@ -57,12 +57,21 @@ export default function ShiftHoursCard({ storeId }: { storeId: string }) {
                 const f = forms[r.dow] ?? { start: "", end: "" };
                 const set = (p: Partial<F>) => setForms((x) => ({ ...x, [r.dow]: { ...f, ...p } }));
                 const same = !r.shift_start_hm;
+                const blank = !f.start && !f.end; // ★束 F2（相談役 12/10 17:50 の決め 2・(ア)）: 欄が空＝営業時間と同じ。時刻の部品は空の時に営業開始の時刻を薄く出す（time-input.tsx:113）ため、この欄だけ部品を出さず「営業時間と同じ」と見せる（部品は触らない）
+                const sameBtn = (edge: "start" | "end") => ( // 押すと営業時間の時刻を入れる＝そこから変える（保存するまで DB は変わらない）
+                  <span className="nox-time" style={{ minWidth: 120 }} data-shift-hours-blank={r.dow}>
+                    <button type="button" className="nox-time-btn num" data-empty="1" onClick={() => set({ start: r.open_hm ?? "", end: r.close_hm ?? "" })}
+                      aria-label={`${DOW_LABELS[r.dow]}曜 シフトの${edge === "start" ? "始まり" : "終わり"}（営業時間と同じ・押すと営業時間の時刻を入れて変えられます）`}>
+                      <span>営業時間と同じ</span>
+                    </button>
+                  </span>
+                );
                 return (
                   <tr key={r.dow} data-shift-hours-dow={r.dow}>
                     <td style={{ fontWeight: 800 }}><DowMark label={DOW_LABELS[r.dow]} closed={false} /></td>
                     <td className="num">{fmtHoursLabel(r)}</td>
-                    <td><TimeInput value={f.start} onChange={(v) => set({ start: v })} maxHour={23} width={120} ariaLabel={`${DOW_LABELS[r.dow]}曜 シフトの始まり`} /></td>
-                    <td><TimeInput value={f.end} onChange={(v) => set({ end: v })} maxHour={47} after={f.start || r.open_hm} width={120} closeAt={r.close_hm} ariaLabel={`${DOW_LABELS[r.dow]}曜 シフトの終わり`} /></td>
+                    <td>{blank ? sameBtn("start") : <TimeInput value={f.start} onChange={(v) => set({ start: v })} maxHour={23} width={120} ariaLabel={`${DOW_LABELS[r.dow]}曜 シフトの始まり`} />}</td>
+                    <td>{blank ? sameBtn("end") : <TimeInput value={f.end} onChange={(v) => set({ end: v })} maxHour={47} after={f.start || r.open_hm} width={120} closeAt={r.close_hm} ariaLabel={`${DOW_LABELS[r.dow]}曜 シフトの終わり`} />}</td>
                     <td><span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
                       <button style={{ ...t.btnGold, ...t.btnSm, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => void save(r.dow, f)} data-shift-hours-save={r.dow}>保存</button>
                       <button style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy || same} onClick={() => void save(r.dow, { start: "", end: "" })} data-shift-hours-reset={r.dow}>営業時間と同じにする</button>

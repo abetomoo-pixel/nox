@@ -9,6 +9,9 @@ export const SETTLEMENT_CYCLE_OPTIONS: ReadonlyArray<readonly [SettlementCycle, 
   ["monthly", "月次（暦日数 28〜31）"], ["half", "半月（13〜16）"], ["weekly", "週次（7）"], ["daily", "日次（1）"],
 ];
 export const MID_PAY_OPTIONS: ReadonlyArray<readonly [MidPay, string]> = [["none", "なし"], ["advance", "前払（仮払・控除なし）"]];
+/** ★F の字の直し（相談役 12/10 17:40 の (3)）: 0291 の後＝前払は渡す時に源泉を引く（ほかの控除は月末）＝「控除なし」を外した選び先。画面は mig0291On() で出し分ける */
+export const MID_PAY_OPTIONS_0291: ReadonlyArray<readonly [MidPay, string]> = [["none", "なし"], ["advance", "前払（仮払）"]];
+export const MID_PAY_TIP_0291 = "前払（仮払）は渡す時に源泉だけを引きます（この月の前払の累計に月の式を当てた差）。送りなどのほかの控除と源泉の精算は月末の給与でします";
 
 export function settlementCycleOf(settings: Record<string, unknown> | null | undefined): SettlementCycle {
   const v = settings?.settlement_cycle;

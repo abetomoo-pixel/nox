@@ -1,4 +1,4 @@
-// ★運営コンソール 版 1（夜便 2026-11-20 N5）: /ops/orgs/[id]＝テナントの詳細（オーナー・経路・導入・導入の状況・運営の記録）。
+// ★運営コンソール 版 1（夜便 2026-11-20 N5）: /ops/orgs/[id]＝会社の詳細（オーナー・経路・導入・導入の状況・運営の記録）。
 //   読むもの＝ops_org_list の 1 行（運営者の確かめつき）と ops_audit_logs（この会社・新しい順 20 件・経路の履歴 5 件）。書くのは /api/ops/orgs/[id]/*。
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";

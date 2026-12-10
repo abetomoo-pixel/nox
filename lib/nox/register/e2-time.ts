@@ -129,7 +129,12 @@ export const CLOSE_BLOCK_OVERSTAY_JA = "時刻を過ぎた先払いの答えが�
 /** ★束 E-2 版 2 の f：新しい版の伝票（ext_rule_ver=2）で回に結ばれる行（サーバの 'use ext cancel'＝m0280 の check_remove_line の鏡）＝「削除」でなく延長の回の取消から */
 export const extLineOfV2 = (l: { fee_kind?: string | null; time_auto?: boolean | null; kind?: string }): boolean =>
   l.fee_kind === "ext_hon_shimei" || l.fee_kind === "ext_jonai_shimei" || (!l.time_auto && (l.fee_kind === "extension" || (l.fee_kind === "vip_charge" && l.kind === "charge")));
-export const EXT_V2_REMOVE_JA = "新しい版の伝票の延長の行は、延長の回の取消から直します";
+// ★EXT2 版 2（night_1210・V2＝画面の字・案＝決め待ち EXT2-D2）: 削除の title は「新しい版」の字を店に出さない（段 3 の後は全店が新しい版になるため）
+export const EXT_V2_REMOVE_JA = "延長の行は、会計タブの「延長の回」から回ごとに取り消します（取り消した回は記録に残ります）";
+/** ★EXT2 版 2（V2・U2＝版で出し分け・案）: 新しい版の伝票（ext_rule_ver=2）で延長パターンを切り替えた時の字。前の版の伝票は今の字のまま（register-board.tsx の中・p173 (1-2) の pin） */
+export const extSwitchDoneV2Of = (label: string): string => `延長パターンを「${label}」に切り替えました。次の延長から新しい単価です（もう付いた延長の額はそのままです）`;
+export const EXT_SWITCH_TITLE_V2 = "自動延長の延長パターン（切り替えると次の延長から新しい単価になります）";
+export const EXT_SWITCH_BAD_RULE_V2 = "延長が始まった後は、同じ長さのパターンにだけ切り替えられます";
 
 /** 「＋」の窓を出すか（0283 の後）：人数単位のセットで額のある伝票だけ（ほかは人数だけ） */
 export const joinAskOf = (c: { set_unit?: string | null; time_per: string; set_fee: number }): boolean => (c.set_unit ?? c.time_per) === "person" && c.set_fee > 0;

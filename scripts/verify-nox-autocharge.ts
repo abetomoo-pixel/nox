@@ -298,6 +298,7 @@ async function main() {
     // ══ (g) ext_shimei（判断D/E/G）══
     {
       const c4 = await openAt(3);
+      await admin.from("checks").update({ ext_rule_ver: 1 }).eq("id", c4);   // ★EXT2 版 2（V3）: (g1)〜(g3) は前の版（1）の段＝EXT2 の 0302 で NOX-VERIFY の開卓が版 2 になっても同じ形（版 2 の延長指名料は verify:nox-ext-shimei (3-9)〜）
       // 名簿: A=hon(active)・B=jonai(active)・C=hon→ended（派生行はここで立つ＝以降のext検証と独立）
       const { error: eN1 } = await setNoms(c4, [
         { cast_id: castA, weight: 50, nom_kind: "hon" },

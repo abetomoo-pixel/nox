@@ -1,4 +1,4 @@
-// ★運営コンソール 版 1（夜便 2026-11-20 N5）: /ops/orgs/new＝テナントを追加。
+// ★運営コンソール 版 1（夜便 2026-11-20 N5）: /ops/orgs/new＝会社を追加。
 import { requireOperatorPage } from "@/lib/nox/ops/require-operator";
 import OpsShell from "../../ops-shell";
 import NewOrgFormView from "./new-org-form";

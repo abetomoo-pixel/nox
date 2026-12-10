@@ -1,6 +1,6 @@
 "use client";
 import AddStorePanel from "./add-store-panel"; // ★0203（■2-a）
-// ★運営コンソール 版 1（夜便 2026-11-20 N5）: テナントの詳細の節（画面の案 §5）。ボタンは中央・結果の文は押したボタンの近く・保存の後は画面を読み直す（router.refresh）。
+// ★運営コンソール 版 1（夜便 2026-11-20 N5）: 会社の詳細の節（画面の案 §5）。ボタンは中央・結果の文は押したボタンの近く・保存の後は画面を読み直す（router.refresh）。
 //   版 1 に入れないもの：「リンクを出す」（判断 8）・「導入中に戻す」（cannot reopen）・版 2 の代行（初期設定・LINE・サポート許可・店舗の停止）。
 import { Fragment, useState } from "react";
 import Link from "next/link";
@@ -102,6 +102,8 @@ export default function OrgDetail({ row, logs, nowIso, assist, stores, storeSetu
   const contract = opsContractOf(row, billing ?? null, new Date(nowIso));
   return (
     <div data-ops-detail={row.org_id} style={{ maxWidth: 760, margin: "0 auto" }}>
+      {/* ★運営の画面の作り直し（相談役 12/10 15:45・下書き）: 会社の一覧へ戻る（テスターの印・導入の 5 段・契約・オーナー・代行・店を追加・経路・記録は今のまま） */}
+      <p style={{ margin: "0 0 8px", fontSize: 13 }}><Link href="/ops/orgs" className="nox-link" data-ops-back="1">← 会社の一覧へ</Link></p>
       <h1 style={{ fontSize: 18, margin: "0 0 12px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{row.org_name}<span className="nox-stpill">{kindLabelOf(row)}</span></h1>
       {/* ★起票153（2026-11-24）: 順番＝導入の状況 → 契約 → オーナー → 代行 → 記録。導入の状況には店名（どの店の話か）と「導入完了にする」 */}
       <OpsProgressCard row={row} now={new Date(nowIso)} storeLines={(storeSetups ?? []).map(opsStoreSetupLineOf)}>

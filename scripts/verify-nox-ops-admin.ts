@@ -102,7 +102,7 @@ const page = src("app/ops/operators/page.tsx"), mePage = src("app/ops/me/page.ts
 check("(2-12) 画面＝/ops/operators は requireOperatorAdminPage・/ops/me は旗の後ろの requireOperatorPage・帯の「運営者」は管理者だけ・「自分の設定」は旗の後ろ",
   page.includes("const op = await requireOperatorAdminPage();") && page.includes('admin.rpc("ops_operator_list", { p_ops: op.authUserId })') && mePage.includes("if (!mig0209On()) notFound();") && mePage.includes("await requireOperatorPage();")
   && shell.includes('{mig0209On() && role !== undefined && isOpsAdminRole(role) && <Link href="/ops/operators"') && shell.includes('{mig0209On() && role !== undefined && <Link href="/ops/me"')
-  && ["app/ops/page.tsx", "app/ops/orgs/new/page.tsx", "app/ops/orgs/[id]/page.tsx", "app/ops/orgs/[id]/assist/page.tsx"].every((p) => src(p).includes("<OpsShell name={op.name} role={op.role}")));
+  && ["app/ops/page.tsx", "app/ops/orgs/new/page.tsx", "app/ops/orgs/[id]/page.tsx", "app/ops/orgs/[id]/assist/page.tsx", "app/ops/orgs/page.tsx", "app/ops/more/page.tsx" /* ★作り直し（下書き） */].every((p) => src(p).includes("<OpsShell name={op.name} role={op.role}")));
 check("(2-13) MFA の画面の下の文＝旗の後ろは「管理者に認証アプリのリセットを頼んでください」・ログインの画面は relogin から来たら 1 行", src("app/ops/mfa/mfa-form.tsx").includes('mig0209On() ? "アプリを失くしたときは、管理者に認証アプリのリセットを頼んでください"') && src("app/ops/login/page.tsx").includes('again={mig0209On() && sp.again === "1"}'));
 const dg = src("scripts/verify-nox-demo-guard.ts");
 check("(2-14) demo-guard の運営の route に 6 本", ["ops/operators", "ops/operators/[id]/invite", "ops/operators/[id]/active", "ops/operators/[id]/role", "ops/operators/[id]/mfa-reset", "ops/me/password"].every((r) => dg.includes(`"${r}"`)));

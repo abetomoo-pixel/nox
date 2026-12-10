@@ -6,6 +6,7 @@
  *  o(3) 表示：状態の札・経路・招待・初期設定・LINE・JST・絞り。
  *  o(4) テナント追加の欄：6 業態（ホストを足した）・予約の名前・メール・紹介コード・確かめの文・指定の 2 文。
  *  o(5) 版 1 に入れないもの：「リンクを出す」・「導入中に戻す」・代行の窓口。
+ *  o(9) ★運営の画面の作り直し（相談役 12/10 15:45・下書き）：導線の 4 つ・ホームの 3 つの数・会社の一覧（タブ・絞り込み・店舗数）・その他・言葉は「会社」。
  */
 import fs from "node:fs";
 import { Client } from "pg";
@@ -13,6 +14,9 @@ import { loadEnvOrExit } from "./fixtures-f0";
 import { MIG_0202A_APPLIED, mig0202aOn, MIG_0311_APPLIED, mig0311On } from "../lib/nox/rules-0175/flag";
 import { addStoreBlockedOf, addStoreFieldErrsOf, opsLogWhatOf, opsTesterConfirmOf, opsTesterCtlOf, OPS_TESTER_BTN, type OpsBilling } from "../lib/nox/ops/view"; // ★0311（束 OPSTESTER）
 import { fmtJst, inviteLabelOf, kindLabelOf, lineLabelOf, LOGIN_FAIL_TEXT, newOrgConfirmOf, newOrgFormErrOf, OPS_BIZ_TYPES, opsApiStatusOf, opsErrJa, opsFilterOf, opsGateOf, REFERRAL_FIELD_NOTE, ROUTE_FIELD_NOTE, routeLabelOf, setupLabelOf, TESTER_NOTE, type OpsOrgRow } from "../lib/nox/ops/labels";
+import { OPS_KIND_FILTERS } from "../lib/nox/ops/labels"; // ★作り直し（下書き）
+import { opsNextOf } from "../lib/nox/ops/ops-next"; // ★作り直し（下書き 版 2）
+import { OPS_NAV_LABEL, OPS_PAY_LATE_STATUSES, OPS_TRIAL_SOON_DAYS, opsHomeStatsOf, opsInitialKindOf, opsNavOf, opsPriorityHrefOf, opsPriorityOf, opsPrioritySubOf, opsPriorityTagsOf, opsTrialLeftOf } from "../lib/nox/ops/nav"; // ★作り直し（下書き）
 let pass = 0;
 const fails: string[] = [];
 function check(label: string, ok: boolean, d?: unknown) { if (ok) pass++; else fails.push(`${label}${d !== undefined ? `: ${JSON.stringify(d)}` : ""}`); }
@@ -30,7 +34,7 @@ check("o1(3) requireOperator＝getUser → ops_operators（有効）→ aal（mf
 // ── o2 ──
 check("o2(1) 旗 MIG_0202A_APPLIED＝true（★0202a 本番適用 2026-11-21 12:06）・layout と API は旗 false なら 404 の枝を持つ", MIG_0202A_APPLIED === true && mig0202aOn() === true
   && rd("app/ops/layout.tsx").includes("if (!mig0202aOn()) notFound();") && ro.includes('if (!mig0202aOn()) return { op: null, res: NextResponse.json({ error: "not found" }, { status: 404 }) };'));
-const pages = ["app/ops/page.tsx", "app/ops/orgs/new/page.tsx", "app/ops/orgs/[id]/page.tsx"];
+const pages = ["app/ops/page.tsx", "app/ops/orgs/new/page.tsx", "app/ops/orgs/[id]/page.tsx"]; // ★作り直し（下書き 版 2）: 会社の一覧とその他は戻り先を渡す＝o9(8) で見る
 check("o2(2) 一覧・追加・詳細の画面は requireOperatorPage()（MFA を済ませた運営者だけ・★裁定559 の小さい直し: 詳細は自分のパスを戻り先に渡す）", pages.every((p) => rd(p).includes(p === "app/ops/orgs/[id]/page.tsx" ? "await requireOperatorPage({ next: `/ops/orgs/${id}` });" : "await requireOperatorPage();")));
 check("o2(3) MFA の画面は aal1 を通す（requireOperatorPage({ allowMfa: true })）・済んでいれば /ops", rd("app/ops/mfa/page.tsx").includes("await requireOperatorPage({ allowMfa: true, next });") && rd("app/ops/mfa/page.tsx").includes('if (gate === "ok") redirect(opsLandOf(next));')); // ★裁定559 の小さい直し: next が無ければ /ops のまま
 const apis = ["app/api/ops/orgs/route.ts", "app/api/ops/orgs/[id]/invite/route.ts", "app/api/ops/orgs/[id]/agency/route.ts", "app/api/ops/orgs/[id]/onboarding/route.ts", "app/api/ops/orgs/[id]/tester/route.ts" /* ★0311（束 OPSTESTER） */];
@@ -107,6 +111,70 @@ check("o5(2) 詳細＝出し直しは未受諾だけ・経路の保存と外す�
     && okAt > 0 && asp8.indexOf("setName(\"\"); setNameTouched(false);", okAt) > okAt && asp8.includes("onChange={(e) => { setName(e.target.value); setNameTouched(true); }}")
     && asp8.includes("disabled={busy || !!blocked}") /* 押せない条件は今のまま */ && asp8.includes("{errLine(fe.name, \"name\")}") /* verify:nox-inquiry (2-12) の字は残す */);
   check("o8(2) 純関数の文は今のまま（空の店名＝「店名を入れてください」・押せない理由も同じ語）", addStoreFieldErrsOf({ name: "", biz: "bar", from: "", parts: 0 }).name === "店名を入れてください" && addStoreBlockedOf({ name: "", biz: "bar", from: "", parts: 0 }) === "店名を入れてください");
+}
+
+// ── o9 ★運営の画面の作り直し（相談役 12/10 15:45・下書き）: 導線＝4 つ（ホーム・会社・問い合わせ・その他）・PC は左の列／800px 以下は下に 4 つ・ホームの 3 つの数・会社の一覧（タブ・絞り込み・店舗数）・その他・言葉は「会社」──
+{
+  const sh9 = rd("app/ops/ops-shell.tsx"), ol9 = rd("app/ops/org-list.tsx"), hm9 = rd("app/ops/ops-home.tsx"), hp9 = rd("app/ops/page.tsx"), og9 = rd("app/ops/orgs/page.tsx"), mo9 = rd("app/ops/more/page.tsx"), od9 = rd("app/ops/orgs/[id]/org-detail.tsx"), nf9 = rd("app/ops/orgs/new/new-org-form.tsx");
+  check("o9(1) 今のページ → 4 つ（会社の詳細・追加・代行は会社・運営者・LP の相談・自分の設定はその他・知らない道は null）",
+    opsNavOf("/ops") === "home" && opsNavOf("/ops/orgs") === "orgs" && opsNavOf("/ops/orgs/new") === "orgs" && opsNavOf("/ops/orgs/00000000-0000-4000-8000-000000000001/assist") === "orgs"
+    && opsNavOf("/ops/inquiries") === "inquiries" && opsNavOf("/ops/inquiries/x") === "inquiries" && opsNavOf("/ops/more") === "more" && opsNavOf("/ops/operators") === "more" && opsNavOf("/ops/leads/x") === "more" && opsNavOf("/ops/me") === "more"
+    && opsNavOf("/ops/login") === null && opsNavOf("/ops/orgsx") === null && opsNavOf(null) === null && JSON.stringify(OPS_NAV_LABEL) === JSON.stringify({ home: "ホーム", orgs: "会社", inquiries: "問い合わせ", more: "その他" }));
+  { const R9 = [{ kind: "trial", onboarding_state: "onboarding" }, { kind: "tester", onboarding_state: "done" }, { kind: "demo", onboarding_state: "onboarding" }, { kind: "verify", onboarding_state: "onboarding" }, { kind: "active", onboarding_state: "onboarding" }];
+    const P9 = [{ org_id: "a", org_name: "B 社", kind: "active", billing_status: "active", trial_ends_at: null }, { org_id: "b", org_name: "A 社", kind: "active", billing_status: "active", trial_ends_at: null }, { org_id: "c", org_name: "C 社", kind: "tester", billing_status: "active", trial_ends_at: null }]; // ★版 3: 優先の行は kind・billing_status・trial_ends_at も読む
+    check("o9(2) ホームの 3 つの数（デモと検証用を除く＝一覧の既定と同じ線・未対応は全社の和・旗 false は null）・優先して対応（多い順・同じ数は名前の順・0 は出さない）・最初の区分は今の区分のキーだけ",
+      JSON.stringify(opsHomeStatsOf(R9, { a: 2, b: 1 })) === JSON.stringify({ waiting: 3, onboarding: 2, managed: 3 }) && opsHomeStatsOf(R9, null).waiting === null
+      && JSON.stringify(opsPriorityOf(P9, { a: 1, b: 1, c: 2, x: 0 }, new Date("2026-12-10T03:00:00Z")).map((x) => x.orgId)) === JSON.stringify(["c", "b", "a"]) && opsPriorityOf(P9, null, new Date("2026-12-10T03:00:00Z")).length === 0
+      && opsInitialKindOf("onboarding", OPS_KIND_FILTERS.map(([v]) => v)) === "onboarding" && opsInitialKindOf("x", OPS_KIND_FILTERS.map(([v]) => v)) === "all" && opsInitialKindOf(["onboarding"], OPS_KIND_FILTERS.map(([v]) => v)) === "all"); }
+  check("o9(3) 骨組み＝nav は 1 つ（4 つのリンク＋その他の下の 3 つ・旗と管理者だけの式は今のまま）・PC は左の列 200px・800px 以下は下に固定の 4 つ（その他の下の 3 つは隠す）・金を使わない",
+    (sh9.match(/<nav /g) ?? []).length === 1 && ["data-ops-nav-home=\"1\"", "data-ops-nav-orgs=\"1\"", "data-ops-nav-inquiries=\"1\"", "data-ops-nav-more=\"1\""].every((x) => (sh9.match(new RegExp(x, "g")) ?? []).length === 1)
+    && sh9.includes('<Link href="/ops/orgs" className={cls("orgs")}') && sh9.includes('<Link href="/ops/more" className={cls("more")}')
+    && sh9.includes(".nox-ops-body { display: grid; grid-template-columns: 200px minmax(0, 1fr);") && sh9.includes("@media (max-width: 800px) {") && sh9.includes(".nox-ops-nav { position: fixed; top: auto; bottom: 0;") && sh9.includes(".nox-ops-nav-sub { display: none; }")
+    && !/--gold|--champ|btnGold/.test(sh9) && sh9.includes('<div className="nox-dark nox-ops" data-ops-shell="1" style={t.appBg}>'));
+  check("o9(4) 会社の一覧＝/ops/orgs（requireOperatorPage・?k= は今の区分のキーだけ）・状態のタブは今の区分の字（OPS_KIND_FILTERS）・絞り込みは押すと開く（経路・デモと検証用も出す）・店舗数（表の列とカードの両方）・追加のボタンは中央",
+    og9.includes("const op = await requireOperatorPage({ next: \"/ops/orgs\" });") && og9.includes("opsInitialKindOf((await searchParams).k, OPS_KIND_FILTERS.map(([v]) => v))") && og9.includes('admin.rpc("ops_org_list", { p_ops: op.authUserId })')
+    && ol9.includes("{OPS_KIND_FILTERS.map(([v, l]) => <button key={v} type=\"button\"") && ol9.includes("aria-expanded={openFilter}") && ol9.includes("{openFilter && (") && ol9.includes('data-ops-show-all="1"')
+    && ol9.includes('["会社名", "店舗数", "契約", "導入の状況", "経路", "最後に使われた時刻"]') && ol9.includes("data-ops-store-count={r.store_count}>{r.store_count} 店</td>") && ol9.includes("<span data-ops-card-store-count={r.store_count}>店舗 {r.store_count}</span>")
+    && ol9.includes('<div className="nox-actions" style={{ marginBottom: 12 }}>') && ol9.includes(">＋ 会社を追加</Link>") && ol9.includes("@media (max-width: 800px) { .nox-ops-table { display: none; }"));
+  check("o9(5) ホーム＝/ops（requireOperatorPage・読むものは今のまま）・3 つの数・優先して対応（赤）・会社の一覧は道具なし（compact）・その他＝帯と同じ式・詳細は戻るのリンクだけ足した・追加のやめるは会社の一覧へ",
+    hp9.includes("const op = await requireOperatorPage();") && hp9.includes("<OpsHome rows={(data ?? []) as OpsOrgRow[]} billing={billing} nowIso={new Date().toISOString()} waitingBy={waitingBy} />") && !hp9.includes("<OrgList")
+    && ["data-ops-stat=\"waiting\"", "data-ops-stat=\"onboarding\"", "data-ops-stat=\"managed\""].every((x) => hm9.includes(x)) && hm9.includes('href="/ops/orgs?k=onboarding"') && hm9.includes('borderColor: "var(--danger)"') && hm9.includes("waitingBy={waitingBy ?? {}} compact />")
+    && mo9.includes("const op = await requireOperatorPage({ next: \"/ops/more\" });") && mo9.includes("mig0209On() && isOpsAdminRole(op.role) ? [{ href: \"/ops/operators\"") && mo9.includes("mig0245On() ? [{ href: \"/ops/leads\"") && mo9.includes("mig0209On() ? [{ href: \"/ops/me\"")
+    && od9.includes('<Link href="/ops/orgs" className="nox-link" data-ops-back="1">← 会社の一覧へ</Link>') && nf9.includes('<Link href="/ops/orgs" style={{ ...t.btnGhost, textDecoration: "none" }}>やめる</Link>') && nf9.includes(">会社を追加</h1>"));
+  const strip9 = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+  const opsTsx9 = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? opsTsx9(`${d}/${e.name}`) : e.name.endsWith(".tsx") ? [`${d}/${e.name}`] : []));
+  const tenant9 = opsTsx9("app/ops").filter((f) => strip9(rd(f)).includes("テナント"));
+  check("o9(6) 言葉は「会社」＝運営の画面の字に「テナント」が無い（注は除く）", tenant9.length === 0, tenant9);
+  const api9 = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? api9(`${d}/${e.name}`) : e.name === "route.ts" ? [`${d}/${e.name}`] : []));
+  check("o9(8) ★版 2（相談役 12/10 16:05 の決め 2・5）: 帯の赤い数の札は運営の殻の中だけ濃い赤（店の共通の色 .nox-tab-badge は変えない）・会社の一覧とその他はログインと 6 桁の後に戻る先（7 種類）",
+    sh9.includes(".nox-ops .nox-tab-badge { background: #b3261e; color: #fff; }") && rd("app/globals.css").includes(".nox-tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--bad, #d93025); color: #fff;")
+    && opsNextOf("/ops/orgs") === "/ops/orgs" && opsNextOf("/ops/more") === "/ops/more" && opsNextOf("/ops/orgs/") === null && opsNextOf("/ops/more/x") === null && opsNextOf("/ops/orgs/new") === null);
+  { // ★版 3（相談役 12/10 16:15 の 2）・★版 4（17:05）: 優先して対応＝1 社 1 行・札は 支払い遅れ → 未対応 n 件 → 期限・行は一番急ぐ訳の順・期限切れ（cron の後の inactive＋期限の値）も出す・デモと検証用は出さない・今の ops_org_list の値だけ
+    const N9 = new Date("2026-12-10T03:00:00Z"); // JST 12/10 12:00
+    const Q = (org_id: string, org_name: string, kind: string, billing_status: string | null, trial_ends_at: string | null) => ({ org_id, org_name, kind, billing_status, trial_ends_at });
+    const Q9 = [
+      Q("p1", "Z 支払い", "past_due", "past_due", null), Q("p2", "Y 未払い", "unpaid", "unpaid", null), Q("pt", "X 遅れ問い", "past_due", "past_due", null), Q("pd", "D 遅れ", "demo", "past_due", null), Q("pv", "V 遅れ", "verify", "past_due", null),
+      Q("i1", "I 問い合わせ", "active", "active", null), Q("bt", "B 両方", "trial", "trialing", "2026-12-12T03:00:00Z"), Q("id", "D 問い合わせ", "demo", null, null),
+      Q("t7", "T7 お試し", "trial", "trialing", "2026-12-17T03:00:00Z"), Q("t8", "T8 お試し", "trial", "trialing", "2026-12-18T03:00:00Z"), Q("tx", "TX 切れ", "trial", "trialing", "2026-12-08T03:00:00Z"),
+      Q("t0", "T0 今日", "trial", "trialing", "2026-12-10T14:00:00Z"), Q("tn", "TN 期限なし", "trial", "trialing", null), Q("tv", "TV 検証", "verify", "trialing", "2026-12-11T03:00:00Z"),
+      Q("ix", "IX 停止", "inactive", "inactive", "2026-12-05T03:00:00Z"), Q("in", "IN 未開始", "inactive", "inactive", null), Q("if", "IF 未来", "inactive", "inactive", "2026-12-20T03:00:00Z"), Q("ac", "AC 有効", "active", "active", null),
+    ];
+    const pr9 = opsPriorityOf(Q9, { i1: 2, bt: 1, pt: 1, id: 5, ac: 0 }, N9);
+    const nul9 = opsPriorityOf(Q9, null, N9);
+    check("o9(9) ★版 4: 優先して対応＝1 社 1 行（札は 支払い遅れ → 未対応 n 件 → 期限間近／期限切れ）・行は一番急ぐ訳の順（支払い遅れ＝名前の順 → 未対応＝多い順 → 期限だけ＝近い順）・期限切れ＝お試しの期限を過ぎた trial と cron の後の inactive（期限の値あり）・期限の値が無い inactive と期限が未来の inactive は出さない・デモと検証用は出さない・問い合わせの旗 false でも支払いと期限は出る・字と行き先・札の字は折り返さない",
+      JSON.stringify(pr9.map((x) => x.orgId)) === JSON.stringify(["pt", "p2", "p1", "i1", "bt", "ix", "tx", "t0", "t7"])
+      && pr9.map((x) => opsPriorityTagsOf(x).join(",")).join("|") === "支払い遅れ,未対応 1 件|支払い遅れ|支払い遅れ|未対応 2 件|未対応 1 件,期限間近|期限切れ|期限切れ|期限間近|期限間近"
+      && JSON.stringify(pr9.map((x) => x.rank)) === JSON.stringify([0, 0, 0, 1, 1, 2, 2, 2, 2]) && JSON.stringify(pr9.filter((x) => x.left !== null).map((x) => x.left)) === JSON.stringify([2, -5, -2, 0, 7])
+      && JSON.stringify(nul9.map((x) => x.orgId)) === JSON.stringify(["pt", "p2", "p1", "ix", "tx", "t0", "bt", "t7"]) && nul9.every((x) => x.n === null)
+      && opsTrialLeftOf({ kind: "inactive", billing_status: "inactive", trial_ends_at: null }, N9) === null && opsTrialLeftOf({ kind: "inactive", billing_status: "inactive", trial_ends_at: "2026-12-20T03:00:00Z" }, N9) === null && opsTrialLeftOf({ kind: "canceled", billing_status: "canceled", trial_ends_at: "2026-12-01T03:00:00Z" }, N9) === null
+      && OPS_TRIAL_SOON_DAYS === 7 && JSON.stringify(OPS_PAY_LATE_STATUSES) === JSON.stringify(["past_due", "unpaid"])
+      && opsPrioritySubOf(pr9[0]) === "支払いが遅れています・問い合わせ 1 件が未対応です" && opsPrioritySubOf(pr9[3]) === "問い合わせ 2 件が未対応です" && opsPrioritySubOf(pr9[4]).startsWith("問い合わせ 1 件が未対応です・お試しの期限まであと 2 日（")
+      && opsPrioritySubOf(pr9[5]).startsWith("お試しの期限（") && opsPrioritySubOf(pr9[5]).endsWith("）が切れています") && opsPrioritySubOf(pr9[7]).startsWith("お試しの期限は今日（")
+      && opsPriorityHrefOf(pr9[0]) === "/ops/orgs/pt" && opsPriorityHrefOf(pr9[3]) === "/ops/inquiries" && opsPriorityHrefOf(pr9[4]) === "/ops/inquiries" && opsPriorityHrefOf(pr9[5]) === "/ops/orgs/ix"
+      && hm9.includes("href={opsPriorityHrefOf(x)}") && hm9.includes("const pri = opsPriorityOf(rows, waitingBy, new Date(nowIso));") && hm9.includes("<li key={x.orgId}>") && hm9.includes('className="nox-stpill bad" style={{ fontWeight: 800, whiteSpace: "nowrap" }}>{tag}</span>') && hm9.includes('<span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }} data-ops-priority-tags=')
+      && !/\.rpc\(|fetch\(/.test(hm9) && !/from "(?!\.\/view"|\.\/labels")/.test(rd("lib/nox/ops/nav.ts")), pr9);
+  }
+  check("o9(7) 運営の route は増やしていない（15 本・店舗数は ops_org_list の store_count＝読むだけの足しも要らなかった）・柵は今のまま", api9("app/api/ops").length === 15 && /store_count: number/.test(rd("lib/nox/ops/labels.ts")), api9("app/api/ops").length);
 }
 
 // ── o6 DB（★旗 true の便 2026-11-21：0202a 本番適用 12:06 の後・試走 trial_0202a の (a)〜(j) を本番の BEGIN…ROLLBACK で・(k) 消す SQL は運用の紙なので入れない）──

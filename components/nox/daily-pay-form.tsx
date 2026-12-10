@@ -19,7 +19,8 @@ import { carriedNoteOf, dailyPayPeriodNoteOf, dailyPayOverNoteOf } from "@/lib/n
 import { Message } from "@/components/ui/toast";
 import { monthRangeOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 import { mig0188On, mig0291On, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep P-2 ★0188
-import { ADVANCE_WITHHOLDING_NOTE, advanceWithholdingStepOf, autoWithholdingOf, defaultWithholdingKindOf, withholdingKindOf, WITHHOLDING_KIND_SHORT, type WithholdingKind } from "@/lib/nox/payroll/withholding-kind"; // ★0291（裁定575-1）: 前払の源泉の見込み（SQL advance_withholding_step と同じ式） // ★0188（裁定434）: 区分で源泉
+import { advanceEstimateOf, advanceSettlePeriodOf, type AdvanceEstimateRow, type PayrollRunStatusRow } from "@/lib/nox/payroll/advance-estimate"; // ★束 F2
+import { ADVANCE_WITHHOLDING_NOTE, autoWithholdingOf, defaultWithholdingKindOf, withholdingKindOf, WITHHOLDING_KIND_SHORT, type WithholdingKind } from "@/lib/nox/payroll/withholding-kind"; // ★0291（裁定575-1）: 前払の源泉の見込み（SQL advance_withholding_step と同じ式） // ★0188（裁定434）: 区分で源泉
 import { settlementCycleOf, type SettlementCycle } from "@/lib/nox/payroll/settlement-cycle"; // ★0188（裁定434 ④）: settlement は daily の店だけ
 import { ADVANCE_PREPAY_TAX_PENDING_NOTE, MID_PAY_NONE_BLOCKED_NOTE, MID_PAY_NONE_RPC_NOTE, MID_PAY_NONE_SETTLEMENT_ONLY_NOTE, midPayNoneSavedOf } from "@/lib/nox/payroll/settlement-cycle"; // ★0250（決め 6・#130）: 「途中払い：なし」の店は前払を出さない
 import { DAILY_PAY_KIND_LABEL as DAILY_PAY_KIND_LABEL_0175, activeRowsOf, cancelledLabelOf, isCancelledOf } from "@/lib/nox/rules-0175/cancelled"; // ★便 P175-prep P-2（裁定413 I-3）
@@ -45,6 +46,9 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
   const [cycle, setCycle] = useState<SettlementCycle>("monthly"); // ★0188（裁定434 ④）: 店の精算方式（daily 以外は前払だけ）
   const [paySplit, setPaySplit] = useState<"once" | "twice">("once"); // ★0291（束 F Q2）: 月 2 回の店は半月ごとに前払の累計を区切る（旗 true で読む）
   const [joinedOn, setJoinedOn] = useState<string | null>(null); // ★0291: 入店日（累計の日数の始まり＝max(期の初め, 入店日)）
+  const [leftOn, setLeftOn] = useState<string | null>(null); // ★束 F2 (c): 退店日（関数は渡す日と退店日の早い方までの日数）
+  const [advSettle, setAdvSettle] = useState<string | null>(null); // ★束 F2 (b): 控除する期（payroll_carry_period_of と同じ・営業日の月が確定済みなら次の確定していない月）
+  const [advRows, setAdvRows] = useState<AdvanceEstimateRow[]>([]); // ★束 F2 (a): 控除する期の前払（settle_period で拾う＝関数と同じ・画面の一覧 paid とは別）
   const [midNone, setMidNone] = useState(false); // ★0250（決め 6・#130）: 店の設定「途中払い」が「なし」（保存済み）＝前払を出さない。読めるまでは false（関数 daily_pay_issue も同じ条件で断る）
   const [paid, setPaid] = useState<Paid[] | null>(null);
   const [runStatus, setRunStatus] = useState<string | null>(null);
@@ -57,10 +61,18 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
     const nextMonth = monthRangeOf(month).next; // ★便 X13-G live: 「-31」は 30 日の月で不正な日付（エラー→0 件）＝翌月 1 日の未満で
     const [{ data: tp }, { data: cs }, { data: dp }] = await Promise.all([ // ★便 X13-G live ㉓: 受け順を Promise の順（税区分→期の状態→日払い）に（逆で「発行済み」が常に空だった）
       (mig0188On() ? supabase.from("cast_tax_profiles").select("mode, withholding_kind") : supabase.from("cast_tax_profiles").select("mode")).eq("cast_id", castId).maybeSingle().then((r) => ({ data: (r.data ?? null) as { mode?: string | null; withholding_kind?: string | null } | null })), // ★0188: 区分も読む（select 文字列が条件式のため型を外す）
-      supabase.from("casts").select(mig0291On() ? "store_id, joined_on" : "store_id").eq("id", castId).maybeSingle().then(async (c0) => {
-        const c = c0 as unknown as { data: { store_id?: string | null; joined_on?: string | null } | null };
+      supabase.from("casts").select(mig0291On() ? "store_id, joined_on, left_on" : "store_id").eq("id", castId).maybeSingle().then(async (c0) => {
+        const c = c0 as unknown as { data: { store_id?: string | null; joined_on?: string | null; left_on?: string | null } | null };
         if (!c.data?.store_id) return { data: null };
         if (mig0291On()) setJoinedOn(c.data.joined_on ?? null); // ★0291
+        if (mig0291On()) { // ★束 F2 (a)(b)(c): 見込みを関数 daily_pay_issue（0291:1311-1331）と同じ拾い方に＝控除する期・その期の前払・退店日
+          setLeftOn(c.data.left_on ?? null);
+          const { data: rs } = await supabase.from("payroll_runs").select("period, status").eq("store_id", c.data.store_id as string).gte("period", month);
+          const settle = advanceSettlePeriodOf(month, (rs ?? []) as PayrollRunStatusRow[]);
+          const { data: ar } = await supabase.from("daily_pays").select("biz_date, gross, withholding, kind, purpose, settle_period, cancelled_at").eq("cast_id", castId).eq("kind", "advance")
+            .or(`settle_period.eq.${settle},and(settle_period.is.null,biz_date.gte.${settle}-01,biz_date.lt.${monthRangeOf(settle).next})`);
+          setAdvSettle(settle); setAdvRows((ar ?? []) as AdvanceEstimateRow[]);
+        }
         if (mig0188On()) { const { data: st } = await supabase.from("stores").select("settings_json").eq("id", c.data.store_id as string).maybeSingle(); const sj = (st?.settings_json ?? null) as Record<string, unknown> | null; setCycle(settlementCycleOf(sj)); setMidNone(midPayNoneSavedOf(sj)); /* ★0250 */ if (mig0291On()) setPaySplit(sj?.pay_split === "twice" ? "twice" : "once"); /* ★0291 */ } // ★0188（裁定434 ④）
         return supabase.from("payroll_runs").select("status").eq("store_id", c.data.store_id as string).eq("period", month).maybeSingle();
       }),
@@ -99,18 +111,8 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
   const kindEff: DailyPayKind = !settlementAllowed ? "advance" : !advanceAllowed ? "settlement" : kind; // ★0250: 日次の店で「なし」＝日次精算だけ
   const blocked = !settlementAllowed && !advanceAllowed; // ★0250: 出せる種別が無い（日次でない店で「途中払い：なし」）＝金額の欄と発行のボタンを押せない形にして訳を出す
   // ★0291（裁定575-1＝前払の源泉 案 A 累計・旗 true の時だけ）: 前払の源泉の見込み＝その月（月 2 回の店は半月）に渡した前払の累計に月の式を当て、もう引いた分との差（SQL advance_withholding_step と同じ式）。
-  //   ここは見込み（繰り下げ・退店日は見ない）＝発行の後の値は関数の返り（r.withholding）。旗 false＝今のまま（前払は 0）
-  const advEst = (g: number): number => {
-    const ym = date.slice(0, 7), d = Number(date.slice(8, 10));
-    const half = paySplit === "twice" ? (d <= 15 ? 1 : 2) : 0;
-    const ws = half === 2 ? `${ym}-16` : `${ym}-01`;
-    const start = joinedOn && joinedOn > ws ? joinedOn : ws;
-    const days = Math.max(1, Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1);
-    const prev = activeRowsOf(paid ?? []).filter((p) => p.kind === "advance" && (half === 1 ? (p.purpose === "first_half" || (!p.purpose && p.biz_date <= `${ym}-15`)) : half === 2 ? (!p.purpose && p.biz_date >= `${ym}-16`) : !p.purpose));
-    const lastDay = prev.reduce<string | null>((m, p) => (!m || p.biz_date > m ? p.biz_date : m), null);
-    const since = lastDay ? Math.max(1, Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${lastDay}T00:00:00Z`)) / 86_400_000)) : days;
-    return advanceWithholdingStepOf({ kind: whKind, gross: g, prevGross: prev.reduce((s, p) => s + p.gross, 0), prevWithheld: prev.reduce((s, p) => s + p.withholding, 0), daysToDate: days, daysSincePrev: since, payDate: date });
-  };
+  //   ★束 F2: 繰り下げ（日数 1）・退店日・控除する期での前払の拾い方も関数と同じ（advanceEstimateOf）。発行の後の値は関数の返り（r.withholding）。旗 false＝今のまま（前払は 0）
+  const advEst = (g: number): number => advanceEstimateOf({ kind: whKind, gross: g, date, settle: advSettle ?? date.slice(0, 7), paySplit, joinedOn, leftOn, rows: advRows }); // ★束 F2: 関数と同じ拾い方（lib/nox/payroll/advance-estimate.ts）
   const wh = gross != null ? (dailyPayKindDeductsNow(kindEff) ? (mig0188On() ? autoWithholdingOf(whKind, gross, 1, date) : withholdingOf(gross, 1, mode)) : kindEff === "advance" && mig0291On() ? advEst(gross) : 0) : null; // ★0172: advance は控除なし（RPC daily_pay_issue と同値）・★0291: 旗 true は前払も累計の式
 
   async function issue() {
@@ -118,7 +120,7 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
     setBusy(true); setMsg(null);
     const { data, error } = await supabase.rpc("daily_pay_issue", { p_cast_id: castId, p_biz_date: date, p_gross: gross, p_idem_key: crypto.randomUUID(), p_kind: kindEff }); // ★0172: p_kind ★0188: daily 以外の店は advance だけ
     setBusy(false);
-    if (error) { setMsg(`日払いの発行に失敗: ${/settlement not allowed/.test(error.message) ? "この店の精算方式では日次精算（日払い）は発行できません（前払だけ＝期の精算で源泉）" : /advance not allowed/.test(error.message) ? MID_PAY_NONE_RPC_NOTE /* ★0250（決め 6・#130） */ : rpcErrJa(error.message)}`); return; } // ★0188（裁定434 ④）
+    if (error) { setMsg(`日払いの発行に失敗: ${/settlement not allowed/.test(error.message) ? "この店の精算方式では日次精算（日払い）は発行できません（前払だけ）" : /advance not allowed/.test(error.message) ? MID_PAY_NONE_RPC_NOTE /* ★0250（決め 6・#130） */ : rpcErrJa(error.message)}`); return; } // ★0188（裁定434 ④）
     const r = data as { net: number; withholding: number; warn: string | null; replay: boolean; carried_to?: string | null };
     const carried = carriedNoteOf(r.carried_to); // ★裁定312（便 AB-8）: 支払済みの期の営業日＝翌月の給与から控除
     setMsg(`${castName} に${DAILY_PAY_KIND_LABEL[kindEff]} ${yen(gross)} を発行しました（源泉 ${yen(r.withholding)}・手取り ${yen(r.net)}）${carried ? `・${carried}` : ""}${r.warn === "manual" ? "※区分が給与のため源泉 0（控除は月ごとに手入力）" : r.warn ? "※雇用のため源泉 0（税理士確認中）" : ""}`); // ★0188: warn 'manual'
@@ -164,7 +166,7 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
           <SegSelect value={kindEff} onChange={(v) => setKind(v as DailyPayKind)} disabled={busy} ariaLabel="日払いの種別"
             options={[["advance", DAILY_PAY_KIND_LABEL.advance], ["settlement", DAILY_PAY_KIND_LABEL.settlement]] as const} />
         ) : (/* ★0188（裁定434 ④）: daily 以外の店は前払だけ（日次精算は選べない） */
-          <span style={{ fontSize: 12.5 }} data-daily-pay-advance-only="1"><b>{DAILY_PAY_KIND_LABEL.advance}</b><span style={{ ...t.sub, marginLeft: 6 }}>この店の精算方式（{cycle === "monthly" ? "月次" : cycle === "half" ? "半月" : "週次"}）では日次精算は選べません＝源泉は期の精算で差し引きます</span></span>
+          <span style={{ fontSize: 12.5 }} data-daily-pay-advance-only="1"><b>{DAILY_PAY_KIND_LABEL.advance}</b><span style={{ ...t.sub, marginLeft: 6 }}>この店の精算方式（{cycle === "monthly" ? "月次" : cycle === "half" ? "半月" : "週次"}）では日次精算は選べません{mig0291On() ? "（前払は渡す時に源泉を引き、月末の給与で精算します）" : "＝源泉は期の精算で差し引きます"}</span>{/* ★F の字の直し（相談役 12/10 17:40 の (1)）: 0291 の後は前払も渡す時に源泉を引く＝下の ADVANCE_WITHHOLDING_NOTE と同じ向き */}</span>
         )}
       </div>
       {blocked && <Message kind="info">{MID_PAY_NONE_BLOCKED_NOTE}</Message>}{/* ★0250（決め 6・#130） */}
@@ -183,7 +185,7 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
       <p style={{ fontSize: 12, color: "var(--sub)", margin: 0, lineHeight: 1.7 }}>
         {gross != null && gross > 0 ? (
           <>源泉 <span className="num">{yen(wh ?? 0)}</span>・手取り <span className="num" style={{ color: "var(--v2-text)", fontWeight: 700 }}>{yen(gross - (wh ?? 0))}</span>（{kindEff === "advance" ? (mig0291On() ? "前払＝この月の前払の累計の式・月末で精算" : mig0188On() ? "前払＝源泉 0（期の精算で差し引き）" : "前払＝控除なし・期の精算で控除") : mig0188On() ? `${WITHHOLDING_KIND_SHORT[whKind]}・計算期間 1 日＝税率表の式・期間精算から除外` : `${mode}・計算期間 1 日＝月次と同じ式・期間精算から除外`}）</>
-        ) : "金額を入れると源泉と手取りをプレビューします（月次と同じ式・日数 1）。"}
+        ) : kindEff === "advance" && mig0291On() ? "金額を入れると源泉と手取りの見込みを出します（この月の前払の累計に月の式を当てます。日数は月の初め（月 2 回の店の 16 日〜は 16 日）か入店日から、渡す日まで）。" : "金額を入れると源泉と手取りをプレビューします（月次と同じ式・日数 1）。"}{/* ★F の字の直し（(2)）: 前払の見込みは advEst（:103-113）＝daily_pay_issue（0291:1317-1331）と同じ窓と日数。日数 1 は日次精算だけ */}
         {mig0188On() ? (whKind === "manual" && <> ※区分が給与のため源泉 0 で渡します（控除は月ごとに手入力）。</>) : (mode === "雇用" && <> ※雇用キャストの日払いは源泉 0 で渡します（税理士に確認中）。</>)}
       </p>
       {kindEff === "advance" && !blocked && <p style={{ fontSize: 12, color: "var(--sub)", margin: 0, lineHeight: 1.7 }} data-advance-tax-pending="1" data-advance-wh-note={mig0291On() ? "1" : undefined}>{mig0291On() ? ADVANCE_WITHHOLDING_NOTE : ADVANCE_PREPAY_TAX_PENDING_NOTE}</p>}{/* ★0291（裁定575-1・束 F Q10）: 旗 true は「前払も渡す時に源泉を引く」の 1 行（赤ではない） */}{/* ★税の束（#135・2-A＝Agoora の承認待ち）: 答えを待つ間の 1 行＝字だけ（赤ではない・式は作らない） */}

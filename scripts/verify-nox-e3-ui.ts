@@ -63,5 +63,11 @@ const s0 = simulate(inp), s1 = simulate({ ...inp, ext: X({ hon100: 2, jonai100: 
 check("e3(5-9) U8：見込み＝延長の入力なしは今と同じ形（extHonBack の鍵なし）・延長 2 回は支給 +6,000（本指名 4,000・場内 2,000）・延長時のバック額 ¥1,500 は +3,000", !("extHonBack" in s0) && s1.extHonBack === 4000 && s1.extJonaiBack === 2000 && s1.gross === s0.gross + 6000 && s2.extHonBack === 3000, JSON.stringify({ g0: s0.gross, g1: s1.gross, h1: s1.extHonBack, j1: s1.extJonaiBack, h2: s2.extHonBack }));
 const sp = src("components/simulator-panel.tsx");
 check("e3(5-10) U8：見込みの画面の延長指名の欄は旗の後だけ・全部 0 なら入力に ext の鍵を持たない", sp.includes("{mig0279On() && (") && sp.includes(`data-sim-ext="1"`) && sp.includes("(num(f.extHon) + num(f.extJonai) + num(f.extHonAmt) + num(f.extJonaiAmt)) > 0"));
+// (6) ★EXT2 版 2（V2・night_1210）: 版で出し分ける字（U2）・削除の title・効かない欄の注（7 節の推奨イ）
+{ const e2 = src("lib/nox/register/e2-time.ts"), xs = src("lib/nox/pricing/ext-shimei.ts");
+  check("e3(6-1) U2：切替の字は版で出し分け（版 2＝次の延長から・版 1＝今の字のまま＝p173 (1-2)）", rb.includes("text: check.ext_rule_ver === 2 ? extSwitchDoneV2Of(label)") && rb.includes("確定済みの延長は新しい単価で引き直し") && e2.includes("次の延長から新しい単価です（もう付いた延長の額はそのままです）"));
+  check("e3(6-2) U2：ボタンの title と長さ違いの断りも版で出し分け", rb.includes("title={check.ext_rule_ver === 2 ? EXT_SWITCH_TITLE_V2 :") && rb.includes('m.includes("bad rule") ? (check.ext_rule_ver === 2 ? EXT_SWITCH_BAD_RULE_V2') && e2.includes('EXT_SWITCH_BAD_RULE_V2 = "延長が始まった後は、同じ長さのパターンにだけ切り替えられます"'));
+  check("e3(6-3) 削除の title に「新しい版」の字を出さない", e2.includes('EXT_V2_REMOVE_JA = "延長の行は、会計タブの「延長の回」から回ごとに取り消します（取り消した回は記録に残ります）"') && !e2.includes("新しい版の伝票の延長の行は"));
+  check("e3(6-4) 効かない欄の注（料金の割合・待遇プランの延長時のバック額）＝日付なしの 1 行", xs.includes('EXT_NOM_EFFECT_NOTE = "延長指名を ON にした店だけで効きます（延長 1 回ごと）"') && pb.includes('data-ext-nom-note="pricing"') && pe.includes('data-ext-nom-note="plan"')); }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-e3-ui OK ${pass} checks（束 E-3＝延長指名の画面・料金の字）`);
