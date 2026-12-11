@@ -22,7 +22,7 @@ const off = [unlockNextOf(lk, now).message, unlockNextOf(dl, now).message];
 check("rc(3-1) フラグ false＝今の文言のまま", off[0] === "失敗が続いたためロック中です（しばらくしてから）" && off[1] === "この端末はしばらく使えません（PIN の失敗が続きました）", off);
 __set0201rForTest(true);
 const on = [unlockNextOf(lk, now).message, unlockNextOf(dl, now).message, unlockNextOf({ ok: false, reason: "locked" }, now).message, unlockNextOf({ ok: false, reason: "wrong_pin" }, now).message];
-check("rc(3-2) フラグ true＝残りを添える（locked_until が無ければ今の文言）・ほかの理由は変えない", on[0] === "失敗が続いたためロック中です（あと 5 分で解除）" && on[1] === "この端末はしばらく使えません（PIN の失敗が続きました・あと 3 分で解除）" && on[2] === "失敗が続いたためロック中です（しばらくしてから）" && on[3] === "PIN が違います", on);
+check("rc(3-2) フラグ true＝残りを添える（locked_until が無ければ今の文言）・ほかの理由は変えない", on[0] === "失敗が続いたためロック中です（あと 5 分で解除）" && on[1] === "この端末はしばらく使えません（PIN の失敗が続きました・あと 3 分で解除）" && on[2] === "失敗が続いたためロック中です（しばらくしてから）" && on[3] === "PIN が違うか、この端末のレジを使えない人です" /* ★469（門 7） */, on);
 check("rc(4-1) ロック時間の既定＝true 5 分", pinLockDefaultMinutesOf() === 5 && pinLockDefaultMinutesOf(false) === 10);
 __set0201rForTest(null);
 check("rc(4-2) フラグ true（★0201r 適用後）の既定＝5 分・false の枝は 10 分", pinLockDefaultMinutesOf() === 5 && pinLockDefaultMinutesOf(false) === 10);

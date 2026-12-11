@@ -69,6 +69,8 @@ export function lockRemainOf(lockedUntil: string | null | undefined, now: number
 }
 /** ロックの既定の分（店の pin_lock_minutes が無いとき）＝0201r の後 5 分・前 10 分（kiosk_login の既定＝0190） */
 export const pinLockDefaultMinutesOf = (on: boolean = mig0201rOn()): number => (on ? 5 : 10);
+/** ★食い違い 469（門 7・相談役 12/11 18:45）: レジの解除で PIN が合わない時の字。レジに入れない人（ログイン・所属・レジか締めの許可が無い）が正しい PIN を打っても DB は wrong_pin を返す＝どちらかを言わない（人を特定しない・PIN の当て推量の手がかりにしない） */
+export const KIOSK_UNLOCK_WRONG_PIN = "PIN が違うか、この端末のレジを使えない人です";
 /** 解除の結果→画面の分岐（候補が 2 人以上なら名前を選ぶ） */
 export function unlockNextOf(r: UnlockResult, now: number = Date.now()): { phase: "unlocked" | "choose" | "pin"; message: string | null; candidates?: { membership_id: string; name: string; role: string }[] } {
   if (r.ok) return { phase: "unlocked", message: null };
@@ -77,7 +79,7 @@ export function unlockNextOf(r: UnlockResult, now: number = Date.now()): { phase
   if (r.reason === "locked") return { phase: "pin", message: remain ? `失敗が続いたためロック中です（${remain}）` : "失敗が続いたためロック中です（しばらくしてから）" };
   if (r.reason === "bad_pin") return { phase: "pin", message: "PIN は 4〜6 桁の数字です" };
   if (r.reason === "device_locked") return { phase: "pin", message: remain ? `この端末はしばらく使えません（PIN の失敗が続きました・${remain}）` : "この端末はしばらく使えません（PIN の失敗が続きました）" }; // ★0201g（M-156）: 端末ごとのロック（貼る前の DB は返さない）
-  return { phase: "pin", message: "PIN が違います" };
+  return { phase: "pin", message: KIOSK_UNLOCK_WRONG_PIN }; // ★469
 }
 /** キオスクで出さない機能（裁定423 候補 (f)）＝ログアウト・店設定・給与（店設定で解禁可・既定 OFF）・顧客の個人情報 */
 export const KIOSK_HIDDEN = ["logout", "settings", "payroll", "customer_pii"] as const;
