@@ -1,0 +1,7 @@
+時刻 2026-12-10 21:32:09
+証明 {"k":"nox-project-proof","n":15}
+伝票の指紋 件数 4452・新しい版 7・和 93728300・02cbacd6f6cd1dcb92f1c4af2b6c16f1・07142e2e4e8fd7ea0631b39238ddf012
+写しの会社の伝票 1（open 0・void 1・closed 0・和 6000）
+2 店の md5 [{"name":"サンプル2号店","m":"15536f4d270c889004c91bd63af2ae53"},{"name":"サンプル店","m":"0240675814cdb5a432d3361589d5b551"}]
+人の数 {"mem":4,"casts":3,"customers":1,"devices":1}
+初回のパスワード変更の印 [{"name":"写し1209S スタッフ会計あり","role":"staff","must":true},{"name":"写し1209S スタッフ会計なし","role":"staff","must":true},{"name":"写し1209S 店長","role":"manager","must":true}]
