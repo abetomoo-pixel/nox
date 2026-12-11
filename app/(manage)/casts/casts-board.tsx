@@ -1109,7 +1109,7 @@ export default function CastsBoard({
                 <CastAvatar name={c.name} url={photoUrls.get(c.id)} size={44} />
                 <div>
                   <div className="cname">{c.name}</div>
-                  <div className="csub">{c.is_active ? "在籍" : "退店"} / {c.user_id ? "ログイン済み" : "未招待"}</div>
+                  <div className="csub">{c.is_active ? "在籍" : "退店"} / {c.user_id ? "招待済み" : "未招待"}{/* ★468（門 6・相談役 12/11 15:55）: user_id があるのは招待した事だけ＝「ログイン済み」ではない・アカウントの行と同じ「招待済み」 */}</div>
                   {c.is_active && <div className="csub" data-today-state={todayStateOfCast(c.id).key} style={{ color: todayStateOfCast(c.id).key === "working" ? "var(--ok)" : todayStateOfCast(c.id).key === "absent" ? "var(--bad)" : undefined }}>今日: {todayStateOfCast(c.id).label}</div>}{/* ★裁定353: 今日の状態 1 行 */}
                   {/* E8-5 casts#3: 副次情報（ランク・プラン名）。LINE 連携は T3 後送り＝出さない */}
                   {/* ★裁定196'（B1・K16）: ランク名／プラン名をモックのバッジ形（nox-stpill）へ＝表示スタイルのみ・値は不変・意味名トークン */}
@@ -1168,7 +1168,7 @@ export default function CastsBoard({
             <div>
               <div style={{ fontSize: 18, fontWeight: 700, color: "var(--v2-text)" }}>{selCast.name}</div>
               <div style={{ fontSize: 11.5, color: "var(--v2-muted)", whiteSpace: "nowrap" }}>{/* ★便 X13-G W-10: 「在籍 / 未招待」を語の途中で折らない */}
-                {selCast.is_active ? (isTrialCast(selCast) ? "体入" : "在籍") : "退店"} / {selCast.user_id ? "ログイン済み" : "未招待"}
+                {selCast.is_active ? (isTrialCast(selCast) ? "体入" : "在籍") : "退店"} / {selCast.user_id ? "招待済み" : "未招待"}
               </div>
               {isTrialCast(selCast) && (() => { /* ★GV-C C-14f（裁定396）: 本採用＝店の既定プランへ切替（確認なし）。既定が未設定なら候補から選ぶ */
                 const dp = trialSettingsOf(stores.find((st) => st.id === selCast.store_id)?.settings_json ?? null).defaultPlanId;

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOperatorPage } from "@/lib/nox/ops/require-operator";
 import { mig0202bOn } from "@/lib/nox/rules-0175/flag";
-import type { OpsOrgRow } from "@/lib/nox/ops/labels";
+import { opsRowsOf } from "@/lib/nox/ops/labels";
 import OpsShell from "../../../ops-shell";
 import AssistWizard, { type AssistProps } from "./assist-wizard";
 import { opsInquiryWaitingCountOf } from "@/lib/nox/ops/inquiry-waiting"; // ★M2-4: 上の帯の未対応の数
@@ -18,7 +18,7 @@ export default async function OpsAssistPage({ params }: { params: Promise<{ id: 
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const admin = createAdminClient();
   const { data: rows } = await admin.rpc("ops_org_list", { p_ops: op.authUserId });
-  const row = ((rows ?? []) as OpsOrgRow[]).find((r) => r.org_id === id);
+  const row = opsRowsOf(rows).find((r) => r.org_id === id);
   if (!row) notFound();
   const [{ data: org }, { data: store }, { data: grant }] = await Promise.all([
     admin.from("orgs").select("is_demo").eq("id", id).maybeSingle(),

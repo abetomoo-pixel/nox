@@ -79,7 +79,8 @@ export default function OrgList({ rows, billing = {}, nowIso, waitingBy = {}, co
                 <div style={{ ...t.sub, fontSize: 12.5, marginTop: 4 }}><span data-ops-card-store-count={r.store_count}>店舗 {r.store_count}</span>・{r.onboarding_state === "onboarding" ? "導入中・" : ""}{routeLabelOf(r.agency_code)}・最後 {fmtJst(r.last_used_at)}</div>
               </Link>); })}
           </div>
-          <style>{`@media (max-width: 800px) { .nox-ops-table { display: none; } .nox-ops-cards { display: grid !important; } }`}</style>
+          {/* ★門 6（相談役 12/11 15:20）: 801〜960px では 6 列の表（導入の状況は最小 240px・見出しは折り返さない）が枠に収まらず右が切れていた＝960px 以下はカードにする */}
+          <style>{`@media (max-width: 960px) { .nox-ops-table { display: none; } .nox-ops-cards { display: grid !important; } }`}</style>
         </>
       )}
     </section>

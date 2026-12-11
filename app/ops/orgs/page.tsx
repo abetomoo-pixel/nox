@@ -2,7 +2,7 @@
 //   ?k=＝最初の区分（今の区分のキーだけ通す・ほかは「すべて」）＝ホームの「導入中の会社」から来た時。★版 2（相談役 12/10 16:05 の決め 5）: ログインと 6 桁の後にこの一覧へ戻す（戻り先の 7 種類に足した・?k= は運ばない＝すべてから）。
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOperatorPage } from "@/lib/nox/ops/require-operator";
-import { OPS_KIND_FILTERS, type OpsOrgRow } from "@/lib/nox/ops/labels";
+import { OPS_KIND_FILTERS, opsRowsOf } from "@/lib/nox/ops/labels";
 import OpsShell from "../ops-shell";
 import OrgList from "../org-list";
 import { mig0212On } from "@/lib/nox/rules-0175/flag"; // ★0212
@@ -24,7 +24,7 @@ export default async function OpsOrgsPage({ searchParams }: { searchParams: Prom
   return (
     <OpsShell name={op.name} role={op.role} waiting={waiting}>
       <h1 style={{ fontSize: 20, margin: "0 0 12px" }}>会社</h1>
-      {error ? <p role="alert" style={{ color: "var(--bad)" }}>一覧を読めませんでした</p> : <OrgList key={k} initialKind={k} rows={(data ?? []) as OpsOrgRow[]} billing={billing} nowIso={new Date().toISOString()} waitingBy={waitingBy ?? {}} />}
+      {error ? <p role="alert" style={{ color: "var(--bad)" }}>一覧を読めませんでした</p> : <OrgList key={k} initialKind={k} rows={opsRowsOf(data)} billing={billing} nowIso={new Date().toISOString()} waitingBy={waitingBy ?? {}} />}
     </OpsShell>
   );
 }

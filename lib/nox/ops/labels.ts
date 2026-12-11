@@ -44,6 +44,11 @@ export type OpsOrgRow = {
   cast_count: number; staff_count: number; last_used_at: string | null; created_at: string;
   /** ★0202e: オーナーの受諾の日時・LINE の確かめの日時（0202e の前は無い） */ owner_accepted_at?: string | null; line_verified_at?: string | null;
 };
+/** ★門 6（相談役 12/11 15:20）: ops_org_list の kind は NOX-VERIFY-・NOX-CHECK- だけを verify にする（0202e）。確かめの会社 NOX-RUN-（NOX-RUN-HOST 等）も verify に読み替える＝一覧で既定で隠す・数に入れない。デモは demo のまま。DB の関数は変えない（変えるなら ops_org_list の case の 1 行＝別の mig） */
+export const OPS_RUN_PREFIX = "NOX-RUN-";
+export function opsRowsOf(data: unknown): OpsOrgRow[] {
+  return ((data ?? []) as OpsOrgRow[]).map((r) => (r.kind !== "demo" && r.org_name.startsWith(OPS_RUN_PREFIX) ? { ...r, kind: "verify" } : r));
+}
 export const kindLabelOf = (r: Pick<OpsOrgRow, "kind" | "trial_ends_at">): string =>
   r.kind === "trial" ? `お試し（〜${fmtJst(r.trial_ends_at, false)}）` : (OPS_KIND_LABEL[r.kind] ?? r.kind);
 export const routeLabelOf = (code: string | null): string => (code ? `代理店（${code}）` : "直販");

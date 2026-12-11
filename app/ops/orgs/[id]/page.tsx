@@ -3,7 +3,7 @@
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOperatorPage } from "@/lib/nox/ops/require-operator";
-import type { OpsOrgRow } from "@/lib/nox/ops/labels";
+import { opsRowsOf } from "@/lib/nox/ops/labels";
 import OpsShell from "../../ops-shell";
 import { mig0202bOn, mig0203On, mig0207On, mig0311On } from "@/lib/nox/rules-0175/flag";
 import { supportAskShownOf, type SupportAskRow } from "@/lib/nox/support/support-ask"; // ★0207
@@ -22,7 +22,7 @@ export default async function OpsOrgPage({ params }: { params: Promise<{ id: str
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const admin = createAdminClient();
   const { data: rows } = await admin.rpc("ops_org_list", { p_ops: op.authUserId });
-  const row = ((rows ?? []) as OpsOrgRow[]).find((r) => r.org_id === id);
+  const row = opsRowsOf(rows).find((r) => r.org_id === id);
   if (!row) notFound();
   const { data: logs } = await admin.from("ops_audit_logs").select("id, at, ops_user_id, action, before_json, after_json, reason").eq("org_id", id).neq("action", OPS_INQUIRY_MAIL_ACTION).order("at", { ascending: false }).limit(20); // ★M2-5: 運営者あてのメールの記録は問い合わせの画面に出す（ここの 20 件を押し流さない）
   const { data: ops } = await admin.from("ops_operators").select("auth_user_id, name");

@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import {
   SUPPORT_GRANT_PATH, SUPPORT_GRANT_URL, SUPPORT_TAB_KEY, SUPPORT_OWNER_ONLY_NOTE, SUPPORT_DEMO_NOTE, SUPPORT_CARD,
-  supportCardHitOf, supportCardShownOf, supportMissingNoteOf, safeNextOf, loginNextOf,
+  supportCardHitOf, supportCardShownOf, supportMissingNoteOf, safeNextOf, loginNextOf, helpNextOf,
 } from "../lib/nox/support/grant-entry";
 import { assistGateOf, supportUrlShownOf, NO_SUPPORT_GRANT_REASON } from "../lib/nox/ops/assist";
 
@@ -45,8 +45,17 @@ check("(2) middleware＝未ログインの保護パスで loginNextOf がある�
   mw.includes("const next = loginNextOf(path, request.nextUrl.search);") && mw.includes("if (next) url.search = `?next=${encodeURIComponent(next)}`;") && mw.includes('url.pathname = "/login";'));
 const lg = src("app/login/page.tsx");
 check("(2) ログイン＝キャスト以外は safeNextOf を通った next へ（読み直す移動）・無ければ今のまま（/mine・/dashboard の行は 1 字も変えない）",
-  lg.includes('const nextTo = role === "cast" ? null : safeNextOf(new URLSearchParams(window.location.search).get("next"));') && lg.includes("if (nextTo) { window.location.replace(nextTo); return; }")
+  lg.includes('const nextTo = role === "cast" ? helpNextOf(rawNext, "cast") : (safeNextOf(rawNext) ?? helpNextOf(rawNext, role as string | null));') && lg.includes("if (nextTo) { window.location.replace(nextTo); return; }")
   && lg.includes('window.location.replace(role === "cast" ? "/mine" : "/dashboard");') && lg.indexOf("if (nextTo)") < lg.indexOf('window.location.replace(role === "cast" ? "/mine" : "/dashboard");'));
+
+// ★門 6: ヘルプの screen_map の道も ?next= で戻す（キャストは /mine の下だけ・ほかは /mine の外・端末とログインと外の域は通さない）
+check("(2b) helpNextOf＝screen_map の頭だけ・役で分ける・危ない形は通さない",
+  helpNextOf("/payroll?tab=attendance&who=staff", "manager") === "/payroll?tab=attendance&who=staff" && helpNextOf("/shift?tab=make&step=1", "owner") === "/shift?tab=make&step=1"
+  && helpNextOf("/master/cast-comp/plan?tab=backs", "staff") === "/master/cast-comp/plan?tab=backs" && helpNextOf("/mine/ranking", "cast") === "/mine/ranking" && helpNextOf("/mine", "owner") === null
+  && helpNextOf("/dashboard", "cast") === null && helpNextOf("/kiosk", "owner") === null && helpNextOf("/login", "owner") === null && helpNextOf("/ops", "owner") === null
+  && ["//evil.example", "/dashboard//x", "/dashboard\\x", "https://x", "/dashboard?x=a:b", "/Dashboard", "/api/x", "", null, "/" + "a".repeat(220)].every((x) => helpNextOf(x as string | null, "owner") === null)
+  && Object.keys(JSON.parse(src("docs/manual/build/screen_map.json")).画面 ?? {}).length > 0
+  && (JSON.parse(src("docs/manual/build/screen_map.json")).画面 as { 画面: string }[]).filter((g) => !["/kiosk", "/login"].includes(g.画面)).every((g) => helpNextOf(g.画面, g.画面.startsWith("/mine") ? "cast" : "owner") === g.画面));
 
 // スタッフ・システムのタブ（置き場は動かさない）
 const sp = src("app/(manage)/master/system/page.tsx");

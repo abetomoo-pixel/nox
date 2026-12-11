@@ -390,7 +390,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
         </div>
         {switchStores && switchStores.length > 1 && (/* ★2026-11-26（食い違い 283）: 初期設定の前の店を選ぶと、どの画面もこの店の初期設定へ戻る＝ここで店を選び直すと設定済みの店の画面（ホーム）へ戻れる */
           <div className="nox-setup-switch" data-setup-store-switch="1" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px 10px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <StoreSwitcher stores={switchStores} currentId={store.id} leaveSetup beforeLeave={confirmLeave} />{/* ★SETUPPW: 完了画面で発行した物を出している間は、店を移る前に確かめる */}
+            <StoreSwitcher stores={isDone ? switchStores.map((x) => (x.id === store.id ? { ...x, setupDone: true } : x)) : switchStores} currentId={store.id} leaveSetup beforeLeave={confirmLeave} />{/* ★466（門 6）: 一覧は確定の前に読んだ物＝完了の後は今の店を設定済みとして渡す（「（初期設定の前）」を消す） */}{/* ★SETUPPW: 完了画面で発行した物を出している間は、店を移る前に確かめる */}
             <span style={{ color: "var(--sub)", fontSize: 12 }} data-setup-switch-note={isDone ? "done" : "draft"}>{isDone ? SETUP_SWITCH_NOTE_DONE : SETUP_SWITCH_NOTE}</span>{/* ★SETUPPW: 完了の後は下書きを消している＝「自動保存されています」を出さない */}
           </div>)}
         {!isDone && (

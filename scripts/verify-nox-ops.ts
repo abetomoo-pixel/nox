@@ -14,7 +14,7 @@ import { loadEnvOrExit } from "./fixtures-f0";
 import { MIG_0202A_APPLIED, mig0202aOn, MIG_0311_APPLIED, mig0311On } from "../lib/nox/rules-0175/flag";
 import { addStoreBlockedOf, addStoreFieldErrsOf, opsLogWhatOf, opsTesterConfirmOf, opsTesterCtlOf, OPS_TESTER_BTN, type OpsBilling } from "../lib/nox/ops/view"; // ★0311（束 OPSTESTER）
 import { fmtJst, inviteLabelOf, kindLabelOf, lineLabelOf, LOGIN_FAIL_TEXT, newOrgConfirmOf, newOrgFormErrOf, OPS_BIZ_TYPES, opsApiStatusOf, opsErrJa, opsFilterOf, opsGateOf, REFERRAL_FIELD_NOTE, ROUTE_FIELD_NOTE, routeLabelOf, setupLabelOf, TESTER_NOTE, type OpsOrgRow } from "../lib/nox/ops/labels";
-import { OPS_KIND_FILTERS } from "../lib/nox/ops/labels"; // ★作り直し（下書き）
+import { OPS_KIND_FILTERS, opsRowsOf } from "../lib/nox/ops/labels"; // ★作り直し（下書き）・★門 6：NOX-RUN- の読み替え
 import { opsNextOf } from "../lib/nox/ops/ops-next"; // ★作り直し（下書き 版 2）
 import { OPS_NAV_LABEL, OPS_PAY_LATE_STATUSES, OPS_TRIAL_SOON_DAYS, opsHomeStatsOf, opsInitialKindOf, opsNavOf, opsPriorityHrefOf, opsPriorityOf, opsPrioritySubOf, opsPriorityTagsOf, opsTrialLeftOf } from "../lib/nox/ops/nav"; // ★作り直し（下書き）
 let pass = 0;
@@ -135,7 +135,7 @@ check("o5(2) 詳細＝出し直しは未受諾だけ・経路の保存と外す�
     og9.includes("const op = await requireOperatorPage({ next: \"/ops/orgs\" });") && og9.includes("opsInitialKindOf((await searchParams).k, OPS_KIND_FILTERS.map(([v]) => v))") && og9.includes('admin.rpc("ops_org_list", { p_ops: op.authUserId })')
     && ol9.includes("{OPS_KIND_FILTERS.map(([v, l]) => <button key={v} type=\"button\"") && ol9.includes("aria-expanded={openFilter}") && ol9.includes("{openFilter && (") && ol9.includes('data-ops-show-all="1"')
     && ol9.includes('["会社名", "店舗数", "契約", "導入の状況", "経路", "最後に使われた時刻"]') && ol9.includes("data-ops-store-count={r.store_count}>{r.store_count} 店</td>") && ol9.includes("<span data-ops-card-store-count={r.store_count}>店舗 {r.store_count}</span>")
-    && ol9.includes('<div className="nox-actions" style={{ marginBottom: 12 }}>') && ol9.includes(">＋ 会社を追加</Link>") && ol9.includes("@media (max-width: 800px) { .nox-ops-table { display: none; }"));
+    && ol9.includes('<div className="nox-actions" style={{ marginBottom: 12 }}>') && ol9.includes(">＋ 会社を追加</Link>") && ol9.includes("@media (max-width: 960px) { .nox-ops-table { display: none; }"));
   check("o9(5) ホーム＝/ops（requireOperatorPage・読むものは今のまま）・3 つの数・優先して対応（赤）・会社の一覧は道具なし（compact）・その他＝帯と同じ式・詳細は戻るのリンクだけ足した・追加のやめるは会社の一覧へ",
     hp9.includes("const op = await requireOperatorPage();") && hp9.includes("<OpsHome rows={(data ?? []) as OpsOrgRow[]} billing={billing} nowIso={new Date().toISOString()} waitingBy={waitingBy} />") && !hp9.includes("<OrgList")
     && ["data-ops-stat=\"waiting\"", "data-ops-stat=\"onboarding\"", "data-ops-stat=\"managed\""].every((x) => hm9.includes(x)) && hm9.includes('href="/ops/orgs?k=onboarding"') && hm9.includes('borderColor: "var(--danger)"') && hm9.includes("waitingBy={waitingBy ?? {}} compact />")
@@ -375,6 +375,15 @@ async function dbSection() {
   await c.end();
 }
 
+// ★門 6（相談役 12/11 15:20）: 確かめの会社 NOX-RUN- も検証用（verify）に読み替える・デモはデモのまま・4 つのページが opsRowsOf で受ける
+{
+  const R = (org_name: string, kind: string) => ({ org_name, kind }) as unknown as Parameters<typeof opsRowsOf>[0];
+  const k = (n: string, kd: string) => opsRowsOf([R(n, kd)])[0].kind;
+  const pages = ["app/ops/page.tsx", "app/ops/orgs/page.tsx", "app/ops/orgs/[id]/page.tsx", "app/ops/orgs/[id]/assist/page.tsx"].map(rd);
+  check("o8 NOX-RUN- の会社は検証用（一覧で既定で隠す）・ほかの名とデモは変えない・4 つのページが opsRowsOf で受ける",
+    k("NOX-RUN-HOST", "active") === "verify" && k("NOX-RUN-X", "trial") === "verify" && k("NOX-RUN-D", "demo") === "demo" && k("TEST CLUB", "active") === "active"
+    && k("NOX-RUNNER", "active") === "active" && opsRowsOf(null).length === 0 && pages.every((p) => p.includes("opsRowsOf(") && !p.includes("as OpsOrgRow[]")));
+}
 dbSection().then(() => {
   if (fails.length) { console.error(`✗ verify:nox-ops 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
   console.log("運営コンソール 版 1: 入口の判定・画面と API の柵・旗・表示・追加の欄・版 1 に入れないもの・DB（anon／店のオーナーは通らない・運営者でない id は forbidden・一覧・追加・経路・導入の状態・出し直し・柵のトリガ・無効の運営者・TRUNCATE・恒久変更 0）");

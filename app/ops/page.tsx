@@ -2,7 +2,7 @@
 // ★運営の画面の作り直し（相談役 12/10 15:45・下書き）: /ops＝ホーム（3 つの数・優先して対応・会社の一覧）。絞り込みのある会社の一覧は /ops/orgs へ移した。読むものは今のまま。
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOperatorPage } from "@/lib/nox/ops/require-operator";
-import type { OpsOrgRow } from "@/lib/nox/ops/labels";
+import { opsRowsOf } from "@/lib/nox/ops/labels";
 import OpsShell from "./ops-shell";
 import OpsHome from "./ops-home";
 import { mig0212On } from "@/lib/nox/rules-0175/flag"; // ★0212
@@ -22,7 +22,7 @@ export default async function OpsHomePage() {
   const waiting: number | null = waitingBy ? Object.values(waitingBy).reduce((a, n) => a + n, 0) : null;
   return (
     <OpsShell name={op.name} role={op.role} waiting={waiting}>
-      {error ? <p role="alert" style={{ color: "var(--bad)" }}>一覧を読めませんでした</p> : <OpsHome rows={(data ?? []) as OpsOrgRow[]} billing={billing} nowIso={new Date().toISOString()} waitingBy={waitingBy} />}
+      {error ? <p role="alert" style={{ color: "var(--bad)" }}>一覧を読めませんでした</p> : <OpsHome rows={opsRowsOf(data)} billing={billing} nowIso={new Date().toISOString()} waitingBy={waitingBy} />}
     </OpsShell>
   );
 }

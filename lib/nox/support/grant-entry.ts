@@ -40,6 +40,20 @@ export function safeNextOf(raw: string | null | undefined): string | null {
   return raw;
 }
 
+/** ★門 6（下書きの CC の頼み 1・ヘルプの答えの窓の「この画面を開く」）: ログインの後に元の画面へ戻す道を、ヘルプの screen_map の画面の頭（1 段目）にも広げる。
+ *  柵は今のまま（役で開けない道は middleware とページが断る）。キャストは /mine の下だけ・キャスト以外は /mine の外だけ。端末（/kiosk）とログインは入れない。
+ *  middleware が付ける ?next=（loginNextOf＝マスタの中だけ）は変えない＝ここは /login?next= を画面の側が付けて送った時だけ効く */
+export const HELP_NEXT_ROOTS: readonly string[] = ["analytics", "audit", "billing", "casts", "dashboard", "master", "mine", "notices", "payroll", "receipts", "register", "report", "setup", "shift", "staff"];
+export function helpNextOf(raw: string | null | undefined, role: string | null): string | null {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 200) return null;
+  if (!/^\/[a-z-]+(\/[A-Za-z0-9_-]+)*(\?[A-Za-z0-9_\-=&]*)?$/.test(raw)) return null;
+  if (raw.includes("//") || raw.includes("\\") || raw.includes(":")) return null;
+  const root = raw.slice(1).split(/[/?]/)[0];
+  if (!HELP_NEXT_ROOTS.includes(root)) return null;
+  if (role === "cast") return root === "mine" ? raw : null;
+  return root === "mine" ? null : raw;
+}
+
 /** ログインへ戻すときに付ける ?next=（マスタの中のパスだけ・ほかは付けない＝今のまま） */
 export function loginNextOf(pathname: string, search: string): string | null {
   return safeNextOf(`${pathname}${search}`);

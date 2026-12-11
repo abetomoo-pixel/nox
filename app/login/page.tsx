@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 
 import { Message } from "@/components/ui/toast";
-import { safeNextOf } from "@/lib/nox/support/grant-entry"; // ★起票152
+import { helpNextOf, safeNextOf } from "@/lib/nox/support/grant-entry"; // ★起票152
 import { NO_ACCESS_TEXT, noAccessMarkOf } from "@/lib/nox/auth/no-access"; // ★食い違い 62 の★5
 import { signOutIfNoAccess } from "@/lib/nox/auth/no-access-client";
 
@@ -65,7 +65,8 @@ export default function LoginPage() {
     // ★2026-11-22（相談役 14:10 の 1）: 読み直す移動にする。router.replace（読み直さない移動）だと、/dashboard の殻（(manage) の layout）が /setup へ戻したとき、
     //   次の /setup でも同じ殻を使い回し、殻がまた /setup へ戻す＝くり返して白い画面（地 #fafafa だけ）で止まった（初期設定が途中の店のオーナー・店長・スタッフ）。メールのリンク（set-password）と同じ形。
     // ★起票152（2026-11-24）: ?next=（middleware がマスタの中のパスだけ付ける）があれば、キャスト以外はそこへ戻る＝同じサイトのマスタの中だけ（safeNextOf）・読み直す移動
-    const nextTo = role === "cast" ? null : safeNextOf(new URLSearchParams(window.location.search).get("next"));
+    const rawNext = new URLSearchParams(window.location.search).get("next"); // ★門 6: ヘルプの答えの窓からの ?next=（screen_map の道）も通す＝helpNextOf
+    const nextTo = role === "cast" ? helpNextOf(rawNext, "cast") : (safeNextOf(rawNext) ?? helpNextOf(rawNext, role as string | null));
     if (nextTo) { window.location.replace(nextTo); return; }
     window.location.replace(role === "cast" ? "/mine" : "/dashboard");
   }
