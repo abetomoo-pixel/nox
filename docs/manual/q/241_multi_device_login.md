@@ -12,7 +12,7 @@ HEAD: 2c12a961
 根拠:
   - app/kiosk/page.tsx:81-87・lib/nox/kiosk/device-fp.ts:3-4・50・lib/nox/kiosk/device-errors.ts:14（店の端末は最初にログインした端末に固定・別の端末の断り）
   - app/(manage)/master/kiosk-device-panel.tsx:170-175・285-291（「固定を解除」）・supabase/migrations/0193_roles_privacy.sql:156-159（オーナーと自店の店長）
-  - supabase/migrations/0190_duty_gate_device_bind.sql:3854（店の端末は有効なもの 3 台まで）
+  - supabase/migrations/0271_kiosk_limit5.sql:43-44（＝867df00f・店の端末は有効なもの 5 台まで・6 台目の断りは本番の画面で確かめ済み（相談役 12/4・walk_n2_runs/20261204-162518_all/wn2_kio6_limit_*.png））
   - app/auth/signout/route.ts:14（ログアウトはほかの端末のセッションも切る）
 要確認:
   - 固定の断りの道筋と「オーナーか店長」は直った（47cc5c26）。ログアウトがほかの端末にも効くことは画面に書いていない（食い違い 348）。本文は今の動きを書いた。
@@ -27,7 +27,7 @@ HEAD: 2c12a961
 
 1. 設定 › マスタ › スタッフ・システム › キオスク端末 の「登録端末」で、その端末の「固定を解除」を押す。
 2. 新しい端末でログインすると、その端末に固定されます。
-- 2 台で使うときは、端末をもう 1 台発行します（有効な端末は 3 台まで・問い 3）。
+- 2 台で使うときは、端末をもう 1 台発行します（有効な端末は 5 台まで・問い 3）。
 
 ## いつから効くか
 

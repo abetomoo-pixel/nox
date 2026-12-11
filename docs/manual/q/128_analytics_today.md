@@ -14,7 +14,8 @@ HEAD: ddae3aca
   - app/(manage)/analytics/page.tsx:21（オーナーと店長だけ）
   - app/(manage)/report/report-board.tsx:224・1221（「プレビュー（いまの見込み・確定値は締めのときに計算し直します）」・会計完了した伝票だけ）
   - app/(manage)/dashboard/dashboard-board.tsx:250-268（ホームの「今月売上（締め済み日報）」）
-要確認: []
+要確認:
+  - 食い違い 288＝決まった（Agoora 12/8）・画面の直し待ち（分析のページは全部を締めた日だけにそろえる）。本文は直していない。
 ---
 
 ## 答え
