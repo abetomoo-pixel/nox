@@ -55,7 +55,7 @@ import { CalCell, CalLegend } from "@/components/nox/shift-cal-cell"; // ★裁�
 import ShiftSpecialDay from "@/components/nox/shift-special-day"; // ★2026-11-22（相談役 14:10 の 3）: 臨時営業・臨時休業を日のモーダルで
 import { bhRowsForDayOf, closedEffOf, needDowOf, type ShiftSpecialDay as ShiftSpecialDayRow } from "@/lib/nox/shift/special-day";
 import {} from "@/components/nox/shift-cal-cell"; // ★便 SH-UI-c2 C2-19: 日セルと凡例（③④・確定シフトタブで共通）
-import { queueHeadTextOf, queueTotalTextOf, shortDaysAheadOf, SHORT_DAYS_AHEAD } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-19: 日セルの地色（充足）・承認待ちの見出し ★裁定590 Q9: これから 14 日の不足日
+import { queueHeadTextOf, queueTotalTextOf, shortDaysAheadOf, SHORT_DAYS_AHEAD, SHORT_DAYS_MONTH_LABEL } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-19: 日セルの地色（充足）・承認待ちの見出し ★裁定590 Q9: これから 14 日の不足日
 import { cellNamesOf } from "@/lib/nox/shift/cell-names";
 // ★0125（裁定112-A）: 自動配置 UI は撤去（autoAssign import ごと）。RPC/器（shift_auto_apply 等）は残置。
 import { shiftHoursStatus, hoursOutsideTextOf, shiftWindowRowsOf, type BusinessHourRow } from "@/lib/nox/business-hours"; // ★0293: シフトの時間
@@ -106,6 +106,13 @@ type Att = { id?: string; cast_id: string; date: string; status: string; eta: st
 type Need = { id: string; dow: number; required: number; from_min: number; to_min: number };
 
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
+// ★下書き 12/10（分け方の決まり_1210・食い違い 197）: 決めの字は 1 本の定数のまま、描く所だけで「。」「、」と名指しの切れ目の後に分ける（狭い幅で言葉の途中で折れない）
+function NoteParts({ text, cuts = [] }: { text: string; cuts?: readonly string[] }) {
+  const parts: string[] = []; let cur = "";
+  for (const ch of text) { cur += ch; if (ch === "。" || ch === "、" || cuts.some((c) => cur.endsWith(c))) { parts.push(cur); cur = ""; } }
+  if (cur) parts.push(cur);
+  return <span data-note-parts="1">{parts.map((x, i) => <span key={i} style={{ display: "inline-block" }}>{x}</span>)}</span>;
+}
 
 // ── UI刷新v2 段S-1 ヘルパー（表示専用・DB 非改変）────────────────────────────
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -2131,7 +2138,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                     <div className="l">予想人件費</div>
                     <div className="v num">{canSeeLabor ? yen(monthFcTotal) : "—"}</div>
                   </div>
-                  <div className="nox-rs" data-shift-short-days-kpi={shortDays}><div className="l">不足日 <small style={{ fontWeight: 400 }}>今日以後</small></div><div className="v num">{shortDays}<small>日</small></div></div>
+                  <div className="nox-rs" data-shift-short-days-kpi={shortDays}><div className="l"><NoteParts text={SHORT_DAYS_MONTH_LABEL} cuts={["不足日"]} /></div>{/* ★下書き 12/10（食い違い 197・決め (B)）: 字だけ＝範囲を札の名で示す（数え方は今のまま） */}<div className="v num">{shortDays}<small>日</small></div></div>
                   <div className="nox-rs"><div className="l">未処理希望</div><div className="v num">{pend}<small>件</small></div></div>
                 </div>
               );

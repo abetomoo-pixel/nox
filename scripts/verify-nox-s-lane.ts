@@ -193,6 +193,11 @@ console.log("s4(DB) transport.mode／set_store_okuri_mode の 4 値／RPC の 'o
   check("shb(5) ② シフト配置＝配置の頭（期間の切替と「④ 公開シフトへ」は無い）・承認リスト（queue）と月カレンダー（旧 calendar）は ② の中・④ 公開シフト（キャストに公開する）は無い・不足日＝これから 14 日（required>assigned・「この日に配置する」）",
     sb.includes('data-shift-place-head="1"') && !sb.includes('data-shift-go-publish="1"') && sb.includes('(tab === "calendar" || tab === "queue") && (') && !sb.includes('data-shift-publish-btn="1"')
     && !sb.includes('{pub ? "公開済み" : "キャストに公開する"}') && sb.includes('data-shift-short-days="1"') && sb.includes("const shortAhead = shortDaysAheadOf(bizToday, dayStat);") && src("lib/nox/shift/cal-cell.ts").includes("st.required > 0 && st.assigned < st.required") && sb.includes(">この日に配置する</button>"));
+  // ★下書き 12/10（食い違い 197・相談役 12/10 の決め (B)）: 月の集計の不足日の札は 1 本の定数（字は 1 字も変えない）・描く所は NoteParts（分け方の決まり_1210 の 3 節の本文）
+  const cc197 = src("lib/nox/shift/cal-cell.ts");
+  check("shb(5-1) ★197: 月の集計の不足日の札＝「不足日（この月の今日以後）」（cal-cell の定数 SHORT_DAYS_MONTH_LABEL）・描く所は <NoteParts text={SHORT_DAYS_MONTH_LABEL} cuts={[\"不足日\"]} />・前の札（不足日＋小さい字の今日以後）は無い・部品の本文の 3 か所",
+    cc197.includes('export const SHORT_DAYS_MONTH_LABEL = "不足日（この月の今日以後）";') && sb.includes('<NoteParts text={SHORT_DAYS_MONTH_LABEL} cuts={["不足日"]} />') && !sb.includes('不足日 <small style={{ fontWeight: 400 }}>今日以後</small>')
+    && sb.includes("function NoteParts({ text, cuts = [] }: { text: string; cuts?: readonly string[] }) {") && sb.includes('if (ch === "。" || ch === "、" || cuts.some((c) => cur.endsWith(c))) { parts.push(cur); cur = ""; }') && sb.includes('return <span data-note-parts="1">{parts.map((x, i) => <span key={i} style={{ display: "inline-block" }}>{x}</span>)}</span>;'));
   check("shb(6) 確定シフト＝月のカレンダー（公開済みの期間を選ぶ切替 data-shift-fixed-periods は無い）・「④ 公開シフトへ」「スタッフに公開する」は無い・期間の実効段（stageOfP）は読まない",
     !sb.includes('data-shift-fixed-periods="1"') && !sb.includes("const publishedPeriods = periodsAll.filter(") && !sb.includes(">④ 公開シフトへ</button>") && !sb.includes(">スタッフに公開する</button>") && !sb.includes("const stageOfP = (p: Period) => effectiveStageOf(p, bizToday);") && sb.includes('{tab === "roster" && ('));
   check("shb(7) CSS＝.nox-steps（PC 2 列＝R2V-7・裁定589-d で手順が 2 段・≤899 2 列・≤600 縦 1 列）・.nox-cta 中央・.nox-ptabs・.nox-kpis3（≤600 1 列）",

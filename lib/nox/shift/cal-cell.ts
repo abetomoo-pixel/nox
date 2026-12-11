@@ -32,6 +32,8 @@ export function cellTextOf(st: CellStat, closed = false, holiday = false): CellT
 }
 /** ★裁定590 Q9（12/7 夜・R2a）: これから先の不足日の数え方＝今日から n 日（既定 14・今日を含む）のうち、必要人数があり配置が足りない日（定休日・臨時休業は呼び出し側の statOf が required 0 を返す） */
 export const SHORT_DAYS_AHEAD = 14;
+/** ★下書き 12/10（食い違い 197・相談役 12/10 の決め (B)）: 月の集計の不足日の札＝数える範囲（表示している月の今日以後）を名で示す。上の「これから 14 日の不足日」とは範囲が違う（数え方は変えない） */
+export const SHORT_DAYS_MONTH_LABEL = "不足日（この月の今日以後）";
 export function aheadDaysOf(today: string, n: number = SHORT_DAYS_AHEAD): string[] {
   const out: string[] = [];
   for (let i = 0; i < n; i++) { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + i); out.push(d.toISOString().slice(0, 10)); }
