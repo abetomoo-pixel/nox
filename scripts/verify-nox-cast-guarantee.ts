@@ -10,7 +10,7 @@
  *  (5) guaranteeNoticesOf: 7 日以内だけ・残り日数→名前の順・終了日つき
  *  (6) addDays／mdOf: 既定の終了日＝開始＋29 日（30 日間）・月末／年末をまたぐ・M/D
  *  (7) isRpcMissingError: PostgREST の関数不在文言だけ true（'bad amount'／'forbidden' は false）
- *  (8) 配線（逐語 grep）: casts-board が valid_from／valid_to を読み set_cast_guarantee を呼び、RPC 不在で節を隠す。ホームが guaranteeNoticesOf を通す。
+ *  (8) 配線（逐語 grep）: casts-board が valid_from／valid_to を読み set_cast_guarantee を呼び、RPC 不在（保存時）で節を隠す・開いた時の探りは無い（食い違い 415）。ホームが guaranteeNoticesOf を通す。
  *      rpc-err が 'guarantee exists'／'no plan'／'bad valid_from' を日本語にする
  *  逆テスト 1 本（手動・1 回）: guaranteeBadgeOf の `> withinDays` を `>= withinDays` にする→gu(4-1) 赤・戻して緑。
  */
@@ -90,7 +90,7 @@ check("gu(7-3) rpcErrJa: guarantee exists／no plan／bad valid_from／bad valid
 const cb = fs.readFileSync("app/(manage)/casts/casts-board.tsx", "utf8");
 check("gu(8-1) casts-board: cast_plan を valid_from／valid_to つきで読み、今日を含む行を現在行にする", /select\("cast_id, plan_id, overrides_json, valid_from, valid_to"\)/.test(cb) && /isCurrent = vf <= today && \(vt === null \|\| today <= vt\)/.test(cb));
 check("gu(8-2) casts-board: set_cast_guarantee を 4 引数で呼ぶ（p_cast_id／p_amount／p_start／p_end）", /rpc\("set_cast_guarantee", \{ p_cast_id: c\.id, p_amount: amount, p_start: start, p_end: end \}\)/.test(cb));
-check("gu(8-3) casts-board: RPC 不在（probe／保存時）で節ごと非表示・成否は Message・失敗は rpcErrJa", /setGuaRpc\(error && isRpcMissingError\(error\.message\) \? "missing" : "ok"\)/.test(cb) && /\{guaRpc !== "missing" && \(\(\) => \{/.test(cb) && /\{guaMsg && <Message kind=\{guaMsg\.kind\}/.test(cb) && /text: rpcErrJa\(error\.message\)/.test(cb));
+check("gu(8-3) casts-board: 開いた時の探りは無い（食い違い 415）・RPC 不在は保存時だけで節ごと非表示・成否は Message・失敗は rpcErrJa", !/rpc\("set_cast_guarantee", \{ p_cast_id: null/.test(cb) && /useState<"unknown" \| "ok" \| "missing">\("ok"\)/.test(cb) && /if \(isRpcMissingError\(error\.message\)\) setGuaRpc\("missing"\)/.test(cb) && /\{guaRpc !== "missing" && \(\(\) => \{/.test(cb) && /\{guaMsg && <Message kind=\{guaMsg\.kind\}/.test(cb) && /text: rpcErrJa\(error\.message\)/.test(cb));
 check("gu(8-4) casts-board: 延長＝現在の終了日の翌日から同じ金額・新規＝今日〜＋29 日・カードの印は nox-stpill warn", /mode: "extend", amount: String\(cur\.base\), start: addDays\(cur\.to \?\? today, 1\)/.test(cb) && /mode: "new", amount: "", start: today, end: addDays\(today, 29\)/.test(cb) && /<span className="nox-stpill warn">保証 あと\{guaBadgeOf\(c\.id\)!\.daysLeft\}日<\/span>/.test(cb));
 const db = fs.readFileSync("app/(manage)/dashboard/dashboard-board.tsx", "utf8");
 const dp = fs.readFileSync("app/(manage)/dashboard/page.tsx", "utf8");

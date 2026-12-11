@@ -45,6 +45,8 @@ export function browserDeviceFp(): string | null {
 
 /** kiosk_device_bind の結果→画面の分岐 */
 export type BindResult = { ok: true; bound: boolean; device_id: string };
+/** ★下書き 12/10（食い違い 348 版 2・相談役 12/10 12:00）: 固定の解除の道筋（下の 'device bound' の字の中と同じ字）＝画面は途中で折らない 1 かたまりで描く（幅が足りない時だけ「› 」の後で折れる） */
+export const KIOSK_UNBIND_PATH = "マスタ › スタッフ・システム › キオスク端末";
 export function bindErrJa(msg: string | undefined): string {
   const m = msg ?? "";
   if (m.includes("device bound")) return "この端末アカウントは別の端末に固定されています。オーナーか店長が マスタ › スタッフ・システム › キオスク端末 の「固定を解除」をしてから、もう一度ログインしてください";
@@ -56,3 +58,5 @@ export function bindErrJa(msg: string | undefined): string {
 /** 打刻ゲートの拒否（assert_on_duty の 'off duty'）の文言＝レジ端末・本店・/mine で同じ */
 export const OFF_DUTY_MSG = "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）";
 export const isOffDuty = (msg: string | null | undefined): boolean => !!msg && msg.includes("off duty");
+/** ★下書き 12/10（食い違い 348・相談役 12/10 の決め (B)）: 端末の画面のログアウトは、その端末アカウントのほかの端末のセッションも切る（scope の無い signOut＝動きは今のまま）＝字で知らせる */
+export const KIOSK_LOGOUT_ALL_NOTE = "ほかの端末でも、ログアウトします";

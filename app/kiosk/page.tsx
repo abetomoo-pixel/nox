@@ -23,7 +23,7 @@ import { BILLING_LOCKED_MSG_KIOSK, isBillingLocked } from "@/lib/billing/message
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★裁定327（0161・便 M1-4）: 順序検査の拒否 3 語は端末にも同じ和文
 import { mig0190On, mig0196On, mig0198On, mig0201On, okuriTiersOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★0236 追補（11/27）: okuriTiersOn
 import { DAY_DED_PICK_HEAD, dayDedPickLabelOf, dayDedPickRowsOf, dayDedAppliedTextOf, type DayDedPickRule, type DayDedApplied } from "@/lib/nox/payroll/day-ded-pick"; // ★便 D M-103 ★0198（裁定461 ②） // ★追補 2 同乗 R-7 ★0190: mig0190On
-import { bindErrJa, browserDeviceFp } from "@/lib/nox/kiosk/device-fp"; // ★0190（裁定436 ①b）: 端末の束縛＝ログイン直後に kiosk_device_bind
+import { bindErrJa, browserDeviceFp, KIOSK_LOGOUT_ALL_NOTE, KIOSK_UNBIND_PATH } from "@/lib/nox/kiosk/device-fp"; // ★0190（裁定436 ①b）: 端末の束縛＝ログイン直後に kiosk_device_bind
 import { KIOSK_FEATURE_READY, KIOSK_NO_TILES_NOTE, KIOSK_PUNCH_OFF_NOTE, kioskTilesShownOf } from "@/lib/nox/rules-0175/kiosk"; // ★裁定468（M-127） // ★0190（裁定435）: 5 タイル（シフト・在庫・日報は案内画面）
 import CastAvatar from "@/components/ui/cast-avatar"; // ★便 M5 M-42: 写真＝本体画面と同じ部品（url は /api/kiosk/photos の署名 URL）
 import { KIOSK_FEATURE_HREF, KIOSK_FEATURE_LABEL, type KioskFeature } from "@/lib/nox/rules-0175/kiosk"; // ★追補 2 同乗 R-7（裁定423 候補）
@@ -52,6 +52,22 @@ const bigBtn: React.CSSProperties = {
   color: "var(--ink)", fontSize: 20, fontWeight: 800, padding: "22px 10px", cursor: "pointer",
   fontFamily: "inherit",
 };
+// ★下書き 12/10（分け方の決まり_1210・食い違い 348 版 2）: 決めの字は 1 本の定数のまま、描く所だけで「。」「、」と名指しの切れ目の後に分ける（狭い幅で言葉の途中で折れない）
+function NoteParts({ text, cuts = [] }: { text: string; cuts?: readonly string[] }) {
+  const parts: string[] = []; let cur = "";
+  for (const ch of text) { cur += ch; if (ch === "。" || ch === "、" || cuts.some((c) => cur.endsWith(c))) { parts.push(cur); cur = ""; } }
+  if (cur) parts.push(cur);
+  return <span data-note-parts="1">{parts.map((x, i) => <span key={i} style={{ display: "inline-block" }}>{x}</span>)}</span>;
+}
+// ★下書き 12/10（食い違い 348 版 2）: 字の中の 1 かたまり（keep）は外の inline-block で包む＝途中で折れない。幅が足りない時だけ中の「 › 」の空白で折れる（「›」までを 1 つの折れない塊にし、空白は塊の外に字のまま置く＝空白が描く時に落ちない）。前後の空白も包みの外に字のまま置く（字は 1 字も変えない）
+function NoteKeep({ text, keep, cuts = [] }: { text: string; keep: string; cuts?: readonly string[] }) {
+  const i = text.indexOf(keep);
+  if (i < 0) return <NoteParts text={text} cuts={cuts} />;
+  const head = text.slice(0, i), tail = text.slice(i + keep.length);
+  const hs = head.match(/\s*$/)?.[0] ?? "", ts = tail.match(/^\s*/)?.[0] ?? "";
+  return <><NoteParts text={head.slice(0, head.length - hs.length)} cuts={cuts} />{hs}<span data-note-keep="1" style={{ display: "inline-block" }}>{keep.split(" › ").map((x, j, a) => <span key={j}><span style={{ whiteSpace: "nowrap" }}>{j < a.length - 1 ? `${x} ›` : x}</span>{j < a.length - 1 ? " " : null}</span>)}</span>{ts}<NoteParts text={tail.slice(ts.length)} cuts={cuts} /></>;
+}
+
 export default function KioskPage() {
   const supabase = createClient();
   const isDemo = useIsDemo();
@@ -288,9 +304,10 @@ export default function KioskPage() {
         {phase === "denied" && (
           <div className="nox-cardtop" style={{ ...t.card, textAlign: "center" }}>
             <p style={{ fontSize: 15, fontWeight: 700, margin: "0 0 6px" }}>{bindMsg && bindMsg.includes("固定されています") ? "この端末では使えません" : "このアカウントはキオスク端末ではありません"}</p>
-            <p style={{ ...t.sub, margin: 0 }} data-kiosk-bind-msg={bindMsg ? "1" : "0"}>{bindMsg ?? "端末アカウント（管理者がマスタ管理で発行）でログインし直してください。"}</p>{/* ★0190: 'device bound' の案内 */}
+            <p style={{ ...t.sub, margin: 0 }} data-kiosk-bind-msg={bindMsg ? "1" : "0"}>{bindMsg ? <NoteKeep text={bindMsg} keep={KIOSK_UNBIND_PATH} /> : "端末アカウント（管理者がマスタ管理で発行）でログインし直してください。"}</p>{/* ★下書き 12/10（食い違い 348 版 2）: 断りの字は区切りで折れる形（道筋は 1 かたまり） */}{/* ★0190: 'device bound' の案内 */}
             <button onClick={async () => { await supabase.auth.signOut(); setPhase("login"); }}
               style={{ ...t.btnGhost, marginTop: 14 }}>ログアウト</button>
+            <p style={{ ...t.sub, margin: "8px 0 0" }} data-kiosk-logout-note="1">{KIOSK_LOGOUT_ALL_NOTE}</p>{/* ★下書き 12/10（食い違い 348・決め (B)）: 動きは今のまま・字で知らせる */}
           </div>
         )}
 

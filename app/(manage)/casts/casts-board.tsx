@@ -229,9 +229,10 @@ export default function CastsBoard({
   const [nextShift, setNextShift] = useState<{ date: string; start_hm: string; end_hm: string; status: string } | null>(null);
   // ★夜間便 N4-1（裁定282-2／287-3）: 保証時給＝cast_plan の履歴行（valid_from／valid_to・overrides_json.guarantee=true）を全件持ち、
   //   現在行＝今日を含む行（旧: 順不同の最後の行が勝っていた＝履歴行があると現在行を取り違える）。
-  //   guaRpc: set_cast_guarantee の有無（0151 手貼り前は 'missing'＝節ごと非表示）。probe は p_amount null で 'bad amount' が返る＝書込なし。
+  //   guaRpc: set_cast_guarantee の有無。★食い違い 415（12/10 下書き）: 開くたびの探り（引数 null で呼び 400・'bad amount'）を外した＝0151 は本番に入って久しい。
+  //     初めは "ok"。保存の時に「関数が無い」が返った時だけ 'missing'＝節ごと非表示（保存の側の分岐はそのまま）。
   const [planRowsOf, setPlanRowsOf] = useState<Record<string, PlanRowLike[]>>({});
-  const [guaRpc, setGuaRpc] = useState<"unknown" | "ok" | "missing">("unknown");
+  const [guaRpc, setGuaRpc] = useState<"unknown" | "ok" | "missing">("ok");
   const [guaForm, setGuaForm] = useState<{ mode: "new" | "extend"; amount: string; start: string; end: string } | null>(null);
   const [guaMsg, setGuaMsg] = useState<{ kind: MessageKind; text: string } | null>(null);
   const today = bizToday(bizCutoff); // ★起票145 の訂正: 営業日の今日＝待遇プラン・契約区分の既定の開始日・本採用・本入店日・保証・日付の下限・プランの今の行・前借りと日払いの発行日（暦の今日は次回シフト・カレンダーなどの表示だけ）
@@ -422,14 +423,6 @@ export default function CastsBoard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stores, liveTick]);
   const todayStateOfCast = (cid: string): TodayState => todayOf[cid] ?? { key: "none", label: "予定なし" };
-  // ★N4-1: set_cast_guarantee の有無を 1 回だけ探る（引数 null＝RPC は 'bad amount' を raise・書込なし。未適用なら PostgREST が「関数が無い」を返す）
-  useEffect(() => {
-    let alive = true;
-    void supabase.rpc("set_cast_guarantee", { p_cast_id: null, p_amount: null, p_start: null, p_end: null })
-      .then(({ error }) => { if (alive) setGuaRpc(error && isRpcMissingError(error.message) ? "missing" : "ok"); });
-    return () => { alive = false; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   useEffect(() => { setGuaForm(null); setGuaMsg(null); }, [sel, dtab]); // 281-4: 選択・タブが変わったら節内のフォームと成否を消す
   // ★0155（裁定309-3・便 S-3）: マイナンバーの廃棄候補（cast_mynumber_discard_candidates＝owner のみ・★裁定576 で最後に報酬の支払いがあった年の翌年 2/1 から＋登録あり・全店）。owner 以外は取得も描画もしない（S-6）
   const [discardCands, setDiscardCands] = useState<{ cast_id: string; store_id: string; name: string; left_on: string | null; due_on: string; in_service?: boolean; last_tax_year?: number | null; registered_on?: string | null; retention_years?: number }[] | null>(null); // ★0201f（裁定483）: フラグ true で在籍中の印・最後に報酬の支払いがあった年・登録日・年数

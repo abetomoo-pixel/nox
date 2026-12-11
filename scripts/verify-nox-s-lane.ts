@@ -186,6 +186,10 @@ console.log("s4(DB) transport.mode／set_store_okuri_mode の 4 値／RPC の 'o
   check("shb(4) shift-board＝手順 ol（data-shift-steps＝段の数）・① 提出一覧（表示の月・提出済み／未提出／未処理の希望・未提出の名前・提出済みの表）・期間の切替と「今すぐ締め切って ③ シフト配置へ」は無い",
     sb.includes("data-shift-steps={makeStepsOf(storeDecides).length}") /* ★便 D M-96: 店が決める店は 1 段（列は出さない） */ && sb.includes('data-shift-submit="1"') && !sb.includes("data-period-tabs={to}") && !sb.includes("<div className=\"l\">締切まで</div>") && sb.includes('<div className="nox-rs"><div className="l">未処理の希望</div>') && sb.includes('data-shift-not-submitted="1"') && sb.includes("data-shift-submitted={c.id}")
     && !sb.includes('data-shift-close-recruit="1"') && !sb.includes('await setPeriodStatus(p, "closed"); openPeriodInStep(p, "queue");'));
+  // ★下書き 12/10（食い違い 200・相談役 12/10 の決め (A)）: 提出一覧の「未提出」は、休み希望だけの人（本人の方式か店の既定で off_only）を数えない＝「休みの希望なし」の欄へ（画面の中だけ）
+  check("shb(4-1) ★200: 未提出＝希望が無い人のうち休み希望だけの人を除く（resolveWishMode で本人の方式→店の既定）・休みの希望なし（data-shift-no-off-wish）は別の欄・未提出の欄（data-shift-not-submitted）は今のまま",
+    sb.includes('const offOnly = (id: string) => resolveWishMode(casts.find((c) => c.id === id)?.shift_request_mode, storeMode) === "off_only";') && sb.includes("not: ids.filter((id) => !by.has(id) && !offOnly(id))") && sb.includes("noOff: ids.filter((id) => !by.has(id) && offOnly(id))")
+    && sb.includes('data-shift-no-off-wish="1"') && sb.includes(">休みの希望なし</h3>") && sb.includes('data-shift-not-submitted="1"'));
   check("shb(5) ② シフト配置＝配置の頭（期間の切替と「④ 公開シフトへ」は無い）・承認リスト（queue）と月カレンダー（旧 calendar）は ② の中・④ 公開シフト（キャストに公開する）は無い・不足日＝これから 14 日（required>assigned・「この日に配置する」）",
     sb.includes('data-shift-place-head="1"') && !sb.includes('data-shift-go-publish="1"') && sb.includes('(tab === "calendar" || tab === "queue") && (') && !sb.includes('data-shift-publish-btn="1"')
     && !sb.includes('{pub ? "公開済み" : "キャストに公開する"}') && sb.includes('data-shift-short-days="1"') && sb.includes("const shortAhead = shortDaysAheadOf(bizToday, dayStat);") && src("lib/nox/shift/cal-cell.ts").includes("st.required > 0 && st.assigned < st.required") && sb.includes(">この日に配置する</button>"));

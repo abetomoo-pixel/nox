@@ -91,6 +91,7 @@ import IncentivePanel from "./incentive-panel";
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
+import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/10（食い違い 200・決め (A)）: 提出一覧の「未提出」は希望の方式で分ける
 import { daysInMonthOf, monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 type Cast = { id: string; name: string; photo_updated_at: string | null; employment?: string | null; shift_request_mode?: "shift" | "off_only" | null }; // ★0154 D1: employment（用語の出し分け）・★裁定337（0167）: 個別の方式（null＝店の既定）
 type Wish = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; kind?: string; created_at?: string }; // ★裁定406: 提出一覧＝種別（出勤／休み）と提出日
@@ -1003,9 +1004,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const ws = wishAll.filter((w) => w.date >= p.start_date && w.date <= p.end_date && w.status !== "withdrawn");
     const by = new Map<string, Wish[]>(); for (const w of ws) (by.get(w.cast_id) ?? by.set(w.cast_id, []).get(w.cast_id)!).push(w);
     const ids = casts.map((c) => c.id);
+    // ★下書き 12/10（食い違い 200・相談役 12/10 の決め (A)）: 休み希望だけの人（本人の方式か店の既定で off_only）は、希望が無くても「未提出」に数えない＝「休みの希望なし」の欄へ。出勤の希望を出す人の数え方は今のまま（画面の中だけ）
+    const sm = storeSj?.shift_request_mode; const storeMode = sm === "off_only" || sm === "store" ? sm : "shift";
+    const offOnly = (id: string) => resolveWishMode(casts.find((c) => c.id === id)?.shift_request_mode, storeMode) === "off_only";
     return {
       done: ids.filter((id) => by.has(id)).map((id) => { const list = by.get(id) ?? []; return { id, name: castName(id), work: list.filter((w) => (w.kind ?? "work") === "work").length, off: list.filter((w) => w.kind === "off").length, last: list.map((w) => w.created_at ?? "").sort().pop() ?? "" }; }),
-      not: ids.filter((id) => !by.has(id)).map((id) => ({ id, name: castName(id) })),
+      not: ids.filter((id) => !by.has(id) && !offOnly(id)).map((id) => ({ id, name: castName(id) })),
+      noOff: ids.filter((id) => !by.has(id) && offOnly(id)).map((id) => ({ id, name: castName(id) })),
       pending: ws.filter((w) => w.status === "pending").length,
     };
   };
@@ -1802,6 +1807,10 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             </div>
             <h3 style={{ fontSize: 13, margin: "12px 0 6px" }}>未提出</h3>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} data-shift-not-submitted="1">{sub.not.length === 0 ? <span style={{ fontSize: 12.5, color: "var(--sub)" }}>全員提出済みです。</span> : sub.not.map((c) => <span key={c.id} className="nox-stpill" style={{ whiteSpace: "nowrap" }}>{c.name}</span>)}</div>{/* ★裁定590 Q14: 催促のボタンは外した */}
+            {sub.noOff.length > 0 && (<>{/* ★下書き 12/10（食い違い 200・決め (A)）: 休み希望だけの人で、この月に休みの希望が無い人（未提出には数えない・赤にしない） */}
+              <h3 style={{ fontSize: 13, margin: "12px 0 6px" }}>休みの希望なし</h3>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} data-shift-no-off-wish="1">{sub.noOff.map((c) => <span key={c.id} className="nox-stpill" style={{ whiteSpace: "nowrap" }}>{c.name}</span>)}</div>
+            </>)}
             <h3 style={{ fontSize: 13, margin: "12px 0 6px" }}>提出済み</h3>
             <div style={{ overflowX: "auto" }}>
               <table className="nox-table" style={{ width: "100%" }}><thead><tr><th style={t.th}>キャスト</th><th style={t.th}>提出内容</th><th style={t.th}>最終提出</th></tr></thead>

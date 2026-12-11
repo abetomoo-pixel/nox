@@ -10,7 +10,7 @@
  *  使い方: npm run verify:nox-k（env 不要・DB 不触）
  */
 import fs from "node:fs";
-import { deviceFpOf, isValidDeviceFp, DEVICE_FP_KEY, OFF_DUTY_MSG, isOffDuty, bindErrJa } from "../lib/nox/kiosk/device-fp";
+import { deviceFpOf, isValidDeviceFp, DEVICE_FP_KEY, OFF_DUTY_MSG, isOffDuty, bindErrJa, KIOSK_UNBIND_PATH } from "../lib/nox/kiosk/device-fp"; // ★下書き 12/10（348 版 2）: KIOSK_UNBIND_PATH
 import { kioskTilesOf, kioskPersonNavOf, KIOSK_FEATURE_HREF, KIOSK_FEATURE_LABEL, KIOSK_FEATURE_READY, KIOSK_FEATURES_ALL } from "../lib/nox/rules-0175/kiosk";
 import { mig0190On, __set0190ForTest, MIG_0190_APPLIED } from "../lib/nox/rules-0175/flag";
 import { lockNoticeTextOf, jstDatePlus } from "../lib/nox/kiosk/lock-notice";
@@ -38,6 +38,14 @@ check("k(0-1) MIG_0190_APPLIED=true・mig0190On() が読む・テスト上書き
 // ── 配線（grep） ──
 const kp = src("app/kiosk/page.tsx") /* ★裁定469（M-128・2026-11-09）: 包み（kiosk-workspace）は廃止＝kr は読まない */, qr = src("components/nox/kiosk-qr-display.tsx");
 check("k(5-5) 端末ログインの直後に kiosk_device_bind(fp, ua)＝/kiosk（★裁定469（M-128・2026-11-09）: /kiosk-register は廃止）・'device bound' は denied（別の端末に固定済み）", kp.includes('supabase.rpc("kiosk_device_bind", { p_device_fp: fp, p_ua:') && kp.includes('if (!(await bindDevice())) { setPhase("denied")') && kp.includes("この端末では使えません"));
+// ★下書き 12/10（食い違い 348・相談役 12/10 の決め (B)）: 端末の画面（denied）のログアウトの下に 1 行＝ほかの端末のセッションも切る事を字で知らせる（動きは今のまま）
+check("k(5-5b) ★348: 端末の画面のログアウトの下に「ほかの端末でも、ログアウトします」（device-fp の定数 KIOSK_LOGOUT_ALL_NOTE）・ログアウトの動き（supabase.auth.signOut()）は今のまま",
+  src("lib/nox/kiosk/device-fp.ts").includes('export const KIOSK_LOGOUT_ALL_NOTE = "ほかの端末でも、ログアウトします";') && kp.includes('data-kiosk-logout-note="1">{KIOSK_LOGOUT_ALL_NOTE}</p>') && kp.includes('<button onClick={async () => { await supabase.auth.signOut(); setPhase("login"); }}'));
+// ★下書き 12/10（食い違い 348 版 2・相談役 12/10 12:00）: 断りの字（bindErrJa の 'device bound'）は区切りで折れる形＝NoteParts（分け方の決まり 3 節の本文）・道筋は NoteKeep の 1 かたまり（中は「 › 」の空白でだけ折れる）。字は 1 字も変えない
+check("k(5-5c) ★348 版 2: 断りの字の中に道筋 KIOSK_UNBIND_PATH（マスタ › スタッフ・システム › キオスク端末）がそのまま入る・画面は <NoteKeep text={bindMsg} keep={KIOSK_UNBIND_PATH} />・部品の本文の 3 か所・1 かたまりの包み",
+  KIOSK_UNBIND_PATH === "マスタ › スタッフ・システム › キオスク端末" && bindErrJa("device bound") === "この端末アカウントは別の端末に固定されています。オーナーか店長が マスタ › スタッフ・システム › キオスク端末 の「固定を解除」をしてから、もう一度ログインしてください" && bindErrJa("device bound").includes(KIOSK_UNBIND_PATH)
+  && kp.includes("<NoteKeep text={bindMsg} keep={KIOSK_UNBIND_PATH} />") && kp.includes('<span data-note-keep="1" style={{ display: "inline-block" }}>{keep.split(" › ").map((x, j, a) => <span key={j}><span style={{ whiteSpace: "nowrap" }}>{j < a.length - 1 ? `${x} ›` : x}</span>{j < a.length - 1 ? " " : null}</span>)}</span>')
+  && kp.includes("function NoteParts({ text, cuts = [] }: { text: string; cuts?: readonly string[] }) {") && kp.includes('if (ch === "。" || ch === "、" || cuts.some((c) => cur.endsWith(c))) { parts.push(cur); cur = ""; }') && kp.includes('return <span data-note-parts="1">{parts.map((x, i) => <span key={i} style={{ display: "inline-block" }}>{x}</span>)}</span>;'));
 check("k(5-6) p_device_fp を kiosk_qr_secret／kiosk_qr_poll に添える（フラグ false は引数ごと送らない）・★裁定469（M-128・2026-11-09）: kiosk_login は KioskUnlockPad の kiosk_unlock が担う（0196 2-1）", qr.includes('rpc("kiosk_qr_secret", { p_rotate: false, ...fpArg() })') && qr.includes('rpc("kiosk_qr_poll", { ...fpArg() })'));
 // K-0
 check("k(0-2) ★裁定469（M-128・2026-11-09）: 簡易画面（/kiosk-register・/kiosk-shift・/kiosk-inventory・/kiosk-report）は /kiosk へ redirect・包み（kiosk-workspace／kiosk-views／kiosk-feature-page）は削除", ["register", "shift", "inventory", "report"].every((f) => fs.readFileSync(`app/kiosk-${f}/page.tsx`, "utf8").includes('redirect("/kiosk");')) && !fs.existsSync("components/nox/kiosk-workspace.tsx") && !fs.existsSync("components/nox/kiosk-views.tsx") && !fs.existsSync("components/nox/kiosk-feature-page.tsx"));

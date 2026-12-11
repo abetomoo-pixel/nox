@@ -72,7 +72,7 @@ import { mig0210On } from "@/lib/nox/rules-0175/flag";
 import { mig0279On, mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
 import { STARTED_AT_FIX_LABEL, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
 import { prepayBadgeOf, stayEndAtOf, stayUntilInitOf, STAY_UNPAID_NOTE, STAY_UNPAID_NOTE_MANUAL, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME, STAY_UNPAID_SAVE, type PrepayBadge } from "@/lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
-import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
+import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveShareZeroNoteOf, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
 import { specialOpenStepOf, priceDowChoicesOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 type Seat = { id: string; name: string; kind: string | null; store_id: string };
@@ -132,7 +132,7 @@ type TimeCalc = { elapsed_min: number; units: number; blocks: number; set_c: num
 //   to＝描画点の識別子（描画点は to の一致だけで描画する）・kind＝色（ok/bad）。
 //   ★文字列の内容（includes 等）で描画先を決める実装は作らない
 //     ＝旧 `feeMsg.includes("同伴")` が指名カードと同伴料カードの二重表示を生んだ原因。
-type Notice = { to: string; text: string; kind: "ok" | "bad" };
+type Notice = { to: string; text: string; kind: "ok" | "bad"; parts?: true }; // ★h25 の小さい直し（食い違い 410・相談役 12/10）: parts＝描く所で文と区切りで分けて並べる（字は 1 本のまま）
 // msg の描画点（4つ）。floor＝フロア一覧・detail＝伝票詳細ビュー・pay＝入金モーダル・
 //   time＝時間料金（手動）カード＝延長の完了文言（R-1a 段2。エラーは従来どおり timeMsg）。
 const MSG_FLOOR = "floor";
@@ -358,6 +358,14 @@ export const PAY_REFRESHING_JA = "反映中…";
 
 /** ★2026-11-13（相談役 A）: 会計の残額が 0 のあいだ、延長の表など毎回は使わない節を畳む（開けば使える）。残額があるあいだは今のまま */
 const PAY_DONE_NOTE = "入金は済んでいます。会計を完了してください。";
+const PAY_DONE_WAIT_NOTE = "入金は済んでいます。先払いの答え（上の帯）の後に会計を完了できます。"; // ★h25 の小さい直し（食い違い 409・案 1）: 答えの無い先払いで「会計を完了」が押せない間の案内の字（字とボタンを合わせる）
+/** ★h25 の小さい直し（食い違い 409・410・相談役 12/10）: 字を「。」「、」の後と、渡した文節の切れ目（cuts）の後で分け、1 つずつ inline-block で並べ、1 つの span で包む（包む要素が flex でも 1 つの塊のまま）＝段は区切りでだけ折れる（390・375・360 で見本）。字は 1 本の定数のまま・1 字も変えない（決まり：docs/tmp/draft_1208/night_1209/分け方の決まり_1210.md） */
+function NoteParts({ text, cuts = [] }: { text: string; cuts?: readonly string[] }) {
+  const parts: string[] = []; let cur = "";
+  for (const ch of text) { cur += ch; if (ch === "。" || ch === "、" || cuts.some((c) => cur.endsWith(c))) { parts.push(cur); cur = ""; } }
+  if (cur) parts.push(cur);
+  return <span data-note-parts="1">{parts.map((x, i) => <span key={i} style={{ display: "inline-block" }}>{x}</span>)}</span>;
+}
 function PayDoneFold({ done, name, title, children }: { done: boolean; name: string; title: import("react").ReactNode; children: import("react").ReactNode }) {
   if (!done) return <>{children}</>;
   return <Fold name={name} title={title} summary="入金が済んだので畳んでいます（開けば使えます）">{children}</Fold>;
@@ -2723,7 +2731,8 @@ export default function RegisterBoard({
           await loadCheck(check.id); await loadOpenMap();
           if (mode === "share" && g) {
             const dueG = Number((data as { due_g?: number } | null)?.due_g ?? 0);
-            setPayGroup(g); setPayAmount(dueG); setPayCardGross(null); setPaySplitN(null); setPayTendered(""); setPayDetail(""); payIdemRef.current = null; setPayModal(true);
+            if (dueG > 0) { setPayGroup(g); setPayAmount(dueG); setPayCardGross(null); setPaySplitN(null); setPayTendered(""); setPayDetail(""); payIdemRef.current = null; setPayModal(true); }
+            else setMsg({ to: MSG_DETAIL, kind: "ok", text: leaveShareZeroNoteOf(leaveN, leaveTime), parts: true }); // ★h25 の小さい直し（食い違い 410）: ¥0 は窓を開かない（窓では ¥0 を入金できず閉じるしか無かった）
           } else setMsg({ to: MSG_DETAIL, kind: "ok", text: `途中でお帰り ${leaveN}名（${leaveTime}）を記録しました` });
         }
         return (
@@ -3630,7 +3639,7 @@ export default function RegisterBoard({
           </p>
         )}
         {msg?.to === MSG_DETAIL && (
-          <Message kind={msg.kind === "ok" ? "success" : "error"}>{msg.text}</Message>
+          <Message kind={msg.kind === "ok" ? "success" : "error"}>{msg.parts ? <NoteParts text={msg.text} /> : msg.text}</Message>
         )}{/* ★裁定281（便 AB） */}
 
 
@@ -3663,7 +3672,7 @@ export default function RegisterBoard({
               </div>
             </div>
           )}
-            {allCovered && <p className="nox-payhead-done" data-pay-head-done="1">{PAY_DONE_NOTE}<button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} title={closeOverstayBlock ? CLOSE_BLOCK_OVERSTAY_JA : undefined} style={{ ...t.btnGold, marginLeft: 10, padding: "6px 14px", minHeight: 40 }} data-pay-close-head="1">会計を完了</button></p>/* ★2026-11-13（相談役 A）: 案内の所にも同じボタン・文は「入金は済んでいます。会計を完了してください。」 */}
+            {allCovered && <p className={closeOverstayBlock ? "nox-payhead-done nox-payhead-done--wait" : "nox-payhead-done"} data-pay-head-done="1" data-pay-head-wait={closeOverstayBlock ? "1" : undefined}>{closeOverstayBlock ? <NoteParts text={PAY_DONE_WAIT_NOTE} /> : PAY_DONE_NOTE}<button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} title={closeOverstayBlock ? CLOSE_BLOCK_OVERSTAY_JA : undefined} style={{ ...t.btnGold, marginLeft: 10, padding: "6px 14px", minHeight: 40 }} data-pay-close-head="1">会計を完了</button></p>/* ★2026-11-13（相談役 A）: 案内の所にも同じボタン・文は「入金は済んでいます。会計を完了してください。」 */}
           </div>
           );
         })()}
