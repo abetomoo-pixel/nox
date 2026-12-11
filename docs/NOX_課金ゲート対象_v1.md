@@ -827,6 +827,17 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 322→**323**・全数 568→**569**（0311 ＋1＝B +1）・ゲートを持つ関数は門 3 の後の数のまま）
 
+### B(bf). 門 5 の新設の除外（6本・12/11 12:26 に CC が適用・0310 12:26:43・0312 12:26:49・0308 12:26:55・どれも課金ゲートを持たない＝本番を読んで確かめた）
+
+- 店長の初期パスワードの出し直しの監査（0310・オーナーだけ・route から呼ぶ）: staff_password_reissue_manager_note
+- 出し直しの後にその人のログインを終える（0312・route から呼ぶ）: auth_sessions_revoke_reissue
+- AI の質問箱（0308・旗 MIG_0308_APPLIED は false のまま＝画面に出ない・回数の柵は関数の中）: help_ai_status
+- 同（問いの前に回数を取る）: help_ai_take
+- 同（答えの後の記録）: help_ai_finish
+- 同（内部専用・cron が 30 日／90 日で消す・4 ロール revoke）: help_ai_purge
+
+（除外 323→**329**・全数 569→**575**（門 5 ＋6＝B +6）・ゲートを持つ関数は 246 のまま）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

@@ -238,7 +238,7 @@ async function dbChecks() {
     const one = async <T = Record<string, unknown>>(sql: string, p: unknown[] = []) => (await db.query(sql, p)).rows[0] as T;
     if (!helpAiMigOn()) {
       const r = await one<{ u: string | null; l: string | null; f: number }>("select to_regclass('public.help_ai_usage')::text u, to_regclass('public.help_ai_logs')::text l, (select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname like 'help\\_ai\\_%') f");
-      check("ai(d0) MIG_0308_APPLIED＝false の間は表も関数も無い（当てたら旗を true に＝フラグ true 便）", r.u === null && r.l === null && r.f === 0, r);
+      check("ai(d0) ★門 5：0308 は当てた（12/11 12:26:55）・旗 MIG_0308_APPLIED は false のまま＝表 2 つと関数 4 本が有る（質問箱は旗が true になるまで出ない・鍵を作った後の門で旗 true と一緒に DB の段を流す）", r.u === "help_ai_usage" && r.l === "help_ai_logs" && r.f === 4, r);
       return;
     }
     const { pgTx } = await import("./fixtures-pgtx");
