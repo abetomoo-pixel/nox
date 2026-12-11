@@ -65,7 +65,8 @@ check("ms(1b-6) rpcErrJa: 0156 の新語 6 語が利用者向けの日本語に�
 // ★便 M5 M-40 (a)（2026-10-30）: /auth/set-password は暗いテーマ（nox-dark・login と同じ器）に移り Message を使う＝除外から外す
 // ★起票157（2026-11-24 夜 N2）: /i/[token] も暗いテーマに移り Message を使う＝除外から外す（M-40 の set-password と同じ）
 // ★門 5（12/11・f0 の 1 周目の赤の直し）: AI の質問箱の答えの本文（components/nox/help/help-ask.tsx:113 `{ans.text}`＝AI の答えそのもの・pre-wrap の本文）はメッセージの枠ではない＝kiosk の結果画面と同じく除外
-const EXCLUDE = new Set(["components/ui/toast.tsx", "app/kiosk/page.tsx", "app/liff/[storeId]/liff-bridge.tsx", "components/nox/help/help-ask.tsx"]);
+// ★門 6（12/11・f0 の 1 周目の赤の直し）: ヘルプの探す欄の札（確認済み・この機能はありません）と答えの窓の「この画面は（役）だけが開けます」は、記事の部品の中の字（操作の結果のメッセージの枠ではない）＝help-ask と同じく除外
+const EXCLUDE = new Set(["components/ui/toast.tsx", "app/kiosk/page.tsx", "app/liff/[storeId]/liff-bridge.tsx", "components/nox/help/help-ask.tsx", "components/nox/help/help-index.tsx", "components/nox/help/help-search.tsx"]);
 const ROOTS = ["app", "components"];
 const RAW = /<(p|span|div|small|b|strong)[^>]*>\{[A-Za-z]*(msg|Msg|err|Err|error|Error|notice|Notice|message|Message)[A-Za-z]*\}<\/\1>/g;
 // ★便 AB-2: オブジェクトのプロパティ経由（{msg.text}／{result.message} 等）の素の描画も検出（U の識別子条件を素通りした register-board の 4 箇所ほか）
