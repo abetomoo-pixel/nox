@@ -175,10 +175,12 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
     setS((s) => (lockedType ? (s.type === lockedType ? s : applyType(s, lockedType)) : s.type ? s : applyType(s, initialType)));
   }, [hydrated, initialType, lockedType]);
   useEffect(() => { if (hydrated && typeof initialStep === "number" && initialStep >= 0 && initialStep <= 9) setS((s) => ({ ...s, step: initialStep })); }, [hydrated, initialStep]);
+  const touched = useRef(false); // ★413 の残り（門 7・相談役 12/11 18:05 の決め 6）: この画面で入力した印＝戻した下書きに dirty が残っていても、開いただけでは書き直さない
   const typePicked = useRef(false); // ★SETUPPW 版 2（案 D）: 業態を自分で選んだ印（applyType は dirty を false にする＝選んだだけでは dirty が立たない）
   useEffect(() => {
     if (!hydrated || !S.type || run.completed) return;
-    if (!S.dirty && !typePicked.current) return; // ★SETUPPW 版 2（案 D）: 自動保存は入力があってから＝開いただけでは下書き（端末にも DB にも）を書かない
+    if (!S.dirty && !typePicked.current) return;
+    if (!touched.current && !typePicked.current) return; // ★413 の残り（門 7）: 戻した下書き（端末か DB）の dirty は前の入力の印＝開いただけ・?step= で STEP を替えただけでは保存しない // ★SETUPPW 版 2（案 D）: 自動保存は入力があってから＝開いただけでは下書き（端末にも DB にも）を書かない
     const savedAt = new Date().toISOString();
     try { window.localStorage.setItem(DRAFT_KEY(store.id), JSON.stringify({ S, savedAt, ids: ids.current, issued })); } catch { /* 容量超過などは無視 */ }
     // ★0191 ★6: server の下書き（setup_draft_set＝owner・2 秒の間引き・失敗は無視＝localStorage が主）
@@ -195,8 +197,8 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   }, [hydrated, S, issued, run.completed, store.id, staleBy]);
   function restart() { try { window.localStorage.removeItem(DRAFT_KEY(store.id)); } catch { /* noop */ } if (mig0191On() && isOwner) void supabase.rpc("setup_draft_set", { p_store_id: store.id, p_data: null }).then(() => window.location.reload(), () => window.location.reload()); else window.location.reload(); } // ★0191 ★6: server の下書きも消す
 
-  const up = (f: (s: V5State) => void) => setS((prev) => { const n = clone(prev); f(n); n.dirty = true; return n; });
-  const go = (i: number) => { setS((s) => ({ ...s, step: i })); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const up = (f: (s: V5State) => void) => { touched.current = true; setS((prev) => { const n = clone(prev); f(n); n.dirty = true; return n; }); }; // ★413: 入力した印
+  const go = (i: number) => { (touched.current = true, setS((s) => ({ ...s, step: i }))) /* ★413 */; window.scrollTo({ top: 0, behavior: "smooth" }); };
   // ★M-141（2026-11-10）: 要確認の「直す」＝鍵の欄へ直接移動して入力にフォーカス（値段 0 円は確認画面のメニューの段の値段欄があればそこ）。従来は go(i - 1)＝1 つ前の STEP に飛び、0 円はメニューでなく料金に出ていた
   const focusField = (el: Element) => { const f = (el.querySelector("input, select, textarea, button") as HTMLElement | null) ?? (el as HTMLElement); f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus?.({ preventScroll: true }); };
   const fixCheck = (step: number, key: string) => {
@@ -204,7 +206,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
     if (here) { focusField(here); return; }
     go(step); window.setTimeout(() => { const el = document.querySelector(v5CheckSelectorOf(key)); if (el) focusField(el); }, 150);
   };
-  const next = () => { setS((s) => ({ ...s, done: { ...s.done, [s.step]: true }, step: s.step + 1 })); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const next = () => { (touched.current = true, setS((s) => ({ ...s, done: { ...s.done, [s.step]: true }, step: s.step + 1 }))) /* ★413: 押して進んだ＝入力のある操作 */; window.scrollTo({ top: 0, behavior: "smooth" }); };
   function pickType(id: V5Type) {
     typePicked.current = true; // ★SETUPPW 版 2（案 D）: 業態を選んだ＝入力があった
     if (lockedType) return; // ★2026-11-21 夜（3）: 業態は固定
@@ -303,7 +305,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
     try { window.localStorage.removeItem(DRAFT_KEY(store.id)); } catch { /* noop */ }
     if (mig0191On() && isOwner) void supabase.rpc("setup_draft_set", { p_store_id: store.id, p_data: null }).then(() => undefined, () => undefined); // ★0191 ★6: 完了＝server の下書きも消す
     setRun({ running: false, done: steps.length, total: steps.length, failedAt: null, error: null, completed: true, log: r.log });
-    setS((s) => ({ ...s, step: 9 }));
+    (touched.current = true, setS((s) => ({ ...s, step: 9 }))) /* ★413 */;
   }
   // ── 完了画面＝キャストの登録（1 人ずつ／CSV）＝castPlanOf を即時実行・招待は route ──
   async function addCast(c: V5Cast) {
@@ -442,7 +444,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
               <SegSelect value={tplPick || menuTemplatesFor(type)[0].key} onChange={(v) => setTplPick(v)} options={menuTemplatesFor(type).map((x) => [x.key, x.label] as [string, string])} ariaLabel="価格帯" />
               <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5 }}><input type="checkbox" checked={tplMixFree} onChange={(e) => setTplMixFree(e.target.checked)} />割りもの（水・ソーダ等）は無料にする</label>
               <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 12.5, flexWrap: "wrap" }} data-setup-tpl-adj="1">全体の価格を<UnitInput value={tplAdj} type="number" step={5} onChange={setTplAdj} unit="%" width={110} ariaLabel="全体の価格の調整（%）" />調整（例 −10 で 1 割安く・100 円単位）</label>
-              <div className="nox-actions"><button type="button" style={{ ...t.btnGhost }} data-setup-template-apply="1" onClick={() => { const key = tplPick || menuTemplatesFor(type)[0].key; if (S.dirty && !window.confirm("メニュー・料金・指名料をテンプレートの内容に入れ替えますか？")) return; setS((prev) => ({ ...applyMenuTemplate(prev, key, { mixFree: tplMixFree, adjPct: Number(tplAdj) || 0 }), dirty: true }) as V5State); }}>このテンプレートを入れる</button></div>
+              <div className="nox-actions"><button type="button" style={{ ...t.btnGhost }} data-setup-template-apply="1" onClick={() => { const key = tplPick || menuTemplatesFor(type)[0].key; if (S.dirty && !window.confirm("メニュー・料金・指名料をテンプレートの内容に入れ替えますか？")) return; setS((prev) => ({ ...applyMenuTemplate(prev, key, { mixFree: tplMixFree, adjPct: Number(tplAdj) || 0 }), dirty: true }) as V5State); touched.current = true /* ★413 */; }}>このテンプレートを入れる</button></div>
               <p style={{ ...note, margin: 0 }}>価格は税込（税は内税で始めます）。キャストのバックは 0 で入ります＝確認の画面で「料金システム」「バック」を確認するまで始められません。</p>
             </div>
           )}
@@ -636,7 +638,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             {S.drinkBack ? <Field label="キャストドリンク"><Money value={b.drink} unit="%" onChange={(n) => up((s) => { s.back.drink = n; })} width={70} /></Field> : <div><span style={t.fieldLabel}>キャストドリンク</span><br /><span style={note}>本数バックは OFF</span></div>}
             <Field label="ボトル・シャンパン"><Money value={b.bottle} unit="%" onChange={(n) => up((s) => { s.back.bottle = n; })} width={70} /></Field>
           </div>
-          <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => { setS((s) => ({ ...rebuildBack(s), dirty: true })); setSaved("メニューのバックを入れ直しました"); }}>この率でメニューのバックを入れ直す</button></div>
+          <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => { setS((s) => ({ ...rebuildBack(s), dirty: true })); touched.current = true; /* ★413 */ setSaved("メニューのバックを入れ直しました"); }}>この率でメニューのバックを入れ直す</button></div>
           <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>指名の区分ごとの割合（メニューのバックは「本指名のとき」の値。場内・フリーはこの割合を掛けます）</span>
             <div style={{ ...grid(140), marginTop: 4 }} data-setup-field="kindRate">
               <Field label="本指名"><Money value={S.kindRate.hon} unit="%" onChange={(n) => up((s) => { s.kindRate.hon = n; })} width={70} /></Field>
