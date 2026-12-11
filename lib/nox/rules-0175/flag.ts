@@ -520,6 +520,14 @@ let override0287: boolean | null = null;
 export function mig0287On(): boolean { return override0287 ?? MIG_0287_APPLIED; }
 export function __set0287ForTest(v: boolean | null): void { override0287 = v; }
 
+/** ★案 Y（12/9）: 途中で帰る方の払い方＝割り勘の目安・同じ伝票（会計 A）への先払い（mig 03yy＝payments.leave_id・check_pay の p_leave_id・check_group_paid は先払いを数えない・'below prepaid'）。
+ *  true＝「記録して、この額を入金する」が「記録だけ（check_leave_record）→ 会計 A の先払いの窓（額の既定＝目安・p_leave_id）」になる。false＝今の会計 B の道（check_leave_share）のまま。
+ *  03yy を本番に当てて検証の全行が ok の後に true。番号が決まっても名前は替えない（中身の名前）。 */
+export const MIG_LEAVE_Y_APPLIED = false;
+let overrideLeaveY: boolean | null = null;
+export function migLeaveYOn(): boolean { return overrideLeaveY ?? (MIG_LEAVE_Y_APPLIED && MIG_0287_APPLIED && MIG_0285_APPLIED); }
+export function __setLeaveYForTest(v: boolean | null): void { overrideLeaveY = v; }
+
 /** ★0291（束 F・裁定571／572＝月 2 回払い B-1・裁定575-1＝前払の源泉 案 A・食い違い 134＝日払いの上限を外す）。
  *  true＝前払の窓に源泉の見込みと説明の 1 行・給与の集計が前払の源泉（daily_pays の purpose／biz_date）を読む・店舗設定に「支払いの回数」。
  *  false＝今のまま（前払は源泉 0 の字・新しい列を読まない・支払いの回数の欄を出さない）。0291 を本番に当てて検証の全行が ok の後に true。 */

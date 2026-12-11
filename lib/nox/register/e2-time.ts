@@ -157,6 +157,7 @@ export function removeBlockedByCopyOf(line: { id: string; block_no?: number | nu
 export function e2ErrJa(msg: string | undefined): string | null {
   const m = msg ?? "";
   if (m.includes("leave copied")) return LEAVE_COPIED_JA;
+  if (m.includes("below prepaid")) return "先にいただいた額より会計が下がるため、この操作はできません（訂正は取消から）"; // ★案 Y（12/9）（決め 11）＝leave-y.ts の LEAVE_Y_BELOW_PREPAID_JA と同じ字
   if (m.includes("has leave share")) return "途中でお帰りの方の分を入金の会計に分けた伝票は、着席の時刻を直せません";
   if (m.includes("has ext cancel")) return "延長を取り消した伝票は、着席の時刻を直せません";
   if (m.includes("bad started_at")) return "着席の時刻は、今より前で同じ営業日の中、途中でお帰りの時刻より前にしてください";

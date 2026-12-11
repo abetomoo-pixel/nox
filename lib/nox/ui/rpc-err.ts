@@ -1,5 +1,6 @@
 import { BAD_CALC_PERIOD_NOTE } from "@/lib/nox/payroll/finalize-guard"; // ★起票183 の続き: 文は 1 か所に持つ
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { LEAVE_Y_BELOW_PREPAID_JA, LEAVE_Y_BAD_LEAVE_JA } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）: 先払いより下がる操作・先払いの記録の断り
 // ★夜間便 N2-2（2026-09-18・裁定281 の周辺）: 生の RPC 語（'bad name'／'exceeds balance'…）を利用者向けの日本語に写す共通写像（純関数・DB を知らない）。
 //   各画面の rpcErrJa（時間帯・シフト・レジ等の専用写像）はそのまま。ここは「写像を持たない画面が error.message をそのまま出していた 28 箇所」の受け皿。
 //   写像に無い語＝辞書 1 本（lib/nox/errors・裁定467）へ＝不明は「処理できませんでした（xxx）」の形（生の語を裸で出さない）。日本語が既に来ている文言（写像済み）はそのまま返す。
@@ -15,6 +16,8 @@ const MAP: Array<[RegExp, string]> = [
   [/^bad amount$/, "金額が正しくありません"],
   [/^bad qty$/, "数量が正しくありません"],
   [/^bad price$/, "単価が正しくありません"],
+  [/^below prepaid$/, LEAVE_Y_BELOW_PREPAID_JA], // ★案 Y（12/9）（決め 11）
+  [/^bad leave$/, LEAVE_Y_BAD_LEAVE_JA], // ★案 Y（12/9）
   [/^bad delta$/, "増減が 0 です"],
   [/^bad item$/, "商品が正しくありません"],
   [/^inactive item$/, "この商品は無効化されています"],
