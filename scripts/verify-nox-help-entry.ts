@@ -35,7 +35,7 @@ const map = JSON.parse(src("docs/manual/build/screen_map.json"));
 const ids = (p: string, s = "") => helpScreenArticlesOf(map, p, s).map((a) => a.id).join();
 check("e(2) 画面の記事は 3 本まで", (map.画面 as { 記事: unknown[] }[]).every((_, i) => helpScreenArticlesOf(map, (map.画面[i].画面 as string).split("?")[0]).length <= 3));
 check("e(2b) /dashboard は束の 3 本", ids("/dashboard") === (map.画面 as { 画面: string; 記事: { id: number }[] }[]).find((r) => r.画面 === "/dashboard")!.記事.slice(0, 3).map((a) => a.id).join());
-check("e(2c) ?tab= の札が合う時だけ札の画面", ids("/master/cast-comp/plan", "?tab=slides") === "141" && ids("/master/cast-comp/plan") !== "141");
+check("e(2c) ?tab= の札が合う時だけ札の画面（★門 6：記事 141 の飛び先は ?tab=backs＝食い違い 449）", ids("/master/cast-comp/plan", "?tab=backs") === "141" && ids("/master/cast-comp/plan") !== "141");
 check("e(2d) 当たらない時は親のパス・どこにも無ければ 0 本", ids("/master/products/abc") === ids("/master/products") && ids("/zzz/yyy") === "");
 check("e(2e) 壊れた束は 0 本", helpScreenArticlesOf(null, "/dashboard").length === 0 && helpScreenArticlesOf({ 画面: "x" }, "/dashboard").length === 0);
 
