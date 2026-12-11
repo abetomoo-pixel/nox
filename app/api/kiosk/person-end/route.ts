@@ -6,10 +6,11 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { KIOSK_PERSON_COOKIE, parseKioskPersonCookie } from "@/lib/nox/kiosk/person-session";
+import { isKioskPersonEndReason, type KioskPersonEndReason } from "@/lib/nox/kiosk/end-reasons"; // ★0309（決め 2）: 受ける語は 1 か所（DB の CHECK と 1 対 1＝verify:nox-end-reasons）
 
 export async function POST(req: Request) {
-  let reason: "idle" | "manual" | "lock" = "manual";
-  try { const b = (await req.json()) as { reason?: unknown }; if (b.reason === "idle" || b.reason === "lock" || b.reason === "manual") reason = b.reason; } catch { /* body なし＝manual */ }
+  let reason: KioskPersonEndReason = "manual";
+  try { const b = (await req.json()) as { reason?: unknown }; if (isKioskPersonEndReason(b.reason)) reason = b.reason; } catch { /* body なし＝manual */ }
   const c = parseKioskPersonCookie((await cookies()).get(KIOSK_PERSON_COOKIE)?.value);
   const supabase = await createClient();
   let ended = false;

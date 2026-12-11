@@ -28,7 +28,9 @@ export const DEMO_PREWIPE_BY_DEVICE: readonly string[] = ["kiosk_qr_keys"];
 export const DEMO_KEEP_EXTRA: readonly string[] = ["demo_entries", "member_profiles", "ops_audit_logs", "ops_support_grants", "cast_provisionals", "ops_support_requests" /* ★0207（2026-11-25）: 運営の頼み＝デモの会社では関数が断る＝行は 0 */,
   // ★2026-11-26（相談役 11/25 の便 I【I3】で見つけた）: 0212 の 3 表は service_role に SELECT しか無い＝route が消すと "permission denied" で reset 全体が止まった（11/26 06:05〜06:35 のデモ 7 店すべて）。
   //   デモの会社では関数が断る＝行は 0・FK は store_id／org_id が cascade・added_store_id／created_by／author_user_id／inquiry_id は set null＝wipe を止めない＝消さない名簿へ移す（ops_support_requests と同じ）。
-  "ops_point_entries", "ops_inquiry_messages", "ops_inquiries"]; // ★0202b（2026-11-21 21:57 適用）: デモの会社では作れない（オーナーの窓口は forbidden (demo)・代行は onb_can_write がデモを止める）＝消す名簿に要らない
+  "ops_point_entries", "ops_inquiry_messages", "ops_inquiries",
+  // ★0308（AI の質問箱・AIQ 版 1・12/9）: help_ai_usage／help_ai_logs はデモの会社では関数が断る（forbidden (demo)）＝行は 0・service_role に SELECT しか無い＝route が消すと止まる（0212 の 3 表と同じ）・FK は org／store が cascade・user は users（c_keep）
+  "help_ai_usage", "help_ai_logs"]; // ★0202b（2026-11-21 21:57 適用）: デモの会社では作れない（オーナーの窓口は forbidden (demo)・代行は onb_can_write がデモを止める）＝消す名簿に要らない
 
 export type PrewipeResult = { ok: true; deleted: Record<string, number> } | { ok: false; table: string; error: string; deleted: Record<string, number> };
 

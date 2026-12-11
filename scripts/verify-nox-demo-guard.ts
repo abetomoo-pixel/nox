@@ -74,6 +74,7 @@ const ALLOW = new Set<string>([
   "punch/wifi", // ★0201（裁定474）: 店の Wi-Fi の登録（本人の auth で store_wifi_add＝owner／自店 manager・店設定＝デモ org も可）
   "kiosk/person-touch", // ★0200（相談役 11/10）: 本人セッションの heartbeat（last_seen_at だけ・service_role の RPC が端末の fp を照合・デモ org も可）
   "kiosk/person-session", "kiosk/person-end", // ★便 E（2026-11-05・0196 用＝裁定448 B 方式）: PIN の本人セッション＝端末の uid を読んで kiosk_person_claim（service_role・束縛と役割は RPC）→ magiclink→verifyOtp・終了＝kiosk_person_end＋サインアウト（デモ org も可・MIG_0196_APPLIED=false の間は 409）
+  "help/head", // ★ヘルプの入口（2 本目・12/10 夜便・下書き＝AIQ 版 1d の決め A と同じ）: /help の右上に出す物（login／back／none）を返すだけ（読むだけ・書かない・外を呼ばない・デモ org も可）
   "auth/ops-self", // ★0209 の便（2026-11-25 E3）: 本人が有効な運営者かの真偽だけ（読むだけ・パスワードを決める画面の文の分け）
   "kiosk/lock-notice", // ★0190 フラグ true 便 K-1（2026-10-30）: 端末アカウントの PIN ロックのお知らせ 1 行（kiosk_devices で端末を確かめる・notices に 1 行・デモ org も可＝06:05 の reset で消える）
 ]);

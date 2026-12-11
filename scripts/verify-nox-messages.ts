@@ -64,7 +64,8 @@ check("ms(1b-6) rpcErrJa: 0156 の新語 6 語が利用者向けの日本語に�
 // ★便 ON-3（2026-10-26・0176）: 公開面の白地ページ 2 つ（招待の受諾 /i/[token]・LIFF の橋 /liff/[storeId]）＝アプリのテーマ外（/r/[token] と同じ白地黒字）で Message／Toast（var(--bad) 等）が使えない＝role=alert の div
 // ★便 M5 M-40 (a)（2026-10-30）: /auth/set-password は暗いテーマ（nox-dark・login と同じ器）に移り Message を使う＝除外から外す
 // ★起票157（2026-11-24 夜 N2）: /i/[token] も暗いテーマに移り Message を使う＝除外から外す（M-40 の set-password と同じ）
-const EXCLUDE = new Set(["components/ui/toast.tsx", "app/kiosk/page.tsx", "app/liff/[storeId]/liff-bridge.tsx"]);
+// ★門 5（12/11・f0 の 1 周目の赤の直し）: AI の質問箱の答えの本文（components/nox/help/help-ask.tsx:113 `{ans.text}`＝AI の答えそのもの・pre-wrap の本文）はメッセージの枠ではない＝kiosk の結果画面と同じく除外
+const EXCLUDE = new Set(["components/ui/toast.tsx", "app/kiosk/page.tsx", "app/liff/[storeId]/liff-bridge.tsx", "components/nox/help/help-ask.tsx"]);
 const ROOTS = ["app", "components"];
 const RAW = /<(p|span|div|small|b|strong)[^>]*>\{[A-Za-z]*(msg|Msg|err|Err|error|Error|notice|Notice|message|Message)[A-Za-z]*\}<\/\1>/g;
 // ★便 AB-2: オブジェクトのプロパティ経由（{msg.text}／{result.message} 等）の素の描画も検出（U の識別子条件を素通りした register-board の 4 箇所ほか）

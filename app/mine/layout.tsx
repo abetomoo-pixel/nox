@@ -10,7 +10,8 @@ import * as t from "@/lib/nox/ui/theme";
 import { createClient } from "@/lib/supabase/server";
 // ★夜間便 N7-2（裁定273-6）: cast のマイページにもデモの帯を出し、写真アップロードの導線を隠す
 import DemoBanner from "@/components/ui/demo-banner";
-import { UserChip } from "@/components/ui/header-chips"; // ★便 GV-C C-14h（X-13-2）
+import { UserChip } from "@/components/ui/header-chips";
+import HelpEntry from "@/components/nox/help/help-entry"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）: キャストのマイページの帯の「？」 // ★便 GV-C C-14h（X-13-2）
 import { DemoProvider } from "@/lib/nox/demo/context";
 import { mineSettingsOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-8（便 M1-3）: ranking OFF の店はナビ項目を出さない
 import { unreadCountOf } from "@/lib/nox/mine/notice-unread"; // ★2026-11-18 夜（相談役 ⑥ C-1）: ナビの件数は赤い丸（noticeNavLabelOf は使わない）
@@ -70,7 +71,8 @@ export default async function MineLayout({ children }: { children: React.ReactNo
       <div style={t.wrap}>
         <header className="nox-topbar">
           <Link href="/mine" aria-label="ホームへ" className="nox-brandlink" data-brand-home="/mine"><BrandLogo height={26} /></Link>{/* ★便 SH-UI-a A-2: ロゴ・★便 SH-UI-b2 B2-2: キャストのホーム（/mine）へ */}
-          <span style={{ marginLeft: "auto" }}>
+          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <HelpEntry role={role as string} />
             <UserChip name={(meRow?.name as string | null) ?? null} email={null} roleJa={t.roleLabelJa(role as string)} storeLabel={(storeRow?.name as string | undefined) ?? undefined} storeInLabel isDemo={isDemo} />{/* ★M-86: 「CLUB ACE ・ ひなの｜キャスト」 */}
           </span>
         </header>

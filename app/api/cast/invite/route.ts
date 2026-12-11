@@ -18,6 +18,7 @@ import { NextResponse } from "next/server";
 import { MUST_CHANGE_META } from "@/lib/nox/auth/must-change"; // ★0211 の便（D1）
 import { randomInt, randomUUID } from "node:crypto";
 import { guardCastInvite } from "@/lib/nox/cast/route-guard";
+import { mig0312On } from "@/lib/nox/rules-0175/flag"; // ★0312（束 SETUPPW 版 3・食い違い 408）: PW再発行の後にセッションを消す
 
 // 紛らわしい文字（0/O・1/l/I）を除いた英数＋記号・randomInt は CSPRNG（staff/create と同一）
 const PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*-_=+";
@@ -52,6 +53,11 @@ export async function POST(req: Request) {
       const password = genPassword();
       const { error: eUpd } = await g.admin.auth.admin.updateUserById(u.auth_user_id as string, { password, app_metadata: MUST_CHANGE_META }); // （GoTrue は app_metadata を足し合わせる）★0211 の便（D1）: 再発行した初期パスワード＝最初のログインで変更を求める
       if (eUpd) return NextResponse.json({ error: `password reset failed: ${eUpd.message}` }, { status: 500 });
+      // ★0312（食い違い 408）: 出し直しの後に、そのキャストの開いていたログインを消す（押した人のログインで・失敗は戻さず warn）
+      if (mig0312On()) {
+        const { error: eRv } = await g.supabase.rpc("auth_sessions_revoke_reissue", { p_kind: "cast", p_id: cast.id });
+        if (eRv) return NextResponse.json({ login_email: u.email, initial_password: password, warn: "sessions revoke failed" });
+      }
       // initial_password はこのレスポンス一度だけ（DB に平文は残らない）
       return NextResponse.json({ login_email: u.email, initial_password: password });
     }

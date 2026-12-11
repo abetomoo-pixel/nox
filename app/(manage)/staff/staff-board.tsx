@@ -6,7 +6,8 @@
 // UI の出し分け（owner/manager・自店・自分の行）は利便のための表示制御＝真の防御は RPC ゲート（二重に守る）。
 import Staff0193 from "@/components/nox/staff-0193";
 import MoneyInput from "@/components/ui/money-input"; // ★M-155: 金額欄の共通部品
-import { mig0193On, mig0195On, mig0211On, mig0215On } from "@/lib/nox/rules-0175/flag"; // ★0193 ★0211 ★0215
+import { mig0193On, mig0195On, mig0211On, mig0215On, mig0310On } from "@/lib/nox/rules-0175/flag"; // ★0193 ★0211 ★0215 ★0310（束 SETUPPW 版 3・90／407）
+import { onceAlertOf } from "@/lib/nox/ui/once-secret"; // ★SETUPPW 版 1b: 1 回だけ出す画面の字の 1 か所
 import { INVITE_EXPIRED_SHOWN_DAYS, INVITE_REISSUE_NOTE, inviteMailResultLineOf } from "@/lib/nox/people/invite-mail"; // ★0211（D1）
 import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more"; // ★便 M5b M-60
 import AddButton from "@/components/ui/add-button"; // ★便 M5b M-55
@@ -37,6 +38,7 @@ import { mig0183On, mig0190On, rules0175On } from "@/lib/nox/rules-0175/flag"; /
 import { roleRpcErrJaOf, ownerOnlyNoteOf, roleChangeTargetsOf, roleChangeTextOf, roleLabelOf, rolePillKindOf, staffListRolesOf, staffListOwnerRowsShownOf, staffListOwnerRowKeptOf, STAFF_OWNER_ROW_NOTE } from "@/lib/nox/rules-0175/roles"; // ★起票281（段ア）: 管理者にした人を一覧に残す
 import { INVITE_ADD_NOTE, INVITE_STATE_LABEL, LOGIN_METHOD_DEFAULT, LOGIN_METHOD_NOTE, LOGIN_METHOD_OPTIONS, loginEmailLabelOf, inviteContractOf, inviteErrJa, inviteExpiryTextOf, inviteFormErrorOf, inviteStateOf, type LoginMethod } from "@/lib/nox/people/invite"; // ★便 ON-3（0176 ★2 I-1）: 登録→招待の 2 段
 import { liffBindUrlOf, siteOriginOf } from "@/lib/nox/line/liff-endpoint";
+import { transferLineNoteOf } from "@/lib/nox/staff/transfer-line"; // ★86（0309 の画面の側・12/9）: 異動で LINE の連携が外れる時の 1 行（判定は DB の 0309 と同じ形・verify:nox-transfer-line）
 import LineBindLink from "@/components/nox/line-bind-link"; // ★2026-11-16 夜（N6）: 招待リンクの QR
 import ContractChip from "@/components/nox/contract-chip"; // ★便 D M-99 // ★便 ON-3（0176 ★1 401）: LINE 連携のリンク
 import ContactChangesPanel from "@/components/nox/contact-changes-panel"; // ★便 ON-3（0176 ★4 400）: 連絡先の変更（未確認） // ★追補 3 R-8（裁定425 候補）: 役割「管理者」
@@ -318,11 +320,13 @@ export default function StaffBoard({
   }
   // ★0215（旗の後ろ）: メール無しのスタッフの初期パスワードを出し直す
   const [pwOnce, setPwOnce] = useState<{ id: string; pw: string } | null>(null);
-  async function reissuePassword(membershipId: string) {
+  const [pwOnceCopied, setPwOnceCopied] = useState(false); // ★SETUPPW 版 1b: 出し直した ID とパスワードのコピー（追加の窓の copyPassword と同じ形・:463-467）
+  async function copyPwOnce(loginId: string) { if (!pwOnce) return; await navigator.clipboard.writeText(`${loginId}\n${pwOnce.pw}`); setPwOnceCopied(true); }
+  async function reissuePassword(membershipId: string, target?: "manager") { // ★0310（束 SETUPPW 版 3・90／407）: target＝"manager" はメール無しの店長・管理者（オーナーと管理者だけ・自分は不可）・字はスタッフと同じ
     if (!window.confirm("新しい初期パスワードを出します。今のパスワードは使えなくなります。本人は最初のログインで自分のパスワードに変えます。")) return;
-    setBusy(true); setMsg(null); setPwOnce(null);
+    setBusy(true); setMsg(null); setPwOnce(null); setPwOnceCopied(false);
     try {
-      const res = await fetch("/api/staff/password-reissue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ membershipId }) });
+      const res = await fetch("/api/staff/password-reissue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(target ? { membershipId, target } : { membershipId }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; password?: string; error?: string };
       if (!res.ok || !b.password) { setMsg(b.error === "has email" ? "メールを登録している人は、本人がログイン画面の「パスワードをお忘れの方」から再設定します" : `出し直せませんでした（${res.status}）`); return; }
       setPwOnce({ id: membershipId, pw: b.password });
@@ -333,7 +337,7 @@ export default function StaffBoard({
   function closeEdit() {
     if (busy) return;
     if (pwOnce && sel && pwOnce.id === sel.id && !confirm("閉じると、このパスワードは二度と表示できません。控えましたか？")) return;
-    setPwOnce(null); setSel(null);
+    setPwOnce(null); setPwOnceCopied(false); setSel(null);
   }
   async function revokeInvite(i: { id: string; name: string }) {
     if (!window.confirm(`${i.name}さんへの招待を取り消します。送ったリンクは使えなくなります。`)) return;
@@ -580,6 +584,24 @@ export default function StaffBoard({
                   <span style={{ fontSize: 12.5, color: "var(--sub)" }}>メールを登録していない人です。パスワードを忘れたときは、ここで新しい初期パスワードを出せます（本人は最初のログインで変えます）。</span>
                   <button id="staff-edit-pw-reissue" type="button" style={btnGhost} disabled={busy} onClick={() => void reissuePassword(sel.id)}>初期パスワードを出し直す</button>
                   {pwOnce && pwOnce.id === sel.id && <div style={t.bdRow} data-staff-pw-once="1"><span style={t.bdKey}>新しい初期パスワード（この 1 回だけ）</span><span style={{ ...t.bdVal, fontFamily: "ui-monospace, monospace", wordBreak: "break-all" }}>{pwOnce.pw}</span></div>}
+                  {pwOnce && pwOnce.id === sel.id && (<>{/* ★SETUPPW 版 1b（相談役 12/9 の足し A-3）: 追加の窓（:866・:870・:872）と同じ字と手立て＝ログインID の行・注意の 1 文・「ID とパスワードをコピー」 */}
+                    <div style={t.bdRow} data-staff-pw-once-id="1"><span style={t.bdKey}>ログインID</span><span style={{ ...t.bdVal, wordBreak: "break-all" }}>{users[sel.user_id]?.email ?? ""}</span></div>
+                    <p style={{ ...t.alert, margin: 0 }} data-staff-pw-once-alert="1">{onceAlertOf("スタッフ")}</p>
+                    <div className="nox-actions"><button type="button" style={btnGhost} onClick={() => void copyPwOnce(users[sel.user_id]?.email ?? "")} data-staff-pw-once-copy="1">{pwOnceCopied ? "コピーしました ✓" : "ID とパスワードをコピー"}</button></div>
+                  </>)}
+                </div>
+              </FieldStack>)}
+            {mig0310On() && !isDemo && (sel.role === "manager" || sel.role === "admin") && isOwner && sel.is_active && !isSelf(sel) && /@o-[0-9a-f]{8}.nox.local$/i.test(users[sel.user_id]?.email ?? "") && (/* ★0310（束 SETUPPW 版 3・12/10・食い違い 90／407・裁定597）: メール無しの店長・管理者の初期パスワードを出し直す＝オーナーと管理者だけ（isOwner＝auth_role owner）・自分は不可・旗の後ろ。字と手立てはスタッフの欄（:580〜）と同じ */
+              <FieldStack label="パスワード" htmlFor="staff-edit-pw-reissue-mgr">
+                <div style={{ display: "grid", gap: 6 }} data-staff-pw-reissue-manager={sel.id}>
+                  <span style={{ fontSize: 12.5, color: "var(--sub)" }}>メールを登録していない人です。パスワードを忘れたときは、ここで新しい初期パスワードを出せます（本人は最初のログインで変えます）。</span>
+                  <button id="staff-edit-pw-reissue-mgr" type="button" style={btnGhost} disabled={busy} onClick={() => void reissuePassword(sel.id, "manager")}>初期パスワードを出し直す</button>
+                  {pwOnce && pwOnce.id === sel.id && (<>
+                    <div style={t.bdRow} data-staff-pw-once="1"><span style={t.bdKey}>新しい初期パスワード（この 1 回だけ）</span><span style={{ ...t.bdVal, fontFamily: "ui-monospace, monospace", wordBreak: "break-all" }}>{pwOnce.pw}</span></div>
+                    <div style={t.bdRow} data-staff-pw-once-id="1"><span style={t.bdKey}>ログインID</span><span style={{ ...t.bdVal, wordBreak: "break-all" }}>{users[sel.user_id]?.email ?? ""}</span></div>
+                    <p style={{ ...t.alert, margin: 0 }} data-staff-pw-once-alert="1">{onceAlertOf("スタッフ")}</p>
+                    <div className="nox-actions"><button type="button" style={btnGhost} onClick={() => void copyPwOnce(users[sel.user_id]?.email ?? "")} data-staff-pw-once-copy="1">{pwOnceCopied ? "コピーしました ✓" : "ID とパスワードをコピー"}</button></div>
+                  </>)}
                 </div>
               </FieldStack>)}
             {/* ★便 ON-3（0176 ★1 401）: LINE 連携（line_links）＝紐付けのリンクを発行（line_bind_token_create 'membership'・7 日・1 回だけ）→ 本人が LINE で開く。デモは出さない */}
@@ -619,7 +641,13 @@ export default function StaffBoard({
               <span style={t.fieldLabel}>異動先（配属店）</span>
               <SegSelect value={eStore} onChange={setEStore} options={stores.filter((s) => s.id !== sel.store_id).map((s) => [s.id, s.name] as const)} ariaLabel="異動先" wrap />
               <div className="nox-actions"><button style={btnGhost} disabled={busy || !eStore} onClick={async () => {
-                if (!confirm(`${users[sel.user_id]?.name ?? ""} を ${storeName(eStore)} へ異動しますか？（出戻りは元の権限設定で復帰します）`)) return;
+                // ★86（0309 の画面の側・12/9）: 連携が消える組（前と後の店のログインチャネルが両方あって同じ、でない時）で本人に連携がある時だけ 1 行。移り先（戻る店の古い行）に連携があれば残る＝出さない。
+                //   チャネルが読めない時は null＝「消える」側に倒す（DB も片方が無ければ消す）。
+                const transferTarget = mems.find((m) => m.user_id === sel.user_id && m.store_id === eStore);
+                const { data: transferChs } = await supabase.from("stores").select("id, login_channel_id:line_config->>login_channel_id").in("id", [sel.store_id, eStore]);
+                const transferChOf = (id: string) => ((transferChs ?? []) as unknown as { id: string; login_channel_id: string | null }[]).find((x) => x.id === id)?.login_channel_id ?? null;
+                const transferLineNote = transferLineNoteOf({ linked: lineLinked.has(sel.id), targetLinked: !!transferTarget && lineLinked.has(transferTarget.id), fromChannel: transferChOf(sel.store_id), toChannel: transferChOf(eStore) });
+                if (!confirm(`${users[sel.user_id]?.name ?? ""} を ${storeName(eStore)} へ異動しますか？（出戻りは元の権限設定で復帰します）${transferLineNote ? `\n${transferLineNote}` : ""}`)) return;
                 await rpc("異動", "staff_transfer_store", { p_membership_id: sel.id, p_new_store_id: eStore });
                 setSel(null);
               }}>異動を実行</button></div>

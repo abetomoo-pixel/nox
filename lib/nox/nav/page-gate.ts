@@ -13,7 +13,7 @@ import { castRegisterEntryOf } from "@/lib/nox/register/cast-entry-server";
 import { setupGateRedirectOf } from "@/lib/nox/setup/gate";
 import { KIOSK_PERSON_COOKIE, parseKioskPersonCookie } from "@/lib/nox/kiosk/person-session";
 import { mig0196On, mig0199On, mig0203On } from "@/lib/nox/rules-0175/flag";
-import { needsSetupOf } from "@/lib/nox/store/current"; // ★0203（■2-d）
+import { needsSetupOf, setupGateTargetOf } from "@/lib/nox/store/current"; // ★0203（■2-d） ★SETUPPW 版 2: setupGateTargetOf
 import { currentStoreIdOf } from "@/lib/nox/store/current-server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { kioskCastPathOkOf } from "@/lib/nox/rules-0175/kiosk"; // ★食い違い #43
@@ -60,7 +60,7 @@ export async function managePageGate(): Promise<void> {
   }
   const needsSetup = needsSetupOf({ flag: mig0203On(), setupDone: (storeRows ?? []).map((r) => ((r.settings_json as Record<string, unknown> | null)?.setup_done) === true) }); // ★0203（■2-d）: 旗 true は「どの店も初期設定の前」のときだけ
   const toSetup = setupGateRedirectOf({ role, isDemo, needsSetup, pathname });
-  if (toSetup) redirect(toSetup);
+  if (toSetup) redirect(setupGateTargetOf(toSetup, { flag: mig0203On(), role, curStoreId: mig0203On() && role === "owner" ? await currentStoreIdOf(supabase) : null })); // ★SETUPPW 版 2（案 A）: レイアウトと同じ送り先
   // ★0203（■2-d）: オーナーが初期設定の前の店を見ているときは、その店の /setup へ
   if (mig0203On() && role === "owner" && !isDemo && !onPath(pathname, "/setup")) {
     const cur = await currentStoreIdOf(supabase);

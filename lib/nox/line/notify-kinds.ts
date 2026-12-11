@@ -53,6 +53,8 @@ export function lineNotifyKindOfNotif(kind: string, opts?: { remind?: boolean })
 }
 
 /** お知らせの「LINE で送る」の確認文＝○人に送ります・今月の残り ○通。不足なら送らない（null＝送れる） */
+/** ★下書き 12/10（食い違い 376・相談役 12/10 12:25 の決め (A)）: お知らせの LINE の入口（route）が店の ON／OFF で断る時の字＝画面（notices-board）の「この店は LINE のお知らせ通知が OFF です（掲載だけ）」の前の部分と同じ字（案・決めの字ではない） */
+export const NOTICE_LINE_OFF_TEXT = "この店は LINE のお知らせ通知が OFF です";
 export function noticeLineConfirmOf(input: { recipients: number; sent: number; limit: number }): { text: string; blocked: boolean } {
   const remain = Math.max(0, input.limit - input.sent);
   const blocked = input.recipients > remain;

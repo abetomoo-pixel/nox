@@ -10,6 +10,7 @@ import { KIOSK_PERSON_LEAVE, KIOSK_PERSON_LOCK, kioskPersonBandTextOf, kioskPers
 import { endKioskPersonSession } from "@/lib/nox/kiosk/person-session-client"; // ★便 E
 import { mig0200On } from "@/lib/nox/rules-0175/flag"; // ★0200: 本人セッションの heartbeat
 import { browserDeviceFp } from "@/lib/nox/kiosk/device-fp"; // ★0200: heartbeat は端末の束縛（fp）を添える
+import type { KioskPersonEndReason } from "@/lib/nox/kiosk/end-reasons"; // ★0309（決め 2）: 終わりの理由の語は 1 か所
 /** ★0200: heartbeat を送るか＝PIN の本人セッション ∧ 直近 1 分に操作がある（無操作の間は送らない＝idle を過ぎれば DB 側でも本人セッション中でなくなる） */
 export const kioskPersonTouchDueOf = (lastActiveMs: number, nowMs: number): boolean => nowMs - lastActiveMs < 60_000;
 export const KIOSK_PERSON_TOUCH_MS = 60_000;
@@ -30,7 +31,7 @@ export default function KioskPersonGuard({ idleMinutes, role, name = null, cooki
     if (!mode.on) return;
     const supabase = createClient();
     const isPin = mode.pin; // ★便 E ★356: 印が無く cookie だけの時も PIN の本人セッション
-    const leave = (reason: "idle" | "manual" = "idle") => { if (leaving.current) return; leaving.current = true; void (isPin ? endKioskPersonSession(supabase, reason) : leaveKioskPersonLogin(supabase)); };
+    const leave = (reason: KioskPersonEndReason = "idle") => { if (leaving.current) return; leaving.current = true; void (isPin ? endKioskPersonSession(supabase, reason) : leaveKioskPersonLogin(supabase)); };
     if (isPin ? !kioskPersonSessionAllowedOf(role) : !kioskPersonAllowedOf(role)) { leave("manual"); return; }
     setPin(isPin);
     setActive(true);
@@ -41,7 +42,8 @@ export default function KioskPersonGuard({ idleMinutes, role, name = null, cooki
     // ★0200（相談役 11/10）: heartbeat＝操作がある間だけ 1 分ごとに /api/kiosk/person-touch（本人の auth・cookie の session・端末の fp）。無操作・端末へ戻る・ロックで止まる（leave は person-end が ended_at を立てる）
     const beat = isPin && mig0200On() ? window.setInterval(() => {
       if (leaving.current || !kioskPersonTouchDueOf(last.current, Date.now())) return;
-      void fetch("/api/kiosk/person-touch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ device_fp: browserDeviceFp() }) }).catch(() => undefined);
+      // ★86（0309 の画面の側・12/9）: 409＝本人セッションが DB で終わっている（異動・退店で ended・在籍でない・端末の束縛が違う・cookie なし）＝端末へ戻す（前は返りを捨てて無操作の分まで本店の画面に残った）
+      void fetch("/api/kiosk/person-touch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ device_fp: browserDeviceFp() }) }).then((r) => { if (r.status === 409) leave("manual"); }, () => undefined);
     }, KIOSK_PERSON_TOUCH_MS) : null;
     return () => { for (const e of evs) window.removeEventListener(e, touch); window.clearInterval(timer); if (beat !== null) window.clearInterval(beat); };
   }, [idleMinutes, role, cookieOn]);

@@ -6,6 +6,8 @@
 //   完了画面＝キャスト 1 人ずつ／CSV（10 列＝生年月日まで）・PIN 一覧印刷・ホームへ。入力は自動保存（localStorage＝店ごと・途中で離れても再開＝org 単位の表は 0191 setup_drafts の後）。
 //   器が無い項目（V5_SAVE_MAP has=false）は画面に出して保存は「後で（マスタから）」の注記。主ボタンは中央（.nox-actions・教訓122）・iPad 横 1,024 と 390 の両方。既存の org（初期設定済み）には page が出さない。
 //   UI 規約 238〜244・新トークン 0。書込は既存 RPC（v5.ts の計画）＋route 3 本（/api/staff/create・/api/kiosk/provision・/api/cast/invite）。
+import HelpEntry from "@/components/nox/help/help-entry"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）: 上の帯の「？」（完了画面も同じ帯）
+import { HelpSetupStepLink } from "@/components/nox/help/help-newtab"; // ★同: STEP 2〜8 の見出しの下の短い記事への入口
 import { applyMenuTemplate, menuTemplatesFor, tplStartBlockedOf, type TplConfirm } from "@/lib/nox/setup/menu-template"; // ★便 M6
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
 import { PUNCH_CHOICE_NOTE, PUNCH_CHOICE_OPTIONS } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
@@ -22,6 +24,7 @@ import InfoTip from "@/components/ui/info-tip"; // ★r3 版 7（69 の残り �
 import SegSelect from "@/components/ui/seg-select";
 import { PUNCH_ROUND_MODE_NOTE, PUNCH_ROUND_MODE_OPTIONS, PUNCH_ROUND_UNIT_OPTIONS, punchRoundLineOf, type PunchRoundMode } from "@/lib/nox/punch/round-form"; // ★0213: 店舗設定と同じ選び方
 import { Message } from "@/components/ui/toast";
+import { SETUP_ISSUED_AFTER, SETUP_ISSUED_ALERT, SETUP_ISSUED_TITLE, SETUP_LEAVE_CONFIRM, SETUP_SWITCH_NOTE, SETUP_SWITCH_NOTE_DONE, setupLeaveGuardOn } from "@/lib/nox/setup/leave-guard"; // ★SETUPPW（12/9 起草）
 import CastProvisionalsPanel from "@/components/nox/cast-provisionals-panel"; // ★枝 night1121-ops-v2
 import { assistedMarksOf } from "@/lib/nox/ops/assist";
 import {
@@ -51,6 +54,13 @@ const yen = (n: number) => Number(n || 0).toLocaleString("ja-JP");
 type RunState = { running: boolean; done: number; total: number; failedAt: number | null; error: string | null; completed: boolean; log: string[] };
 type Issued = { kind: "staff" | "device" | "cast"; name: string; login: string; password: string };
 
+/** ★SETUPPW の足し（相談役 12/10・完了画面の注意と閉じた後の 1 行）: 字を「。」「、」の後と、渡した文節の切れ目（cuts）の後で分け、1 つずつ inline-block で並べ、1 つの span で包む（包む要素が flex でも 1 つの塊のまま）＝段は区切りでだけ折れる（390・375・360 で見本）。字は 1 本の定数のまま・1 字も変えない（決まり：docs/tmp/draft_1208/night_1209/分け方の決まり_1210.md） */
+function NoteParts({ text, cuts = [] }: { text: string; cuts?: readonly string[] }) {
+  const parts: string[] = []; let cur = "";
+  for (const ch of text) { cur += ch; if (ch === "。" || ch === "、" || cuts.some((c) => cur.endsWith(c))) { parts.push(cur); cur = ""; } }
+  if (cur) parts.push(cur);
+  return <span data-note-parts="1">{parts.map((x, i) => <span key={i} style={{ display: "inline-block" }}>{x}</span>)}</span>;
+}
 function Field({ label, children, span }: { label: React.ReactNode; children: React.ReactNode; span?: boolean }) {
   return <label style={{ display: "block", gridColumn: span ? "1 / -1" : undefined }}><span style={t.fieldLabel}>{label}</span><br />{children}</label>;
 }
@@ -124,7 +134,8 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   const tplBlocked = tplStartBlockedOf(tplS);
   const ids = useRef<{ device: string; staff: string[] }>({ device: "", staff: [] });
   const savedT = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const draftT = useRef<ReturnType<typeof setTimeout> | null>(null); // ★0191 ★6: server 下書きの間引き
+  const draftT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyKeep = useRef<unknown>(copy ? { from: copy.from, parts: copy.parts } : null); // ★SETUPPW 版 2 付記 (1): 運営の写す印（page が読んだ物）＝server の下書きを読む前の保存でも消さない // ★0191 ★6: server 下書きの間引き
   const [draftFrom, setDraftFrom] = useState<"local" | "server">("local"); // ★0191 ★6: 復元元（表示）
   // ★枝 night1121-ops-v2（0202b 版 4・旗 MIG_0202B_APPLIED の後ろ）: 運営の代行の下書きを自動保存で上書きしない（案 (i)＝DB は変えない）。
   //   knownAt＝開いたとき・自分が保存したときの setup_drafts.updated_at。保存の前に読み直し、運営が書いた印（updated_by が null）で新しければ自動保存を止めて知らせる（読み直す）。読んでから書くまでの隙間は残る（案 (ii) は DB の作り直し＝判断待ち）。
@@ -151,7 +162,8 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
       try { const raw = window.localStorage.getItem(DRAFT_KEY(store.id)); if (raw) localAt = String((JSON.parse(raw) as { savedAt?: string }).savedAt ?? ""); } catch { /* noop */ }
       void supabase.from("setup_drafts").select((mig0202bOn() ? "data, updated_at, assisted" : "data, updated_at") as "data, updated_at").eq("store_id", store.id).maybeSingle().then(({ data }) => {
         if (data) { knownAt.current = (data as { updated_at?: string }).updated_at ?? null; if (mig0202bOn()) setAssisted((data as { assisted?: unknown }).assisted ?? null); }
-        const d = (data?.data ?? null) as { S?: V5State; savedAt?: string; ids?: { device: string; staff: string[] }; issued?: Issued[] } | null;
+        const d = (data?.data ?? null) as { S?: V5State; savedAt?: string; ids?: { device: string; staff: string[] }; issued?: Issued[]; copy?: unknown } | null;
+        if (d?.copy) copyKeep.current = d.copy; // ★SETUPPW 版 2 付記 (1): 写す印は読んだまま保つ（中身は見ない）
         if (!d?.S?.type || !d.savedAt || (localAt && d.savedAt <= localAt)) return;
         setS(typeof initialStep === "number" && initialStep >= 0 && initialStep <= 9 ? { ...d.S, step: initialStep } : d.S); setRestoredAt(d.savedAt); if (d.ids) ids.current = d.ids; if (d.issued) setIssued(d.issued); // ★便 M5 M-37b: ?step= の明示は server の下書きの step より優先（撮影・直リンク）
         setDraftFrom("server");
@@ -163,8 +175,10 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
     setS((s) => (lockedType ? (s.type === lockedType ? s : applyType(s, lockedType)) : s.type ? s : applyType(s, initialType)));
   }, [hydrated, initialType, lockedType]);
   useEffect(() => { if (hydrated && typeof initialStep === "number" && initialStep >= 0 && initialStep <= 9) setS((s) => ({ ...s, step: initialStep })); }, [hydrated, initialStep]);
+  const typePicked = useRef(false); // ★SETUPPW 版 2（案 D）: 業態を自分で選んだ印（applyType は dirty を false にする＝選んだだけでは dirty が立たない）
   useEffect(() => {
     if (!hydrated || !S.type || run.completed) return;
+    if (!S.dirty && !typePicked.current) return; // ★SETUPPW 版 2（案 D）: 自動保存は入力があってから＝開いただけでは下書き（端末にも DB にも）を書かない
     const savedAt = new Date().toISOString();
     try { window.localStorage.setItem(DRAFT_KEY(store.id), JSON.stringify({ S, savedAt, ids: ids.current, issued })); } catch { /* 容量超過などは無視 */ }
     // ★0191 ★6: server の下書き（setup_draft_set＝owner・2 秒の間引き・失敗は無視＝localStorage が主）
@@ -174,7 +188,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
         const c = cur as { updated_at?: string; updated_by?: string | null } | null;
         if (c?.updated_at && c.updated_by == null && (!knownAt.current || new Date(c.updated_at).getTime() > new Date(knownAt.current).getTime())) { setStaleBy(c.updated_at); return; }
       }
-      await supabase.rpc("setup_draft_set", { p_store_id: store.id, p_data: { S, savedAt, ids: ids.current, issued } }).then(() => undefined, () => undefined);
+      await supabase.rpc("setup_draft_set", { p_store_id: store.id, p_data: { S, savedAt, ids: ids.current, issued, ...(copyKeep.current ? { copy: copyKeep.current } : {}) } }) /* ★SETUPPW 版 2 付記 (1): 運営が入れた「1 店目から写す」の印（data.copy）を消さない＝setup_draft_set は data を丸ごと置き換える */.then(() => undefined, () => undefined);
       if (mig0202bOn()) { const { data: after } = await supabase.from("setup_drafts").select("updated_at").eq("store_id", store.id).maybeSingle(); knownAt.current = (after as { updated_at?: string } | null)?.updated_at ?? knownAt.current; }
     })(); }, 2000); }
     setSaved("保存しました"); if (savedT.current) clearTimeout(savedT.current); savedT.current = setTimeout(() => setSaved("入力は自動で保存されます"), 1200);
@@ -192,6 +206,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   };
   const next = () => { setS((s) => ({ ...s, done: { ...s.done, [s.step]: true }, step: s.step + 1 })); window.scrollTo({ top: 0, behavior: "smooth" }); };
   function pickType(id: V5Type) {
+    typePicked.current = true; // ★SETUPPW 版 2（案 D）: 業態を選んだ＝入力があった
     if (lockedType) return; // ★2026-11-21 夜（3）: 業態は固定
     const nm = v5TypeName(id);
     if (S.type && S.type !== id && S.dirty) {
@@ -214,12 +229,21 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
         supabase.from("comp_plans").select("id", { count: "exact", head: true }).eq("store_id", store.id), supabase.from("pricing_rules").select("id", { count: "exact", head: true }).eq("store_id", store.id)]);
       c.seats = s ?? 0; c.products = p ?? 0; c.plans = pl ?? 0; c.rules = ru ?? 0;
     } catch { /* 件数が読めなければ props の値 */ }
-    const guardOk = (st: V5Step) => st.guard === "seats_empty" ? c.seats === 0 : st.guard === "products_empty" ? c.products === 0 : st.guard === "plans_empty" ? c.plans === 0 : st.guard === "rules_empty" ? c.rules === 0 : true;
+    // ★SETUPPW 版 4（12/10 相談役 13:00 の答え 2）: 席と待遇プランは名前で見る（guardName）。名前が読めなければ今の件数の guard に戻す（二重に足さない側）。
+    //   完了の印が立った店（やり直し）は今のまま件数で見る＝店が名前を変えた席・プランの横に雛形を足さない。
+    let names: { seats: Set<string>; plans: Set<string> } | null = null;
+    if (store.setupDone !== true) try {
+      const [{ data: sn, error: se }, { data: pn, error: pe }] = await Promise.all([
+        supabase.from("seats").select("name").eq("store_id", store.id), supabase.from("comp_plans").select("name").eq("store_id", store.id)]);
+      if (!se && !pe) names = { seats: new Set(((sn ?? []) as { name: string }[]).map((x) => x.name)), plans: new Set(((pn ?? []) as { name: string }[]).map((x) => x.name)) };
+    } catch { names = null; }
+    const guardOk = (st: V5Step) => st.guardName !== undefined && names && (st.guard === "seats_empty" || st.guard === "plans_empty") ? !(st.guard === "seats_empty" ? names.seats : names.plans).has(st.guardName) : st.guard === "seats_empty" ? c.seats === 0 : st.guard === "products_empty" ? c.products === 0 : st.guard === "plans_empty" ? c.plans === 0 : st.guard === "rules_empty" ? c.rules === 0 : true;
     const created: Record<string, unknown> = { ...(opts.created0 ?? {}) }; const log: string[] = []; // ★起票143（■1-d）: 押し直し＝作れた段の結果を引き継ぐ
     for (let i = 0; i < steps.length; i++) {
       const st = steps[i];
       if (opts.skipKeys?.has(st.key)) { log.push(`skip: ${st.label}（前に済んだ段）`); continue; } // ★起票143（■1-d）: 済んだ段は飛ばして続きから
       if (!guardOk(st)) { log.push(`skip: ${st.label}（既存データあり＝二重投入しない）`); continue; }
+      if (st.guardName !== undefined && names) { if (st.guard === "seats_empty") names.seats.add(st.guardName); else if (st.guard === "plans_empty") names.plans.add(st.guardName); } // ★SETUPPW 版 4: 同じ回で同じ名前を 2 度足さない
       try {
         if (st.api) {
           const res = await fetch(st.api.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(st.api.body) });
@@ -324,6 +348,21 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   const seatOpts = (v: string): ReadonlyArray<readonly [string, string]> => { const o: [string, string][] = [["all", "全席"]]; if (seats.counter > 0) o.push(["counter", "カウンター"]); if (seats.table > 0) o.push(["table", "テーブル"]); if (seats.vip > 0) o.push(["vip", "VIP"]); if (!o.some((x) => x[0] === v)) o.push([v, `${({ counter: "カウンター", table: "テーブル", vip: "VIP" } as Record<string, string>)[v] ?? v}（席がありません）`]); return o; };
   const slideLabel = { sales: "売上スライド", point: "ポイントスライド", rate: "報酬率スライド", none: "使用しない" }[S.pay.slide];
   const isDone = S.step === 9;
+  // ★SETUPPW（12/9 起草）: 完了画面で発行した ID と初期パスワードを出している間は、離れる前に確かめる（字は lib/nox/setup/leave-guard.ts＝ほかの画面の字を引いた）
+  const leaveGuard = setupLeaveGuardOn(isDone, issued.length);
+  const leaveOk = useRef(false); // 確かめて「OK」を押した後の全体の読み込みでは、ブラウザの確かめ（beforeunload）を重ねない
+  const confirmLeave = (): boolean => { if (!leaveGuard) return true; if (!window.confirm(SETUP_LEAVE_CONFIRM)) return false; leaveOk.current = true; return true; };
+  useEffect(() => {
+    if (!leaveGuard) return;
+    leaveOk.current = false;
+    const h = (e: BeforeUnloadEvent) => { if (leaveOk.current) return; e.preventDefault(); e.returnValue = ""; }; // タブを閉じる・再読み込み・アドレスの移動（字はブラウザの決まった字）
+    window.addEventListener("beforeunload", h);
+    // ブラウザの戻る＝見張りの履歴を 1 つ積む（Next の pushState の包みが内部の状態を写す＝同じ URL・同じ画面）。戻るを押すと確かめ、キャンセルなら積み直す・OK なら本当に戻る
+    window.history.pushState({ setuppwGuard: 1 }, "");
+    const onPop = () => { if (leaveOk.current) return; if (window.confirm(SETUP_LEAVE_CONFIRM)) { leaveOk.current = true; window.history.back(); } else window.history.pushState({ setuppwGuard: 1 }, ""); };
+    window.addEventListener("popstate", onPop);
+    return () => { window.removeEventListener("beforeunload", h); window.removeEventListener("popstate", onPop); };
+  }, [leaveGuard]);
   // ★2026-11-22（相談役 14:10 の 2-5）: 「次へ」「この内容で始める」が押せないときの理由＝ボタンの上に 1 行（どの欄か）。押せる条件は前のまま（disabled の式と同じ並び）
   const nextWhy: string | null = S.step < 8
     ? (S.step === 0 && !type ? "お店のタイプを選んでください（「お店のタイプ」）"
@@ -345,13 +384,14 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
       <header className="nox-setup-top" data-setup-top="1">
         <div className="nox-setup-bar">
           <div className="nox-setup-mark" aria-hidden="true">N</div>
-          <div><h1>NOX 初期設定{type && <span className="nox-stpill" style={{ marginLeft: 8, verticalAlign: "middle" }}>{v5TypeName(type)}</span>}</h1><div className="sub"><span className="nox-setup-sub-store">{store.name}</span><span className="nox-setup-sub-dot">・</span><span className="nox-setup-sub-hint">あとからすべて変更できます</span>{store.setupDone && <span className="nox-setup-sub-note">{"（設定済みの店＝再実行は既存データを二重投入しません）"}</span>}</div></div>
+          <div><h1>NOX 初期設定<span className="nox-setup-h1-store" data-setup-h1-store="1">：{store.name}</span>{type && <span className="nox-stpill" style={{ marginLeft: 8, verticalAlign: "middle" }}>{v5TypeName(type)}</span>}</h1><div className="sub"><span className="nox-setup-sub-store">{store.name}</span><span className="nox-setup-sub-dot">・</span><span className="nox-setup-sub-hint">あとからすべて変更できます</span>{store.setupDone && <span className="nox-setup-sub-note">{"（設定済みの店＝再実行は既存データを二重投入しません）"}</span>}</div></div>
           <div className="save" data-setup-saved="1">{saved}</div>
+          <HelpEntry variant="setup" role={isOwner ? "owner" : null} />
         </div>
         {switchStores && switchStores.length > 1 && (/* ★2026-11-26（食い違い 283）: 初期設定の前の店を選ぶと、どの画面もこの店の初期設定へ戻る＝ここで店を選び直すと設定済みの店の画面（ホーム）へ戻れる */
           <div className="nox-setup-switch" data-setup-store-switch="1" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px 10px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <StoreSwitcher stores={switchStores} currentId={store.id} leaveSetup />
-            <span style={{ color: "var(--sub)", fontSize: 12 }}>ほかの店の画面へは、ここで店を選ぶと戻れます（この店の入力は自動保存されています）。</span>
+            <StoreSwitcher stores={switchStores} currentId={store.id} leaveSetup beforeLeave={confirmLeave} />{/* ★SETUPPW: 完了画面で発行した物を出している間は、店を移る前に確かめる */}
+            <span style={{ color: "var(--sub)", fontSize: 12 }} data-setup-switch-note={isDone ? "done" : "draft"}>{isDone ? SETUP_SWITCH_NOTE_DONE : SETUP_SWITCH_NOTE}</span>{/* ★SETUPPW: 完了の後は下書きを消している＝「自動保存されています」を出さない */}
           </div>)}
         {!isDone && (
           <ol className="nox-setup-steps" aria-label="初期設定の手順">
@@ -430,7 +470,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 2 席・卓 ── */}
       {S.step === 1 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>席・卓</h2><p>レジで開く単位です。数を入れると名前を自動で付けます（あとで 1 つずつ名前を変えられます）。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><h2>席・卓</h2><p>レジで開く単位です。数を入れると名前を自動で付けます（あとで 1 つずつ名前を変えられます）。</p><HelpSetupStepLink step={2} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>席の数</h3>
           <div style={grid(220)}>
@@ -445,7 +485,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 3 料金 ── */}
       {S.step === 2 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>料金</h2><p>{v5TypeName(type)}の一般的な料金で入っています。金額はそのまま直せます。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><h2>料金</h2><p>{v5TypeName(type)}の一般的な料金で入っています。金額はそのまま直せます。</p><HelpSetupStepLink step={3} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>セット料金のルール</h3>
           <p style={lead}>時間帯・曜日・席種ごと。上ほど優先されます。</p>
@@ -520,7 +560,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 4 メニュー ── */}
       {S.step === 3 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>メニュー</h2><p>{v5TypeName(type)}でよく出る商品を入れています。使わない物はチェックを外すだけ。値段・バックはそのまま直せます。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><h2>メニュー</h2><p>{v5TypeName(type)}でよく出る商品を入れています。使わない物はチェックを外すだけ。値段・バックはそのまま直せます。</p><HelpSetupStepLink step={4} /></div>
           <section className="nox-cardtop" style={card}>
           <Message kind="info">いま {menuCount(S)} 品がレジに出ます。キャストのバックは商品ごとに「円（固定額）」か「%（値段に対する率）」を選べます。初期値はキャストドリンク・ボトル＝円、シャンパン＝%。次の「キャスト待遇」の率で入れ直せます。</Message>
           {S.menu.map((c, ci) => (
@@ -555,7 +595,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 5 キャスト待遇 ── */}
       {S.step === 4 && (() => { const p = S.pay, b = S.back, pr = S.payroll; const axes: [keyof V5State["normaAxes"], string, string, string, string][] = [["days", "出勤日数", "不足 1 日ごと", "円／日", "日／月"], ["hon", "本指名", "不足 1 件ごと", "円／件", "件／月"], ["dohan", "同伴", "不足 1 回ごと", "円／回", "回／月"], ["sales", "売上", "不足 1 万円ごと", "円／1 万円", "円／月"]]; return (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>キャスト待遇</h2><p>使う仕組みを選び、選んだものだけ数字を入れます。細かい設定はあとでマスタの待遇プランから。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><h2>キャスト待遇</h2><p>使う仕組みを選び、選んだものだけ数字を入れます。細かい設定はあとでマスタの待遇プランから。</p><HelpSetupStepLink step={5} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>時給</h3>
           <div style={grid(180)}>
@@ -679,7 +719,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 6 スタッフ ── */}
       {S.step === 5 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>スタッフ</h2><p>店長・ホール・キッチンなど、キャスト以外で働く人です。ログイン ID と初期パスワードは完了画面に出すので、本人に渡してください（あとからスタッフ管理で、本人がパスワードを決める招待リンクも出せます）。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><h2>スタッフ</h2><p>店長・ホール・キッチンなど、キャスト以外で働く人です。ログイン ID と初期パスワードは完了画面に出すので、本人に渡してください（あとからスタッフ管理で、本人がパスワードを決める招待リンクも出せます）。</p><HelpSetupStepLink step={6} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>スタッフの登録</h3>
           {S.staff.map((st, i) => (
@@ -702,7 +742,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 7 シフト・勤怠 ── */}
       {S.step === 6 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>シフト・勤怠</h2><p>シフトの集め方と、打刻のルールです。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><h2>シフト・勤怠</h2><p>シフトの集め方と、打刻のルールです。</p><HelpSetupStepLink step={7} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>シフトの集め方</h3>
           <SegSelect value={S.shift.mode} onChange={(v) => up((s) => { s.shift.mode = v as "want" | "off" | "store"; })} options={[["want", "出たい日を出してもらう（シフト希望）"], ["off", "休みだけ出してもらう（休み希望のみ）"], ["store", "店が決めて本人に通知する"]] as const} ariaLabel="シフトの集め方" wrap />
@@ -736,7 +776,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 8 会計・レジ ── */}
       {S.step === 7 && (() => { const r = S.reg, rc = S.receipt; return (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>会計・レジ</h2><p>レジの使い方・支払い・領収書の設定です。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><h2>会計・レジ</h2><p>レジの使い方・支払い・領収書の設定です。</p><HelpSetupStepLink step={8} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>使う機能</h3>
           <Opt title="店の端末（キオスク）" sub="入口やレジに置く共用の iPad。打刻のほか、本人を選んで PIN を入れると、その人の権限でレジ・シフト・在庫・日報が使えます（給与・マスタ・顧客・分析は出ません）。端末ごとに専用のアカウントを発行します。"><OnOff on={r.kiosk} onChange={(v) => up((s) => { s.reg.kiosk = v; })} label="店の端末" /></Opt>
@@ -817,7 +857,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             <div style={{ fontSize: 34, color: "var(--ok)" }}>✓</div>
             <h2 style={{ ...secTitle, fontSize: 18, margin: "6px 0 4px" }}>初期設定が完了しました</h2>
             <p style={note}>続けてキャストを登録しましょう。あとからでも登録できます。店の端末では本人を選んで PIN、スマホではこの画面に出すログイン ID（メール）と初期パスワードでログインします。</p>
-            {issued.length > 0 && (<div style={{ textAlign: "left", marginTop: 10 }} data-setup-issued={issued.length}><Message kind="warn">発行したログイン ID と初期パスワード（この画面だけ・印刷して渡してください）</Message>
+            {issued.length > 0 && (<div style={{ textAlign: "left", marginTop: 10 }} data-setup-issued={issued.length}><b style={{ display: "block", fontSize: 13, marginBottom: 6 }}>{SETUP_ISSUED_TITLE}</b><p style={{ ...t.alert, marginBottom: 6 }} data-setup-issued-alert="1"><NoteParts text={SETUP_ISSUED_ALERT} /></p><p style={{ ...note, margin: "0 0 4px" }} data-setup-issued-after="1"><NoteParts text={SETUP_ISSUED_AFTER} /></p>{/* ★SETUPPW 版 1b: 注意と閉じた後の 1 行をほかの窓の字の型にそろえた（lib/nox/ui/once-secret.ts） */}
               <ul style={{ fontSize: 12.5, margin: "6px 0 0", paddingLeft: 18 }}>{issued.map((x, i) => <li key={i}>{x.kind === "device" ? "店の端末" : x.kind === "staff" ? "スタッフ" : "キャスト"} {x.name}：ID <code>{x.login}</code>／初期パスワード <code>{x.password}</code></li>)}</ul></div>)}
           </section>
           <div className="nox-actions" style={{ marginTop: 10 }}><SegSelect value={S.castTab} onChange={(v) => setS((s) => ({ ...s, castTab: v as "one" | "csv" }))} options={[["one", "1 人ずつ登録"], ["csv", "CSV で一括登録"]] as const} ariaLabel="キャストの登録方法" /></div>
@@ -860,8 +900,8 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           <section style={{ ...card, marginTop: 10 }} data-setup-cast-list={S.casts.length}>
             <h3 style={h3}>登録したキャスト（{S.casts.length} 人）</h3>
             {S.casts.length ? <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} className="nox-pin-list">{S.casts.map((c, i) => <span key={i} className="nox-stpill">{c.g}・{c.st}・{c.kind}・PIN {c.pin}{c.inv ? "・ログイン ID を出した" : ""}{/* ★起票157 の続き（11/25 D1）: 前の文（送っていない招待の印）を今の作りの文に */}</span>)}</div> : <p style={note}>まだいません。</p>}
-            <div className="nox-actions" style={{ marginTop: 10 }}>
-              <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => go(0)}>設定を見直す</button>
+            <div className="nox-actions" style={{ marginTop: 10 }} data-setup-leave-guard={leaveGuard ? "on" : "off"} onClickCapture={(e) => { if ((e.target as HTMLElement).closest?.("[data-setup-home]") && !confirmLeave()) { e.preventDefault(); e.stopPropagation(); } }}>{/* ★SETUPPW: 「ホームへ」（a href の字は検査の pin のまま）の前の確かめは、包む div の capture で */}
+              <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => { if (confirmLeave()) { leaveOk.current = false; go(0); } }}>設定を見直す</button>{/* ★SETUPPW: 完了画面へ戻る札は無い＝見直す前に確かめる */}
               {(S.casts.length > 0 || issued.length > 0) && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-printpin="1" onClick={() => window.print()}>PIN の一覧を印刷</button>}
               <a href="/dashboard" style={{ ...t.btnGold, textDecoration: "none" }} data-setup-home="1">ホームへ</a>{/* ★教訓142（2026-11-11 夜）: 全体の読み込み＝/setup の専用の殻（ナビなし）がレイアウトに残らない */}
             </div>

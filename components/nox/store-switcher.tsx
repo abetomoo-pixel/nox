@@ -7,10 +7,12 @@ import { useState } from "react";
 //   ★2026-11-26（相談役 22:10 夜便 N 改・段ア・食い違い 283）: 初期設定の画面（leaveSetup）では、読み直すと同じ /setup?store=… に留まる＝選んだ店が設定済みならホーム（/）へ、初期設定の前ならその店の /setup へ移る。
 export const storeSwitchHrefOf = (s: { id: string; setupDone: boolean } | undefined, leaveSetup: boolean): string | null => (!leaveSetup || !s ? null : s.setupDone ? "/" : `/setup?store=${s.id}`);
 
-export default function StoreSwitcher({ stores, currentId, leaveSetup = false }: { stores: { id: string; name: string; setupDone: boolean }[]; currentId: string | null; leaveSetup?: boolean }) {
+//   ★SETUPPW（12/9 起草）: beforeLeave＝移る前の確かめ（初期設定の完了画面で発行した物を出している間だけ false を返しうる）。false なら何もしない（選んだ値は currentId に戻る＝select は制御）。渡さない所は今のまま。
+export default function StoreSwitcher({ stores, currentId, leaveSetup = false, beforeLeave }: { stores: { id: string; name: string; setupDone: boolean }[]; currentId: string | null; leaveSetup?: boolean; beforeLeave?: () => boolean }) {
   const [busy, setBusy] = useState(false);
   async function pick(id: string) {
     if (!id || id === currentId) return;
+    if (beforeLeave && !beforeLeave()) return; // ★SETUPPW
     setBusy(true);
     const r = await fetch("/api/store/current", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId: id }) });
     if (!r.ok) { setBusy(false); return; }
