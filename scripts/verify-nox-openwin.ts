@@ -93,6 +93,15 @@ const nameOf = (id: string) => names[id];
   check("ow2(5-5) 枠＝合計が先・行に data-open-est-row・VIP の行に data-open-vip・畳みは aria-expanded・RPC も式も持たない",
     bx.includes('data-open-estimate="1"') && bx.indexOf("nox-openest-head") < bx.indexOf("nox-openest-rows") && bx.includes("data-open-est-row={r.key}") && bx.includes('data-open-vip={r.feeKind === "vip_charge" ? "1" : undefined}')
     && bx.includes("aria-expanded={open}") && !bx.includes(".rpc(") && !bx.includes("dueBreakdownOf") && !bx.includes("—</span>"));
+  { // ★門 7（相談役 12/11 20:40 の 2）: 0313 は check_open を「呼ぶ」（額の計算をなぞらない）＝今の check_open の引数の並び（repo の最後の定義＝0303）と同じ並びで渡す
+    const last = fs.readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort().filter((f) => /create or replace function public\.check_open\(/i.test(fs.readFileSync(`supabase/migrations/${f}`, "utf8"))).pop() ?? "";
+    const src = last ? fs.readFileSync(`supabase/migrations/${last}`, "utf8") : "";
+    const sig = (src.match(/create or replace function public\.check_open\(([^)]*\))[^)]*\)/i)?.[1] ?? "").split(",").map((x) => x.trim().split(" ")[0]);
+    check("ow2(5-7) 0313 は今の check_open（repo の最後の定義）を同じ引数の並びで呼ぶ・明細の行を自分で入れない（額の計算をなぞらない）",
+      J(sig) === J(["p_seat_id", "p_people", "p_nom_type", "p_customer_id", "p_set_rule_id", "p_category_id"])
+      && mig.includes("v_id := public.check_open(p_seat_id, p_people, 'free', null, p_set_rule_id, p_category_id);")
+      && !/insert\s+into\s+public\.check_lines/i.test(mig), { last, sig });
+  }
   check("ow2(5-6) mig は 1 本・単一トランザクション・貼り先証明・check_open_estimate を 1 本足すだけ（開卓・指名・自動料金・請求の関数を作り直さない）・保存点で戻す・ACL",
     migs.length === 1 && /^begin;$/m.test(mig) && /^commit;$/m.test(mig) && mig.includes("select 'nox-project-proof', count(*) from public.orgs;")
     && (mig.match(/create or replace function/gi) ?? []).length === 1 && mig.includes("create or replace function public.check_open_estimate(")

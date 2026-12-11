@@ -3,7 +3,7 @@
 --     本物の check_open →（指名があれば）check_set_nominations →（時間が自動の店）check_time_charge_apply を plpgsql の begin … exception の中（保存点）で呼び、
 --     check_group_due(伝票, 'A')・入った明細の行・凍結の値を変数に読んでから、わざと例外を上げて保存点まで戻す＝表・監査・ロックの行は何も残らない（変数だけが残る）。
 --     見込みの式を持たない＝開卓の関数・指名の関数・時間の自動料金・請求の式が変わっても、見込みは何も直さずに追随する。
---   翻訳元：新しい関数（作り直し 0）。呼ぶ関数＝check_open（0279）・check_set_nominations（0231）・check_time_charge_apply（0287）・check_group_due（0282）＝1 字も変えない。
+--   翻訳元：新しい関数（作り直し 0）。呼ぶ関数＝check_open（0303＝門 4 の作り直し・本番 md5 cc1ef48a・0279 からの違いは延長指名の版を 2 に固めた 3 行だけで開卓の額の計算は同じ）・check_set_nominations（0231）・check_time_charge_apply（0287）・check_group_due（0282）＝1 字も変えない。
 --   数：関数 +1・表 ±0・ポリシー ±0＝当てる順で 575／143／162 → 576／143／162（verify の関数の数の pin 18 本 23 行を +1＝その時の数＋1）。
 --   二重防御：冒頭の null guard（check_open と同じ入口＝端末の腕も通す）・revoke public, anon／grant authenticated, service_role（check_open と同じ ACL）・ロールの判定は中の check_open と check_set_nominations がする。
 --   監査：表に何も残らない読みの RPC＝audit_log_write は呼ばない（中の関数の監査の行も保存点で消える）。原則 6（全書込 RPC は監査）の外＝読みの RPC として扱う（相談役の決め D-3）。
