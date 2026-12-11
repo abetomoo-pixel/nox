@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import { fmtJst } from "@/lib/nox/ops/labels";
+import { OPS_PAGE_MAX } from "@/lib/nox/ops/nav"; // ★12/11 15:25: 本文の枠の最大幅（その他と同じ値）
 import {
   activeAdminsOf, mfaResetConfirmOf, newOperatorConfirmOf, newOperatorFormErrOf, OPS_OPERATOR_ACTION_LABEL, OPS_OPERATOR_STATE_LABEL, OPS_REASON_MAX, OPS_ROLES,
   operatorActionsOf, operatorLogLineOf, operatorStateOf, opsOperatorErrJa, opsReasonErrOf, opsRoleLabelOf, stopConfirmOf,
@@ -67,7 +68,7 @@ export default function OperatorsBoard({ rows, logs }: { rows: OpsOperatorRow[];
   const sec: React.CSSProperties = { ...t.card, marginBottom: 12 };
 
   return (
-    <div data-ops-operators={String(rows.length)} style={{ maxWidth: 760, margin: "0 auto" }}>
+    <div data-ops-operators={String(rows.length)} style={{ maxWidth: OPS_PAGE_MAX, margin: "0 auto" }}>
       <h1 style={{ fontSize: 18, margin: "0 0 12px" }}>運営者</h1>
       <section style={sec} aria-label="運営者を足す">
         {!openAdd ? (

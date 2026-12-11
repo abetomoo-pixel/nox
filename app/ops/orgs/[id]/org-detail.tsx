@@ -14,6 +14,7 @@ import { opsTesterConfirmOf, OPS_TESTER_ADMIN_ONLY, OPS_TESTER_BTN, OPS_TESTER_D
 import { SUPPORT_GRANT_URL } from "@/lib/nox/support/grant-entry"; // ★起票152
 import { SUPPORT_ASK_MESSAGE_MAX, supportAskMessageErrOf, supportAskSentLineOf, type SupportAskRow } from "@/lib/nox/support/support-ask"; // ★0207
 import { mig0207On } from "@/lib/nox/rules-0175/flag"; // ★0207
+import { OPS_PAGE_MAX } from "@/lib/nox/ops/nav"; // ★12/11 15:25: 本文の枠の最大幅（その他と同じ値）
 import { fmtJst, inviteLabelOf, kindLabelOf, lineLabelOf, onboardingLabelOf, opsErrJa, routeLabelOf, ROUTE_FIELD_NOTE, setupLabelOf, type OpsOrgRow } from "@/lib/nox/ops/labels";
 
 /** ★起票152（2026-11-24）: サポート許可が無いときに、オーナーへ送る URL（場所を指すだけ＝トークンや鍵は入れない）とコピーのボタン。コピーは端末の中だけ（通信なし） */
@@ -101,7 +102,7 @@ export default function OrgDetail({ row, logs, nowIso, assist, stores, storeSetu
   const [openRoute, setOpenRoute] = useState(false);
   const contract = opsContractOf(row, billing ?? null, new Date(nowIso));
   return (
-    <div data-ops-detail={row.org_id} style={{ maxWidth: 760, margin: "0 auto" }}>
+    <div data-ops-detail={row.org_id} style={{ maxWidth: OPS_PAGE_MAX, margin: "0 auto" }}>
       {/* ★運営の画面の作り直し（相談役 12/10 15:45・下書き）: 会社の一覧へ戻る（テスターの印・導入の 5 段・契約・オーナー・代行・店を追加・経路・記録は今のまま） */}
       <p style={{ margin: "0 0 8px", fontSize: 13 }}><Link href="/ops/orgs" className="nox-link" data-ops-back="1">← 会社の一覧へ</Link></p>
       <h1 style={{ fontSize: 18, margin: "0 0 12px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{row.org_name}<span className="nox-stpill">{kindLabelOf(row)}</span></h1>

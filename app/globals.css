@@ -2474,6 +2474,11 @@ body {
   .nox-table.cardrows td.wide { flex: 0 0 100%; white-space: normal !important; }
   .nox-table.cardrows td.ops { white-space: normal !important; }
   .nox-table.cardrows td.ops .nox-rowops a { text-align: center; }
+  /* ★465（相談役 12/11 16:20・下書き・門 6）: 店舗設定の 2 つの表（週間営業時間・シフトの時間）のカードは、カードの中のボタンの組を中央に（今は左に寄っていた）。
+     PC の店舗設定の保存の例外（右下）は 900px 以上の表の形だけ＝ここ（899px 以下のカード）には効かない。ほかのカードの表（.opscenter の無い物）は今のまま */
+  .nox-table.cardrows.opscenter td.ops { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+  .nox-table.cardrows.opscenter td.ops > span:not(.nox-stpill) { flex: 0 0 100%; justify-content: center; } /* ボタンの組は 1 行を占めて中央 */
+  .nox-table.cardrows.opscenter td.ops > .nox-stpill { margin-left: 0 !important; } /* 「営業時間と同じ」の印はボタンの組の下の行の中央 */
   .nox-tablewrap.stickyfirst:has(> .nox-table.cardrows) th:first-child, .nox-tablewrap.stickyfirst:has(> .nox-table.cardrows) td:first-child { position: static; background: transparent; }
   .nox-sliderow .nox-money { flex: 1 1 0; min-width: 0; width: auto !important; }
   .nox-sliderow .u { font-size: 11px; }
@@ -3533,8 +3538,10 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 }
 
 /* ★2026-11-18 夜（相談役 ⑥ C-6）: キャストを開く ›「アカウント」のタブ＝見出しの列 112px・中身は左寄せ（ボタン・QR・リンクも左から）・狭い画面は 1 列 */
-.nox-acct .nox-frow { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 12px; align-items: start; text-align: left; }
-.nox-acct .nox-frow .k { white-space: nowrap; }
+/* ★相談役 12/11 16:20（下書き・門 6）: 「ログイン（マイページ）」（Noto Sans JP 13px で 143px）が 112px の列からはみ出し、右の状態の字に 19px 重なっていた（1280 でも）＝列を 150px に足し、
+   それでも入らない字の形（端末の字）の時は見出しの中で 2 行に折る（右の列には出ない）。481px 以上の窓だけ（480px 以下は今のとおり縦に並ぶ） */
+.nox-acct .nox-frow { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 12px; align-items: start; text-align: left; }
+.nox-acct .nox-frow .k { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
 .nox-acct .nox-frow .v { justify-self: stretch; text-align: left; justify-content: flex-start; }
 @media (max-width: 480px) { .nox-acct .nox-frow { grid-template-columns: minmax(0, 1fr); } }
 

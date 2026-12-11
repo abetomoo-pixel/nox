@@ -6,7 +6,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link"; // ★版 4（12/9 夜・lint の no-html-link-for-pages）: アプリの中の道は Link で移る（素の a の札で移ると next build の lint で落ちる）
 import { loadHelpBundle } from "@/lib/nox/help/load";
-import { HELP_ALERT_SECTIONS, helpCatHrefOf, helpRailKeyOf } from "@/lib/nox/help/nav";
+import { HELP_ALERT_SECTIONS, HELP_POPULAR_WORDS, helpCatHrefOf, helpRailKeyOf } from "@/lib/nox/help/nav";
+import { HelpArticleSearch } from "@/components/nox/help/help-search"; // ★門 6 の下書き（12/11 14:00・14:05）: 記事の上にも探す欄（入力補助と結果の窓・すべての結果はトップの一覧へ）
 import HelpShell from "../help-shell";
 import HelpHead from "@/components/nox/help/help-head"; // ★ヘルプの入口（2 本目）: 記事の右上も索引と同じ島
 import HelpMd from "@/components/nox/help/help-md";
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 const ARTICLE_CSS = `
-.nox-help-article { max-width: 860px; margin: 28px auto 0; padding: 28px 34px 34px; border: 1px solid var(--line); border-radius: 15px; background: var(--hp-panel); box-sizing: border-box; }
+.nox-help-asearch { max-width: 860px; margin: 24px auto 0; }
+.nox-help-asearch .nox-help-sgwrap { max-width: none; }
+.nox-help-article { max-width: 860px; margin: 18px auto 0; padding: 28px 34px 34px; border: 1px solid var(--line); border-radius: 15px; background: var(--hp-panel); box-sizing: border-box; }
 .nox-help-acrumb { font-size: 12px; color: var(--sub); margin: 0 0 14px; }
 .nox-help-acrumb a { text-decoration: none; }
 .nox-help-article a[data-help-ref] { color: var(--primary-hover) !important; }
@@ -46,7 +49,7 @@ const ARTICLE_CSS = `
 .nox-help-related a:hover { border-color: var(--primary); }
 .nox-help-aback { display: flex; justify-content: center; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
 .nox-help-aback a { padding: 9px 18px; border: 1px solid var(--primary); border-radius: 7px; font-weight: 800; font-size: 13px; text-decoration: none; white-space: nowrap; }
-@media (max-width: 760px) { .nox-help-article { margin-top: 14px; padding: 20px 16px 26px; border-radius: 12px; overflow-wrap: anywhere; } .nox-help-step { padding: 12px; gap: 10px; } }
+@media (max-width: 760px) { .nox-help-asearch { margin-top: 14px; } .nox-help-article { margin-top: 12px; padding: 20px 16px 26px; border-radius: 12px; overflow-wrap: anywhere; } .nox-help-step { padding: 12px; gap: 10px; } }
 `;
 
 export default async function HelpArticlePage({ params }: { params: Promise<{ id: string }> }) {
@@ -68,6 +71,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ id
   return (
     <HelpShell madeOn={b.作った日} current={helpRailKeyOf(a.分け方)} crumb={a.分け方} headerRight={<HelpHead />}>
       <style dangerouslySetInnerHTML={{ __html: ARTICLE_CSS }} />
+      <HelpArticleSearch popular={HELP_POPULAR_WORDS} />
       <article className="nox-help-article" data-help-article-page={a.id}>
         <nav className="nox-help-acrumb" aria-label="パンくず"><Link href="/help">ヘルプトップ</Link> › <Link href={helpCatHrefOf(a.分け方)}>{a.分け方}</Link> › 操作ガイド</nav>
         <h1>{a.問い}</h1>

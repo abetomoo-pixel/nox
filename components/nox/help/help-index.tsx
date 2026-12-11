@@ -3,10 +3,17 @@
 // ★作り直し（相談役 12/10 17:45・下書き）: 見本（NOX_help_mock_v2）の形＝大きな探す欄と「検索する」・よく検索される操作（固定の 5 語）・3 つの入口・
 //   カテゴリから探す（アイコン・本数）・操作ガイド・よくある質問（左に分け方の絞り込み・番号つきの一覧・さらに表示する）・解決しないときは。
 //   中身は今の束だけ（見本の仮の記事と字は使わない）。分け方の絞り込みは URL の ?c=（左のメニューの「よく使うガイド」・入口から来る）。
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+// ★探す欄の入力補助と検索の結果の窓（相談役 12/11 14:00・14:05・下書き・門 6）: 探す欄は HelpSearch（help-search.tsx）。記事は軽い一覧（lite.ts）だけを受ける（本文を配らない）。
+//   「検索する」は結果の窓を出す・窓の「すべての結果を見る」で今の結果の一覧（この節）へ。記事のページの探す欄からは ?q= で来る。
+//   ★14:20: 入力補助と窓は「1 問 1 答」（qa）。?q=NX-0001 は答えの窓を開く（ほかの ?q= は今の結果の一覧）。
+//   ★14:55 の決め 2: 探した時の結果の一覧は「質問」（qa と記事を 1 問にした物・行を押すと答えの窓）と「記事」の 2 つの段。qa は探す字だけの軽い一覧（答えは窓で読む）。
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link"; // ★版 4（12/9 夜・lint の no-html-link-for-pages）: アプリの中の道は Link で移る（素の a の札で移ると next build の lint で落ちる）
 import { useSearchParams } from "next/navigation";
-import { helpSearchOf, type HelpArticle, type HelpGroup, type HelpSymptom } from "@/lib/nox/help/bundle";
+import type { HelpGroup, HelpSymptom } from "@/lib/nox/help/bundle";
+import { helpLiteSearchOf, type HelpLite } from "@/lib/nox/help/lite";
+import { HELP_QA_NO_RE, helpQaBadgeOf, helpQaSearchOf, type HelpQaLite } from "@/lib/nox/help/qa";
+import HelpSearch from "@/components/nox/help/help-search";
 import { HELP_PAGE_SIZE, HELP_POPULAR_WORDS, HELP_QUICK, helpCatHrefOf, helpCatIconOf, helpCatOf, helpListSubOf, helpNoOf } from "@/lib/nox/help/nav";
 
 export const HELP_INDEX_CSS = `
@@ -14,12 +21,7 @@ export const HELP_INDEX_CSS = `
 .nox-help-eyebrow { font-size: 11px; font-weight: 900; letter-spacing: .17em; color: var(--champ); margin: 0; }
 .nox-help-hero h1 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.35; margin: 6px 0 8px; font-weight: 900; }
 .nox-help-hero-lead { margin: 0 0 20px; color: var(--sub); font-size: 14px; }
-.nox-help-search { display: flex; align-items: center; gap: 10px; max-width: 760px; background: #f8f9fb; border: 2px solid transparent; border-radius: 10px; padding: 5px 5px 5px 14px; box-sizing: border-box; scroll-margin-top: 80px; }
-.nox-help-search:focus-within { border-color: var(--primary); }
-.nox-help-search-icon { color: #697384; font-size: 18px; flex-shrink: 0; }
-.nox-help-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #20252b; font-size: 15px; padding: 9px 0; }
-.nox-help-search input::placeholder { color: #6b7480; }
-.nox-help-search button { background: var(--primary-fill); border: 1px solid var(--primary-fill); border-radius: 7px; padding: 11px 18px; color: #fff; font-weight: 800; font-size: 14px; white-space: nowrap; cursor: pointer; }
+/* 探す欄の見た目は help-search.tsx の HELP_SEARCH_CSS（★門 6 の下書き：入力補助と結果の窓と一緒に置いた） */
 .nox-help-popular { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .nox-help-popular strong { color: var(--sub); font-size: 12px; margin-right: 2px; }
 .nox-help-tag { border: 1px solid var(--line); background: var(--hp-panel); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 12px; white-space: nowrap; cursor: pointer; }
@@ -56,8 +58,15 @@ export const HELP_INDEX_CSS = `
 .nox-help-listhead small { color: var(--sub); font-size: 12px; white-space: nowrap; }
 .nox-help-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--hp-panel); }
 .nox-help-list li + li { border-top: 1px solid var(--line); }
-.nox-help-list a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-decoration: none; color: var(--ink) !important; }
-.nox-help-list a:hover { background: var(--hp-panel2); }
+.nox-help-stage { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 8px; font-size: 14px; font-weight: 800; }
+.nox-help-stage:first-of-type { margin-top: 0; }
+.nox-help-stage small { color: var(--sub); font-size: 12px; font-weight: 400; }
+.nox-help-qlist button { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; cursor: pointer; }
+.nox-help-qbadge { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; flex-shrink: 0; }
+.nox-help-qbadge[data-tone="ok"] { border-color: var(--ok); color: var(--ok); }
+.nox-help-qbadge[data-tone="none"] { border-color: #8a8f96; color: #c9cdd2; }
+.nox-help-list a, .nox-help-qlist button { display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-decoration: none; color: var(--ink) !important; }
+.nox-help-list a:hover, .nox-help-qlist button:hover { background: var(--hp-panel2); }
 .nox-help-no { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: var(--hp-panel2); color: var(--champ); font-size: 12px; font-weight: 900; flex-shrink: 0; }
 .nox-help-list-body { flex: 1; min-width: 0; }
 .nox-help-list b { display: block; font-size: 14px; line-height: 1.6; }
@@ -78,9 +87,6 @@ export const HELP_INDEX_CSS = `
   .nox-help-hero { margin-top: 14px; padding: 26px 16px; border-radius: 12px; }
   .nox-help-hero h1 { font-size: 24px; }
   .nox-help-hero-lead { font-size: 12.5px; }
-  .nox-help-search { gap: 6px; padding: 4px 4px 4px 10px; }
-  .nox-help-search input { font-size: 14px; }
-  .nox-help-search button { padding: 10px 12px; font-size: 13px; }
   .nox-help-quick { grid-template-columns: 1fr; gap: 8px; margin: 14px 0 4px; }
   .nox-help-quick a { padding: 12px; }
   .nox-help-sec { margin-top: 28px; }
@@ -108,43 +114,45 @@ const Icon = ({ d }: { d: string }) => (
 );
 const QUICK_MARK: Record<string, string> = { start: "★", cats: "▦", trouble: "?" };
 
-/** URL の ?c= を読んで分け方を合わせる（静的なページ＝useSearchParams は Suspense の中だけ） */
-function CatSync({ groups, onCat }: { groups: HelpGroup[]; onCat: (c: string | null) => void }) {
+/** URL の ?c= を読んで分け方を合わせる（静的なページ＝useSearchParams は Suspense の中だけ）。★門 6 の下書き: ?q=（記事のページの「すべての結果を見る」）は今の検索の結果の一覧を出す */
+function CatSync({ groups, onCat, onQ }: { groups: HelpGroup[]; onCat: (c: string | null) => void; onQ: (q: string) => void }) {
   const sp = useSearchParams();
-  const raw = sp.get("c");
+  const raw = sp.get("c"); const rawQ = sp.get("q");
   useEffect(() => { onCat(helpCatOf(raw, groups)); }, [raw, groups, onCat]);
+  useEffect(() => { if (rawQ && rawQ.trim()) onQ(rawQ.trim().slice(0, 100)); }, [rawQ, onQ]); // ★14:20: NX-0001 の形は答えの窓（onQ の中で分ける）
   return null;
 }
 
 /** askSlot＝AI の質問箱の差し込み口（AIQ の紙 1-2「/help の上・探す欄の下に 1 つ」）。空の時は何も出さない */
-export default function HelpIndex({ articles, groups, symptoms, askSlot = null }: { articles: HelpArticle[]; groups: HelpGroup[]; symptoms: HelpSymptom[]; askSlot?: ReactNode }) {
+export default function HelpIndex({ articles, qa, groups, symptoms, askSlot = null }: { articles: HelpLite[]; qa: HelpQaLite[]; groups: HelpGroup[]; symptoms: HelpSymptom[]; askSlot?: ReactNode }) {
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<string | null>(null);
   const [shown, setShown] = useState(HELP_PAGE_SIZE);
   const onCat = useMemo(() => (c: string | null) => { setGroup(c); if (c) { setQ(""); setInput(""); } setShown(HELP_PAGE_SIZE); }, []);
-  const hits = useMemo(() => (q.trim() ? helpSearchOf(articles, q) : group ? articles.filter((a) => a.分け方 === group) : articles), [articles, q, group]);
+  const hits = useMemo(() => (q.trim() ? helpLiteSearchOf(articles, q) : group ? articles.filter((a) => a.分け方 === group) : articles), [articles, q, group]);
+  const qHits = useMemo(() => (q.trim() ? helpQaSearchOf(qa, q) : []), [qa, q]);
+  const [shownQ, setShownQ] = useState(HELP_PAGE_SIZE);
+  const [openKey, setOpenKey] = useState<{ key: string; n: number } | null>(null);
+  const openAnswer = useCallback((key: string) => setOpenKey((o) => ({ key, n: (o?.n ?? 0) + 1 })), []);
   const byId = useMemo(() => new Map(articles.map((a) => [a.id, a])), [articles]);
   const searching = q.trim() !== "";
   const activeCat = searching ? null : group;
-  const run = (w: string) => {
-    setInput(w); setQ(w); setShown(HELP_PAGE_SIZE);
+  const run = useCallback((w: string) => {
+    setInput(w); setQ(w); setShown(HELP_PAGE_SIZE); setShownQ(HELP_PAGE_SIZE);
     if (typeof document !== "undefined") document.getElementById("articles")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  }, []);
+  const onQ = useCallback((w: string) => { if (HELP_QA_NO_RE.test(w)) openAnswer(w); else run(w); }, [run, openAnswer]);
   const title = searching ? `「${q.trim()}」の検索結果` : activeCat ?? "すべての記事";
   return (
     <div data-help-index="1">
       <style dangerouslySetInnerHTML={{ __html: HELP_INDEX_CSS }} />
-      <Suspense fallback={null}><CatSync groups={groups} onCat={onCat} /></Suspense>
+      <Suspense fallback={null}><CatSync groups={groups} onCat={onCat} onQ={onQ} /></Suspense>
       <section className="nox-help-hero" aria-labelledby="nox-help-hero-title">
         <p className="nox-help-eyebrow">NOX SUPPORT CENTER</p>
         <h1 id="nox-help-hero-title">操作に迷ったら、ここから。</h1>
         <p className="nox-help-hero-lead">レジ・シフト・給与など、知りたい操作をすぐに探せます。</p>
-        <form className="nox-help-search" id="search" role="search" onSubmit={(e) => { e.preventDefault(); run(input); }}>
-          <span className="nox-help-search-icon" aria-hidden="true">⌕</span>
-          <input type="search" value={input} onChange={(e) => { setInput(e.target.value); if (!e.target.value.trim()) setQ(""); }} placeholder="例：延長料金の変更、打刻、給与" aria-label="記事を探す" data-help-search="1" />
-          <button type="submit" data-help-search-go="1">検索する</button>
-        </form>
+        <HelpSearch qa={qa} value={input} onValue={(v) => { setInput(v); if (!v.trim()) setQ(""); }} onAll={run} popular={HELP_POPULAR_WORDS} openKey={openKey} />
         {askSlot && <div style={{ marginTop: 12 }} data-help-ask-slot="1">{askSlot}</div>}
         <div className="nox-help-popular" data-help-popular="1">
           <strong>よく検索される操作</strong>
@@ -184,7 +192,28 @@ export default function HelpIndex({ articles, groups, symptoms, askSlot = null }
             {groups.map((g) => <Link key={g.名前} href={helpCatHrefOf(g.名前)} scroll={false} aria-current={activeCat === g.名前 ? "true" : undefined} data-help-filter-item={g.名前} onClick={() => onCat(g.名前)}><span>{g.名前}</span><span className="num">{g.数}</span></Link>)}
           </nav>
           <div style={{ minWidth: 0 }}>
-            <div className="nox-help-listhead"><b>{title}</b><small data-help-count={hits.length}>{hits.length} 本</small></div>
+            <div className="nox-help-listhead"><b>{title}</b><small data-help-count={hits.length} data-help-qcount={searching ? qHits.length : undefined}>{searching ? `質問 ${qHits.length} 件・記事 ${hits.length} 本` : `${hits.length} 本`}</small></div>
+            {searching && (
+              <div data-help-qstage="1">
+                <h3 className="nox-help-stage">質問<small>{qHits.length} 件</small></h3>
+                {qHits.length === 0 ? <p data-help-qempty="1" style={{ fontSize: 13, color: "var(--sub)", padding: "10px 0", textAlign: "center" }}>合う質問が見つかりません</p> : (
+                  <ol className="nox-help-list nox-help-qlist" data-help-qlist="1">
+                    {qHits.slice(0, shownQ).map((x, i) => { const bd = helpQaBadgeOf(x.印); return (
+                      <li key={x.鍵}>
+                        <button type="button" onClick={() => openAnswer(x.鍵)} data-help-qrow={x.鍵}>
+                          <span className="nox-help-no num" aria-hidden="true">{helpNoOf(i)}</span>
+                          <span className="nox-help-list-body"><b>{x.質問}</b><small>{x.分け方}</small></span>
+                          {bd && <span className="nox-help-qbadge" data-tone={bd.tone}>{bd.text}</span>}
+                          <span className="nox-help-chev" aria-hidden="true">›</span>
+                        </button>
+                      </li>
+                    ); })}
+                  </ol>
+                )}
+                {qHits.length > shownQ && <div className="nox-help-more"><button type="button" onClick={() => setShownQ((n) => n + HELP_PAGE_SIZE)} data-help-qmore="1">さらに表示する（残り {qHits.length - shownQ} 件）</button></div>}
+                <h3 className="nox-help-stage">記事<small>{hits.length} 本</small></h3>
+              </div>
+            )}
             {hits.length === 0 ? (
               <p data-help-empty="1" style={{ fontSize: 13, color: "var(--sub)", padding: "24px 0", textAlign: "center" }}>当てはまる記事がありません。言い方を変えて探してください。</p>
             ) : (

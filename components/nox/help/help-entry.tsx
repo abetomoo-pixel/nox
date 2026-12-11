@@ -3,11 +3,11 @@
 //   出す所＝店の殻（デモも）・キャストのマイページ・初期設定（完了画面も）。店の端末（本人として入っている間）と運営の画面には出さない（置く側で決める）。
 //   窓の中＝今の画面の記事を 3 本まで（束の screen_map.json）＋「すべての記事を見る」。記事は別のタブで開く（決め）。0 本の画面は「すべての記事を見る」だけ。
 //   記事のリンクは help-newtab.tsx の HelpNewTabLink（素の a・target=_blank）。
+//   ★門 6 の下書き（相談役 12/11 14:55 の決め 1）: 束の screen_map を client の束に import しない（店の殻・マイページ・初期設定に配らない）＝窓を開いた時に /help/screens（静的な JSON）を 1 回だけ読む。読めない時は「すべての記事を見る」だけ。
 //   窓は .nox-dark の中へ portal（帯の backdrop-filter が fixed の基準になるのを避ける・gvc の通知の窓と同じ形）。
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import screenMap from "@/docs/manual/build/screen_map.json";
 import { HELP_ENTRY_ALL, HELP_ENTRY_LABEL, HELP_ENTRY_TITLE, helpRoleKeyOf, helpScreenArticlesOf, type HelpScreenArticle } from "@/lib/nox/help/entry";
 import { HelpNewTabLink } from "@/components/nox/help/help-newtab";
 
@@ -26,6 +26,13 @@ export const HELP_ENTRY_CSS = `
 `;
 
 
+/** 画面ごとの記事（/help/screens）を 1 回だけ読む（窓を開いた時・ページの中で使い回す・失敗は null＝次に開いた時に読み直す） */
+let screensOnce: Promise<unknown> | null = null;
+const loadScreens = (): Promise<unknown> => {
+  if (!screensOnce) screensOnce = fetch("/help/screens").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { if (j === null) screensOnce = null; return j; });
+  return screensOnce;
+};
+
 /** variant＝"header"（店の殻・マイページの帯＝.nox-hdrbtn の丸）／"setup"（初期設定の上の帯）。
  *  role＝今の人の役（★版 2・決め 2：screen_map の記事に「役」があれば絞る・無ければ今のまま）。渡さない所（初期設定の待ちの画面）は絞らない */
 export default function HelpEntry({ variant = "header", role = null }: { variant?: "header" | "setup"; role?: string | null }) {
@@ -35,10 +42,11 @@ export default function HelpEntry({ variant = "header", role = null }: { variant
   const [host, setHost] = useState<Element | null>(null);
   useEffect(() => {
     if (!open) return;
-    setArts(helpScreenArticlesOf(screenMap, path, window.location.search, helpRoleKeyOf(role)));
+    let alive = true;
+    loadScreens().then((map) => { if (alive) setArts(helpScreenArticlesOf(map, path, window.location.search, helpRoleKeyOf(role))); });
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => { alive = false; document.removeEventListener("keydown", onKey); };
   }, [open, path, role]);
   return (
     <>

@@ -5,6 +5,10 @@ import { fmtJst, type OpsOrgRow } from "./labels";
 
 export type OpsNavKey = "home" | "orgs" | "inquiries" | "more";
 export const OPS_NAV_LABEL: Record<OpsNavKey, string> = { home: "ホーム", orgs: "会社", inquiries: "問い合わせ", more: "その他" };
+/** ★相談役 12/11 15:25（下書き・門 6）: 運営の画面の本文の枠の最大幅（運営者・会社の詳細・その他（PC）で同じ値＝ここ 1 か所）。
+ *  その他は 800px 以下（下に 4 つのボタンの形）では今の 560px のまま（スマホの見た目は変えない） */
+export const OPS_PAGE_MAX = 760;
+export const OPS_MORE_NARROW_MAX = 560;
 /** 飾りの印（字の代わりにしない＝aria-hidden） */
 export const OPS_NAV_ICON: Record<OpsNavKey, string> = { home: "⌂", orgs: "▦", inquiries: "✉", more: "☰" };
 

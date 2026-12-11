@@ -322,7 +322,7 @@ export default function BusinessHoursPanel({
 
         {/* 曜日テーブル（モック .table = 曜日／営業状態／開店／閉店／営業時間／状態） */}
         <div className="nox-tablewrap plain">{/* ★門 5（相談役 12/11 11:45 の決め 5・新しい外）: 390 で閉店の列が切れ「定休日」が縦に折れた＝≤899 は 1 曜日 1 カード（シフトの時間の表 4698ac7c と同じ cardrows の型）・PC（900 以上）は今の表のまま */}
-          <table className="nox-table cardrows">
+          <table className="nox-table cardrows opscenter">{/* ★465（12/11 16:20・下書き）: カードの中のボタンの組を中央に */}
             <thead>
               <tr><th>曜日</th><th>営業状態</th><th>開店</th><th>閉店</th><th>営業時間</th><th>状態</th><th>操作</th></tr>
             </thead>

@@ -30,7 +30,7 @@ for (const p of files) {
   if (/\/>\s*円/.test(s)) yenAfter.push(rel);
 }
 // 親の CSS が見た目を持つ欄（白くならない）＝日報の締めの YenField（.nox-yenfield .f input）・LP の問い合わせ（.lpv4 input）・時刻の選択の直接入力（.nox-time-type input）
-const PARENT_STYLED = ["app/(manage)/report/report-board.tsx", "components/nox/lp-v4-client.tsx", "components/ui/time-input.tsx", "components/nox/help/help-index.tsx"]; // ★門 4（12/10 夜）: ヘルプ版 2 の検索の欄＝枠は親の .nox-help-search が持つ（help-index.tsx:20）
+const PARENT_STYLED = ["app/(manage)/report/report-board.tsx", "components/nox/lp-v4-client.tsx", "components/ui/time-input.tsx", "components/nox/help/help-search.tsx"]; // ★門 4（12/10 夜）: ヘルプ版 2 の検索の欄＝枠は親の .nox-help-search が持つ（★門 6 の下書き 12/11: 欄は help-index.tsx から help-search.tsx の HELP_SEARCH_CSS へ移した）
 const whiteOut = white.filter((w) => !PARENT_STYLED.some((f) => w.startsWith(`${f}:`)));
 check("m155(1-1) 枠と地の無い入力欄（白い欄）＝親の CSS が見た目を持つ 4 ファイル以外に 0（ノルマ設定の 2 欄を置き換えた）", whiteOut.length === 0, whiteOut);
 const css = src("app/globals.css");

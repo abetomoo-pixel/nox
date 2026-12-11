@@ -50,7 +50,7 @@ export default function ShiftHoursCard({ storeId }: { storeId: string }) {
       <Toast msg={msg} style={{ margin: "0 0 8px" }} />
       {open.length === 0 ? <p style={{ ...t.sub, fontSize: 12 }} data-shift-hours-empty="1">営業時間を保存した曜日に設定できます（定休日には設定しません）。</p> : (
         <div className="nox-tablewrap plain">{/* ★門 5（相談役 12/11 10:45・新しい外 (1)）: 390 で表が横にはみ出し「シフトの終わり」の列が見えなかった＝≤899 は 1 曜日 1 カード（.nox-table.cardrows・data-label＝給与一覧・日報と同じ型）・PC は今の表のまま */}
-          <table className="nox-table cardrows">
+          <table className="nox-table cardrows opscenter">{/* ★465（12/11 16:20・下書き）: カードの中のボタンの組を中央に */}
             <thead><tr><th>曜日</th><th>営業時間</th><th>シフトの始まり</th><th>シフトの終わり</th><th>操作</th></tr></thead>
             <tbody>
               {open.map((r) => {

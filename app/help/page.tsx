@@ -1,6 +1,7 @@
 // ★ヘルプのページ（下書き 12/9・Agoora「ヘルプのページを作る」・裁定519-PC）: 索引（/help）。束は build の時に読む（静的・DB を読まない・ログイン不要）。
 import type { Metadata } from "next";
-import { loadHelpBundle } from "@/lib/nox/help/load";
+import { loadHelpBundle, loadHelpQaLite } from "@/lib/nox/help/load";
+import { helpLiteOf } from "@/lib/nox/help/lite"; // ★門 6 の下書き（12/11 14:00）: トップへは軽い一覧だけを渡す（束の本文を配らない）
 import HelpShell from "./help-shell";
 import HelpIndex from "@/components/nox/help/help-index";
 import HelpHead from "@/components/nox/help/help-head";
@@ -16,7 +17,7 @@ export default function HelpPage() {
       {b.記事.length === 0 ? (
         <p data-help-empty-bundle="1" style={{ fontSize: 14, color: "var(--sub)" }}>記事を読み込めませんでした。時間をおいて開き直してください。</p>
       ) : (
-        <HelpIndex articles={b.記事} groups={b.分け方} symptoms={b.症状} askSlot={<HelpAsk />} />
+        <HelpIndex articles={b.記事.map(helpLiteOf)} qa={loadHelpQaLite(b)} groups={b.分け方} symptoms={b.症状} askSlot={<HelpAsk />} />
       )}
     </HelpShell>
   );
