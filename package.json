@@ -316,20 +316,18 @@
     "verify:nox-transfer-line": "tsx scripts/verify-nox-transfer-line.ts",
     "verify:nox-e2-time": "tsx scripts/verify-nox-e2-time.ts",
     "verify:nox-e3-ui": "tsx scripts/verify-nox-e3-ui.ts",
-
     "verify:nox-ar-deduct": "tsx scripts/verify-nox-ar-deduct.ts",
-
     "verify:nox-help": "tsx scripts/verify-nox-help.ts",
     "verify:nox-help-entry": "tsx scripts/verify-nox-help-entry.ts",
     "verify:nox-help-suggest": "tsx scripts/verify-nox-help-suggest.ts",
     "verify:nox-ops-more-frame": "tsx scripts/verify-nox-ops-more-frame.ts",
     "verify:nox-small-1211": "tsx scripts/verify-nox-small-1211.ts",
-
     "verify:nox-help-ai": "tsx scripts/verify-nox-help-ai.ts",
     "verify:nox-shift-publish": "tsx scripts/verify-nox-shift-publish.ts",
     "verify:nox-n2-1203": "tsx scripts/verify-nox-n2-1203.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.47.0",
     "jsqr": "1.4.0",

@@ -8,7 +8,7 @@ import { HELP_INNER_WORDS, type HelpArticle } from "@/lib/nox/help/bundle";
 import { HELP_ASK_MAX, type HelpAskRole } from "@/lib/nox/help/ask-text";
 
 /** mig 0308 を本番に当てて検証の行が全部 true になったら true（1 行の直し＝フラグ true 便）。false の間は質問箱を出さない（表と関数が無い） */
-export const MIG_0308_APPLIED = false;
+export const MIG_0308_APPLIED = true; // ★門 7（相談役 12/11 の決め＝AI の質問箱の残りを門 7 に）: 0308 は本番に 12/11 12:26:55 JST に当てた（検証の全行が期待どおり）。旗 NOX_HELP_AI_ENABLED が入るまで質問箱は出ない（rules.ts の availability）
 let overrideMig: boolean | null = null;
 export function helpAiMigOn(): boolean { return overrideMig ?? MIG_0308_APPLIED; }
 export function __setHelpAiMigForTest(v: boolean | null): void { overrideMig = v; }
