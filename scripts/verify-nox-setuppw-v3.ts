@@ -73,7 +73,7 @@ const ctx: V5Ctx = { storeId: "11111111-1111-4111-8111-111111111111", current: {
   const rt = src("app/api/staff/password-reissue/route.ts"), sb = src("app/(manage)/staff/staff-board.tsx"), fl = src("lib/nox/rules-0175/flag.ts");
   check("sv(3-2) route：target manager は旗の後ろ（false は 404）・owner だけ・別の関数", rt.includes('const forManager = body.target === "manager";') && rt.includes("if (forManager && !mig0310On())") && rt.includes('if (forManager && authRole !== "owner")') && rt.includes('"staff_password_reissue_manager_note"'));
   check("sv(3-3) 画面：店長・管理者の欄はオーナーと管理者だけ・自分の行に出さない・メール無しだけ・旗の後ろ", sb.includes('{mig0310On() && !isDemo && (sel.role === "manager" || sel.role === "admin") && isOwner && sel.is_active && !isSelf(sel) && /@o-[0-9a-f]{8}.nox.local$/i.test(') && sb.includes('void reissuePassword(sel.id, "manager")'));
-  check("sv(3-4) 旗 MIG_0310_APPLIED は false（当てる便で true）", fl.includes("export const MIG_0310_APPLIED = false;"));
+  check("sv(3-4) 旗 MIG_0310_APPLIED は true（★門 5・0310 を当てた後＝12/11 12:26:43）", fl.includes("export const MIG_0310_APPLIED = true;"));
 }
 
 // sv(4) 408（0312）
@@ -86,7 +86,7 @@ const ctx: V5Ctx = { storeId: "11111111-1111-4111-8111-111111111111", current: {
   const rs = src("app/api/staff/password-reissue/route.ts"), rc = src("app/api/cast/invite/route.ts"), fl = src("lib/nox/rules-0175/flag.ts");
   check("sv(4-2) route 2 本：旗の後ろで auth_sessions_revoke_reissue を呼ぶ・失敗は warn（出し直しは戻さない）", rs.includes("if (!forManager && mig0312On()) {") && rs.includes('supabase.rpc("auth_sessions_revoke_reissue", { p_kind: "staff", p_id: membershipId })') && rs.includes('warn: "sessions revoke failed"')
     && rc.includes("if (mig0312On()) {") && rc.includes('g.supabase.rpc("auth_sessions_revoke_reissue", { p_kind: "cast", p_id: cast.id })') && rc.includes('warn: "sessions revoke failed"'));
-  check("sv(4-3) 旗 MIG_0312_APPLIED は false（当てる便で true）", fl.includes("export const MIG_0312_APPLIED = false;"));
+  check("sv(4-3) 旗 MIG_0312_APPLIED は true（★門 5・0312 を当てた後＝12/11 12:26:49）", fl.includes("export const MIG_0312_APPLIED = true;"));
 }
 
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
