@@ -10,6 +10,8 @@ import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import { addStoreBlockedOf, addStoreFieldErrsOf, addStoreInitialBizOf, OPS_ERR_BORDER, OPS_ERR_TEXT_STYLE } from "@/lib/nox/ops/view"; // ★起票153・M2
 import { STORE_COPY_LABEL, STORE_COPY_NEVER, STORE_COPY_PARTS, type StoreCopyPart } from "@/lib/nox/ops/store-add";
+// ★SETUPPW 版 2（案 E・新しい字＝決めが要る）: ほかの店の初期設定が途中の時の 1 行。オーナーは見える店が全部まだの間は店の指定の無い送りで店名の順の先の店に着く＝取り違えの元（owner_landing_setup_1209.md 2-1）
+const addStorePendingLineOf = (names: string[]): string => `初期設定が途中の店があります（${names.join("・")}）。足した店と取り違えないよう、どの店から進めるかをオーナーに伝えてください。`;
 
 const BIZ: ReadonlyArray<readonly [string, string]> = [["cabaret", "キャバクラ"], ["girlsbar", "ガールズバー"], ["snack", "スナック"], ["lounge", "ラウンジ"], ["bar", "バー"], ["host", "ホストクラブ"]];
 export type AddStoreSrc = { id: string; name: string; setupDone: boolean; /** ★M2-3: 店の業態（stores.settings_json.biz_type・無ければ null） */ biz?: string | null };
@@ -17,6 +19,7 @@ export type AddStoreSrc = { id: string; name: string; setupDone: boolean; /** �
 export default function AddStorePanel({ orgId, stores, initial, inquiryId }: { orgId: string; stores: AddStoreSrc[]; /** ★0212: 店舗の追加の依頼の中身を初期値に（運営は直してから押せる） */ initial?: { name: string; biz: string; from: string | null; parts: string[] } | null; /** ★0212: 依頼から足す（ops_inquiry_store_add＝2 回押しても店は 1 つ・依頼は対応済みに） */ inquiryId?: string | null }) {
   const router = useRouter();
   const ready = stores.filter((s) => s.setupDone);
+  const pendingOthers = stores.filter((s) => !s.setupDone); // ★SETUPPW 版 2（案 E）
   const bizOfStore = (id: string): string | null => ready.find((s) => s.id === id)?.biz ?? null;
   const initialFrom = initial ? (initial.from && ready.some((s) => s.id === initial.from) ? initial.from : "") : ready[0]?.id ?? "";
   const [name, setName] = useState(initial?.name ?? "");
@@ -57,6 +60,7 @@ export default function AddStorePanel({ orgId, stores, initial, inquiryId }: { o
       <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>設定を写す元の店（初期設定が済んだ店）</span>
         <select value={from} onChange={(e) => pickFrom(e.target.value)} style={t.input}><option value="">写さない</option>{ready.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
       </label>
+      {pendingOthers.length > 0 && <div data-ops-add-store-pending={pendingOthers.length}><Message kind="warn" style={{ margin: 0 }}>{addStorePendingLineOf(pendingOthers.map((s) => s.name))}</Message></div>}{/* ★SETUPPW 版 2（案 E）: ほかの店の初期設定が途中なら知らせる（足すのは止めない） */}
       {from && (
         <div style={{ display: "grid", gap: 6 }} data-ops-copy-parts="1">
           {STORE_COPY_PARTS.map((p) => (

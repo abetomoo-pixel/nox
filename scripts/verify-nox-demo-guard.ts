@@ -47,6 +47,7 @@ const DENY_GUARDED: Record<string, string> = {
   "line/push": "app/api/line/push/route.ts", // ★便 ON-3: 外部送信＝デモ org は 204（送らない・台帳にも書かない）
   "line/notice": "app/api/line/notice/route.ts",
   "inquiry": "app/api/inquiry/route.ts", // ★0212（窓口の段 1・旗の後ろ）: 店から運営への問い合わせ＝運営へメール（外部送信）＝デモ org は 403（RPC も forbidden (demo)）
+  "help/ask": "app/api/help/ask/route.ts", // ★0308（AI の質問箱・AIQ 版 1・12/9）: 外の AI へ問いを送る＝デモ org は断る（GET は demo の状態・POST は 403・RPC も forbidden (demo)）
   "auth/invite-accept": "app/api/auth/invite-accept/route.ts",
   "auth/retire": "app/api/auth/retire/route.ts", // ★0190 フラグ true 便（2026-10-30）: 退店の失効（ban／unban）＝owner／manager・デモ org は 403（demoGuardErr） // ★便 OB-2 ⑧（2026-10-29）: 招待で入ったオーナーのパスワード設定＝デモ auth／デモ org は 403・client は auth.updateUser を呼ばない // ★便 W-10 #21: お知らせの LINE＝デモ org は送らない（demo: true を返す・台帳にも書かない）
 };
@@ -74,6 +75,7 @@ const ALLOW = new Set<string>([
   "punch/wifi", // ★0201（裁定474）: 店の Wi-Fi の登録（本人の auth で store_wifi_add＝owner／自店 manager・店設定＝デモ org も可）
   "kiosk/person-touch", // ★0200（相談役 11/10）: 本人セッションの heartbeat（last_seen_at だけ・service_role の RPC が端末の fp を照合・デモ org も可）
   "kiosk/person-session", "kiosk/person-end", // ★便 E（2026-11-05・0196 用＝裁定448 B 方式）: PIN の本人セッション＝端末の uid を読んで kiosk_person_claim（service_role・束縛と役割は RPC）→ magiclink→verifyOtp・終了＝kiosk_person_end＋サインアウト（デモ org も可・MIG_0196_APPLIED=false の間は 409）
+  "help/head", // ★ヘルプの入口（2 本目・12/10 夜便・下書き＝AIQ 版 1d の決め A と同じ）: /help の右上に出す物（login／back／none）を返すだけ（読むだけ・書かない・外を呼ばない・デモ org も可）
   "auth/ops-self", // ★0209 の便（2026-11-25 E3）: 本人が有効な運営者かの真偽だけ（読むだけ・パスワードを決める画面の文の分け）
   "kiosk/lock-notice", // ★0190 フラグ true 便 K-1（2026-10-30）: 端末アカウントの PIN ロックのお知らせ 1 行（kiosk_devices で端末を確かめる・notices に 1 行・デモ org も可＝06:05 の reset で消える）
 ]);

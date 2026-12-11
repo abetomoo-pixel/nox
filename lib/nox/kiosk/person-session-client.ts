@@ -6,6 +6,7 @@ import { KIOSK_DEVICE_SESSION, KIOSK_PERSON_MARK } from "./person-login";
 import { leaveKioskPersonLogin } from "./person-login-client";
 import { browserDeviceFp } from "./device-fp";
 import { kioskPersonErrJa } from "./person-session";
+import type { KioskPersonEndReason } from "./end-reasons"; // ★0309（決め 2）
 
 const write = (k: string, v: string | null): void => { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch { /* noop */ } };
 
@@ -23,7 +24,7 @@ export async function startKioskPersonSession(supabase: SupabaseClient): Promise
 }
 
 /** 本体画面（本人）→ 本人の終了（route）→ 端末のセッションを復元して /kiosk */
-export async function endKioskPersonSession(supabase: SupabaseClient, reason: "idle" | "manual" | "lock" = "manual"): Promise<void> {
+export async function endKioskPersonSession(supabase: SupabaseClient, reason: KioskPersonEndReason = "manual"): Promise<void> {
   await fetch("/api/kiosk/person-end", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason }) }).catch(() => undefined);
   await leaveKioskPersonLogin(supabase);
 }

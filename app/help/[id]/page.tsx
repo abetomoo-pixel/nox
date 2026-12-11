@@ -8,6 +8,7 @@ import Link from "next/link"; // ★版 4（12/9 夜・lint の no-html-link-for
 import { loadHelpBundle } from "@/lib/nox/help/load";
 import { HELP_ALERT_SECTIONS, helpCatHrefOf, helpRailKeyOf } from "@/lib/nox/help/nav";
 import HelpShell from "../help-shell";
+import HelpHead from "@/components/nox/help/help-head"; // ★ヘルプの入口（2 本目）: 記事の右上も索引と同じ島
 import HelpMd from "@/components/nox/help/help-md";
 
 export const dynamic = "force-static";
@@ -65,7 +66,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ id
   const alerts = a.本文.ほかの節.filter((s) => HELP_ALERT_SECTIONS.includes(s.見出し));
   const others = a.本文.ほかの節.filter((s) => !HELP_ALERT_SECTIONS.includes(s.見出し));
   return (
-    <HelpShell madeOn={b.作った日} current={helpRailKeyOf(a.分け方)} crumb={a.分け方}>
+    <HelpShell madeOn={b.作った日} current={helpRailKeyOf(a.分け方)} crumb={a.分け方} headerRight={<HelpHead />}>
       <style dangerouslySetInnerHTML={{ __html: ARTICLE_CSS }} />
       <article className="nox-help-article" data-help-article-page={a.id}>
         <nav className="nox-help-acrumb" aria-label="パンくず"><Link href="/help">ヘルプトップ</Link> › <Link href={helpCatHrefOf(a.分け方)}>{a.分け方}</Link> › 操作ガイド</nav>

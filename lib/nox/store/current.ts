@@ -4,11 +4,17 @@
 export const CURRENT_STORE_COOKIE = "nox_store";
 
 /** 純関数：今見ている店（DB を知らない） */
-export function pickCurrentStore(a: { flag: boolean; role: string | null; cookieId: string | null | undefined; storeIds: readonly string[]; authStoreId: string | null }): string | null {
+//   ★SETUPPW 版 2（相談役 12/9 の決め）: cookie が無い（見える店の中に無い）時の既定＝初期設定の済んだ店の先頭（店名の順）。済んだ店が無ければ今のまま店名の順の先頭。
+//     doneIds を渡さない呼び出しは今と 1 字も同じ動き（verify-nox-multi-store (1) の 3 つの形）。
+export function pickCurrentStore(a: { flag: boolean; role: string | null; cookieId: string | null | undefined; storeIds: readonly string[]; authStoreId: string | null; doneIds?: readonly string[] }): string | null {
   if (!a.flag || a.role !== "owner") return a.authStoreId ?? a.storeIds[0] ?? null;
   if (a.cookieId && a.storeIds.includes(a.cookieId)) return a.cookieId;
-  return a.storeIds[0] ?? a.authStoreId ?? null;
+  const firstDone = a.doneIds ? a.storeIds.find((id) => a.doneIds!.includes(id)) : undefined;
+  return firstDone ?? a.storeIds[0] ?? a.authStoreId ?? null;
 }
+
+/** ★SETUPPW 版 2（案 A）: 見える店が全部初期設定の前の時の送り先＝オーナーは今見ている店の /setup?store=…（店長・スタッフ・店が分からない時は今のまま "/setup"）。 */
+export const setupGateTargetOf = (to: string, a: { flag: boolean; role: string | null; curStoreId: string | null | undefined }): string => (a.flag && a.role === "owner" && a.curStoreId && to === "/setup" ? `/setup?store=${a.curStoreId}` : to);
 
 /** 純関数：切り替えを出すか（旗 true・owner・見える店が 2 つ以上） */
 export const storeSwitchShownOf = (a: { flag: boolean; role: string | null; storeCount: number }): boolean => a.flag && a.role === "owner" && a.storeCount >= 2;

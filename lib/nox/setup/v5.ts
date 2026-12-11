@@ -325,7 +325,9 @@ export function parseCsv(text: string, today: string = new Date(Date.now() + 9 *
 export const DIST_CODE: Record<string, string> = { "近": "near", "中": "mid", "遠": "far", near: "near", mid: "mid", far: "far" };
 
 // ── 書込計画（既存 RPC・route）＝V5_SAVE_MAP の「あり」だけ ──
-export type V5Step = { key: string; group: string; label: string; rpc?: string; args?: Record<string, unknown>; api?: { url: string; body: Record<string, unknown>; resultKey?: string }; useResult?: { from: string; as: string }; guard?: "seats_empty" | "products_empty" | "plans_empty" | "rules_empty"; argsOf?: "product_overrides" };
+export type V5Step = { key: string; group: string; label: string; rpc?: string; args?: Record<string, unknown>; api?: { url: string; body: Record<string, unknown>; resultKey?: string }; useResult?: { from: string; as: string }; guard?: "seats_empty" | "products_empty" | "plans_empty" | "rules_empty"; argsOf?: "product_overrides";
+  /** ★SETUPPW 版 4（12/10 相談役 13:00 の答え 2）: 席と待遇プランは「この名前の物が無い時だけ」足す（群が空かでは見ない）＝途中で止まった店で開き直して確定しても、残りの席・プランが飛ばされない。guard の値は今のまま（ほかの検査が見る） */
+  guardName?: string };
 export type V5Ctx = {
   storeId: string; cutoff?: string;
   /** ★裁定443 1-①（2026-11-04）: 初期設定が未完（settings_json.setup_done=false）の新しい店だけ、v5 STEP 8 の端数（S.round）を会計の丸め（set_store_pricing の round_mode）にも送る。既存の店（true／不明）は今の値 */
@@ -448,7 +450,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     push({ key: `hours_${dow}`, group: "hours", label: closed ? `営業時間（${WD[dow]}）定休日` : `営業時間（${WD[dow]}）${S.shop.open}〜${close30}`, rpc: "set_store_business_hours", args: { p_store_id: s, p_dow: dow, p_is_closed: closed, p_open_hm: closed ? null : S.shop.open, p_close_hm: closed ? null : close30 } }); }
   push({ key: "cutoff", group: "hours", label: `営業日の切替時刻 ${S.shop.cut}`, rpc: "set_store_biz_cutoff", args: { p_store_id: s, p_hm: S.shop.cut } });
   // 3) 席（既存 0 のときだけ）
-  seatNames(S.seats).forEach(([name, v], i) => push({ key: `seat_${i}`, group: "seats", label: `席 ${name}`, rpc: "set_seat", guard: "seats_empty", args: { p_id: null, p_store_id: s, p_name: name, p_kind: v === "vip" ? "VIP" : i < S.seats.counter ? "カウンター" : "卓", p_sort_order: i + 1, p_is_active: true } }));
+  seatNames(S.seats).forEach(([name, v], i) => push({ key: `seat_${i}`, group: "seats", label: `席 ${name}`, rpc: "set_seat", guard: "seats_empty", guardName: name /* ★SETUPPW 版 4 */, args: { p_id: null, p_store_id: s, p_name: name, p_kind: v === "vip" ? "VIP" : i < S.seats.counter ? "カウンター" : "卓", p_sort_order: i + 1, p_is_active: true } }));
   // 4) 料金
   const r0 = S.rules[0];
   push({ key: "pricing", group: "pricing", label: "指名料・同伴料・サービス料・カード手数料", rpc: "set_store_pricing", args: { p_store_id: s, p_hon_fee: S.fees.hon, p_jonai_fee: S.fees.jo, p_dohan_fee: S.fees.dohan, p_service_rate: Math.round(S.svc), p_card_tax_rate: cardFeePctOf(S) /* ★2026-11-13（相談役 B） */, p_round_unit: v5RoundUnitOf(S, ctx), p_round_mode: v5RoundModeOf(S, ctx) } }); // ★裁定443 1-① ★便 A M-71: 新しい店だけ v5 ③ の端数（単位・丸め方）
@@ -481,13 +483,13 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
   const planArgs = (name: string, base: number, withSlide: boolean) => ({ p_id: null, p_store_id: s, p_name: name, p_base: base, p_hon_back: S.back.hon, p_jonai_back: S.back.jo, p_dohan_back: S.back.dohan,
     p_sales_slide: withSlide && S.pay.slide === "sales" ? slideArr : [], p_point_slide: withSlide && S.pay.slide === "point" ? slideArr : [], p_is_active: true, p_hon_back_mode: "per_count", p_hon_back_rate: null, p_jonai_back_mode: "per_count", p_jonai_back_rate: null,
     p_dohan_back_mode: "per_count", p_dohan_back_rate: null, p_product_back_mode: "product_rule", p_product_back_rate: null, p_product_back_fixed: null, p_product_back_fixed_hon: null, p_product_back_fixed_jonai: null, p_product_back_fixed_free: null,
-    p_slide_period: S.slidePeriod === "half" ? "half" : "monthly", p_slide_basis: S.pay.slide === "point" ? "pt" : "sales", p_slide_rank_ids: [],
+    p_slide_period: S.slidePeriod === "half" ? "half" : "monthly", p_slide_basis: "sales", /* ★SETUPPW 版 3（食い違い 416・12/10）: 判定基準は sales・hon_count・dohan_count・pay_rate だけ（0198:99 の bad slide_basis）＝前の "pt" は確定を必ず断られた。ポイントスライドは p_point_slide と p_pt_rules が持つ（編集の画面の既定 sales・template-plan.ts:393 と同じ） */ p_slide_rank_ids: [],
     p_norm_days_target: S.pay.norma && S.normaAxes.days ? S.normaGoal.days : null, p_norm_dohan_target: S.pay.norma && S.normaAxes.dohan ? S.normaGoal.dohan : null, p_norm_sales_target: S.pay.norma && S.normaAxes.sales ? S.normaGoal.sales : null, p_norm_shimei_target: S.pay.norma && S.normaAxes.hon ? S.normaGoal.hon : null,
     p_slide_apply: "next", p_slide_method: null, p_pt_rules: S.pay.slide === "point" ? { hon: S.pt.hon, jonai: S.pt.jo, dohan: S.pt.dohan, sales_yen_per_pt: S.pt.salesPer } : null });
-  push({ key: "comp_0", group: "comp", label: `待遇プラン「基本プラン」時給 ¥${S.pay.base}`, rpc: "set_comp_plan", guard: "plans_empty", args: planArgs("基本プラン", S.pay.base, true) });
+  push({ key: "comp_0", group: "comp", label: `待遇プラン「基本プラン」時給 ¥${S.pay.base}`, rpc: "set_comp_plan", guard: "plans_empty", guardName: "基本プラン" /* ★SETUPPW 版 4 */, args: planArgs("基本プラン", S.pay.base, true) });
   // ★324（裁定511-14 の残り・2026-11-27 Agoora の決め＝案 1）: 待遇プラン「体験入店」は作らない（裁定480 の 2＝廃止・テンプレからも外す）。体入の時給と日数は店の体入の設定（上の trial_wage・trial_guarantee_days）。今ある店の「体験入店」プランには触れない
   if (S.type === "host") { // ★2026-11-21 夜（3）: host_standard＝VESPER の「新人」（月の最低保証 160,000 円）と売上歩合の段（自由設計のバック 6 行＝小計の 40%＋段ごとに 5%）。新しい店（プラン 0）のときだけ
-    push({ key: "comp_2", group: "comp", label: "待遇プラン「新人」（月の最低保証つき）", rpc: "set_comp_plan", guard: "plans_empty", args: planArgs("新人", S.pay.base, false) });
+    push({ key: "comp_2", group: "comp", label: "待遇プラン「新人」（月の最低保証つき）", rpc: "set_comp_plan", guard: "plans_empty", guardName: "新人" /* ★SETUPPW 版 4 */, args: planArgs("新人", S.pay.base, false) });
     push({ key: "comp_2_guarantee", group: "comp", label: "「新人」の月の最低保証 ¥160,000", rpc: "set_comp_component", useResult: { from: "comp_2", as: "p_plan_id" }, args: { p_id: null, p_kind: "guarantee_min", p_mode: "amount", p_amount: 160000, p_rate: null, p_params: {}, p_priority: 100, p_is_active: true } });
     if (mig0202fOn()) {   // ★0202f（枝 night1122-host-core）: 売上歩合の段はプランの段の表（commission_tiers）＝基本プラン・体験入店・新人に同じ表（相談役 11/22 2:35 の答え 2）・自由設計のバックは作らない
       for (const from of ["comp_0", "comp_2"]) push({ key: `${from}_tiers`, group: "comp", label: `「${from === "comp_0" ? "基本プラン" : from === "comp_1" ? "体験入店" : "新人"}」の歩合の段の表（小計の 40〜65%・6 段）`, rpc: "comp_plan_ext_set", useResult: { from, as: "p_plan_id" }, args: { p_patch: { commission_tiers: HOST_COMMISSION_TIERS } } });

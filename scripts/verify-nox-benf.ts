@@ -16,7 +16,7 @@ import { errJa, errUnknownOf, requiredNoteOf } from "../lib/nox/errors"; // ★�
 import { equalSplitOf, weightsAfterRemovalOf, removeShareConfirmTextOf, NOM_X_CLOSED_REASON } from "../lib/nox/nom-shares"; // ★裁定462／M-121
 import { reservationLineOf, reservationTodayLineOf, reservationBookedChipOf, sortPendingReservations, pendingTotalOf, type PendingReservation } from "../lib/nox/home/pending";
 import { baseTimeDiffersOf, sortRowsByAvail, staffAvailConfirmTextOf, staffAvailJudgeOf, staffAvailNgTextOf, staffBaseTimeLabelOf, type StaffAvailMap } from "../lib/nox/shift/staff-place";
-import { LINE_NOTIFY_DEFAULT, LINE_NOTIFY_KINDS, lineNotifyKindOfNotif, lineNotifyOf, lineNotifyOnOf, noticeLineConfirmOf } from "../lib/nox/line/notify-kinds";
+import { LINE_NOTIFY_DEFAULT, LINE_NOTIFY_KINDS, lineNotifyKindOfNotif, lineNotifyOf, lineNotifyOnOf, noticeLineConfirmOf, NOTICE_LINE_OFF_TEXT } from "../lib/nox/line/notify-kinds"; // ★下書き 12/10（376）: NOTICE_LINE_OFF_TEXT
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: unknown) => { if (ok) pass++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
 const src = (p: string) => fs.readFileSync(p, "utf8");
@@ -54,6 +54,18 @@ check("benf(4-4) notifyCast＝種類が OFF の店は LINE に送らない（lin
 check("benf(4-5) 店舗設定 › LINE 連携＝種類ごとの表示（data-line-notify-kinds・既定 ON／OFF・★0199＝管理者は保存＝set_store_profile に 4 鍵明示・manager／デモは表示だけ）と「1 回の送信＝友だち数ぶん・無料枠 200 通」の注記／送信数カードにライトプランの 1 行／お知らせ＝送る前に確認（不足なら送らない・notice OFF の店は掲載だけ）",
   lp.includes('data-line-notify-kinds="1"') && lp.includes("{LINE_NOTIFY_COUNT_NOTE}") && lp.includes("const notifyEditable = isOwner && !isDemo && mig0199On();") && lp.includes('p_patch: lineNotifyPatchOf(notify)') && lp.includes('data-line-notify-save="1"') && lp.includes("!mig0199On() ? LINE_NOTIFY_SAVE_PENDING_NOTE : LINE_NOTIFY_OWNER_NOTE") && qc.includes('data-line-quota-plan="1"') && qc.includes("{LINE_PLAN_UPGRADE_NOTE}")
   && nb.includes("const cf = noticeLineConfirmOf({ recipients: targetsOn && people.length ? noticeRecipientsOf(people, fAud as NoticeAudience, sel).line : (lineLinked ?? 0),") && nb.includes("sent: row?.sent ?? 0, limit: row?.monthly_limit ?? Number(st?.line_monthly_limit ?? 200) });") /* ★M-129（2026-11-10）: 宛先の連携済みだけ（0200 の後） */ && nb.includes("else if (!window.confirm(cf.text)) { sendLine = false;"));
+
+// ★下書き 12/10（食い違い 376・相談役 12/10 12:25 の決め (A)）: お知らせの LINE の入口（route）でも画面と同じ 2 つ（店の ON／OFF・月の上限）を見る＝OFF・上限超えは 409 で送らない（台帳にも書かない）・月の数を読めない時は 503
+{ const nr = src("app/api/line/notice/route.ts");
+  check("benf(4-6) ★376: お知らせの LINE の入口＝ON／OFF（lineNotifyOnOf の notice・OFF は 409 NOTICE_LINE_OFF_TEXT）・月の上限（line_push_month_summary を noticeLineConfirmOf に・宛先は在籍で絞った後の数・超えは 409）・月の数を読めない時は 503・どれも push の前（デモの判定の後）",
+    NOTICE_LINE_OFF_TEXT === "この店は LINE のお知らせ通知が OFF です" && nb.includes("この店は LINE のお知らせ通知が OFF です（掲載だけ）")
+    && nr.includes('if (!lineNotifyOnOf(((st as { settings_json?: unknown } | null)?.settings_json ?? null) as Record<string, unknown> | null, "notice")) return NextResponse.json({ error: NOTICE_LINE_OFF_TEXT, blocked: "off" }, { status: 409 });')
+    && nr.includes('const { data: m, error: eM } = await supabase.rpc("line_push_month_summary", { p_month: jstMonthOf(Date.now()).month });')
+    && nr.includes('if (eM) return NextResponse.json({ error: "今月の LINE の送信数を読めませんでした", blocked: "month" }, { status: 503 });')
+    && nr.includes("const cf = noticeLineConfirmOf({ recipients: (links ?? []).length, sent: row?.sent ?? 0, limit: row?.monthly_limit ?? Number(")
+    && nr.includes('if (cf.blocked) return NextResponse.json({ error: cf.text, blocked: "limit", recipients: (links ?? []).length }, { status: 409 });')
+    && nr.indexOf("if (isDemo)") < nr.indexOf("lineNotifyOnOf(") && nr.indexOf("lineNotifyOnOf(") < nr.indexOf("const links = noticeLineLinksOf(") && nr.indexOf("const links = noticeLineLinksOf(") < nr.indexOf("if (cf.blocked)") && nr.indexOf("if (cf.blocked)") < nr.indexOf("await pushAndLog("));
+}
 
 // (6) M-117＝予約の承認待ち（ホームの要承認の先頭・ベル・今日タブ＝同じ取得・同じ部品）
 const R = (o: Partial<PendingReservation> & { id: string; reservedAt: string }): PendingReservation => ({ storeId: "s", castId: "c", castName: "ひなの", customerName: "R様", guestName: null, partySize: 2, nomType: "dohan", status: "pending", memo: null, requestedByCast: true, ...o });

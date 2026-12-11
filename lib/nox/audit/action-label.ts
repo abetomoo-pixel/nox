@@ -44,7 +44,7 @@ const EXACT: Record<string, string> = {
   read_cast_mynumber: "マイナンバーを閲覧", read_cast_mynumber_masked: "マイナンバーを閲覧（伏せ字）", cast_loan_grant: "貸付を発行", cast_loan_repay: "貸付の返済", cast_mynumber_discard: "マイナンバーを廃棄",
   daily_pay_cancel: "日払いを取り消し", // ★315（選べる足し）: 辞書に無いと「取消・返金・値引き」の枠の種別が「その他の操作」と出る（語の組み合わせに「日払い」が無い）
   staff_labor_mark_paid: "スタッフ給与を支払い済みに", staff_labor_unmark_paid: "スタッフ給与の支払い済みを取り消し", set_user_photo: "写真を変更", staff_attendance_confirm: "スタッフの勤怠を確定",
-  staff_auth_unban: "スタッフのログインの止めを外す", staff_password_reissue: "スタッフの初期パスワードを出し直す", // ★束 N1（12/3）: 0266（111）・0215 の監査の語（辞書に無いと語の組み合わせで「スタッフの操作」と出た）
+  staff_auth_unban: "スタッフのログインの止めを外す", staff_password_reissue: "スタッフの初期パスワードを出し直す", auth_sessions_revoke: "ログインの取り消し" /* ★SETUPPW 版 4（12/10 相談役 13:00 の答え 4・字は案＝決めの字ではない）: 0273 と 0312 の語 */, // ★束 N1（12/3）: 0266（111）・0215 の監査の語（辞書に無いと語の組み合わせで「スタッフの操作」と出た）
 };
 const NOUN: [RegExp, string][] = [
   [/^check_/, "伝票"], [/^receipt/, "領収書"], [/^receivable/, "売掛"], [/^bottle_keep/, "ボトルキープ"], [/^approval/, "申請"], [/^daily_report|^report_/, "日報"],

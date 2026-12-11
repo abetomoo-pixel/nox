@@ -362,6 +362,18 @@ let override0215: boolean | null = null;
 export function mig0215On(): boolean { return override0215 ?? MIG_0215_APPLIED; }
 export function __set0215ForTest(v: boolean | null): void { override0215 = v; }
 
+/** ★0310（束 SETUPPW・12/9 起草・当てない）: メール無しの店長の初期パスワードをオーナーが出し直す（柵・セッションを消す・監査の関数 staff_password_reissue_manager_note）。false＝店長の行に出し直しのボタンを出さない・route は 404（関数の無い本番で呼ばない）。0310 を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0310_APPLIED = false;
+let override0310: boolean | null = null;
+export function mig0310On(): boolean { return override0310 ?? MIG_0310_APPLIED; }
+export function __set0310ForTest(v: boolean | null): void { override0310 = v; }
+
+/** ★0312（束 SETUPPW 版 3・12/10 起草・当てない・食い違い 408）: スタッフ・キャストの初期パスワードを出し直した後に、その人のセッションを消す（auth_sessions_revoke_reissue）。false＝今のまま（呼ばない）。 */
+export const MIG_0312_APPLIED = false;
+let override0312: boolean | null = null;
+export function mig0312On(): boolean { return override0312 ?? MIG_0312_APPLIED; }
+export function __set0312ForTest(v: boolean | null): void { override0312 = v; }
+
 /** ★0213（起票159 勤務時間の丸めを給与に・相談役 11/25 の D4・枝 round-break-1125・起草と試走まで・本番は未適用）。
  *  true＝給与（collect）・勤怠の表・/mine が丸めの履歴（punch_round_rules＝変えた営業日から効く）を読んで時間を数える・店舗設定の丸めの欄は set_punch_round で書く。
  *  false＝今のまま（表の無い本番で読まない・丸めの欄は set_store_profile の 3 キー）＝給与の下書きは今と 1 バイト同じ。 */

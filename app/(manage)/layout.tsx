@@ -11,7 +11,8 @@ import PendingBell from "@/components/nox/pending-bell"; // ★便 SH-UI-c2 C2-1
 import { roleLabelOf } from "@/lib/nox/rules-0175/roles"; // ★追補 3 R-8（裁定425 候補）: 「管理者」
 import Link from "next/link";
 import { TabBar, type NavGroup } from "@/components/ui/nav";
-import { HeaderGear, UserChip } from "@/components/ui/header-chips"; // ★N4（裁定275 追補2）: ヘッダー右＝歯車＋「登録名｜役割」
+import { HeaderGear, UserChip } from "@/components/ui/header-chips";
+import HelpEntry from "@/components/nox/help/help-entry"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）: 帯の「？」（店の端末で本人として入っている間は出さない） // ★N4（裁定275 追補2）: ヘッダー右＝歯車＋「登録名｜役割」
 import { splitNav } from "@/lib/nox/ui/nav-tabs";
 import SideNav from "@/components/ui/side-nav";
 import BillingBanner from "@/components/ui/billing-banner";
@@ -37,7 +38,7 @@ import CastRegisterGuidePanel from "@/components/nox/cast-register-guide";
 import { mig0200On } from "@/lib/nox/rules-0175/flag";
 import { storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode";
 import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203（2 号店の段 1・段 2）
-import { needsSetupOf, pendingSetupStoresOf, storeSwitchShownOf } from "@/lib/nox/store/current";
+import { needsSetupOf, pendingSetupStoresOf, setupGateTargetOf, storeSwitchShownOf } from "@/lib/nox/store/current"; // ★SETUPPW 版 2: setupGateTargetOf
 import { currentStoreIdOf } from "@/lib/nox/store/current-server";
 import { deniedHrefOf } from "@/lib/nox/nav/denied"; // ★食い違い 45
 import StoreSwitcher from "@/components/nox/store-switcher";
@@ -110,7 +111,7 @@ export default async function ManageLayout({ children }: { children: React.React
   {
     const needsSetup = needsSetupOf({ flag: mig0203On(), setupDone: (storeRows ?? []).map((r) => ((r.settings_json as Record<string, unknown> | null)?.setup_done) === true) }); // ★0203（■2-d）: 旗 true は「どの店も初期設定の前」のときだけ（店が 1 つなら今と同じ）
     const to = setupGateRedirectOf({ role, isDemo, needsSetup, pathname: pathnameSU });
-    if (to) redirect(to);
+    if (to) redirect(setupGateTargetOf(to, { flag: mig0203On(), role, curStoreId: curStore?.id })); // ★SETUPPW 版 2（案 A）: オーナーは今見ている店の /setup?store=…（店の指定の無い /setup にしない）
     // ★0203（■2-d）: オーナーが初期設定の前の店を見ているときは、その店の /setup へ（ほかの店の画面は使える）
     if (!to && curStore && !curStore.setupDone && role === "owner" && !isDemo && !isSetupPath(pathnameSU)) redirect(`/setup?store=${curStore.id}`);
   }
@@ -234,6 +235,7 @@ export default async function ManageLayout({ children }: { children: React.React
             {/* ★裁定275 追補2-2（N4）: ヘッダー左＝ロゴ（ホームへ）＋店舗名。900+ はサイドバーに同じ brand があるため CSS で隠す（同じ情報を 2 箇所に出さない＝仮決め） */}
             <Link href="/" className="crumb nox-tb-brand" aria-label="ホームへ" data-brand-home="/"><BrandLogo height={22} /><small>{storeLabel}</small></Link>{storeSwitchShownOf({ flag: mig0203On(), role: role as string, storeCount: multi.length }) && <StoreSwitcher stores={multi} currentId={curStoreId} />}{/* ★0203（■2-e）: 2 店以上の owner だけ */}{/* ★便 SH-UI-b2 B2-2: ロゴ＝ホーム（/＝role で振り分け） */}{/* ★便 SH-UI-a A-2: ロゴ */}
             <div className="acts">
+              {!kioskPersonOn && <HelpEntry role={role as string} />}{/* ★ヘルプの入口（2 本目）: 決め v77＝店の殻・デモに出す・店の端末には出さない・★版 2: 役で絞る */}
               {/* ★裁定275 追補2-2（N4）: 右＝歯車（マスタ・監査・ご契約＝gear 群・cast／staff は項目 0＝描かない）＋「登録名｜役割」（自分の情報＋ログアウト）。POST /auth/signout は不変 */}
               {role !== "cast" && <PendingBell storeId={null} />}{/* ★便 SH-UI-c2 C2-13 ④: ベル＝未処理の合計（/api/home/pending＝HOME のカードと同じ数）・押すと HOME の要承認カードへ */}
               <HeaderGear groups={splitNav(navGroups, ["/dashboard", "/register", "/report", "/shift"]).gearGroups} />

@@ -6,6 +6,8 @@
 import { useEffect, useState } from "react";
 import * as t from "@/lib/nox/ui/theme";
 import BrandLogo from "@/components/ui/brand-logo";
+import { HelpNewTabLink } from "@/components/nox/help/help-newtab"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）
+import { HELP_ENTRY_LABEL_NEWTAB } from "@/lib/nox/help/entry";
 import { Message } from "@/components/ui/toast";
 import { mustChangeNextOf, newPasswordErrOf } from "@/lib/nox/auth/must-change";
 
@@ -45,6 +47,7 @@ export default function ChangePasswordPage() {
           </button>
         </form>
         <form action="/auth/signout" method="post" style={{ margin: "12px 0 0", textAlign: "center" }}><button type="submit" className="nox-link" style={{ ...body, fontSize: 12, background: "none", border: 0, color: "var(--gold)", cursor: "pointer" }}>ログアウトする</button></form>
+        <p style={{ margin: "10px 0 0", textAlign: "center", fontSize: 12 }}><HelpNewTabLink href="/help" className="nox-link" data-change-password-help="1" bare>{HELP_ENTRY_LABEL_NEWTAB}</HelpNewTabLink></p>{/* ★ヘルプの入口（2 本目）: 別のタブで /help（/help はパスワードの変更の柵の外＝must-change の EXEMPT） */}
       </div>
     </main>
   );

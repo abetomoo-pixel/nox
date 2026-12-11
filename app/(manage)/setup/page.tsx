@@ -8,7 +8,8 @@ import SetupWizard from "./setup-wizard";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
 import SetupWaiting from "./setup-waiting";
 import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
-import { storeSwitchShownOf } from "@/lib/nox/store/current"; // ★2026-11-26（食い違い 283） // ★便 SU（M-37 (3)）: manager／staff の案内
+import { storeSwitchShownOf } from "@/lib/nox/store/current";
+import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★SETUPPW 版 2（案 A）: ?store が無い時は今見ている店 // ★2026-11-26（食い違い 283） // ★便 SU（M-37 (3)）: manager／staff の案内
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,9 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     .select("id, name, settings_json, round_unit, round_mode, time_mode, time_per, business_tax_status, price_display, invoice_status, invoice_reg_no, tax_rounding, card_surcharge_rate, pay_day")
     .order("name");
   const rows = (stores ?? []) as Array<{ id: string; name: string; settings_json: Record<string, unknown> | null; round_unit: number; round_mode: string; time_mode: string; time_per: string; business_tax_status?: string | null; price_display?: string | null; invoice_status?: string | null; invoice_reg_no?: string | null; tax_rounding?: string | null; card_surcharge_rate?: number | null }>;
-  const pick = mig0203On() && sp.store ? rows.find((r) => r.id === sp.store && r.settings_json?.setup_done !== true) : undefined; // ★0203（■2-d）: ?store＝その店（見える店で初期設定の前の店だけ）
+  // ★SETUPPW 版 2（案 A）: ?store が無い時は今見ている店（cookie・無ければ済んだ店の先頭→店名の順）が前ならその店。★付記 (2): ?store の店が済んでいても ?step=10（完了の画面）なら通す
+  const want = sp.store ?? (mig0203On() && role === "owner" ? await currentStoreIdOf(supabase) : null);
+  const pick = mig0203On() && want ? rows.find((r) => r.id === want && (r.settings_json?.setup_done !== true || (!!sp.store && sp.step === "10"))) : undefined; // ★0203（■2-d）: ?store＝その店（見える店で初期設定の前の店だけ）
   const target = pick ?? rows.find((r) => r.settings_json?.setup_done !== true) ?? rows[0];
   if (!target) redirect("/master");
   if (role !== "owner") return <SetupWaiting storeName={target.name} />; // ★便 SU（M-37 (3)）: manager／staff は /setup で待つ（layout が他画面を /setup へ戻す＝ループしない）
