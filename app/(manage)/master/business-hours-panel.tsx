@@ -321,8 +321,8 @@ export default function BusinessHoursPanel({
         </div>
 
         {/* 曜日テーブル（モック .table = 曜日／営業状態／開店／閉店／営業時間／状態） */}
-        <div className="nox-tablewrap">
-          <table className="nox-table">
+        <div className="nox-tablewrap plain">{/* ★門 5（相談役 12/11 11:45 の決め 5・新しい外）: 390 で閉店の列が切れ「定休日」が縦に折れた＝≤899 は 1 曜日 1 カード（シフトの時間の表 4698ac7c と同じ cardrows の型）・PC（900 以上）は今の表のまま */}
+          <table className="nox-table cardrows">
             <thead>
               <tr><th>曜日</th><th>営業状態</th><th>開店</th><th>閉店</th><th>営業時間</th><th>状態</th><th>操作</th></tr>
             </thead>
@@ -330,18 +330,18 @@ export default function BusinessHoursPanel({
               {forms.map((f, dow) => (
                 <tr key={dow}>
                   <td style={{ fontWeight: 800 }}><DowMark label={DOW_LABELS[dow]} closed={f.closed} /></td>
-                  <td>
-                    <label style={{ fontSize: 12.5, display: "flex", gap: 5, alignItems: "center", cursor: "pointer" }}>
+                  <td data-label="営業状態" style={{ whiteSpace: "nowrap" }}>
+                    <label style={{ fontSize: 12.5, display: "inline-flex", gap: 5, alignItems: "center", cursor: "pointer" }}>
                       <input type="checkbox" checked={f.closed} onChange={(e) => patch(dow, { closed: e.target.checked, dirty: true })} />
                       定休日
                     </label>
                   </td>
-                  <td>
+                  <td className="wide" data-label="開店">
                     {f.closed ? <span style={{ color: "var(--v2-muted)" }}>—</span> : (
                       <TimeInput value={f.open} onChange={(v) => patch(dow, { open: v, nextDay: nextDayOf(v, f.close, f.nextDay), dirty: true })} maxHour={23} width={112} />
                     )}
                   </td>
-                  <td>
+                  <td className="wide" data-label="閉店">
                     {f.closed ? <span style={{ color: "var(--v2-muted)" }}>—</span> : (
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
                         <TimeInput value={f.close} onChange={(v) => patch(dow, { close: v, nextDay: nextDayOf(f.open, v, f.nextDay), dirty: true })} maxHour={23} after={f.open} width={112} />
@@ -351,13 +351,13 @@ export default function BusinessHoursPanel({
                       </span>
                     )}
                   </td>
-                  <td className="num">
+                  <td className="num" data-label="営業時間" style={{ whiteSpace: "nowrap" }}>
                     {f.closed ? "—" : `${Math.floor(spanOf(f) / 60)}時間${spanOf(f) % 60 ? `${spanOf(f) % 60}分` : ""}`}
                   </td>
-                  <td>
+                  <td data-label="状態">
                     <span className={`nox-stpill ${f.exists ? "ok" : ""}`}>{f.exists ? (f.dirty ? "未保存" : "保存済み") : "未設定"}</span>
                   </td>
-                  <td>
+                  <td className="ops">
                     <button style={{ ...t.btnGold, ...t.btnSm, opacity: busy ? 0.6 : 1 }} disabled={busy}
                       onClick={() => void saveDow(dow)}>保存</button>
                   </td>
