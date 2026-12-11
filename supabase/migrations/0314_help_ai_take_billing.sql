@@ -1,6 +1,6 @@
--- 0314_help_ai_take_billing（番号は仮＝0313 の次の空き・門 7・AI の質問箱の残り「help_ai_take の冒頭に課金の柵」・起草＝当てない・相談役の合図の後に当てる）
+-- 0314_help_ai_take_billing（番号 0314＝相談役 12/11 20:10 の決め・門 7・AI の質問箱の残り「help_ai_take の冒頭に課金の柵」・起草＝当てない・相談役の合図の後に当てる）
 --   中身：help_ai_take を作り直す。足すのは 1 行だけ＝org の柵（forbidden）の直後に「if not billing_writable_of(v_org) then raise exception 'billing locked'」（規則 A の形＝0304 ほかと同じ）。
---     ほかの行・署名（引数なし）・戻り jsonb・SECURITY DEFINER・search_path・grant／revoke は 0308 のまま。表・ほかの関数・cron は触らない（数は 575／143／162 のまま）。
+--     ほかの行・署名（引数なし）・戻り jsonb・SECURITY DEFINER・search_path・grant／revoke は 0308 のまま。表・ほかの関数・cron は触らない（数は当てる順で 0313 の後の 576／143／162 のまま）。
 --     支払いが止まった店（billing_writable_of が false）は、問いの前の回数を取らずに断る＝外の AI を呼ばない。take の誤りは flow.ts:44 で kind error になり、外の AI は呼ばない（route は数を減らさない）。
 --   翻訳元：supabase/migrations/0308_help_ai.sql の help_ai_take（本文の md5 0de5026137881edb35c614c27c41c6bb）。後の md5 18e2934e0c28016eedc7718d00a3f068。生成器 docs/tmp/plan_1203/G7_1211/gen_0314.cjs（足した行を抜くと元と同じを assert）。
 --   当てた後に要る事：docs/NOX_課金ゲート対象_v1.md で help_ai_take を B から A へ・verify-nox-billing の数の pin（A＋1・B−1）・旗 MIG_0308_APPLIED の true は別の決め。
@@ -8,7 +8,7 @@
 --     select 'nox-project-proof', count(*) from public.orgs;
 --     select md5(prosrc) = '18e2934e0c28016eedc7718d00a3f068' as ok_md5, prosrc like '%billing locked%' as ok_gate from pg_proc where proname = 'help_ai_take' and pronamespace = 'public'::regnamespace;
 --     select has_function_privilege('anon', 'public.help_ai_take()', 'execute') as anon_exec, has_function_privilege('authenticated', 'public.help_ai_take()', 'execute') as auth_exec;  -- false／true
---     select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace) as fn, (select count(*) from pg_tables where schemaname = 'public') as tbl;  -- 575／143
+--     select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace) as fn, (select count(*) from pg_tables where schemaname = 'public') as tbl;  -- 576／143
 begin;
 set local lock_timeout = '10s';
 

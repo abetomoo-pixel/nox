@@ -2,7 +2,7 @@
 --   決め：stores.dohan_auto_hon（同伴の本指名自動付与）の初めの値を ON にする。これから作る店だけ。今ある店の値は変えない。設定は残す（店が OFF にもできる＝料金の画面のトグルはそのまま）。
 --     前の紙＝docs/tmp/plan_1203/N/v1_1208/D3_dohan_back_add1_1209.md（sha256 5ed6a4da…）の a。
 --   中身：列の既定値を false → true に変える 1 文だけ（行は 1 つも書かない＝ALTER COLUMN SET DEFAULT はカタログだけを変え、表を書き直さない）。
---     関数・表・ポリシーは作らない・変えない（数 551／137／158 のまま）。列の型・NOT NULL・列の注は変えない。
+--     関数・表・ポリシーは作らない・変えない（数 575／143／162 のまま＝門 7 で今の値に）。列の型・NOT NULL・列の注は変えない。
 --   翻訳元：supabase/migrations/0118_r2b_schema.sql 33 行（add column if not exists dohan_auto_hon boolean not null default false）・
 --     台帳 docs/NOX_裁定台帳.md 1919〜1922 行（裁定75「器＝stores の実列 boolean NOT NULL default false」）。
 --   効く道（README の表 3）：既定値を使うのは列を指定しない insert だけ＝ops_org_create（0202a）・ops_store_add（0222・ops_inquiry_store_add も中で呼ぶ）・

@@ -16,7 +16,7 @@
 --     check_close＝0285_overstay_583.sql:174（c93f6fb4362efaea7f035e70e8e14b91）
 --     check_move_seat＝0283_started_at_people_583.sql:364（5b40aa98df0434bfcb1de54ed99dc8f1）
 --   生成器 gen_03yy.mjs（目印は 1 つだけ・足した字を抜く／替えた字を戻すと元と 1 字も違わない事を assert）。
---   数：関数 ±0（check_pay は drop と作り直しで 1 本のまま・ほか 4 本は作り直し）・表 ±0・ポリシー ±0＝551／137／158 のまま。列 +1（payments.leave_id）・制約 +1・索引 +1。
+--   数：関数 ±0（check_pay は drop と作り直しで 1 本のまま・ほか 4 本は作り直し）・表 ±0・ポリシー ±0＝575／143／162 のまま（門 7 で今の値に・当てる順で先の 0306 の後）。列 +1（payments.leave_id）・制約 +1・索引 +1。
 --   ACL：check_pay は drop した後に今と同じ形を明示（revoke public, anon・grant authenticated）＝今と同じ文字列 {postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres} の見込み（ver の 2 で確かめる）。ほかは create or replace＝ACL は動かない（同じ revoke／grant を書き直す）。
 --   断りの語：新しい語は 2 つ＝'below prepaid'（4・5）・'bad leave'（2）。'bad group'・'bad method' は今ある語。
 --   当てた後の md5：check_pay d1c44c164bc06050a68bdfb9a5f60691・check_group_paid cb8c9cf628148faeeb8e8f34f8c95cc0・check_recalc da8b33509aa86ebca1607a26b2d1a5e2・check_close 1f6a7fafcc20e6439dddd2bfc2a6c188・check_move_seat f55558ed04b2b25bf713d8b45953f5a7。
