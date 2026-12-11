@@ -30,6 +30,7 @@ import { renderSVG } from "uqr"; // R2-c: 領収書公開 URL の QR（依存ゼ
 import { taxOf } from "@/lib/nox/receipt";
 import Modal from "@/components/ui/modal";
 import { lateIdsOf } from "@/lib/nox/register/cast-picker-order"; // ★便 M2 M-18
+import { headCastRowsOf, headCastLineOf, headCastMaxUnitsOf } from "@/lib/nox/register/head-casts"; // ★門 7（相談役 12/11 19:55）: 伝票の頭のキャストの行
 import CastPicker, { pickerDefaultChipOf, nomKindBadgesOf } from "@/components/nox/cast-picker"; // ★裁定384（GV-B W-14）: 既定チップ
 import Picker from "@/components/nox/picker"; // ★裁定272-2 追補（紹介料の紹介者＝裁定259 の picker）
 import { useTapBatch } from "@/lib/nox/ui/use-tap-batch";
@@ -404,6 +405,8 @@ export default function RegisterBoard({
   // 段R2: 伝票詳細の3タブ（注文／指名・席／会計）＝現行カード縦積みの収容先を切り替えるだけ。
   //   ★どのカードも中身・RPC・引数は1文字も変えていない（表示位置だけの再配置）。
   const [dtab, setDtab] = useState<"order" | "nom" | "pay">("order");
+  const [headVw, setHeadVw] = useState(1280); // ★門 7: 頭のキャストの行の幅（1 行に入らない時は「ほか N」）
+  useEffect(() => { const f = () => setHeadVw(window.innerWidth); f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   // ★0152（裁定298／299）: 紹介の入口（紹介者 picker・method・率／額・負担・メモ）。p_idem_key は client で uuid を生成（規約 9 と同列）
   const [referrers, setReferrers] = useState<Referrer[]>([]);
   const [referral, setReferral] = useState<CheckReferral | null>(null);
@@ -3489,13 +3492,24 @@ export default function RegisterBoard({
               {check.category_name}
             </span>
           )}
-          <span style={{ fontSize: 13, color: "var(--v2-muted)" }}>{NOM_LABEL[check.nom_type]}</span>
           {/* ★便 P173（裁定389）: 操作者（開卓した membership）＝キャストのレジ運用の記録 */}
           {openedBy && <span style={{ fontSize: 11, color: "var(--sub)" }} data-opened-by="1">開卓: {openedBy.name}{openedBy.role === "cast" ? "（キャスト）" : ""}</span>}
           <span className="total num"><small>合計</small>{yen(check.total)}</span>
         </div>
         {/* 段R2: 3タブ（planA .dtabs）。★キー・ラベル・切替ハンドラは不変＝収容先だけを変えた。
             ★裁定360（GV-8・便 GV-A）: 3 分割セグメント（等幅・高さ 1.5 倍・アイコン・選択中 金塗り・会計は右端で主ボタン色）＝伝票上部に sticky（裁定367 の器） */}
+        {(() => { /* ★門 7（相談役 12/11 19:55・20:10）: 頭の段の下に、本指名 → 場内 → 着卓の行（名簿＝「指名・席」のタブと同じ読み・同伴の行は作らない・人のいない行は出さない・押すと「指名・席」のタブ） */
+          const rows = headCastRowsOf(Object.keys(nomWeights).filter((id) => seatedIds.has(id)), nomKinds, castName);
+          if (rows.length === 0) return null;
+          const max = headCastMaxUnitsOf(headVw);
+          return (
+            <div className="nox-headcasts" data-head-casts="1">
+              {rows.map((r) => (
+                <button key={r.kind} type="button" className="nox-headcasts-row" data-head-cast-row={r.kind} title="指名・席のタブを開く" onClick={() => setDtab("nom")}>{headCastLineOf(r, max)}</button>
+              ))}
+            </div>
+          );
+        })()}
         <div className="nox-dtabs nox-dtabs--seg" data-dtabs-seg="1">
           {([["order", "注文"], ["nom", "指名・席"], ["pay", "会計"]] as const).filter(([k]) => !(k === "pay" && castLevel === 1)).map(([k, label]) => (/* ★裁定473: 注文のみのキャストに会計タブは出さない */
             <button key={k} type="button" className={`${dtab === k ? "on" : ""}${k === "pay" ? " pay" : ""}`} onClick={() => setDtab(k)}>{DTAB_ICON[k]}{label}</button>

@@ -3584,3 +3584,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-openest-toggle { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line2); border-radius: 8px; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; }
   .nox-openest:not([data-open="1"]) .nox-openest-rows { display: none; }
 }
+
+/* ★門 7（相談役 12/11 19:55）: 伝票の頭のキャストの行（種類ごとに 1 行・折らない＝字は画面の側で「ほか N」にまとめる） */
+.nox-headcasts { display: flex; flex-direction: column; gap: 2px; padding: 4px 16px 6px; }
+.nox-headcasts-row { background: transparent; border: 0; padding: 0; text-align: left; font: inherit; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: clip; cursor: pointer; }
