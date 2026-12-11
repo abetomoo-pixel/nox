@@ -14,6 +14,9 @@ import { isVipSeatOf, seatGroupsOf, seatTabsOf, seatTabRestoreOf, seatTabStorage
 import SeatKindTag from "@/components/nox/seat-kind-tag"; // ★v2（Agoora 12/1 19:26）: 席種の札（床・席を選ぶ窓・伝票の上の帯で使い回す）
 import { bizClockOf, openEstimateOf, taxMarkOf, type EstimateRule, type EstimateStore } from "@/lib/nox/register/open-estimate"; // ★便 X13-G W-14／W-15
 import { dueBreakdownOf } from "@/lib/nox/check-calc"; // ★便 X13-G W-15: 合計の内訳（表示だけ）
+import OpenEstimateBox from "@/components/nox/open-estimate-box"; // ★束 N の 1 節 版 2（開卓の窓の金額・決め D-1／D-2）: 合計を先に・内訳を 1 行ずつ・狭い幅は畳む
+import { openCheckArgsOf, openEstimateArgsOf, openEstimateNgTextOf, openEstimateViewOf, openPeopleOf, type OpenEstResult } from "@/lib/nox/register/open-estimate-db"; // ★束 N の 1 節 版 2: 見込み＝開卓の直後の伝票の合計（check_open_estimate）
+import { migOpenEstOn } from "@/lib/nox/rules-0175/flag"; // ★束 N の 1 節 版 2: mig 03xx（番号は未予約＝仮）の旗
 import { payBreakdownRowsOf } from "@/lib/nox/register/pay-breakdown"; // ★入金の窓の内訳（12/9 頼み 1・760）: 明細の集計と同じ段・足すと請求
 import { discountArgsOf, discountRateTextOf, payDiscountBaseOf, payDiscountKeyOf, payDiscountModesFor, payDiscountPreviewOf, payDiscountRatesOf, payDiscountRowTextOf, payReceiveOf, PAY_DISCOUNT_BASE_SHORT } from "@/lib/nox/rules-0175/pay-discount"; // ★0187（便 CASH・M-17・2026-10-27 夜）: 入金ごとの割引と受け取る額（フラグ配下）
 import { extGuideLabelOf, extGuidePriceOf, extGuideRowsOf, type ExtSnapItem } from "@/lib/nox/register/ext-guide";
@@ -32,7 +35,7 @@ import Picker from "@/components/nox/picker"; // ★裁定272-2 追補（紹介�
 import { useTapBatch } from "@/lib/nox/ui/use-tap-batch";
 import { groupProducts } from "@/lib/nox/ui/product-groups";
 import * as t from "@/lib/nox/ui/theme";
-import { defaultWeights, redistribute, renormalizeKeepZeros, weightsAfterRemovalOf, removeShareConfirmTextOf, NOM_X_CLOSED_REASON, NOM_X_DAY_CLOSED_REASON } from "@/lib/nox/nom-shares"; // ★裁定462（M-121）
+import { defaultWeights, redistribute, renormalizeKeepZeros, weightsAfterRemovalOf, removeShareConfirmTextOf, NOM_X_CLOSED_REASON, NOM_X_DAY_CLOSED_REASON, weightKindsOf, dohanShareOf } from "@/lib/nox/nom-shares"; // ★裁定462（M-121）★b1（12/9・決め D3）: weightKindsOf＝既定分配でフリー＋同伴の人を本指名の側で数える（等分の店は今のまま）
 import { activeIdsOf, endedPayloadOf, moveConfirmTextOf, SEAT_FREE_INFO, SEAT_FREE_NOTE, seatRowsOf, seatTimeTextOf, servingMarkOf, servingSeatMapOf, shareCardIdsOf } from "@/lib/nox/register/seat-roster";
 import NomConflictDialog from "@/components/nox/nom-conflict-dialog"; // ★裁定415（S-7）: 指名かぶり＝指名は必ず入れ、席だけ聞く // ★便 S（S-6）: 一覧常時表示・フリーの席の節・他卓からの付け回し
 import CastAvatar from "@/components/ui/cast-avatar";
@@ -46,7 +49,9 @@ import { extSwitchDoneV2Of, EXT_SWITCH_TITLE_V2, EXT_SWITCH_BAD_RULE_V2 } from "
 import ClosedChecksPanel from "./closed-checks-panel"; // ★裁定514-2（#63／#39）: 会計を完了した伝票の取消（店長以上・★裁定526・527＝締めた日も画面では止めない／領収書を先に取り消してから伝票）と、領収書を後から出す入口
 import { keptLineIdsOf } from "@/lib/nox/register/kept-lines"; // ★裁定314（便 AB-7）: キープ済みの行の判定（check_line_id の一致）
 import LineKeepButton from "@/components/nox/line-keep-button";
-import CustomerPickModal, { customerChipLabelOf, customerChipLineOf, type CustomerPickTarget } from "@/components/nox/customer-pick-modal";
+import CustomerPickModal, { customerChipLabelOf, customerChipLineOf, type CustomerPickTarget, type PickedCustomer } from "@/components/nox/customer-pick-modal";
+import OpenNominateStep from "@/components/nox/open-nominate-step"; // ★裁定591（N-3）: 開卓のお客様の窓の 2 段目＝指名のキャスト
+import { OPEN_NOM_FAIL_NOTE, OPEN_NOM_ORDER_ONLY_NOTE, initialOpenNomsOf, openNomPayloadOf, openNomSummaryOf, openNominateShownOf, tantouOf, type OpenNom } from "@/lib/nox/register/open-nominate"; // ★裁定591（N-3）
 import { customerChipVisibleOf, groupLines, recentProductIdsOf } from "@/lib/nox/register/line-groups"; // ★便 GV-C C-4（370 追補1） // ★裁定368／370（GV-19・21・便 GV-A）: お客様を選ぶ共通モーダル・商品行の「お客様」チップ // ★裁定314（便 X-8-10）: ボトル明細の「キープ」
 import CheckCustomersCard from "@/components/nox/check-customers-card"; // ★裁定305（mig0153・D1）: 伝票の顧客・誰の注文・キープ出し
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
@@ -448,6 +453,10 @@ export default function RegisterBoard({
   // ★便 GV-C C-2（352 追補1）: 開卓時のお客様（任意）＝377 の共通顧客選択（select＝選ぶだけ）→開卓直後に check_customer_add で来店名義へ
   const [openCust, setOpenCust] = useState<{ id: string; name: string } | null>(null);
   const [openCustPick, setOpenCustPick] = useState(false);
+  // ★裁定591（N-3）: 開卓の指名（2 段目で決めた名簿・担当の並び＝customers.cast_id 由来の配列）。openNomAt＝お客様の窓を 2 段目から開く（「指名 … 変更」）
+  const [openSeatNoms, setOpenSeatNoms] = useState<OpenNom[]>([]);
+  const [openCustTantou, setOpenCustTantou] = useState<string[]>([]);
+  const [openNomAt, setOpenNomAt] = useState<PickedCustomer | null>(null);
   const [openBusy, setOpenBusy] = useState(false);
   // R2-a（mig0098 R2-5）: 開卓時ルール手動選択。""=自動（優先順位で決定）＝p_set_rule_id 省略。
   //   候補は当該店の有効 set ルール（pricing_rules 直読・owner/manager のみ取得＝staff/cast は既定固定）。
@@ -1235,9 +1244,34 @@ export default function RegisterBoard({
     setOpenCatSel(mig0210On() ? defaultOpenCategoryOf(openCats) : (openCats[0]?.id ?? "")); // ★116-UI（D2）: 既定=sort 最小の active 区分（0件は ""=無送信）・★0210: 初回でない区分の一番上（初回しか無い店は区分なし）
     setOpenPeople("1"); // ★裁定352: ステッパーの既定 1
     setOpenCust(null); // ★便 GV-C C-2: 卓を替えたらお客様も空へ
+    setOpenSeatNoms([]); setOpenCustTantou([]); setOpenNomAt(null); // ★裁定591（N-3）: 卓を替えたら指名も空へ
     setSpAsk(null); setSpNote(null); // ★0201d
     setOpenSeatTarget(seat);
   }
+
+  // ★束 N の 1 節 版 2（相談役 12/9 の決め D-1）: 開卓の窓の見込み＝check_open_estimate（本物の check_open → check_set_nominations →（時間が自動の店）check_time_charge_apply を DB の保存点の中で通して戻す）。
+  //   見込みの式を画面に持たない＝開卓の直後の伝票の合計（check_group_due）と 1 円も違わない（同じ時刻なら）。送る物＝開卓の確定と同じ（openCheckArgsOf）＋開卓で送る指名の名簿（下の confirmOpenSeat の check_set_nominations と同じ条件・同じ openNomPayloadOf）。
+  //   変わるたびに 250ms 待って 1 回・窓を開いている間は 30 秒ごと（料金の時間帯の境を越えた時に見込みが古くならないように）。旗が false の間は呼ばない（今の 3 行の見込みのまま）。
+  const [openEst, setOpenEst] = useState<OpenEstResult | null>(null);
+  const [openEstLoading, setOpenEstLoading] = useState(false);
+  const openNomSendKey = JSON.stringify(openCust && openSeatNoms.length > 0 && openNominateShownOf({ orderOnly, hasCustomer: true }) ? openNomPayloadOf(openSeatNoms) : []);
+  useEffect(() => {
+    if (!migOpenEstOn() || !openSeatTarget) { setOpenEst(null); return; }
+    const people = openPeopleOf(openPeople);
+    if (people === "bad") { setOpenEst(null); return; }
+    let alive = true;
+    const args = openEstimateArgsOf(openCheckArgsOf({ seatId: openSeatTarget.id, people, ruleSel: openRuleSel, catSel: openCatSel, orderOnly }), JSON.parse(openNomSendKey) as unknown[]);
+    const run = async () => {
+      setOpenEstLoading(true);
+      const { data, error } = await supabase.rpc("check_open_estimate", args);
+      if (!alive) return;
+      setOpenEstLoading(false);
+      setOpenEst(error ? { ok: false, reason: error.message } : (data as OpenEstResult));
+    };
+    const t0 = setTimeout(() => void run(), 250);
+    const iv = setInterval(() => void run(), 30_000);
+    return () => { alive = false; clearTimeout(t0); clearInterval(iv); };
+  }, [openSeatTarget, openPeople, openRuleSel, openCatSel, orderOnly, openNomSendKey]);
 
   // レジ時間UX R1: 開卓の確定（check_open は既存 RPC・p_people は空欄なら null＝従来と同値）。
   //   R2-a（mig0098 R2-5）: ルール選択時のみ p_set_rule_id を送る（省略＝自動一致＝現行同値）。
@@ -1248,12 +1282,8 @@ export default function RegisterBoard({
     const n = raw === "" ? null : Number(raw);
     if (n !== null && (!Number.isInteger(n) || n <= 0)) { setMsg({ to: MSG_FLOOR, text: "人数は正の整数で入力してください（空欄可）", kind: "bad" }); return; }
     setOpenBusy(true);
-    const { data, error } = await supabase.rpc("check_open", {
-      p_seat_id: seat.id, p_people: n, p_nom_type: "free",
-      ...(openRuleSel && !orderOnly ? { p_set_rule_id: openRuleSel } : {}), // ★0231（相談役 11/27 12:10）: 段階 1 はルールを送らない（ルールの指定は段階 2）
-      // ★116-UI（D2・mig0128）: 区分。0件店は ""＝キー無送信＝現行完全同値
-      ...(openCatSel && !orderOnly ? { p_category_id: openCatSel } : {}), // ★0231（相談役 11/27 12:10）: 段階 1 は区分を送らない（区分の指定は段階 2）
-    });
+    const { data, error } = await supabase.rpc("check_open", openCheckArgsOf({ seatId: seat.id, people: n, ruleSel: openRuleSel, catSel: openCatSel, orderOnly }));
+    // ★束 N の 1 節 版 2: 引数は見込み（check_open_estimate）と同じ 1 つの関数から（中身は前の 4 行と同じ＝段階 1 はルールと区分を送らない（★0231）・区分 0 件の店は区分を送らない（★116-UI）・p_nom_type は free）
     setOpenBusy(false);
     if (error && mig0201dOn()) { // ★0201d（裁定478）: 定休日・臨時休業＝モーダルの中で問う（店長以上）／案内（キャスト・スタッフ）
       const sp = specialOpenStepOf(error.message, isManagerUp);
@@ -1273,10 +1303,18 @@ export default function RegisterBoard({
       const { error: eC } = await supabase.rpc("check_customer_add", { p_check_id: data as string, p_customer_id: openCust.id });
       if (eC && !eC.message.includes("exists")) custNote = `お客様（${openCust.name}）を伝票に付けられませんでした。伝票のお客様欄から付けてください`;
     }
+    // ★裁定591（N-3）: 2 段目で決めた指名＝check_set_nominations（全置換・関数は作り直さない＝S2）。断られても開卓は残す（赤の 1 行＝Q6）
+    let nomNote: string | null = null;
+    if (openCust && openSeatNoms.length > 0 && openNominateShownOf({ orderOnly, hasCustomer: true })) {
+      const { error: eN } = await supabase.rpc("check_set_nominations", { p_check_id: data as string, p_nominations: openNomPayloadOf(openSeatNoms) });
+      if (eN) nomNote = OPEN_NOM_FAIL_NOTE;
+    }
     setOpenSeatTarget(null);
     setOpenCust(null);
+    setOpenSeatNoms([]); setOpenCustTantou([]); setOpenNomAt(null); // ★裁定591（N-3）
     // R-1a 段2-2: 開卓から詳細へ**入る時**のクリア（前の伝票の floor 文言・fee 文言を持ち越さない）
-    setMsg(custNote ? { to: MSG_FLOOR, kind: "bad", text: custNote } : null);
+    // ★裁定591（N-3）: 開卓の後は伝票の詳細が開く（フロアは描かない）＝付け損ねの赤の 1 行は詳細の描画点へ（前の MSG_FLOOR はこの後に画面へ出なかった＝決め D5）
+    setMsg(custNote || nomNote ? { to: MSG_DETAIL, kind: "bad", text: [custNote, nomNote].filter(Boolean).join("／") } : null);
     setFeeMsg(null);
     await loadOpenMap();
     await loadCheck(data as string);
@@ -1486,7 +1524,7 @@ export default function RegisterBoard({
   function addToRoster(id: string, kind?: "hon" | "jonai" | "free") {
     const members = [...Object.keys(nomWeights), id];
     const kinds = { ...nomKinds, [id]: kind ?? nomKinds[id] ?? ("free" as const) };
-    const weights = defaultWeights(members, kinds);
+    const weights = defaultWeights(members, weightKindsOf(kinds, nomDohan, storeSj)); // ★b1（決め D3）
     setNomKinds(kinds);
     setNomWeights(weights);
     return autoSaveNoms(weights, kinds, nomDohan, nomDohanN);
@@ -2156,10 +2194,11 @@ export default function RegisterBoard({
   })();
   // E8-1 #14: 分配プレビュー（表示計算のみ・按分の権威は check_set_nominations→payOf 側で不変）
   // ★便 S（S-6 ②）: 分配率の節＝着席中かつフリー以外（フリーは席の節へ）。名簿（nomWeights）にはフリーも残る＝保存は全置換のまま
-  const shareIds = new Set(shareCardIdsOf(Object.keys(nomWeights), nomKinds, seatedIds));
+  const dohanShare = dohanShareOf(nomDohan, storeSj); // ★b1（12/9）: フリー＋同伴の人は分配率の節に出す（等分の店は {}＝今のまま）
+  const shareIds = new Set(shareCardIdsOf(Object.keys(nomWeights), nomKinds, seatedIds, dohanShare));
   const nomSelected = casts.filter((ca) => shareIds.has(ca.id)); // ★裁定110: w=0 も名簿
   const nomTotalW = nomSelected.reduce((a, ca) => a + (nomWeights[ca.id] ?? 0), 0);
-  const seatRowsNow = seatRowsOf(noms, nomKinds, castName); // ★2026-11-17（N1）: フリーの行（「この卓のキャスト」の一覧の中・分配率の欄なし）
+  const seatRowsNow = seatRowsOf(noms, nomKinds, castName, dohanShare); // ★2026-11-17（N1）: フリーの行（「この卓のキャスト」の一覧の中・分配率の欄なし）
 
   // タブセグメント（E5a: inline 再発明 segBtn を共通部品 .nox-seg へ。POS のタップ標的維持で
   // flex:1 / fontSize 13 / padding 9px 10px のみローカル上書き＝旧リテラル #1F1B12/#14120C を廃止）
@@ -2251,12 +2290,20 @@ export default function RegisterBoard({
                 <>
                   <span className="nox-custchip on" style={{ fontSize: 14 }}>{openCust.name}</span>
                   <button type="button" style={btnLight} disabled={openBusy} onClick={() => setOpenCustPick(true)}>変更</button>
-                  <button type="button" style={btnLight} disabled={openBusy} onClick={() => setOpenCust(null)}>外す</button>
+                  <button type="button" style={btnLight} disabled={openBusy} onClick={() => { setOpenCust(null); setOpenSeatNoms([]); setOpenCustTantou([]); }}>外す</button>
                 </>
               ) : (
                 <button type="button" style={{ ...btnLight, minHeight: 44, padding: "8px 16px", fontSize: 15 }} disabled={openBusy} onClick={() => setOpenCustPick(true)}>お客様を選ぶ</button>
               )}
             </div>
+            {/* ★裁定591（N-3）: お客様の下に「指名：あかり（本指名）」と「変更」（2 段目へ戻る）。段階 1（注文のみ）は 2 段目を出さず案内の 1 行（Q5） */}
+            {openCust && orderOnly && <p data-open-nom-order-only="1" style={{ fontSize: 13, color: "var(--sub)", margin: "8px 0 0" }}>{OPEN_NOM_ORDER_ONLY_NOTE}</p>}
+            {openCust && openNominateShownOf({ orderOnly, hasCustomer: true }) && (
+              <div data-open-nom-summary={openSeatNoms.length} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8, fontSize: 14 }}>
+                <span>指名：<b style={{ color: openSeatNoms.length ? "var(--champ)" : "var(--sub)" }}>{openSeatNoms.length ? openNomSummaryOf(openSeatNoms, (id) => casts.find((c) => c.id === id)?.name) : "なし"}</b></span>
+                <button type="button" style={btnLight} disabled={openBusy} data-open-nom-change="1" onClick={() => { setOpenNomAt({ id: openCust.id, name: openCust.name, castIds: openCustTantou }); setOpenCustPick(true); }}>変更</button>
+              </div>
+            )}
           </div>
           {/* R2-a（mig0098 R2-5）: 開卓時ルール選択（owner/manager・有効 set ルール2件以上の店のみ表示＝0〜1件は非表示）。選び直しは不可（void→再開卓）＝RPC 側の裁定どおり。
               ★裁定352 改訂: プルダウン廃止→横並びのセグメント（自動／各ルール名・選択中は金塗り・既定は自動） */}
@@ -2275,7 +2322,10 @@ export default function RegisterBoard({
             </div>
           )}
           {/* ★便 X13-G W-14: VIP 料金の行（VIP 席でルールがあるときだけ）と開卓時の見込み（人数・ルールの選択で即時に変わる・「自動」は今の時刻で当たるルール） */}
-          {estStore && (() => {
+          {/* ★束 N の 1 節 版 2（決め D-1・D-2）: 旗が true＝見込み＝check_open_estimate の返り（開卓の直後の伝票の合計・明細の名前のまま・指名料も額つき）。false＝下の今の 3 行のまま */}
+          {migOpenEstOn() ? (
+            <OpenEstimateBox view={openEst && openEst.ok ? openEstimateViewOf(openEst, (id) => casts.find((c) => c.id === id)?.name) : null} loading={openEstLoading} ngText={openEst && !openEst.ok ? openEstimateNgTextOf(openEst.reason) : null} />
+          ) : estStore && (() => {
             const est = openEstimateOf({ store: estStore, rules: estRules, seatKind: openSeatTarget.kind ?? null, categoryId: openCatSel || null, people: Number(openPeople) || 1, ruleId: openRuleSel || null, now: new Date(), cutoffHm: estStore.cutoff, priceDow: mig0201dOn() ? todayPriceDow : null });
             const b = est.breakdown; const mark = taxMarkOf(b.excluded);
             const setPart = `セット ${yen(est.setUnit)}${est.setQty > 1 || est.setLabel === "人ごと" ? `×${est.setQty} 名` : ""}`;
@@ -2343,8 +2393,21 @@ export default function RegisterBoard({
       )}
       {/* ★裁定368／370（便 GV-A）: お客様を選ぶ共通モーダル（ボトル投入直後・お客様チップ・キープ登録の未付与） */}
       {openCustPick && openSeatTarget && (/* ★便 GV-C C-2: 開卓前＝伝票なし＝select（選ぶだけ・新規登録はこのモーダルで customer_register）。伝票 id はまだ無い＝空の uuid（この伝票のお客様＝0 件） */
-        <CustomerPickModal storeId={storeId} checkId="00000000-0000-0000-0000-000000000000" mode="select" onClose={() => setOpenCustPick(false)} noNew={castSelf} /* ★340（12/8）: キャスト本人には「新規登録して選ぶ」を出さない */
-          onPicked={(name, customerId) => { if (customerId && name) setOpenCust({ id: customerId, name }); setOpenCustPick(false); }} />
+        <CustomerPickModal storeId={storeId} checkId="00000000-0000-0000-0000-000000000000" mode="select" onClose={() => { setOpenCustPick(false); setOpenNomAt(null); }} noNew={castSelf} /* ★340（12/8）: キャスト本人には「新規登録して選ぶ」を出さない */
+          onPicked={(name, customerId) => { if (customerId && name) setOpenCust({ id: customerId, name }); setOpenCustPick(false); }}
+          /* ★裁定591（N-3）: お客様を押すと同じ窓が「指名のキャスト」へ（段階 1 は出さない＝Q5）。決めると開卓の窓へ戻る */
+          step2={openNominateShownOf({ orderOnly, hasCustomer: true }) ? (pc, back) => {
+            const tantou = tantouOf(pc.castIds, casts);
+            const same = openCust?.id === pc.id;
+            return (
+              <OpenNominateStep key={pc.id} customerName={pc.name} casts={casts} photoUrls={photoUrls} tantou={tantou} servingSeat={servingSeat}
+                sets={{ seatedIds: new Set<string>(), servingIds, punchedInIds: todayIds, shiftIds, lateIds, outIds }}
+                initial={same ? openSeatNoms : initialOpenNomsOf(tantou)} busy={openBusy}
+                onBack={() => { setOpenNomAt(null); back(); }}
+                onDecide={(noms) => { setOpenCust({ id: pc.id, name: pc.name }); setOpenCustTantou(pc.castIds); setOpenSeatNoms(noms); setOpenNomAt(null); setOpenCustPick(false); }} />
+            );
+          } : undefined}
+          step2Start={openNomAt} />
       )}
       {custPick && check && (
         <CustomerPickModal storeId={check.store_id} checkId={check.id} target={custPick} castIds={nomSelected.map((c) => c.id)} noKeep={orderOnly} /* ★0231（相談役 11/27 12:10）（12:35 の 1）: 段階 1 はキープを作らない */ noNew={castSelf} /* ★340（12/8） */
@@ -3803,7 +3866,7 @@ export default function RegisterBoard({
                           }
                           // ★裁定110 A2-(1)(3): 種別変更＝既定分配を再適用（手動値はここでリセット）→即時自動保存（裁定111-3）
                           const kinds = { ...nomKinds, [ca.id]: v };
-                          const weights = defaultWeights(Object.keys(nomWeights), kinds);
+                          const weights = defaultWeights(Object.keys(nomWeights), weightKindsOf(kinds, nomDohan, storeSj)); // ★b1（決め D3）
                           // ★0169（裁定341・X-13-29）: 場内→本指名は店長以上に切替ダイアログ（チェック既定オフ＝非遡及）。確定はダイアログ側
                           if (v === "hon" && kind === "jonai" && isManagerUp) { setRateDlg({ castId: ca.id, name: ca.name, kinds, weights, apply: false }); return; }
                           setNomKinds(kinds);
@@ -3828,6 +3891,8 @@ export default function RegisterBoard({
                         const dohanNs = { ...nomDohanN, [ca.id]: on ? Math.max(1, nomDohanN[ca.id] ?? 1) : 1 };
                         setNomDohan(dohans);
                         setNomDohanN(dohanNs);
+                        // ★b1（12/9）: フリー＋同伴の行で同伴を外す＝組が変わる（本指名の側→フリー）＝既定分配を当て直す（本・場内の行は組が変わらない＝今のまま％を保つ）
+                        if (kind === "free") { const weights = defaultWeights(Object.keys(nomWeights), weightKindsOf(nomKinds, dohans, storeSj)); setNomWeights(weights); void autoSaveNoms(weights, nomKinds, dohans, dohanNs); return; }
                         void autoSaveNoms(nomWeights, nomKinds, dohans, dohanNs);
                       }} />
                     同伴{dohan && dohanLine ? <span className="num" style={{ marginLeft: 3, color: "var(--ok)" }}>{yen(dohanLine.line_total)}</span> : null}
@@ -3930,7 +3995,7 @@ export default function RegisterBoard({
                   <span className="nox-seg gold" style={{ display: "inline-flex" }}>
                     {([["hon", "本"], ["jonai", "場内"], ["free", "フリー"]] as const).map(([v, l]) => (
                       <button key={v} type="button" className={v === "free" ? "on" : ""} disabled={lockSeat || v === "free"} style={{ fontWeight: 700, fontSize: 11, padding: "5px 9px" }}
-                        onClick={() => { const kinds = { ...nomKinds, [r.castId]: v }; const weights = defaultWeights(Object.keys(nomWeights), kinds); setNomKinds(kinds); setNomWeights(weights); void autoSaveNoms(weights, kinds, nomDohan, nomDohanN); }}>
+                        onClick={() => { const kinds = { ...nomKinds, [r.castId]: v }; const weights = defaultWeights(Object.keys(nomWeights), weightKindsOf(kinds, nomDohan, storeSj)); setNomKinds(kinds); setNomWeights(weights); void autoSaveNoms(weights, kinds, nomDohan, nomDohanN); }}>
                         {l}
                       </button>
                     ))}

@@ -4,7 +4,7 @@
 //   ①この伝票のお客様 ②候補（伝票キャストの担当客 5 → 最近来店 10）③全員（50 音チップ＋担当キャストチップ・50 件ずつ）④新規登録して選ぶ（名前必須）。検索欄は最上部固定。
 //   mode: "line"＝注文行のお客様を付ける（未付与なら併存で check_customer_add → check_line_set_customer）／"add"＝伝票にお客様を追加（check_customer_add だけ）／"select"＝選ぶだけ（親が使う＝キープの持ち主）。
 //   候補は customers 1 本＋customer_list_summary 1 本（N+1 なし・RPC 新設なし）。用語は「お客様」で統一（旧用語は画面・明細・印刷のどこにも出さない＝370）。
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
 import { createClient } from "@/lib/supabase/client";
 import Modal from "@/components/ui/modal";
@@ -46,8 +46,15 @@ export const NIL_CHECK_ID = "00000000-0000-0000-0000-000000000000";
 
 const errJa = (m: string): string => m.includes("forbidden") ? "権限がありません（店長か、顧客または会計の許可のあるスタッフから操作してください）" : m.includes("not open") ? "会計済みの伝票には付けられません" : m.includes("exists") ? "すでにこの伝票のお客様です" : m;
 
-export default function CustomerPickModal({ storeId, checkId, target, mode = "line", castIds = [], casts = [], onClose, onPicked, noKeep = false, noNew = false }: {
+/** ★裁定591（N-3）: select の 2 段目に渡すお客様（担当＝今は customers.cast_id の 1 人・N-2 の後は担当の表から＝配列） */
+export type PickedCustomer = { id: string; name: string; castIds: string[] };
+
+export default function CustomerPickModal({ storeId, checkId, target, mode = "line", castIds = [], casts = [], onClose, onPicked, noKeep = false, noNew = false, step2, step2Start = null }: {
   storeId: string; checkId: string;
+  /** ★裁定591（N-3）: select だけ＝お客様を押すと同じ窓が 2 段目（指名のキャスト）に替わる（窓を重ねない・Q1）。back＝1 段目へ戻す */
+  step2?: (picked: PickedCustomer, back: () => void) => ReactNode;
+  /** ★裁定591（N-3）: 2 段目から始める（開卓の窓の「指名 … 変更」） */
+  step2Start?: PickedCustomer | null;
   /** ★340（12/8）: 「新規登録して選ぶ」を出さない（キャスト本人のセッション＝customer_register がキャストを断る）。既定 false＝今のまま */
   noNew?: boolean;
   /** ★0231（相談役 11/27 12:10）（12:35 の 1）: 「注文のみ」（段階 1）のキャスト＝ボトルでもキープ（check_line_set_customer の p_keep）を作らない・お客様を付けるだけ */
@@ -75,6 +82,7 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
   const [reg, setReg] = useState<{ name: string; furigana: string; tel: string }>({ name: "", furigana: "", tel: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
+  const [picked, setPicked] = useState<PickedCustomer | null>(mode === "select" && step2 ? step2Start : null); // ★裁定591（N-3）: 2 段目の中のお客様
 
   const load = useCallback(async () => {
     const [n, c, sm] = await Promise.all([
@@ -105,6 +113,7 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
   /** 選ぶ＝line: 未付与なら併存で追加→行へ／add: 伝票へ追加／select: 親へ返す */
   async function pick(customerId: string | null, name: string | null) {
     if (busy) return;
+    if (mode === "select" && step2 && customerId && name) { setMsg(null); setPicked({ id: customerId, name, castIds: [candidates.find((c) => c.id === customerId)?.castId ?? null].filter((x): x is string => !!x) }); return; } // ★裁定591（N-3）: 同じ窓の 2 段目へ（担当＝customer_list_summary の cast_id）
     if (mode === "select") { await onPicked(name, customerId); return; }
     setBusy(true); setMsg(null);
     if (customerId && !onCheck.has(customerId)) {
@@ -142,6 +151,18 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
     </button>
   );
   const chip = (on: boolean) => ({ ...t.btnGhost, ...t.btnSm, padding: "3px 10px", borderRadius: 999, ...(on ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface2)" } : {}) });
+
+  if (picked && step2) return (/* ★裁定591（N-3）: 2 段目＝同じ Modal の中身だけ替える（× は同じ・検索とタブは出さない） */
+    <Modal onClose={() => { if (!busy) onClose(); }} maxWidth={520} scroll>
+      <div data-cust-pick="1" data-cust-pick-kind="select" data-cust-step="2">
+        <div className="nox-formmodal-head" style={{ position: "sticky", top: 0, background: "var(--card)", zIndex: 2, paddingBottom: 6 }}>
+          <strong>指名のキャストを選ぶ</strong>{/* ＝OPEN_NOM_TITLE */}
+          <button type="button" className="nox-formmodal-x" aria-label="閉じる" disabled={busy} onClick={onClose}>×</button>
+        </div>
+        {step2(picked, () => setPicked(null))}
+      </div>
+    </Modal>
+  );
 
   return (
     <Modal onClose={() => { if (!busy) onClose(); }} maxWidth={520} scroll>

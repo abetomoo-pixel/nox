@@ -3,6 +3,8 @@
  *   floor＋端数を先頭（配列順＝position/追加順）から +1（新しい丸め規則を作らない）。
  *   金額計算には非関与（権威は check_set_nominations→cast_sales_aggregate/check_close 側）。
  */
+import { salesSplitOf } from "@/lib/nox/rules-0175/settings"; // ★b1（12/9）: 等分の店は今のまま
+import type { StoreSettings } from "@/lib/nox/store-systems";
 
 /** (1) 既定分配＝本指名がいれば本で 100% を等分（他 0）→ 本が無ければ場内 → それも無ければフリーで等分。 */
 export function defaultWeights(memberIds: string[], kinds: Record<string, string>): Record<string, number> {
@@ -17,6 +19,26 @@ export function defaultWeights(memberIds: string[], kinds: Record<string, string
     const base = Math.floor(100 / n), rem = 100 - base * n;
     group.forEach((id, i) => { out[id] = base + (i < rem ? 1 : 0); });
   }
+  return out;
+}
+
+/* ★b1（相談役 12/9・決め D3＝同伴の人は指名の分配では本指名の側で数える）: 既定分配（defaultWeights）に渡す組の種別。
+ *   フリー＋同伴の人（店の「同伴の本指名自動付与」が OFF の店で、予約から同伴で来た人・開卓の窓で同伴で付けた人）を "hon" の組で数える
+ *   ＝本指名の人を足しても 0 にしない（前は種別だけで組を決め、本指名がいると 0＝売上 0・同伴の時間帯の表のプランは同伴バック 0 円）。
+ *   写すのは組だけ（名簿の種別＝本数・指名料・同伴料・ドリンクの率は変えない）。場内＋同伴・本指名＋同伴は今のまま（組は種別どおり）。
+ *   等分の店（settings_json.sales_split＝'equal'）は今のまま（同伴だけの人を等分に入れない＝裁定511-7a 決め g・517-4）。
+ *   種別の順（hon→jonai→free）と重み 0 を置ける事（裁定110）は defaultWeights のまま。今ある名簿の行は変えない（呼ぶのは名簿を足す・種別を替える時だけ）。 */
+export function weightKindsOf(kinds: Record<string, string>, dohans: Record<string, boolean | undefined>, settings?: StoreSettings): Record<string, string> {
+  if (salesSplitOf(settings) === "equal") return kinds;
+  const out: Record<string, string> = { ...kinds };
+  for (const id of Object.keys(dohans)) if (dohans[id] === true && (kinds[id] ?? "free") === "free") out[id] = "hon";
+  return out;
+}
+/** ★b1（12/9）: 分配率の節に出す同伴の人（shareCardIdsOf／seatRowsOf の dohans）。等分の店は {}＝画面の出し分けも今のまま */
+export function dohanShareOf(dohans: Record<string, boolean | undefined>, settings?: StoreSettings): Record<string, boolean> {
+  if (salesSplitOf(settings) === "equal") return {};
+  const out: Record<string, boolean> = {};
+  for (const id of Object.keys(dohans)) if (dohans[id] === true) out[id] = true;
   return out;
 }
 

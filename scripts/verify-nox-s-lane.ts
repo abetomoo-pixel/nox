@@ -47,7 +47,7 @@ check("s6(1) 名簿に 2 人入れても一覧は全員（CastPicker は常に�
   JSON.stringify(ROSTER_CHIPS) === JSON.stringify([["working", "出勤中"], ["", "全員"]]) && picker.includes('chipSet === "two" ? ROSTER_CHIPS') && reg.includes('chips chipSet="two" defaultChip="working" servingSeat={servingSeat}')
   && reg.includes("selectedIds={seatedIds} badges={nomKindBadgesOf(nomKinds, seatedIds)}"));
 check("s6(2) フリーは分配率に出ない＝shareCardIdsOf は着席中かつフリー以外（ひなの・めい）・離席済みも出ない",
-  JSON.stringify(shareCardIdsOf(Object.keys(kinds), kinds, activeIdsOf(noms))) === JSON.stringify(["hina", "mei"]) && reg.includes("const shareIds = new Set(shareCardIdsOf(Object.keys(nomWeights), nomKinds, seatedIds));"));
+  JSON.stringify(shareCardIdsOf(Object.keys(kinds), kinds, activeIdsOf(noms))) === JSON.stringify(["hina", "mei"]) && reg.includes("const shareIds = new Set(shareCardIdsOf(Object.keys(nomWeights), nomKinds, seatedIds, dohanShare));"));
 const rows = seatRowsOf(noms, kinds, nameOf);
 check("s6(3) 席の節＝フリーの着席ログ（着席中が上・「着卓中：せな 19:06〜」・離席済みは「のあ 18:50〜19:00（離席）」・JST）",
   rows.length === 2 && rows[0].castId === "sena" && rows[0].active && seatRowTextOf(rows[0]) === "着卓中：せな 19:06〜" && seatRowTextOf(rows[1]) === "のあ 18:50〜19:00（離席）"

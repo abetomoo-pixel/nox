@@ -15,9 +15,10 @@ export const ROSTER_CHIPS = [["working", "出勤中"], ["", "全員"]] as const;
 export const activeIdsOf = (rows: readonly Pick<RosterRow, "cast_id" | "ended_at">[]): Set<string> =>
   new Set(rows.filter((r) => r.ended_at == null).map((r) => r.cast_id));
 
-/** 分配率の節に出す id＝着席中かつフリー以外（フリーは指名料が無い＝分配率の対象外・席の節へ） */
-export function shareCardIdsOf(memberIds: readonly string[], kinds: Record<string, string | undefined>, activeIds?: ReadonlySet<string>): string[] {
-  return memberIds.filter((id) => (kinds[id] ?? "free") !== "free" && (activeIds ? activeIds.has(id) : true));
+/** 分配率の節に出す id＝着席中かつフリー以外（フリーは指名料が無い＝分配率の対象外・席の節へ）。
+ *  ★b1（12/9・決め D3）: フリー＋同伴の人（dohans[id]＝true）は分配率の節に出す（③「同伴は分配率に入る」・分配の初めの値は weightKindsOf）。dohans を渡さない呼び方は今のまま */
+export function shareCardIdsOf(memberIds: readonly string[], kinds: Record<string, string | undefined>, activeIds?: ReadonlySet<string>, dohans?: Record<string, boolean | undefined>): string[] {
+  return memberIds.filter((id) => ((kinds[id] ?? "free") !== "free" || dohans?.[id] === true) && (activeIds ? activeIds.has(id) : true));
 }
 
 const hm = (iso: string | null | undefined): string => {
@@ -28,10 +29,11 @@ const hm = (iso: string | null | undefined): string => {
 };
 
 export type SeatRow = { castId: string; name: string; from: string; to: string | null; active: boolean };
-/** 席の節の行＝フリーの名簿（着席ログ）。着席中が上・着席時刻順（同時刻は名前順）。離席済みは下に薄く */
-export function seatRowsOf(rows: readonly RosterRow[], kinds: Record<string, string | undefined>, nameOf: (id: string) => string): SeatRow[] {
+/** 席の節の行＝フリーの名簿（着席ログ）。着席中が上・着席時刻順（同時刻は名前順）。離席済みは下に薄く。
+ *  ★b1（12/9）: dohans[id]＝true の人（フリー＋同伴）は席の節に出さない（分配率の節＝shareCardIdsOf に同じ dohans を渡す）。dohans を渡さない呼び方は今のまま */
+export function seatRowsOf(rows: readonly RosterRow[], kinds: Record<string, string | undefined>, nameOf: (id: string) => string, dohans?: Record<string, boolean | undefined>): SeatRow[] {
   return rows
-    .filter((r) => (kinds[r.cast_id] ?? r.nom_kind ?? "free") === "free")
+    .filter((r) => (kinds[r.cast_id] ?? r.nom_kind ?? "free") === "free" && dohans?.[r.cast_id] !== true)
     .map((r) => ({ castId: r.cast_id, name: nameOf(r.cast_id), from: hm(r.created_at), to: r.ended_at ? hm(r.ended_at) : null, active: r.ended_at == null }))
     .sort((a, b) => Number(b.active) - Number(a.active) || a.from.localeCompare(b.from) || a.name.localeCompare(b.name, "ja"));
 }

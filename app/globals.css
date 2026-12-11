@@ -3563,3 +3563,24 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-setup-bar .sub .nox-setup-sub-dot { display: none; }
   .nox-setup-bar .save { flex: 1 1 100%; margin-left: 0; padding-left: 52px; }
 }
+
+/* ★束 N の 1 節（開卓の窓の金額の見せ方・Agoora 12/9 17:36・相談役の推奨）: 開卓の窓の見込み（components/nox/open-estimate-box.tsx）。
+   合計見込み（税込）を先に大きく 1 行 → 内訳を 1 行ずつ（.nox-sumrow＝数字は右そろえ）。品目（セット・VIP・指名料）は小計の中身＝字下げ。
+   幅 480px 以下は内訳を畳む（「内訳を見る」で開く・合計は畳んでも見える）。広い幅は畳まない（ボタンも出さない）。額はこの CSS と関係なし（並べるだけ）。 */
+.nox-openest-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.nox-openest-head .lbl { font-size: 14px; font-weight: 700; color: var(--sub); }
+.nox-openest-head .num { font-size: 26px; font-weight: 800; color: var(--ink); }
+.nox-openest-duenote { font-size: 12px; color: var(--sub); text-align: right; margin-top: 2px; }
+.nox-openest-toggle { display: none; }
+.nox-openest-rows { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
+.nox-openest-rows .nox-sumrow { font-size: 14px; padding: 4px 0; }
+.nox-openest-rows .nox-sumrow .num { font-size: 15px; }
+.nox-openest-rows .nox-sumrow.item { padding-left: 12px; }
+.nox-openest-rows .nox-sumrow.item .num { color: var(--sub); }
+.nox-openest-rows .nox-sumrow .num.na { color: var(--sub); }
+.nox-openest-rows .d { font-size: 12px; color: var(--sub); margin-left: 6px; }
+.nox-openest-rows .n { display: block; font-size: 11.5px; color: var(--sub); }
+@media (max-width: 480px) {
+  .nox-openest-toggle { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line2); border-radius: 8px; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; }
+  .nox-openest:not([data-open="1"]) .nox-openest-rows { display: none; }
+}

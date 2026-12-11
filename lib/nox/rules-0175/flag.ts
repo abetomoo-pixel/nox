@@ -561,3 +561,11 @@ export const MIG_0311_APPLIED = true; // ★0311 を本番に適用＝2026-12-10
 let override0311: boolean | null = null;
 export function mig0311On(): boolean { return override0311 ?? MIG_0311_APPLIED; }
 export function __set0311ForTest(v: boolean | null): void { override0311 = v; }
+
+/** ★0313（仮の番号＝0300〜0312 の次の空き・OW-5 は相談役の決め待ち・束 N の 1 節 版 2・相談役 12/9 の決め D-1）。読みだけの見込みの RPC check_open_estimate（本物の開卓の関数を保存点の中で通して戻す）。
+ *  true＝開卓の窓の見込みを check_open_estimate の返りで出す（合計＝開卓の直後の伝票の合計・明細の名前のまま・指名料と同伴料も額つき・幅 480px 以下は内訳を畳む）。
+ *  false＝今のまま（open-estimate.ts の openEstimateOf の 3 行）。mig を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_OPENEST_APPLIED = false;
+let overrideOpenEst: boolean | null = null;
+export function migOpenEstOn(): boolean { return overrideOpenEst ?? MIG_OPENEST_APPLIED; }
+export function __setOpenEstForTest(v: boolean | null): void { overrideOpenEst = v; }
