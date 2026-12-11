@@ -1,5 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { mustChangeRedirectOf } from "@/lib/nox/auth/must-change"; // ★0211 の便（D1）
+import { mustChangeByAmrOf, mustChangeRedirectOf } from "@/lib/nox/auth/must-change"; // ★0211 の便（D1）
 import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_UNTIL_COOKIE, demoSessionExpired, isDemoAuthUserId, isDemoSessionExemptPath } from "@/lib/nox/demo/session";
 import { loginNextOf } from "@/lib/nox/support/grant-entry"; // ★起票152
@@ -79,7 +79,8 @@ export async function updateSession(request: NextRequest) {
   }
 
   // ★0211 の便（相談役 11/25 D1）: 初期パスワードで入った人（app_metadata.must_change_password）は、画面の道ではパスワードの変更へ（API・認証・公開面・端末・運営は止めない）。印の無い人は何も変わらない
-  const mustTo = user ? mustChangeRedirectOf(user, path, request.nextUrl.search) : null;
+  let mustTo = user ? mustChangeRedirectOf(user, path, request.nextUrl.search) : null;
+  if (mustTo) { const { data: cl } = await supabase.auth.getClaims(); if (!mustChangeByAmrOf((cl?.claims as { amr?: unknown } | undefined)?.amr)) mustTo = null; } // ★86（門 6・案 A）: パスワードを使わずに入った（LINE）セッションは送らない
   if (mustTo) {
     const url = request.nextUrl.clone();
     const [p, q] = mustTo.split("?");

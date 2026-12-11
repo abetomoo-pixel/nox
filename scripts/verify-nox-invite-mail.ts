@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { pgTx } from "./fixtures-pgtx";
 import { inviteMailDecisionOf, inviteMailOf, inviteMailResultLineOf, INVITE_MAIL_SUBJECT, INVITE_EXPIRED_SHOWN_DAYS } from "../lib/nox/people/invite-mail";
 import { sendNoxMail, MAIL_FROM, MAIL_REPLY_TO } from "../lib/nox/mail/send";
-import { mustChangePasswordOf, mustChangeRedirectOf, mustChangeNextOf, newPasswordErrOf, MUST_CHANGE_PATH } from "../lib/nox/auth/must-change";
+import { mustChangePasswordOf, mustChangeRedirectOf, mustChangeNextOf, newPasswordErrOf, MUST_CHANGE_PATH, mustChangeByAmrOf } from "../lib/nox/auth/must-change";
 import { MIG_0211_APPLIED, MIG_0215_APPLIED } from "../lib/nox/rules-0175/flag";
 
 const env = Object.fromEntries(fs.readFileSync(".env.local", "utf8").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => { const i = l.indexOf("="); return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, "")]; }));
@@ -63,7 +63,10 @@ async function main() {
   const allSrc = (() => { const out: string[] = []; const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name)) out.push(p); } }; walk("app"); walk("lib"); return out; })();
   const setters = allSrc.filter((p) => /MUST_CHANGE_META/.test(src(p)) && !p.endsWith("must-change.ts"));
   check("(4-4) 印を付けるのは初期パスワードを作る・出し直す所だけ（スタッフの登録・キャストの登録と再発行・店の出し直し）＝今いる人に付け直す道は無い", setFlag.every((s) => s.includes("MUST_CHANGE_META")) && setters.sort().join(",") === ["app/api/cast/invite/route.ts", "app/api/staff/create/route.ts", "app/api/staff/password-reissue/route.ts"].join(","), setters);
-  check("(4-5) middleware は印のある人だけ止める（mustChangeRedirectOf）", mw.includes("const mustTo = user ? mustChangeRedirectOf(user, path, request.nextUrl.search) : null;"));
+  check("(4-5) middleware は印のある人だけ止める（mustChangeRedirectOf）・★86 パスワードを使わずに入ったセッションは送らない（mustChangeByAmrOf）", mw.includes("let mustTo = user ? mustChangeRedirectOf(user, path, request.nextUrl.search) : null;") && mw.includes("if (!mustChangeByAmrOf((cl?.claims as { amr?: unknown } | undefined)?.amr)) mustTo = null;"));
+  check("(4-5b) ★86 入り方＝password は送る・otp／magiclink だけは送らない・読めない／空は送る（安全側）",
+    mustChangeByAmrOf([{ method: "password", timestamp: 1 }]) && !mustChangeByAmrOf([{ method: "otp", timestamp: 1 }]) && !mustChangeByAmrOf([{ method: "magiclink" }])
+    && mustChangeByAmrOf([{ method: "otp" }, { method: "password" }]) && mustChangeByAmrOf(undefined) && mustChangeByAmrOf([]) && mustChangeByAmrOf("x") && mustChangeByAmrOf([{}]));
   check("(4-6) 本人の変更＝今のパスワードで確かめる・ほかのセッションを切らない（local）・印を外す・DB の監査は書かない", me.includes("probe.auth.signInWithPassword({ email: user.email, password: current })") && me.includes('signOut({ scope: "local" })') && me.includes("app_metadata: MUST_CHANGE_CLEAR") && !/audit_log|_note"/.test(me) && (me.match(/\.rpc\(/g) ?? []).length === 1 /* 読むのは auth_org_id だけ */);
   check("(4-7) メール無しの人も自分で変えられる（プロフィールから /auth/change-password）", src("app/(manage)/staff/me/profile/page.tsx").includes('href="/auth/change-password"') && fs.existsSync("app/auth/change-password/page.tsx"));
   const wiz = src("app/(manage)/setup/setup-wizard.tsx");

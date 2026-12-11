@@ -20,6 +20,15 @@ export function mustChangeRedirectOf(user: { app_metadata?: Record<string, unkno
   return `${MUST_CHANGE_PATH}?next=${encodeURIComponent(next)}`;
 }
 
+/** ★86（門 6・案 A＝下書き・決め待ち）: 印があっても、パスワードを使わずに入ったセッション（LINE の入口＝magiclink の OTP）は変更の画面へ送らない。
+ *  入り方はアクセストークンの amr（[{ method }]）で見る。amr が読めない・空の時は今のまま送る（安全側）。パスワードで入った時（method "password"）は今のまま送る */
+export function mustChangeByAmrOf(amr: unknown): boolean {
+  if (!Array.isArray(amr) || amr.length === 0) return true;
+  const ms = amr.map((x) => (x && typeof x === "object" ? (x as { method?: unknown }).method : x)).filter((m): m is string => typeof m === "string");
+  if (ms.length === 0) return true;
+  return ms.includes("password");
+}
+
 /** 変えた後に戻る先（同じサイトの画面のパスだけ・それ以外は /dashboard） */
 export function mustChangeNextOf(next: string | null | undefined): string {
   const v = String(next ?? "");
