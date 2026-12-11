@@ -47,7 +47,6 @@ const DENY_GUARDED: Record<string, string> = {
   "line/push": "app/api/line/push/route.ts", // ★便 ON-3: 外部送信＝デモ org は 204（送らない・台帳にも書かない）
   "line/notice": "app/api/line/notice/route.ts",
   "inquiry": "app/api/inquiry/route.ts", // ★0212（窓口の段 1・旗の後ろ）: 店から運営への問い合わせ＝運営へメール（外部送信）＝デモ org は 403（RPC も forbidden (demo)）
-  "help/ask": "app/api/help/ask/route.ts", // ★0308（AI の質問箱・AIQ 版 1・12/9）: 外の AI へ問いを送る＝デモ org は断る（GET は demo の状態・POST は 403・RPC も forbidden (demo)）
   "auth/invite-accept": "app/api/auth/invite-accept/route.ts",
   "auth/retire": "app/api/auth/retire/route.ts", // ★0190 フラグ true 便（2026-10-30）: 退店の失効（ban／unban）＝owner／manager・デモ org は 403（demoGuardErr） // ★便 OB-2 ⑧（2026-10-29）: 招待で入ったオーナーのパスワード設定＝デモ auth／デモ org は 403・client は auth.updateUser を呼ばない // ★便 W-10 #21: お知らせの LINE＝デモ org は送らない（demo: true を返す・台帳にも書かない）
 };

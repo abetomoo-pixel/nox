@@ -172,25 +172,32 @@ async function flowChecks() {
 function staticChecks() {
   const walk = (d: string): string[] => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === "node_modules" ? [] : walk(path.join(d, e.name))) : /\.(tsx?|mjs|cjs|js)$/.test(e.name) ? [path.join(d, e.name).split(path.sep).join("/")] : [])) : []);
   const sdkUsers = ["app", "components", "lib"].flatMap(walk).filter((f) => /@anthropic-ai\/sdk/.test(src(f)));
-  check("ai(s1) 公式の部品（外の AI）を import するのは lib/nox/help-ai/call.ts の 1 つだけ", sdkUsers.join(",") === "lib/nox/help-ai/call.ts", sdkUsers);
-  const callers = ["app", "components", "lib"].flatMap(walk).filter((f) => /from "@\/lib\/nox\/help-ai\/call"|from "\.\/call"/.test(src(f)));
-  check("ai(s2) call.ts を読むのは route app/api/help/ask だけ（flow・rules・部品・suite は読まない）", callers.join(",") === "app/api/help/ask/route.ts" && !src("scripts/verify-nox-help-ai.ts").includes(["from \"../lib/nox/help-ai", "call\""].join("/")), callers);
-  const call = src("lib/nox/help-ai/call.ts");
-  check("ai(s3) call.ts：鍵は env だけ・やり直し 0・地域 us・モデルは定数・console を使わない",
-    call.includes("process.env.ANTHROPIC_API_KEY") && call.includes("maxRetries: 0") && call.includes('inference_geo: "us"') && call.includes("model: HELP_AI_MODEL") && !/console\./.test(call) && !/sk-ant-/.test(call));
+  // ★門 5（相談役 12/11 11:45 の決め 1）: route（app/api/help/ask）と call.ts は門 5 に乗せない＝Agoora が鍵を作った後の門で旗 true と一緒に出す。
+  //   乗るまでは「無い事」と「公式の部品を誰も import しない事」を見る（ai(s0)）。route が在る時は元の s1〜s5・s8 を見る。
+  const ROUTE_ON = fs.existsSync("app/api/help/ask/route.ts");
   const route = src("app/api/help/ask/route.ts");
   const get = route.slice(route.indexOf("export async function GET"), route.indexOf("export async function POST")), post = route.slice(route.indexOf("export async function POST"));
-  check("ai(s4) route：GET と POST とも旗・鍵・mig を最初に（セッションの前）・デモの柵（demoGuardErr）・外を呼ぶのは callHelpAiModel だけ",
-    [get, post].every((h) => h.indexOf("helpAiAvailabilityOf(process.env)") >= 0 && h.indexOf("helpAiAvailabilityOf(process.env)") < h.indexOf("createClient()") && h.includes("demoGuardErr(orgId as string)"))
-    && /from "@\/lib\/nox\/demo\/guard"/.test(route) && post.includes("call: callHelpAiModel"));
-  check("ai(s5) route：ログに問い・答え・鍵を出さない（console は種類の字だけ）", (route.match(/console\.\w+\(([^)]*)\)/g) ?? []).every((c) => /^console\.\w+\("[^"$`]*"\)$/.test(c)));
+  if (!ROUTE_ON) {
+    check("ai(s0) 門 5：route と call.ts はまだ無い・公式の部品を import する所 0・demo-guard の A 群に help/ask を載せない", !fs.existsSync("lib/nox/help-ai/call.ts") && sdkUsers.length === 0 && !src("scripts/verify-nox-demo-guard.ts").includes('"help/ask"'), sdkUsers);
+  } else {
+    check("ai(s1) 公式の部品（外の AI）を import するのは lib/nox/help-ai/call.ts の 1 つだけ", sdkUsers.join(",") === "lib/nox/help-ai/call.ts", sdkUsers);
+    const callers = ["app", "components", "lib"].flatMap(walk).filter((f) => /from "@\/lib\/nox\/help-ai\/call"|from "\.\/call"/.test(src(f)));
+    check("ai(s2) call.ts を読むのは route app/api/help/ask だけ（flow・rules・部品・suite は読まない）", callers.join(",") === "app/api/help/ask/route.ts" && !src("scripts/verify-nox-help-ai.ts").includes(["from \"../lib/nox/help-ai", "call\""].join("/")), callers);
+    const call = src("lib/nox/help-ai/call.ts");
+    check("ai(s3) call.ts：鍵は env だけ・やり直し 0・地域 us・モデルは定数・console を使わない",
+      call.includes("process.env.ANTHROPIC_API_KEY") && call.includes("maxRetries: 0") && call.includes('inference_geo: "us"') && call.includes("model: HELP_AI_MODEL") && !/console\./.test(call) && !/sk-ant-/.test(call));
+    check("ai(s4) route：GET と POST とも旗・鍵・mig を最初に（セッションの前）・デモの柵（demoGuardErr）・外を呼ぶのは callHelpAiModel だけ",
+      [get, post].every((h) => h.indexOf("helpAiAvailabilityOf(process.env)") >= 0 && h.indexOf("helpAiAvailabilityOf(process.env)") < h.indexOf("createClient()") && h.includes("demoGuardErr(orgId as string)"))
+      && /from "@\/lib\/nox\/demo\/guard"/.test(route) && post.includes("call: callHelpAiModel"));
+    check("ai(s5) route：ログに問い・答え・鍵を出さない（console は種類の字だけ）", (route.match(/console\.\w+\(([^)]*)\)/g) ?? []).every((c) => /^console\.\w+\("[^"$`]*"\)$/.test(c)));
+    check("ai(s8) demo-guard の A 群に help/ask", src("scripts/verify-nox-demo-guard.ts").includes('"help/ask": "app/api/help/ask/route.ts"'));
+  }
   const box = src("components/nox/help/help-ask.tsx");
   // ★版 1e：部品の字と形は画面の束の見張り（verify-nox-help-ask-screen.ts）が持つ。ここは部品が読む道（GET・POST の /api/help/ask と画面の形の確かめ）だけ
   check("ai(s6) 部品：ログインしていない人・hidden には出さない・/api/help/ask を読み、返りは画面の形の確かめ（helpAskStatusOf・helpAskAnswerOf）を通す・router を使わない",
     box.includes('st.kind === "signed_out"') && box.includes('st.kind === "hidden"') && box.includes('fetch("/api/help/ask", { cache: "no-store" })') && box.includes('fetch("/api/help/ask", { method: "POST"')
     && box.includes("helpAskStatusOf(") && box.includes("helpAskAnswerOf(") && !/useRouter|router\./.test(box));
   check("ai(s7) ページ：差し込み口 askSlot に質問箱を載せる（ヘルプのページ版 2 の HelpIndex）", src("app/help/page.tsx").includes("askSlot={<HelpAsk />}") && src("components/nox/help/help-index.tsx").includes("askSlot"));
-  check("ai(s8) demo-guard の A 群に help/ask", src("scripts/verify-nox-demo-guard.ts").includes('"help/ask": "app/api/help/ask/route.ts"'));
   check("ai(s9) デモの wipe の名簿（KEEP_EXTRA）に help_ai_usage・help_ai_logs", DEMO_KEEP_EXTRA.includes("help_ai_usage") && DEMO_KEEP_EXTRA.includes("help_ai_logs"));
   const pkg = JSON.parse(src("package.json")) as { scripts: Record<string, string> };
   check("ai(s10) package.json：verify:nox-help と verify:nox-help-ai がある・f0 の chain はヘルプ → 質問箱 → past-checks の順（★版 1e：chain の終わりの pin＝verify-nox-past-checks の past(f0-1) を崩さないため past-checks の前）", pkg.scripts["verify:nox-help-ai"] === "tsx scripts/verify-nox-help-ai.ts" && pkg.scripts["verify:nox-help"] === "tsx scripts/verify-nox-help.ts" && (pkg.scripts["verify:f0"] ?? "").includes("&& npm run verify:nox-help && npm run verify:nox-help-ai && npm run verify:nox-past-checks &&"));
@@ -199,7 +206,7 @@ function staticChecks() {
   // ★版 1b（相談役 12/9）: パスワードの変更を求められている人を route の中で断る（middleware は /api を止めない＝must-change.ts の EXEMPT の "/api"）
   const mcOk = mustChangePasswordOf({ app_metadata: { must_change_password: true } }) && !mustChangePasswordOf({ app_metadata: {} });
   const mcGet = get.indexOf("if (mustChangePasswordOf(user)) return status({ kind: \"unavailable\" });"), mcPost = post.indexOf("if (mustChangePasswordOf(user)) return answer({ kind: \"error\" }, 403);");
-  check("ai(s13) route：印（app_metadata.must_change_password）のある人は GET＝unavailable・POST＝403（セッションの直後・DB と回数と外の AI の前）",
+  if (ROUTE_ON) check("ai(s13) route：印（app_metadata.must_change_password）のある人は GET＝unavailable・POST＝403（セッションの直後・DB と回数と外の AI の前）",
     mcOk && /import \{ mustChangePasswordOf \} from "@\/lib\/nox\/auth\/must-change";/.test(route)
     && mcGet > get.indexOf("if (!user)") && mcGet < get.indexOf("supabase.rpc(") && mcPost > post.indexOf("if (!user)") && mcPost < post.indexOf("supabase.rpc(") && mcPost < post.indexOf("helpAiAsk("), { mcGet, mcPost });
   // ★版 1b: 入力欄の下の字は Agoora の決めの字だけ（前の紙の案の字＝「名前、電話番号、金額」は古い）
@@ -208,9 +215,9 @@ function staticChecks() {
     askTxt.includes(`HELP_ASK_NOTICE_INPUT = "${NOTICE_INPUT}"`) && !/金額/.test(askTxt + box)
     && ["app", "components", "lib"].flatMap(walk).every((f) => !/名前、電話番号、金額|名前、電話番号、金額は入れないで/.test(src(f))));
   // ★AIQ 版 1d（相談役 12/10・直しの表 A〜F）→ ★版 1e：右上の島（A）は入口の束・部品の描き方（E・F・C）は画面の束の見張りへ。ここは route の hidden（B・D）と返りの形だけ
-  check("ai(s15) route：旗が on でない GET と会社の無い人（店の端末・役の無い人・運営者）は hidden（順は ai(s4) のまま）・字の file の型に hidden",
+  if (ROUTE_ON) check("ai(s15) route：旗が on でない GET と会社の無い人（店の端末・役の無い人・運営者）は hidden（順は ai(s4) のまま）・字の file の型に hidden",
     get.includes('if (helpAiAvailabilityOf(process.env) !== "on") return status({ kind: "hidden" });') && get.includes('if (!orgId) return status({ kind: "hidden" });') && askTxt.includes('| { kind: "hidden" }'));
-  check("ai(s16) ★版 1e：route の GET の ready は monthLeft（DB の month_left）・monthMax（DB の month_max・無ければ HELP_ASK_STORE_MONTH）・today（DB の today）・role・limit は which と today・1 日の字（remaining・perDay・HELP_ASK_PER_DAY）が無い",
+  if (ROUTE_ON) check("ai(s16) ★版 1e：route の GET の ready は monthLeft（DB の month_left）・monthMax（DB の month_max・無ければ HELP_ASK_STORE_MONTH）・today（DB の today）・role・limit は which と today・1 日の字（remaining・perDay・HELP_ASK_PER_DAY）が無い",
     get.includes("monthLeft: typeof o.month_left === \"number\"") && get.includes("monthMax: typeof o.month_max === \"number\" ? Math.floor(o.month_max) : HELP_ASK_STORE_MONTH") && get.includes("const today = typeof o.today === \"string\" ? o.today : \"\";")
     && get.includes('return status({ kind: "limit", which: full, today });') && !/remaining|perDay|HELP_ASK_PER_DAY/.test(route + src("lib/nox/help-ai/flow.ts") + src("lib/nox/help-ai/rules.ts")));
   check("ai(s17) ★版 1e：route の GET の返りの形＝画面の形の確かめ（helpAskStatusOf）を通る（ready・limit を偽の DB の返りで組み直して見る）",
