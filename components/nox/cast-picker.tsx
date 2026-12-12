@@ -12,7 +12,7 @@
 import { useMemo, useState } from "react";
 import CastAvatar from "@/components/ui/cast-avatar";
 import * as t from "@/lib/nox/ui/theme";
-import { castPickerOrder, castStatusOf, castStatusLabelOf, lateContactLabelOf, CAST_STATUS_LABEL, CAST_STATUS_ORDER, CAST_STATUS_TONE, offDutyToggleLabelOf, type CastPickGroup, type CastStatus } from "@/lib/nox/register/cast-picker-order"; // ★便 M2 M-18: 状態 5 つ（待機中・着卓中・出勤予定・遅刻・退勤／休み）
+import { castPickerOrder, castStatusOf, castStatusLabelOf, lateContactLabelOf, CAST_STATUS_LABEL, CAST_STATUS_ORDER, CAST_STATUS_TONE, offDutyToggleLabelOf, castPickerEmptyTextOf, type CastPickGroup, type CastStatus } from "@/lib/nox/register/cast-picker-order"; // ★便 M2 M-18: 状態 5 つ（待機中・着卓中・出勤予定・遅刻・退勤／休み）
 import { ROSTER_CHIPS, servingBadgeOf, servingLabelOf } from "@/lib/nox/register/seat-roster"; // ★便 S（S-6 ①）: チップ 出勤中／全員・他卓の「着卓中（B2）」
 
 export type PickerCast = { id: string; name: string };
@@ -193,6 +193,9 @@ export default function CastPicker({
     ? ([["working", "出勤中"], ["seated", "担当中"], ["", "すべて"]] as const)
     : ([["", "すべて"], ["attend", "出勤中"], ["seated", "担当中"]] as const);
 
+  const allLabel = (chipOptions.find(([k]) => k === "")?.[1]) ?? "すべて";
+  const emptyText = castPickerEmptyTextOf({ grouped: !!grouped, chip, allLabel, workingCount: working.length, offCount: offDuty.length, offVisible, needle }); // ★門 8
+
   return (
     <div>
       <input
@@ -218,9 +221,9 @@ export default function CastPicker({
       )}
       <div className="nox-castgrid" data-dense={dense ? "1" : undefined}>
         {working.map(card)}
-        {working.length === 0 && !offVisible && (
-          <p style={{ fontSize: 12, color: "var(--sub)", gridColumn: "1 / -1", margin: 0 }}>
-            {grouped && offDuty.length > 0 && chip === "working" ? "出勤中のキャストがいません（「すべて」で未出勤も選べます）" : "該当するキャストがいません"}
+        {emptyText && (/* ★門 8（相談役 12/12 19:20 の 2・3）: チップの名前にそろえた字・折りたたみだけに人がいる時は案内（castPickerEmptyTextOf） */
+          <p style={{ fontSize: 12, color: "var(--sub)", gridColumn: "1 / -1", margin: 0 }} data-cast-pick-empty={working.length === 0 && offDuty.length > 0 ? "off-only" : "none"}>
+            {emptyText}
           </p>
         )}
       </div>

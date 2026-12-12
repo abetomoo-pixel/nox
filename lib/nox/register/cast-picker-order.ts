@@ -62,3 +62,16 @@ export function castPickerOrder<T extends { id: string; name: string }>(casts: r
 export const CAST_PICK_GROUP_LABEL: Record<CastPickGroup, string> = { 1: "待機中", 2: "着卓中", 3: "出勤予定", 4: "遅刻", 5: "退勤／休み" };
 /** 折りたたみの文言 */
 export const offDutyToggleLabelOf = (n: number, open: boolean): string => (open ? `未出勤を隠す（${n} 人）` : `未出勤を表示（${n} 人）`);
+
+/** ★門 8（相談役 12/12 19:20 の 2・3）: 札が 1 枚も見えない時の字（見える札があれば null）。
+ *   出勤中のチップで出勤中 0 人＝「出勤中のキャストがいません（「{全員のチップの名}」で未出勤も選べます）」（チップの名前にそろえる）。
+ *   全員（ほか）のチップで未出勤の人が折りたたみの中だけにいる＝「該当するキャストがいません」は出さず、折りたたみへ案内する。
+ *   検索で本当に 0 人の時（と grouped でない面の 0 人）だけ「該当するキャストがいません」。 */
+export const CAST_PICK_NONE = "該当するキャストがいません";
+export const offOnlyHintOf = (n: number): string => `未出勤の人は下の「${offDutyToggleLabelOf(n, false)}」から選べます`;
+export function castPickerEmptyTextOf(i: { grouped: boolean; chip: string; allLabel: string; workingCount: number; offCount: number; offVisible: boolean; needle: string }): string | null {
+  if (i.workingCount > 0 || i.offVisible) return null;
+  if (i.grouped && i.offCount > 0 && i.chip === "working") return `出勤中のキャストがいません（「${i.allLabel}」で未出勤も選べます）`;
+  if (i.grouped && i.offCount > 0 && i.needle === "") return offOnlyHintOf(i.offCount);
+  return CAST_PICK_NONE;
+}

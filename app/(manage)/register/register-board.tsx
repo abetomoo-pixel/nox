@@ -30,7 +30,7 @@ import { renderSVG } from "uqr"; // R2-c: 領収書公開 URL の QR（依存ゼ
 import { taxOf } from "@/lib/nox/receipt";
 import Modal from "@/components/ui/modal";
 import { lateIdsOf } from "@/lib/nox/register/cast-picker-order"; // ★便 M2 M-18
-import { headCastRowsOf, headCastLineOf, headCastMaxUnitsOf } from "@/lib/nox/register/head-casts"; // ★門 7（相談役 12/11 19:55）: 伝票の頭のキャストの行
+import { headCastRowsOf, headCastPartsOf, headCastMaxUnitsOf } from "@/lib/nox/register/head-casts"; // ★門 7（相談役 12/11 19:55）: 伝票の頭のキャストの行
 import CastPicker, { pickerDefaultChipOf, nomKindBadgesOf } from "@/components/nox/cast-picker"; // ★裁定384（GV-B W-14）: 既定チップ
 import Picker from "@/components/nox/picker"; // ★裁定272-2 追補（紹介料の紹介者＝裁定259 の picker）
 import { useTapBatch } from "@/lib/nox/ui/use-tap-batch";
@@ -51,6 +51,7 @@ import ClosedChecksPanel from "./closed-checks-panel"; // ★裁定514-2（#63�
 import { keptLineIdsOf } from "@/lib/nox/register/kept-lines"; // ★裁定314（便 AB-7）: キープ済みの行の判定（check_line_id の一致）
 import LineKeepButton from "@/components/nox/line-keep-button";
 import CustomerPickModal, { customerChipLabelOf, customerChipLineOf, type CustomerPickTarget, type PickedCustomer } from "@/components/nox/customer-pick-modal";
+import { PEOPLE_PAID_NOTE, peoplePaidNoteShownOf } from "@/lib/nox/register/people-note"; // ★門 8（相談役 12/12 19:20 の 1）
 import OpenNominateStep from "@/components/nox/open-nominate-step"; // ★裁定591（N-3）: 開卓のお客様の窓の 2 段目＝指名のキャスト
 import { OPEN_NOM_FAIL_NOTE, OPEN_NOM_ORDER_ONLY_NOTE, initialOpenNomsOf, openNomPayloadOf, openNomSummaryOf, openNominateShownOf, tantouOf, type OpenNom } from "@/lib/nox/register/open-nominate"; // ★裁定591（N-3）
 import { customerChipVisibleOf, groupLines, recentProductIdsOf } from "@/lib/nox/register/line-groups"; // ★便 GV-C C-4（370 追補1） // ★裁定368／370（GV-19・21・便 GV-A）: お客様を選ぶ共通モーダル・商品行の「お客様」チップ // ★裁定314（便 X-8-10）: ボトル明細の「キープ」
@@ -1832,7 +1833,7 @@ export default function RegisterBoard({
       const m = error.message ?? "";
       setPeopleMsg(
         m.includes("bad people") ? "人数は1以上で指定してください"
-          : m.includes("has payments") ? "入金後は人数を変更できません（訂正は取消から）"
+          : m.includes("has payments") ? PEOPLE_PAID_NOTE /* ★門 8: 押せない時の訳と同じ字 */
           : m.includes("not open") ? "この伝票は締められています"
           : isBillingLocked(m) ? BILLING_LOCKED_MSG
           : m.includes("off duty") ? offDutyJa() // ★0190（裁定436 ①a）: check_set_people の打刻ゲート ★束 E-2（食い違い 159）: 打刻しない店は窓の案内
@@ -3505,7 +3506,7 @@ export default function RegisterBoard({
           return (
             <div className="nox-headcasts" data-head-casts="1">
               {rows.map((r) => (
-                <button key={r.kind} type="button" className="nox-headcasts-row" data-head-cast-row={r.kind} title="指名・席のタブを開く" onClick={() => setDtab("nom")}>{headCastLineOf(r, max)}</button>
+                <button key={r.kind} type="button" className="nox-headcasts-row" data-head-cast-row={r.kind} title="指名・席のタブを開く" onClick={() => setDtab("nom")}>{(() => { const pt = headCastPartsOf(r, max); return (<><span className="nox-headcasts-kind" data-head-cast-kind={r.kind}>{pt.label}</span><span className="nox-headcasts-names">{pt.names}</span></>); })() /* ★門 8（相談役 12/12 19:10・19:20 の 4）: 種類の字は札・名前と間を空ける・ほか N の数え方は headCastLineOf のまま */}</button>
               ))}
             </div>
           );
@@ -3539,6 +3540,9 @@ export default function RegisterBoard({
                 onClick={() => void setPeopleN((check.people ?? 0) + 1)}
                 aria-label="人数を増やす">＋</button>
             </span>
+          )}
+          {peoplePaidNoteShownOf({ open: check.status === "open", orderOnly, aGate }) && (/* ★門 8（相談役 12/12 19:20 の 1）: 入金の後で「＋」「−」が押せない時だけ、訳を小さく */
+            <span data-people-paid-note="1" style={{ flexBasis: "100%", fontSize: 11, color: "var(--sub)", lineHeight: 1.5 }}>{PEOPLE_PAID_NOTE}</span>
           )}
           {mig0285On() && check.status === "open" && (() => { /* ★束 E-2（0285・S4）: 時刻を過ぎた先払いの帯（記録ごと・卓の全員） */
             const od = overstayDueOf(leaves, check.end_at, check.end_settled_at, nowMs);

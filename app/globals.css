@@ -3588,3 +3588,6 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 /* ★門 7（相談役 12/11 19:55）: 伝票の頭のキャストの行（種類ごとに 1 行・折らない＝字は画面の側で「ほか N」にまとめる） */
 .nox-headcasts { display: flex; flex-direction: column; gap: 2px; padding: 4px 16px 6px; }
 .nox-headcasts-row { background: transparent; border: 0; padding: 0; text-align: left; font: inherit; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: clip; cursor: pointer; }
+/* ★門 8（相談役 12/12 19:10・19:20 の 4）: 種類の字（本指名・場内・着卓）は小さな札・名前とは間を空ける */
+.nox-headcasts-kind { display: inline-block; font-size: 10.5px; font-weight: 700; line-height: 1.5; padding: 0 7px; margin-right: 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--sub); vertical-align: 1px; }
+.nox-headcasts-names { vertical-align: baseline; }

@@ -28,3 +28,12 @@ export function headCastLineOf(row: HeadCastRow, maxUnits: number): string {
 
 /** 画面の幅 → 1 行に入る字の幅（文字 13px・半角 ≒ 7px・左右の余白 32px） */
 export const headCastMaxUnitsOf = (viewportW: number): number => Math.max(20, Math.floor((Math.min(viewportW, 1100) - 32) / 7));
+
+/** ★門 8（相談役 12/12 19:10・19:20 の 4）: 行を「種類の札」と「名前の並び」に分ける。
+ *   名前の並び＝headCastLineOf の字から先頭の「種類の字・」を外した物＝「ほか N」の数え方（種類の字の幅も入れて数える）は今のまま。 */
+export type HeadCastParts = { label: string; names: string };
+export function headCastPartsOf(row: HeadCastRow, maxUnits: number): HeadCastParts {
+  const line = headCastLineOf(row, maxUnits);
+  const head = `${row.label}・`;
+  return { label: row.label, names: line.startsWith(head) ? line.slice(head.length) : line };
+}

@@ -5,7 +5,7 @@
  *   (3) 配線＝名簿は「指名・席」のタブと同じ読み（nomWeights・seatedIds・nomKinds）・押すと指名・席のタブ・頭の指名の種類の札は外した
  */
 import fs from "node:fs";
-import { headCastRowsOf, headCastLineOf, headCastMaxUnitsOf, textUnitsOf, HEAD_CAST_LABEL } from "../lib/nox/register/head-casts";
+import { headCastRowsOf, headCastLineOf, headCastPartsOf, headCastMaxUnitsOf, textUnitsOf, HEAD_CAST_LABEL } from "../lib/nox/register/head-casts";
 
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: unknown) => { if (ok) pass++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
@@ -36,11 +36,23 @@ const css = fs.readFileSync("app/globals.css", "utf8");
 check("hc(3-1) 名簿は指名・席のタブと同じ読み（nomWeights を seatedIds で絞る・nomKinds・castName）",
   rb.includes("const rows = headCastRowsOf(Object.keys(nomWeights).filter((id) => seatedIds.has(id)), nomKinds, castName);"));
 check("hc(3-2) 行を押すと指名・席のタブ・行ごとの印（data-head-cast-row）",
-  rb.includes("data-head-cast-row={r.kind}") && rb.includes("onClick={() => setDtab(\"nom\")}>{headCastLineOf(r, max)}</button>"));
+  rb.includes("data-head-cast-row={r.kind}") && rb.includes("onClick={() => setDtab(\"nom\")}>{(() => { const pt = headCastPartsOf(r, max);") /* ★門 8: 字は札と名前に分けた（下の (4)） */);
 check("hc(3-3) 段は頭の段の下（セグメントの前）・人がいなければ null",
   rb.indexOf("data-head-casts=\"1\"") > rb.indexOf("nox-backbar nox-backbar--head") && rb.indexOf("data-head-casts=\"1\"") < rb.indexOf("data-dtabs-seg=\"1\"") && rb.includes("if (rows.length === 0) return null;"));
 check("hc(3-4) 頭の指名の種類の札（NOM_LABEL[check.nom_type]）は外した", !rb.includes("{NOM_LABEL[check.nom_type]}"));
 check("hc(3-5) 行は折らない（white-space: nowrap）", /\.nox-headcasts-row \{[^}]*white-space: nowrap/.test(css));
+
+// (4) ★門 8（相談役 12/12 19:10・19:20 の 4）: 種類の字は札・名前と間を空ける・名前どうしは「・」・ほか N の数え方は今のまま
+const p1 = headCastPartsOf({ kind: "free", label: "着卓", names: ["写し キャスト5", "写し キャスト6", "写し1209S キャストA"] }, headCastMaxUnitsOf(390));
+check("hc(4-1) 札＝種類の字だけ・名前の並びに種類の字と「・」が残らない", p1.label === "着卓" && !p1.names.startsWith("着卓") && !p1.names.startsWith("・"), p1);
+check("hc(4-2) 名前どうしは「・」・ほか N は名前の並びの後ろ（390 で 2 人＋ほか 1＝写しの形）", p1.names === "写し キャスト5・写し キャスト6 ほか 1", p1);
+const many = headCastPartsOf(row, headCastMaxUnitsOf(390)), manyLine = headCastLineOf(row, headCastMaxUnitsOf(390));
+check("hc(4-3) ほか N の数え方は今のまま（札＋「・」＋名前の並び＝headCastLineOf の字）", `${many.label}・${many.names}` === manyLine, { many, manyLine });
+check("hc(4-4) 入る時は全員・ほか なし", headCastPartsOf({ kind: "jonai", label: "場内", names: ["あい", "みく"] }, 60).names === "あい・みく");
+check("hc(4-5) 札と名前は別の要素（.nox-headcasts-kind／.nox-headcasts-names・data-head-cast-kind）",
+  rb.includes("<span className=\"nox-headcasts-kind\" data-head-cast-kind={r.kind}>{pt.label}</span><span className=\"nox-headcasts-names\">{pt.names}</span>"));
+check("hc(4-6) 札の形（小さな字・枠・名前との間 margin-right）", /\.nox-headcasts-kind \{[^}]*font-size: 10\.5px[^}]*margin-right: 8px[^}]*border: 1px solid var\(--line\)[^}]*border-radius: 999px/.test(css));
+check("hc(4-7) 押すと「指名・席」のタブは今のまま（行のボタンの onClick）", (rb.match(/data-head-cast-row=\{r\.kind\} title="指名・席のタブを開く" onClick=\{\(\) => setDtab\("nom"\)\}/g) || []).length === 1);
 
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-head-casts OK (${pass} checks)`);
