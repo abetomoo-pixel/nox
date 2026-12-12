@@ -39,7 +39,7 @@ check("g10(2) 「入金済みのため時間料金は凍結されています」
 check("g10(3) 断りの字は相談役の字のまま", e2.includes('export const STARTED_AT_PREPAY_NOTE = "先払いの後は開始の時刻を直せません（訂正は取消から）";'));
 check("g10(3) 断りの字は先払いだけの時に 2 か所とも出す", rb.split("prepayOnly && <span data-started-fix-prepay=\"1\"").length - 1 === 2);
 // (4) 旗
-check("g10(4) MIG_0315_APPLIED は false（mig 0315 を本番に当てた後に true）", /export const MIG_0315_APPLIED = false;/.test(flag));
+check("g10(4) MIG_0315_APPLIED は true（0315 を 2026-12-13 03:04:01 に本番に当てた後）", /export const MIG_0315_APPLIED = true;/.test(flag));
 check("g10(4) mig0315On は案 Y の旗の後", flag.includes("export function mig0315On(): boolean { return override0315 ?? (MIG_0315_APPLIED && migLeaveYOn()); }"));
 // (5) mig 0315 の形
 check("g10(5) mig は begin と commit が 1 組", mig.split("\nbegin;\n").length === 2 && mig.split("\ncommit;\n").length === 2);
@@ -75,7 +75,7 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
     cs.includes("p_valid_from: mig0316On() ? validFrom : planValidFromArgOf(validFrom, cp?.valid_from) });") && cb.includes("p_valid_from: planForm.from });"));
   check("g10(8-7) 入口は月の 1 日：体入・報酬型の保存（旗のとき）・本採用は cast_trial_decide が決めて字を出す",
     cb.includes("p_valid_from: te ? te.from : trialAdd.start });") && cb.includes("p_valid_from: re ? re.from : null });") && cb.includes("const he = mig0316On() && mig0201cOn() ? planEntryMonthOf(today.slice(0, 7), await planMinRead(c.store_id)) : null;"));
-  check("g10(8-8) 旗 MIG_0316_APPLIED は false（0316 を本番に当てた後に true）", /export const MIG_0316_APPLIED = false;/.test(flag) && flag.includes("return override0316 ?? (MIG_0316_APPLIED && mig0205On());"));
+  check("g10(8-8) 旗 MIG_0316_APPLIED は true（0316 を 2026-12-13 03:04:17 に本番に当てた後）", /export const MIG_0316_APPLIED = true;/.test(flag) && flag.includes("return override0316 ?? (MIG_0316_APPLIED && mig0205On());"));
   check("g10(8-9) mig 0316：begin と commit が 1 組・作り直すのは set_cast_plan と cast_trial_decide の 2 本・grant の形",
     m16.split("\nbegin;\n").length === 2 && m16.split("\ncommit;\n").length === 2 && (m16.match(/CREATE OR REPLACE FUNCTION/g) ?? []).length === 2
     && m16.includes("revoke execute on function public.set_cast_plan(uuid, uuid, jsonb, date) from public, anon;") && m16.includes("grant execute on function public.cast_trial_decide(uuid, text, uuid, date) to authenticated;"));

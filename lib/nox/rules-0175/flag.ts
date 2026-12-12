@@ -580,13 +580,13 @@ export function __setOpenEstForTest(v: boolean | null): void { overrideOpenEst =
 /** ★0315（門 10・相談役 12/12 23:40 の 1-a）: 指名の種別の変更（指名料・同伴料の自動の行）と紹介を外すのを、先払い（leave_id 付きの入金）の後も止めない。
  *  false＝今のまま（入金が 1 件でもあれば止める・先払いも数える）。true＝先払いを数えない（ふつうの入金はどの会計でも止める＝DB の v_paycnt と同じ）。
  *  mig 0315 を本番に当てて検証の全行が ok の後に true（画面だけ先に開くと押せて DB が 'has payments' で断る）。 */
-export const MIG_0315_APPLIED = false;
+export const MIG_0315_APPLIED = true; // ★門 10: 0315 を 2026-12-13 03:04:01 に CC が本番に適用（相談役 12/13 03:00 の合図）
 let override0315: boolean | null = null;
 export function mig0315On(): boolean { return override0315 ?? (MIG_0315_APPLIED && migLeaveYOn()); }
 export function __set0315ForTest(v: boolean | null): void { override0315 = v; }
 /** ★0316（食い違い 9・相談役 12/13 00:20）: 待遇プランの切替日＝2 つの画面で選べる月を同じに（確定した月は選べない）・同じ月は上書き・入口（報酬型の保存・体入・本採用）は月の 1 日。
  *  false＝今のまま。mig 0316（set_cast_plan の同じ月の上書き・cast_trial_decide の月の 1 日）を本番に当てて検証の全行が ok の後に true。 */
-export const MIG_0316_APPLIED = false;
+export const MIG_0316_APPLIED = true; // ★門 10: 0316 を 2026-12-13 03:04:17 に CC が本番に適用（相談役 12/13 03:00 の合図）
 let override0316: boolean | null = null;
 export function mig0316On(): boolean { return override0316 ?? (MIG_0316_APPLIED && mig0205On()); }
 export function __set0316ForTest(v: boolean | null): void { override0316 = v; }
