@@ -29,7 +29,7 @@
 | 19-09 | ア | 一部 | casts-board.tsx:1630-1635「紐付けを解除」・staff-board.tsx:263 | キャストやスタッフの LINE をつなぐ・外す | 1 |
 | 19-10 | ア | 一部 | line-config-panel.tsx:136「ログイン可／通知可」・:204・casts-board.tsx:117 | LINE の通知が届かない | 2 |
 | 22-01 | ア | できる | nav.ts:57-58「キオスク端末」・kiosk-device-panel.tsx:362「アカウントを発行」 | 店の端末を用意したい | 1 |
-| 22-02 | イ | できる | lib/nox/kiosk/device-errors.ts:8（3 台）・kiosk-device-panel.tsx:332 | 店の端末は何台まで使えるか | 3 |
+| 22-02 | イ | できる | lib/nox/kiosk/device-errors.ts:10・15（5 台＝束 N1）・kiosk-device-panel.tsx:340 | 店の端末は何台まで使えるか | 3 |
 | 22-03 | ア | できる | kiosk-device-panel.tsx:332「認証情報は発行時に一度だけ表示されます」・:306「認証情報を再発行」 | 端末の ID とパスワードを無くした | 1 |
 | 22-04 | イ | できる | kiosk-device-panel.tsx:284「全タイル（打刻・レジ・シフト・在庫・日報）」・layout.tsx:194 | 店の端末でできること | 1 |
 | 22-05 | イ | できる | master/kiosk-pin-panel.tsx:199 | キャストの PIN とスタッフの PIN の違い | 1 |

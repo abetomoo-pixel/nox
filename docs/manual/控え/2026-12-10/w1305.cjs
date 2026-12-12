@@ -1,0 +1,23 @@
+// 377 を絵なしの直った・124 と記事 54 の削除の字・引き継ぎの表（相談役 12/10 13:05）
+const fs=require('fs');
+const rep=(s,a,b)=>{if(s.split(a).length!==2)throw new Error('x '+a.slice(0,40));return s.replace(a,b);};
+const LOG='docs/tmp/plan_1203/S2/check_377_124del_1210.log（sha256 52d4f78228f73f62b6c7da5e74a9605b000bd0ce442413a864ad192eee809ab6）';
+let f='食い違い.md';let L=fs.readFileSync(f,'utf8').split('\n');let k=0;
+L=L.map(l=>{if(!/^[|] 377 [|]/.test(l))return l;const c=l.split('|');if(c.length!==11)throw 1;if(c[5].includes('check_377'))throw 2;
+ c[5]=' '+c[5].trim()+'（12/10 相談役の決め・マニュアル用 CC が 297a2595 で行を開いた：本番の画面から起こす道が無い＝字は app/api/auth/retire/route.ts:124 が ban の後の auth_sessions_revoke（0273_auth_sessions_revoke_114.sql:16）の失敗の時だけ返す warn。関数の断りのうち、まだ在籍中・ほかの役あり・無いは route が先に止める（route.ts:66・:71・:105・:111）・役とデモは route の柵（:35・:37）。店長の自店の照合（0273:49）は route に無いが、画面の一覧は RLS で自店だけ（キャスト 0201n_cast_roster.sql:40-44・スタッフ 0001_f0_auth_core.sql:223-229）＝画面から他の店の人には押せない。起きるのは DB の不調の時だけ。ビルドの字＝'+LOG+' の 12:29:58・12:30:04・12:30:10 の行＝本番の今のビルド ZWf1pLmudNV2DQX_14uXt の /staff と /casts のチャンク 7204-6a45875c9986262a.js に字「（ログインは止めました。ただ、開いている画面のログインを切れませんでした…）」が在る（開発の CC が外から読んだ・12/10）） ';
+ const old=c[7].trim();if(!old.startsWith('残っている'))throw 3;
+ c[7]=' 直った（行と本番のビルドの字で確かめた・絵なし・相談役 12/10）：束 L の画面が warn を読む＝casts-board.tsx:627・:642・staff-board.tsx:247（297a2595 で行を開いた）（前：'+old+'） ';k++;return c.join('|');});
+if(k!==1)throw 4;let s=L.join('\n');
+s=rep(s,'削除の失敗の字（device-errors.ts:31 KIOSK_AUTH_DELETE_FAIL_TEXT）は log で確かめていない','削除の失敗の字（device-errors.ts:31 KIOSK_AUTH_DELETE_FAIL_TEXT）も本番のビルドに在る（12/10）＝'+LOG+' の 12:30:10 の行（/master/system?tab=devices のチャンク page-c6e0db35898d37c9.js）');
+fs.writeFileSync(f,s);
+f='q/54_kiosk_lost.md';s=fs.readFileSync(f,'utf8');
+s=rep(s,'（lib/nox/kiosk/device-errors.ts:31・ビルドの字は確かめていない）','（lib/nox/kiosk/device-errors.ts:31・字は本番のビルドに在る＝docs/tmp/plan_1203/S2/check_377_124del_1210.log・12/10）');
+fs.writeFileSync(f,s);
+f='引き継ぎ_1210.md';s=fs.readFileSync(f,'utf8');
+s=rep(s,'初めは 378（§104）。377 はビルドの字の確かめ待ち（届いたら同じ形）。','初めは 378（§104）・377（§107）。');
+s=rep(s,'| 外 | 122 | 32 | 84 | 7 | 2 | 4 | 251 |','| 外 | 121 | 32 | 85 | 7 | 2 | 4 | 251 |');
+s=rep(s,'- 12/10 に動いた物（外）：382＝読み違い（§100）・378＝絵なしの直った（§104）。','- 12/10 に動いた物（外）：382＝読み違い（§100）・378＝絵なしの直った（§104）・377＝絵なしの直った（§107・12/10 13:05）。');
+const row1='| 1 | 377 のビルドの字 | 開発の CC が本番のビルドに字が在る事を確かめる（124 の削除の失敗の字＝device-errors.ts:31 と一緒）。届いたら 377 を 378 と同じ「絵なしの直った」の形に（相談役の知らせの後） | §104・§105 |\n';
+s=rep(s,row1,'');
+s=rep(s,'- 1207 の 3 節のうち、もう解けた物（','- **解けた（12/10 13:05・§107）**：元の 1 行目「377 のビルドの字」＝log check_377_124del_1210.log が届いた＝377 は「直った（行と本番のビルドの字で確かめた・絵なし・相談役 12/10）」・124 の削除の失敗の字（device-errors.ts:31）もビルドに在る＝124 の根拠と記事 54 の :22 を「在る（12/10）」に直した。\n- 1207 の 3 節のうち、もう解けた物（');
+fs.writeFileSync(f,s);console.log('ok');

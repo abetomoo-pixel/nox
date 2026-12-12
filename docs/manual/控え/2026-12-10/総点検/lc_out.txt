@@ -1,0 +1,246 @@
+#### 37 レジ › 会計タブ › 割引・無料（会計まで許可されたキャスト）｜動き：画面はキャストのセッションを「スタッフ」として扱うので、キャストにも割引の欄と「申請／即時適用」が出る。押すと「申請に失敗: 権限がありません」。
+  register-board.tsx:736 [51f92856] ずれ → 798｜前：: { to: MSG_PAY, kind: "ok", text: `カード手数料 ${yen(amount)}（${surchargeR
+  register-board.tsx:3777 [51f92856] ずれ → 4230｜前：旧は h3 単独で、何をする面なのかの説明が無かった。文言は実装の挙動どおり（発明しない）。 */}
+  cast-register-panel.tsx:144 [51f92856] 同じ｜前：<p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>
+  cast-register-panel.tsx:190 [HEAD] 同じ｜前：</span>
+#### 46 スタッフ › 権限チップ「バック」｜動き：スタッフが開ける画面でバックの表を読む所が見つからない。付けても見える物が無い疑い。
+  staff-board.tsx:500 [51f92856] ずれ → 531｜前：title={m.role !== "staff" ? "管理者/店長は役職で権限固定（権限の切替の対象外）" : `${label}権限を
+#### 47 スタッフ › 権限チップ｜動き：チップに印が無い。「締め」「解除」のチップには何ができるかの説明が無い。同じ行に在籍の「解除」と権限の「解除」の 2 つが出る。
+  staff-board.tsx:69 [51f92856] 字が替わった｜前：const PERM_DEFS: Array<[ PermKey, string ]> = [
+  staff-board.tsx:468 [HEAD] 同じ｜前：
+  staff-board.tsx:499 [51f92856] ずれ → 530｜前：disabled={m.role !== "staff" || busy || !m.is_active}
+#### 49 初期設定 STEP 8 の説明｜動き：キャストの詳細には許可の枠が無い（リンクだけ）。許可の枠はキャスト会計の許可の画面の 4。呼び名も「使わない／注文まで／会計まで」と「OFF／注文のみ／会計まで」で違う。
+  v5.ts:40 [51f92856] ずれ → 69｜前：export const RATE_SLIDE_BASE_UNTIL_TIERS = "段を入れるまでは基本の時給で計算されます";
+  setup-wizard.tsx:712 [51f92856] ずれ → 732｜前：{!isOwner && <p style={{ ...note, margin: "6px 0 0" }}>同意はオーナーだけができます<
+  cast-register-panel.tsx:149 [51f92856] 同じ｜前：<h3 style={h3}>4. キャスト別の許可</h3>
+#### 50 サイドメニューの出し分け｜動き：メニューはページ全体を読み込み直したときに組み直される。権限を外されたスタッフのメニューに古い項目が残ることがある（押すとページの判定で戻される）。
+  page-gate.ts:1 [51f92856] 同じ｜前：// ★教訓142（2026-11-11 確定・相談役）＋夜便レーン 1: レイアウトに置いた柵は画面の移動（Link）では効かない（App
+#### 73 レジ › 会計 › カスタム明細を追加｜動き：マイナスは入らず、値引きは足せない（値引きは「割引・無料」）。
+  register-board.tsx:3757 [51f92856] ずれ → 4210｜前：{extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 延長シ
+  grouped-number-input.tsx:27 [51f92856] 同じ｜前：onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ""))}
+#### 75 日報 › 現金支払の内訳 › 送りの記録｜動き：退勤したかどうかに関わらず、いつもこの文が出る。
+  cash-payout-issue.tsx:63 [51f92856] 同じ｜前：const { error } = await supabase.rpc("transport_issue_bulk", { p_store
+  okuri-out-dialog.tsx:29 [51f92856] ずれ → 31｜前：/** ★便 X13-G W-24 ②: 説明文の差し替え（日報の内訳から開いたとき＝退勤とは無関係） */
+#### 85 メールでのパスワードの再設定｜動き：再設定は最初のパスワード変更の印を外さない。初期パスワードをもらった人が再設定すると、次に「お店から渡された初期パスワードのままです…」が出て、もう一度変えさせられると読める。
+  route.ts:30 [51f92856] 同じ｜前：const { error } = await admin.auth.admin.updateUserById(user.id, { pas
+  route.ts:33 [51f92856] 同じ｜前：const { error } = await admin.auth.admin.updateUserById(user.id, { pas
+#### 87 LINE のログイン（在籍解除・退店した人）｜動き：在籍解除したスタッフや在籍外の人にも同じ文が出る。
+  liff-bridge.tsx:25 [51f92856] ずれ → 26｜前：if (/no_login/.test(code)) return "紐付けは済みましたが、ログインの登録がまだです。お店に「招待」を依頼し
+  subject.ts:14 [51f92856] 字が替わった｜前：if (c.is_active === false) return { error: "no_login" }; // ★0228（#62）
+#### 90 スタッフ › 初期パスワードを出し直す（メールの無い店長）｜動き：出し直しのボタンは役割がスタッフの人にしか出ず、関数も店長を断る。メールの無い店長がパスワードを忘れたときの画面の道が無い。
+  staff-board.tsx:530 [51f92856] ずれ → 563｜前：</div>
+  staff-board.tsx:12 [HEAD] 同じ｜前：import AddButton from "@/components/ui/add-button"; // ★便 M5b M-55
+  staff-board.tsx:13 [HEAD] 同じ｜前：export const STAFF_ADD_DEMO_NOTE = "デモ環境ではスタッフを追加できません（本番ではここから登録→招待まで
+#### 91 パスワードの再設定（自動の ID）｜動き：「…nox.local」の自動の ID にはメールが届かないが、同じ文が出る。
+  page.tsx:31 [51f92856] ずれ → 36｜前：// 文言は結果に関わらず同じ（メールの有無を漏らさない）。送信の失敗（回数制限など）だけは別の文言
+  forgot.ts:2 [51f92856] 同じ｜前：export const FORGOT_SENT_TEXT = "送信しました。登録のあるメールアドレスには、パスワード再設定の案内が届きま
+#### 96 店舗設定（店長が開いたとき）｜動き：中身はオーナーだけに描くので、店長には見出しの下が空になる。「オーナーだけ」の一言も出ない。
+  store-profile-panel.tsx:235 [51f92856] ずれ → 232｜前：{isOwner && card1 && (
+  store-profile-panel.tsx:338 [51f92856] ずれ → 325｜前：{isOwner && opsCard && (
+  store-profile-panel.tsx:493 [HEAD] 同じ｜前：
+  page.tsx:93 [51f92856] ずれ → 96｜前：{tab === "info" && <StoreProfilePanel stores={stores} isOwner={isOwner
+  page.tsx:111 [HEAD] 同じ｜前：{tab === "pay" && <StoreProfilePanel stores={stores} isOwner={isOwner}
+#### 105 給与 › スタッフ（店長）｜動き：ほかの店長と自分の行にも出て、押すと「権限がありません」。源泉区分の失敗は「源泉区分の保存エラー: forbidden」と英語のまま。
+  staff-work-panel.tsx:165 [51f92856] ずれ → 186｜前：}).sort((a, b) => a.store.localeCompare(b.store) || a.name.localeCompa
+  staff-work-panel.tsx:202 [HEAD] 同じ｜前：//   外れる額（読み込んだ契約の 1 本＋行）が 0 より大きければ、保存の前に確かめる。
+#### 107 給与 › 勤怠（スタッフ）（契約の無い店）｜動き：確定額を凍結するのは契約のある人だけ。1 人も契約が無いと凍結は 0 行で、「支払い済みにする」が「先にこの月を確定してください」で断られる。
+  staff-work-panel.tsx:304 [ed4eaf0b] ずれ → 318｜前：if (dayEdit.punches && ((dayEdit.inHm.trim() && !inIso) || (dayEdit.ou
+  staff-work-panel.tsx:317 [HEAD] 同じ｜前：const outIso = dayEdit.punches && dayEdit.outHm.trim() ? staffHmToIso(
+  staff-work-panel.tsx:351 [HEAD] 同じ｜前：setAttMsg({ kind: "success", text: "支払い済みを取り消しました" }); await load();
+  staff-work-panel.tsx:356 [HEAD] 同じ｜前：const { error } = await supabase.rpc("staff_punch_cancel_out", { p_mem
+  staff-work-panel.tsx:200 [HEAD] 同じ｜前：// ★決め 3（2026-11-28 Agoora）: 月給・日給の人には固定手当を足さない＝月給・日給で保存するときは、固定手当（契約の
+  labor-payment.ts:9 [ed4eaf0b] 同じ｜前：export const staffPayMarkableOf = (i: { managerUp: boolean; locked: bo
+  labor-payment.ts:2810 [HEAD] 同じ｜前：
+  labor-payment.ts:12 [HEAD] 同じ｜前：export const STAFF_PAID_UNLOCK_NOTE = "支払い済みの月は確定を解除できません（先に支払い済みを取り消し
+  labor-payment.ts:12 [HEAD] 同じ｜前：export const STAFF_PAID_UNLOCK_NOTE = "支払い済みの月は確定を解除できません（先に支払い済みを取り消し
+  labor-payment.ts:13 [HEAD] 同じ｜前：/** ★r3 107（12/8 の決め＝小さい物の残りの表）: 確定額（staff_labor_confirmed）は契約のある人だけ凍る
+#### 115 LINE 連携 › 月の送信上限｜動き：お知らせはこの上限で LINE を止める。シフトの通知はどれも上限を見ない。説明どうしも決定（台帳:5868）とも合わない。
+  liff-endpoint.ts:67 [51f92856] 字が替わった｜前：export const LINE_LIMIT_NOTE = "上限を超えそうでも、アプリから通知を止めることはありません（LINE 側が 
+  push-forecast.ts:26 [51f92856] 字が替わった｜前：const base = st === "over" ? `今月の上限（${limit.toLocaleString()} 通）に達しました
+  notices-board.tsx:221 [51f92856] 同じ｜前：let sendLine = fLine;
+  notices-board.tsx:12 [HEAD] 同じ｜前：import * as t from "@/lib/nox/ui/theme";
+  notices-board.tsx:13 [51f92856] 同じ｜前：import Toast from "@/components/ui/toast";
+#### 131 日払いの発行済みの一覧｜動き：合計は取消を除くが、件数は取消を含めて数える。
+  daily-pay-form.tsx:115 [ed4eaf0b] ずれ → 114｜前：const live = activeRowsOf(paid ?? []); // ★便 P175-prep P-2: 合計は取消済みを除く
+  daily-pay-form.tsx:191 [HEAD] 同じ｜前：</div>
+  daily-pay-form.tsx:2810 [HEAD] 同じ｜前：
+  daily-pay-form.tsx:12 [HEAD] 同じ｜前：import { createClient } from "@/lib/supabase/client";
+#### 139 待遇プラン「前借り（貸付）の取扱いに同意」｜動き：「時給・最低保証」が OFF の店ではこの節が出ず、同意を付けられないと読める（65 と関連）。
+  plan-editor.tsx:433 [51f92856] ずれ → 442｜前：)}
+  plan-editor.tsx:442 [HEAD] 同じ｜前：)}
+  plan-editor.tsx:12 [HEAD] 同じ｜前：import * as t from "@/lib/nox/ui/theme";
+  plan-editor.tsx:13 [HEAD] 同じ｜前：import MoneyInput from "@/components/ui/money-input"; // ★便 X-12-1（起票9
+#### 161 レジ › ドリンク申告（キャストが開いたとき）｜動き：キャストのレジのフロアに自分の申告が出て、「承認」「却下」が押せる。押すと「権限がありません」。
+  drink-claim-queue.tsx:104 [51f92856] ずれ → 114｜前：// pending 0 件なら出さない（fail-closed 表示＝can_register OFF の staff も RLS で 0
+  drink-claim-queue.tsx:119 [HEAD] 同じ｜前：const inp: React.CSSProperties = { ...t.input, width: "auto", padding:
+  drink-claim-queue.tsx:37 [HEAD] 同じ｜前：const key = nomKey ?? one(c.checks)?.nom_type ?? "free"; // DB の coale
+#### 179 店の端末 › タイル「在庫」「シフト」｜動き：「在庫」は店長以上・「シフト」はシフトの許可のある人しか入れず、スタッフが PIN で入るとホームへ戻される。「名前を選んで入る」の一覧にオーナーも出るが、タイルの入口ではオーナー
+  kiosk.ts:10 [51f92856] 同じ｜前：export const KIOSK_FEATURE_HREF: Record<KioskFeature, string> = { punc
+  kiosk.ts:80 [HEAD] 同じ｜前：return { phase: "pin", message: "PIN が違います" };
+  layout.tsx:25 [51f92856] 同じ｜前：if (!(role === "owner" || role === "manager")) redirect("/dashboard");
+  page.tsx:23 [51f92856] 字が替わった｜前：if (canShift !== true) redirect("/dashboard");
+  route.ts:25 [51f92856] 同じ｜前：const status = /forbidden/.test(m) ? 403 : /not bound|device bound|no 
+#### 188 給与 › 勤怠（キャスト）› 1 人の表・CSV｜動き：1 人の表と CSV の「遅刻」は伝票の同伴を重ねず、合計表と要約の遅刻の数は重ねる。同伴の日に表は「遅刻」・数には入らない。
+  attendance-board.tsx:188 [51f92856] 同じ｜前：<p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }}>
+  attendance-board.tsx:201 [HEAD] 同じ｜前：<td className="opt num" style={{ ...t.td, textAlign: "right" }}>{c.pay
+  attendance-board.tsx:235 [HEAD] 同じ｜前：<span className="num" style={{ fontSize: 12.5, color: "var(--sub)" }} 
+  kintai-sheet.ts:48 [51f92856] 同じ｜前：admin.from("attendance").select("cast_id, date, status, eta, reason, s
+  kintai-sheet.ts:106 [HEAD] 同じ｜前：punches: ((punchR.data ?? []) as Rec[]).filter((p) => p.cast_id === c.
+  attendance-sheet.ts:123 [51f92856] ずれ → 125｜前：const built = buildMatchInput({ punches: input.punches, shifts: input.
+  collect.ts:399 [51f92856] ずれ → 450｜前：//   mig0101 で status が 3値化（planned→proposed→confirmed）されたが、中間 status（
+  collect.ts:429 [HEAD] 同じ｜前：if (r.nom_kind === "hon") { if (pct === 100) x.hon100 += 1; else if (p
+#### 201 レジ › 「お客様を選ぶ」（会計の許可だけのスタッフ）｜動き：お客様の読み取りは顧客の許可の軸なので、会計だけのスタッフには既にいるお客様が 0 件。新規登録はできるので同じ人を二重に登録しやすい。
+#### 208 顧客一覧の窓 › ボトル（会計前のキープ）｜動き：active と empty 以外は全部「撤去」と出る。会計前の行で保存すると「状態の指定が不正です」。タブの「ボトル（N）」は会計前を数えない。
+  customers-board.tsx:292 [51f92856] 同じ｜前：p_bottle_name: btlPick.bottle_name ?? null,
+  customers-board.tsx:649 [HEAD] 同じ｜前：</div>
+  customers-board.tsx:756 [51f92856] ずれ → 757｜前：期限 {b.expires_on}{b.expires_on < today ? "（超過）" : ""}
+  customers-board.tsx:175 [HEAD] 同じ｜前：const loadDetail = useCallback(async (id: string) => {
+#### 224 店舗設定 › シフト運用 › 送り返しの自動確定｜動き：自動確定では本人に通知が行かない。変更履歴に「shift.auto_confirm」が英語のまま出る。
+  route.ts:24 [51f92856] ずれ → 53｜前：const hours = autoConfirmHoursOf((s.settings_json ?? null) as Record<s
+  shift-board.tsx:209 [51f92856] ずれ → 200｜前：}
+  shift-board.tsx:582 [HEAD] 同じ｜前：useEffect(() => { const id = pendingAddCast.current; if (!id) return; 
+#### 226 シフト（休み希望を「見送り」）｜動き：店の日の窓では「不可」のまま（withdrawn 以外を全部数える）。両方の意味が合わない。
+  day-state.ts:40 [51f92856] ずれ → 41｜前：if (wish.status === "rejected") return { key: "rejected", mark: WISH_S
+  day-add-panel.tsx:123 [51f92856] 字が替わった｜前：const dayWishes = wishes.filter((w) => w.date === date && w.status !==
+  half-hour.ts:64 [51f92856] 同じ｜前：if (wishesOfDay.some((w) => (w.kind ?? "work") === "off")) return { st
+#### 239 日報 › 売掛 › 給与天引き（一部を回収した売掛・同じ方針の店）｜動き：見込みの残額は回収した分を引かず、確定の関数は「額 − 回収済み」を上限にして超えると 'bad receivable' で止める。確定が英字のまま失敗すると読める。
+  report-board.tsx:914 [51f92856] ずれ → 919｜前：arFilter === "overdue" ? (!!r.due && r.due < today)
+  collect.ts:517 [51f92856] ずれ → 570｜前：//   古い順＝coalesce(deduct_period, biz_date-period) asc, created_at asc,
+  collect.ts:531 [HEAD] 同じ｜前：// ★X-13-27（便 X-13d-2a）: 不整合・退勤なしは今日までの営業日だけ（未来日の確定シフトは数えない＝純関数 anomal
+  collect.ts:158 [HEAD] 同じ｜前：for (const p of (plansR.data ?? []) as unknown as Record<string, unkno
+  route.ts:12 [HEAD] 同じ｜前：import { BAD_CALC_PERIOD, BAD_CALC_PERIOD_NOTE, finalizeGuardOf, notEn
+  route.ts:13 [HEAD] 同じ｜前：import { shortfallSyncRowsOf } from "@/lib/nox/payroll/shortfall-sync"
+#### 260 機密・税務情報 › 廃棄済みの表示｜動き：「（方法: overwrite_null）」と英字のまま出る。
+  sensitive-tax-panel.tsx:361 [51f92856] 字が替わった｜前：廃棄済み {new Date(discarded.at).toLocaleDateString("sv-SE", { timeZone: "
+#### 264 待遇プラン › シミュレーション｜動き：判定期間（月次・半月）・歩合の段の表・店が止めた売上歩合・時間帯の時給・報酬率・対象ランク・源泉区分を読まない。
+  simulator-panel.tsx:181 [51f92856] 字が替わった｜前：※確定給与と同じ計算式で試算します（保存されません）。実績ではなく仮の数字を入れて手取りの目安を見るものです。
+  sim-data.ts:68 [51f92856] 字が替わった｜前：const PLAN_COLS = "id, name, base, hon_back, jonai_back, dohan_back, s
+  sim.ts:54 [51f92856] ずれ → 55｜前：export function simulate(inp: SimInput): PayResult {
+#### 265 マイページ・給与の右の欄「来期の時給見込み」｜動き：判定のタイミングと判定期間を見ない。当期の累計で判定するプランは今期の段をそのまま出し、日次のプランは月の合計を 1 日の段に当てる。
+  lib/nox/cast/next-wage.ts：パスが 1 つに決まらない（0）
+  current-wage.ts:28 [51f92856] 同じ｜前：export const MINE_NEXT_WAGE_NOTE = "この期の結果で決まる、次の期の時給です（期の締めで確定します）";
+  current-wage.ts:12 [HEAD] 同じ｜前：
+  current-wage.ts:13 [HEAD] 同じ｜前：export type WageDayLike = { d?: number; hours?: number; hourly?: numbe
+#### 266 待遇プラン › 歩合の段の表｜動き：売上スライドとポイントスライドが OFF で報酬率のプランも無い店はタブごと出ず、段の歩合を設定できない。
+  plan-editor.tsx:559 [51f92856] 字が替わった｜前：{on.backTab && <BackTab backs={backs} isManagerUp={isOwner} storeId={s
+  plan-editor.tsx:611 [HEAD] 同じ｜前：setMsg(`報酬の軸を「${label}」にしました`); setAxisDraft(null); await reload();
+  plan-board.tsx:127 [51f92856] ずれ → 128｜前：const tabOn = (k: TabKey) => k === "base" ? isSectionOn(settings, "pla
+  store-systems.ts:170 [51f92856] 同じ｜前：export const salesSlideOn = (s: StoreSettings): boolean => isSystemOn(
+#### 271 給与 › ノルマ未達の提案「除外する」（run の無い月）｜動き：画面の中だけで、読み直すと提案が戻る。
+  norm-proposals.tsx:122 [51f92856] 同じ｜前：if (mig0183On() && runId) { // ★便 M-7: 除外も意思として保存（理由必須）
+#### 288 分析のページ全体の注記｜動き：同じページのランキング・キャストの表・売上カテゴリ・商品売上（明細）・時間帯は、締めていない日の会計済み伝票も数える。
+  analytics-board.tsx:714 [51f92856] ずれ → 736｜前：{/* ★裁定161（v2.1 A7）: 集計前提の注記3行＋速報導線（モックの4行のうち「人件費: 給与未確定分は概算」は
+  analytics-board.tsx:175 [HEAD] 同じ｜前：const [arCollected, setArCollected] = useState(0);
+  analytics-board.tsx:96 [HEAD] 同じ｜前：/** 前月の 'YYYY-MM'（前月同期比の対象）。 */
+  analytics-board.tsx:179 [HEAD] 同じ｜前：// ★B6-11: 前月・前年同月の KPI 5 値（差分行用・当月経路とは別 state＝当月の 5 値は不変）
+#### 291 日報 › 締め済みの日を選んだときの「売上（暫定）」「プレビュー（いまの見込み・｜動き：締め済みの日でも伝票から計算し直した値を出す。締めた後に会計や取消があった日は、一覧の売上と違う。
+  report-board.tsx:219 [51f92856] 同じ｜前：const [cancelCount, setCancelCount] = useState<number | null>(null);
+  report-board.tsx:1086 [HEAD] 同じ｜前：</Modal>
+  report-board.tsx:1221 [HEAD] 同じ｜前：{preview && previewSales > 0 && (() => {
+#### 293 分析 KPI「人件費率（概算）」｜動き：確定か支払済みの給与の値しか出さない（未確定は「—」）。
+  analytics-board.tsx:745 [51f92856] ずれ → 770｜前：{diffRow("per", "amount")}
+  labor-cost.ts:45 [51f92856] 同じ｜前：export function laborRatePct(state: LaborState, gross: number, sales: 
+#### 305 分析 › 月間目標（0 円）・全店舗で集計｜動き：目標を 0 円で保存でき、カードが「null%」と出る。「全店舗で集計」に印を付けると、商品売上（明細）と注目ポイントも黙って全店になる。
+  analytics-board.tsx:392 [51f92856] ずれ → 407｜前：
+  analytics-board.tsx:548 [HEAD] 同じ｜前：m.set(k, (m.get(k) ?? 0) + Number(r.sales));
+  analytics-board.tsx:704 [HEAD] 同じ｜前：return (
+  analytics-board.tsx:755 [HEAD] 同じ｜前：<div className="sub">
+  analytics-board.tsx:882 [HEAD] 同じ｜前：const v = catSums.cats[k];
+  analytics-board.tsx:917 [HEAD] 同じ｜前：const pt = productTimeOf(catSums);
+  analytics-board.tsx:96 [HEAD] 同じ｜前：/** 前月の 'YYYY-MM'（前月同期比の対象）。 */
+#### 325 レジ › 予約（店が 2 つ以上・日付）｜動き：予約の一覧と客の候補を店で絞らない。他の店の客を選ぶと「予約の追加に失敗: invalid customer」と英語のまま。日付は営業日ではなく暦日で区切る（0 時を過ぎると「本日
+  reservation-panel.tsx:213 [ed4eaf0b] ずれ → 216｜前：const { data: rs } = await supabase
+  reservation-panel.tsx:76 [HEAD] 同じ｜前：// RPC エラーの日本語化（席予約系）
+  reservation-panel.tsx:123 [HEAD] 同じ｜前：
+  reservation-panel.tsx:152 [HEAD] 同じ｜前：// E8-1 ⑥: 日付スコープ（7日バー・null=全件）＋検索＋状態絞り込み（旧「取消も表示」チェックを置換）
+  reservation-panel.tsx:163 [HEAD] 同じ｜前：const [cutoffHm, setCutoffHm] = useState("06:00");
+  reservation-panel.tsx:600 [HEAD] 同じ｜前：return (
+  reservation-panel.tsx:678 [HEAD] 同じ｜前：<button style={{ ...btnDark, minHeight: 48 }} disabled={busy} data-rsv
+  reservation-panel.tsx:414 [HEAD] 同じ｜前：// ★裁定378（GV-B W-8）: 選んだキャストが予約の担当と違う／種別を変えた→開いた伝票の名簿を check_set_nomin
+  reservation-panel.tsx:2810 [HEAD] 同じ｜前：
+  reservation-panel.tsx:12 [HEAD] 同じ｜前：// B-5 スライスA（mig0032）: (j) 定休日=UI 一次ブロック（保存ボタン無効+明示・二層目は RPC 'closed d
+  reservation-panel.tsx:12 [HEAD] 同じ｜前：// B-5 スライスA（mig0032）: (j) 定休日=UI 一次ブロック（保存ボタン無効+明示・二層目は RPC 'closed d
+  reservation-panel.tsx:13 [HEAD] 同じ｜前：//   (k) 営業時間外=黄色警告のみで送信可（RPC は通す=非対称・段25-9）・未設定の曜日は判定なし（後方互換）。
+#### 337 同伴・指名の数（分析・ホーム・日報・月報・マイページ）｜動き：数え方が 4 系統ある。伝票の代表の区分で数える画面は、本指名・場内の子の同伴を「同伴」に数えず、本指名の卓のフリーや外した子も「本指名」に 1 本数える。ホームの「本日の同伴」は
+  dashboard-board.tsx:182 [51f92856] ずれ → 203｜前：const present = atts.filter((a) => PRESENT.has(a.status));
+  dashboard-board.tsx:255 [HEAD] 同じ｜前：{isOwner && stores.length > 1 ? (
+  kintai-edit.tsx:24 [51f92856] 字が替わった｜前：export const ATT_STATUS_OPTIONS = [["", "変えない"], ["shukkin", "出勤"], ["
+  kintai-edit.tsx:175 [HEAD] 同じ｜前：
+  kintai-edit.tsx:4310 [HEAD] 同じ｜前：
+  kintai-edit.tsx:12 [HEAD] 同じ｜前：import { dedAmountLabelOf, DAY_RULE_JA } from "@/lib/nox/payroll/deduc
+  kintai-edit.tsx:13 [HEAD] 同じ｜前：import DatePicker from "@/components/ui/date-picker"; // ★便 A M-67（教訓1
+#### 338 レジ › 指名の ⓘ・入金後の断りの文｜動き：離席・付け回しで ended になった行も数える。入金を取り消す操作は無い（71 と同じ型）。
+  register-board.tsx:1272 [51f92856] ずれ → 1372｜前：unit: (data.unit_price_snapshot as number | undefined) ?? null,
+  register-board.tsx:3228 [HEAD] 同じ｜前：<button type="button" style={t.btnPrimary56} disabled={rcptBusy} onCli
+  register-board.tsx:175 [HEAD] 同じ｜前：pay_group: string;
+  register-board.tsx:12 [51f92856] 同じ｜前：import { checkCustHeadOf } from "@/lib/nox/register/line-groups"; // ★
+  register-board.tsx:13 [51f92856] ずれ → 15｜前：import { bizClockOf, openEstimateOf, taxMarkOf, type EstimateRule, typ
+#### 347 右上の「登録名｜役割」（オーナー）・スタッフの名前（管理者）｜動き：スタッフ画面の一覧にオーナーの行は出ず、名前を直す関数も owner と admin を 'bad target' で断る。オーナーが自分の登録名・本名・口座を入れる場所が無い。
+  header-chips.tsx:143 [51f92856] 同じ｜前：</dl>
+  roles.ts:38 [51f92856] 同じ｜前：export const staffListRolesOf = (on: boolean): string[] => (on ? ["sta
+  self-profile.ts:16 [51f92856] 同じ｜前：if (role === "owner" || role === "admin") return "氏名・生年月日・振込先の口座は、管理者と
+#### 349 日報 › 日のタブ「売上ランキング（キャスト別）」｜動き：節を役割で絞らないので、スタッフと締めの許可のキャストにも分析へのリンクが出る。押すと入れずにホームへ戻る。
+  report-board.tsx:1331 [51f92856] ずれ → 1342｜前：
+  page.tsx:21 [51f92856] ずれ → 22｜前：const { role } = await getSessionRole();
+#### 350 ホーム「今日のシフト」のリンク・スタッフの権限の注記｜動き：シフトの許可の無いスタッフにもリンクが出て、押すと文なしでホームへ戻る（42 と同じ型）。シフトの許可のあるスタッフも、スタッフ（黒服）のシフトの配置・確定はできない（326）。
+  dashboard-board.tsx:307 [51f92856] ずれ → 333｜前：{/* ★裁定154（M12／M15）: 不足があるときは導線文言を「追加配置へ」に（遷移先は同じ /shift＝日付起点の配置面・裁定12
+  page.tsx:23 [51f92856] 字が替わった｜前：if (canShift !== true) redirect("/dashboard");
+  staff-board.tsx:499 [51f92856] ずれ → 530｜前：disabled={m.role !== "staff" || busy || !m.is_active}
+#### 377 キャストの退店・やり直し・スタッフの在籍解除（warn）｜動き：route は ban の後のセッションの削除に失敗すると 200 と warn を返すが、キャストの退店・やり直し・スタッフの在籍解除の画面は warn を読まず成功だけを出す（
+  route.ts:125 [3a2f2b22] 同じ｜前：return NextResponse.json({ ok: true, banned: true, sessions_revoked: t
+  casts-board.tsx:627 [3a2f2b22] 字が替わった｜前：else if (kind === "leave") { const j = (await res.json().catch(() => (
+  casts-board.tsx:642 [HEAD] 同じ｜前：setMsg(!res.ok ? "ログインの止めをやり直せませんでした（もう一度押してください）" : j.banned === fals
+  staff-board.tsx:240 [3a2f2b22] 字が替わった｜前：const j = (await res.json().catch(() => ({}))) as { banned?: boolean; 
+#### 380 料金・会計 › 一番下の注記の掛かる範囲｜動き：145 の丸め・手数料だけでなく、延長指名料（7）・指名料と同伴料（32）・延長のメニューの外の値にも掛かる。束 E 版 4 の後も字は替わらない（7・32・145 と同じ字）
+  pricing-board.tsx:1970 [3a2f2b22] ずれ → 1979｜前：{/* ★段②b: 「基本料金」タブは廃止＝編集はこのタブ内へ集約（D5）。読み取り専用の残りは営業日切替時刻のみ */}
+#### 381 報酬シミュレーター（336 の字の別の置き場）｜動き：336 の字が、食い違いの行の根拠（plan-editor.tsx・comp-sections.tsx）の外の simulator-panel.tsx にもある（レジに「指名料を追
+  simulator-panel.tsx:308 [3a2f2b22] 字が替わった｜前：※率方式は、レジで「指名料を追加」した伝票の指名料額が対象です。期間中の指名料額の合計を入れてください。
+  simulator-panel.tsx:289 [HEAD] 同じ｜前：)}
+#### 383 日報 › 売掛タブの残額（天引きの見込み）｜動き：回収済みを引かない形があり得る（239 の lib 側だけ確かめた・画面の側は読み切れない）
+  report-board.tsx:914 [51f92856] ずれ → 919｜前：arFilter === "overdue" ? (!!r.due && r.due < today)
+#### 395 レジ › 入金（手数料の方式のボタン・キャスト）｜動き：sys_staff_discount=1 の店では、会計の許しのあるキャストにも手数料の 4 択（店の率／率を指定／額を指定／なし）が出る（画面がキャストをスタッフとして扱う）。選
+  register-board.tsx:796 [d1af1db4] 字が替わった｜前：const roleKey = isManagerUp ? "manager" : "staff"; // ★追補 2: レジの操作者（ca
+  register-board.tsx:1 [51f92856] 同じ｜前："use client";
+  register-board.tsx:12 [51f92856] 同じ｜前：import { checkCustHeadOf } from "@/lib/nox/register/line-groups"; // ★
+#### 396 レジ › 入金・割引（スタッフの上限を超えた時の断り）｜動き：断りの語 'over cap'（スタッフが手数料を切る・割引する額が上限を超えた時）が、画面で日本語にならない（lib/nox/ui/rpc-err.ts に写像が無い）。0288
+  rpc-err.ts:8 [HEAD] 同じ｜前：[/^bad name$/, "名前が長すぎるか、使えない文字が含まれています"],
+  rpc-err.ts:6 [HEAD] 同じ｜前：const MAP: Array<[RegExp, string]> = [
+  rpc-err.ts:12 [51f92856] ずれ → 13｜前：[/^forbidden$/, "権限がありません"],
+#### 398 レジ › 途中で帰る › この方の分の目安 → 入金（会計B）｜動き：入金の窓で直せるのは下へだけ。上限は会計 B の残額（会計 B の請求 − 入金済み）で、上へは直せない（現金は超えた分がお釣り・カードとほかの方法は黙って頭打ち・関数は 'exc
+  register-board.tsx:2681 [115f637f] ずれ → 2771｜前：const balance0 = gi?.remaining ?? 0; // ★0187（便 CASH）: 割引前の残額
+  register-board.tsx:6 [HEAD] 同じ｜前：import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
+  register-board.tsx:7 [d1af1db4] 同じ｜前：import SegSelect from "@/components/ui/seg-select";
+  register-board.tsx:12 [51f92856] 同じ｜前：import { checkCustHeadOf } from "@/lib/nox/register/line-groups"; // ★
+#### 399 レジ › 会計を分ける・途中で帰る（外税で丸めのある店）｜動き：丸めは会計ごとに掛かる。会計を分けると切り上げが会計の数だけ掛かり、伝票の合計が増える（例：1 名 9,240 → 10,000 の店の 2 名＝分けない 19,000／途中で帰る
+#### 401 スタッフ › 異動（店の端末の本人の画面）｜動き：スタッフを異動した時、前の店の店の端末でその人が本人として入っていた画面が、無操作の時間切れまで残る（生存の確認の返りを画面が捨てる・異動の関数が店の端末のセッションに触れない）。
+  kiosk-person-guard.tsx:37 [718865bc] ずれ → 44｜前：void fetch("/api/kiosk/person-touch", { method: "POST", headers: { "co
+  kiosk-person-guard.tsx:12 [HEAD] 同じ｜前：import { browserDeviceFp } from "@/lib/nox/kiosk/device-fp"; // ★0200:
+#### 403 スタッフ › 異動（同じ店へ戻った時の PIN）｜動き：異動して同じ店へ戻ると、古い PIN がそのまま効く。PIN の失敗の回数とロックも前の値のまま（在籍の解除 0228:208-214 は PIN を消す＝扱いが違う）。
+#### 404 店の端末 › 本人の画面の「ロック」｜動き：店の端末の本人の画面で「ロック」を押すと、終わりの理由 'lock' で本人セッションを終えに行くが、終わりの理由の決まり（CHECK）は 5 語（done・idle・manual
+  kiosk-person-guard.tsx:57 [718865bc] ずれ → 64｜前：{pin && <button type="button" data-kiosk-person-lock="1" onClick={() =
+  route.ts:11 [718865bc] 同じ｜前：let reason: "idle" | "manual" | "lock" = "manual";
+  route.ts:190 [HEAD] 同じ｜前：
+  route.ts:12 [HEAD] 同じ｜前：try { const b = (await req.json()) as { reason?: unknown }; if (b.reas
+#### 405 初期設定 › 完了画面の「発行したログイン ID と初期パスワード」の一覧｜動き：画面を離れると、もう見られない事の注意が無い（「この画面だけ」とあるが、離れると一覧が戻らない事・離れる前に印刷するよう止める字は無い）。
+  setup-wizard.tsx:819 [718865bc] ずれ → 820｜前：{issued.length > 0 && (<div style={{ textAlign: "left", marginTop: 10 
+  setup-wizard.tsx:12 [HEAD] 同じ｜前：import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻
+#### 406 初期設定 › 完了画面を離れる道（「ホームへ」「設定を見直す」・タブを閉じる・再｜動き：どの道で離れても止める確かめが出ない。離れると ID と初期パスワードの一覧は戻らない（完了の時に下書きを消す＝app/(manage)/setup/setup-wizard.ts
+  setup-wizard.tsx:866 [718865bc] ずれ → 867｜前：</div>
+  setup-wizard.tsx:864 [HEAD] 同じ｜前：<button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={(
+  setup-wizard.tsx:350 [HEAD] 同じ｜前：</div>
+  setup-wizard.tsx:278 [718865bc] ずれ → 279｜前：try { window.localStorage.removeItem(DRAFT_KEY(store.id)); } catch { /
+  setup-wizard.tsx:12 [HEAD] 同じ｜前：import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻
+#### 408 スタッフ › 編集の窓の「初期パスワードを出し直す」・キャスト › 「アカウント｜動き：前のパスワードは効かなくなるが、その人の開いていたログイン（セッション）を終える呼び出しが見当たらない（パスワードを書き替えるだけ）＝前のパスワードで入っていた画面がそのまま使える
+  route.ts:33 [718865bc] 同じ｜前：const { error: eUpd } = await admin.auth.admin.updateUserById(authUser
+  route.ts:53 [718865bc] 同じ｜前：const { error: eUpd } = await g.admin.auth.admin.updateUserById(u.auth
+#### 409 レジ › 会計 › 請求額の枠（答えの無い先払いがある時）｜動き：先払いの答え待ちで「会計を完了」が押せない間も、請求額の枠に「入金は済んでいます。会計を完了してください。」が出る（すぐ横の「会計を完了」は押せない形・上に「18:16を過ぎました
+#### 410 レジ › 途中で帰る › 会計 B（途中でお帰りの方）の入金の窓｜動き：途中で帰る方の払う額が ¥0 でも、入金の窓が開く（「請求（税込） ¥0」「既入金 ¥0」「現金でのお支払額 ¥0」・お預かりのキーと方法のボタンが出る）。
+#### 414 キャスト › 一覧（開いた時）・日払いの窓（開いた時）｜動き：その期に下書き（draft）の給与の計算がある時、キャストの一覧（app/(manage)/casts/casts-board.tsx:318）と日払いの窓（components/
+  route.ts:15 [297a2595] 同じ｜前：if (runRow && runRow.status === "draft") {
+  route.ts:29 [HEAD] 同じ｜前：const { data: n, error: eSf } = await g.supabase.rpc("payroll_shortfal
+  casts-board.tsx:318 [297a2595] 同じ｜前：fetch("/api/payroll/preview", { method: "POST", headers: { "Content-Ty
+  daily-pay-form.tsx:79 [297a2595] 同じ｜前：const res = await fetch("/api/payroll/preview", { method: "POST", head
+  daily-pay-form.tsx:324 [HEAD] 同じ｜前：
+  daily-pay-form.tsx:1 [51f92856] 同じ｜前："use client";
+  daily-pay-form.tsx:12 [HEAD] 同じ｜前：import { createClient } from "@/lib/supabase/client";
+  daily-pay-form.tsx:4 [HEAD] 同じ｜前：//   金額・営業日・idem＝crypto.randomUUID（押下ごと）→ daily_pay_issue。発行前に源泉と手取りを月

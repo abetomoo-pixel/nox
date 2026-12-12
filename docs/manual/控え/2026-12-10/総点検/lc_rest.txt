@@ -1,0 +1,468 @@
+#### 34 店の端末で使える機能｜動き：機能の出し分け（kiosk_features）を初期設定の後に変える画面が無い。初期設定は打刻・レジ・シフトを 1 つのスイッチで決める。
+  v5.ts:332 [51f92856] ずれ → 361｜前：}
+  kiosk.ts:7 [51f92856] 同じ｜前：export const KIOSK_FEATURES_ALL: readonly KioskFeature[] = ["punch", "
+#### 51 店の端末で本人として入れない人｜動き：person=deny はどこからも読まれない。
+  layout.tsx:196 [51f92856] ずれ → 199｜前：].filter((g) => g.items.length > 0); // 権限で空になった群は見出しごと出さない
+#### 54 同上「単位」の人数単位｜動き：セットの時間を過ぎた後の人数の変更では、セットの行を引き直さない（店の「途中合流」の設定で合流セットか延長だけ）。
+  time-pricing-panel.tsx:105 [ed4eaf0b] 字が替わった｜前：人数単位＝伝票の人数 × 料金で計上します（開卓時の人数と、伝票ヘッダでの人数変更に自動で追随）。
+  time-pricing-panel.tsx:231 [HEAD] 同じ｜前：
+  time-pricing-panel.tsx:2810 [HEAD] 同じ｜前：
+  time-pricing-panel.tsx:12 [HEAD] 同じ｜前：import Toast, { useToast } from "@/components/ui/toast";
+#### 59 席・卓 › 保存に失敗した後の窓｜動き：失敗しても窓は開いたままだが、編集中の印と名前を消す。見出しが「席を追加」に変わり、そのまま押すと新しい席として増えると読める。
+  seats-board.tsx:76 [51f92856] ずれ → 79｜前：const { count: ext } = extraIds.length ? await supabase.from("checks")
+#### 68 待遇プラン › 歩合・バック の自由バック（店長）｜動き：店長にこの文が出る（オーナーかどうかを渡している）。関数は自店の店長を通す。
+  plan-editor.tsx:553 [51f92856] ずれ → 562｜前：<button type="button" style={{ ...t.btnGold, ...t.btnSm }} onClick={()
+  comp-sections.tsx:1243 [51f92856] ずれ → 1252｜前：</table>
+#### 69 送りの基本の額の呼び名｜動き：同じ 1 つの値（okuri_base_amount）。「日毎・人毎に発行時変更できます」は本人と店の端末の記録には当たらない。
+  deduction-panel.tsx:119 [51f92856] 字が替わった｜前：送りベース額: <strong style={{ color: "var(--champ)" }}>{okuriBase > 0 ? `${
+  store-profile-panel.tsx:266 [51f92856] ずれ → 258｜前：<span style={label}>送りの基本額<InfoTip>{form.okuri_actual ? "0〜99,999・空欄は未
+  v5.ts:38 [51f92856] ずれ → 67｜前：/** ★2026-11-17 夜（相談役 Y3b）: 段を入れる場所＝待遇プランのスライド・ポイントの「報酬率の段」（pay-rate-t
+  v5.ts:12 [HEAD] 同じ｜前：/** ★2026-11-13（相談役 B）: カードの手数料は 1% 刻みの整数（店舗設定と同じ・DB も整数だけ）＝確認の画面と保存で同
+  v5.ts:70 [cf0b4690] 字が替わった｜前：export const OKURI_FLAT_BASE_LABEL = "本人の退勤と店の端末から送りを記録するときの額（1 回）";
+  v5.ts:73 [HEAD] 同じ｜前：/** ★2026-11-16（■6-3）: 初期設定の「キャストのレジ使用」の説明＝実際の最初の値（会計できる卓＝全卓 cast_regi
+  setup-wizard.tsx:663 [cf0b4690] 字が替わった｜前：<Field label={OKURI_FLAT_BASE_LABEL}><UnitInput value={pr.okuriFlatBas
+  setup-wizard.tsx:5 [51f92856] 同じ｜前：//   6 スタッフ／7 シフト・勤怠／8 会計・レジ（使う機能・店の端末・締め・手数料・現金割引・領収書）／9 確認（要確認＝v5 の 
+#### 71 レジのエラーの文｜動き：入金だけを取り消す操作は無い。
+  rpc-err.ts:10 [51f92856] 同じ｜前：[/^not open$/, "この伝票は会計済みか取消済みです"],
+  index.ts:44 [51f92856] 同じ｜前：[/^not open$/, "この伝票は会計済みか取消済みです"],
+#### 72 レジ › 指名料の行を消したときの失敗の文｜動き：タブの名前は「指名・席」。
+  register-board.tsx:1486 [51f92856] ずれ → 1587｜前：
+  register-board.tsx:3098 [51f92856] ずれ → 3516｜前：</span>
+#### 76 日報 › 現金支払の内訳「＋ 発行」｜動き：日払い・前借りの関数はオーナーと自店の店長だけを通す。
+  report-board.tsx:1470 [51f92856] ずれ → 1483｜前：)}
+  advance-okuri.ts:87 [51f92856] ずれ → 91｜前：if (m.includes("forbidden") || status === 403) return "権限がありません（owner／
+#### 79 営業時間・定休日 › 閉店の「翌」｜動き：保存は横の「翌」のチェックだけを見る。チェックが外れていると「閉店は開店より後にしてください…」で止まる。
+  time-input.tsx:71 [51f92856] 同じ｜前：const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(fa
+  business-hours-panel.tsx:136 [51f92856] ずれ → 138｜前：const closeMin = hm2min(f.close) + (f.nextDay ? 1440 : 0);
+#### 82 臨時営業・臨時休業の一覧｜動き：カレンダーの日付で切るので、0 時から切替時刻までは今の営業日の行が消える。
+  special-days-panel.tsx:29 [51f92856] 字が替わった｜前：const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(
+#### 83 レジ › 定休日の臨時営業｜動き：営業時間は「店舗設定」ではなく「営業時間・定休日」にある。
+  register-board.tsx:2146 [51f92856] ずれ → 2258｜前：{[{ id: "", label: "自動" }, ...setRules.map((r) => ({ id: r.id, label: 
+  nav.ts:56 [51f92856] 同じ｜前：{ label: "営業時間・定休日", href: "/master/business-hours", desc: "曜日別の営業時間・シ
+#### 88 ログイン画面｜動き：パスワードは合っていても役割が無い人（店の端末の ID など）は、ログイン画面に戻るだけで文が出ない。
+  page.tsx:56 [51f92856] 同じ｜前：setBusy(false);
+  layout.tsx:51 [51f92856] ずれ → 52｜前：export default async function ManageLayout({ children }: { children: R
+#### 89 スタッフ › 編集（メールのある人）｜動き：ログイン画面のリンクの名前は「パスワードをお忘れの方」。
+  staff-board.tsx:293 [51f92856] ずれ → 316｜前：setAddOpen(true); await load();
+  page.tsx:93 [51f92856] 同じ｜前：value={password}
+#### 94 最初のログイン・LP の FAQ｜動き：間に規約の同意（/terms/accept）が入る。
+  set-password-copy.ts:25 [51f92856] 同じ｜前：ready: "ログイン用のパスワードを決めてください。決めたら、利用規約の同意のあと、お店の初期設定に進みます。",
+  page.tsx:66 [51f92856] 同じ｜前：["導入はどのように進めますか？", ["招待メールからパスワードを設定し、9ステップの初期設定へ。業態に応じた席・料金・メニュー・待遇の初
+  layout.tsx:96 [51f92856] ずれ → 97｜前：const { data: orgRow } = await supabase.from("orgs").select("is_demo")
+#### 95 特定商取引法の表示の「支払方法」｜動き：ご契約の画面には「銀行振込」がある。
+  tokushoho.ts:19 [51f92856] 同じ｜前：["販売価格", "1 店舗あたり月額 29,800 円（税込）、または年額 288,000 円（税込）。店舗数に応じて請求します。初期費用
+  billing-board.tsx:38 [51f92856] 同じ｜前：const INTERVAL_JA: Record<string, string> = { month: "月払い", year: "年払い
+  billing-board.tsx:166 [HEAD] 同じ｜前：{view.hasSubscription && alive && isBt && (
+#### 100 初期設定 › CSV で一括登録（3 の補足）｜動き：1 人目で失敗すると止まり、残りの行は表から消える。3（生年月日なしで断られる）と重なると、1 行も入らずに表が空になると読める。完了の画面へは ?step で直接は戻れない。
+  setup-wizard.tsx:305 [51f92856] ずれ → 309｜前：}
+  setup-wizard.tsx:825 [HEAD] 同じ｜前：<section style={{ ...card, marginTop: 10 }} data-setup-cast-one="1">
+  page.tsx:40 [51f92856] ずれ → 41｜前：const str = (k: string) => (typeof sj[k] === "string" ? (sj[k] as stri
+#### 104 スタッフの働き方の案内｜動き：働き方の欄が出るのはタブ「スタッフ」（/payroll?who=staff）。勤怠（スタッフ）は日ごとの勤怠だけ。
+  staff-board.tsx:354 [51f92856] ずれ → 384｜前：role: isOwner ? aRole : "staff",       // manager は staff 固定
+  staff-board.tsx:769 [HEAD] 同じ｜前：style={{ textAlign: "left", display: "grid", gap: 4, padding: "12px 14
+  staff-board.tsx:784 [HEAD] 同じ｜前：{/* ★決め 4（#27・Agoora 2026-11-28）: 招待リンクのときは電話・LINE ID の欄を出さない（招待の表に個人情
+  staff-work-panel.tsx:172 [51f92856] ずれ → 192｜前：const pk = effectivePayKindOf(c); // ★M-90: pay_kind 'hourly'（列の既定）＋時給
+  staff-work-panel.tsx:187 [51f92856] ずれ → 207｜前：const { error } = await supabase.rpc("staff_contract_set", { p_members
+#### 116 LINE 連携 › 通知の種類の既定｜動き：決定は「LINE に既定で送るのは出欠を取るお知らせだけ」（台帳:5861・5868）。実装待ちと読める。
+  notify-kinds.ts:8 [51f92856] 字が替わった｜前：notice: "お知らせ（「LINE で送る」にチェックしたとき）",
+  notify-kinds.ts:13 [HEAD] 同じ｜前：/** ★下書き 12/8（食い違い 116 案 A・相談役 12/8）: 種類の名の下に出す 1 行の注＝お知らせ 1 通ごとの「LINE
+#### 117 LINE 連携 › 保存の失敗｜動き：英語のまま（forbidden・save failed・bad secret）。公開してよい値と公式アカウントの ID は、その前に保存済みのまま残る。
+  line-config-panel.tsx:87 [51f92856] ずれ → 95｜前：if (patch) { const { error } = await supabase.rpc("set_store_line_conf
+#### 125 運営への問い合わせ › 店舗の追加の依頼｜動き：関数が作る件名は「2 店舗目の依頼：（店名）」、本文は「2 店舗目の依頼です。」のまま。見出しの説明も店舗の追加を抜かしている。
+  labels.ts:8 [51f92856] 同じ｜前：export const INQUIRY_KIND_LABEL: Record<InquiryKind, string> = { reque
+  labels.ts:205 [HEAD] 同じ｜前：// ── 入口（マスタ › 店舗・運用のカード・起票152 のサポート許可のカードと同じ形・MASTER_NAV の入口の数は変えない） 
+  inquiry-board.tsx:98 [51f92856] 同じ｜前：<MasterPageHead title="運営への問い合わせ" count={rows.length} desc="要望・不具合・質問を
+#### 127 マイページ › シフト の取り下げ｜動き：失敗（店がちょうど採用した後など）しても画面に何も出ない。
+  withdraw-button.tsx:18 [51f92856] ずれ → 30｜前：const { error } = await supabase.rpc("shift_wish_withdraw", { p_wish_i
+#### 143 商品 › 一括登録の失敗｜動き：4 つの語以外は英語のまま（billing locked・bad type・bad price など）。
+  products-board.tsx:946 [51f92856] ずれ → 950｜前：m.includes("duplicate name") ? "停止中のカテゴリと同名のカテゴリがあります。再有効化するか別名にしてください
+#### 145 料金・会計 › 会計設定の一番下｜動き：丸めとお客様へのカード手数料は、開いている伝票にも次の会計・入金から効く。
+  pricing-board.tsx:1966 [ed4eaf0b] 字が替わった｜前：保存直後の値は、この画面を開き直すと反映されます。変更内容は<b>新しく開く伝票から</b>反映されます。
+  pricing-board.tsx:400 [HEAD] 同じ｜前：if (feeOn && feeSaved === 0 && !ackRecorded && !feeAck) { setFeeMsg("お
+  pricing-board.tsx:247 [HEAD] 同じ｜前：const { data } = await supabase.from("store_business_hours").select("d
+  pricing-board.tsx:210 [HEAD] 同じ｜前：}
+  pricing-board.tsx:2810 [HEAD] 同じ｜前：
+  pricing-board.tsx:12 [51f92856] ずれ → 15｜前：// 3タブ＝時間帯料金（pricing_rules エディタ＋料金プレビュー）／基本料金（ランク別指名料金＋
+  pricing-board.tsx:12 [51f92856] ずれ → 15｜前：// 3タブ＝時間帯料金（pricing_rules エディタ＋料金プレビュー）／基本料金（ランク別指名料金＋
+  pricing-board.tsx:13 [51f92856] ずれ → 16｜前：// 既存2パネル移設）／会計ルール（凍結注記＝修正c・営業日区切り read-only）。
+#### 151 在庫 › 棚卸し｜動き：在庫の記録が 1 行でもあれば出る。入荷しないで売った商品はマイナスで出る。上の帯は記録の無い商品も 0 本として数えるので、表の件数と合わないことがある。基準の呼び名も「発注基準
+  stock-board.tsx:157 [51f92856] 字が替わった｜前：<div>在庫が発注基準を下回っている商品が <span className="num">{lowStock}</span> 件あります。商
+  stock-board.tsx:176 [HEAD] 同じ｜前：<summary style={{ cursor: "pointer", display: "inline-block", width: 2
+  stock-board.tsx:216 [HEAD] 同じ｜前：return (
+  stocktake.ts:3 [51f92856] 同じ｜前：//   在庫管理の判定＝products に管理フラグの列が無いため「現在庫の集計（product_stock_totals）に行がある商
+  stocktake.ts:17 [HEAD] 同じ｜前：
+  stocktake.ts:24 [HEAD] 同じ｜前：export function lowStockOf(
+  products-board.tsx:768 [51f92856] ずれ → 772｜前：<span className="lab">発注点</span>
+#### 159 レジ › 席・人数の失敗の文｜動き：相席の解除の 'not found'・'billing locked' が英語のまま。打刻しない店でも「出勤してからレジを開けます」のまま（割引と時間は「確定シフトの時間内…」に切
+  register-board.tsx:288 [51f92856] ずれ → 323｜前：if (msg.includes("forbidden")) return "権限がありません";
+  register-board.tsx:1659 [51f92856] ずれ → 1760｜前：}
+  punch-mode.ts:54 [51f92856] 同じ｜前：export const OFF_DUTY_TEXT_STORE = "確定シフトの時間内（前後の窓）か、店長の「今日だけ許可」でレジを開け
+#### 162 ドリンク申告の一覧（2 店以上のオーナー）｜動き：全店の承認待ちが出るが店の列が無い。ホームの件数は今の店だけで、表の行数と合わないことがある。
+  drink-claim-queue.tsx:54 [51f92856] 字が替わった｜前：const { data } = await supabase
+  drink-claim-queue.tsx:124 [HEAD] 同じ｜前：<section id="drink-claim-queue" className="nox-cardtop" style={{ ...ca
+  route.ts:33 [51f92856] 同じ｜前：const dcCount = async (): Promise<number> => { const { count } = await
+#### 163 マイページ › ドリンクの申告（取り下げた行）｜動き：本人が取り下げた申告と、店が取り消した付与が同じ語。
+  drink-claim-form.tsx:28 [51f92856] ずれ → 29｜前：const STATUS_LABEL: Record<string, string> = { pending: "審査中", approve
+  drink-claim-form.tsx:201 [HEAD] 同じ｜前：
+#### 167 レジ › 注文のタイルの失敗・在庫の数｜動き：タイルの注文の失敗は 'off duty' と 'day closed' 以外が英語のまま。在庫の数はレジを開いたときに 1 回読むだけで、注文しても変わらない。
+  register-board.tsx:125 [51f92856] ずれ → 136｜前：//   time＝時間料金（手動）カード＝延長の完了文言（R-1a 段2。エラーは従来どおり timeMsg）。
+  register-board.tsx:651 [HEAD] 同じ｜前：void supabase.rpc("flag_enabled", { p_key: "reopen_flow", p_store_id: 
+  register-board.tsx:905 [HEAD] 同じ｜前：const { data } = await supabase.from("bottle_keeps").select("check_lin
+  register-board.tsx:1049 [HEAD] 同じ｜前：setArEnabled(ar);
+#### 169 レジ › 合算（紹介が付いた伝票）｜動き：関数は 'referral on from' を返すが、レジの写しに和文が無く「…処理できませんでした（referral on from）」と出ると読める。失敗の文は窓の裏に出て、
+  register-board.tsx:1079 [51f92856] ずれ → 1178｜前：if (!dayClosed) return false;
+  register-board.tsx:2280 [HEAD] 同じ｜前：{b.excluded ? (
+  register-board.tsx:3124 [HEAD] 同じ｜前：p_recipient: r.name.trim() === "" ? null : r.name.trim(),
+#### 172 契約の状態で止まったときの文｜動き：画面ごとにばらばら（「ご契約の状態により、この操作は現在できません」「課金が停止中のため変更できません」「ご利用プランが停止中のため保存できません」「お支払いの確認が取れないため保
+  index.ts:12 [51f92856] 同じ｜前：[/^billing locked$/, "ご契約の状態により、この操作は現在できません"],
+  feature-flags-panel.tsx:37 [51f92856] 字が替わった｜前：: m.includes("billing locked") ? "課金が停止中のため変更できません" : m;
+  pricing-board.tsx:399 [51f92856] 字が替わった｜前：setFeeMsg(feeOn ? `お客様への加算（カード ${feeNow}%）を保存しました（次の入金から伝票に加算されます）` : 
+  rank-time.ts:29 [51f92856] 字が替わった｜前：if (/billing locked/.test(msg)) return "お支払いの確認が取れないため保存できません";
+  shift-add-form.tsx:95 [51f92856] 字が替わった｜前：if (msg.includes("billing locked")) return "現在このお店では操作できません（責任者にご確認くださ
+  messages.ts:4 [51f92856] 字が替わった｜前：export const BILLING_LOCKED_MSG = "ご利用プランの制限で更新できません（管理者にご確認ください）";
+#### 181 キャスト › LINE 連携のブロック中の印・スタッフの LINE 連携｜動き：友だち追加では戻らず、戻るのは連携のリンクを開き直したときだけ。スタッフの欄はブロックを読まず、ブロック中でも「連携済み（LINE に通知が届きます）」と出る。
+  casts-board.tsx:1641 [51f92856] ずれ → 1673｜前：)}
+  casts-board.tsx:37 [HEAD] 同じ｜前：import Modal from "@/components/ui/modal";
+  staff-board.tsx:195 [51f92856] ずれ → 199｜前：(mig0211On() ? supabase.from("staff_invites").select("id, store_id, em
+  staff-board.tsx:541 [HEAD] 同じ｜前：})}
+#### 191 シフト › 確定シフト › 「表で見る」・「CSV出力」｜動き：表と CSV は確認待ちの行も入れ、表示月の外（今日＋6 日まで）も入る。ファイル名は表示月のまま。
+  shift-board.tsx:508 [51f92856] ずれ → 475｜前：//   assigned=0 のまま「不足」と誤表示するため（required は曜日ベースで範囲に依らない）。
+  shift-board.tsx:965 [HEAD] 同じ｜前：const m = new Map<string, DayForecast>();
+  shift-board.tsx:974 [HEAD] 同じ｜前：// status（confirmed/planned）は金額に影響しない＝両方渡す（設計§2）
+  shift-board.tsx:2628 [HEAD] 同じ｜前：if (!closeDay()) return;
+  shift-board.tsx:2645 [HEAD] 同じ｜前：)}
+#### 192 店舗設定・人ごとの源泉区分・初期設定｜動き：人ごとの画面は「ホステス等」「対象外」「その他 204 条」。同じ区分の呼び名が画面ごとに違う。
+  store-profile-panel.tsx:428 [51f92856] ずれ → 418｜前：{on("opsReg") && <div><span style={label}>釣銭準備金（日報の締めの既定）</span>
+  store-profile-panel.tsx:430 [HEAD] 同じ｜前：<button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={b
+  withholding-kind.ts:30 [51f92856] 同じ｜前：manual: "給与（雇用・NOX は税額を計算しない＝控除を手入力）",
+  setup-wizard.tsx:618 [51f92856] ずれ → 643｜前：<p style={lead}>売上スライド・ノルマ・ランキング・売上歩合のすべてに使います。</p>
+#### 193 シフト（店が 2 つ以上のオーナー）｜動き：シフト・審査中の希望・必要人数・出欠を店で絞らずに読む。よその店の行が名前「?」で混ざり、数も合算されると読める（動かしていない）。
+  shift-board.tsx:438 [51f92856] ずれ → 405｜前：if (!o.to.includes(nTo)) setNTo(o.to[o.to.length - 1]);
+  shift-board.tsx:494 [51f92856] ずれ → 461｜前：}, [canSeeLabor]);
+  shift-board.tsx:513 [HEAD] 同じ｜前：setBhRows((bh ?? []) as BusinessHourRow[]);
+  shift-board.tsx:532 [HEAD] 同じ｜前：if (mig0208On()) { // ★0208（旗の後ろ）: ランクの既定の出勤の時刻＝casts.rank_id → cast_r
+  shift-board.tsx:601 [HEAD] 同じ｜前：let fixErr: string | null = null;
+  page.tsx：パスが 1 つに決まらない（73）
+#### 197 シフト › 不足の日の数（期間の札・④・月の数・色・今日の札）｜動き：数え方が 3 通り（表示月だけで過ぎた日を含む／過ぎた日を除く）。色は時間帯のいちばん悪い値・不足日は 1 日の人数で数え、色が「やや不足」でも不足日に入らないことがある。
+  shift-board.tsx:1013 [51f92856] ずれ → 909｜前：});
+  shift-board.tsx:1096 [HEAD] 同じ｜前：const [okuriActual, setOkuriActual] = useState(false); // ★裁定414: 名前は従
+  shift-board.tsx:1116 [HEAD] 同じ｜前：if (!storeId || !punchStore || !mig0197On()) { setDayGrants(new Set())
+  shift-board.tsx:1557 [HEAD] 同じ｜前：<tr><th>キャスト</th><th>申請時間</th><th>確定時間</th><th>出勤記録</th><th>状態</th>{is
+  shift-board.tsx:1590 [HEAD] 同じ｜前：{castReportLineOf(rp)}
+  cal-cell.ts:35 [51f92856] 字が替わった｜前：export function shortDaysInPeriodsOf(days: readonly string[], stageOf:
+#### 198 マイページ「休みたい日を提出」・店舗設定 › キャスト画面｜動き：確定案を作る処理（candidateWishesOf）はどこからも呼ばれない（台帳：自動配置 UI は撤去済み）。店の日の窓でも出していない人は「シフトなし」。
+  wish-mode.ts:11 [51f92856] 字が替わった｜前：export const OFF_MODE_NOTE = "休みたい日だけ提出します。提出のない日は出勤できる日として扱われ、店の確定案に載
+  mine-settings-panel.tsx:105 [51f92856] 字が替わった｜前：<div style={rowLabel}>{MINE_SETTING_LABEL.shift_request_mode}<InfoTip>
+  half-hour.ts:57 [51f92856] 同じ｜前：export const DAY_CAST_STATE_LABEL: Record<DayCastState, string> = { wi
+  half-hour.ts:69 [HEAD] 同じ｜前：return { state: "none", wish: null, why: null };
+#### 199 シフト作成 › ③ › 「＋ キャスト別にまとめて追加」｜動き：希望の種類を読まないので、休み希望の日が青の「希 …」で出て「不可」にならないと読める（動かしていない）。
+  shift-add-form.tsx:163 [51f92856] 字が替わった｜前：const judgeOf = (ymd: string) => { const w = wishOf(ymd); return dayCa
+  shift-add-form.tsx:180 [HEAD] 同じ｜前：? `${hmLabelOf(w.start_hm)}〜LAST` : `${hmLabelOf(w.start_hm)}〜${fmtNex
+  shift-add-form.tsx:223 [HEAD] 同じ｜前：setMonthStr(`${nd.getUTCFullYear()}-${String(nd.getUTCMonth() + 1).pad
+  shift-add-form.tsx:482 [HEAD] 同じ｜前：...(ask && !ex ? { background: "rgba(201,162,74,.08)", borderColor: "r
+#### 200 シフト作成 › ② › 未提出の人への催促（休み希望のみの店）｜動き：休み希望の店でも同じ文。休みを 1 日も出していない人も「未提出」に数えて催促が届く。
+  notify-text.ts:35 [51f92856] 字が替わった｜前：export function remindWishBody(p: { start_date: string; end_date: stri
+  notify-text.ts:74 [HEAD] 同じ｜前：
+  shift-board.tsx:1117 [51f92856] 字が替わった｜前：const unpublishedPeriods = periodsAll.filter((p) => p.status !== "publ
+  shift-board.tsx:1958 [HEAD] 同じ｜前：if (queueGroup === "cast") rows.sort((a, b) => castName(a.castId).loca
+#### 202 顧客一覧の来店回数・累計・最終来店・離反リスク／伝票の「顧客」｜動き：数えるのは伝票の最初の 1 人だけ。2 人目からは来店 0 回のまま。保持期限は全員分が更新される。
+  check-customers-card.tsx:90 [51f92856] ずれ → 97｜前：<div className="nox-cardtop" style={{ ...t.card, scrollMarginTop: 140 
+#### 203 顧客一覧の窓 › メモ｜動き：中身は「備考」で、登録と編集の「備考」からいつでも書き換えられる。メモ履歴は詳細の画面に出ない。
+  customers-board.tsx:351 [51f92856] 同じ｜前：p_name: aName.trim(),
+  customers-board.tsx:550 [HEAD] 同じ｜前：</div>
+  customers-board.tsx:805 [HEAD] 同じ｜前：{isManagerUp && (
+  customer-detail.tsx:217 [51f92856] ずれ → 266｜前：p_memo: eMemo.trim() || null,
+  customer-detail.tsx:467 [HEAD] 同じ｜前：</div>
+#### 212 マスタ › スタッフ・システム › 上の数「プリンタ」｜動き：上の数は stores.settings_json.printer_enabled を読むが、設定の関数は printer_config だけに書く。有効にしても「無効」のまま。
+  page.tsx:85 [51f92856] 同じ｜前：if (error) { ok = false; continue; }
+  page.tsx:183 [HEAD] 同じ｜前：// ★起票152（2026-11-24）: 直通の URL（/master/system?tab=support）で開いたとき＝サポート許
+  page.tsx:193 [HEAD] 同じ｜前：/>
+#### 217 シフト › 確定シフト › カレンダーの地色｜動き：地色は確認待ちも数えた充足の色。凡例がこのタブに無い。
+  shift-board.tsx:2564 [51f92856] 字が替わった｜前：</section>
+  shift-board.tsx:2598 [HEAD] 同じ｜前：<div className="nox-modalhead">
+  shift-board.tsx:2624 [HEAD] 同じ｜前：<button style={{ ...btnLight, opacity: xClosed ? 0.45 : 1 }} disabled=
+#### 218 シフト › 確定シフト › 「外す」｜動き：確かめと結果の文は「削除」（「…のシフトを削除しますか？」「シフトを削除しました」）。
+  shift-board.tsx:709 [51f92856] ずれ → 660｜前：}
+  shift-board.tsx:715 [HEAD] 同じ｜前：// ★裁定380（GV-B W-9）: 希望の調整＝採用（shift_wish_decide）→生成 shift の時間を shift_s
+  shift-board.tsx:2931 [HEAD] 同じ｜前：
+#### 219 シフト › 確定シフト › 日の窓｜動き：人を選んだまま閉じても確かめずに消える（③ の窓は確かめる）。
+  shift-board.tsx:301 [51f92856] ずれ → 277｜前：const [dayModal, setDayModal] = useState<"" | "roster" | "calendar" | 
+  shift-board.tsx:2797 [HEAD] 同じ｜前：</span>
+  shift-board.tsx:2897 [HEAD] 同じ｜前：
+  shift-board.tsx:2903 [HEAD] 同じ｜前：
+#### 220 シフト作成 › ③ › 承認待ちの見出し｜動き：審査中 0・確認待ちだけのときも「承認待ちなし」なのに押すと開く。
+  shift-board.tsx:2035 [51f92856] ずれ → 1871｜前：// ★便 SH-UI-c2 C2-17 ④（相談役案）: 集計の「希望どおり」＝未処理の希望のうち定休日でない件数（＝一括採用の対象＝N 
+  shift-board.tsx:2046 [HEAD] 同じ｜前：<button style={btnLight} onClick={() => void demoteShift(r.shift!)}>差し
+  cal-cell.ts:45 [51f92856] 字が替わった｜前：return n.pending === 0 ? "承認待ちなし" : `承認待ち ${n.pending} 件（希望どおり ${n.asI
+#### 221 シフト作成 › ② 提出一覧と ③｜動き：同じ操作の名前が違う。
+  shift-board.tsx:1990 [51f92856] ずれ → 1820｜前：<div className="nox-wishrows" data-submit-rows={c.id}>
+  shift-board.tsx:2178 [HEAD] 同じ｜前：「終日」で登録すると時間帯別の充足は見られません。
+#### 223 シフト作成 › ③ › 「？」の説明｜動き：調整中（planned）の行にも「確定」があり、「この N 件を確定」も両方を含む。
+  shift-board.tsx:2052 [51f92856] ずれ → 1889｜前：<>
+  shift-board.tsx:2077 [HEAD] 同じ｜前：S9 「配置を組む」に**月カレンダー ⇄ スタッフ別**の表示切替（モック .plan-tools > .seg）。
+  shift-board.tsx:2187 [HEAD] 同じ｜前：{closedDow && <span data-need-closed={dow} style={{ color: "var(--sub)
+#### 225 シフト作成 › ③ › 必要人数の説明と注記｜動き：「終日」の既定は外れている。時刻の欄は 47 時まで入り、DB も翌日の 24:00 まで受ける。③ に同じ凡例と説明が 2 つずつ並ぶ。
+  shift-board.tsx:187 [51f92856] ずれ → 181｜前：if (msg.includes("inactive cast")) return "このキャストは退店済みです";
+  shift-board.tsx:427 [HEAD] 同じ｜前：//   ★表示は manager 以上のみ。理由は2つで、どちらも現物由来:
+  shift-board.tsx:2313 [HEAD] 同じ｜前：))}
+  shift-board.tsx:2332 [HEAD] 同じ｜前：
+  shift-board.tsx:2371 [HEAD] 同じ｜前：<button style={{ ...btnLight, opacity: sClosed ? 0.45 : 1 }} disabled=
+  shift-board.tsx:2412 [HEAD] 同じ｜前：確認済み <b className="num" style={{ color: "var(--ok)" }}>{people.length 
+  shift-board.tsx:2423 [HEAD] 同じ｜前：);
+  shift-board.tsx:189 [HEAD] 同じ｜前：if (msg.includes("not found")) return "対象の時間帯が見つかりません";
+  shift-board.tsx:31 [51f92856] ずれ → 29｜前：import { chunkOf } from "@/lib/nox/shift/gap";
+#### 227 顧客一覧の窓「来店履歴（直近5件）」・詳細「直近20件」・「累計利用額」と「顧客｜動き：件数が違う。累計は伝票の最初の 1 人に全額、顧客別売上は等分で、同じ人で 2 つの金額が違う。
+  customers-board.tsx:710 [51f92856] ずれ → 711｜前：))}
+  customer-detail.tsx:303 [51f92856] 字が替わった｜前：<div style={t.kpiLabel}>累計利用額</div>
+  customer-detail.tsx:372 [HEAD] 同じ｜前：<p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>
+  customer-detail.tsx:376 [HEAD] 同じ｜前：</section>
+  customer-detail.tsx:173 [HEAD] 同じ｜前：if (error) { setSales(undefined); setSalesErr(error.message.includes("
+#### 228 キープの状態 removed｜動き：一覧の窓「撤去」・詳細の選び「返却」と表示「終了」・キープボトルのタブ「返却」。
+  customers-board.tsx:756 [51f92856] ずれ → 757｜前：期限 {b.expires_on}{b.expires_on < today ? "（超過）" : ""}
+  customers-board.tsx:842 [HEAD] 同じ｜前：<label style={{ ...t.fieldLabel, fontSize: 12 }}>保管期限（空欄可）{" "}
+  customer-detail.tsx:346 [51f92856] ずれ → 395｜前：<td data-label="状態">{rules0175On() && keepEdit?.id === k.id ? <select 
+  keeps.ts:5 [51f92856] ずれ → 6｜前：export const KEEP_STATUS_LABEL: Record<string, string> = { active: "保管
+#### 229 顧客 › キープボトル › 行を押す｜動き：移る先の #keeps の印が詳細の画面に無く、画面の頭に着く。
+  customers-board.tsx:375 [51f92856] 同じ｜前：))}
+  keep-list.tsx:46 [51f92856] 同じ｜前：const go = (r: KeepListRow) => { if (r.customer_id) router.push(`/cust
+  customer-detail.tsx:330 [51f92856] 字が替わった → 344｜前：<section className="nox-cardtop" style={t.card}>
+#### 231 レジ › フロアの「ボトルキープ」｜動き：出勤していないと「登録に失敗: off duty」と英語のまま（明細の「キープ」は日本語）。オーナーの選びに全店・休眠・削除済み顧客まで並び、よその店を選ぶと止まる。
+  bottle-keep-panel.tsx:30 [51f92856] ずれ → 32｜前：const yen = (n: number) => "¥" + n.toLocaleString();
+  bottle-keep-panel.tsx:55 [HEAD] 同じ｜前：const [fShelf, setFShelf] = useState(""); // ★P-9: 棚（shelf_no）
+  index.ts:42 [51f92856] 同じ｜前：// 会計
+  index.ts:200 [HEAD] 同じ｜前：
+#### 267 待遇プラン › スライドの段｜動き：段の時給が基本時給より低くても警告が出ず、計算では基本時給になる。
+  pay.ts：パスが 1 つに決まらない（2）
+  slide-rows.ts:31 [51f92856] 字が替わった｜前：export function slideWarnOf(rows: SlideRow[]): string | null {
+#### 268 待遇プラン › スライド（対象ランク・判定期間・判定のタイミング）｜動き：これらを変えても「未保存」の印が付かない。
+  plan-editor.tsx:264 [51f92856] ずれ → 268｜前：useEffect(() => {
+  plan-editor.tsx:560 [HEAD] 同じ｜前：<>
+  plan-editor.tsx:671 [HEAD] 同じ｜前：すでに件数で決めているプラン（デモの NOIR 3 プラン）は保存しても今の決め方のまま（勝手に変えない）＝下の 1 行と「売上で決める形に
+#### 278 給与 › 勤怠（スタッフ）› ＋ 日を追加・修正 の「営業日」｜動き：下限が無く、表示していない前の月（まだ確定していない月）の日も保存できるが、この表には出ない。
+  staff-work-panel.tsx:383 [ed4eaf0b] ずれ → 398｜前：<div className="nox-actions">
+  staff-work-panel.tsx:192 [HEAD] 同じ｜前：const pk = effectivePayKindOf(c); // ★M-90: pay_kind 'hourly'（列の既定）＋時給
+  staff-work-panel.tsx:2810 [HEAD] 同じ｜前：
+  staff-work-panel.tsx:12 [bb533e68] 同じ｜前：import Link from "next/link"; // ★便 M3 M-23 ②: 「日ごとの勤怠を開く」（給与 › 勤怠（スタッ
+  staff-work-panel.tsx:12 [bb533e68] 同じ｜前：import Link from "next/link"; // ★便 M3 M-23 ②: 「日ごとの勤怠を開く」（給与 › 勤怠（スタッ
+  staff-work-panel.tsx:13 [51f92856] 同じ｜前：import BottomSheet, { useNarrow } from "@/components/ui/bottom-sheet";
+#### 282 スタッフ › 役職の変更（失敗）｜動き：errJa を使い roleRpcErrJaOf を使わないので、no change などは「処理できませんでした（no change）」と出る。
+  staff-board.tsx:222 [51f92856] ずれ → 229｜前：const { error } = await supabase.rpc(fn, args);
+  roles.ts:56 [51f92856] 同じ｜前：
+#### 289 分析（2 店以上のオーナー）｜動き：店の初めの値は名前の順で先頭の店（左上の店ではない）。5・80・286 と同じ形。
+  analytics-board.tsx:143 [51f92856] 同じ｜前：stores: Store[]; casts: Cast[]; isOwner: boolean;
+#### 290 分析の注記｜動き：等分の店と、お客様負担の手数料を除くことに触れていない。
+  analytics-board.tsx:1212 [51f92856] ずれ → 1240｜前：);
+  analytics-board.tsx:175 [HEAD] 同じ｜前：const [arCollected, setArCollected] = useState(0);
+  analytics-board.tsx:1867 [HEAD] 同じ｜前：
+#### 292 月報・分析の開いたときの月｜動き：月報はブラウザの暦月、分析は JST の暦月で、ホーム（営業日の月）とずれる。毎月 1 日の 0 時から切替時刻までは、ホームが前の月を出す。
+  month-report.tsx:37 [51f92856] ずれ → 38｜前：type Labor = { state: "final" | "draft" | "none"; gross: number };
+  analytics-board.tsx:144 [51f92856] ずれ → 146｜前：}) {
+#### 294 分析 KPI「人件費率」（締め済み日報の売上が 0）｜動き：売上 0 で「—」のときも下の行は同じ文で、なぜ「—」か分からない。
+  analytics-board.tsx:748 [51f92856] 字が替わった｜前：<div className="lbl">人件費率（概算）</div>
+#### 298 店舗設定 › LINE 連携「bot の destination（任意）」｜動き：何の値か・どこで見るかの説明が無い。違う値を入れると Webhook が全部 401 になり、友だち追加への返事とブロックの記録が止まる（画面には出ない）。
+  line-config-panel.tsx:140 [51f92856] 字が替わった｜前：{LINE_CONFIG_KEYS.map((k) => (
+  route.ts:29 [51f92856] 同じ｜前：if (store.config.bot_destination && j.destination && j.destination !==
+  route.ts:12 [HEAD] 同じ｜前：
+  route.ts:13 [HEAD] 同じ｜前：type LineEvent = { type: string; replyToken?: string; message?: { type
+#### 299 店舗設定 › LINE 連携 › リッチメニュー（LIFF ID を変えたとき）｜動き：LINE にメニューが残っていれば「登録済みです」で終わり、ボタンは古い LIFF ID の URL のまま。「作り直す」を押す必要がある。
+  route.ts:51 [51f92856] 同じ｜前：if (action === "ensure" && cur && (await richMenuExists(token, cur)) =
+  richmenu.ts:38 [51f92856] 同じ｜前：action: { type: "uri", label: a.label, uri: `https://liff.line.me/${li
+#### 300 LINE で送る通知の種類（シフトの通知）｜動き：シフトの通知はページの中で 1 回読んだ値を覚えて使う。シフトの画面を開いたままの人は、OFF にした後も前の設定で LINE を送る（読み直すと直る）。送れなかったことも画面に出
+  notify.ts:11 [51f92856] 同じ｜前：// ★M-114（裁定459）: キャストの店の設定（settings_json.line_notify）を 1 ページ 1 回だけ読む（
+  notify.ts:39 [HEAD] 同じ｜前：line = res.status === 204 ? "skipped" : res.ok ? "sent" : "failed";
+  shift-board.tsx:635 [51f92856] ずれ → 601｜前：let fixErr: string | null = null;
+  shift-board.tsx:704 [HEAD] 同じ｜前：if (!error && next === "sendback") { const { error: eP } = await supab
+  shift-board.tsx:12 [51f92856] ずれ → 11｜前：import { payTimeBasisOf } from "@/lib/nox/payroll/time-basis"; // ★#18
+  shift-board.tsx:13 [51f92856] ずれ → 12｜前：import { mig0196On, mig0197On, mig0198On, mig0201On, mig0201dOn, mig02
+#### 301 お知らせ › 送る前の「n 人に LINE で送ります（…）」・KPI「LINE｜動き：確認の人数は在籍でブロックしていない人だけ、実際の送り先は退店・在籍解除の人も含む（295・110）。KPI は line_links の全部（ブロック中・退店・他店）を数える。
+  notices-board.tsx:138 [51f92856] 同じ｜前：useEffect(() => { void (async () => { const { count } = await createCl
+  notices-board.tsx:155 [HEAD] 同じ｜前：const [cs, ms, ll] = await Promise.all([
+  notices-board.tsx:228 [HEAD] 同じ｜前：const cf = noticeLineConfirmOf({ recipients: targetsOn && people.lengt
+  notices-board.tsx:331 [HEAD] 同じ｜前：
+  notices-board.tsx:341 [HEAD] 同じ｜前：<div className="nox-kpi2-v num">{postedThis}<small>件</small></div>
+  notices-board.tsx:12 [HEAD] 同じ｜前：import * as t from "@/lib/nox/ui/theme";
+  notices-board.tsx:13 [51f92856] 同じ｜前：import Toast from "@/components/ui/toast";
+#### 302 お知らせ › 定型文・LINE プレビュー｜動き：書きかけでも確認なしで件名と本文を置き換える。実際の LINE の本文は先頭が「【店名】件名」なのに、プレビューに店名が出ない。
+  notices-board.tsx:364 [51f92856] ずれ → 370｜前：if (tpl) { setFTitle(tpl.title); setFBody(fRsvp ? rsvpTemplateBodyOf(t
+  notices-board.tsx:519 [HEAD] 同じ｜前：
+  notices-board.tsx:531 [HEAD] 同じ｜前：color: "var(--champ)", display: "grid", placeItems: "center", fontSize
+  notices-board.tsx:551 [HEAD] 同じ｜前：<h3>よく使うテンプレート</h3>
+  notice-line.ts:12 [51f92856] 同じ｜前：const head = `【${n.storeName || "お店"}】${n.title.trim()}`;
+#### 303 キオスク端末 › 登録端末「最終アクセス」・「最近の操作」｜動き：最終アクセスは打刻と休憩のときしか更新されず、レジ・シフト・日報で毎日使っても古いまま。店長には「最近の操作」が出ず、案内先の操作履歴にも入れない。
+  kiosk-device-panel.tsx:296 [51f92856] ずれ → 311｜前：{/* ★最終アクセス（モックの5列構成・相対表記）: 打刻端末は kiosk_punch 成功時（mig0109）・
+  kiosk-device-panel.tsx:384 [HEAD] 同じ｜前：{kioskAudit.length > 0 && (
+  kiosk-device-panel.tsx:201 [HEAD] 同じ｜前：// ★0190 M-29 ⑤: 無効化済みの端末を削除＝route action delete（kiosk_delete→auth del
+  page.tsx:16 [51f92856] 同じ｜前：if (role !== "owner") redirect("/dashboard");
+#### 304 分析 › サマリー「売上内訳」「ドリンク・ボトル」・2 分類の境目｜動き：値は日報のドリンクとシャンパンだけでボトルは「その他」。分析の 2 分類はフード・その他・自由入力を「指名・その他」へ、日報の「商品」は商品へ入れる（裁定391 の「同じ 2 分類
+  analytics-board.tsx:495 [51f92856] ずれ → 510｜前：//   （セット・時間料金／指名料／ドリンク・ボトル／サービス料）は現スキーマから作れない。
+  analytics-board.tsx:838 [HEAD] 同じ｜前：style={{ height: `${Math.max(4, Math.round((v / barMax) * 100))}%` }}
+  analytics-board.tsx:864 [HEAD] 同じ｜前：<span>{x.k}</span>
+  category-map.ts:51 [51f92856] ずれ → 55｜前：}
+  category-map.ts:173 [HEAD] 同じ｜前：
+#### 306 ホーム「全店（合計）」｜動き：「本指名（今月）0本／ランキング上位5名の合計」と出る。要承認のカードが前の店の内容のまま残る。今日のシフトの充足は全店のシフトの数を各店の必要人数と比べる。売上ランキングで退店し
+  dashboard-board.tsx:125 [51f92856] ずれ → 137｜前：.gte("biz_date", `${month}-01`).lte("biz_date", monthLastDayOf(month))
+  dashboard-board.tsx:157 [HEAD] 同じ｜前：: { data: null };
+  dashboard-board.tsx:184 [HEAD] 同じ｜前：}, [bizToday, month, curStoreId]);
+  dashboard-board.tsx:191 [HEAD] 同じ｜前：let alive = true;
+  dashboard-board.tsx:268 [HEAD] 同じ｜前：{/* 段H2: KPI 帯＝既存4KPI のまま（材料も式も不変）。S-1 の .nox-kpi2 へ寄せ、
+  pending-card.tsx:29 [51f92856] ずれ → 30｜前：const [open, setOpen] = useState(true);
+  page.tsx:41 [51f92856] 同じ｜前：const { data: casts } = await supabase
+#### 307 ホーム › 本日の出勤・今日のシフト｜動き：辞退されたシフトと調整中のシフトも出勤予定と充足に数える。
+  dashboard-board.tsx:190 [51f92856] ずれ → 210｜前：//   必要人数はピーク（max）・不足は最悪バンドの不足数（合算は跨ぎ勤務を二重計上するためしない）。
+  dashboard-board.tsx:251 [HEAD] 同じ｜前：desc="本日の出勤・同伴、今月の売上（締め済み日報）、やることの状況をひと目で確認します。"
+  dashboard-board.tsx:311 [HEAD] 同じ｜前：{registerNote && <p className="nox-inset" style={{ fontSize: 13, margi
+  dashboard-board.tsx:325 [HEAD] 同じ｜前：<div className="nox-2col">
+  decline.ts:9 [51f92856] 同じ｜前：export function declineTextOf(s: { status: string; declined_at?: strin
+#### 308 分析の注記・失敗の文｜動き：前年同月比と前月比（月全体）は月全体で比べる。読み込みの失敗が「読み込みに失敗: forbidden」と英語のまま、または「ありません」「¥0」になる。店が見えないと「読み込み中…
+  analytics-board.tsx:214 [51f92856] ずれ → 220｜前：supabase.rpc("get_cast_ranking", { p_store_id: storeId, p_period: peri
+  analytics-board.tsx:236 [HEAD] 同じ｜前：const supabase = createClient();
+  analytics-board.tsx:344 [HEAD] 同じ｜前：for (let i = 0; i < n; i++) byMonth.set(addMonths(period, -(n - 1) + i
+  analytics-board.tsx:361 [HEAD] 同じ｜前：});
+  analytics-board.tsx:440 [HEAD] 同じ｜前：const m = await signCastPhotos(supabase, orgId, casts);
+  analytics-board.tsx:556 [HEAD] 同じ｜前：const avgStay = stayCnt > 0 ? Math.round(staySum / stayCnt) : null;
+  analytics-board.tsx:716 [HEAD] 同じ｜前：aria-label="店舗"
+#### 309 店舗設定 › キャスト画面 › ランキングの説明・月報の注記・全店の合計｜動き：マイページは本人の売上の額を出す。月報の注記に英字の「drink」。全店の合計の表に「その他」の列が無い。
+  mine-settings-panel.tsx:23 [51f92856] ずれ → 26｜前：ranking_show_others: "ON にすると、ランキングに上位の名前も出します。OFF は自分の順位のみ。他の人の金額はどちら
+  page.tsx:517 [51f92856] ずれ → 521｜前：<h3>売上ランキング（{month}）</h3>
+  month-report.tsx:336 [51f92856] ずれ → 334｜前：{salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margi
+  all-stores-month.tsx:31 [51f92856] 字が替わった｜前：<tr key={name} style={bold ? { fontWeight: 800 } : undefined}><td>{nam
+#### 310 商品管理 ›「未分類」の ∧∨・商品カテゴリの説明｜動き：無効にしたカテゴリの商品が「未分類」に混ざると、∧∨ が件数違いで「権限がありません」と断られる。説明の文が英字の区分で、フード・その他も抜けている。台帳の裁定217（最近使った＝
+  products-board.tsx:381 [51f92856] 同じ｜前：const activeCats = categories.filter((c) => c.is_active).slice().sort(
+  products-board.tsx:88 [HEAD] 同じ｜前：{reorderPoint !== null && (
+  categories-board.tsx:150 [51f92856] 同じ｜前：カテゴリ未登録です。登録するとレジの商品タイルがカテゴリ別に並びます（未登録なら会計区分＝ドリンク・シャンパン・ボトル・フード・その他の順で
+#### 311 在庫 › 棚卸し の件数と案内・発注基準の帯｜動き：N に在庫を管理しない商品も入る。空のときの案内「入荷で在庫を登録すると、ここに出ます」は管理しない商品に当たらない。発注基準の帯は無効の商品も数える。
+  stock-board.tsx:66 [51f92856] ずれ → 67｜前：const managedProducts = useMemo(() => products.filter((p) => p.track_s
+  stock-board.tsx:121 [HEAD] 同じ｜前：const tRows = useMemo(() => stocktakeRowsOf(managedProducts, stockT, c
+  stock-board.tsx:157 [51f92856] 字が替わった｜前：<div>在庫が発注基準を下回っている商品が <span className="num">{lowStock}</span> 件あります。商
+  stock-board.tsx:176 [HEAD] 同じ｜前：<summary style={{ cursor: "pointer", display: "inline-block", width: 2
+  stock-board.tsx:191 [HEAD] 同じ｜前：)}
+  stocktake.ts:27 [51f92856] 同じ｜前：return products
+#### 318 監査 › 記録の詳細（閲覧と削除の記録）｜動き：閲覧の記録（変更前も後も null）に「新規」の札が付き、詳細は「null」と出る。削除の記録は「変更 0項目」「値の変更なし（同値上書き）」と出て、消した中身が画面で見えない（C
+  audit-board.tsx:30 [51f92856] 同じ｜前：if (!before || !after) return [];
+  audit-board.tsx:358 [HEAD] 同じ｜前：)}
+  audit-board.tsx:397 [HEAD] 同じ｜前：{(() => {
+#### 321 お知らせ › 店長の見える範囲（問い 48）・宛先の札｜動き：店長は宛先が 'owners'（管理者の変更・退店の自動のお知らせ）を見られない。その札は英字の「owners」のまま出る。
+  notices-board.tsx:34 [51f92856] 字が替わった｜前：const AUD_LABEL: Record<string, string> = { all: "全員", cast: "キャスト", s
+  targets.ts:55 [51f92856] 同じ｜前：return labels[n.audience] ?? n.audience;
+#### 326 スタッフシフト（シフトの許可の無いスタッフ・店長でないスタッフ）｜動き：シフトの許可が無いスタッフには希望を出す画面が無い（/shift は戻され /shift/mine は見るだけ）。シフトの許可のあるスタッフも、スタッフシフトの配置・確定はできない
+  page.tsx:21 [51f92856] ずれ → 22｜前：if (role === "staff") {
+  page.tsx:31 [51f92856] ずれ → 43｜前：{my ? <ScheduleCard tabs={my.tabs} readOnly title="自分のシフト" wishHref={n
+  staff-shift-board.tsx:48 [51f92856] 同じ｜前：const isManagerUp = role === "owner" || role === "manager";
+  staff-shift-board.tsx:123 [HEAD] 同じ｜前：{isManagerUp ? "希望から配置し、営業日ごとに確定します。行の時刻は枠から写して固定（例外は上書き）。" : "枠ごとに ◯×
+  staff-shift-board.tsx:190 [HEAD] 同じ｜前：<p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0
+  staff-shift-panel.tsx:38 [51f92856] 同じ｜前：if (msg.includes("feature_disabled")) return "この機能は公開されていません（店舗設定 › シフ
+  staff-shift-panel.tsx:136 [HEAD] 同じ｜前：setBusy(true); setMsg(null);
+#### 327 シフト作成 › ① 期間の編集・作成中に戻す・取り下げ｜動き：① の「編集」で状態を「公開済み」にしても、確かめも本人への知らせも無い。期間の「削除」と「作成中に戻す」にも確かめが無い。状態の呼び名が「締切」と「配置中」で割れている。締切の後
+  shift-board.tsx:134 [51f92856] 字が替わった｜前：const shiftFlowTitleOf = (status: string, published: boolean): string 
+  shift-board.tsx:136 [51f92856] ずれ → 132｜前：st === "confirmed" ? "var(--ok)" : st === "proposed" ? "var(--gold2)" 
+  shift-board.tsx:795 [HEAD] 同じ｜前：});
+  shift-board.tsx:2238 [HEAD] 同じ｜前：
+  shift-board.tsx:2476 [HEAD] 同じ｜前：onSaved={async () => { setMsg(`${Number(todayDate.slice(5, 7))}/${Numb
+  shift-board.tsx:2488 [HEAD] 同じ｜前：)}
+  shift-board.tsx:2500 [HEAD] 同じ｜前：<button type="button" style={{ ...btnLight, padding: "2px 10px" }} onC
+  shift-board.tsx:2530 [51f92856] 字が替わった｜前：<button style={btnLight} onClick={() => { setPMsg(null); resetPeriodFo
+  period-stage.ts:8 [51f92856] 同じ｜前：export const PERIOD_STAGE_LABEL: Record<PeriodStatus, string> = { draf
+  withdraw-button.tsx:15 [51f92856] ずれ → 25｜前：async function withdraw() {
+#### 328 キャスト一覧（店が 2 つ以上）・さらに表示｜動き：一覧は全店のキャストを出すが、時給・ノルマ・達成率は今の店の分しか読まない。ノルマと時給の絞り込みを変えても最初の 24 枚に戻らない。
+  page.tsx:40 [51f92856] 同じ｜前：.select(CAST_LOGIN_COLS + trialCastColsOf()) // ★裁定414 追補（0180）: okuri
+  casts-board.tsx:313 [51f92856] ずれ → 316｜前：const mEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month
+  casts-board.tsx:827 [HEAD] 同じ｜前：// ★287: 小計の店は達成状況の売上の軸を「売上（小計）」と出す（上の読みと同じ店の鍵）。請求額の店は今までの呼び名のまま
+#### 329 レジ › 卓の一覧（ほかの端末で開いた卓）｜動き：レジの卓の一覧は自動で読み直さない（開いたとき・自分の操作の後・タブを押したときだけ）。ほかの端末で開いた卓は読み直すまで「空席」のまま。
+  register-board.tsx:898 [51f92856] ずれ → 979｜前：for (const l of (ls ?? []) as Line[]) {
+  register-board.tsx:2013 [HEAD] 同じ｜前：// F3c: 承認/却下（owner/manager のみ）
+#### 330 基本の働き方「適用開始日」・写真の案内｜動き：キャストのシフト画面は適用開始日を見ずに曜日の可否を当てる。写真のボタンの名前は「写真を登録／写真を変更」。
+  shift-board.tsx:546 [51f92856] ずれ → 504｜前：setNeeds((ns ?? []) as Need[]);
+  availability-editor.tsx:78 [51f92856] 同じ｜前：if (!patch.p_terms.effective_from) patch.p_terms = { ...patch.p_terms,
+  casts-board.tsx:1028 [51f92856] ずれ → 1055｜前：<li><b style={{ color: "var(--v2-text)" }}>指名料ランク</b>：詳細の「待遇・バック」の「指名料
+#### 340 レジ › お客様を選ぶ ›「新規登録して選ぶ」（キャスト・会計の許可だけのスタッ｜動き：キャストにもタブが出て、押すと断られる。会計の許可だけのスタッフも登録できる（0159 から）のに、文は「顧客権限のあるスタッフ」だけを挙げる。
+  customer-pick-modal.tsx:47 [51f92856] 同じ｜前：const errJa = (m: string): string => m.includes("forbidden") ? "権限がありま
+  customer-pick-modal.tsx:124 [HEAD] 同じ｜前：const name = reg.name.trim();
+  customer-pick-modal.tsx:155 [HEAD] 同じ｜前：{target && <p style={{ fontSize: 12.5, margin: "0 0 6px" }}>{target.li
+#### 341 店舗設定 › LINE 連携（公式アカウントをお客様向けと兼ねる店）｜動き：友だち追加と、どの文字を送っても、友だち全員に「シフトはこちら：（入口）」と返す。リッチメニューも友だち全員に出る。お客様向けのアカウントと兼ねると、お客様にもスタッフ用の入口と返
+  route.ts:37 [51f92856] 同じ｜前：if (ev.type === "follow") await replyLine(token, ev.replyToken, `友だち追加
+  richmenu-server.ts:32 [51f92856] 同じ｜前：const def = await call(token, `${API}/user/all/richmenu/${encodeURICom
+  richmenu-server.ts:12 [HEAD] 同じ｜前：try {
+  richmenu-server.ts:13 [HEAD] 同じ｜前：const res = await fetch(url, { ...init, headers: { authorization: `Bea
+#### 346 日報・レジ・スタッフシフトの「機能の公開」の案内｜動き：今の場所は 店舗設定 › シフトと打刻。22 と同じ形で 3 か所に残る。
+  report-board.tsx:126 [51f92856] 同じ｜前：];
+  register-board.tsx:127 [51f92856] ずれ → 138｜前：const MSG_DETAIL = "detail";
+  staff-shift-panel.tsx:38 [51f92856] 同じ｜前：if (msg.includes("feature_disabled")) return "この機能は公開されていません（店舗設定 › シフ
+#### 348 店の端末 › 固定の断り・ログアウト｜動き：今の道筋は マスタ › スタッフ・システム › キオスク端末。0193 から店長も解除できる。ログアウトは本人のほかの端末のセッションも切る（scope の無い signOut）が
+  device-errors.ts:14 [51f92856] ずれ → 16｜前：if (/device bound/.test(m)) return "この端末アカウントは別の端末に固定されています（マスタ › スタッフ
+  device-fp.ts:50 [51f92856] 同じ｜前：if (m.includes("device bound")) return "この端末アカウントは別の端末に固定されています。オーナーか店
+  route.ts:14 [51f92856] 同じ｜前：await supabase.auth.signOut();
+#### 351 確定シフト › 外す｜動き：出勤していなくても、本人が「当欠」「遅刻」を連絡した日は勤怠の行ができて断られる。
+  shift-board.tsx:713 [51f92856] 字が替わった｜前：if (!confirm(`${castName(s.cast_id)} ${s.date} ${fmtWin(s.start_hm, s.
+#### 354 デモ › 初期化の時刻｜動き：店ごとに 06:05〜06:17 で、失敗すれば 06:35 にもう一度。店の鍵が無い日はその店を飛ばす。
+  terms.ts:7 [51f92856] 同じ｜前："入力したデータは他の閲覧者にも見え、毎日 06:05 に初期化されます。",
+  demo-banner.tsx:10 [51f92856] 同じ｜前：export const DEMO_BANNER_MSG = "デモ環境・毎日 06:05 に初期化。入力内容は他の閲覧者にも見えます。個人
+#### 376 お知らせの LINE の入口（app/api/line/notice）｜動き：店の「お知らせ」の種類の ON／OFF と月の上限をサーバで見ない。画面の外から呼ぶと OFF の店でも送れる（owner／manager だけ）
+  notices-board.tsx:229 [3a2f2b22] 同じ｜前：if (cf.blocked || !lineNotifyOnOf((st?.settings_json ?? null) as Recor
+#### 378 店の端末 › 認証情報を再発行（warn）｜動き：操作担当の終了（kiosk_reissue_revoke）の失敗を 200・warn で返す。画面が warn を読むかは見ていない（読み切れない）
+  route.ts:148 [3a2f2b22] 同じ｜前：if (eRv) return NextResponse.json({ device_id: deviceId, login_email: 
+#### 379 スタッフの休憩の閉じ忘れの要対応の 1 行｜動き：スタッフには休憩を直す道が無い（35 と同じ根・字の側の食い違い）
+  staff-work-panel.tsx:291 [3a2f2b22] ずれ → 299｜前：{scope === "store" && mig0214On() && (() => { const ob = openBreakSumm
+#### 382 監査 › 操作名 read_cast_mynumber｜動き：監査の操作名の表に read_cast_mynumber があるが、migrations で audit_log_write('read_cast_mynumber' …) を書く
+#### 385 マスタ › 商品管理 › 一括登録（種類の字）｜動き：関数はフード・その他も通す（字が今の動きと合わない）。
+  product-bulk.ts:115 [4cf2a1e6] 字が替わった｜前：errors.push(`${lineNo}行目: 会計区分は「ドリンク・シャンパン・ボトル」のいずれかです（「${typeRaw}」は不明
+  product-bulk.ts:12 [HEAD] 同じ｜前：*    「停止中の同名カテゴリ」があると RPC が 'duplicate name' で落ちる。
+#### 386 商品 › 一括登録の失敗（名前の長さ）｜動き：商品の一括登録の名前の上限は 80 字で、字と合わない。
+  index.ts:25 [4cf2a1e6] 同じ｜前：[/^bad name$/, "名称を入力してください（50 字以内）"],
+  index.ts:12 [51f92856] 同じ｜前：[/^billing locked$/, "ご契約の状態により、この操作は現在できません"],
+#### 387 店舗設定（ページの頭の注）｜動き：実際は「シフトと打刻」のタブに出る（注だけ・画面の字は合っている）。
+  page.tsx:102 [HEAD] 同じ｜前：{tab === "shift" && mig0214On() && <BreakPunchPanel stores={stores} is
+  page.tsx:12 [HEAD] 同じ｜前：import { storeProfileTabOf } from "@/lib/nox/master/nav";
+#### 393 領収書の画面（領収書の取消・契約で止まった時）｜動き：契約で止まった時、領収書の取消の失敗で英字の生の語 billing locked が出る見込み（errJa を先に通してから判定するので、契約の判定が偽になる）。同じ画面の :11
+  receipts-board.tsx:92 [d1af1db4] 字が替わった｜前：setMsg(isBillingLocked(errJa(error.message)) ? BILLING_LOCKED_MSG
+  receipts-board.tsx:12 [HEAD] 同じ｜前：import { useCallback, useEffect, useState } from "react";
+  receipts-board.tsx:3 [HEAD] 同じ｜前：// 領収書 発行台帳（R2-c mig0099）。一覧＝receipt_issues 直読（RLS owner/manager 自店）・
+  receipts-board.tsx:172 [HEAD] 同じ｜前：</thead>
+#### 394 レジ › 途中で帰る（入店が今より先の時刻の卓）｜動き：入店が今より先の時刻の卓で窓を開くと、「セットの開始（03:22）より前です。開始の時刻で記録します」の下に、先の時刻で帰る時の字「03:22までの分を先にいただきます」も出る（開
+#### 397 レジ › 入金の窓 › 内訳（外税で丸めのある店）｜動き：外税で丸め（丸め単位が 1 円より大きい）のある店では、入金の窓の内訳が端数調整（丸め）の行を出さず、税抜＋消費税が請求（税込）と合わない（例：8,400＋840＝9,240・請求
+  register-board.tsx:2718 [115f637f] ずれ → 2808｜前：<span>請求（税込）</span><span style={t.num}>{yen(due)}</span>
+  register-board.tsx:2720 [HEAD] 同じ｜前：setLeaveOpen(false);
+  check-calc.ts:187 [115f637f] 同じ｜前：export function dueBreakdownOf(lines: DueLine[], s: CheckDueSettings, 
+  check-calc.ts:0 [HEAD] 同じ｜前：
+  check-calc.ts:4 [HEAD] 同じ｜前：// ★権威はサーバ: check_pay の残額検証・check_close の充足判定は DB 側が行う。
+  check-calc.ts:9 [HEAD] 同じ｜前：//   check_group_due（DB）・本ファイル鏡像・receipt.ts（税率別内訳）を必ず同時に改修する
+  check-calc.ts:12 [HEAD] 同じ｜前：service_rate: number;
+#### 402 スタッフ › 異動（LINE の連携）｜動き：異動の後、LINE の連携が前の店の所属に残り、新しい店で付け直せない。
+#### 411 運営 › 会社を作る（テスターの印）→ 会社の詳細｜動き：会社を作った後、テスターの印を付ける事も外す事もできない（詳細の画面にその操作が無い）。作る時にチェックを忘れると お試し（trialing）・1 か月になり、期限を過ぎると cr
+  org-detail.tsx:112 [51a13195] 同じ｜前：<button type="button" style={t.btnGold} disabled={!!busy} data-ops-don
+  org-detail.tsx:143 [HEAD] 同じ｜前：<button type="button" style={t.btnGold} disabled={!!busy} data-ops-rei
+  org-detail.tsx:164 [HEAD] 同じ｜前：{stores && <button type="button" style={openAdd ? t.btnGold : t.btnGho
+  org-detail.tsx:165 [HEAD] 同じ｜前：<button type="button" style={openRoute ? t.btnGold : t.btnGhost} aria-
+  org-detail.tsx:175 [HEAD] 同じ｜前：<button type="button" style={t.btnGold} disabled={!!busy || code === (
+  org-detail.tsx:176 [HEAD] 同じ｜前：<button type="button" style={t.btnGhost} disabled={!!busy || !row.agen
+  org-detail.tsx:196 [HEAD] 同じ｜前：<summary style={{ cursor: "pointer", lineHeight: 1.6 }}>{opsLogLineOf(
+  org-detail.tsx:1 [51a13195] 同じ｜前："use client";
+  route.ts:31 [51a13195] 同じ｜前：.update({ status: "inactive", updated_at: new Date().toISOString() })
+  route.ts:12 [HEAD] 同じ｜前：//   本 cron は org_billing.status の見た目を inactive へ揃えるだけ＝落ちても課金判定は無傷。
+  labels.ts：パスが 1 つに決まらない（2）
+  route.ts：パスが 1 つに決まらない（88）
+#### 412 運営 › 会社の詳細 › 店を追加（足した直後）｜動き：店を足した直後に店名の欄を空に戻すので、緑の「…を足しました」と同時に、店名の欄の下と「店を追加」のボタンの下の 2 か所に赤の「店名を入れてください」が出る（足せたのに、失敗した
+  add-store-panel.tsx:41 [51a13195] 同じ｜前：setOut({ ok: true, text: `${name.trim()} を足しました（初期設定の前）。オーナーが足した店の初期設定
+  add-store-panel.tsx:29 [HEAD] 同じ｜前：const blocked = addStoreBlockedOf({ name, biz, from, parts: parts.leng
+  add-store-panel.tsx:49 [HEAD] 同じ｜前：{errLine(fe.name, "name")}</label>
+  add-store-panel.tsx:69 [HEAD] 同じ｜前：{blocked && !busy && <p style={{ ...OPS_ERR_TEXT_STYLE, textAlign: "ce
+  view.ts:87 [51a13195] 同じ｜前：if (!f.name.trim()) return "店名を入れてください";
+  view.ts:95 [HEAD] 同じ｜前：name: f.name.trim() ? null : "店名を入れてください",
+  view.ts:12 [HEAD] 同じ｜前：
+  view.ts:19 [HEAD] 同じ｜前：// ── 店ごとの初期設定（詳細の導入の状況＝どの店の話か） ──
+#### 413 初期設定（2 店以上の会社で、初期設定の前の店がある時）｜動き：2 店以上の会社で初期設定の前の店があると、オーナーはどこから入っても店の指定の無い /setup へ送られ、名前の順で先の（初期設定の前の）店の初期設定が開く。開いただけで、その
+  layout.tsx:111 [5eeb3862] 同じ｜前：const needsSetup = needsSetupOf({ flag: mig0203On(), setupDone: (store
+  page.tsx:28 [5eeb3862] 同じ｜前：.order("name");
+  setup-wizard.tsx:170 [5eeb3862] ずれ → 171｜前：if (mig0191On() && isOwner && !staleBy) { if (draftT.current) clearTim
+  setup-wizard.tsx:348 [HEAD] 同じ｜前：<div><h1>NOX 初期設定{type && <span className="nox-stpill" style={{ margin
+  setup-wizard.tsx:12 [HEAD] 同じ｜前：import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻
+  layout.tsx：パスが 1 つに決まらない（10）
+  page.tsx：パスが 1 つに決まらない（73）
+  current.ts:7 [297a2595] 同じ｜前：export function pickCurrentStore(a: { flag: boolean; role: string | nu
+  layout.tsx:115 [297a2595] 同じ｜前：if (!to && curStore && !curStore.setupDone && role === "owner" && !isD
+  setup-wizard.tsx:352 [297a2595] 同じ｜前：<div className="nox-setup-switch" data-setup-store-switch="1" style={{
+  layout.tsx：パスが 1 つに決まらない（10）
+  current.ts:18 [297a2595] 同じ｜前：export function needsSetupOf(a: { flag: boolean; setupDone: readonly b
+  gate.ts:5 [297a2595] 同じ｜前：if (!a.role || a.role === "cast" || a.isDemo || !a.needsSetup) return 
+#### 415 キャスト › 一覧（開いた時）｜動き：キャストの画面を開くたびに、書く関数 set_cast_guarantee を引数を全部 null で呼び、関数が有るかを探っている（毎回 400・'bad amount' が返る
+  casts-board.tsx:425 [297a2595] 同じ｜前：// ★N4-1: set_cast_guarantee の有無を 1 回だけ探る（引数 null＝RPC は 'bad amount' を
+  casts-board.tsx:12 [HEAD] 同じ｜前：import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more"; 

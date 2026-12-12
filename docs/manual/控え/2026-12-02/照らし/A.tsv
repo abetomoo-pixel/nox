@@ -1,0 +1,15 @@
+番号	分け	根拠	中身	響き方	下書き
+26	イ	casts-board.tsx:617-627・app/api/auth/retire/route.ts:104・112-116・staff-board.tsx:231・241・lib/nox/staff/retire-auth.ts:5-8	ban の失敗の後、止め直す道が無い（退店をもう一度押すと 'already inactive'・111 で足したのは外し直すだけ）	権限＝記録が残らない側でなく「ログインの仕組みが止まっていない」まま。中の操作は is_active=false の照合で止まる（RLS の全部は未確認）。条件＝Supabase の ban が失敗した時（オーナー・店長が退店・在籍解除）	無し
+51	イ	app/(manage)/layout.tsx:200・lib/nox/kiosk/person-session.ts:42	person=deny を読む所が無く理由の文が出ない	権限は守られている（追い返す）＝説明が出ないだけ	無し
+112	イ	staff-board.tsx:605-607・234-242・app/api/auth/retire/route.ts:105-111	キャストとしても在籍の人のスタッフ在籍を解除すると ban せず 200・画面は成功だけ	権限＝確かめの窓の「即時に失効」が起きない（キャストとしてのログインは続く・スタッフの権限は is_active=false で止まる）。条件＝スタッフとキャストを兼ねる人をオーナー・店長が解除	無し
+114	イ（裁定436 ①c と違う）	app/api/auth/retire/route.ts:13・112・NOX_裁定台帳.md:4960・staff-board.tsx:605・0228_retire_login_line.sql:208	裁定436 は全セッションの signOut＋ban・route は ban だけ＝出し済みのトークンは期限まで。PIN が消える事を窓に書いていない（字だけ）	権限＝できてはいけない事が最大 1 時間ほどできる（中の RPC の is_active 照合で止まる所は止まる）。条件＝在籍解除・退店のたび	無し
+122	ア	app/api/kiosk/provision/route.ts:144-149・0264_kiosk_reissue_revoke_121.sql:49-50	束 H-2（41cd28ad・mig 0264・食い違い 121）で再発行が監査に 1 行書く。残りの隙間＝kiosk_reissue_revoke が失敗すると監査が残らない（route.ts:148・画面は赤）	—	—
+124	イ	app/api/kiosk/provision/route.ts:124-127・190-194・kiosk-device-panel.tsx:141-143・203-205・313-316	ログインの停止・消去に失敗しても成功の文・無効化の後は再実行のボタンが無い	権限＝端末のログインが止まらずに残り得る（kiosk_devices.is_active=false で RPC は止まる）・停止の失敗は console だけ＝記録が残らない。条件＝Supabase の更新・削除の失敗	無し
+250	イ	0075_withholding_payment.sql:31-70（作り直し無し）	納付の記録が監査を書かない（recorded_by の列だけ）	権限＝記録が残らない（お金の計算は変わらない）。条件＝オーナーが納付を記録するたび	無し（税の束は 249・135 だけ）
+254	イ	app/api/payroll/tax-report-csv/route.ts:87-92	「提出対象だけ」でも委託の全員の get_cast_mynumber を呼び閲覧の監査が残る（CSV には出ない・復号もしない）	個人情報＝サーバで読む人数が多く、出していない人の閲覧記録が残る。他の人へは渡らない。条件＝オーナーが提出対象だけで CSV を出す時	無し
+280	イ（給与明細の DB の部分は裁定492-4 で保留）	0160_mine_settings.sql:381-422・0162:307・drink_claim_submit 0243・punch_correction_request 0158・reservation_request 0253	キャスト画面の OFF はカードを隠すだけ・3 つの申請の関数は店の設定を見ない・給与明細の非表示も読取を止めない	権限＝できてはいけない申請ができる（承認待ちに入る）。お金＝ドリンク申告が承認されればバックが増える（店が損・例：OFF の店で申告が来て店長が気づかず承認）。条件＝OFF の店のキャストが画面を通さず API を呼ぶ	無し
+301	イ（一部直った）	直った所＝app/api/line/notice/route.ts:35-41（ec7e1e98・0228）・notices-board.tsx:153-168・228／残り＝notices-board.tsx:138・331・341-342	送り先と確かめの人数は在籍の人にそろった・KPI の連携数だけ全件から数える	集計だけ（送り先に響かない）	無し
+319	イ（「6〜17 時台」の字は裁定443 9-① で字だけ）	audit-board.tsx:294・560・70-79・lib/nox/audit/alerts.ts:6-8・12・27-28・action-label.ts:44-59・0193:407・432・0194:188・0175:4087	read_staff_sensitive・read_member_profile が機微アクセスと時間外に入らない・set_membership_role・owner_transfer が権限のタブに入らず「その他の操作」	権限・個人情報＝記録は残るが見落としやすい（夜中の機微情報の閲覧が要確認に上がらない）。条件＝オーナーが監査を見る時	無し
+325	イ	reservation-panel.tsx:213-219・76-93・123-126・152・163・600・678・414-416	予約の一覧と客の候補を会社全体から読む・英語の文・暦日の「本日」・no_show のボタン	個人情報＝2 店以上のオーナーに、今の店以外のお客様の名前と電話が候補に並ぶ（見えてよい範囲・取り違え）。お金には響かない	無し
+341	イ	app/api/line/webhook/[storeId]/route.ts:37-38・lib/nox/line/richmenu-server.ts:32	友だち全員に「シフトはこちら」とリッチメニュー	個人情報＝お客様にスタッフ用の入口と自動返事が届く（中身は開けない・お客様のデータは出ない）。条件＝お客様向けの公式アカウントを連携に使った店	無し
+95	イ（決め無し）	lib/nox/legal/tokushoho.ts:22・billing-board.tsx:39・168	特商法の表示は「クレジットカード」だけ・ご契約には銀行振込	お金・権限・個人情報のどれでもない（法の表示の不一致）。条件＝運営者が銀行振込で契約を作った店	無し
