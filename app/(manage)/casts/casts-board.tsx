@@ -5,7 +5,7 @@
 // 真の防御は trials RLS（owner/manager 限定）＋各 RPC ゲート（UI は操作面）。
 import { jstToday, jstThisMonth, bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）: 切替は月で選ぶ
-import { planMonthDefaultOf, planMonthFromOf, planMonthRangeOf } from "@/lib/nox/cast/plan-switch"; // ★0274 の画面（8／9）
+import { planMonthDefaultOf, planMonthFromOf, planMonthRangeOf, planMonthLabelOf } from "@/lib/nox/cast/plan-switch"; // ★0274 の画面（8／9）
 import { BAN_REDO_CONFIRM, BAN_REDO_DONE, RETIRE_OTHER_ROLE_NOTE_CAST, RETIRE_SESSIONS_WARN_NOTE, retireWarnOf } from "@/lib/nox/staff/retire-auth"; // ★束 L（12/3）: 食い違い 26・112
 import { mig0201fOn } from "@/lib/nox/rules-0175/flag"; // ★0201f
 import { MYNUMBER_DISCARD_NOTE_0201F, MYNUMBER_DUE_LABEL, MYNUMBER_IN_SERVICE_LABEL, MYNUMBER_LAST_PAY_YEAR_LABEL } from "@/lib/nox/mynumber/discard-text";
@@ -65,7 +65,8 @@ import { sumCastSales, type CastSalesRow } from "@/lib/nox/payroll/cast-sales"; 
 import { CAST_NORM_READONLY_NOTE, CAST_NORM_SETTINGS_HREF, NORM_AXES, NORM_AXIS_LABEL, NORM_AXIS_UNIT, normAxesOf, normTargetsOf, planDefaultQuotaOf, resolveQuotaOf, shimeiScopeOf, resolveNormTargetsOf } from "@/lib/nox/store/norm-axes"; // ★裁定347／GV-2（0171・便 P171）: 継承・上書き・採用軸 // ★GV-3（便 N1013b B-8）: sys_norms OFF＝今月のノルマの入力口を出さない
 import { TRIAL_KIND, TRIAL_PLAN_NAME, isTrialCastOf, trialDaysLeftChipOf, trialGuaranteeRangeOf, trialPlanWarnOf, trialSettingsOf } from "@/lib/nox/cast/trial-flow"; // ★便 GV-C C-14f（GV-65・裁定396）: 体入の一括操作
 import { SHIFT_REQUEST_MODE_LABEL, mineSettingsOf } from "@/lib/nox/store/mine-settings"; // ★裁定337（0167）: シフト希望の方式のラベルと店の既定
-import { NOTE_PLAN_SWITCH, planSwitchErrJa, planSwitchValidate, planSwitchMinOf, dateLessLabelOf } from "@/lib/nox/cast/plan-switch";
+import { NOTE_PLAN_SWITCH, planSwitchErrJa, planSwitchValidate, planSwitchMinOf, dateLessLabelOf, planEntryMonthOf, planEntryBumpedJaOf, planLockedMinMonthOf } from "@/lib/nox/cast/plan-switch";
+import { mig0316On } from "@/lib/nox/rules-0175/flag"; // ★0316（食い違い 9）
 import { mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0205 v2 // ★裁定306-13（適用開始日の既定＝pay-rule の nextPeriodStartOf）
 import { quotaMonthOptionsOf, type Quota, cardAxesOf, cardFmt, type CardAxis } from "@/lib/nox/mine/quota"; // ★0160（裁定326-3・便 M2-2）: 今月のノルマ・★裁定511-9a: 入力口（set_cast_quota）は外した＝月の選択と一覧の達成状況だけ
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
@@ -533,9 +534,10 @@ export default function CastsBoard({
     const c = await supabase.rpc("cast_create", { ...args, p_kind: TRIAL_KIND });
     if (c.error || !c.data) return stop("キャスト登録", c.error?.message ?? "no id");
     const castId = c.data as string; done.push("キャスト登録（在籍区分 体入）");
-    const p = await supabase.rpc("set_cast_plan", { p_cast_id: castId, p_plan_id: planId, p_overrides: {}, p_valid_from: trialAdd.start });
+    const te = mig0316On() ? planEntryMonthOf(trialAdd.start.slice(0, 7), await planMinRead(sid)) : null; // ★0316（食い違い 9）: 体入の入口も月の 1 日（確定済みなら次の未確定の月）
+    const p = await supabase.rpc("set_cast_plan", { p_cast_id: castId, p_plan_id: planId, p_overrides: {}, p_valid_from: te ? te.from : trialAdd.start });
     if (p.error) return stop(`プラン「${planName}」`, p.error.message);
-    done.push(`プラン「${planName}」（${mdOf(trialAdd.start)}から）`);
+    done.push(te ? `プラン「${planName}」（${planMonthLabelOf(te.ym)}${te.bumped ? `・${planEntryBumpedJaOf(trialAdd.start.slice(0, 7), te.ym)}` : ""}）` : `プラン「${planName}」（${mdOf(trialAdd.start)}から）`);
     const tr = await supabase.rpc(SET_CAST_TRIAL_RPC, { p_cast_id: castId, p_wage: null, p_days: null, p_started_on: trialAdd.start });
     if (tr.error) return stop("体入の開始日", tr.error.message);
     done.push(`体入の開始日 ${mdOf(trialAdd.start)}`);
@@ -559,8 +561,9 @@ export default function CastsBoard({
       await reloadLoginCasts();
     }
     setBusy(false);
+    const he = mig0316On() && mig0201cOn() ? planEntryMonthOf(today.slice(0, 7), await planMinRead(c.store_id)) : null; // ★0316（食い違い 9）: 本採用のプランは月の 1 日から（cast_trial_decide が決める・同じ式で字だけ出す）
     setPlanMsg({ kind: "success", text: mig0201cOn()
-      ? `本採用しました（在籍区分はキャスト・待遇プラン「${activePlans.find((p) => p.id === planId)?.name ?? ""}」。保証時給の期間中は、保証の最終日の翌日から切り替わります）`
+      ? `本採用しました（在籍区分はキャスト・待遇プラン「${activePlans.find((p) => p.id === planId)?.name ?? ""}」${he ? `・${he.bumped ? planEntryBumpedJaOf(today.slice(0, 7), he.ym) : planMonthLabelOf(he.ym)}` : ""}。保証時給の期間中は、保証の最終日の翌日から切り替わります）`
       : `本採用しました（待遇プラン「${activePlans.find((p) => p.id === planId)?.name ?? ""}」・${today} から・詳細から変更できます）` });
     await loadPlans();
     if (mig0201cOn()) await reloadLoginCasts();
@@ -669,12 +672,18 @@ export default function CastsBoard({
     if (!ov.ok) { setRuleMsg({ kind: "error", text: ov.err }); return; }
     const ruleFromLabel = ruleEffectLabelOf(c.id); // ★0205 v2: 保存の前に効く月を決める（保存で行が変わる前）
     setBusy(true); setRuleMsg(null);
-    const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: c.id, p_plan_id: a.planId, p_overrides: ov.overrides, p_valid_from: null });
+    const re = mig0316On() ? planEntryMonthOf(today.slice(0, 7), await planMinRead(c.store_id)) : null; // ★0316（食い違い 9）: 報酬型の保存も月の 1 日（確定済みなら次の未確定の月・同じ月はサーバが上書き）
+    const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: c.id, p_plan_id: a.planId, p_overrides: ov.overrides, p_valid_from: re ? re.from : null });
     setBusy(false);
     if (error) { setRuleMsg({ kind: "error", text: error.message.includes("period finalized") ? "今月の給与はもう確定済みのため、報酬型を変えられません" : rpcErrJa(error.message) }); return; } // ★0205 v2: 日付なしで今月が確定済み＝period finalized（今の DB は出さない）
-    setRuleMsg({ kind: "success", text: `報酬型を「${payRuleLabelOf(ruleForm.rule, c.employment ?? null)}」にしました${ruleFromLabel ? `（${ruleFromLabel}）` : ""}` }); // ★0205 v2: 日付なし＝営業日の月の 1 日から（前の月の下書きは変わらない）・予約してある人はその月
+    setRuleMsg({ kind: "success", text: re ? `報酬型を「${payRuleLabelOf(ruleForm.rule, c.employment ?? null)}」にしました（${re.bumped ? planEntryBumpedJaOf(today.slice(0, 7), re.ym) : planMonthLabelOf(re.ym)}）` : `報酬型を「${payRuleLabelOf(ruleForm.rule, c.employment ?? null)}」にしました${ruleFromLabel ? `（${ruleFromLabel}）` : ""}` }); /* ★0316 */ // ★0205 v2: 日付なし＝営業日の月の 1 日から（前の月の下書きは変わらない）・予約してある人はその月
     setRuleForm(null);
     await loadPlans();
+  }
+  // ★0316（食い違い 9）: 入口の月の境＝店の確定した回（finalized・paid）を 1 回読む（planSwitchMinOf＝マスタの割り当てと同じ式・set_cast_plan の 'period finalized' と同じ線）
+  async function planMinRead(storeId: string): Promise<string | null> {
+    const { data } = await supabase.from("payroll_runs").select("period, period_end").eq("store_id", storeId).in("status", ["finalized", "paid"]);
+    return planSwitchMinOf((data ?? []) as { period: string; period_end: string | null }[]);
   }
   // ★裁定306-13: 待遇プランの切替＝既存 RPC set_cast_plan（p_overrides は現在の上書きをそのまま＝維持）。確定済みの期は payroll_runs を 1 回読んで止める（保存時のみ・+1）
   async function savePlan(c: { id: string; store_id: string }) {
@@ -1476,7 +1485,7 @@ export default function CastsBoard({
                   <Picker dense items={activePlans.map((p) => ({ id: p.id, label: p.name }))} value={planForm.planId} onPick={(id) => setPlanForm({ ...planForm, planId: id })} disabled={busy} placeholder="プランを検索" empty="（有効なプランがありません）" />
                   {(() => { const w = trialPlanWarnOf(selCast.kind, activePlans.find((p) => p.id === planForm.planId)?.name); return w ? <Message kind="warn" style={{ margin: "8px 0 0" }}>{w}</Message> : null; })()}{/* ★GV-C C-14f（裁定396）: 在籍キャストへの体験入店は警告 */}
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 12 }}>
-                    <label style={lbl}>適用する月（既定＝翌月）<br /><MonthStep value={planForm.from.slice(0, 7)} {...planMonthRangeOf(today, mig0205On() ? planMin : null)} disabled={busy} onChange={(ym) => setPlanForm({ ...planForm, from: planMonthFromOf(ym) })} ariaLabel="適用する月" /></label>{/* ★0274 の画面（裁定573-2＝裁定510 の月の形・8／9）: 日付でなく月で選ぶ（月の途中から始めない＝日付の按分にしない） */}{/* ★M-82 */}
+                    <label style={lbl}>適用する月（既定＝翌月）<br /><MonthStep value={planForm.from.slice(0, 7)} {...planMonthRangeOf(today, mig0205On() ? planMin : null)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null} disabled={busy} onChange={(ym) => setPlanForm({ ...planForm, from: planMonthFromOf(ym) })} ariaLabel="適用する月" /></label>{/* ★0274 の画面（裁定573-2＝裁定510 の月の形・8／9）: 日付でなく月で選ぶ（月の途中から始めない＝日付の按分にしない） */}{/* ★M-82 */}
                   </div>
                   <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 10 }} data-plan-switch-actions="1">{/* ★版 4（相談役 12/5 04:40 の 2）: 「切り替える／やめる」は左寄せ → 自分の行で中央（ボタンは中央の決め） */}
                     <button style={btnGold} disabled={busy} onClick={() => void savePlan(selCast)}>切り替える</button>

@@ -13,7 +13,8 @@ import Modal from "@/components/ui/modal"; // ★2026-11-20 夕（相談役 ⑧A
 import { DAY_RULE_NOTE, DAY_RULE_OPTS, DED_KIND_CAST_OPTS, DED_PER_NOTE, DED_PER_OPTS_0195, dedAmountLabelOf, dedKindCastLabelOf, dedTargetLabelOf, dedUnitLabelOf } from "@/lib/nox/payroll/deduction-labels"; // ★0195（M-73）
 import { mig0195On, mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0195・★0205 v2
 import { bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★0205 v2: 営業日の今日（店の締めの時刻）
-import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf } from "@/lib/nox/cast/plan-switch"; // ★0205 v2 ★0274 の画面（8／9）: 月の形
+import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf, planSwitchMinOf, planLockedMinMonthOf } from "@/lib/nox/cast/plan-switch";
+import { mig0316On } from "@/lib/nox/rules-0175/flag"; // ★0316（食い違い 9） // ★0205 v2 ★0274 の画面（8／9）: 月の形
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）
 import { ResponsiveTable, SegmentTabs } from "@/components/ui/responsive-kit"; // ★裁定382（GV-B W-1）・373（W-3）
 import { createClient } from "@/lib/supabase/client";
@@ -616,7 +617,14 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
   // ★0205 v2（相談役 11/24 4:10 の ■3）: 効く月はキャストごと（プランの変更を予約してある人＝その月・月の 1 日の 0:00〜締め＝営業日の月）
   const emptyDateLabelOf = (cid: string): string | null => mig0205On() ? dateLessLabelOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null) : null;
   // ★0274 の画面（裁定573-2・8／9）: 割り当ての月＝既定は翌月（キャストの画面の「変更」と同じ・予約してある人はその次の月）・選べるのは今月〜12 か月先
-  const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), null);
+  // ★0316（食い違い 9・相談役 12/13 00:20）: 選べる月＝キャストの詳細と同じ＝給与をまだ確定していない月から（店の確定した回＝planSwitchMinOf）
+  const [planMin, setPlanMin] = useState<string | null>(null);
+  useEffect(() => {
+    if (!mig0316On() || !storeId) return;
+    void supabase.from("payroll_runs").select("period, period_end").eq("store_id", storeId).in("status", ["finalized", "paid"]).then(({ data }) => setPlanMin(planSwitchMinOf((data ?? []) as { period: string; period_end: string | null }[])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId]);
+  const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null);
   const monthDefaultOf = (cid: string): string => planMonthDefaultOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null, monthRange());
   const progressOf = (cid: string) => {
     const sales = progress?.get(cid) ?? 0;
@@ -689,7 +697,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
     if (overrides === null) return;
     const validFrom = planMonthFromOf(rowDate[cid] || monthDefaultOf(cid)); // ★0274 の画面（8／9）: いつも月の 1 日を送る（空＝今月 1 日にさかのぼる形はやめた）
     // ★mig0116: p_valid_from＝空なら null 明示（現在行の上書き）・指定日なら履歴生成（裁定101 補正2）。
-    const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: cid, p_plan_id: pid, p_overrides: overrides, p_valid_from: planValidFromArgOf(validFrom, cp?.valid_from) }); // ★9（裁定588・案）: 今の割り当てと同じ月＝null（その場で上書き）・違う月＝月の 1 日（新しい行）
+    const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: cid, p_plan_id: pid, p_overrides: overrides, p_valid_from: mig0316On() ? validFrom : planValidFromArgOf(validFrom, cp?.valid_from) }); /* ★0316: 旗のときは月の 1 日をそのまま送る（同じ月はサーバが上書き＝キャストの詳細と同じ） */ // ★9（裁定588・案）: 今の割り当てと同じ月＝null（その場で上書き）・違う月＝月の 1 日（新しい行）
     setMsg(error ? compErrJa(error.message) : `割当を保存しました（${planMonthLabelOf(validFrom.slice(0, 7))}適用）`);
     if (!error) {
       setRowDate((m) => ({ ...m, [cid]: "" }));
@@ -771,7 +779,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                   <td>
                     {isManagerUp ? (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                        <MonthStep value={rowDate[c.id] || monthDefaultOf(c.id)} {...monthRange()} onChange={(ym) => setRowDate((m) => ({ ...m, [c.id]: ym }))} /* ★0274 の画面（8／9）: 月で選ぶ・既定＝翌月 */ ariaLabel="適用する月" />{/* 前の DatePicker（日付・空＝今月 1 日）は外した */}{/* ★M-82: 空＝今すぐ（いまの設定を上書き）・指定＝その日から適用 */}
+                        <MonthStep value={rowDate[c.id] || monthDefaultOf(c.id)} {...monthRange()} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null} onChange={(ym) => setRowDate((m) => ({ ...m, [c.id]: ym }))} /* ★0274 の画面（8／9）: 月で選ぶ・既定＝翌月 */ ariaLabel="適用する月" />{/* 前の DatePicker（日付・空＝今月 1 日）は外した */}{/* ★M-82: 空＝今すぐ（いまの設定を上書き）・指定＝その日から適用 */}
                         {cp && (
                           <button type="button" onClick={() => void toggleHist(c.id)} title="適用履歴（期間つき・読み取りのみ）"
                             style={{ ...t.btnGhost, ...t.btnSm, border: histOpen === c.id ? "1px solid var(--gold)" : t.btnGhost.border }}>

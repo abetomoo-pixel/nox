@@ -83,3 +83,21 @@ export function planSwitchErrJa(msg: string | null | undefined): string {
   if (m.includes("forbidden")) return "権限がありません（owner／manager 自店のみ）";
   return errJa(m || "unknown"); // ★裁定467（M-126）
 }
+
+/** ★0316（食い違い 9・相談役 12/13 00:20 の字）: 給与を確定した月は選べない＝選ぶ欄の ◀ を押せない形にして出す訳の字 */
+export const PLAN_MONTH_LOCKED_JA = "この月は給与を確定済みのため選べません";
+/** 確定した期で選べない月の境＝下限の日（planSwitchMinOf の返り＝最後に確定した期の翌日）を含む月（1 日でなければ次の月）。確定した回が無ければ null（確定の柵なし）。
+ *  月 2 回払いで前半だけ確定した月＝翌日が 16 日＝次の月から（その月は選べない側）＝set_cast_plan の 'period finalized'（月の 1 日≦最後の確定の末日）と同じ線 */
+export function planLockedMinMonthOf(minYmd: string | null | undefined): string | null {
+  if (!minYmd) return null;
+  return minYmd.slice(8, 10) === "01" ? minYmd.slice(0, 7) : ymAddOf(minYmd.slice(0, 7), 1);
+}
+/** 入口（報酬型の保存・体入・本採用）の月＝ym の月。確定済みなら次の未確定の月（bumped＝送った）。送る日付は `${ym}-01`（月の途中の日で書かない） */
+export function planEntryMonthOf(ym: string, minYmd: string | null | undefined): { ym: string; from: string; bumped: boolean } {
+  const lock = planLockedMinMonthOf(minYmd);
+  const out = lock && ym < lock ? lock : ym;
+  return { ym: out, from: `${out}-01`, bumped: out !== ym };
+}
+/** 送った時の字＝「2026 年 12 月は給与を確定済みのため、2027 年 1 月分から適用します」 */
+export const planEntryBumpedJaOf = (askedYm: string, ym: string): string =>
+  `${Number(askedYm.slice(0, 4))} 年 ${Number(askedYm.slice(5, 7))} 月は給与を確定済みのため、${planMonthLabelOf(ym).replace("分から", "分から適用します")}`;

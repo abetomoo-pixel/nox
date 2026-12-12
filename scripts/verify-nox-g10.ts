@@ -1,6 +1,7 @@
 // verify:nox-g10（門 10・相談役 12/12 23:40 の 1-a と d）: 先払いの後の扱い（指名・紹介・時間料金の字・開始の時刻の断り）と mig 0315 の形と 390 幅のメニュー。
 //   見張り：レジの画面で payments.length を使う分岐の名簿（数と字）を pin する＝先払い（leave_id あり）を数えるか数えないかを分岐ごとに決めた後で、黙って増えたら赤。
 import fs from "node:fs";
+import { PLAN_MONTH_LOCKED_JA, planLockedMinMonthOf, planEntryMonthOf, planEntryBumpedJaOf, planSwitchMinOf, planMonthRangeOf } from "../lib/nox/cast/plan-switch";
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean) => { if (ok) pass++; else fails.push(label); };
 const rb = fs.readFileSync("app/(manage)/register/register-board.tsx", "utf8");
@@ -51,6 +52,41 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
 for (const [f, k] of [["app/lp/page.tsx", "lp"], ["app/lp-next/page.tsx", "lp-next"]] as const) {
   const src = fs.readFileSync(f, "utf8");
   check(`g10(7) ${k} のフッターに利用規約（/terms）のリンク・プライバシーポリシーの前`, src.includes(`<Link href={TERMS_PATH} data-terms-link="${k}">利用規約</Link>`) && src.indexOf(`data-terms-link="${k}"`) < src.indexOf(`data-privacy-link="${k}"`) && src.includes('import { TERMS_PATH } from "@/lib/nox/terms";'));
+}
+// (8) 食い違い 9（待遇プランの切替日・相談役 12/13 00:20）：2 つの画面で選べる月が同じ／確定した月は画面でもサーバでも断る／同じ月は上書き／入口は月の 1 日
+{
+  const cb = fs.readFileSync("app/(manage)/casts/casts-board.tsx", "utf8"), cs = fs.readFileSync("app/(manage)/master/cast-comp/comp-sections.tsx", "utf8"), ms = fs.readFileSync("components/ui/month-step.tsx", "utf8");
+  const m16 = fs.readFileSync("supabase/migrations/0316_plan_month_cutover.sql", "utf8").replace(/\r/g, "");
+  check("g10(8-1) 訳の字は相談役の字のまま", PLAN_MONTH_LOCKED_JA === "この月は給与を確定済みのため選べません");
+  check("g10(8-2) 確定の境：回なし＝柵なし・月末まで確定＝次の月から・前半（15 日）まで確定＝次の月から（その月は選べない側）",
+    planLockedMinMonthOf(null) === null && planLockedMinMonthOf(planSwitchMinOf([{ period: "2026-11", period_end: null }])) === "2026-12"
+    && planLockedMinMonthOf(planSwitchMinOf([{ period: "2026-12", period_end: "2026-12-15" }])) === "2027-01"
+    && planLockedMinMonthOf(planSwitchMinOf([{ period: "2026-10", period_end: null }, { period: "2026-11", period_end: null }])) === "2026-12");
+  check("g10(8-3) 入口の月：確定済みなら次の未確定の月の 1 日・そうでなければその月の 1 日",
+    JSON.stringify(planEntryMonthOf("2026-11", "2026-12-01")) === JSON.stringify({ ym: "2026-12", from: "2026-12-01", bumped: true })
+    && JSON.stringify(planEntryMonthOf("2027-01", "2026-12-01")) === JSON.stringify({ ym: "2027-01", from: "2027-01-01", bumped: false })
+    && JSON.stringify(planEntryMonthOf("2026-12", "2026-12-16")) === JSON.stringify({ ym: "2027-01", from: "2027-01-01", bumped: true })
+    && planEntryMonthOf("2026-12", null).from === "2026-12-01"
+    && planEntryBumpedJaOf("2026-11", "2026-12") === "2026 年 11 月は給与を確定済みのため、2026 年 12 月分から適用します");
+  check("g10(8-4) 2 つの画面の選べる月は同じ式（planSwitchMinOf の下限→planMonthRangeOf）・確定の境を部品に渡す",
+    cb.includes("{...planMonthRangeOf(today, mig0205On() ? planMin : null)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
+    && cs.includes("const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null);") && cs.includes("setPlanMin(planSwitchMinOf(")
+    && cs.includes("{...monthRange()} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
+    && JSON.stringify(planMonthRangeOf("2026-12-13", "2026-11-01")) === JSON.stringify({ min: "2026-11", max: "2027-12" }));
+  check("g10(8-5) 月の部品：確定の境より前の月へは ◀ を押せない・訳の字を出す", ms.includes("const prevLocked = !!lockedMin && prev < lockedMin;") && ms.includes("{PLAN_MONTH_LOCKED_JA}</span>}") && ms.includes("disabled={!canPrev}"));
+  check("g10(8-6) 同じ月は上書き：旗のときは 2 つの画面とも月の 1 日をそのまま送る（サーバ 0316 が同じ月を上書き）",
+    cs.includes("p_valid_from: mig0316On() ? validFrom : planValidFromArgOf(validFrom, cp?.valid_from) });") && cb.includes("p_valid_from: planForm.from });"));
+  check("g10(8-7) 入口は月の 1 日：体入・報酬型の保存（旗のとき）・本採用は cast_trial_decide が決めて字を出す",
+    cb.includes("p_valid_from: te ? te.from : trialAdd.start });") && cb.includes("p_valid_from: re ? re.from : null });") && cb.includes("const he = mig0316On() && mig0201cOn() ? planEntryMonthOf(today.slice(0, 7), await planMinRead(c.store_id)) : null;"));
+  check("g10(8-8) 旗 MIG_0316_APPLIED は false（0316 を本番に当てた後に true）", /export const MIG_0316_APPLIED = false;/.test(flag) && flag.includes("return override0316 ?? (MIG_0316_APPLIED && mig0205On());"));
+  check("g10(8-9) mig 0316：begin と commit が 1 組・作り直すのは set_cast_plan と cast_trial_decide の 2 本・grant の形",
+    m16.split("\nbegin;\n").length === 2 && m16.split("\ncommit;\n").length === 2 && (m16.match(/CREATE OR REPLACE FUNCTION/g) ?? []).length === 2
+    && m16.includes("revoke execute on function public.set_cast_plan(uuid, uuid, jsonb, date) from public, anon;") && m16.includes("grant execute on function public.cast_trial_decide(uuid, text, uuid, date) to authenticated;"));
+  check("g10(8-10) サーバ：同じ月＝その場で上書き・確定した期の柵（'period finalized'）は日付ありも日付なしも残る・本採用は月の 1 日（確定済みなら次の月）",
+    m16.includes("if v_cur_from is not null and date_trunc('month', p_valid_from) = date_trunc('month', v_cur_from) then")
+    && (m16.match(/raise exception 'period finalized'/g) ?? []).length === 2
+    && m16.includes("v_plan_from := date_trunc('month', v_from)::date;") && m16.includes("if v_last_end is not null and v_plan_from <= v_last_end then v_plan_from := (date_trunc('month', v_last_end) + interval '1 month')::date; end if;")
+    && m16.includes("perform public.set_cast_plan(p_cast_id, v_plan, '{}'::jsonb, v_plan_from);"));
 }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-g10 ALL PASS (${pass} assertions)`);

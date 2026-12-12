@@ -39,7 +39,7 @@ check("p(5-2) 8／9：2 つの入口（キャストの画面の切替・割り�
 check("p(5-4) ★9（裁定588・案）：割り当ての表の保存＝今の割り当てと同じ月なら p_valid_from に null（その場で上書き）・違う月なら月の 1 日（新しい行）・割り当てが無い人は月の 1 日",
   planValidFromArgOf("2026-12-01", "2026-12-01") === null && planValidFromArgOf("2027-01-01", "2027-01-01") === null && planValidFromArgOf("2026-12-01", "2026-12-15") === null
   && planValidFromArgOf("2027-01-01", "2026-12-01") === "2027-01-01" && planValidFromArgOf("2026-12-01", "2026-10-01") === "2026-12-01" && planValidFromArgOf("2027-01-01", null) === "2027-01-01" && planValidFromArgOf("2027-01-01", undefined) === "2027-01-01"
-  && cs.includes("p_valid_from: planValidFromArgOf(validFrom, cp?.valid_from) });") && !cs.includes("p_valid_from: validFrom || null"));
+  && cs.includes("p_valid_from: mig0316On() ? validFrom : planValidFromArgOf(validFrom, cp?.valid_from) });") /* ★0316（門 10・食い違い 9）: 旗のときは月の 1 日をそのまま（同じ月はサーバが上書き）＝verify:nox-g10 (8) */ && !cs.includes("p_valid_from: validFrom || null"));
 check("p(5-3) 月の部品：ボタン（select ではない）・字は折り返さない", src("components/ui/month-step.tsx").includes('aria-label="前の月"') && src("components/ui/month-step.tsx").includes('whiteSpace: "nowrap"') && !src("components/ui/month-step.tsx").includes("<select"));
 
 // (6) ★版 2（相談役 12/4 16:17 の 3b＝N1 の写しで見つけた 2 つ）

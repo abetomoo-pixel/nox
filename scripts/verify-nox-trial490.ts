@@ -105,7 +105,7 @@ const tf = src("lib/nox/cast/trial-flow.ts");
 check("t(6-10) 体入タブ＝フラグ 0201c のときは区分で見る（体入の間は店の既定のプランを持つ＝12 点の 1）", tf.includes("if (mig0201cOn()) return c.is_active && c.kind === TRIAL_KIND;"));
 check("t(6-12) ★B2-1（12 点の 1・6・8）: 「体入を追加」＝店の既定のプラン（体験入店は割り当てない）・開始日を set_cast_trial で必ず記録・保証の行は作らない・既定が無い店はプランを選ばせる",
   cb.includes("const planId = trialPlanOf(sid) ?? trialAdd.planId;") && cb.includes('const tr = await supabase.rpc(SET_CAST_TRIAL_RPC, { p_cast_id: castId, p_wage: null, p_days: null, p_started_on: trialAdd.start });')
-  && cb.includes('p_plan_id: planId, p_overrides: {}, p_valid_from: trialAdd.start });') && !cb.slice(cb.indexOf("async function addTrialCast("), cb.indexOf("async function addTrialCast(") + 3000).includes("set_cast_guarantee") && cb.includes('data-trial-add-plan="pick"') && cb.includes('data-trial-add-plan="none">{TRIAL_HIRE_NO_PLAN_NOTE}'));
+  && cb.includes('p_plan_id: planId, p_overrides: {}, p_valid_from: te ? te.from : trialAdd.start });') /* ★0316（門 10・食い違い 9）: 旗のときは開始日の月の 1 日＝verify:nox-g10 (8) */ && !cb.slice(cb.indexOf("async function addTrialCast("), cb.indexOf("async function addTrialCast(") + 3000).includes("set_cast_guarantee") && cb.includes('data-trial-add-plan="pick"') && cb.includes('data-trial-add-plan="none">{TRIAL_HIRE_NO_PLAN_NOTE}'));
 const gd = src("scripts/demo/gen-demo.mjs");
 check("t(6-11) (a) デモの体入のキャストの待遇プラン＝店の既定のプラン（3 行とも）・店の体入の時給＝今までの体験入店の基本", (gd.match(/plan_id: trialHoldPlanId,/g) ?? []).length === 3 && gd.includes("trial_wage: TRIAL[code]?.base"));
 

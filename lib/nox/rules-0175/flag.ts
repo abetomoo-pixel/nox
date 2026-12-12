@@ -584,3 +584,9 @@ export const MIG_0315_APPLIED = false;
 let override0315: boolean | null = null;
 export function mig0315On(): boolean { return override0315 ?? (MIG_0315_APPLIED && migLeaveYOn()); }
 export function __set0315ForTest(v: boolean | null): void { override0315 = v; }
+/** ★0316（食い違い 9・相談役 12/13 00:20）: 待遇プランの切替日＝2 つの画面で選べる月を同じに（確定した月は選べない）・同じ月は上書き・入口（報酬型の保存・体入・本採用）は月の 1 日。
+ *  false＝今のまま。mig 0316（set_cast_plan の同じ月の上書き・cast_trial_decide の月の 1 日）を本番に当てて検証の全行が ok の後に true。 */
+export const MIG_0316_APPLIED = false;
+let override0316: boolean | null = null;
+export function mig0316On(): boolean { return override0316 ?? (MIG_0316_APPLIED && mig0205On()); }
+export function __set0316ForTest(v: boolean | null): void { override0316 = v; }
