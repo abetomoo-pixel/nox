@@ -577,3 +577,10 @@ export const MIG_OPENEST_APPLIED = true; // ★0313 を本番に適用＝2026-12
 let overrideOpenEst: boolean | null = null;
 export function migOpenEstOn(): boolean { return overrideOpenEst ?? MIG_OPENEST_APPLIED; }
 export function __setOpenEstForTest(v: boolean | null): void { overrideOpenEst = v; }
+/** ★0315（門 10・相談役 12/12 23:40 の 1-a）: 指名の種別の変更（指名料・同伴料の自動の行）と紹介を外すのを、先払い（leave_id 付きの入金）の後も止めない。
+ *  false＝今のまま（入金が 1 件でもあれば止める・先払いも数える）。true＝先払いを数えない（ふつうの入金はどの会計でも止める＝DB の v_paycnt と同じ）。
+ *  mig 0315 を本番に当てて検証の全行が ok の後に true（画面だけ先に開くと押せて DB が 'has payments' で断る）。 */
+export const MIG_0315_APPLIED = false;
+let override0315: boolean | null = null;
+export function mig0315On(): boolean { return override0315 ?? (MIG_0315_APPLIED && migLeaveYOn()); }
+export function __set0315ForTest(v: boolean | null): void { override0315 = v; }

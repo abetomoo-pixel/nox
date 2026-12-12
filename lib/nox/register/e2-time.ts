@@ -2,6 +2,7 @@
 //   権威はサーバ（check_set_started_at・check_leave_share／record・check_set_end_at・check_overstay_add／settle・check_people_join・check_line_set_qty）。ここは窓に出す目安と字だけ。
 
 export const STARTED_AT_FIX_LABEL = "直す";
+export const STARTED_AT_PREPAY_NOTE = "先払いの後は開始の時刻を直せません（訂正は取消から）"; // ★門 10（1-a・相談役 12/12 23:40 の字）: 入金が先払いだけの時の断りの字
 export const STARTED_AT_FIX_TITLE = "着席の時刻を直す";
 export const STARTED_AT_FIX_NOTE = "着席の時刻を直すと延長を数え直します（入金の前だけ）。";
 export const LEAVE_COPIED_JA = "途中でお帰りの方の会計に写した分があるため、時間を戻す・延長を消す操作はできません";

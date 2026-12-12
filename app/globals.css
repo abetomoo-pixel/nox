@@ -2544,8 +2544,8 @@ body {
 .nox-moreops > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--sub); white-space: nowrap; }
 .nox-moreops > summary::-webkit-details-marker { display: none; }
 .nox-moreops[open] > summary { color: var(--ink); }
-.nox-moreops-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 200px; background: var(--card); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
-.nox-moreops-list button { width: 100%; justify-content: center; text-align: center; white-space: nowrap; }
+.nox-moreops-list { position: absolute; top: calc(100% + 4px); right: 0; left: auto; max-width: calc(100vw - 16px); z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 200px; background: var(--card); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.nox-moreops-list button { width: 100%; justify-content: center; text-align: center; white-space: normal; } /* ★門 10（d・相談役 12/12 23:40）: 390 幅で右にはみ出す（左端 x=244＋幅 200 以上）＝右寄せ・画面の幅を超えない・長い字は折り返す */
 /* 361: サイドバー＝900〜1279 はアイコンのレール（64px・ラベルは title・現在地は金）・≥1280 は全幅・手動トグル（localStorage）・/register /floor はレールも畳んで ≡ ドロワー */
 /* ★HF-1（便 HF-1・2026-10-16）: この 2 行は ≥901 だけ＝900px 未満では :has の詳細度が上の「.nox-layout { 1 列 }」に勝って本文が 64px に潰れていた（V46 V-1 実測） */
 @media (min-width: 901px) {

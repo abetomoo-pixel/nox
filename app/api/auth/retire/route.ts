@@ -12,6 +12,8 @@
 //   ⑤ auth_user_id の無い user（招待前・LINE だけ等）＝{ banned:false, reason:'no auth user' }。
 //   ★既に発行済みのアクセストークンは期限（本番 1,440 分）まで有効＝即時の遮断は RLS／RPC の is_active 照合が担う（ban は次のリフレッシュから）。
 //   ★0273（食い違い 114）: ban の後に auth_sessions_revoke でセッションを消す＝開いている画面は次の読み込みでログインの画面へ（裁定573-6）。
+//   ★食い違い 417（12/10・起草）: 店長は自店の相手だけ（スタッフの在籍は役 staff だけ）を、ban とキャストの unban の前に route で照らす
+//     ＝退店の関数（0228 staff_deactivate／cast_leave）・セッションの削除（0273 auth_sessions_revoke）と同じ線。前は会社だけを照らしていた（店長がほかの店の退店した人を ban できた）。
 //   ★監査: RPC 側の audit_log_write（cast_leave／staff_deactivate）が本体。auth ban は Supabase auth のログ（audit_log_write は内部専用＝route から呼べない）。
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -28,14 +30,15 @@ async function guardManagerUp() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false as const, status: 401, body: { error: "unauthenticated" } };
-  const [{ data: role }, { data: orgId }] = await Promise.all([
+  const [{ data: role }, { data: orgId }, { data: storeId }] = await Promise.all([
     supabase.rpc("auth_role"),
     supabase.rpc("auth_org_id"),
+    supabase.rpc("auth_store_id"), // ★417: 店長の自店
   ]);
   if ((role !== "owner" && role !== "manager") || !orgId)
     return { ok: false as const, status: 403, body: { error: "forbidden" } };
   const demo = await demoGuardErr(orgId as string); if (demo) return demo; // デモ org は失効操作不可（RPC 側も demo guard）
-  return { ok: true as const, orgId: orgId as string };
+  return { ok: true as const, orgId: orgId as string, role: role as "owner" | "manager", storeId: (storeId as string | null) ?? null };
 }
 
 export async function POST(req: Request) {
@@ -62,13 +65,15 @@ export async function POST(req: Request) {
     let userId: string | null = null;
     let subjectActive = false;
     if (kind === "cast") {
-      const { data: c } = await admin.from("casts").select("id, org_id, user_id, is_active").eq("id", id).eq("org_id", g.orgId).maybeSingle();
+      const { data: c } = await admin.from("casts").select("id, org_id, store_id, user_id, is_active").eq("id", id).eq("org_id", g.orgId).maybeSingle();
       if (!c) return NextResponse.json({ error: "not found" }, { status: 404 });
+      if (g.role === "manager" && (!g.storeId || c.store_id !== g.storeId)) return NextResponse.json({ error: "forbidden" }, { status: 403 }); // ★417: 店長は自店のキャストだけ（cast_leave と同じ線）
       userId = (c.user_id as string | null) ?? null;
       subjectActive = c.is_active === true;
     } else {
-      const { data: m } = await admin.from("memberships").select("id, user_id, is_active").eq("id", id).maybeSingle();
+      const { data: m } = await admin.from("memberships").select("id, store_id, role, user_id, is_active").eq("id", id).maybeSingle();
       if (!m) return NextResponse.json({ error: "not found" }, { status: 404 });
+      if (g.role === "manager" && (!g.storeId || m.store_id !== g.storeId || m.role !== "staff")) return NextResponse.json({ error: "forbidden" }, { status: 403 }); // ★417: 店長は自店のスタッフだけ（staff_deactivate・0226 と同じ線）＝会社の照合（下の users.org_id）より前でも、他社の行は store_id が自店と合わないので同じく断る
       userId = (m.user_id as string | null) ?? null;
       subjectActive = m.is_active === true;
     }

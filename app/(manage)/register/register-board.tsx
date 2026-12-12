@@ -77,9 +77,9 @@ import { useLiveReload } from "@/lib/nox/ui/use-live-reload"; // ★329（12/8�
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
 import { mig0210On } from "@/lib/nox/rules-0175/flag";
 import { mig0279On, mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
-import { STARTED_AT_FIX_LABEL, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
+import { STARTED_AT_FIX_LABEL, STARTED_AT_PREPAY_NOTE, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
 import { prepayBadgeOf, stayEndAtOf, stayUntilInitOf, STAY_UNPAID_NOTE, STAY_UNPAID_NOTE_MANUAL, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME, STAY_UNPAID_SAVE, type PrepayBadge } from "@/lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
-import { migLeaveYOn } from "@/lib/nox/rules-0175/flag"; // ★案 Y（12/9）（旗の import は別の行＝下書きの CC の 03_レジ_v6 の塊の外）
+import { migLeaveYOn, mig0315On } from "@/lib/nox/rules-0175/flag"; // ★案 Y（12/9）（旗の import は別の行＝下書きの CC の 03_レジ_v6 の塊の外）
 import { type OpenCust, OPEN_CUST_ADD_LABEL, OPEN_CUST_REMOVE_LABEL, OPEN_HON_SPLIT_NOTE, addOpenCustOf, replaceFirstOpenCustOf, removeOpenCustOf, openCustAddFailNoteOf, openHonSplitNoteShownOf } from "@/lib/nox/register/open-customers"; // ★お客様 2 人以上（12/12 20:25）
 import { LEAVE_Y_EST_LABEL_A, LEAVE_Y_EXCLUDE_NOTE, LEAVE_Y_RECORD_NOTE, LEAVE_Y_AMOUNT_LABEL, LEAVE_Y_EXACT_LABEL, LEAVE_Y_RECEIVE_LABEL, LEAVE_Y_FIXED_NOTE, LEAVE_Y_ZERO_NOTE, leaveYOverNoteOf, leaveYPayLineOf, leaveYEstimateOf, leaveYPresetsOf, leaveYDiscPaidOf, leaveYErrJa, type LeaveYLine, type LeaveYCheck } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）
 import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveShareZeroNoteOf, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
@@ -2095,6 +2095,8 @@ export default function RegisterBoard({
   const paidGroupSet = new Set(payments.filter((p) => !isPrepayRow(p)).map((p) => p.pay_group || "A")); // ★束 E-2（頼み 2-c）
   const aGate = mig0281On() ? payments.some((p) => !isPrepayRow(p) && (p.pay_group || "A") === "A") : payments.length > 0; // ★束 E（裁定583・0281）（9 (c)・427 ⑤ の読み替え）: 人数・延長・席の移動は会計 A に入金がある時だけ止める（B〜F の入金＝途中で帰った方の分は止めない）
   const lineGate = (g: string) => (mig0281On() ? payments.some((p) => !isPrepayRow(p) && (p.pay_group || "A") === (g || "A")) : payments.length > 0); // ★束 E（裁定583・0281）（E-Q5）: 行の削除・付け替えはその行の会計に入金がある時だけ止める
+  const nomPaidGate = mig0315On() ? payments.some((p) => !isPrepayRow(p)) : payments.length > 0; // ★0315（門 10・相談役 12/12 23:40 の 1-a）: 指名の種別・同伴と紹介の止め＝先払い（leave_id あり）は数えない・ふつうの入金はどの会計でも止める（DB の check_set_nominations／check_referral_remove の v_paycnt と同じ）
+  const prepayOnly = migLeaveYOn() && payments.length > 0 && payments.every((p) => isPrepayRow(p)); // ★門 10（1-a）: 入金が先払いだけ（開始の時刻の直しの断りの字）
   const paidFrozen = mig0282On() && payments.length > 0; // ★0282（32／145／149 案 A）: 入金が 1 回でもあった伝票は伝票の丸め（DB check_group_due と同じ）
   const groupInfo = groups.map((g) => {
     const gl = lines.filter((l) => l.pay_group === g);
@@ -3841,7 +3843,7 @@ export default function RegisterBoard({
               addToRoster(id);
             }}
           />
-          {payments.length > 0 && check.status === "open" && (
+          {nomPaidGate && check.status === "open" && (/* ★0315（門 10）: 先払いだけの時は出さない */
             <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0 0" }}>
               入金後は指名料・同伴料の変更はできません（％の調整のみ可能です）。
             </p>
@@ -3893,7 +3895,7 @@ export default function RegisterBoard({
               const kind = nomKinds[ca.id] ?? "free";
               const dohan = nomDohan[ca.id] ?? false;
               // ★0124（裁定111）: 種別・同伴の変更＝課金が動く操作＝入金後・close 後は不可（％編集は可）。
-              const lockDerive = feeBusy || check.status !== "open" || payments.length > 0;
+              const lockDerive = feeBusy || check.status !== "open" || nomPaidGate; // ★0315（門 10）: 先払い（leave_id あり）は数えない
               // ★0124（裁定111-4）: 「¥N 自動加算」補助表示＝伝票に実際に書かれた行の凍結値のみ
               //   （マスタからのクライアント再計算はしない＝裁定61-2）。手動取消済みなら出ない＝復活もしない。
               const shimeiLine = lines.find((l) => l.cast_id === ca.id
@@ -4127,7 +4129,7 @@ export default function RegisterBoard({
                   {referral.frozen_at && <span style={{ marginLeft: 8, color: "var(--sub)", fontSize: 11.5 }}>確定済み</span>}
                 </div>
                 {referral.memo && <div style={{ color: "var(--sub)", fontSize: 11.5 }}>{referral.memo}</div>}
-                {check.status === "open" && !referral.frozen_at && payments.length === 0 && (
+                {check.status === "open" && !referral.frozen_at && !nomPaidGate && (/* ★0315（門 10）: 先払いの後も紹介を付ける・外す */
                   <div className="nox-actions" style={{ marginTop: 6 }}>
                     <button type="button" onClick={() => void removeReferral()}
                       style={{ ...btnLight, color: "var(--bad)", border: "1px solid var(--bad)" }}>紹介を外す</button>
@@ -4240,6 +4242,7 @@ export default function RegisterBoard({
                 {mig0283On() && isManagerUp && !kioskNoms && payments.length === 0 && (
                   <button type="button" data-started-fix="1" style={{ ...btnLight, padding: "0 6px", fontSize: 11, marginLeft: 4 }} onClick={() => setStartFix({ time: hhmmOf(new Date(check.started_at).getTime()), busy: false, msg: null })}>{STARTED_AT_FIX_LABEL}</button>
                 )}{/* ★束 E-2（0283・S1）: 店長以上・入金が 1 件も無い時だけ（端末の腕は出さない＝E2-Q7） */}
+                {mig0283On() && isManagerUp && !kioskNoms && prepayOnly && <span data-started-fix-prepay="1" style={{ fontSize: 11, color: "var(--sub)", marginLeft: 4 }}>{STARTED_AT_PREPAY_NOTE}</span>}{/* ★門 10（1-a・相談役 12/12 23:40）: 開始の時刻の直しは先払いの後も止めたまま（DB check_set_started_at も先払いを数える）＝断りの字だけ出す */}
               </span>
             </div>
             <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0", lineHeight: 1.7 }}>
@@ -4248,7 +4251,7 @@ export default function RegisterBoard({
               単位 {check.time_per === "person" ? "名（人数倍）" : "卓"}
               <span style={{ display: "block", marginTop: 2 }}>この伝票を開いた時点の料金表で計算します（設定変更は次に開く伝票から）。</span>
               <span style={{ display: "block", marginTop: 2 }}>
-                {payments.length > 0
+                {aGate /* ★門 10（1-a・相談役 12/12 23:40）: 先払い（leave_id あり）だけの時は出さない＝時間料金は先払いの後も反映される（check_time_charge_apply は先払いを数えない） */
                   ? "入金済みのため時間料金は凍結されています（訂正は取消から）。"
                   : "会計タブを開いた時点の経過分で自動反映されます。"}
               </span>
@@ -4288,6 +4291,7 @@ export default function RegisterBoard({
                 {mig0283On() && isManagerUp && !kioskNoms && payments.length === 0 && (
                   <button type="button" data-started-fix="1" style={{ ...btnLight, padding: "0 6px", fontSize: 11, marginLeft: 4 }} onClick={() => setStartFix({ time: hhmmOf(new Date(check.started_at).getTime()), busy: false, msg: null })}>{STARTED_AT_FIX_LABEL}</button>
                 )}{/* ★束 E-2（0283・S1）: 店長以上・入金が 1 件も無い時だけ（端末の腕は出さない＝E2-Q7） */}
+                {mig0283On() && isManagerUp && !kioskNoms && prepayOnly && <span data-started-fix-prepay="1" style={{ fontSize: 11, color: "var(--sub)", marginLeft: 4 }}>{STARTED_AT_PREPAY_NOTE}</span>}{/* ★門 10（1-a・相談役 12/12 23:40）: 開始の時刻の直しは先払いの後も止めたまま（DB check_set_started_at も先払いを数える）＝断りの字だけ出す */}
               </span>
             </div>
             <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0", lineHeight: 1.7 }}>
