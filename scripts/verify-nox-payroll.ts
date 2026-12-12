@@ -414,11 +414,17 @@ async function main() {
       // 過去日拒否
       const { error: ePast } = await owner.rpc("set_cast_plan", { p_cast_id: cph, p_plan_id: planH1, p_overrides: {}, p_valid_from: "2020-01-01" });
       check("mig0116 ★過去日は断る（'bad valid_from'＝開いた行の開始日以前・0205 版 2 は確定済みの期なら 'period finalized'）", !!ePast && /bad valid_from|period finalized/.test(ePast.message), ePast?.message ?? "通ってしまった");
-      // 現在行 valid_from 以前（同日）拒否
+      // ★12/13・0316・Agoora の決め 12/12 22:58 で改めた（前＝「現在行 valid_from 以前（同日含む）は 'bad valid_from'」）:
+      //   開いた行と同じ月（1 日でも途中の日でも）＝その場で上書き（行の数は増えない・開始日は変えない＝月の入口から作った行は月の 1 日・中身は新しい値）／開いた行より前の月は断る（'bad valid_from'・その月が確定済みなら 'period finalized'）。
+      //   確定した月の 'period finalized' は 0316 の試走（trial_0316_1213・2027-05）と上の過去日の検査で見る。検査は 1 つのまま（件数 240 は変わらない）。
       const curFrom = (r0?.[0]?.valid_from as string);
-      const { error: eSame } = await owner.rpc("set_cast_plan", { p_cast_id: cph, p_plan_id: planH1, p_overrides: {}, p_valid_from: curFrom });
-      check("mig0116 現在行 valid_from 以前（同日含む）は 'bad valid_from'",
-        !!eSame && eSame.message.includes("bad valid_from"), eSame?.message ?? "通ってしまった");
+      const { error: eSame } = await owner.rpc("set_cast_plan", { p_cast_id: cph, p_plan_id: planH1, p_overrides: { base: 6500 }, p_valid_from: curFrom });
+      const { data: rSame } = await admin.from("cast_plan").select("id, valid_from, valid_to, overrides_json").eq("cast_id", cph);
+      const prevM = new Date(curFrom + "T00:00:00Z"); prevM.setUTCMonth(prevM.getUTCMonth() - 1, 1);
+      const { error: ePrev } = await owner.rpc("set_cast_plan", { p_cast_id: cph, p_plan_id: planH1, p_overrides: {}, p_valid_from: prevM.toISOString().slice(0, 10) });
+      check("mig0116 ★0316: 開いた行と同じ月は上書き（行 1・開始日は変わらない・中身は新しい値）／開いた行より前の月は 'bad valid_from'（確定済みなら 'period finalized'）",
+        !eSame && (rSame ?? []).length === 1 && rSame![0].valid_from === curFrom && rSame![0].valid_to === null && (rSame![0].overrides_json as Record<string, unknown>).base === 6500
+        && !!ePrev && /bad valid_from|period finalized/.test(ePrev.message), eSame?.message ?? JSON.stringify({ rSame, prev: ePrev?.message ?? "通ってしまった" }));
       // 履歴生成: 翌月1日で切替 → 旧行 valid_to=前日・新行 open・計2行
       const nextMonth = new Date();
       nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 2, 1); // 確実に未来の月初（今日が月初でも安全側）
