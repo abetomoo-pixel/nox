@@ -50,7 +50,7 @@ async function main() {
     const A1 = await tx.storeA1(); const mgr = await tx.uidOf("managerA1");
     const castIds = [(await tx.castOf(A1.id, (await tx.uidOf("castA1a")).id))!, (await tx.castOf(A1.id, (await tx.uidOf("castA1b")).id))!];
     const biz = (await tx.one<{ d: string }>(`select public.biz_date_of($1, now())::text d`, [A1.id]))!.d;
-    const closed = (await tx.one<{ v: boolean }>(`select public.shift_is_closed_day($1, $2::date) v`, [A1.id, biz]))!.v;
+    const cr = await tx.as({ auth_user_id: mgr.auth_user_id }, `select public.shift_is_closed_day($1, $2::date) v`, [A1.id, biz]); const closed = cr.ok ? (cr.rows[0].v as boolean) : tx.errOf(cr); // ★門 7（12/12）: shift_is_closed_day は人の印なしだと forbidden＝店長の印の中で読む（検査の誤り）
     expect("oe(0-3) 前提：NOX-VERIFY-A1 の今日は定休でない（定休なら開卓が 'needs special open' で試せない）", closed === false, { biz });
     // 下ごしらえ（ROLLBACK で戻る）：開いている伝票を void・料金のルールを止めて組の物だけ・席は卓 1・VIP 1・名前の分かるルール
     await c.query(`update public.checks set status = 'void' where store_id = $1 and status = 'open'`, [A1.id]);

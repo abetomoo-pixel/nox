@@ -523,7 +523,7 @@ export function __set0287ForTest(v: boolean | null): void { override0287 = v; }
 /** ★案 Y（12/9）: 途中で帰る方の払い方＝割り勘の目安・同じ伝票（会計 A）への先払い（mig 03yy＝payments.leave_id・check_pay の p_leave_id・check_group_paid は先払いを数えない・'below prepaid'）。
  *  true＝「記録して、この額を入金する」が「記録だけ（check_leave_record）→ 会計 A の先払いの窓（額の既定＝目安・p_leave_id）」になる。false＝今の会計 B の道（check_leave_share）のまま。
  *  03yy を本番に当てて検証の全行が ok の後に true。番号が決まっても名前は替えない（中身の名前）。 */
-export const MIG_LEAVE_Y_APPLIED = false;
+export const MIG_LEAVE_Y_APPLIED = true; // ★0307（案 Y）を本番に適用＝2026-12-12 15:20:17 JST（検証の全行が期待どおり・相談役 12/12 15:20 の合図＝門 7）
 let overrideLeaveY: boolean | null = null;
 export function migLeaveYOn(): boolean { return overrideLeaveY ?? (MIG_LEAVE_Y_APPLIED && MIG_0287_APPLIED && MIG_0285_APPLIED); }
 export function __setLeaveYForTest(v: boolean | null): void { overrideLeaveY = v; }
@@ -573,7 +573,7 @@ export function __set0311ForTest(v: boolean | null): void { override0311 = v; }
 /** ★0313（番号＝相談役 12/11 20:10 の決め・束 N の 1 節 版 2・相談役 12/9 の決め D-1）。読みだけの見込みの RPC check_open_estimate（本物の開卓の関数を保存点の中で通して戻す）。
  *  true＝開卓の窓の見込みを check_open_estimate の返りで出す（合計＝開卓の直後の伝票の合計・明細の名前のまま・指名料と同伴料も額つき・幅 480px 以下は内訳を畳む）。
  *  false＝今のまま（open-estimate.ts の openEstimateOf の 3 行）。mig を本番に当てて検証の全行が ok の後に true。 */
-export const MIG_OPENEST_APPLIED = false;
+export const MIG_OPENEST_APPLIED = true; // ★0313 を本番に適用＝2026-12-12 15:20:32 JST（検証の全行が期待どおり・相談役 12/12 15:20 の合図＝門 7）
 let overrideOpenEst: boolean | null = null;
 export function migOpenEstOn(): boolean { return overrideOpenEst ?? MIG_OPENEST_APPLIED; }
 export function __setOpenEstForTest(v: boolean | null): void { overrideOpenEst = v; }

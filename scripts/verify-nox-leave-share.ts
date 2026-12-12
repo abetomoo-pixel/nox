@@ -110,7 +110,7 @@ check("ls(4-3) 入金の窓の手数料の率：入金のあった伝票は伝�
   const set5 = (n: number): LeaveYLine => ({ kind: "time", fee_kind: "set", pay_group: "A", line_total: 7000 * n, time_auto: true, block_no: 0, created_at: at5(0) });
   const it5 = (amt: number, m: number, g = "A"): LeaveYLine => ({ kind: "custom", fee_kind: null, pay_group: g, line_total: amt, time_auto: false, block_no: null, created_at: at5(m) });
   const e5 = (ls: LeaveYLine[], n: number, p: number, paidA = 0) => leaveYEstimateOf({ lines: ls, check: C5, settings: S5, leftAtMs: T5 + 40 * 60_000, n, people: p, paidA, restA: 1_000_000 }).est;
-  check("ls(5-1) 旗：MIG_LEAVE_Y_APPLIED は false（03yy を本番に当てて検証の全行が ok の後に true）", MIG_LEAVE_Y_APPLIED === false);
+  check("ls(5-1) 旗：MIG_LEAVE_Y_APPLIED は true（0307 を本番に当てて検証の全行が ok の後＝2026-12-12 15:20:17・門 7）", MIG_LEAVE_Y_APPLIED === true);
   check("ls(5-2) 目安＝ceil((帰る時刻までの会計 A の請求 − 既入金) × 帰る人数 ÷ 今の人数)：2 名 9,500・3 名 9,334・3 名から 2 名 18,667・ボトル込み 16,000／13,667", e5([set5(2)], 1, 2) === 9500 && e5([set5(3)], 1, 3) === 9334 && e5([set5(3)], 2, 3) === 18667 && e5([set5(2), it5(10000, 10)], 1, 2) === 16000 && e5([set5(3), it5(10000, 10)], 1, 3) === 13667);
   check("ls(5-3) 帰った後の注文・会計 B の行は目安に入れない・前の先払いは引いてから割る", e5([set5(2), it5(1000, 50)], 1, 2) === 9500 && e5([set5(2), it5(10000, 10, "B")], 1, 2) === 9500 && e5([set5(3)], 1, 2, 9334) === 9333 && leaveYLinesUntilOf([set5(2)], C5, T5 + 60_000).length === 1);
   check("ls(5-4) 早見のボタン＝目安と 1,000／5,000／10,000 単位の切り上げ（目安以上・残り以下）", JSON.stringify(leaveYPresetsOf(13667, 41000)) === JSON.stringify([13667, 14000, 15000, 20000]) && JSON.stringify(leaveYPresetsOf(9500, 9800)) === JSON.stringify([9500]));

@@ -466,6 +466,12 @@ kiosk_provision（新規 kiosk の追加＝拡大操作）
 
 - set_store_shift_hours
 
+### A43. 0314（1 本・門 7・2026-12-12 15:20:47 に CC が適用（相談役 12/12 15:20 の合図・検証 5 行とも ok）・規則A形でゲート内蔵＝B(bf) から移した）
+
+- AI の質問箱の問いの前に回数を取る（org の柵の直後に課金の柵の 1 行）: help_ai_take
+
+（対象 246→**247**・除外は B(bf) −1・B(bg) +1 で 329 のまま・全数 575→**576**（0313 ＋1）・live 実測＝billing locked の関数 **247**）
+
 ## B. 除外（99本）
 
 ### B(a) 構造除外＝authenticated 実行不可（service/内部・28本）→ ゲート不要（B7 回避型(1)）
@@ -832,11 +838,17 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - 店長の初期パスワードの出し直しの監査（0310・オーナーだけ・route から呼ぶ）: staff_password_reissue_manager_note
 - 出し直しの後にその人のログインを終える（0312・route から呼ぶ）: auth_sessions_revoke_reissue
 - AI の質問箱（0308・旗 MIG_0308_APPLIED は false のまま＝画面に出ない・回数の柵は関数の中）: help_ai_status
-- 同（問いの前に回数を取る）: help_ai_take
+（問いの前に回数を取る関数は、0314＝門 7 で課金の柵を足し、A43 へ移した）
 - 同（答えの後の記録）: help_ai_finish
 - 同（内部専用・cron が 30 日／90 日で消す・4 ロール revoke）: help_ai_purge
 
 （除外 323→**329**・全数 569→**575**（門 5 ＋6＝B +6）・ゲートを持つ関数は 246 のまま）
+
+### B(bg). 門 7 の新設の除外（1本・2026-12-12 15:20:32 に CC が適用・0313・課金ゲートを持たない＝本番を読んで確かめた）
+
+- 開卓の窓の見込み（読むだけ・本物の開卓の関数を保存点の中で通して戻す＝書込は残らない）: check_open_estimate
+
+（除外 329−1（help_ai_take を A43 へ）+1＝**329**・全数 575→**576**）
 
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /

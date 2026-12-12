@@ -89,7 +89,7 @@ const nameOf = (id: string) => names[id];
     && rb.includes("if (openCust && openSeatNoms.length > 0 && openNominateShownOf({ orderOnly, hasCustomer: true })) {") && rb.includes("p_nominations: openNomPayloadOf(openSeatNoms)"));
   check("ow2(5-3) 旗 true＝OpenEstimateBox（check_open_estimate の返り）・false＝今の 3 行（data-open-est-sub ほか）のまま",
     rb.includes("{migOpenEstOn() ? (") && rb.includes('supabase.rpc("check_open_estimate", args)') && rb.includes("data-open-est-sub") && rb.includes("const est = openEstimateOf({ store: estStore,"));
-  check("ow2(5-4) 旗は false で入る（mig を当てて検証の後に true）", /export const MIG_OPENEST_APPLIED = false;/.test(fl) && fl.includes("export function migOpenEstOn(): boolean"));
+  check("ow2(5-4) 旗は true（0313 を本番に当てて検証の後＝2026-12-12 15:20:32・門 7）", /export const MIG_OPENEST_APPLIED = true;/.test(fl) && fl.includes("export function migOpenEstOn(): boolean"));
   check("ow2(5-5) 枠＝合計が先・行に data-open-est-row・VIP の行に data-open-vip・畳みは aria-expanded・RPC も式も持たない",
     bx.includes('data-open-estimate="1"') && bx.indexOf("nox-openest-head") < bx.indexOf("nox-openest-rows") && bx.includes("data-open-est-row={r.key}") && bx.includes('data-open-vip={r.feeKind === "vip_charge" ? "1" : undefined}')
     && bx.includes("aria-expanded={open}") && !bx.includes(".rpc(") && !bx.includes("dueBreakdownOf") && !bx.includes("—</span>"));
