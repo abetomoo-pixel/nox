@@ -47,5 +47,10 @@ check("g10(5) 作り直すのは 2 本だけ（紹介を付ける・開始の時
 check("g10(5) 2 本とも anon と public から外し authenticated に戻す", mig.includes("revoke execute on function public.check_set_nominations(uuid, jsonb) from public, anon;") && mig.includes("grant execute on function public.check_set_nominations(uuid, jsonb) to authenticated;") && mig.includes("revoke execute on function public.check_referral_remove(uuid) from public, anon;") && mig.includes("grant execute on function public.check_referral_remove(uuid) to authenticated;"));
 // (6) 390 幅のメニュー
 check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超えない", /\.nox-moreops-list \{ position: absolute; top: calc\(100% \+ 4px\); right: 0; left: auto; max-width: calc\(100vw - 16px\);/.test(css));
+// (7) LP のフッターの利用規約のリンク（相談役 12/13 00:10）
+for (const [f, k] of [["app/lp/page.tsx", "lp"], ["app/lp-next/page.tsx", "lp-next"]] as const) {
+  const src = fs.readFileSync(f, "utf8");
+  check(`g10(7) ${k} のフッターに利用規約（/terms）のリンク・プライバシーポリシーの前`, src.includes(`<Link href={TERMS_PATH} data-terms-link="${k}">利用規約</Link>`) && src.indexOf(`data-terms-link="${k}"`) < src.indexOf(`data-privacy-link="${k}"`) && src.includes('import { TERMS_PATH } from "@/lib/nox/terms";'));
+}
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-g10 ALL PASS (${pass} assertions)`);

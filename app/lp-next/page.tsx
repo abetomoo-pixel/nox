@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import BrandLogo from "@/components/ui/brand-logo";
 import { PRIVACY_PATH, privacyPublishedOf } from "@/lib/nox/legal/privacy";
+import { TERMS_PATH } from "@/lib/nox/terms"; // ★門 10（相談役 12/13 00:10）: フッターに利用規約のリンク
 import { COMPANY_NAME, SUPPORT_EMAIL, TOKUSHOHO_HREF, TOKUSHOHO_TITLE } from "@/lib/nox/legal/tokushoho";
 import { DEMO_TERMS } from "@/lib/nox/demo/terms";
 import { DEMO_RESET_TIME_JA } from "@/lib/nox/demo/seed";
@@ -100,6 +101,7 @@ export default function LpNextPage() {
         <p>運営 {COMPANY_NAME}</p>
         <nav aria-label="法令とポリシー">
           <Link href={TOKUSHOHO_HREF}>{TOKUSHOHO_TITLE}</Link>
+          <Link href={TERMS_PATH} data-terms-link="lp-next">利用規約</Link>
           {privacyPublishedOf() && <Link href={PRIVACY_PATH} data-privacy-link="lp-next">プライバシーポリシー</Link>}
           <Link href="/demo">デモ店舗一覧</Link>
         </nav>
