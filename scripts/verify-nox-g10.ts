@@ -1,6 +1,8 @@
 // verify:nox-g10（門 10・相談役 12/12 23:40 の 1-a と d）: 先払いの後の扱い（指名・紹介・時間料金の字・開始の時刻の断り）と mig 0315 の形と 390 幅のメニュー。
 //   見張り：レジの画面で payments.length を使う分岐の名簿（数と字）を pin する＝先払い（leave_id あり）を数えるか数えないかを分岐ごとに決めた後で、黙って増えたら赤。
 import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { TERMS_SOURCE, termsPublicMdOf, termsBlocksOf } from "../lib/nox/terms";
 import { PLAN_MONTH_LOCKED_JA, planLockedMinMonthOf, planEntryMonthOf, planEntryBumpedJaOf, planSwitchMinOf, planMonthRangeOf } from "../lib/nox/cast/plan-switch";
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean) => { if (ok) pass++; else fails.push(label); };
@@ -87,6 +89,23 @@ for (const [f, k] of [["app/lp/page.tsx", "lp"], ["app/lp-next/page.tsx", "lp-ne
     && (m16.match(/raise exception 'period finalized'/g) ?? []).length === 2
     && m16.includes("v_plan_from := date_trunc('month', v_from)::date;") && m16.includes("if v_last_end is not null and v_plan_from <= v_last_end then v_plan_from := (date_trunc('month', v_last_end) + interval '1 month')::date; end if;")
     && m16.includes("perform public.set_cast_plan(p_cast_id, v_plan, '{}'::jsonb, v_plan_from);"));
+}
+// (9) 規約の 2 行（相談役 12/13 00:25・00:35・Agoora の決め 12/12 23:11）：公開の /terms に英字の役の名が 0・弁護士に送った 公開する全文.md との差は役の名の 2 行だけ
+//   公開する全文.md は docs/tmp（git の外）＝その sha256（2e6ae3b5…＝docs/tmp/terms_1202/v1.0/SHA256.txt）で照らす：今の公開の字から 2 行を前の字に戻すと、1 バイトも違わず 公開する全文.md になる事
+{
+  const pub = termsPublicMdOf(fs.readFileSync(TERMS_SOURCE, "utf8"));
+  const shown = termsBlocksOf(pub.md).map((x) => [x.text ?? "", ...(x.items ?? [])].join("\n")).join("\n");
+  check("g10(9-1) 公開の /terms の字に英字の役の名（owner・manager・staff・cast）が 0 か所", !/\b(owner|manager|staff|cast)\b/i.test(shown) && !/\b(owner|manager|staff|cast)\b/i.test(pub.md));
+  const pairs: [string, string][] = [
+    ["「利用者」＝店舗が NOX に登録したアカウントの使用者（owner／manager／staff／cast）。", "「利用者」＝店舗が NOX に登録したアカウントの使用者（オーナー／店長／スタッフ／キャスト）。"],
+    ["1. 店舗は owner アカウントの管理責任を負い、利用者の役割（manager／staff／cast）を店舗の判断で付与します。", "1. 店舗はオーナーのアカウントの管理責任を負い、利用者の役割（店長／スタッフ／キャスト）を店舗の判断で付与します。"],
+  ];
+  let back = pub.md; let once = true;
+  for (const [old, now] of pairs) { if (back.split(now).length !== 2) once = false; back = back.replace(now, old); }
+  const lines = (s: string) => s.split("\n");
+  const changed = lines(pub.md).filter((l, i) => l !== lines(back)[i]).length;
+  check(`g10(9-2) 公開の字と 公開する全文.md（2e6ae3b5…）の差は役の名の 2 行だけ（2 行を前の字に戻すと sha256 が一致・違う行 ${changed}）`,
+    once && changed === 2 && createHash("sha256").update(back, "utf8").digest("hex") === "2e6ae3b520edad6c6b8be4718e84dcc54eced477ce77ad1901eab7d9e6d8febd");
 }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-g10 ALL PASS (${pass} assertions)`);
