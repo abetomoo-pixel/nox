@@ -8,6 +8,7 @@ import {
   OPEN_NOM_FAIL_NOTE, OPEN_NOM_ORDER_ONLY_NOTE, OPEN_NOM_KIND_LABEL, initialOpenNomsOf, openNomOrderOf, openNomPayloadOf, openNomSummaryOf, openNominateShownOf,
   orderOpenNoms, setOpenNomKind, tantouOf, toggleOpenNom,
 } from "../lib/nox/register/open-nominate";
+import { OPEN_CUST_ADD_LABEL, OPEN_HON_SPLIT_NOTE, addOpenCustOf, replaceFirstOpenCustOf, removeOpenCustOf, openCustAddFailNoteOf, openHonSplitNoteShownOf } from "../lib/nox/register/open-customers";
 
 let pass = 0; const fails: string[] = [];
 const check = (name: string, ok: boolean) => { if (ok) pass++; else fails.push(name); };
@@ -53,15 +54,15 @@ const cpm = fs.readFileSync("components/nox/customer-pick-modal.tsx", "utf8");
 const st = fs.readFileSync("components/nox/open-nominate-step.tsx", "utf8");
 check("on(2-1) 開卓の確定＝check_open（p_nom_type free のまま）→ check_customer_add → check_set_nominations（2 段目で決めた名簿・関数は作り直さない＝S2）・断られても開卓は残し赤の 1 行（Q6）",
   rb.includes('await supabase.rpc("check_open", openCheckArgsOf({ seatId: seat.id, people: n, ruleSel: openRuleSel, catSel: openCatSel, orderOnly }));') && fs.readFileSync("lib/nox/register/open-estimate-db.ts", "utf8").includes('p_seat_id: i.seatId, p_people: i.people, p_nom_type: "free",') /* ★束 N の 1 節 版 2 */
-  && /rpc\("check_customer_add", \{ p_check_id: data as string, p_customer_id: openCust\.id \}\)[\s\S]{0,900}rpc\("check_set_nominations", \{ p_check_id: data as string, p_nominations: openNomPayloadOf\(openSeatNoms\) \}\);\n\s+if \(eN\) nomNote = OPEN_NOM_FAIL_NOTE;/.test(rb)
+  && /rpc\("check_customer_add", \{ p_check_id: data as string, p_customer_id: c\.id \}\)[\s\S]{0,1200}rpc\("check_set_nominations", \{ p_check_id: data as string, p_nominations: openNomPayloadOf\(openSeatNoms\) \}\);\n\s+if \(eN\) nomNote = OPEN_NOM_FAIL_NOTE;/.test(rb)
   && rb.includes('setMsg(custNote || nomNote ? { to: MSG_DETAIL, kind: "bad", text: [custNote, nomNote].filter(Boolean).join("／") } : null);'));
 check("on(2-2) 開卓のお客様の窓＝select のまま・2 段目は段階 1 では渡さない（Q5）・担当＝tantouOf（customers.cast_id の配列）・初めの選び＝initialOpenNomsOf",
-  rb.includes('step2={openNominateShownOf({ orderOnly, hasCustomer: true }) ? (pc, back) => {') && rb.includes("const tantou = tantouOf(pc.castIds, casts);")
+  rb.includes('step2={!openCustAddMode && openNominateShownOf({ orderOnly, hasCustomer: true }) ? (pc, back) => {') /* ★お客様 2 人以上（12/12 20:25）：足す時は 2 段目を出さない */ && rb.includes("const tantou = tantouOf(pc.castIds, casts);")
   && rb.includes("initial={same ? openSeatNoms : initialOpenNomsOf(tantou)}") && rb.includes("step2Start={openNomAt} />"));
 check("on(2-3) 開卓の窓＝お客様の下に「指名：…」と「変更」（2 段目から開く）・段階 1 は案内の 1 行・卓を替えたら指名も空へ・お客様を外すと指名も外す",
   rb.includes("data-open-nom-summary={openSeatNoms.length}") && rb.includes('data-open-nom-change="1"') && rb.includes("{openCust && orderOnly && <p data-open-nom-order-only=\"1\"")
   && rb.includes("setOpenSeatNoms([]); setOpenCustTantou([]); setOpenNomAt(null); // ★裁定591（N-3）: 卓を替えたら指名も空へ")
-  && rb.includes("onClick={() => { setOpenCust(null); setOpenSeatNoms([]); setOpenCustTantou([]); }}>外す</button>"));
+  && rb.includes("const next = removeOpenCustOf(openCustList, c.id); setOpenCustList(next); if (next.length === 0) { setOpenSeatNoms([]); setOpenCustTantou([]); } }}>{OPEN_CUST_REMOVE_LABEL}</button>") /* ★お客様 2 人以上（12/12 20:25）：全員外した時だけ指名も外す */);
 check("on(2-4) 共通の窓：select＋step2 の時だけ同じ Modal の中身を 2 段目に替える（窓を重ねない＝Q1）・ほかの入口（line／add・キープ）は今のまま",
   cpm.includes('if (mode === "select" && step2 && customerId && name) {') && cpm.includes('if (picked && step2) return (') && cpm.includes('data-cust-step="2"')
   && cpm.includes('if (mode === "select") { await onPicked(name, customerId); return; }') && (cpm.match(/<Modal /g) ?? []).length === 2);
@@ -70,6 +71,32 @@ check("on(2-5) 2 段目の部品＝担当（見出し・未出勤の印）→ �
   && st.includes("data-open-nom-decide=\"1\"") && st.includes("data-open-nom-skip=\"1\" onClick={() => onDecide([])}") && st.includes("data-open-nom-back=\"1\"") && !st.includes(".rpc(") && !st.includes("createClient"));
 check("on(2-6) 591-f：担当に足すかを聞く物は作らない（customer_assign_cast を 2 段目・開卓から呼ばない）",
   !st.includes("customer_assign_cast") && !/customer_assign_cast/.test(rb));
+
+// 3. お客様 2 人以上（相談役 12/12 20:25・Agoora の決め＝案 A・mig なし）
+{
+  const A = { id: "ca", name: "田中" }, B = { id: "cb", name: "佐藤" }, C = { id: "cc", name: "鈴木" };
+  const one = addOpenCustOf([], A), two = addOpenCustOf(one, B), three = addOpenCustOf(two, C);
+  check("oc(1-1) 1 人：選ぶと並びが 1 人（1 人目＝来店の名義）", J(one) === J([A]) && J(replaceFirstOpenCustOf([], A)) === J([A]));
+  check("oc(1-2) 2 人：足した順に並ぶ・同じ人は 2 回並べない", J(two) === J([A, B]) && J(addOpenCustOf(two, A)) === J([A, B]));
+  check("oc(1-3) 3 人：足した順（1 人目・2 人目・3 人目）", J(three.map((x) => x.id)) === J(["ca", "cb", "cc"]));
+  check("oc(1-4) 1 人目を外す＝2 人目が 1 人目に繰り上がる・真ん中を外しても順は崩れない・全員外すと空", J(removeOpenCustOf(three, "ca").map((x) => x.id)) === J(["cb", "cc"]) && J(removeOpenCustOf(three, "cb").map((x) => x.id)) === J(["ca", "cc"]) && J(removeOpenCustOf(one, "ca")) === "[]");
+  check("oc(1-5) 1 人目の「変更」＝1 人目だけ替える（2 人目以降にいた人は重ねない）", J(replaceFirstOpenCustOf(three, C).map((x) => x.id)) === J(["cc", "cb"]) && J(replaceFirstOpenCustOf(two, C).map((x) => x.id)) === J(["cc", "cb"]));
+  check("oc(1-6) 2 人目の付け損ねの字", openCustAddFailNoteOf(2) === "お客様 2 人目を付けられませんでした。「指名・席」の「＋お客様を追加」から付けてください" && OPEN_CUST_ADD_LABEL === "＋お客様を足す");
+  check("oc(1-7) 本指名が 2 人以上の時だけ分配率の字（場内・同伴は数えない）・字",
+    openHonSplitNoteShownOf([{ castId: "a", kind: "hon" }, { castId: "b", kind: "hon" }]) && !openHonSplitNoteShownOf([{ castId: "a", kind: "hon" }, { castId: "b", kind: "jonai" }]) && !openHonSplitNoteShownOf([])
+    && OPEN_HON_SPLIT_NOTE === "本指名が 2 人の時の売上は、開卓の後に「指名・席」で % を変えられます（初めは等分）");
+  const cf = rb.slice(rb.indexOf("async function confirmOpenSeat()"), rb.indexOf("async function confirmOpenSeat()") + 6000);
+  check("oc(2-1) 開卓の直後に並びの順で check_customer_add を人数分・2 人目からの付け損ねは N 人目の字・開卓は巻き戻さない（check_void を呼ばない）",
+    /for \(let i = 0; i < openCustList\.length; i\+\+\)[\s\S]{0,200}rpc\("check_customer_add", \{ p_check_id: data as string, p_customer_id: c\.id \}\)/.test(cf) && cf.includes("openCustAddFailNoteOf(i + 1)") && !cf.includes("check_void"));
+  check("oc(2-2) 窓：札を並べ 1 人ずつ外す・「＋お客様を足す」・1 人目だけ「変更」",
+    rb.includes("data-open-cust-chip={i + 1}") && rb.includes("data-open-cust-remove={i + 1}") && rb.includes("removeOpenCustOf(openCustList, c.id)") && rb.includes("data-open-cust-add=\"1\"") && rb.includes("{OPEN_CUST_ADD_LABEL}") && rb.includes("{i === 0 && <button"));
+  check("oc(2-3) 足す時は 2 段目（指名）を出さず並びの後ろへ・選び直し（変更）は 1 人目を替える",
+    rb.includes("step2={!openCustAddMode && openNominateShownOf(") && rb.includes("openCustAddMode ? addOpenCustOf(l, { id: customerId, name }) : replaceFirstOpenCustOf(l, { id: customerId, name })"));
+  check("oc(2-4) 本指名 2 人以上の字は窓の指名の欄の下（data-open-hon-split）",
+    rb.includes("openHonSplitNoteShownOf(openSeatNoms) && <p data-open-hon-split=\"1\"") && rb.includes("{OPEN_HON_SPLIT_NOTE}"));
+  check("oc(2-5) 窓の見込み（0313）はお客様の数で変わらない＝見込みの鍵と引数に並びを入れない",
+    !/openNomSendKey = [^\n]*openCustList/.test(rb) && !/check_open_estimate", args[^\n]*openCust/.test(rb) && rb.includes("const openCust: OpenCust | null = openCustList[0] ?? null;"));
+}
 
 if (fails.length) { console.log(`✗ verify:nox-open-nominate 失敗 ${fails.length}（成功 ${pass}）`); for (const x of fails) console.log(" - " + x); process.exit(1); }
 console.log(`verify:nox-open-nominate OK (${pass} checks)`);
