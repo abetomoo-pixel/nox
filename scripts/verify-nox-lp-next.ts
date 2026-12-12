@@ -15,6 +15,10 @@ import { LPN_PILLARS, LPN_PRICE_MONTHLY, LPN_PRICE_FAQ, LPN_HERO, LPN_HERO_IMAGE
 let ok = 0; const fails: string[] = [];
 const expect = (label: string, cond: boolean, detail?: unknown) => { if (cond) ok++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail).slice(0, 300)}` : ""}`); };
 const sha = (f: string) => createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+// ★門 10b（Agoora 12/13 01:44・相談役 01:50）: /lp のフッターの利用規約のリンク＝足したのは import の 1 行とリンクの 1 か所だけ。両方をちょうど 1 回ずつ外すと前の指紋になる（p172 (9-2) と同じ見方・ほかが 1 字でも違えば赤）
+const LP_TERMS_IMPORT = 'import { TERMS_PATH } from "@/lib/nox/terms";\n';
+const LP_TERMS_LINK = '<Link href={TERMS_PATH} data-terms-link="lp">利用規約</Link>　　';
+const lpTermsBackOf = (s: string): string | null => (s.split(LP_TERMS_IMPORT).length === 2 && s.split(LP_TERMS_LINK).length === 2 ? s.replace(LP_TERMS_IMPORT, "").replace(LP_TERMS_LINK, "") : null);
 /** JPEG の幅と高さ（SOF の印を読む・同期＝この検査は cjs で動く） */
 const jpegSize = (f: string): { width: number; height: number } => { const b = fs.readFileSync(f); let i = 2; while (i + 9 < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; const len = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: b.readUInt16BE(i + 5), width: b.readUInt16BE(i + 7) }; i += 2 + len; } return { width: 0, height: 0 }; };
 
@@ -25,6 +29,7 @@ const LP_PINS: Record<string, string> = {
   "components/nox/lp-v4-client.tsx": "ef130682a7d0c8db77cc5fa8ad05895fdf0af274f2a30927962ee1b42ab132a1", // ★#93（送り先・案 B の文）: 5a1253ae…→2347a629…→（送れなかった時の 1 行に記号を出さない noPrefix の 1 語）
 };
 const got = Object.fromEntries(Object.keys(LP_PINS).map((f) => [f, sha(f)]));
+{ const b = lpTermsBackOf(fs.readFileSync("app/lp/page.tsx", "utf8")); got["app/lp/page.tsx"] = b === null ? "利用規約のリンクの 2 か所が 1 回ずつでない" : createHash("sha256").update(b).digest("hex"); } // ★門 10b: リンクの 2 か所を外した形で照らす
 expect("(1) 今の /lp の 3 ファイルの指紋が決めの後と同じ（★#93 の送り先と案 B の文のほか変えない）", Object.entries(LP_PINS).every(([f, h]) => got[f] === h), got);
 
 // (2)
@@ -64,7 +69,8 @@ expect("(5-2) よくある質問＝4 問以上・問いは今の /lp の FAQ の
   && LPN_FAQ.some((f) => f.q === "料金はいくらですか？" && f.a.length === 1 && f.a[0] === "月額29,800円／店舗（税込）です。年払いの割引もあります。詳細はお問い合わせください。")
   && lp.includes('["料金はいくらですか？", ["月額29,800円／店舗（税込）です。年払いの割引もあります。詳細はお問い合わせください。"]]')
   && page.includes("LPN_FAQ.map(") && page.includes('data-lpnx-section="faq"'), { lpFaqQs, ours: LPN_FAQ.map((f) => f.q) });
-const NG2 = ["利用規約", '"/terms"', "TERMS_PATH", "開発中", "提供時期", "それぞれの立場", "ROLES", "DEMO_STORES", "この店で試す", "店長でログイン", "キャストでログイン"];
+// ★12/13・Agoora の決めで改めた（前の決め＝11/26 夜便 N の N4）: 「利用規約」「TERMS_PATH」を入れない物から外した（フッターの利用規約のリンク・門 10b）
+const NG2 = ['"/terms"', "開発中", "提供時期", "それぞれの立場", "ROLES", "DEMO_STORES", "この店で試す", "店長でログイン", "キャストでログイン"];
 expect("(5-3) 入れない物（立場の説明・開発中の機能・規約へのリンク・デモの店のカード）が文に無い", NG2.every((x) => !copy.includes(x)), NG2.filter((x) => copy.includes(x)));
 const dims = shots.map((s) => { const m = jpegSize(`public${s.src}`); return { src: s.src, ok: m.width === s.w && m.height === s.h, w: m.width, h: m.height }; });
 expect("(5-4) 写しの幅と高さ（一覧の w・h）が実物と同じ", dims.every((d) => d.ok), dims.filter((d) => !d.ok));

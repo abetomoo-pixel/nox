@@ -13,6 +13,10 @@ import { createHash, randomUUID } from "node:crypto";
 import pg from "pg";
 import { LP_INQUIRY_MAX, LP_INQUIRY_TOPICS, lpInquiryErrOf, lpInquiryInputOf, lpIpHashOf, lpSameOriginOf } from "../lib/nox/lp/intake";
 import { opsLpInquiryMailOf, opsLpMailSkipReasonOf, OPS_LP_INQUIRY_URL_BASE } from "../lib/nox/inquiry/labels";
+// ★門 10b（Agoora 12/13 01:44・相談役 01:50）: /lp のフッターの利用規約のリンク＝足したのは import の 1 行とリンクの 1 か所だけ。両方をちょうど 1 回ずつ外すと前の指紋になる（p172 (9-2) と同じ見方・ほかが 1 字でも違えば赤）
+const LP_TERMS_IMPORT = 'import { TERMS_PATH } from "@/lib/nox/terms";\n';
+const LP_TERMS_LINK = '<Link href={TERMS_PATH} data-terms-link="lp">利用規約</Link>　　';
+const lpTermsBackOf = (s: string): string | null => (s.split(LP_TERMS_IMPORT).length === 2 && s.split(LP_TERMS_LINK).length === 2 ? s.replace(LP_TERMS_IMPORT, "").replace(LP_TERMS_LINK, "") : null);
 import { pgTx } from "./fixtures-pgtx";
 
 let ok = 0; const fails: string[] = [];
@@ -74,8 +78,9 @@ const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((
   // (5) ★案 A／B の決めで張り替える（READY の決め 1）
   const LP_LINE_BEFORE = '<p className="mock-notice">プレビュー用フォームです。入力内容は送信・保存されません。</p>';
   const LP_LINE_NOW = '<p className="mock-notice">送信された内容は、NOX の運営が確認してご連絡します。</p>'; // ★案 B
-  const back = lp.split(LP_LINE_NOW).join(LP_LINE_BEFORE);
-  expect("(5-1) /lp の page.tsx は決めの 1 行のほかは #93 の前と同じ（その行を前の文に戻すと指紋 7ad4af86…）", lp.split(LP_LINE_NOW).length === 2 && createHash("sha256").update(back).digest("hex") === "7ad4af861997168cfcd8b23bdaf04f8bc4f30559f5414236facf64af966d5b4d");
+  const lpT = lpTermsBackOf(lp) ?? "利用規約のリンクの 2 か所が 1 回ずつでない"; // ★門 10b: 利用規約のリンクの 2 か所を外してから
+  const back = lpT.split(LP_LINE_NOW).join(LP_LINE_BEFORE);
+  expect("(5-1) /lp の page.tsx は決めの 1 行のほかは #93 の前と同じ（その行を前の文に戻すと指紋 7ad4af86…）", lpT.split(LP_LINE_NOW).length === 2 && createHash("sha256").update(back).digest("hex") === "7ad4af861997168cfcd8b23bdaf04f8bc4f30559f5414236facf64af966d5b4d");
   // (5-2) ★決め 5（Agoora 11/28 21:51・相談役 22:05）: プライバシーポリシーの第 2 条の表に LP の相談の 1 行（文は 1 字も変えない）＝フォーム・route と同じ push（文だけ・フォームだけを先に出さない）
   const PRIVACY_LP_ROW = "| 導入のご相談（LP のフォーム） | お名前、メールアドレス、店舗名、ご相談の内容、IP アドレスをハッシュ化した値（30 日で消去します） |";
   const pv = src("docs/legal/privacy_v0.5.md").replace(/\r/g, "").split("\n");

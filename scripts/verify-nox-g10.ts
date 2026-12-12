@@ -103,4 +103,14 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
     once && changed === 2 && createHash("sha256").update(back, "utf8").digest("hex") === "2e6ae3b520edad6c6b8be4718e84dcc54eced477ce77ad1901eab7d9e6d8febd");
 }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
+// (10) ★門 10b（Agoora 12/13 01:44）: 2 つの LP のフッターに利用規約のリンク（行き先 /terms・プライバシーポリシーの前）
+{
+  const tp = fs.readFileSync("lib/nox/terms.ts", "utf8");
+  check("g10(10-0) TERMS_PATH は /terms", tp.includes('export const TERMS_PATH = "/terms";'));
+  for (const [file, k] of [["app/lp/page.tsx", "lp"], ["app/lp-next/page.tsx", "lp-next"]] as const) {
+    const s = fs.readFileSync(file, "utf8"), link = `<Link href={TERMS_PATH} data-terms-link="${k}">利用規約</Link>`;
+    check(`g10(10) ${k} のフッターに利用規約のリンク（/terms）が 1 つ・プライバシーポリシーの前`, s.split(link).length === 2 && s.includes('import { TERMS_PATH } from "@/lib/nox/terms";') && s.indexOf(link) < s.indexOf(`data-privacy-link="${k}"`));
+  }
+}
+if (fails.length) { console.error(fails.join("\n")); process.exit(1); }
 console.log(`verify:nox-g10 ALL PASS (${pass} assertions)`);
