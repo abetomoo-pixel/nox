@@ -3,13 +3,22 @@
  *   npm run verify:nox-lp。f0 104 段目。
  *  lp(1) app/lp/page.tsx: force-static・noindex（公開ゲートの後に index）・文言の出所＝DEMO_RESET_TIME_JA／DEMO_TERMS／DEMO_STORE_LABEL の import（二重化しない）・
  *        6 店カード＝LP_ORDER（モック v3 の順・DEMO_STORES と同じ集合）・「オーナーで試す」「店長で試す」＝/demo?store=<key>&role=owner|manager・
- *        上段＝public/lp/<store>.mp4 → <store>.jpg → ポスター枠・料金＝mailto・/terms へのリンクなし・スマホ 1 列（auto-fill）
+ *        上段＝public/lp/<store>.mp4 → <store>.jpg → ポスター枠・料金＝mailto・/terms へのリンクなし（★12/13・Agoora の決めで改めた＝フッターに利用規約のリンクがちょうど 1 つ）・スマホ 1 列（auto-fill）
  *        ★便 M5 M-41（2026-10-30）: モック v3（nox_lp_mock_v3.html）への差し替え＝ヒーロー・チップ（見た目だけ）・4 つの立場・できること・これから・雇用・委託・FAQ（details）・OG 画像の meta
  *  lp(2) demo-terms: demoInitialSelectionOf（未知の店／役割は無視・店なしなら役割も null）・demoBizOrderOf（初期選択の店を先頭）・DemoEntry は useSearchParams で ?store=&role= を読む
  *  lp(3) 配線: /demo page は DemoEntry を Suspense で包む・session.ts の isDemoSessionExemptPath("/lp")・robots.ts の allow に /lp
  */
 import fs from "node:fs";
 import { demoBizOrderOf, demoInitialSelectionOf, type DemoBiz, type DemoRole } from "../components/ui/demo-terms";
+// ★12/13・Agoora の決めで改めた（前は『/terms へのリンクなし』・門 10b）: フッターに利用規約のリンクがちょうど 1 つ（TERMS_PATH＝/terms）・フッターの外に規約へのリンクが無い
+const lpTermsLinkOkOf = (s: string): boolean => {
+  const link = '<Link href={TERMS_PATH} data-terms-link="lp">利用規約</Link>';
+  const a = s.indexOf("<footer"), b = s.indexOf("</footer>");
+  const footer = a >= 0 && b > a ? s.slice(a, b) : "";
+  return s.split(link).length === 2 && footer.includes(link)
+    && (s.match(/href=\{TERMS_PATH\}/g) ?? []).length === 1 && (s.match(/TERMS_PATH/g) ?? []).length === 2 && s.includes('import { TERMS_PATH } from "@/lib/nox/terms";')
+    && !/["'`]\/terms/.test(s) && (s.match(/data-terms-link=/g) ?? []).length === 1;
+};
 import { isDemoSessionExemptPath } from "../lib/nox/demo/session";
 import { DEMO_STORES } from "../lib/nox/demo/seed";
 
@@ -36,7 +45,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
     ["screen-register", "screen-shift", "screen-cast", "screen-payroll"].every((n) => lp.includes(`/lp/v4/${n}.png`) && fs.existsSync(`public/lp/v4/${n}.png`)) && fs.existsSync("public/lp/v4/hero.jpg") && lp.includes('openGraph: { images: ["/lp/v4/hero.jpg"] }')
     && cl.includes("ref.current?.showModal()") && cl.includes('data-lp-form="confirm"') && cl.includes('data-lp-form="done"') && !/mailto:/.test(cl) && (cl.match(/fetch\(/g) ?? []).length === 1 && cl.includes('fetch("/api/lp/inquiry", {') && cl.includes("プレビュー用") === false && lp.includes("送信された内容は、NOX の運営が確認してご連絡します。")
     && lp.includes('export const dynamic = "force-static";') && lp.includes("robots: { index: false, follow: false }") && !/^"use client";?\s*$/m.test(lp) && /^"use client";/.test(cl));
-  check("lp(1-v4-5) 資格情報・外部リンクを置かない（http は無い）・/terms へのリンクなし", !/https?:\/\//.test(lp) && !/href="\/terms"/.test(lp) && !/https?:\/\//.test(cl));
+  check("lp(1-v4-5) 資格情報・外部リンクを置かない（http は無い）・フッターに利用規約のリンクがちょうど 1 つ（/terms）・フッターの外に規約へのリンクなし（★12/13・Agoora の決めで改めた（前は『リンクなし』））", !/https?:\/\//.test(lp) && lpTermsLinkOkOf(lp) && !/https?:\/\//.test(cl));
 }
 // lp(1) 旧（M-41 v3）＝v4 で置換済み
 if (false) {
@@ -61,8 +70,8 @@ if (false) {
     lp.includes('path.join(process.cwd(), "public", "lp", `${store}.mp4`)') && lp.includes("return fs.existsSync(p) ? `/lp/${store}.mp4` : null;")
     && lp.includes('path.join(process.cwd(), "public", "lp", `${store}.jpg`)') && lp.includes("return fs.existsSync(p) ? `/lp/${store}.jpg` : null;")
     && lp.includes('data-poster="1"') && lp.includes("<video src={s.video} poster={s.image ?? undefined} controls muted playsInline preload=\"none\"") && lp.includes("<img src={s.image} alt={s.alt} loading=\"lazy\" width={1280} height={800}"));
-  check("lp(1-5) 料金＝mailto（器なし・金額の行は出さない）・/terms へのリンクなし・スマホ 1 列（auto-fill／auto-fit minmax）・主ボタンは .nox-actions",
-    lp.includes('const LP_CONTACT_MAILTO = "mailto:') && !lp.includes("export const LP_CONTACT_MAILTO") && lp.includes("href={LP_CONTACT_MAILTO}") && !/href="\/terms"/.test(lp) && !/月額/.test(lp)
+  check("lp(1-5) 料金＝mailto（器なし・金額の行は出さない）・フッターに利用規約のリンクがちょうど 1 つ（/terms・★12/13・Agoora の決めで改めた（前は『リンクなし』））・スマホ 1 列（auto-fill／auto-fit minmax）・主ボタンは .nox-actions",
+    lp.includes('const LP_CONTACT_MAILTO = "mailto:') && !lp.includes("export const LP_CONTACT_MAILTO") && lp.includes("href={LP_CONTACT_MAILTO}") && lpTermsLinkOkOf(lp) && !/月額/.test(lp)
     && lp.includes('gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))"') && lp.includes('gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))"') && lp.includes('<div className="nox-actions" style={{ marginTop: "auto", paddingTop: 4 }}>'));
   check("lp(1-6) 資格情報・外部リンクを置かない（http は無い・mailto のみ）", !/https?:\/\//.test(lp));
   check("lp(1-7) モック v3 の節が揃う（チップ 7＝見た目だけ・4 つの立場・できること 3 列・これから 3 群・雇用・委託の注記 3・FAQ 5＝details・フッター）",

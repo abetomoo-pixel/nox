@@ -9800,7 +9800,7 @@ D-1 読取（併用）＝**高い方**（lib/nox/pay.ts wageDetail `hourly = max
 
 出典＝相談役ブロック 2026-10-13（便 N1013b B-1・読取＝docs/tmp/lp_plan.md L-2）。**本文（逐語）**: 「/lp は Next.js 内の static route・/demo と同じ土台。6 店カード＋動画＋『この店で試す』＝/demo?store=&role= の初期選択・帯は DEMO_RESET_TIME_JA と DEMO_TERMS の逐語・料金は問い合わせ導線・/terms は L6 待ちで非公開・動画は public/lp/<store>.mp4」
 
-適用＝便 N1013b（client のみ）: app/lp/page.tsx（force-static・noindex＝公開ゲートの後に index・6 店カード＝DEMO_STORES／DEMO_STORE_LABEL・動画は public/lp/<store>.mp4 が無い間はポスター枠・この店で試す＝/demo?store=&role=owner・料金＝mailto・/terms リンクなし・スマホ 1 列）・demo-terms（demoInitialSelectionOf／demoBizOrderOf・?store=&role= の初期選択）・/demo page（Suspense）・session.ts（/lp exempt）・robots.ts（allow /lp）。suite lp 13。仮決め＝docs/tmp/n1013b_decisions.md §B-1。
+適用＝便 N1013b（client のみ）: app/lp/page.tsx（force-static・noindex＝公開ゲートの後に index・6 店カード＝DEMO_STORES／DEMO_STORE_LABEL・動画は public/lp/<store>.mp4 が無い間はポスター枠・この店で試す＝/demo?store=&role=owner・料金＝mailto・/terms リンクなし（★12/13・Agoora の決めで改めた＝フッターに利用規約のリンク 1 つ・門 10b）・スマホ 1 列）・demo-terms（demoInitialSelectionOf／demoBizOrderOf・?store=&role= の初期選択）・/demo page（Suspense）・session.ts（/lp exempt）・robots.ts（allow /lp）。suite lp 13。仮決め＝docs/tmp/n1013b_decisions.md §B-1。
 
 ### 裁定344 追補1（2026-10-14 確定・相談役・便 V1014 V-3）mailto 仮・初期選択は mount 後に window.location
 

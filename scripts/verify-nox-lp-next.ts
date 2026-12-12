@@ -5,7 +5,7 @@
  *  (3) 料金の文は今の /lp の文のまま（月額 29,800・FAQ の文・「年払いの割引もあります」）・事業者の表記と特商法・プライバシーポリシーのリンク
  *  (4) 入れない物（導入実績・お客様の声・順位・No.1）が文に無い・写しは public/lp/next に全部ある（1 機能 1 枚）・主のボタンは /demo
  *  (5) ★相談役 11/26 夜便 N の N4（LP の 2 回目）: 最初の画面の写真がある（400 KB 未満・ページが読む）・よくある質問（今の /lp の問いのまま・料金の答えは今の /lp の文のまま）・
- *      入れない物（立場の説明・開発中の機能・規約へのリンク・デモの店のカード）が無い・写しの幅と高さが実物と同じ・レジの写しはスマホの画面
+ *      入れない物（立場の説明・開発中の機能・規約へのリンク（★12/13・Agoora の決めで改めた＝フッターに利用規約のリンク 1 つ・門 10b）・デモの店のカード）が無い・写しの幅と高さが実物と同じ・レジの写しはスマホの画面
  *  使い方: npm run verify:nox-lp-next
  */
 import fs from "node:fs";
@@ -71,7 +71,7 @@ expect("(5-2) よくある質問＝4 問以上・問いは今の /lp の FAQ の
   && page.includes("LPN_FAQ.map(") && page.includes('data-lpnx-section="faq"'), { lpFaqQs, ours: LPN_FAQ.map((f) => f.q) });
 // ★12/13・Agoora の決めで改めた（前の決め＝11/26 夜便 N の N4）: 「利用規約」「TERMS_PATH」を入れない物から外した（フッターの利用規約のリンク・門 10b）
 const NG2 = ['"/terms"', "開発中", "提供時期", "それぞれの立場", "ROLES", "DEMO_STORES", "この店で試す", "店長でログイン", "キャストでログイン"];
-expect("(5-3) 入れない物（立場の説明・開発中の機能・規約へのリンク・デモの店のカード）が文に無い", NG2.every((x) => !copy.includes(x)), NG2.filter((x) => copy.includes(x)));
+expect("(5-3) 入れない物（立場の説明・開発中の機能・デモの店のカード）が文に無い（規約へのリンクは 12/13・Agoora の決めで外した＝フッターの 1 つは verify:nox-g10 (10)）", NG2.every((x) => !copy.includes(x)), NG2.filter((x) => copy.includes(x)));
 const dims = shots.map((s) => { const m = jpegSize(`public${s.src}`); return { src: s.src, ok: m.width === s.w && m.height === s.h, w: m.width, h: m.height }; });
 expect("(5-4) 写しの幅と高さ（一覧の w・h）が実物と同じ", dims.every((d) => d.ok), dims.filter((d) => !d.ok));
 const reg = shots.find((s) => s.src === "/lp/next/register.jpg");
