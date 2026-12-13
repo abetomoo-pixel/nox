@@ -16,7 +16,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { punchCountsUpToOf, shiftHoursUpToOf } from "../lib/nox/payroll/anomaly";
 
 const env = loadEnvOrExit([
@@ -67,6 +67,7 @@ const P_CAST = "NOX-VERIFY-341A";
 const P_PROD = "NOX-VERIFY-341ドリンク";
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-341"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const signIn = async (key: "managerA1" | "staffA1" | "castA1a") => {
     const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });

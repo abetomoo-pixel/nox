@@ -16,7 +16,7 @@
  * fixture は段内動的生成（NOX-VERIFY-rb* 命名・period 2028-03 隔離）＋ finally 全消し。
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { payOf, applyOverride, type CompPlan, type PayInput, type DailyRecord } from "../lib/nox/pay";
 import { roundYen } from "../lib/nox/money";
 import { resolvePayrollWindow } from "../lib/nox/payroll/window";
@@ -183,6 +183,7 @@ const PLAN_NAMES = ["NOX-VERIFY-rbPlanRate", "NOX-VERIFY-rbPlanMix", "NOX-VERIFY
 const PERIOD = "2028-03"; // 他スイートと重ならない隔離 period
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-rate-back"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   pureChecks();
 
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {

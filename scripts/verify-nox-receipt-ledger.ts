@@ -28,7 +28,7 @@
  *   stores.name / org_billing.status は snapshot→finally 復元＋自己 assert。
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit , punchInForVerify} from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit , punchInForVerify, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -49,6 +49,7 @@ const P56 = "NOX-VERIFY-P56";
 type IssueRet = { id: string; serial: number; token: string; amount: number; expires_on: string; biz_date: string; store_name: string };
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-receipt-ledger"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

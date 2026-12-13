@@ -14,7 +14,7 @@ import fs from "node:fs";
 import pg from "pg";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { pgTx } from "./fixtures-pgtx";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { castPlanOf, monthStartJstOf, type V5Cast, type V5Step } from "../lib/nox/setup/v5";
 import { castStepErrJa, castStepFailTextOf, CAST_STEP_UNKNOWN } from "../lib/nox/setup/cast-errors";
 import { resolvePayrollWindow } from "../lib/nox/payroll/window";
@@ -50,6 +50,7 @@ check("(D) 画面＝押し直しは済んだ段を飛ばし、作れた段の結
 check("(D) 計画＝契約区分の開始日は monthStartJstOf(now)", src("lib/nox/setup/v5.ts").includes("p_valid_from: monthStartJstOf(now) } });"));
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-setup-cast"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   // ── (B) DB（BEGIN … ROLLBACK） ──
   const db = new pg.Client({ connectionString: env.SUPABASE_DB_URL as string });
   await db.connect();

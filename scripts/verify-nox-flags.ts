@@ -19,7 +19,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -40,6 +40,7 @@ const KEYS = ["staff_shift", "reopen_flow", "qr_order", "notify"] as const;
 const COMPAT_ACTION = "NOX-VERIFY-fl-compat";
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-flags"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

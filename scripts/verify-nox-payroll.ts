@@ -18,7 +18,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit, endedRuns } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
+import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit, endedRuns, fenceVerifyStoresOrThrow } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
 import { payOf, simAddedPay, withholdingOf, type CompPlan, type PayInput, type Deduction } from "../lib/nox/pay"; // ★0172: withholdingOf（段0156-3）
 import { roundYen, floorYen } from "../lib/nox/money";
 import { resolvePayrollWindow } from "../lib/nox/payroll/window";
@@ -85,6 +85,7 @@ const PLANS = ["NOX-VERIFY-payPlan", "NOX-VERIFY-payPlan2", "NOX-VERIFY-payPlanC
 let teardownRef: (() => Promise<void>) | null = null;
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-payroll"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

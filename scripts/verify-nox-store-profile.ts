@@ -25,7 +25,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
-import { FIXTURE_USERS, STORE_A1, STORE_B1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_B1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -53,6 +53,7 @@ type Row = { name: string; short: string | null; ext_shimei_enabled: boolean; do
 const SEL = "name, short, ext_shimei_enabled, dohan_auto_hon, settings_json";
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-store-profile"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const t0 = new Date().toISOString();
   const mk = () => createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });

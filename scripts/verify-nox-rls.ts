@@ -26,7 +26,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { decryptMynumber, encryptMynumber, mynumberMaskedOf } from "../lib/nox/mynumber/cipher"; // ★0201f
 import {
   ORG_A, ORG_B, STORE_A1, STORE_A2, STORE_B1, FIXTURE_USERS, FIXTURE_CUSTOMERS, loadEnvOrExit,
-  type FixtureUserKey, endedRuns, punchInForVerify } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
+  type FixtureUserKey, endedRuns, punchInForVerify, fenceVerifyStoresOrThrow } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
 import { allocateQty, productBackOf, type Product, type NomType } from "../lib/nox/pay";
 import { addDays, bizDateOf } from "../lib/nox/biz-date";
 import { groupDue } from "../lib/nox/check-calc";
@@ -106,6 +106,7 @@ async function names(c: SupabaseClient, table: string, col = "name"): Promise<st
 }
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-rls"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   // ── ownerA: org A 全店・org B 不可視・audit 閲覧可 ──
   {
     const c = await signIn("ownerA");

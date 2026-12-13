@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { groupDueFull, type CheckDueSettings, type DueLine } from "../lib/nox/check-calc";
 import { dueSettingsOf } from "../lib/nox/rules-0175/rounding";
 import { rules0175On } from "../lib/nox/rules-0175/flag";
@@ -24,6 +24,7 @@ type CheckRow = { id: string; started_at: string; set_min: number; ext_min: numb
 type LineRow = { kind: string; fee_kind: string | null; line_total: number; tax_category: string | null; pay_group: string; qty: number; unit_price_snapshot: number };
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-m70"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const signIn = async (key: keyof typeof FIXTURE_USERS): Promise<SupabaseClient> => {
     const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });

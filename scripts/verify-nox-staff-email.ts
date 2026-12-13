@@ -16,7 +16,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { FIXTURE_USERS, ORG_A, ORG_B, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, ORG_A, ORG_B, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { decideEmailTarget, decideOwnerAccess, parseUpdateEmailBody, performUpdateEmail } from "../lib/nox/staff/update-email";
 
 const env = loadEnvOrExit(["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "SEED_PASSWORD"]);
@@ -67,6 +67,7 @@ function targetChecks() {
 }
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-staff-email"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   parseChecks();
   ownerChecks();
   targetChecks();

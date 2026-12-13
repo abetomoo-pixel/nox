@@ -15,7 +15,7 @@ import {
   noticeAudienceHasOf, rsvpClosedOf, noticePendingOf, noticePendingCountOf, responseSummaryOf, ackLineOf, rsvpCountLineOf, personStateOf,
   rsvpFormErrOf, jstLocalToIso, rsvpEventsOf, rsvpLinesOf, noticeRespErrJa, type MyResponse,
 } from "../lib/nox/notices/response";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit(["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "SEED_PASSWORD"]);
 let pass = 0; const fails: string[] = [];
@@ -67,6 +67,7 @@ __set0201iForTest(false); check("0201i(1-2) __set0201iForTest(false) で false",
 }
 
 (async () => {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-0201i"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const URL = env.NEXT_PUBLIC_SUPABASE_URL, PUB = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const admin = createClient(URL, env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const signIn = async (key: keyof typeof FIXTURE_USERS): Promise<SupabaseClient> => {

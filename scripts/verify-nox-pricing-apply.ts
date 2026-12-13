@@ -29,7 +29,7 @@
  */
 import { signInOrThrow } from "./fixtures-signin"; // ★門 11
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit , punchInForVerify} from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit , punchInForVerify, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 // レジ時間UX R5（裁定29）: 表示用クライアント鏡像（blocks 式の写し）の境界 assert と RPC 突合を
 // 本スイートに同居させる（time charge の正が既にここにあるため）。
 import { timeBlocksOf, timeStatusOf } from "../lib/nox/check-calc";
@@ -54,6 +54,7 @@ const isFnBlocked = (e: { message?: string } | null) =>
 const P44 = "NOX-VERIFY-P44";
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-pricing-apply"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

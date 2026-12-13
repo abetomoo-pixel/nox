@@ -23,7 +23,7 @@
  *   seed 不触・finally 依存順全消し（check_lines→checks→customers→targets→audit→A2 設定復元）。
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { sumCategories, type CategoryLine } from "../lib/nox/analytics/category-map";
 
 const env = loadEnvOrExit([
@@ -56,6 +56,7 @@ type CatRow = { biz_date: string; kind: string; fee_kind: string | null; amount:
 type CohortRow = { cohort_month: string; month_offset: number; customer_count: number };
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-analytics-t4"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

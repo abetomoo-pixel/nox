@@ -20,7 +20,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -51,6 +51,7 @@ const D8 = "2031-05-15";   // 不可（bulk+reason 用）
 const D9 = "2031-05-16";   // bulk 混在の ok 行
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-shift-modal"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

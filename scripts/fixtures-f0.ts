@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient as createSbClient } from "@supabase/supabase-js";
 // F0 verify 用の固定フィクスチャ定義（seed:f0 と verify:* で共有）。
 // dev 専用・本番環境では使わない（CLAUDE.md 規約）。
 
@@ -55,6 +56,22 @@ export async function assertVerifyOrgOrThrow(admin: OrgReader, orgId: string | n
   if (error) throw new Error("書く前の柵：会社を読めない（" + label + "・" + error.message + "）");
   const name = (data as { name?: string } | null)?.name;
   if (!isVerifyOrgName(name)) throw new Error("書く前の柵：会社「" + (name ?? "（無い）") + "」は " + VERIFY_ORG_PREFIX + " で始まらない＝書かない（" + label + "）");
+}
+
+/** ★門 14（相談役 12/13 18:25）: service role で書く検査の頭で 1 回通す柵＝書く先の店（NOX-VERIFY-A1／A2／B1）が NOX-VERIFY- の会社のものかを読んで確かめる（読むだけ）。
+ *  違えば書く前に止める（例外＝呼ぶ側の main が赤で終わる）。reader を渡すと DB に繋がずに確かめられる（verify:nox-fence の偽の会社の段） */
+export async function storeFenceOf(reader: OrgReader, storeNames: readonly string[], label: string): Promise<void> {
+  const { data: st, error: e1 } = await reader.from("stores").select("id, name, org_id").in("name", storeNames as string[]);
+  if (e1) throw new Error("書く前の柵：店を読めない（" + label + "・" + e1.message + "）");
+  const rows = (st ?? []) as { id: string; name: string; org_id: string }[];
+  for (const n of storeNames) if (rows.filter((r) => r.name === n).length !== 1) throw new Error("書く前の柵：店「" + n + "」がちょうど 1 つでない（" + label + "）");
+  for (const r of rows) await assertVerifyOrgOrThrow(reader, r.org_id, label + "・店 " + r.name);
+}
+export async function fenceVerifyStoresOrThrow(env: Record<string, string | undefined>, label: string, storeNames: readonly string[] = [STORE_A1, STORE_A2, STORE_B1]): Promise<void> {
+  const url = env.NEXT_PUBLIC_SUPABASE_URL, key = env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error("書く前の柵：鍵が無い（" + label + "）");
+  const admin = createSbClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  await storeFenceOf(admin, storeNames, label);
 }
 
 export const ORG_A = "NOX-VERIFY-A";

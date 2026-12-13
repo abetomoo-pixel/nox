@@ -30,7 +30,7 @@
 import { signInOrThrow } from "./fixtures-signin"; // ★門 11
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { FIXTURE_USERS, ORG_A, STORE_A1, STORE_A2, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, ORG_A, STORE_A1, STORE_A2, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -70,6 +70,7 @@ const up = (c: SupabaseClient, p: string, body: Buffer) =>
   c.storage.from(BUCKET).upload(p, body, { upsert: true, contentType: "image/jpeg" });
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-cast-photo"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

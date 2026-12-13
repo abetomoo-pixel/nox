@@ -26,7 +26,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "crypto";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, endedRuns } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, endedRuns, fenceVerifyStoresOrThrow } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -47,6 +47,7 @@ const P50 = "NOX-VERIFY-P50";
 const RUN_PERIOD = "2028-06"; // payroll スイートの使用期間（2026-09〜2027-05・2029-*）と非衝突
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-ar-partial"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

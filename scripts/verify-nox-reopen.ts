@@ -33,7 +33,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { randomUUID } from "node:crypto";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit, endedRuns } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
+import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit, endedRuns, fenceVerifyStoresOrThrow } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -64,6 +64,7 @@ const PERFORM_CHK = "perform public.assert_day_open(v_chk.store_id, public.biz_d
 const PERFORM_OPEN = "perform public.assert_day_open(v_seat.store_id, public.biz_date_of(v_seat.store_id, now()));";
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-reopen"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const t0 = new Date().toISOString();
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },

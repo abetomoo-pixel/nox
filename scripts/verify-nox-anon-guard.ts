@@ -168,7 +168,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { FIXTURE_USERS, FIXTURE_CUSTOMERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit, punchInForVerify, type FixtureUserKey } from "./fixtures-f0";
+import { FIXTURE_USERS, FIXTURE_CUSTOMERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit, punchInForVerify, type FixtureUserKey, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 // 段29-0047d 専用: collect の void フィルタを実関数で実測する（クエリを写経すると乖離を検知できないため本物を通す）
 import { resolvePayrollWindow } from "../lib/nox/payroll/window";
 import { collectPeriod } from "../lib/nox/payroll/collect";
@@ -280,6 +280,7 @@ async function dutyGateRestore(admin: SupabaseClient, olds: DutyGateOld[]): Prom
 
 let offCastA1a: (() => Promise<void>) | null = null; // ★0200: 段35 の前に外す castA1a の出勤打刻
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-anon-guard"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin0 = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

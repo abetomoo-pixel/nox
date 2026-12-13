@@ -42,7 +42,7 @@
  * ★時刻依存を排除＝resolve は全て固定 p_at（2026-01-09 金 / 01-10 土 / 01-11 日・JST）。
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { groupDueFull, type DueLine } from "../lib/nox/check-calc";
 
 const env = loadEnvOrExit([
@@ -79,6 +79,7 @@ const SUN_2000 = "2026-01-11T20:00:00+09:00";  // 日曜 20:00（営業日=日�
 const DOW_FRI_SAT = 48; // bit4(金)|bit5(土) = 16+32
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-pricing"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

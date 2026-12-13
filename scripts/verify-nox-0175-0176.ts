@@ -13,7 +13,7 @@
  */
 import pg from "pg";
 import { createClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { pgTx } from "./fixtures-pgtx";
 import { loadPayrollAdjustments } from "../lib/nox/payroll/collect";
 import { loadRateHistory } from "../lib/nox/payroll/rules-0175-collect";
@@ -31,6 +31,7 @@ const MIG_0177 = "supabase/migrations/0177_okuri_mode_4way.sql";
 const ISO_PERIOD = "2033-02"; // (4) の隔離 period（他 suite と重ならない未来）
 
 (async () => {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-0175-0176"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   await c.connect(); await c.query("set default_transaction_read_only = on");
   const applied175 = (await cols("stores", ["punch_enforce"])) === 1;
   check("v175(0) 0175 適用済み（stores.punch_enforce あり）＝便 ON-1 から SKIP しない・フラグ rules0175On()／okuri4wayOn() は true", applied175 && rules0175On() && okuri4wayOn());

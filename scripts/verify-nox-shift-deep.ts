@@ -24,7 +24,7 @@
  * 既存 fixture（07-15/07-20）と非衝突。生成物は finally で admin 全消し。
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 import { forecastDay, type ForecastComp } from "../lib/nox/labor-forecast";
 import type { CompPlan } from "../lib/nox/pay";
 
@@ -67,6 +67,7 @@ const OV1 = [ymdUtc(NY, NM, 15), ymdUtc(NY, NM + 1, 5)] as const; // P に被せ
 const OV2 = [ymdUtc(NY, NM, 20), ymdUtc(NY, NM + 1, 10)] as const; // P2 を P に被せる update（旧 09-20〜10-10）
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-shift-deep"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

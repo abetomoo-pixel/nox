@@ -21,7 +21,7 @@
  *   org_billing.status は開始時 snapshot → finally 復元。時刻依存ゼロ（経過 0 分のまま検証）。
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -43,6 +43,7 @@ const isFnBlocked = (e: { message?: string } | null) =>
 const P49 = "NOX-VERIFY-P49";
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-set-people"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

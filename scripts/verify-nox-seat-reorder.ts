@@ -27,7 +27,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { createHash } from "node:crypto";
-import { FIXTURE_USERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_A2, STORE_B1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -49,6 +49,7 @@ type SeatRow = { id: string; name: string; kind: string | null; sort_order: numb
 const FX = ["NOX-VERIFY-SR卓X", "NOX-VERIFY-SR卓Y"];
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-seat-reorder"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const t0 = new Date().toISOString();
   const mk = () => createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });

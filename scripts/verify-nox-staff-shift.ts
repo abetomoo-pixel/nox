@@ -20,7 +20,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, fenceVerifyStoresOrThrow } from "./fixtures-f0";
 // ★夜間便 N6（便 S-6・2026-09-18）: 配置フローの純関数（lib/nox/shift/staff-place.ts）＝DB 前に係留
 import { DAY_BLOCK_JA, byStaffNext, canCancel, cancelNeedsReason, dayBlockOf, dayPlansOf, defaultPatternFor, defaultPatternNameFor, mdDowOf, nextOf30h, partitionResults, patternChoicesOf, placeLabelOf, placedDaysOf, staffRowsForDay, toggleDay, wishDaysOf, wishIdFor, type PatternLike } from "../lib/nox/shift/staff-place";
 import { isRpcMissingError } from "../lib/nox/ui/rpc-err";
@@ -122,6 +122,7 @@ function x2Checks() {
 }
 
 async function main() {
+  await fenceVerifyStoresOrThrow(env, "verify:nox-staff-shift"); // ★門 14（相談役 12/13 18:25）: 書く前の柵（書く先の店が NOX-VERIFY- の会社か・読むだけ）
   const t0 = Date.now();
   pureChecks();
   x2Checks();
