@@ -97,8 +97,14 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
     PLAN_MONTH_RANGE_NOTE_JA === "給与を確定した月と、今のプランが始まった月より前は選べません。"
     && cb.includes("{NOTE_PLAN_SWITCH} {mig0205On() ? PLAN_MONTH_RANGE_NOTE_JA") && !cb.includes("今日より前の日付も選べます")
     && cs.includes('{isManagerUp && mig0316On() && <p style={{ ...note, margin: "0 0 8px" }} data-plan-month-note="1">{PLAN_MONTH_RANGE_NOTE_JA}</p>}'));
-  check("g10(8-7) ★門 11（相談役 12/13 11:45）: マスタ › キャスト割当の表＝列の左右の余白を詰める（nox-assignwrap・1280 幅で「変更」まで入る）・ボタンの字を折り返さない・送り口の印を見える色・1279 幅以下で「横に送れます」の字",
-    cs.includes('<div className="nox-tablewrap plain nox-assignwrap">') /* ★門 12（相談役 12/13 14:15）: 768 幅以下だけ名前の列を左に止める（1280 は変えない） */ && css.includes("@media (max-width: 768px) {\n  .nox-assignwrap .nox-table th:first-child, .nox-assignwrap .nox-table td:first-child { position: sticky; left: 0; z-index: 2; background: var(--card); white-space: normal; min-width: 5.5em; max-width: 6.5em; box-shadow: 1px 0 0 var(--line); }\n}") && cs.includes('<p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>')
+  check("g10(8-7) ★門 11（相談役 12/13 11:45）: マスタ › キャスト割当の表＝列の左右の余白を詰める（nox-assignwrap・1280 幅で「変更」まで入る）・ボタンの字を折り返さない・送り口の印を見える色・1279 幅以下で「横に送れます」の字（★門 12：表が枠に入らない幅は札＝欄の名前・「変更」は中央・札では「横に送れます」を出さない）",
+    cs.includes('<div className="nox-tablewrap plain nox-assignwrap">') /* ★門 12（相談役 12/13 14:30 の案 2）: 名前の列を止める形は外し、表が枠に入らない幅は札（@container）に張り替え */
+    && !css.includes(".nox-assignwrap .nox-table th:first-child, .nox-assignwrap .nox-table td:first-child { position: sticky") && !cs.includes("nox-assignwrap stickyfirst")
+    && cs.includes('<div className="nox-assignbox" data-assign-box="1">') && css.includes(".nox-assignbox { container-type: inline-size; }") && css.includes("@container (max-width: 653px) {")
+    && css.includes(".nox-assignbox .nox-assignhint { display: none !important; }") /* 札の幅では「表は横に送れます」を出さない */
+    && css.includes(".nox-assignbox .nox-assignwrap .nox-table td[data-label]::before { content: attr(data-label);") && css.includes(".nox-assignbox .nox-assignwrap .nox-table thead { display: none; }")
+    && ['<td data-label="プラン">', 'data-label="進捗">', '<td data-label="適用する月">', '<td data-label="上書き">'].every((x) => cs.includes(x)) /* 欄の名前を札に出す */
+    && cs.includes('<td className="assign-ops">') && css.includes(".nox-assignbox .nox-assignwrap .nox-table td.assign-ops { display: flex; justify-content: center; margin-top: 4px; }") /* 「変更」は中央 */
     && css.includes(".nox-assignwrap .nox-table th, .nox-assignwrap .nox-table td { padding-left: 6px; padding-right: 6px; }") && css.includes(".nox-assignwrap .nox-table td button { white-space: nowrap; }")
     && css.includes(".nox-tablewrap.nox-assignwrap { scrollbar-width: thin; scrollbar-color: var(--gold) var(--line); padding-bottom: 4px; }") && css.includes("@media (max-width: 1279px) { .nox-assignhint { display: block; } }"));
   check("g10(8-8b) ★門 11（相談役 12/13 02:50 の 3・10:15）: 検査のログインの失敗は字で出して投げる（上限は環境の訳）・error を捨てていた 9 か所（cast-photo 1・categories 2・ext-menu 1・inventory 4・pricing-apply 1）を signInOrThrow に",

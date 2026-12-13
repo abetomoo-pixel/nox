@@ -1276,9 +1276,22 @@ body {
 .nox-tablewrap.nox-assignwrap::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
 .nox-assignhint { display: none; margin: 0 0 6px; font-size: 12px; color: var(--gold2); }
 @media (max-width: 1279px) { .nox-assignhint { display: block; } }
-/* ★門 12（相談役 12/13 14:15）: 768 幅以下は右へ送ってもキャストの名前の列を左に止める（2〜3 行に折れてよい・後ろが透けないよう不透明の地・1280 幅の見え方は変えない） */
-@media (max-width: 768px) {
-  .nox-assignwrap .nox-table th:first-child, .nox-assignwrap .nox-table td:first-child { position: sticky; left: 0; z-index: 2; background: var(--card); white-space: normal; min-width: 5.5em; max-width: 6.5em; box-shadow: 1px 0 0 var(--line); }
+/* ★門 12（相談役 12/13 14:30 の案 2）: 表が枠に入らない幅は 1 人 1 枚の札（行を札に組む .nox-table.cardrows と同じ形を、表の器の幅で切り替える）。
+   境＝器の幅 653px 以下（本番の頁で測った：表の幅 640〜655＝これより狭いと入らない）。窓の幅では 729 以下と 801〜1099 が札・730〜800（768 を含む）と 1100 以上（1280 を含む）は表のまま。
+   札の中＝頭に名前（未割当の印）・プラン・進捗・適用する月・上書きに欄の名前・「変更」は中央。札では「表は横に送れます」を出さない。名前の列を止める形（stickyfirst）は使わない */
+.nox-assignbox { container-type: inline-size; }
+@container (max-width: 653px) {
+  .nox-assignbox .nox-assignhint { display: none !important; }
+  .nox-assignbox .nox-tablewrap.nox-assignwrap { overflow: visible; padding-bottom: 0; }
+  .nox-assignbox .nox-assignwrap .nox-table, .nox-assignbox .nox-assignwrap .nox-table tbody { display: block; width: 100%; }
+  .nox-assignbox .nox-assignwrap .nox-table thead { display: none; }
+  .nox-assignbox .nox-assignwrap .nox-table tr { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); }
+  .nox-assignbox .nox-assignwrap .nox-table tbody tr:hover { background: var(--card); }
+  .nox-assignbox .nox-assignwrap .nox-table td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; white-space: normal; text-align: left; }
+  .nox-assignbox .nox-assignwrap .nox-table td:first-child { font-weight: 800; }
+  .nox-assignbox .nox-assignwrap .nox-table td[data-label]::before { content: attr(data-label); display: block; margin: 0 0 4px; color: var(--sub); font-size: 10.5px; font-weight: 400; letter-spacing: .04em; }
+  .nox-assignbox .nox-assignwrap .nox-table td.assign-ops { display: flex; justify-content: center; margin-top: 4px; }
+  .nox-assignbox .nox-assignwrap .nox-table td:empty { display: none; }
 }
 /* ★裁定252（M9）: プレビュー表の器にだけ付ける nowrap 修飾子＝セルを折り返さず容器内で横スクロール（他の表には付けない） */
 .nox-tablewrap.plain.nw th, .nox-tablewrap.plain.nw td { white-space: nowrap; }

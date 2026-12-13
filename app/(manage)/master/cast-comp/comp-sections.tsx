@@ -740,9 +740,9 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
   );
 
   return (
-    <div>
+    <div className="nox-assignbox" data-assign-box="1">{/* ★門 12（相談役 12/13 14:30 の案 2）: 表の器の幅で札に切り替える（container query・globals.css .nox-assignbox） */}
       <p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>{/* ★門 11（相談役 12/13 11:45）: 1279 幅以下で出す送れる印（字）＝globals.css .nox-assignhint */}
-      <div className="nox-tablewrap plain nox-assignwrap">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に ★門 12（相談役 12/13 14:15・14:20）: 768 幅以下は右へ送ってもキャストの名前の列を左に止める（globals.css .nox-assignwrap の @media） */}
+      <div className="nox-tablewrap plain nox-assignwrap">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に ★門 12（相談役 12/13 14:30 の案 2）: 表が枠に入らない幅は札（globals.css .nox-assignbox の @container） */}
       <table className="nox-table" style={{ marginBottom: 10 }}>
         <thead><tr>{(showProgress
           ? ["キャスト", "プラン", salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）" /* ★287 */, "適用する月" /* ★G-4（12/6・9） */, "上書き", ""]
@@ -758,7 +758,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
               <FragmentRow key={c.id}>
                 <tr>
                   <td>{c.name}{!cp && <span style={{ ...note, marginLeft: 6 }}>（未割当）</span>}</td>
-                  <td>
+                  <td data-label="プラン">
                     {isManagerUp ? (
                       <select value={selPid} onChange={(e) => setRowPlan((m) => ({ ...m, [c.id]: e.target.value }))} style={input}>
                         <option value="">{cp ? "プラン選択" : "未設定"}</option>{/* ★#76: 割当行の無いキャストは空＝placeholder「未設定」 */}
@@ -770,7 +770,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                   {showProgress && (() => {
                     const { sales, target } = progressOf(c.id);
                     return (
-                      <td className="num" style={{ fontSize: 12 }}>
+                      <td className="num" style={{ fontSize: 12 }} data-label="進捗">
                         {target > 0
                           ? <>{sales.toLocaleString()} 円 / {target.toLocaleString()} 円{/* ★X-13-19: 通貨は接尾「円」 */}
                               <span style={{ marginLeft: 6, color: sales >= target ? "var(--ok)" : "var(--sub)" }}>
@@ -780,7 +780,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                       </td>
                     );
                   })()}
-                  <td>
+                  <td data-label="適用する月">
                     {isManagerUp ? (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                         <MonthStep value={rowDate[c.id] || monthDefaultOf(c.id)} {...monthRangeOf(c.id)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null} onChange={(ym) => setRowDate((m) => ({ ...m, [c.id]: ym }))} /* ★0274 の画面（8／9）: 月で選ぶ・既定＝翌月 */ ariaLabel="適用する月" />{/* 前の DatePicker（日付・空＝今月 1 日）は外した */}{/* ★M-82: 空＝今すぐ（いまの設定を上書き）・指定＝その日から適用 */}
@@ -793,7 +793,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                       </span>
                     ) : "—"}
                   </td>
-                  <td>
+                  <td data-label="上書き">
                     {isManagerUp ? (
                       <button type="button" onClick={() => toggleOv(c.id)}
                         style={{ ...t.btnGhost, ...t.btnSm, border: openOv === c.id ? "1px solid var(--gold)" : t.btnGhost.border }}>
@@ -801,7 +801,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                       </button>
                     ) : (n > 0 ? <span className="num">{n}件</span> : "—")}
                   </td>
-                  <td>
+                  <td className="assign-ops">
                     {isManagerUp && (
                       <button style={btnDark} onClick={() => void saveRow(c.id)} disabled={!selPid}>変更</button>
                     )}
