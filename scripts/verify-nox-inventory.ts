@@ -23,7 +23,7 @@
  */
 import { signInOrThrow } from "./fixtures-signin"; // ★門 11
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, loadEnvOrExit, verifyOrgIdsOrThrow } from "./fixtures-f0";
 import { stockUnitOf } from "../lib/nox/inventory/unit";
 import { productDefaultsOfCategory } from "../lib/nox/master/category-defaults"; // ★141: 一括でも当てるカテゴリの既定の式（段41(10)）
 
@@ -89,7 +89,7 @@ async function main() {
     const devIds = (devs ?? []).map((d) => d.id as string);
     if (devIds.length) await admin.from("kiosk_sessions").delete().in("device_id", devIds);
     for (const d of devs ?? []) await admin.auth.admin.deleteUser(d.auth_user_id as string).catch(() => undefined);
-    await admin.from("kiosk_devices").delete().like("label", `${PREFIX}%`);
+    await admin.from("kiosk_devices").delete().like("label", `${PREFIX}%`).in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）
   };
   await wipeFixture(); // 前回遺物（中断時）を先に掃く＝再実行冪等
 
@@ -323,7 +323,7 @@ async function main() {
       const { data: ps } = await admin.from("products").select("id").like("name", `${P40}%`);
       const ids = (ps ?? []).map((r) => r.id as string);
       if (ids.length) await admin.from("stock_logs").delete().in("product_id", ids);
-      await admin.from("products").delete().like("name", `${P40}%`);
+      await admin.from("products").delete().like("name", `${P40}%`).in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）
     };
     await wipe40();
 
@@ -511,8 +511,8 @@ async function main() {
         await admin.from("product_costs").delete().in("product_id", ids);
         await admin.from("stock_logs").delete().in("product_id", ids);
       }
-      await admin.from("products").delete().like("name", `${P41}%`);
-      await admin.from("product_categories").delete().like("name", `${C41}%`);
+      await admin.from("products").delete().like("name", `${P41}%`).in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）
+      await admin.from("product_categories").delete().like("name", `${C41}%`).in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）
       await admin.from("audit_logs").delete().eq("action", "product_bulk_insert").eq("org_id", org41);
     };
     await wipe41();
@@ -829,8 +829,8 @@ async function main() {
         await admin.from("product_costs").delete().in("product_id", ids);
         await admin.from("stock_logs").delete().in("product_id", ids);
       }
-      await admin.from("products").delete().like("name", `${P42}%`);
-      await admin.from("product_categories").delete().like("name", `${C42}%`);
+      await admin.from("products").delete().like("name", `${P42}%`).in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）
+      await admin.from("product_categories").delete().like("name", `${C42}%`).in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）
       await admin.from("audit_logs").delete().eq("action", "product_reorder").eq("org_id", org42);
     };
     await wipe42();

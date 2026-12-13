@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import pg from "pg";
 import { createClient } from "@supabase/supabase-js";
-import { FIXTURE_USERS, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, loadEnvOrExit, assertVerifyOrgOrThrow } from "./fixtures-f0";
 import { pgTx } from "./fixtures-pgtx";
 import * as NTX from "../lib/nox/people/notify-text"; // ★裁定590 Q14（12/8 R2-V）: 催促の字（remindWishBody）は外した＝無い事を名前で見る
 import { AVAILABILITY_CHANGED_BODY, CAST_NOTIF_KINDS, mdDowOf, mineNavUnreadOf, noticeVisibleToCastOf, shiftAddedBody, shiftChangedBody, shiftProposedBody, shiftRemovedBody, unreadNotifCountOf } from "../lib/nox/people/notify-text";
@@ -175,6 +175,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
   const email = `nox-verify-on3-${Date.now().toString(36)}@example.com`;
   let authUserId: string | null = null; let memId: string | null = null; let userId: string | null = null; let invId: string | null = null;
   try {
+    await assertVerifyOrgOrThrow(admin, A1.org_id, "on3(4) 招待の受諾"); // ★門 13（案 A）: service role で書く・消す前の柵
     const { error: eIn } = await ownerSb.auth.signInWithPassword({ email: FIXTURE_USERS.ownerA.email, password: env.SEED_PASSWORD });
     if (eIn) throw new Error(`owner login: ${eIn.message}`);
     const { data: inv, error: eInv } = await ownerSb.rpc("staff_invite_create", { p_store_id: A1.id, p_email: email, p_name: "招待 受諾テスト", p_role: "staff", p_contract: { contract_kind: "parttime", pay_kind: "hourly", hourly: 1300 } });
@@ -197,11 +198,14 @@ const HEX64 = /^[0-9a-f]{64}$/;
   } catch (e) {
     check("on3(4-0) 招待の受諾（PostgREST）が走る", false, e instanceof Error ? e.message : String(e));
   } finally {
-    if (memId) await admin.from("staff_contracts").delete().eq("membership_id", memId);
-    if (memId) await admin.from("memberships").delete().eq("id", memId);
-    if (userId) await admin.from("users").delete().eq("id", userId);
-    if (invId) await admin.from("staff_invites").delete().eq("id", invId);
-    if (authUserId) await admin.auth.admin.deleteUser(authUserId);
+    /* ★門 13（相談役 12/13 17:05 の 3）: 消す順を staff_invites → users に直した（前は users を先に消し、使用済みの招待が受諾した人を指していて断られ、
+       エラーを見ずに auth のユーザーだけ消えた＝public.users の孤児 159 行・10/26〜11/09）。消した時のエラーは字に出して赤にする */
+    const delErr = (what: string, e: { message: string } | null | undefined) => { if (e) check(`on3(4-9) 後始末の削除（${what}）`, false, e.message); };
+    if (memId) delErr("staff_contracts", (await admin.from("staff_contracts").delete().eq("membership_id", memId)).error);
+    if (memId) delErr("memberships", (await admin.from("memberships").delete().eq("id", memId)).error);
+    if (invId) delErr("staff_invites", (await admin.from("staff_invites").delete().eq("id", invId)).error);
+    if (userId) delErr("users", (await admin.from("users").delete().eq("id", userId)).error);
+    if (authUserId) delErr("auth のユーザー", (await admin.auth.admin.deleteUser(authUserId)).error);
     await ownerSb.auth.signOut().catch(() => undefined);
   }
 

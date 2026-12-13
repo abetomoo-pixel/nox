@@ -1274,14 +1274,11 @@ body {
 .nox-tablewrap.nox-assignwrap::-webkit-scrollbar { height: 8px; }
 .nox-tablewrap.nox-assignwrap::-webkit-scrollbar-track { background: var(--line); border-radius: 4px; }
 .nox-tablewrap.nox-assignwrap::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
-.nox-assignhint { display: none; margin: 0 0 6px; font-size: 12px; color: var(--gold2); }
-@media (max-width: 1279px) { .nox-assignhint { display: block; } }
 /* ★門 12（相談役 12/13 14:30 の案 2）: 表が枠に入らない幅は 1 人 1 枚の札（行を札に組む .nox-table.cardrows と同じ形を、表の器の幅で切り替える）。
-   境＝器の幅 653px 以下（本番の頁で測った：表の幅 640〜655＝これより狭いと入らない）。窓の幅では 729 以下と 801〜1099 が札・730〜800（768 を含む）と 1100 以上（1280 を含む）は表のまま。
-   札の中＝頭に名前（未割当の印）・プラン・進捗・適用する月・上書きに欄の名前・「変更」は中央。札では「表は横に送れます」を出さない。名前の列を止める形（stickyfirst）は使わない */
+   境＝器の幅 654px 以下（★門 13 で 653→654・本番の頁で測った：表の幅 640〜655）。窓の幅では W12M／W12E の測り（器 653 以下）で 725 以下と 852〜1098 が札・726〜851（768 を含む）と 1099 以上（1280 を含む）が表＝門 13 の後に測り直す。
+   札の中＝頭に名前（未割当の印）・プラン・進捗・適用する月・上書きに欄の名前・「変更」は中央。名前の列を止める形（stickyfirst）は使わない */
 .nox-assignbox { container-type: inline-size; }
-@container (max-width: 653px) {
-  .nox-assignbox .nox-assignhint { display: none !important; }
+@container (max-width: 654px) { /* ★門 13: 653→654（窓 726＝器 654 で表が 1 px はみ出した＝札にする） */
   .nox-assignbox .nox-tablewrap.nox-assignwrap { overflow: visible; padding-bottom: 0; }
   .nox-assignbox .nox-assignwrap .nox-table, .nox-assignbox .nox-assignwrap .nox-table tbody { display: block; width: 100%; }
   .nox-assignbox .nox-assignwrap .nox-table thead { display: none; }

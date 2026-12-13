@@ -18,7 +18,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { RUN_ORG_NAMES } from "./fixtures-f0"; // ★相談役 11/25 の便 I【I4】
 import { Client } from "pg";
-import { FIXTURE_USERS, STORE_A1, STORE_B1, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, STORE_B1, loadEnvOrExit, verifyOrgIdsOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -63,7 +63,7 @@ async function main() {
   const orgB = sB1!.org_id as string;
 
   async function teardown() {
-    const { error } = await admin.from("pricing_categories").delete().like("name", "NOX-VERIFY-pc%");
+    const { error } = await admin.from("pricing_categories").delete().like("name", "NOX-VERIFY-pc%").in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）: 会社でも絞る
     if (error) console.error(`[pc teardown] delete 失敗（次 run 先頭で自浄）: ${error.message}`);
   }
   await teardown();

@@ -36,6 +36,27 @@ export function endedRuns<T extends object>(client: T): T {
   }) as T;
 }
 
+/** ★門 13（相談役 12/13 17:05 の 2・案 A）: 書く前の柵＝会社の名前が NOX-VERIFY- で始まるかを見る。
+ *  service role（RLS を通らない）で書く・消す前に通す。名前の頭で消す段は、ここで得た org_id で絞る（他の会社の同じ頭の名前の行を巻き込まない）。 */
+export const VERIFY_ORG_PREFIX = "NOX-VERIFY-";
+export const isVerifyOrgName = (n: unknown): boolean => typeof n === "string" && n.startsWith(VERIFY_ORG_PREFIX);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type OrgReader = { from: (t: string) => any };
+export async function verifyOrgIdsOrThrow(admin: OrgReader): Promise<string[]> {
+  const { data, error } = await admin.from("orgs").select("id, name").like("name", VERIFY_ORG_PREFIX + "%");
+  if (error) throw new Error("書く前の柵：会社を読めない（" + error.message + "）");
+  const ids = ((data ?? []) as { id: string; name: string }[]).filter((o) => isVerifyOrgName(o.name)).map((o) => o.id);
+  if (ids.length === 0) throw new Error("書く前の柵：NOX-VERIFY- の会社が見つからない");
+  return ids;
+}
+export async function assertVerifyOrgOrThrow(admin: OrgReader, orgId: string | null | undefined, label: string): Promise<void> {
+  if (!orgId) throw new Error("書く前の柵：会社の id が無い（" + label + "）");
+  const { data, error } = await admin.from("orgs").select("name").eq("id", orgId).maybeSingle();
+  if (error) throw new Error("書く前の柵：会社を読めない（" + label + "・" + error.message + "）");
+  const name = (data as { name?: string } | null)?.name;
+  if (!isVerifyOrgName(name)) throw new Error("書く前の柵：会社「" + (name ?? "（無い）") + "」は " + VERIFY_ORG_PREFIX + " で始まらない＝書かない（" + label + "）");
+}
+
 export const ORG_A = "NOX-VERIFY-A";
 export const ORG_B = "NOX-VERIFY-B";
 export const STORE_A1 = "NOX-VERIFY-A1";

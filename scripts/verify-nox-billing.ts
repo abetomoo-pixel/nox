@@ -21,7 +21,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { FIXTURE_USERS, STORE_A1, ORG_A, loadEnvOrExit } from "./fixtures-f0";
+import { FIXTURE_USERS, STORE_A1, ORG_A, loadEnvOrExit, verifyOrgIdsOrThrow } from "./fixtures-f0";
 
 const env = loadEnvOrExit([
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -426,7 +426,7 @@ async function main() {
         quantity: origBilling.quantity, current_period_end: origBilling.current_period_end,
       }).eq("org_id", orgAId);
     }
-    const { data: seats47 } = await admin.from("seats").select("id").like("name", "NOX-VERIFY-段47%");
+    const { data: seats47 } = await admin.from("seats").select("id").like("name", "NOX-VERIFY-段47%").in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）: 消す席を会社でも絞る
     const seatIds = (seats47 ?? []).map((r) => r.id as string);
     if (seatIds.length) {
       const { data: chks } = await admin.from("checks").select("id").in("seat_id", seatIds);
@@ -439,7 +439,7 @@ async function main() {
       }
       await admin.from("seats").delete().in("id", seatIds);
     }
-    await admin.from("comp_plans").delete().like("name", "NOX-VERIFY-段47%");
+    await admin.from("comp_plans").delete().like("name", "NOX-VERIFY-段47%").in("org_id", await verifyOrgIdsOrThrow(admin)); // ★門 13（案 A）: 会社でも絞る
     await admin.from("payroll_runs").delete().eq("store_id", storeA1).eq("period", "2029-07");
     // ★除外側テストの生成物は id 指定で消す（他段の fixture を巻き込まない）
     if (created.wishes.length) await admin.from("shift_wishes").delete().in("id", created.wishes);

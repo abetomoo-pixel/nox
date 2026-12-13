@@ -741,7 +741,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
 
   return (
     <div className="nox-assignbox" data-assign-box="1">{/* ★門 12（相談役 12/13 14:30 の案 2）: 表の器の幅で札に切り替える（container query・globals.css .nox-assignbox） */}
-      <p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>{/* ★門 11（相談役 12/13 11:45）: 1279 幅以下で出す送れる印（字）＝globals.css .nox-assignhint */}
+      {/* ★門 13（相談役 12/13 17:05 の 1）: 横に送る案内の金色の字は外した（表が器に入らない幅は札＝横に送る場面が残らない・W12M／W12E で測った） */}
       <div className="nox-tablewrap plain nox-assignwrap">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に ★門 12（相談役 12/13 14:30 の案 2）: 表が枠に入らない幅は札（globals.css .nox-assignbox の @container） */}
       <table className="nox-table" style={{ marginBottom: 10 }}>
         <thead><tr>{(showProgress
