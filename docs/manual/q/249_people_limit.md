@@ -13,8 +13,7 @@ HEAD: ddae3aca
   - app/(manage)/billing/billing-board.tsx:109-110・120（「店舗数」・「ご請求は店舗数に応じた金額です…」）
   - supabase/migrations/0201g_pin_device.sql:77・94・133（PIN は 4〜6 桁・同じ店で重ならない）
   - app/(manage)/staff/staff-board.tsx:194（受けていない招待は 100 件まで出す）
-要確認:
-  - 利用規約の第 3 条に内部の書類の名前が出る（食い違い 353）。本文には書いていない。
+要確認: []
 ---
 
 ## 答え
