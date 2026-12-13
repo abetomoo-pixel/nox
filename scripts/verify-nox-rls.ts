@@ -26,7 +26,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { decryptMynumber, encryptMynumber, mynumberMaskedOf } from "../lib/nox/mynumber/cipher"; // ★0201f
 import {
   ORG_A, ORG_B, STORE_A1, STORE_A2, STORE_B1, FIXTURE_USERS, FIXTURE_CUSTOMERS, loadEnvOrExit,
-  type FixtureUserKey, endedRuns, punchInForVerify, fenceVerifyStoresOrThrow } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
+  type FixtureUserKey, endedRuns, punchInForVerify, fenceVerifyStoresOrThrow, verifyOrgIdsOrThrow } from "./fixtures-f0"; // ★起票88: 確定の直前に run を「終了済み」にする（0158 ★3 の確定ガード）
 import { allocateQty, productBackOf, type Product, type NomType } from "../lib/nox/pay";
 import { addDays, bizDateOf } from "../lib/nox/biz-date";
 import { groupDue } from "../lib/nox/check-calc";
@@ -3229,6 +3229,19 @@ let f1eNextReportId = ""; // ★f（束 H-2・12/01）: F1e が締めた翌営�
       const { data: refs } = await admin.from("checks").select("id").eq("seat_id", s.id as string).limit(1);
       if ((refs ?? []).length === 0) {
         await admin.from("seats").delete().eq("id", s.id as string);
+      }
+    }
+    /* ★門 14（相談役 12/13 19:25 の案 2）: この回に作った伝票（F1b のゴールデン・check2）の取り消した売掛を、id で絞って消す。
+       前は後に流れる verify:nox-payroll の後始末（キャストで消す）に頼っていた＝単独で流すと 2 行残った（12/13 19:11）。
+       会社の柵を通す・名前の頭や卓の名前では消さない・消した時のエラーは字に出す。伝票そのものは今までどおり次の回の掃除で消える */
+    {
+      const mine = [goldenCheckId, check2Id].filter(Boolean);
+      if (mine.length) {
+        const vIds = await verifyOrgIdsOrThrow(admin);
+        const { data: rv, error: eRv } = await admin.from("receivables").select("id").in("check_id", mine).eq("status", "voided").in("org_id", vIds);
+        if (eRv) check("後始末 この回の取り消した売掛を読む", false, eRv.message);
+        const ids = (rv ?? []).map((r) => r.id as string);
+        if (ids.length) { const { error: eDel } = await admin.from("receivables").delete().in("id", ids).in("org_id", vIds); if (eDel) check("後始末 この回の取り消した売掛を消す（" + ids.length + " 行）", false, eDel.message); }
       }
     }
   }
