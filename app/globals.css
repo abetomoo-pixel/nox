@@ -1276,6 +1276,10 @@ body {
 .nox-tablewrap.nox-assignwrap::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
 .nox-assignhint { display: none; margin: 0 0 6px; font-size: 12px; color: var(--gold2); }
 @media (max-width: 1279px) { .nox-assignhint { display: block; } }
+/* ★門 12（相談役 12/13 14:15）: 768 幅以下は右へ送ってもキャストの名前の列を左に止める（2〜3 行に折れてよい・後ろが透けないよう不透明の地・1280 幅の見え方は変えない） */
+@media (max-width: 768px) {
+  .nox-assignwrap .nox-table th:first-child, .nox-assignwrap .nox-table td:first-child { position: sticky; left: 0; z-index: 2; background: var(--card); white-space: normal; min-width: 5.5em; max-width: 6.5em; box-shadow: 1px 0 0 var(--line); }
+}
 /* ★裁定252（M9）: プレビュー表の器にだけ付ける nowrap 修飾子＝セルを折り返さず容器内で横スクロール（他の表には付けない） */
 .nox-tablewrap.plain.nw th, .nox-tablewrap.plain.nw td { white-space: nowrap; }
 /* ★M18（裁定247・2026-09-18）: 操作列を持つ横長表（feature-flags-panel）の先頭列を容器内で左固定＝横スクロールしても行の見出しが残る */

@@ -742,7 +742,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
   return (
     <div>
       <p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>{/* ★門 11（相談役 12/13 11:45）: 1279 幅以下で出す送れる印（字）＝globals.css .nox-assignhint */}
-      <div className="nox-tablewrap plain nox-assignwrap stickyfirst">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に ★門 12（相談役 12/13 14:20）: stickyfirst＝右へ送ってもキャストの名前の列を左に止める（globals.css .nox-tablewrap.stickyfirst） */}
+      <div className="nox-tablewrap plain nox-assignwrap">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に ★門 12（相談役 12/13 14:15・14:20）: 768 幅以下は右へ送ってもキャストの名前の列を左に止める（globals.css .nox-assignwrap の @media） */}
       <table className="nox-table" style={{ marginBottom: 10 }}>
         <thead><tr>{(showProgress
           ? ["キャスト", "プラン", salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）" /* ★287 */, "適用する月" /* ★G-4（12/6・9） */, "上書き", ""]
