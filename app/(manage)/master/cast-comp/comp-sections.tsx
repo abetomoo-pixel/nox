@@ -13,7 +13,7 @@ import Modal from "@/components/ui/modal"; // ★2026-11-20 夕（相談役 ⑧A
 import { DAY_RULE_NOTE, DAY_RULE_OPTS, DED_KIND_CAST_OPTS, DED_PER_NOTE, DED_PER_OPTS_0195, dedAmountLabelOf, dedKindCastLabelOf, dedTargetLabelOf, dedUnitLabelOf } from "@/lib/nox/payroll/deduction-labels"; // ★0195（M-73）
 import { mig0195On, mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0195・★0205 v2
 import { bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★0205 v2: 営業日の今日（店の締めの時刻）
-import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf, planSwitchMinOf, planLockedMinMonthOf, storeFromYmOf } from "@/lib/nox/cast/plan-switch";
+import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf, planSwitchMinOf, planLockedMinMonthOf, storeFromYmOf, planMonthRangeForCastOf, PLAN_MONTH_RANGE_NOTE_JA } from "@/lib/nox/cast/plan-switch";
 import { mig0316On } from "@/lib/nox/rules-0175/flag"; // ★0316（食い違い 9） // ★0205 v2 ★0274 の画面（8／9）: 月の形
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）
 import { ResponsiveTable, SegmentTabs } from "@/components/ui/responsive-kit"; // ★裁定382（GV-B W-1）・373（W-3）
@@ -627,7 +627,8 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId]);
   const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null, mig0316On() ? planStoreFrom : null);
-  const monthDefaultOf = (cid: string): string => planMonthDefaultOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null, monthRange());
+  const monthRangeOf = (cid: string) => planMonthRangeForCastOf(monthRange(), cpOf(cid)?.valid_from ?? null); // ★門 12（相談役 12/13 13:00）: キャストごとの下の端＝キャストの詳細と同じ式
+  const monthDefaultOf = (cid: string): string => planMonthDefaultOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null, monthRangeOf(cid));
   const progressOf = (cid: string) => {
     const sales = progress?.get(cid) ?? 0;
     const target = (norms ?? []).find((n) => n.cast_id === cid && n.period === ym)?.sales_target ?? 0;
@@ -741,7 +742,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
   return (
     <div>
       <p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>{/* ★門 11（相談役 12/13 11:45）: 1279 幅以下で出す送れる印（字）＝globals.css .nox-assignhint */}
-      <div className="nox-tablewrap plain nox-assignwrap">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に */}
+      <div className="nox-tablewrap plain nox-assignwrap stickyfirst">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に ★門 12（相談役 12/13 14:20）: stickyfirst＝右へ送ってもキャストの名前の列を左に止める（globals.css .nox-tablewrap.stickyfirst） */}
       <table className="nox-table" style={{ marginBottom: 10 }}>
         <thead><tr>{(showProgress
           ? ["キャスト", "プラン", salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）" /* ★287 */, "適用する月" /* ★G-4（12/6・9） */, "上書き", ""]
@@ -782,7 +783,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                   <td>
                     {isManagerUp ? (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                        <MonthStep value={rowDate[c.id] || monthDefaultOf(c.id)} {...monthRange()} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null} onChange={(ym) => setRowDate((m) => ({ ...m, [c.id]: ym }))} /* ★0274 の画面（8／9）: 月で選ぶ・既定＝翌月 */ ariaLabel="適用する月" />{/* 前の DatePicker（日付・空＝今月 1 日）は外した */}{/* ★M-82: 空＝今すぐ（いまの設定を上書き）・指定＝その日から適用 */}
+                        <MonthStep value={rowDate[c.id] || monthDefaultOf(c.id)} {...monthRangeOf(c.id)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null} onChange={(ym) => setRowDate((m) => ({ ...m, [c.id]: ym }))} /* ★0274 の画面（8／9）: 月で選ぶ・既定＝翌月 */ ariaLabel="適用する月" />{/* 前の DatePicker（日付・空＝今月 1 日）は外した */}{/* ★M-82: 空＝今すぐ（いまの設定を上書き）・指定＝その日から適用 */}
                         {cp && (
                           <button type="button" onClick={() => void toggleHist(c.id)} title="適用履歴（期間つき・読み取りのみ）"
                             style={{ ...t.btnGhost, ...t.btnSm, border: histOpen === c.id ? "1px solid var(--gold)" : t.btnGhost.border }}>
@@ -866,6 +867,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
         </tbody>
       </table>
       </div>
+      {isManagerUp && mig0316On() && <p style={{ ...note, margin: "0 0 8px" }} data-plan-month-note="1">{PLAN_MONTH_RANGE_NOTE_JA}</p>}{/* ★門 12（相談役 12/13 13:10）: キャストの詳細と同じ字 */}
       {!isManagerUp && <p style={note}>割当はマネージャー以上のみ可能です。</p>}
     </div>
   );

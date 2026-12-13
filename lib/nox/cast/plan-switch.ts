@@ -36,6 +36,13 @@ export function planMonthRangeOf(todayYmd: string, minYmd: string | null | undef
   const m = minYmd ? (minYmd.slice(8, 10) === "01" ? minYmd.slice(0, 7) : ymAddOf(minYmd.slice(0, 7), 1)) : (storeFromYm && /^\d{4}-\d{2}$/.test(storeFromYm) && storeFromYm < cur ? storeFromYm : cur);
   return { min: m, max: ymAddOf(cur, 12) };
 }
+/** ★門 12（相談役 12/13 13:00）: キャストごとの下の端＝店の端（planMonthRangeOf の min）と今の割当（開いた行）の始まりの月の後の方。
+ *  同じ月は選べる（set_cast_plan の「その場で上書き」）・開いた行より前の月はサーバが 'bad valid_from' で断る（サーバの決まりは変えない）。割当が無い人は店の端のまま。上の端は越えない。純関数 */
+export function planMonthRangeForCastOf(range: { min: string; max: string }, openFrom: string | null | undefined): { min: string; max: string } {
+  if (!openFrom || !/^\d{4}-\d{2}/.test(openFrom)) return range;
+  const o = openFrom.slice(0, 7);
+  return { min: o > range.min ? (o > range.max ? range.max : o) : range.min, max: range.max };
+}
 /** ★門 11: 店を作った月（stores.created_at を日本の時刻で読んだ 'YYYY-MM'）。読めなければ null */
 export const storeFromYmOf = (createdAt: string | null | undefined): string | null => {
   if (!createdAt) return null;
@@ -93,6 +100,8 @@ export function planSwitchErrJa(msg: string | null | undefined): string {
 }
 
 /** ★0316（食い違い 9・相談役 12/13 00:20 の字）: 給与を確定した月は選べない＝選ぶ欄の ◀ を押せない形にして出す訳の字 */
+/** ★門 12（相談役 12/13 13:10 の決めの字）: 選べる月の注＝キャストの詳細とマスタの割り当てで同じ字 */
+export const PLAN_MONTH_RANGE_NOTE_JA = "給与を確定した月と、今のプランが始まった月より前は選べません。";
 export const PLAN_MONTH_LOCKED_JA = "この月は給与を確定済みのため選べません";
 /** 確定した期で選べない月の境＝下限の日（planSwitchMinOf の返り＝最後に確定した期の翌日）を含む月（1 日でなければ次の月）。確定した回が無ければ null（確定の柵なし）。
  *  月 2 回払いで前半だけ確定した月＝翌日が 16 日＝次の月から（その月は選べない側）＝set_cast_plan の 'period finalized'（月の 1 日≦最後の確定の末日）と同じ線 */

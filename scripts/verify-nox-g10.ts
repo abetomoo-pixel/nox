@@ -4,7 +4,7 @@ import { loginFailTextOf, LOGIN_LIMIT_JA } from "./fixtures-signin"; // ★門 1
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { TERMS_SOURCE, termsPublicMdOf, termsBlocksOf } from "../lib/nox/terms";
-import { PLAN_MONTH_LOCKED_JA, planLockedMinMonthOf, planEntryMonthOf, planEntryBumpedJaOf, planSwitchMinOf, planMonthRangeOf, storeFromYmOf } from "../lib/nox/cast/plan-switch";
+import { PLAN_MONTH_LOCKED_JA, planLockedMinMonthOf, planEntryMonthOf, planEntryBumpedJaOf, planSwitchMinOf, planMonthRangeOf, storeFromYmOf, planMonthRangeForCastOf, PLAN_MONTH_RANGE_NOTE_JA } from "../lib/nox/cast/plan-switch";
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean) => { if (ok) pass++; else fails.push(label); };
 const rb = fs.readFileSync("app/(manage)/register/register-board.tsx", "utf8");
@@ -68,9 +68,11 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
     && planEntryBumpedJaOf("2026-11", "2026-12") === "2026 年 11 月は給与を確定済みのため、2026 年 12 月分から適用します");
   check("g10(8-4) 2 つの画面の選べる月は同じ式（planSwitchMinOf の下限→planMonthRangeOf）・確定の境を部品に渡す",
     /* ★門 11（相談役 12/13 11:45）: 3 つ目の引数＝店を作った月（確定 0 件の店の下限）を 2 つの画面とも渡す形に張り替えた */
-    cb.includes("{...planMonthRangeOf(today, mig0205On() ? planMin : null, mig0205On() ? planStoreFrom : null)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
+    /* ★門 12（相談役 12/13 13:00）: キャストごとの下の端（planMonthRangeForCastOf）で包む形に張り替えた */
+    cb.includes("{...planMonthRangeForCastOf(planMonthRangeOf(today, mig0205On() ? planMin : null, mig0205On() ? planStoreFrom : null), (planRowsOf[selCast.id] ?? []).find((r) => r.valid_to === null)?.valid_from ?? null)}")
+    && cb.includes("lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
     && cs.includes("const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null, mig0316On() ? planStoreFrom : null);") && cs.includes("setPlanMin(planSwitchMinOf(")
-    && cs.includes("{...monthRange()} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
+    && cs.includes("{...monthRangeOf(c.id)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
     && JSON.stringify(planMonthRangeOf("2026-12-13", "2026-11-01")) === JSON.stringify({ min: "2026-11", max: "2027-12" }));
   check("g10(8-6) ★門 11（相談役 12/13 11:45）: 給与の確定 0 件の店は、選べる月の下の端＝店を作った月（今月より後にはしない）・確定がある店は今のまま（確定していない一番古い月）・2 つの画面とも店の created_at を読む",
     JSON.stringify(planMonthRangeOf("2026-12-13", null, "2026-11")) === JSON.stringify({ min: "2026-11", max: "2027-12" }) /* 確定 0 件・店を作った月が先月＝先月を選べる */
@@ -83,8 +85,20 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
     && cb.includes('void supabase.from("stores").select("created_at").eq("id", storeId).maybeSingle().then(({ data }) => setPlanStoreFrom(storeFromYmOf(')
     && cb.includes("if (mig0205On()) planRangeRead(selCast.store_id); /* ★門 11 */ }}>割り当てる</button>")
     && cs.includes('void supabase.from("stores").select("created_at").eq("id", storeId).maybeSingle().then(({ data }) => setPlanStoreFrom(storeFromYmOf('));
+  check("g10(8-9) ★門 12（相談役 12/13 13:00）: 下の端をキャストごとに＝店の端と今の割当（開いた行）の始まりの月の後の方（同じ月は選べる＝上書き）・割当が無い人は店の端のまま・上の端は越えない・2 つの画面とも同じ式（サーバの決まりは変えない）",
+    JSON.stringify(planMonthRangeForCastOf({ min: "2026-08", max: "2027-12" }, "2026-12-01")) === JSON.stringify({ min: "2026-12", max: "2027-12" }) /* 今月からの割当＝先月は選べない・今月（上書き）は選べる */
+    && JSON.stringify(planMonthRangeForCastOf({ min: "2026-08", max: "2027-12" }, null)) === JSON.stringify({ min: "2026-08", max: "2027-12" }) /* 割当が無い人＝店の端まで */
+    && JSON.stringify(planMonthRangeForCastOf({ min: "2026-11", max: "2027-12" }, "2026-09-16")) === JSON.stringify({ min: "2026-11", max: "2027-12" }) /* 割当が店の端より前＝店の端 */
+    && JSON.stringify(planMonthRangeForCastOf({ min: "2026-12", max: "2027-12" }, "2028-02-01")) === JSON.stringify({ min: "2027-12", max: "2027-12" }) /* 上の端を越えない */
+    && JSON.stringify(planMonthRangeForCastOf(planMonthRangeOf("2026-12-13", null, "2026-08"), "2026-12-01")) === JSON.stringify({ min: "2026-12", max: "2027-12" })
+    && cs.includes("const monthRangeOf = (cid: string) => planMonthRangeForCastOf(monthRange(), cpOf(cid)?.valid_from ?? null);") && cs.includes("monthDefaultOf = (cid: string): string => planMonthDefaultOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null, monthRangeOf(cid));")
+    && (cb.match(/planMonthRangeForCastOf\(planMonthRangeOf\(today, mig0205On\(\) \? planMin : null, mig0205On\(\) \? planStoreFrom : null\), \(planRowsOf\[selCast\.id\] \?\? \[\]\)\.find\(\(r\) => r\.valid_to === null\)\?\.valid_from \?\? null\)/g) ?? []).length === 2);
+  check("g10(8-9b) ★門 12（相談役 12/13 13:10 の決めの字）: 選べる月の注＝「給与を確定した月と、今のプランが始まった月より前は選べません。」・キャストの詳細とマスタで同じ字・前の 1 文（今日より前の日付も選べます）は無い・「上書きは維持されます…」は残す",
+    PLAN_MONTH_RANGE_NOTE_JA === "給与を確定した月と、今のプランが始まった月より前は選べません。"
+    && cb.includes("{NOTE_PLAN_SWITCH} {mig0205On() ? PLAN_MONTH_RANGE_NOTE_JA") && !cb.includes("今日より前の日付も選べます")
+    && cs.includes('{isManagerUp && mig0316On() && <p style={{ ...note, margin: "0 0 8px" }} data-plan-month-note="1">{PLAN_MONTH_RANGE_NOTE_JA}</p>}'));
   check("g10(8-7) ★門 11（相談役 12/13 11:45）: マスタ › キャスト割当の表＝列の左右の余白を詰める（nox-assignwrap・1280 幅で「変更」まで入る）・ボタンの字を折り返さない・送り口の印を見える色・1279 幅以下で「横に送れます」の字",
-    cs.includes('<div className="nox-tablewrap plain nox-assignwrap">') && cs.includes('<p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>')
+    cs.includes('<div className="nox-tablewrap plain nox-assignwrap stickyfirst">') /* ★門 12（相談役 12/13 14:20）: 名前の列を左に止める stickyfirst を足した形に張り替え */ && css.includes(".nox-tablewrap.stickyfirst th:first-child, .nox-tablewrap.stickyfirst td:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); }") && cs.includes('<p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>')
     && css.includes(".nox-assignwrap .nox-table th, .nox-assignwrap .nox-table td { padding-left: 6px; padding-right: 6px; }") && css.includes(".nox-assignwrap .nox-table td button { white-space: nowrap; }")
     && css.includes(".nox-tablewrap.nox-assignwrap { scrollbar-width: thin; scrollbar-color: var(--gold) var(--line); padding-bottom: 4px; }") && css.includes("@media (max-width: 1279px) { .nox-assignhint { display: block; } }"));
   check("g10(8-8b) ★門 11（相談役 12/13 02:50 の 3・10:15）: 検査のログインの失敗は字で出して投げる（上限は環境の訳）・error を捨てていた 9 か所（cast-photo 1・categories 2・ext-menu 1・inventory 4・pricing-apply 1）を signInOrThrow に",
