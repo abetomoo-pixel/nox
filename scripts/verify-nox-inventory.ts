@@ -21,6 +21,7 @@
  * fixture は段内動的生成→finally 全消し（checks/check_lines/seat/kiosk 一式＋自分が積んだ stock_logs）。
  *   ★stock_logs の掃除は「verify 店 × トリガ3 reason」で絞る（手動入出庫 reason='入荷' 等は保護）。
  */
+import { signInOrThrow } from "./fixtures-signin"; // ★門 11
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { FIXTURE_USERS, STORE_A1, loadEnvOrExit } from "./fixtures-f0";
 import { stockUnitOf } from "../lib/nox/inventory/unit";
@@ -201,7 +202,7 @@ async function main() {
     const owner = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    await owner.auth.signInWithPassword({ email: FIXTURE_USERS.ownerA.email, password: env.SEED_PASSWORD });
+    await signInOrThrow(owner, { email: FIXTURE_USERS.ownerA.email, password: env.SEED_PASSWORD }, `ownerA`); /* ★門 11: ログインの失敗を字で出して止める（前は error を捨てて先へ進んだ） */
     const kiosk = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
@@ -330,7 +331,7 @@ async function main() {
       const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
         auth: { autoRefreshToken: false, persistSession: false },
       });
-      await c.auth.signInWithPassword({ email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD });
+      await signInOrThrow(c, { email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD }, `${String(key)}`); /* ★門 11: ログインの失敗を字で出して止める（前は error を捨てて先へ進んだ） */
       return c;
     };
 
@@ -520,7 +521,7 @@ async function main() {
       const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
         auth: { autoRefreshToken: false, persistSession: false },
       });
-      await c.auth.signInWithPassword({ email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD });
+      await signInOrThrow(c, { email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD }, `${String(key)}`); /* ★門 11: ログインの失敗を字で出して止める（前は error を捨てて先へ進んだ） */
       return c;
     };
 
@@ -838,7 +839,7 @@ async function main() {
       const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
         auth: { autoRefreshToken: false, persistSession: false },
       });
-      await c.auth.signInWithPassword({ email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD });
+      await signInOrThrow(c, { email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD }, `${String(key)}`); /* ★門 11: ログインの失敗を字で出して止める（前は error を捨てて先へ進んだ） */
       return c;
     };
 

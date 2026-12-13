@@ -1,9 +1,10 @@
 // verify:nox-g10（門 10・相談役 12/12 23:40 の 1-a と d）: 先払いの後の扱い（指名・紹介・時間料金の字・開始の時刻の断り）と mig 0315 の形と 390 幅のメニュー。
 //   見張り：レジの画面で payments.length を使う分岐の名簿（数と字）を pin する＝先払い（leave_id あり）を数えるか数えないかを分岐ごとに決めた後で、黙って増えたら赤。
+import { loginFailTextOf, LOGIN_LIMIT_JA } from "./fixtures-signin"; // ★門 11
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { TERMS_SOURCE, termsPublicMdOf, termsBlocksOf } from "../lib/nox/terms";
-import { PLAN_MONTH_LOCKED_JA, planLockedMinMonthOf, planEntryMonthOf, planEntryBumpedJaOf, planSwitchMinOf, planMonthRangeOf } from "../lib/nox/cast/plan-switch";
+import { PLAN_MONTH_LOCKED_JA, planLockedMinMonthOf, planEntryMonthOf, planEntryBumpedJaOf, planSwitchMinOf, planMonthRangeOf, storeFromYmOf } from "../lib/nox/cast/plan-switch";
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean) => { if (ok) pass++; else fails.push(label); };
 const rb = fs.readFileSync("app/(manage)/register/register-board.tsx", "utf8");
@@ -66,10 +67,30 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
     && planEntryMonthOf("2026-12", null).from === "2026-12-01"
     && planEntryBumpedJaOf("2026-11", "2026-12") === "2026 年 11 月は給与を確定済みのため、2026 年 12 月分から適用します");
   check("g10(8-4) 2 つの画面の選べる月は同じ式（planSwitchMinOf の下限→planMonthRangeOf）・確定の境を部品に渡す",
-    cb.includes("{...planMonthRangeOf(today, mig0205On() ? planMin : null)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
-    && cs.includes("const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null);") && cs.includes("setPlanMin(planSwitchMinOf(")
+    /* ★門 11（相談役 12/13 11:45）: 3 つ目の引数＝店を作った月（確定 0 件の店の下限）を 2 つの画面とも渡す形に張り替えた */
+    cb.includes("{...planMonthRangeOf(today, mig0205On() ? planMin : null, mig0205On() ? planStoreFrom : null)} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
+    && cs.includes("const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null, mig0316On() ? planStoreFrom : null);") && cs.includes("setPlanMin(planSwitchMinOf(")
     && cs.includes("{...monthRange()} lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null}")
     && JSON.stringify(planMonthRangeOf("2026-12-13", "2026-11-01")) === JSON.stringify({ min: "2026-11", max: "2027-12" }));
+  check("g10(8-6) ★門 11（相談役 12/13 11:45）: 給与の確定 0 件の店は、選べる月の下の端＝店を作った月（今月より後にはしない）・確定がある店は今のまま（確定していない一番古い月）・2 つの画面とも店の created_at を読む",
+    JSON.stringify(planMonthRangeOf("2026-12-13", null, "2026-11")) === JSON.stringify({ min: "2026-11", max: "2027-12" }) /* 確定 0 件・店を作った月が先月＝先月を選べる */
+    && JSON.stringify(planMonthRangeOf("2026-12-13", null, "2026-12")) === JSON.stringify({ min: "2026-12", max: "2027-12" }) /* 今月に作った店＝今月から */
+    && JSON.stringify(planMonthRangeOf("2026-12-13", null, "2027-02")) === JSON.stringify({ min: "2026-12", max: "2027-12" }) /* 今月より後にはしない */
+    && JSON.stringify(planMonthRangeOf("2026-12-13", null)) === JSON.stringify({ min: "2026-12", max: "2027-12" }) /* 渡さなければ今までどおり今月 */
+    && JSON.stringify(planMonthRangeOf("2026-12-13", "2026-11-01", "2026-08")) === JSON.stringify({ min: "2026-11", max: "2027-12" }) /* 確定がある店は今のまま（店を作った月を見ない） */
+    && JSON.stringify(planMonthRangeOf("2026-12-13", "2026-10-16", "2026-08")) === JSON.stringify({ min: "2026-11", max: "2027-12" })
+    && storeFromYmOf("2026-10-31T15:30:00+00:00") === "2026-11" /* 日本の時刻で読む */ && storeFromYmOf(null) === null && storeFromYmOf("x") === null
+    && cb.includes('void supabase.from("stores").select("created_at").eq("id", storeId).maybeSingle().then(({ data }) => setPlanStoreFrom(storeFromYmOf(')
+    && cb.includes("if (mig0205On()) planRangeRead(selCast.store_id); /* ★門 11 */ }}>割り当てる</button>")
+    && cs.includes('void supabase.from("stores").select("created_at").eq("id", storeId).maybeSingle().then(({ data }) => setPlanStoreFrom(storeFromYmOf('));
+  check("g10(8-7) ★門 11（相談役 12/13 11:45）: マスタ › キャスト割当の表＝列の左右の余白を詰める（nox-assignwrap・1280 幅で「変更」まで入る）・ボタンの字を折り返さない・送り口の印を見える色・1279 幅以下で「横に送れます」の字",
+    cs.includes('<div className="nox-tablewrap plain nox-assignwrap">') && cs.includes('<p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>')
+    && css.includes(".nox-assignwrap .nox-table th, .nox-assignwrap .nox-table td { padding-left: 6px; padding-right: 6px; }") && css.includes(".nox-assignwrap .nox-table td button { white-space: nowrap; }")
+    && css.includes(".nox-tablewrap.nox-assignwrap { scrollbar-width: thin; scrollbar-color: var(--gold) var(--line); padding-bottom: 4px; }") && css.includes("@media (max-width: 1279px) { .nox-assignhint { display: block; } }"));
+  check("g10(8-8b) ★門 11（相談役 12/13 02:50 の 3・10:15）: 検査のログインの失敗は字で出して投げる（上限は環境の訳）・error を捨てていた 9 か所（cast-photo 1・categories 2・ext-menu 1・inventory 4・pricing-apply 1）を signInOrThrow に",
+    loginFailTextOf("managerB1", "Request rate limit reached") === "ログインに失敗（managerB1）: Request rate limit reached／" + LOGIN_LIMIT_JA
+    && loginFailTextOf("x", "Invalid login credentials") === "ログインに失敗（x）: Invalid login credentials" && !LOGIN_LIMIT_JA.includes("dev")
+    && [["scripts/verify-nox-cast-photo.ts", 1], ["scripts/verify-nox-categories.ts", 2], ["scripts/verify-nox-ext-menu.ts", 1], ["scripts/verify-nox-inventory.ts", 4], ["scripts/verify-nox-pricing-apply.ts", 1]].every(([f, n]) => { const t = fs.readFileSync(f as string, "utf8"); return (t.match(/await signInOrThrow\(/g) ?? []).length === n && !/^\s*await \w+\.auth\.signInWithPassword\(/m.test(t); }));
   check("g10(8-5) 月の部品：確定の境より前の月へは ◀ を押せない・訳の字を出す", ms.includes("const prevLocked = !!lockedMin && prev < lockedMin;") && ms.includes("{PLAN_MONTH_LOCKED_JA}</span>}") && ms.includes("disabled={!canPrev}"));
   check("g10(8-6) 同じ月は上書き：旗のときは 2 つの画面とも月の 1 日をそのまま送る（サーバ 0316 が同じ月を上書き）",
     cs.includes("p_valid_from: mig0316On() ? validFrom : planValidFromArgOf(validFrom, cp?.valid_from) });") && cb.includes("p_valid_from: planForm.from });"));

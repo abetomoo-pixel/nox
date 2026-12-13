@@ -27,6 +27,7 @@
  *
  * fixture: 他店キャスト1行を admin で動的生成→finally で全消し（storage 実体・photo_updated_at・audit 行も掃く）。
  */
+import { signInOrThrow } from "./fixtures-signin"; // ★門 11
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { FIXTURE_USERS, ORG_A, STORE_A1, STORE_A2, loadEnvOrExit } from "./fixtures-f0";
@@ -59,7 +60,7 @@ async function signIn(key: keyof typeof FIXTURE_USERS): Promise<SupabaseClient> 
   const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  await c.auth.signInWithPassword({ email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD });
+  await signInOrThrow(c, { email: FIXTURE_USERS[key].email, password: env.SEED_PASSWORD }, `${String(key)}`); /* ★門 11: ログインの失敗を字で出して止める（前は error を捨てて先へ進んだ） */
   return c;
 }
 

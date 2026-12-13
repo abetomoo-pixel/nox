@@ -31,6 +31,7 @@
  *   開始時 snapshot → finally 復元。★時刻依存ゼロ＝ルールは全て終日・全曜日（帯なし）。
  *   ★A1 は time_mode='manual'（check_extension_add は manual 専用）。
  */
+import { signInOrThrow } from "./fixtures-signin"; // ★門 11
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { FIXTURE_USERS, STORE_A1, STORE_A2, loadEnvOrExit } from "./fixtures-f0";
 
@@ -306,7 +307,7 @@ async function main() {
         p_auth_user_id: kioskAuthId, p_store_id: sA1.id, p_label: `${P55}-reg`, p_purpose: "register",
       });
       check("段55(12) 準備 kiosk_provision(register)", !eProv, eProv?.message);
-      await kiosk.auth.signInWithPassword({ email: kEmail, password: env.SEED_PASSWORD });
+      await signInOrThrow(kiosk, { email: kEmail, password: env.SEED_PASSWORD }, `端末の一時ユーザー`); /* ★門 11: ログインの失敗を字で出して止める（前は error を捨てて先へ進んだ） */
       await owner.rpc("set_staff_pin", { p_membership_id: ownerMemRow!.id, p_pin: "5273" });
       const { data: rLogin } = await kiosk.rpc("kiosk_login", { p_membership_id: ownerMemRow!.id, p_pin: "5273" });
       check("段55(12) 準備 kiosk_login ok:true", (rLogin as { ok?: boolean } | null)?.ok === true, JSON.stringify(rLogin));

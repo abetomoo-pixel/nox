@@ -28,12 +28,20 @@ export const planMonthFromOf = (ym: string): string => `${ym}-01`;
  *  同じ月を送ると set_cast_plan が 'bad valid_from' で断る（開いた行の開始日以下）＝上書きだけを直したい時に道が無かった。 */
 export const planValidFromArgOf = (validFrom: string, openFrom: string | null | undefined): string | null =>
   openFrom && openFrom.slice(0, 7) === validFrom.slice(0, 7) ? null : validFrom;
-/** 選べる月の下限＝下限の日（planSwitchMinOf の返り＝最後に確定した期の翌日）を含む月（1 日でなければ次の月）・無ければ今月。上限＝今月＋12 */
-export function planMonthRangeOf(todayYmd: string, minYmd: string | null | undefined): { min: string; max: string } {
+/** 選べる月の下限＝下限の日（planSwitchMinOf の返り＝最後に確定した期の翌日）を含む月（1 日でなければ次の月）・無ければ今月。上限＝今月＋12
+ *  ★門 11（相談役 12/13 11:45）: 給与の確定が 1 件も無い店（minYmd が null）は、下限＝店を作った月（storeFromYm・今月より後にはしない）。渡さなければ今までどおり今月。
+ *  確定がある店は今のまま（確定していない一番古い月）。 */
+export function planMonthRangeOf(todayYmd: string, minYmd: string | null | undefined, storeFromYm?: string | null): { min: string; max: string } {
   const cur = todayYmd.slice(0, 7);
-  const m = minYmd ? (minYmd.slice(8, 10) === "01" ? minYmd.slice(0, 7) : ymAddOf(minYmd.slice(0, 7), 1)) : cur;
-  return { min: minYmd ? m : cur, max: ymAddOf(cur, 12) };
+  const m = minYmd ? (minYmd.slice(8, 10) === "01" ? minYmd.slice(0, 7) : ymAddOf(minYmd.slice(0, 7), 1)) : (storeFromYm && /^\d{4}-\d{2}$/.test(storeFromYm) && storeFromYm < cur ? storeFromYm : cur);
+  return { min: m, max: ymAddOf(cur, 12) };
 }
+/** ★門 11: 店を作った月（stores.created_at を日本の時刻で読んだ 'YYYY-MM'）。読めなければ null */
+export const storeFromYmOf = (createdAt: string | null | undefined): string | null => {
+  if (!createdAt) return null;
+  const t = Date.parse(createdAt);
+  return Number.isNaN(t) ? null : new Date(t + 9 * 3600e3).toISOString().slice(0, 7);
+};
 /** 既定の月＝翌月（2 つの入口をそろえる）。開いた行が翌月以降に始まる（予約してある）人は、その次の月。下限・上限の中に寄せる */
 export function planMonthDefaultOf(todayYmd: string, openFrom: string | null | undefined, range: { min: string; max: string }): string {
   let ym = ymAddOf(todayYmd.slice(0, 7), 1);

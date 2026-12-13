@@ -55,7 +55,7 @@ check("D 割当は開いた行の開始日を読む", cs.includes("select(\"cast
 check("D 割当の締めの時刻は店の settings_json（旗のときだけ読む）", /if \(!mig0205On\(\) \|\| !storeId\) return;\s*void supabase\.from\("stores"\)\.select\("settings_json"\)/.test(cs));
 check("D 報酬型の保存：効く月を保存の前に決め、ボタンの横と保存の文に出す", cb.includes("const ruleFromLabel = ruleEffectLabelOf(c.id);") && cb.includes("{ruleEffectLabelOf(selCast.id)}効きます") && cb.includes("${ruleFromLabel ? `（${ruleFromLabel}）` : \"\"}"));
 check("D 報酬型の効く月は開いた行の開始日と閉じた行の終わりから（dateLessLabelOf）", cb.includes("const ruleEffectLabelOf = (id: string): string | null => mig0205On() ? dateLessLabelOf(today,"));
-check("D プラン切替の日付の下限＝旗のとき最後に確定した期の翌日", cb.includes("planMonthRangeOf(today, mig0205On() ? planMin : null)") /* ★0274 の画面（8／9）: 下限は月の形（最後に確定した期の翌日を含む月）＝張り替え */ && cb.includes("...(mig0205On() ? { minFrom: planMin } : {})") && /\.in\("status", \["finalized", "paid"\]\)[^\n]*planSwitchMinOf/.test(cb));
+check("D プラン切替の日付の下限＝旗のとき最後に確定した期の翌日", cb.includes("planMonthRangeOf(today, mig0205On() ? planMin : null, mig0205On() ? planStoreFrom : null)") /* ★門 11（相談役 12/13 11:45）: 3 つ目の引数＝店を作った月を足した形に張り替え */ /* ★0274 の画面（8／9）: 下限は月の形（最後に確定した期の翌日を含む月）＝張り替え */ && cb.includes("...(mig0205On() ? { minFrom: planMin } : {})") && /\.in\("status", \["finalized", "paid"\]\)[^\n]*planSwitchMinOf/.test(cb));
 check("D 今日（today）は営業日・次のシフトも営業日の今日から", cb.includes("const today = bizToday(bizCutoff);") && cb.includes(".gte(\"date\", today)"));
 check("D 旗は true（0205 版 2 を適用した後の便）", MIG_0205_APPLIED === true);
 

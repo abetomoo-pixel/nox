@@ -13,7 +13,7 @@ import Modal from "@/components/ui/modal"; // ★2026-11-20 夕（相談役 ⑧A
 import { DAY_RULE_NOTE, DAY_RULE_OPTS, DED_KIND_CAST_OPTS, DED_PER_NOTE, DED_PER_OPTS_0195, dedAmountLabelOf, dedKindCastLabelOf, dedTargetLabelOf, dedUnitLabelOf } from "@/lib/nox/payroll/deduction-labels"; // ★0195（M-73）
 import { mig0195On, mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0195・★0205 v2
 import { bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★0205 v2: 営業日の今日（店の締めの時刻）
-import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf, planSwitchMinOf, planLockedMinMonthOf } from "@/lib/nox/cast/plan-switch";
+import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf, planSwitchMinOf, planLockedMinMonthOf, storeFromYmOf } from "@/lib/nox/cast/plan-switch";
 import { mig0316On } from "@/lib/nox/rules-0175/flag"; // ★0316（食い違い 9） // ★0205 v2 ★0274 の画面（8／9）: 月の形
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）
 import { ResponsiveTable, SegmentTabs } from "@/components/ui/responsive-kit"; // ★裁定382（GV-B W-1）・373（W-3）
@@ -619,12 +619,14 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
   // ★0274 の画面（裁定573-2・8／9）: 割り当ての月＝既定は翌月（キャストの画面の「変更」と同じ・予約してある人はその次の月）・選べるのは今月〜12 か月先
   // ★0316（食い違い 9・相談役 12/13 00:20）: 選べる月＝キャストの詳細と同じ＝給与をまだ確定していない月から（店の確定した回＝planSwitchMinOf）
   const [planMin, setPlanMin] = useState<string | null>(null);
+  const [planStoreFrom, setPlanStoreFrom] = useState<string | null>(null); // ★門 11（相談役 12/13 11:45）: 確定 0 件の店の下限＝店を作った月（キャストの詳細と同じ）
   useEffect(() => {
     if (!mig0316On() || !storeId) return;
+    void supabase.from("stores").select("created_at").eq("id", storeId).maybeSingle().then(({ data }) => setPlanStoreFrom(storeFromYmOf((data as { created_at?: string } | null)?.created_at ?? null)));
     void supabase.from("payroll_runs").select("period, period_end").eq("store_id", storeId).in("status", ["finalized", "paid"]).then(({ data }) => setPlanMin(planSwitchMinOf((data ?? []) as { period: string; period_end: string | null }[])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId]);
-  const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null);
+  const monthRange = () => planMonthRangeOf(bizToday(bizCutoff), mig0316On() ? planMin : null, mig0316On() ? planStoreFrom : null);
   const monthDefaultOf = (cid: string): string => planMonthDefaultOf(bizToday(bizCutoff), cpOf(cid)?.valid_from ?? null, monthRange());
   const progressOf = (cid: string) => {
     const sales = progress?.get(cid) ?? 0;
@@ -738,7 +740,8 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
 
   return (
     <div>
-      <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
+      <p className="nox-assignhint" data-assign-scroll-hint="1">表は横に送れます（右へ送ると「適用する月」と「変更」）→</p>{/* ★門 11（相談役 12/13 11:45）: 1279 幅以下で出す送れる印（字）＝globals.css .nox-assignhint */}
+      <div className="nox-tablewrap plain nox-assignwrap">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 ★門 11: nox-assignwrap＝列の左右の余白を詰める（1280 幅で「変更」まで入る）・送り口の印を見える色に */}
       <table className="nox-table" style={{ marginBottom: 10 }}>
         <thead><tr>{(showProgress
           ? ["キャスト", "プラン", salesRpc === "get_cast_sales_subtotal" ? "進捗（当月売上・小計）" : "進捗（当月売上）" /* ★287 */, "適用する月" /* ★G-4（12/6・9） */, "上書き", ""]
