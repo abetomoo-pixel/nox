@@ -11,7 +11,7 @@ import { HelpAnswerBody, HELP_Q_CSS, type HelpGot } from "@/components/nox/help/
 import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
 import { helpOpenPlanOf } from "@/lib/nox/help/qa";
 import type { HelpPick } from "@/lib/nox/help/entry";
-import { HELP_WIN_START, HELP_WIN_CLOSE, HELP_WIN_DONE_TEXT, HELP_WIN_NONE, HELP_WIN_NOT_SOLVED, HELP_WIN_SOLVED, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct } from "@/lib/nox/help/screen-win";
+import { HELP_WIN_START, HELP_WIN_CLOSE, HELP_WIN_DONE_TEXT, HELP_WIN_NONE, HELP_WIN_NOT_SOLVED, HELP_WIN_SOLVED, HELP_WIN_RETRY, HELP_WIN_INQUIRY, helpWinFootOf, helpWinFootEventOf, type HelpWinFootBtn, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct } from "@/lib/nox/help/screen-win";
 import { logHelpEvent, newHelpSessionKey } from "@/lib/nox/help/events";
 
 export const HELP_SCREEN_WIN_CSS = `
@@ -35,17 +35,19 @@ export default function HelpScreenWin({ menu, from, picks, onClose }: { menu: st
   const step = helpWinStepOf(st);
   useEffect(() => { loadSession(); logHelpEvent(key.current, from, "open"); }, [loadSession, from]);
   const act = useCallback((a: HelpWinAct) => setSt((s) => helpWinNextOf(s, a)), []);
-  const pick = (no: string) => {
-    act({ t: "pick", no }); setGot("loading"); logHelpEvent(key.current, from, "pick", no);
+  const load = (no: string) => {
+    setGot("loading");
     fetchHelpQaList().then(async (list) => {
       const x = list?.find((q) => q.番号 === no) ?? null;
-      const a = x ? await fetchHelpAnswer(x) : null;
-      setGot(x && a ? { x, a } : "err");
-    });
+      const a = x ? await fetchHelpAnswer(x).catch(() => null) : null;
+      if (x && a) setGot({ x, a }); else { setGot("err"); logHelpEvent(key.current, from, "answer_err", no); } // ★夜便 4: 読めなかった印
+    }).catch(() => { setGot("err"); logHelpEvent(key.current, from, "answer_err", no); });
   };
+  const pick = (no: string) => { act({ t: "pick", no }); logHelpEvent(key.current, from, "pick", no); load(no); };
   const close = () => { logHelpEvent(key.current, from, "close", st.pick); onClose(); };
   const sess = session ?? HELP_SESSION_NONE;
   const ok = got !== "loading" && got !== "err" ? got : null;
+  const gs: "loading" | "err" | "ok" = got === "loading" ? "loading" : got === "err" ? "err" : "ok";
   const plan = ok ? helpOpenPlanOf(ok.a.画面, sess) : null;
   const picked = picks.find((p) => p.問 === st.pick) ?? null;
   return (
@@ -67,8 +69,12 @@ export default function HelpScreenWin({ menu, from, picks, onClose }: { menu: st
         <div data-help-screen-win-answer={st.pick ?? ""}>
           <HelpAnswerBody got={got} plan={plan} here={from} noQ />
           <div className="nox-help-win-foot2" data-help-screen-win-foot="1">
-            <button type="button" className="nox-help-rd-fill" onClick={() => { act({ t: "solved" }); logHelpEvent(key.current, from, "answer_ok", st.pick); }} data-help-screen-win-solved="1">{HELP_WIN_SOLVED}</button>
-            <button type="button" className="nox-help-rd-btn" onClick={() => { act({ t: "inquiry" }); logHelpEvent(key.current, from, "answer_ng", st.pick); }} data-help-screen-win-notsolved="1">{HELP_WIN_NOT_SOLVED}</button>
+            {/* ★夜便 4（相談役 12/14 夜）: 読めなかった時は「解決した」を出さず・記録にも書かない＝もう一度読む と 問い合わせる だけ */}
+            {helpWinFootOf(gs).map((b: HelpWinFootBtn) => {
+              const ev = helpWinFootEventOf(b, gs);
+              const on = () => { if (b === "retry") { if (st.pick) load(st.pick); return; } act({ t: b === "solved" ? "solved" : "inquiry" }); if (ev) logHelpEvent(key.current, from, ev, st.pick); };
+              return <button key={b} type="button" className={b === "solved" || b === "retry" ? "nox-help-rd-fill" : "nox-help-rd-btn"} onClick={on} {...{ ["data-help-screen-win-" + b]: "1" }}>{b === "solved" ? HELP_WIN_SOLVED : b === "notsolved" ? HELP_WIN_NOT_SOLVED : b === "retry" ? HELP_WIN_RETRY : HELP_WIN_INQUIRY}</button>;
+            })}
           </div>
         </div>
       )}
