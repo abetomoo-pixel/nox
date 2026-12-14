@@ -41,3 +41,10 @@ export function attendedStatOf(by: ReadonlyMap<string, readonly string[]>): { da
   for (const ds of by.values()) { days += ds.length; if (ds.length > 0) casts += 1; }
   return { days, casts };
 }
+
+/** ★門 17（夜便 3 決め 4）: その営業日に出勤した人（484 の出勤した日・給与と同じ数え方）＝一括の日払いの候補など */
+export function attendedOnOf(by: ReadonlyMap<string, readonly string[]>, bizDate: string): string[] {
+  const ids: string[] = [];
+  for (const [castId, dates] of by) if (dates.includes(bizDate)) ids.push(castId);
+  return ids;
+}

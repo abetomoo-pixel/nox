@@ -12,6 +12,7 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "line.richmenu": null,
   "line.notify": null,
   "line.limit": null,
+  "staff.owner_transfer_billing": null, // ★門 17（夜便 3 決め 3・319）: 起こす題「オーナーを譲渡すると、NOX の請求先も替わりますか？」（本文はマニュアル用の CC・番号が出来たら入れる）
   "mine.drink_claim": null,
   "mine.punch_correction_request": null,
   "mine.ranking": "NX-0368",

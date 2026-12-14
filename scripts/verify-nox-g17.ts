@@ -64,5 +64,18 @@ for (const f of ["0317_withholding_recorded_amounts.sql", "0318_customer_names_f
   const s = src("supabase/migrations/" + f);
   check(`g17(mig) ${f}：単一の取引・貼り先の証明・anon を revoke`, (s.match(/^begin;$/gm) ?? []).length === 1 && (s.match(/^commit;$/gm) ?? []).length === 1 && s.includes("select 'nox-project-proof', count(*) from public.orgs;") && /from public, anon/.test(s));
 }
+// ★夜便 3（相談役 12/14 夜）: 決め 3（319）・決め 4（解除中の日・一括の日払いの候補）・決め 5（214）
+{
+  const { transferTargetOkOf, OWNER_TRANSFER_TEXT } = require("../lib/nox/staff/owner-transfer") as typeof import("../lib/nox/staff/owner-transfer");
+  check("g17(319-1) 相手の絞り：旗 0193 true は管理者だけ・false は管理者／店長", transferTargetOkOf("admin", true) && !transferTargetOkOf("manager", true) && !transferTargetOkOf("staff", true) && !transferTargetOkOf("owner", true) && transferTargetOkOf("manager", false) && transferTargetOkOf("admin", false) && !transferTargetOkOf("staff", false));
+  const sb = src("app/(manage)/staff/staff-board.tsx");
+  check("g17(319-2) ボタンは !mig0193On() を見ない（本番で出る）", sb.includes("transferTargetOkOf(sel.role, mig0193On())") && !/!mig0193On\(\) && \(sel\.role/.test(sb));
+  check("g17(319-3) 窓の字＝見出し・相手を選ぶ欄・戻せない事の 1 行（太字）・ボタン・請求先は［？］の題（説明の文なし）", OWNER_TRANSFER_TEXT.title === "オーナーを譲渡" && OWNER_TRANSFER_TEXT.warn === "譲渡すると、自分では元に戻せません。" && OWNER_TRANSFER_TEXT.go === "譲渡する"
+    && sb.includes('<HelpQ spot="staff.owner_transfer_billing">') && sb.includes("fontWeight: 800") && !sb.includes("譲渡するとすぐに相手がオーナーになり") && src("lib/nox/help/spots.ts").includes('"staff.owner_transfer_billing": null'));
+  check("g17(319-4) 役割の変更の確かめの字は「移譲」を管理者にできない事に挙げる＝移譲はオーナーだけ（動きと合う）", sb.includes("管理者任命だけ不可") && sb.includes('roleRaw === "owner" && sel.is_active'));
+  const m19 = src("supabase/migrations/0319_analytics_closed_only.sql");
+  check("g17(288-6) 0319 の締めた日は解除中の日を入れない（4 か所）", m19.split("and not (dr.reopened_at is not null and dr.reclosed_at is null))").length - 1 === 4);
+}
+
 if (fails.length) { console.error("NG:\n- " + fails.join("\n- ")); process.exit(1); }
 console.log(`verify:nox-g17 緑 ${pass} 件`);

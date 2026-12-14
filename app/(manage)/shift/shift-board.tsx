@@ -92,6 +92,7 @@ import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/10（食い違い 200・決め (A)）: 提出一覧の「未提出」は希望の方式で分ける
+import { attendedDayOf } from "@/lib/nox/payroll/attend-days"; // ★門 17（夜便 3 決め 5・214）
 import { daysInMonthOf, monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 type Cast = { id: string; name: string; photo_updated_at: string | null; employment?: string | null; shift_request_mode?: "shift" | "off_only" | null }; // ★0154 D1: employment（用語の出し分け）・★裁定337（0167）: 個別の方式（null＝店の既定）
 type Wish = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; kind?: string; created_at?: string }; // ★裁定406: 提出一覧＝種別（出勤／休み）と提出日
@@ -1255,7 +1256,11 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       });
       const fin = r.days.find((d) => d.bizDate === todayDate)?.final;
       if (fin?.type === "late" && s.status !== "confirmed") { arrived += 1; continue; } // ★M-134（2026-11-11）: 給与は確定シフトだけ遅刻に数える＝未確定のシフトの遅れは「出勤済み」（行も遅刻を出さない＝lateForPayOf）
-      if (fin?.type === "late") late += 1;
+      if (fin?.type === "late") {
+        late += 1;
+        // ★門 17（夜便 3 決め 5・214）: 遅刻で出勤した人も「出勤済み」に数える＝484 の出勤した日（給与と同じ関数）。遅刻の欄は内数（打刻しない店は今のまま）
+        if (!punchStore && attendedDayOf({ bizDate: todayDate, hasShift: true, hasIn: mine.some((x) => x.type === "in"), attStatus: st ?? null, finalType: fin.type }, "punch", todayDate)) arrived += 1;
+      }
       else if (fin?.type === "ok") arrived += 1;
       else if (lateMinutesOf(s.start_hm, min2hm(Math.max(0, Math.floor((nowMs - base) / 60_000))), lateGraceMin) !== null) missing += 1; // 打刻なし ∧ 猶予経過（★裁定268: 行の「(+N 分)」と同じ関数・同じ閾値＝式を 2 箇所に持たない。now は表示日 00:00 起点の 30 時間制 HH:MM）
     }

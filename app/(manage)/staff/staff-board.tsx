@@ -42,6 +42,8 @@ import { transferLineNoteOf } from "@/lib/nox/staff/transfer-line"; // ★86（0
 import LineBindLink from "@/components/nox/line-bind-link"; // ★2026-11-16 夜（N6）: 招待リンクの QR
 import ContractChip from "@/components/nox/contract-chip"; // ★便 D M-99 // ★便 ON-3（0176 ★1 401）: LINE 連携のリンク
 import ContactChangesPanel from "@/components/nox/contact-changes-panel"; // ★便 ON-3（0176 ★4 400）: 連絡先の変更（未確認） // ★追補 3 R-8（裁定425 候補）: 役割「管理者」
+import { OWNER_TRANSFER_TEXT, transferTargetOkOf } from "@/lib/nox/staff/owner-transfer"; // ★門 17（夜便 3 決め 3・319）
+import HelpQ from "@/components/nox/help/help-q";
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 type Mem = {
   id: string; user_id: string; store_id: string; role: string; is_active: boolean;
@@ -677,7 +679,7 @@ export default function StaffBoard({
                 {ownerOnlyNoteOf(roleRaw) && <span style={{ ...t.sub, fontSize: 11 }} data-owner-only-note="1">管理者の任命・解除は{ownerOnlyNoteOf(roleRaw)}</span>}
               </span>
             )}
-            {roleRaw === "owner" && sel.is_active && !isSelf(sel) && rules0175On() && !mig0193On() && (sel.role === "admin" || sel.role === "manager") && (/* ★0193: 管理者は複数置ける＝譲渡は出さない（任命は Staff0193 の「管理者にする」） *//* ★便 M2 A 15-③: オーナーの譲渡＝オーナー本人だけ・相手は有効な管理者／店長（owner_transfer と同じ条件） */
+            {roleRaw === "owner" && sel.is_active && !isSelf(sel) && rules0175On() && transferTargetOkOf(sel.role, mig0193On()) && (/* ★門 17（夜便 3 決め 3・319【重大】）: 旗 0193 が true でも出す＝相手は管理者だけ（前は !mig0193On() で本番に道が無かった） *//* ★0193: 管理者は複数置ける＝譲渡は出さない（任命は Staff0193 の「管理者にする」） *//* ★便 M2 A 15-③: オーナーの譲渡＝オーナー本人だけ・相手は有効な管理者／店長（owner_transfer と同じ条件） */
               <button style={btnGhost} disabled={busy} data-owner-transfer={sel.id} onClick={() => { setTransferTo(sel); setSel(null); }}>オーナーを譲渡</button>
             )}
             {isOwner && sel.is_active && !isSelf(sel) && !rules0175On() && (
@@ -720,16 +722,24 @@ export default function StaffBoard({
       {transferTo && (/* ★便 M2 A 15-③: 譲渡の確認（DB 変更なし＝owner_transfer を呼ぶだけ・1 回で移る） */
         <Modal onClose={() => !busy && setTransferTo(null)} maxWidth={420}>
           <div data-owner-transfer-confirm={transferTo.id}>
-            <h3 style={{ margin: "0 0 10px" }}>オーナーを譲渡しますか？</h3>
-            <p style={{ margin: "0 0 6px", fontSize: 14 }}>譲渡する相手：<b>{users[transferTo.user_id]?.name ?? "—"}</b>（{roleLabelOf(transferTo.role)}）</p>
-            <p style={{ ...t.sub, fontSize: 12.5, lineHeight: 1.7, margin: "0 0 14px" }}>譲渡するとすぐに相手がオーナーになり、あなたは管理者になります。店舗の解約・オーナーの変更・NOX の契約と請求・管理者の任命と解除は、新しいオーナーだけが行えます。元に戻すには新しいオーナーに譲渡し直してもらいます。</p>
+            {/* ★門 17（夜便 3 決め 3・319）: 字とヘルプの決まり＝見出し・相手を選ぶ欄・戻せない事の 1 行（濃く太く）・ボタン。説明の文は置かない（請求先は［？］） */}
+            <h3 style={{ margin: "0 0 10px" }}>{OWNER_TRANSFER_TEXT.title}<HelpQ spot="staff.owner_transfer_billing">{OWNER_TRANSFER_TEXT.billingQ}</HelpQ></h3>
+            <label style={{ display: "block", fontSize: 13, margin: "0 0 10px" }}>{OWNER_TRANSFER_TEXT.pick}
+              <select value={transferTo.id} disabled={busy} aria-label={OWNER_TRANSFER_TEXT.pick} data-owner-transfer-pick="1" style={{ display: "block", width: "100%", marginTop: 4 }}
+                onChange={(e) => { const m = mems.find((x) => x.id === e.target.value); if (m) setTransferTo(m); }}>
+                {mems.filter((m) => m.is_active && !isSelf(m) && transferTargetOkOf(m.role, mig0193On())).map((m) => (
+                  <option key={m.id} value={m.id}>{users[m.user_id]?.name ?? "—"}（{roleLabelOf(m.role)}）</option>
+                ))}
+              </select>
+            </label>
+            <p style={{ margin: "0 0 14px", fontSize: 14, fontWeight: 800, color: "var(--ink)" }} data-owner-transfer-warn="1">{OWNER_TRANSFER_TEXT.warn}</p>
             <div className="nox-actions">
               <button style={btnGhost} disabled={busy} onClick={() => setTransferTo(null)}>やめる</button>
               <button style={btnGold} disabled={busy} data-owner-transfer-go="1" onClick={async () => {
                 const ok = await rpc("オーナーを譲渡", "owner_transfer", { p_membership_id: transferTo.id });
                 setTransferTo(null);
                 if (ok) window.location.reload(); // 自分の役割が管理者に変わる＝画面の権限を読み直す
-              }}>譲渡する</button>
+              }}>{OWNER_TRANSFER_TEXT.go}</button>
             </div>
           </div>
         </Modal>

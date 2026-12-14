@@ -24,7 +24,8 @@ import { Message } from "@/components/ui/toast";
 import * as t from "@/lib/nox/ui/theme";
 import { bizDateOf } from "@/lib/nox/biz-date";
 import { ISSUE_DATE_LABEL, ISSUE_LABEL, okuriEnabledOf, carriedBulkNoteOf, ADVANCE_DAILY_STORE_BULK_NOTE, type IssueKind } from "@/lib/nox/payroll/advance-okuri";
-import { ATTENDED_STATUSES, bulkBodyOf, bulkErrJa, bulkSuccessTextOf, bulkSummaryOf, candidatesOf, checkAttended, issuedRowsOf, uncheckAll, type BulkRow, type IssuedRow } from "@/lib/nox/payroll/issue-bulk";
+import { bulkBodyOf, bulkErrJa, bulkSuccessTextOf, bulkSummaryOf, candidatesOf, checkAttended, issuedRowsOf, uncheckAll, type BulkRow, type IssuedRow } from "@/lib/nox/payroll/issue-bulk";
+import { attendedOnOf, loadAttendedDatesByCast } from "@/lib/nox/payroll/attend-days-load"; // ★門 17（夜便 3 決め 4）
 import { LOAN_CANCEL_TAX_NOTE } from "@/lib/nox/payroll/loan-ledger"; // ★税の束（#137・決め 3）: 前借りを取り消す確かめの 2 段目に赤の 1 行
 
 export type BulkCast = { id: string; name: string };
@@ -76,12 +77,13 @@ export default function IssueBulkForm({ storeId, casts, okuriMode, okuriBase = 0
   // ★302-1: 当日（営業日）の出勤者と発行済み一覧＝1 回の取得（attendance／advances／transport の 3 クエリ並列・他に既存取得なし＝+1）
   const load = useCallback(async () => {
     const [at, ad, tr] = await Promise.all([
-      supabase.from("attendance").select("cast_id, status").eq("store_id", storeId).eq("date", bizToday),
+      // ★門 17（夜便 3 決め 4）: 出勤者＝484 の出勤した日（給与と同じ関数・予定の無い日の打刻も入る）。前は勤怠の記録だけ
+      loadAttendedDatesByCast(supabase, { storeId, month: bizToday.slice(0, 7) }).catch(() => null),
       supabase.from("advances").select("id, cast_id, amount, note, status").eq("store_id", storeId).eq("advanced_on", bizToday).order("created_at"),
       supabase.from("transport").select("id, cast_id, amount, note, status").eq("store_id", storeId).eq("biz_date", bizToday).order("created_at"),
     ]);
-    if (at.error || ad.error || tr.error) { setIssuedErr(true); return; }
-    const ids = ((at.data ?? []) as { cast_id: string; status: string }[]).filter((r) => ATTENDED_STATUSES.includes(r.status)).map((r) => r.cast_id);
+    if (!at || ad.error || tr.error) { setIssuedErr(true); return; }
+    const ids = attendedOnOf(at, bizToday);
     setAttended(ids);
     setIssuedErr(false);
     setIssued(issuedRowsOf((ad.data ?? []) as IssuedRaw[], (tr.data ?? []) as IssuedRaw[]));
