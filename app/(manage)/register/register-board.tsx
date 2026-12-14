@@ -81,7 +81,7 @@ import { STARTED_AT_FIX_LABEL, STARTED_AT_PREPAY_NOTE, STARTED_AT_FIX_TITLE, STA
 import { prepayBadgeOf, stayEndAtOf, stayUntilInitOf, STAY_UNPAID_NOTE, STAY_UNPAID_NOTE_MANUAL, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME, STAY_UNPAID_SAVE, type PrepayBadge } from "@/lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
 import { migLeaveYOn, mig0315On } from "@/lib/nox/rules-0175/flag"; // ★案 Y（12/9）（旗の import は別の行＝下書きの CC の 03_レジ_v6 の塊の外）
 import { type OpenCust, OPEN_CUST_ADD_LABEL, OPEN_CUST_REMOVE_LABEL, OPEN_HON_SPLIT_NOTE, addOpenCustOf, replaceFirstOpenCustOf, removeOpenCustOf, openCustAddFailNoteOf, openHonSplitNoteShownOf } from "@/lib/nox/register/open-customers"; // ★お客様 2 人以上（12/12 20:25）
-import { LEAVE_Y_EST_LABEL_A, LEAVE_Y_EXCLUDE_NOTE, LEAVE_Y_RECORD_NOTE, LEAVE_Y_AMOUNT_LABEL, LEAVE_Y_EXACT_LABEL, LEAVE_Y_RECEIVE_LABEL, LEAVE_Y_FIXED_NOTE, LEAVE_Y_ZERO_NOTE, leaveYOverNoteOf, leaveYPayLineOf, leaveYEstimateOf, leaveYPresetsOf, leaveYDiscPaidOf, leaveYErrJa, type LeaveYLine, type LeaveYCheck } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）
+import { LEAVE_Y_EST_LABEL_A, LEAVE_Y_EXCLUDE_NOTE, LEAVE_Y_RECORD_NOTE, LEAVE_Y_AMOUNT_LABEL, LEAVE_Y_EXACT_LABEL, LEAVE_Y_RECEIVE_LABEL, LEAVE_Y_ZERO_NOTE, leaveYOverNoteOf, leaveYStateOf, LEAVE_Y_FIXED_SHORT, leaveYEstimateOf, leaveYPresetsOf, leaveYDiscPaidOf, leaveYErrJa, type LeaveYLine, type LeaveYCheck } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）
 import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveShareZeroNoteOf, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
 import { OPEN_LOCKED_LINE, OPEN_VISITED_STATE } from "@/lib/nox/register/open-text"; // ★字の便 2
@@ -2916,7 +2916,7 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => { setPayModal(false); setPrepay(null); }} scroll>
             <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }}>入金{splitOn ? `（会計${g}）` : ""}</h3>
-            {yPre && <p data-pay-leave-line="1" data-pay-prepay="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "-4px 0 10px" }}>{leaveYPayLineOf(yPre.n, yPre.leftAt, yPre.future)}</p>}{/* ★案 Y（12/9） */}
+            {yPre && <p data-pay-leave-line="1" data-pay-prepay="1" style={{ fontSize: 13.5, color: "var(--ink)", fontWeight: 800, margin: "-4px 0 10px" }}>{leaveYStateOf(yPre.n, yPre.leftAt, yPre.future)}<HelpQ spot="pay.prepay" /></p>}{/* ★字の便 2（入金の窓）: 先払いの案内を状態に縮め、残りの説明は［？］NX-0450 へ */}{/* ★案 Y（12/9） */}
             {!yPre && mig0281On() && (() => { const lv = leaves.find((x) => x.mode === "share" && x.pay_group === g); return lv ? <p data-pay-leave-line="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "-4px 0 10px" }}>{leavePayLineOf(lv.n, lv.left_at)}{mig0285On() && lv.prepaid && lv.paid_until ? (hhmmOf(new Date(lv.paid_until).getTime()) === hhmmOf(new Date(lv.left_at).getTime()) ? "（先払い）" : `（先払い ${hhmmOf(new Date(lv.paid_until).getTime())}まで）`) : ""}</p> : null; })()}{/* ★束 E（裁定583・0281）: 入金の窓の 1 行 ★12/9 頼み 1 の c: 先払いの時刻が帰る時刻と同じ分なら時刻を重ねて出さない */}
             {/* 合計／既入金／残額 */}
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
@@ -2984,13 +2984,13 @@ export default function RegisterBoard({
                   カード手数料を追加（{surchargeRate}%・{yen(Math.round((due * surchargeRate) / 100))}）
                 </button>
                 {hasSurchargeIn(g) && (
-                  <span style={{ fontSize: 10.5, color: "var(--sub)", marginLeft: 8 }}>追加済み（1会計1回まで・取消は明細から削除）</span>
+                  <span style={{ fontSize: 10.5, color: "var(--sub)", marginLeft: 8 }}>追加済み</span>
                 )}
               </div>
             )}
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)", marginBottom: 6, display: "flex", gap: 8, alignItems: "center" }}>支払方法
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)", marginBottom: 6, display: "flex", gap: 8, alignItems: "center" }}>支払方法{!yPre && <HelpQ spot="pay.mix" />}{/* ★字の便 2: 併用の説明は［？］NX-0115 へ */}
               {/* ★0164（便 W5-2b）: 内税表示の店＝金額表記の印（計算・行の凍結値は不変） */}
-              {taxInclusive && <span className="nox-stpill" title="店設定「消費税の表示」が内税＝金額は税込で表記します（計算は変わりません）">金額表記: 内税</span>}
+              {taxInclusive && <><span className="nox-stpill">金額表記: 内税</span><HelpQ spot="pay.tax_view" /></>}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
               {/* ★0155（裁定309-1・便 S-2）: ar_enabled=false の店は「売掛」を描画しない（4 値の語彙は不変・payments_method_check も不変） */}
@@ -3022,7 +3022,7 @@ export default function RegisterBoard({
                       <StepBtn label="＋" ariaLabel="手数料の率を 0.5% 上げる" testId="inc" dataAttr="data-fee-rate-step" className="nox-step-btn" onStep={() => { setFeeRateIn(feeRateTextOf(feeRateStepOf(feeRateInputOf(feeRateIn), 1, rate))); setPayCardGross(null); }} />
                     </span>}{/* ★便 M-6: 率を指定＝入金額×率を額に換算（p_fee_amount） */}
                     {feeMode0 === "manual" && <MoneyInput value={feeManual} onChange={(d) => setFeeManual(d.slice(0, 7))} ariaLabel="手数料の額" placeholder={`上限 ${balance.toLocaleString()}`} width={140} />}{/* ★M-155 ①: 金額は MoneyInput */}
-                    <span data-pay-fee-notes="1" style={{ width: "100%", fontSize: 10.5, color: "var(--sub)", lineHeight: 1.6 }}>手数料は伝票の行として残り、キャストの売上・ノルマ・歩合には含めません。併用時はこの方法で入金する分だけに掛かります。</span>{/* ★M-17 追補 ③: 末尾の枠の注記 2 行をここへ */}
+                    <span data-pay-fee-notes="1"><HelpQ spot="pay.fee_discount" /></span>{/* ★M-17 追補 ③: 末尾の枠の注記 2 行をここへ */}
                   </div>
                 ); })()}
             {discOn && discPrev && (() => { /* ★0187（便 CASH・Agoora 確定 10/27 補遺）: 「現金」など割引の率がある方法を選んだ直下に割引欄＝M-6 のカード手数料と同じ部品（店の率／率を指定／額を指定／なし）。なし・指定は店長以上（事後承認 ④）。権威は RPC（check_pay の p_disc_rate／p_disc_amount） */
@@ -3037,28 +3037,21 @@ export default function RegisterBoard({
                   </span>
                   {discMode0 === "rate" && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><input inputMode="decimal" value={discRateIn} onChange={(e) => setDiscRateIn(e.target.value.replace(/[^0-9.]/g, "").slice(0, 5))} aria-label="割引の率" placeholder={String(discRate0)} data-disc-rate-input="1" style={{ ...t.input, width: 80 }} />%</span>}
                   {discMode0 === "manual" && <span data-disc-manual-input="1" style={{ display: "inline-flex" }}><MoneyInput value={discManual} onChange={(d) => setDiscManual(d.slice(0, 7))} ariaLabel="割引の額" placeholder={`上限 ${balance0.toLocaleString()}`} width={140} /></span>}{/* ★M-155 ①: 金額は MoneyInput */}
-                  <span style={{ width: "100%", fontSize: 10.5, color: "var(--sub)" }}>割引対象＝{PAY_DISCOUNT_BASE_SHORT[payDiscountBase]}（店設定「支払方法の調整」）。割引は伝票の行として残ります。</span>
+                  <span data-pay-disc-notes="1" style={{ fontSize: 12, color: "var(--ink)" }}>割引対象：{PAY_DISCOUNT_BASE_SHORT[payDiscountBase]}<HelpQ spot="pay.fee_discount" /></span>{/* ★字の便 2: 説明は［？］NX-0124 へ・割引対象は状態で残す */}
                 </div>
               ); })()}
             {/* ★DP1 P2 b#39: 併用の導線（表示のみ・新しい state も RPC も無い）。 */}
-            {!yPre && <><p style={{ fontSize: 11, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
-              <b style={{ color: "var(--v2-text)" }}>併用</b>（現金＋カードなど）は、方法を選んで
-              <b style={{ color: "var(--v2-text)" }}>入金額を減らして入金</b>し、残額をもう一度別の方法で入金します。
-              下の「均等割り」は 1人分＝残額÷人数 を入金額にセットする補助です。
-            </p>
+            {!yPre && <>
             {/* 均等割り（案イ）: 押すと入金額に ceil(残額÷N) をセットするだけ。先払いが ceil 額・
                 最後の人は残額既定で少なく払う＝Σpayments ≥ due を必ず満たす（切り上げで不足しない） */}
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-              <span style={{ fontSize: 12, color: "var(--sub)", fontWeight: 700 }}>均等割り</span>
+              <span style={{ fontSize: 12, color: "var(--sub)", fontWeight: 700 }}>均等割り<HelpQ spot="pay.split" /></span>
               {[2, 3, 4, 5, 6].map((n) => (
                 <button key={n} type="button" style={{ ...btnLight }} disabled={balance <= 0}
                   onClick={() => { setEntered(Math.ceil((grossMode ? grossDefault : balance) / n)); setPaySplitN(n); }}>
                   {n}分割
                 </button>
               ))}
-              <span style={{ fontSize: 10.5, color: "var(--sub)", width: "100%", lineHeight: 1.6 }}>
-                1人分＝残額÷人数（切り上げ）をセット。最後の人は残額のまま（端数は最後が少なく）。
-              </span>
             </div></>}{/* ★案 Y（12/9）: 先払いの窓では併用の注と均等割りを出さない（目安がもう割り勘） */}
             {/* ★便 GV-C C-1（裁定387）: 入金は 1 欄（現金＝お預かり・現金以外＝入金額）＋数字キーパッド。送る額は残額まで・お釣りは大きく */}
             <label style={{ ...t.fieldLabel, display: "block", marginBottom: 10 }} data-pay-one="1">
@@ -3114,7 +3107,7 @@ export default function RegisterBoard({
             {yPre && <div data-pay-prepay-notes="1" style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.6 }}>
               {effAmount <= 0 && <div data-pay-prepay-zero="1" style={{ color: "var(--bad)" }}>{LEAVE_Y_ZERO_NOTE}</div>}
               {effAmount > capY && <div data-pay-prepay-over="1" style={{ color: "var(--bad)" }}>{leaveYOverNoteOf(capY)}</div>}
-              <div>{LEAVE_Y_FIXED_NOTE}</div>
+              <div style={{ color: "var(--ink)", fontWeight: 700 }}>{LEAVE_Y_FIXED_SHORT}</div>{/* ★字の便 2: 「違った時は…」は［？］NX-0450 へ */}
             </div>}{/* ★案 Y（12/9）: 止めるのは 0 と残りを超える額だけ（目安と違う額は止めない） */}
             <button
               style={t.btnPrimary56} data-pay-submit="1"

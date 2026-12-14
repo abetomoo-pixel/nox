@@ -74,3 +74,7 @@ export function leaveYErrJa(msg: string | undefined): string | null {
   if (m.includes("has payments")) return LEAVE_Y_HAS_PAYMENTS_JA;
   return null;
 }
+
+/** ★字の便 2（入金の窓・題 Y）: 先払いの案内を状態に縮める（残りの説明は［？］NX-0450 へ） */
+export const leaveYStateOf = (n: number, leftAtIso: string, future: boolean): string => `先払い（${n}名・${hhmm(new Date(leftAtIso).getTime())}${future ? "までの分" : ""}）`;
+export const LEAVE_Y_FIXED_SHORT = "入金の後は直せません";

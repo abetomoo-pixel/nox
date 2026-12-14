@@ -34,6 +34,11 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "check.groups": "NX-0160", // ★字の便 2（伝票の画面）
   "check.time_stale": "NX-0125", // ★字の便 2（伝票の画面）
   "check.ext_estimate": "NX-0150", // ★字の便 2（伝票の画面）
+  "pay.prepay": "NX-0450", // ★字の便 2（入金の窓）
+  "pay.fee_discount": "NX-0124", // ★字の便 2（入金の窓）
+  "pay.tax_view": "NX-0207", // ★字の便 2（入金の窓）
+  "pay.mix": "NX-0115", // ★字の便 2（入金の窓）
+  "pay.split": "NX-0116", // ★字の便 2（入金の窓）
   "open.head": "NX-0111", // ★字の便 2（#1）
   "open.people": "NX-0421", // ★字の便 2（#2）
   "open.category": "NX-0422", // ★字の便 2（#4）
