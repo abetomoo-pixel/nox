@@ -53,7 +53,9 @@ export function helpScreenArticlesOf(map: unknown, pathname: string, search = ""
   }
 }
 
-/** ★字の便 1（Agoora 12/14・7-6 の決め）: 帯の［？］は横の窓をやめ、/help?from={今の画面} を別のタブで開く。
+/** ★字の便 1b（Agoora 12/14）→ヘルプの窓 段 1（相談役 12/14 夜）: 帯の［？］はどの画面でも同じ＝/help（トップ）を別のタブで開く（?from は付けない）。 */
+export const HELP_TOP_HREF = "/help";
+/** ★字の便 1（Agoora 12/14・7-6）: /help?from={今の画面}（段 1 では問い合わせの窓の「直前の画面」に使う）。
  *  今の画面＝道＋?tab= など（店の中の道の形だけ＝qa.ts の helpQaPathOk と同じ形・合わない ? の後ろは捨てる・長すぎる時は道だけ）。 */
 const PATH_OK = /^\/[A-Za-z0-9_\-/]*(\?[A-Za-z0-9_\-=&]*)?$/;
 export function helpEntryHrefOf(pathname: string, search = ""): string {
@@ -64,20 +66,41 @@ export function helpEntryHrefOf(pathname: string, search = ""): string {
 }
 /** /help の頭の「この画面の質問」（道 → 問の番号の表＝マニュアル用 CC が build で作る docs/manual/build/screen_map.json の各行の「問」・/help/screen-qa が静的に配る） */
 export const HELP_SCREEN_QA_URL = "/help/screen-qa";
-export const HELP_SCREEN_QA_TITLE = "この画面の質問";
 export const HELP_SCREEN_QA_TOP = 5;
-export const helpScreenQaAllOf = (n: number): string => `この画面の質問をすべて見る（${n} 問）`;
-export type HelpScreenQaMap = { 画面: { 画面: string; 問: string[] }[] };
+/** ★ヘルプの窓 段 1（相談役 12/14 夜）: 窓の 1 段目「選ぶ」＝困りごとの字と問の番号（screen_map.json の各行の「選ぶ」・マニュアル用 CC が build で作る・5 まで） */
+export type HelpPick = { 字: string; 問: string };
+export const HELP_PICK_MAX = 5;
+export const HELP_PICK_TEXT_MAX = 30;
+export type HelpScreenQaMap = { 画面: { 画面: string; 問: string[]; 選ぶ?: HelpPick[] }[] };
+/** 「選ぶ」の 1 行を確かめる（字は 1〜30 字・番号は NX-dddd）。合わない行は捨てる */
+const pickOf = (x: unknown): HelpPick | null => {
+  const o = x as { 字?: unknown; 問?: unknown } | null;
+  if (!o || typeof o.字 !== "string" || typeof o.問 !== "string") return null;
+  const t = o.字.trim();
+  return t.length >= 1 && t.length <= HELP_PICK_TEXT_MAX && /^NX-\d{4}$/.test(o.問) ? { 字: t, 問: o.問 } : null;
+};
+/** ★段 1：build に「選ぶ」の欄が入るまでの仮（/shift だけ・docs/manual/選ぶ 5 つの字_2026-12-14.md の 5 節・12/14 18:0x の版）。
+ *  build の表に「選ぶ」がある画面は表が勝つ（この仮は読まない）。欄が入ったら消す（検査 help-win が見張る） */
+export const HELP_PICK_FALLBACK: Readonly<Record<string, readonly HelpPick[]>> = {
+  "/shift": [
+    { 字: "シフトが組めない", 問: "NX-0636" },
+    { 字: "キャストが希望を出せない", 問: "NX-0635" },
+    { 字: "人が足りない日がある", 問: "NX-0234" },
+    { 字: "予定外のキャストが来た", 問: "NX-0248" },
+    { 字: "決まった時間を変えたい", 問: "NX-0236" },
+  ],
+};
 const NX = /^NX-\d{4}$/;
 /** screen_map.json（{ 作った日, 画面: [{ 画面, 記事, 問? }] }）→ 道 → 問の表（「問」を持つ行だけ・番号は NX-dddd だけ・だぶりは 1 つ）。無い・形の違いは空の表 */
 export function helpScreenQaMapOf(src: unknown): HelpScreenQaMap {
   const rows = (src as { 画面?: unknown } | null)?.画面;
   if (!Array.isArray(rows)) return { 画面: [] };
   const out: HelpScreenQaMap["画面"] = [];
-  for (const r of rows as { 画面?: unknown; 問?: unknown }[]) {
-    if (!r || typeof r.画面 !== "string" || !Array.isArray(r.問)) continue;
-    const nos = [...new Set(r.問.filter((x): x is string => typeof x === "string" && NX.test(x)))];
-    if (nos.length) out.push({ 画面: r.画面, 問: nos });
+  for (const r of rows as { 画面?: unknown; 問?: unknown; 選ぶ?: unknown }[]) {
+    if (!r || typeof r.画面 !== "string") continue;
+    const nos = Array.isArray(r.問) ? [...new Set(r.問.filter((x): x is string => typeof x === "string" && NX.test(x)))] : [];
+    const picks = Array.isArray(r.選ぶ) ? r.選ぶ.map(pickOf).filter((x): x is HelpPick => x !== null).filter((x, i, a) => a.findIndex((y) => y.問 === x.問) === i).slice(0, HELP_PICK_MAX) : [];
+    if (nos.length || picks.length) out.push(picks.length ? { 画面: r.画面, 問: nos, 選ぶ: picks } : { 画面: r.画面, 問: nos });
   }
   return { 画面: out };
 }
@@ -91,6 +114,20 @@ export function helpScreenQaOf(map: unknown, from: string | null): string[] {
   const keyOk = (key: string) => { const [p, kq] = key.split("?"); if (p !== path) return false; return !kq || [...new URLSearchParams(kq)].every(([k, v]) => sp.get(k) === v); };
   const hits = rows.filter((r) => r && typeof r.画面 === "string" && Array.isArray(r.問) && keyOk(r.画面)).sort((a, b) => Number(b.画面.includes("?")) - Number(a.画面.includes("?")));
   return hits[0] ? [...new Set(hits[0].問.filter((x) => typeof x === "string" && NX.test(x)))] : [];
+}
+
+/** ★ヘルプの窓 段 1: 今の画面の「選ぶ」（その画面の道の行だけ・?の付いた行は札が全部合う時だけ）。表に無ければ仮（HELP_PICK_FALLBACK）の道で引く。無い時は [] */
+export function helpScreenPicksOf(map: unknown, from: string | null): HelpPick[] {
+  if (!from) return [];
+  const [path, q = ""] = from.split("#")[0].split("?");
+  const rows = (map as HelpScreenQaMap | null)?.画面;
+  if (Array.isArray(rows)) {
+    const sp = new URLSearchParams(q);
+    const keyOk = (key: string) => { const [p, kq] = key.split("?"); if (p !== path) return false; return !kq || [...new URLSearchParams(kq)].every(([k, v]) => sp.get(k) === v); };
+    const hit = rows.filter((r) => r && typeof r.画面 === "string" && Array.isArray(r.選ぶ) && r.選ぶ.length > 0 && keyOk(r.画面)).sort((a, b) => Number(b.画面.includes("?")) - Number(a.画面.includes("?")))[0];
+    if (hit?.選ぶ) return hit.選ぶ.map(pickOf).filter((x): x is HelpPick => x !== null).slice(0, HELP_PICK_MAX);
+  }
+  return [...(HELP_PICK_FALLBACK[path] ?? [])];
 }
 
 /** 初期設定の STEP 2〜8 の短い記事への入口（相談役 12/10 夜便・記事の中身は作らない）。

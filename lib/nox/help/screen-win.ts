@@ -1,0 +1,36 @@
+// ★ヘルプの窓 段 1（相談役 12/14 夜・当てる形_ヘルプの窓_段1_1214.md 2-2）: 画面のヘルプの窓の段の移り（純関数・DB を知らない）。
+//   list（選ぶ 5 つ）→ answer（答え）→ 「解決した」→ done ／「解決しないので問い合わせる」→ inquiry。list から直に inquiry へも行ける。
+//   戻るは積む形（inquiry → 来た段・answer → list）。done と list には戻るが無い。
+export type HelpWinStep = "list" | "answer" | "inquiry" | "done";
+export type HelpWinState = { stack: HelpWinStep[]; pick: string | null };
+export type HelpWinAct = { t: "pick"; no: string } | { t: "solved" } | { t: "inquiry" } | { t: "back" };
+export const HELP_WIN_START: HelpWinState = { stack: ["list"], pick: null };
+export const helpWinStepOf = (s: HelpWinState): HelpWinStep => s.stack[s.stack.length - 1] ?? "list";
+export function helpWinNextOf(s: HelpWinState, a: HelpWinAct): HelpWinState {
+  const now = helpWinStepOf(s);
+  if (a.t === "pick") return now === "list" && /^NX-\d{4}$/.test(a.no) ? { stack: [...s.stack, "answer"], pick: a.no } : s;
+  if (a.t === "solved") return now === "answer" ? { stack: ["done"], pick: s.pick } : s;
+  if (a.t === "inquiry") return now === "answer" || now === "list" ? { stack: [...s.stack, "inquiry"], pick: now === "list" ? null : s.pick } : s;
+  if (now === "done" || s.stack.length <= 1) return s;
+  const stack = s.stack.slice(0, -1);
+  return { stack, pick: helpWinStepOf({ stack, pick: null }) === "list" ? null : s.pick };
+}
+/** 段の見出し（menu＝メニューの名前） */
+export function helpWinTitleOf(step: HelpWinStep, menu: string): string {
+  return step === "list" ? `${menu}で分からない時` : step === "answer" ? "質問の答え" : step === "inquiry" ? "問い合わせる" : "解決しました";
+}
+export const HELP_WIN_SOLVED = "解決した";
+export const HELP_WIN_NOT_SOLVED = "解決しないので問い合わせる";
+export const HELP_WIN_NONE = "どれにも当たらない時は問い合わせる";
+export const HELP_WIN_DONE_TEXT = "ありがとうございました。";
+export const HELP_WIN_CLOSE = "閉じる";
+/** 問い合わせの添え行に足す 1 行（選んだ困りごと） */
+export const helpPickLineOf = (pick: { 字: string; 問: string } | null): string => pick ? `選んだ困りごと：${pick.字}（${pick.問}）` : "選んだ困りごと：なし";
+/** 記録の段（help_events の step と同じ字） */
+export type HelpEventStep = "open" | "pick" | "answer_ok" | "answer_ng" | "inquiry_open" | "inquiry_sent" | "close";
+export const HELP_EVENT_STEPS: readonly HelpEventStep[] = ["open", "pick", "answer_ok", "answer_ng", "inquiry_open", "inquiry_sent", "close"];
+/** 記録に送る画面の道（店の中の道の形だけ・120 字まで・合わない時は null＝送らない） */
+export function helpEventScreenOf(from: string | null): string | null {
+  if (!from || from.length > 120) return null;
+  return /^\/[A-Za-z0-9_\/-]*(\?[A-Za-z0-9_=&-]*)?$/.test(from) ? from : null;
+}

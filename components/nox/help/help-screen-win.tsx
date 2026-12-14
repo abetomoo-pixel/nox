@@ -1,0 +1,86 @@
+"use client";
+// ★ヘルプの窓 段 1（相談役 12/14 夜・当てる形_ヘルプの窓_段1_1214.md 2-2）: 画面のヘルプの窓。見出しの横のボタン（help-screen-btn.tsx）が開く。
+//   list（その画面の困りごとを 5 つまで選ぶ）→ answer（答え）→「解決した」→ done ／「解決しないので問い合わせる」→ inquiry。
+//   list から直に問い合わせへも行ける（「どれにも当たらない時は問い合わせる」）。戻るは積む形（lib/nox/help/screen-win.ts）。
+//   枠は HelpWin（下の画面の入力は残る・760 以下は下からのシート）。答えの中身は箇所の［？］の窓と同じ（HelpAnswerBody）。
+//   記録は lib/nox/help/events.ts（旗が false の間は送らない・失敗は捨てる）。AI の段は無い（段 3）。
+import { useCallback, useEffect, useRef, useState } from "react";
+import HelpWin from "@/components/nox/help/help-win";
+import HelpInquiryBody from "@/components/nox/help/help-inquiry";
+import { HelpAnswerBody, HELP_Q_CSS, type HelpGot } from "@/components/nox/help/help-q";
+import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
+import { helpOpenPlanOf } from "@/lib/nox/help/qa";
+import type { HelpPick } from "@/lib/nox/help/entry";
+import { HELP_WIN_START, HELP_WIN_CLOSE, HELP_WIN_DONE_TEXT, HELP_WIN_NONE, HELP_WIN_NOT_SOLVED, HELP_WIN_SOLVED, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct } from "@/lib/nox/help/screen-win";
+import { logHelpEvent, newHelpSessionKey } from "@/lib/nox/help/events";
+
+export const HELP_SCREEN_WIN_CSS = `
+.nox-help-pick-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.nox-help-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 12px 16px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink); font-size: 15px; font-weight: 800; text-align: left; cursor: pointer; box-sizing: border-box; }
+.nox-help-pick:hover { border-color: var(--gold, #e7c574); }
+.nox-help-pick:focus-visible { outline: 2px solid var(--gold, #e7c574); outline-offset: 2px; }
+.nox-help-pick .chev { color: var(--gold, #e7c574); font-size: 18px; flex-shrink: 0; }
+.nox-help-win-foot2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.nox-help-win-foot2 button { min-height: 46px; }
+@media (max-width: 760px) { .nox-help-win-foot2 { grid-template-columns: 1fr; } }
+.nox-help-win-done { margin: 18px 0 8px; font-size: 15px; color: var(--ink); text-align: center; }
+`;
+
+export default function HelpScreenWin({ menu, from, picks, onClose }: { menu: string; from: string; picks: HelpPick[]; onClose: () => void }) {
+  const [st, setSt] = useState(HELP_WIN_START);
+  const [got, setGot] = useState<HelpGot>("loading");
+  const [session, loadSession] = useHelpSession();
+  const key = useRef(newHelpSessionKey());
+  const step = helpWinStepOf(st);
+  useEffect(() => { loadSession(); logHelpEvent(key.current, from, "open"); }, [loadSession, from]);
+  const act = useCallback((a: HelpWinAct) => setSt((s) => helpWinNextOf(s, a)), []);
+  const pick = (no: string) => {
+    act({ t: "pick", no }); setGot("loading"); logHelpEvent(key.current, from, "pick", no);
+    fetchHelpQaList().then(async (list) => {
+      const x = list?.find((q) => q.番号 === no) ?? null;
+      const a = x ? await fetchHelpAnswer(x) : null;
+      setGot(x && a ? { x, a } : "err");
+    });
+  };
+  const close = () => { logHelpEvent(key.current, from, "close", st.pick); onClose(); };
+  const sess = session ?? HELP_SESSION_NONE;
+  const ok = got !== "loading" && got !== "err" ? got : null;
+  const plan = ok ? helpOpenPlanOf(ok.a.画面, sess) : null;
+  const picked = picks.find((p) => p.問 === st.pick) ?? null;
+  return (
+    <HelpWin kind={"screen-" + step} title={helpWinTitleOf(step, menu)} onClose={close} onBack={step === "answer" || step === "inquiry" ? () => act({ t: "back" }) : null}>
+      <style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS + HELP_SCREEN_WIN_CSS }} />
+      {step === "list" && (
+        <div data-help-screen-win-list={picks.length}>
+          <ul className="nox-help-pick-list">
+            {picks.map((p) => (
+              <li key={p.問}><button type="button" className="nox-help-pick" onClick={() => pick(p.問)} data-help-pick={p.問}><span>{p.字}</span><span className="chev" aria-hidden="true">›</span></button></li>
+            ))}
+          </ul>
+          <div className="nox-help-rd-center" style={{ marginTop: 18 }}>
+            <button type="button" className="nox-help-rd-btn" onClick={() => { act({ t: "inquiry" }); logHelpEvent(key.current, from, "inquiry_open"); }} data-help-screen-win-none="1">{HELP_WIN_NONE}</button>
+          </div>
+        </div>
+      )}
+      {step === "answer" && (
+        <div data-help-screen-win-answer={st.pick ?? ""}>
+          <HelpAnswerBody got={got} plan={plan} />
+          <div className="nox-help-win-foot2" data-help-screen-win-foot="1">
+            <button type="button" className="nox-help-rd-fill" onClick={() => { act({ t: "solved" }); logHelpEvent(key.current, from, "answer_ok", st.pick); }} data-help-screen-win-solved="1">{HELP_WIN_SOLVED}</button>
+            <button type="button" className="nox-help-rd-btn" onClick={() => { act({ t: "inquiry" }); logHelpEvent(key.current, from, "answer_ng", st.pick); }} data-help-screen-win-notsolved="1">{HELP_WIN_NOT_SOLVED}</button>
+          </div>
+        </div>
+      )}
+      {step === "inquiry" && (
+        <HelpInquiryBody session={session} x={ok ? ok.x : null} from={from} pick={helpPickLineOf(picked)} onSent={() => logHelpEvent(key.current, from, "inquiry_sent", st.pick)} />
+      )}
+      {step === "done" && (
+        <div data-help-screen-win-done="1">
+          <p className="nox-help-win-done">{HELP_WIN_DONE_TEXT}</p>
+          <div className="nox-help-rd-center"><button type="button" className="nox-help-rd-btn" onClick={close} data-help-screen-win-close="1">{HELP_WIN_CLOSE}</button></div>
+        </div>
+      )}
+    </HelpWin>
+  );
+}

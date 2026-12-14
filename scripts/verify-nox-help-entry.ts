@@ -11,7 +11,7 @@
  *   e(7) 右上の島（help-head）＝ログインしていない「ログイン」・ログイン中「画面に戻る」・会社の無い人は出さない（AIQ 版 1d と同じ形）
  */
 import fs from "node:fs";
-import { HELP_ENTRY_LABEL, HELP_ENTRY_LABEL_NEWTAB, HELP_ENTRY_ALL, HELP_ENTRY_NEWTAB, HELP_ROLE_JA, HELP_NEWTAB_PROPS, HELP_SETUP_STEP_ARTICLES, HELP_SETUP_PUBLIC_IDS, helpScreenArticlesOf, helpScreenQaMapOf, helpSetupStepArticleOf, helpEntryHrefOf, helpScreenQaOf, HELP_SCREEN_QA_TOP, helpScreenQaAllOf } from "../lib/nox/help/entry";
+import { HELP_ENTRY_LABEL, HELP_ENTRY_LABEL_NEWTAB, HELP_ENTRY_ALL, HELP_ENTRY_NEWTAB, HELP_ROLE_JA, HELP_NEWTAB_PROPS, HELP_SETUP_STEP_ARTICLES, HELP_SETUP_PUBLIC_IDS, helpScreenArticlesOf, helpScreenQaMapOf, helpSetupStepArticleOf, helpEntryHrefOf, helpScreenQaOf, HELP_SCREEN_QA_TOP, HELP_TOP_HREF } from "../lib/nox/help/entry";
 
 let pass = 0;
 const fails: string[] = [];
@@ -66,15 +66,16 @@ check("e(5b) /help はパスワードの変更の柵の外", /"\/help"/.test(src
 // e(6)
 const ent = src("components/nox/help/help-entry.tsx");
 // ★字の便 1（Agoora 12/14・7-6 の決め）: 右の窓をやめ /help?from を別のタブで開く。/help の頭は今の画面の問だけ（親へ落ちない・無ければ節ごと出さない）
-check("e(6) 帯の［？］は /help?from={今の画面} を別のタブで開く a（窓・portal・/help/screens の読みを持たない）", ent.includes("<a href={href} {...HELP_NEWTAB_PROPS}") && ent.includes("helpEntryHrefOf(path, window.location.search)")
-  && !/createPortal|role="dialog"|\/help\/screens/.test(ent) && HELP_NEWTAB_PROPS.target === "_blank");
+check("e(6) 帯の［？］は /help（?from なし）を別のタブで開く a（窓・portal・/help/screens の読みを持たない）＝ヘルプの窓 段 1", ent.includes("<a href={HELP_TOP_HREF} {...HELP_NEWTAB_PROPS}") && HELP_TOP_HREF === "/help"
+  && !/helpEntryHrefOf|createPortal|role="dialog"|\/help\/screens/.test(ent) && HELP_NEWTAB_PROPS.target === "_blank");
 check("e(6b) 今の画面の渡し方＝店の中の道と ?tab= など（外の道・/help・形の違う字は渡さない）", helpEntryHrefOf("/register") === "/help?from=%2Fregister" && helpEntryHrefOf("/shift", "?tab=make&step=1") === "/help?from=%2Fshift%3Ftab%3Dmake%26step%3D1"
   && helpEntryHrefOf("/shift", "?x=<a>") === "/help?from=%2Fshift" && helpEntryHrefOf("/help/3") === "/help" && helpEntryHrefOf("//evil.example") === "/help" && helpEntryHrefOf("/master/products/") === "/help?from=%2Fmaster%2Fproducts");
 const qm = { 画面: [{ 画面: "/register", 問: ["NX-0001", "NX-0002", "NX-0001", "bad"] }, { 画面: "/shift?tab=make", 問: ["NX-0010"] }, { 画面: "/shift", 問: ["NX-0011"] }] };
 check("e(6d) この画面の問＝その画面の行だけ（親の画面へ落ちない＝別の話の問を出さない）・札の合う行が先・表が無い／行が無い時は []（節ごと出さない）・5 問＋すべて見る",
   helpScreenQaOf(qm, "/register").join() === "NX-0001,NX-0002" && helpScreenQaOf(qm, "/register/123").length === 0 && helpScreenQaOf(qm, "/shift?tab=make").join() === "NX-0010" && helpScreenQaOf(qm, "/shift?tab=x").join() === "NX-0011"
-  && helpScreenQaOf(null, "/register").length === 0 && helpScreenQaOf({}, "/register").length === 0 && helpScreenQaOf(qm, null).length === 0 && HELP_SCREEN_QA_TOP === 5 && helpScreenQaAllOf(12) === "この画面の質問をすべて見る（12 問）"
-  && !/まだありません/.test(src("components/nox/help/help-index.tsx")) && src("components/nox/help/help-index.tsx").includes("{screenQa.length > 0 && ("));
+  && helpScreenQaOf(null, "/register").length === 0 && helpScreenQaOf({}, "/register").length === 0 && helpScreenQaOf(qm, null).length === 0 && HELP_SCREEN_QA_TOP === 5);
+// ★ヘルプの窓 段 1（相談役 12/14 夜）: /help の頭の「この画面の質問」の節は外した（route は残す＝窓が使う）
+check("e(6g) /help の頭に「この画面の質問」の節が無い・/help/screen-qa の route は在る", !/data-help-screen-qa|fetchHelpScreenQa|screenQa/.test(src("components/nox/help/help-index.tsx")) && fs.existsSync("app/help/screen-qa/route.ts"));
 // ★相談役 12/14 夕：道 → 問＝screen_map.json の各行の「問」（screen_qa.json は無い）・NX → 塊＝qa_chunk_of.json（{ 作った日, 塊: { NX: NN } }）
 {
   const smap = JSON.parse(src("docs/manual/build/screen_map.json")) as { 画面: { 画面: string; 問?: unknown }[] };

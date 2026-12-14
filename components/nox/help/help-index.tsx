@@ -13,8 +13,6 @@ import { useSearchParams } from "next/navigation";
 import type { HelpGroup, HelpSymptom } from "@/lib/nox/help/bundle";
 import { helpLiteSearchOf, type HelpLite } from "@/lib/nox/help/lite";
 import { HELP_QA_NO_RE, helpFromParamOf, helpQaBadgeOf, helpQaSearchOf, type HelpQaLite } from "@/lib/nox/help/qa";
-import { fetchHelpScreenQa } from "@/components/nox/help/help-session";
-import { HELP_SCREEN_QA_TITLE, HELP_SCREEN_QA_TOP, helpScreenQaAllOf, helpScreenQaOf } from "@/lib/nox/help/entry";
 import HelpSearch from "@/components/nox/help/help-search";
 import { HELP_PAGE_SIZE, HELP_POPULAR_WORDS, HELP_QUICK, helpCatHrefOf, helpCatIconOf, helpCatOf, helpListSubOf, helpNoOf } from "@/lib/nox/help/nav";
 
@@ -148,18 +146,8 @@ export default function HelpIndex({ articles, qa, groups, symptoms, askSlot = nu
     if (typeof document !== "undefined") document.getElementById("articles")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
   const onQ = useCallback((w: string) => { if (HELP_QA_NO_RE.test(w)) openAnswer(w); else run(w); }, [run, openAnswer]);
-  // ★字の便 1（Agoora 12/14・7-6）: /help?from=＝帯の［？］から来た画面の問だけを頭に（表＝/help/screen-qa・その画面の行だけ・無ければ節ごと出さない）
+  // ★ヘルプの窓 段 1（相談役 12/14 夜）: /help の頭の「この画面の質問」の節は外した（画面の中の窓が選ぶ 5 つを出す）。?from は問い合わせの窓の「直前の画面」にだけ使う
   const [from, setFrom] = useState<string | null>(null);
-  const [screenNos, setScreenNos] = useState<string[]>([]);
-  const [allScreen, setAllScreen] = useState(false);
-  useEffect(() => {
-    if (!from) { setScreenNos([]); return; }
-    let alive = true;
-    fetchHelpScreenQa().then((m) => { if (alive) setScreenNos(helpScreenQaOf(m, from)); });
-    return () => { alive = false; };
-  }, [from]);
-  const byNo = useMemo(() => new Map(qa.filter((x) => x.番号).map((x) => [x.番号, x])), [qa]);
-  const screenQa = useMemo(() => screenNos.map((n) => byNo.get(n)).filter((x): x is HelpQaLite => !!x), [screenNos, byNo]);
   const [inquiryKey, setInquiryKey] = useState<{ n: number } | null>(null);
   const onContact = useCallback(() => setInquiryKey((o) => ({ n: (o?.n ?? 0) + 1 })), []);
   const title = searching ? `「${q.trim()}」の検索結果` : activeCat ?? "すべての記事";
@@ -178,24 +166,6 @@ export default function HelpIndex({ articles, qa, groups, symptoms, askSlot = nu
           {HELP_POPULAR_WORDS.map((w) => <button key={w.label} type="button" className="nox-help-tag" aria-pressed={q === w.q} onClick={() => run(w.q)} data-help-popular-word={w.label}>{w.label}</button>)}
         </div>
       </section>
-
-      {screenQa.length > 0 && (
-        <section className="nox-help-sec nox-help-screenqa" aria-labelledby="nox-help-screenqa-title" data-help-screen-qa={screenQa.length}>
-          <div className="nox-help-sechead"><div><h2 id="nox-help-screenqa-title">{HELP_SCREEN_QA_TITLE}</h2></div></div>
-          <ol className="nox-help-list nox-help-qlist" data-help-screen-qa-list="1">
-            {(allScreen ? screenQa : screenQa.slice(0, HELP_SCREEN_QA_TOP)).map((x, i) => (
-              <li key={x.鍵}>
-                <button type="button" onClick={() => openAnswer(x.鍵)} data-help-screen-qa-row={x.鍵}>
-                  <span className="nox-help-no num" aria-hidden="true">{helpNoOf(i)}</span>
-                  <span className="nox-help-list-body"><b>{x.質問}</b></span>
-                  <span className="nox-help-chev" aria-hidden="true">›</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          {!allScreen && screenQa.length > HELP_SCREEN_QA_TOP && <div className="nox-help-more"><button type="button" onClick={() => setAllScreen(true)} data-help-screen-qa-all={screenQa.length}>{helpScreenQaAllOf(screenQa.length)}</button></div>}
-        </section>
-      )}
 
       <nav className="nox-help-quick" aria-label="入口" data-help-quick="1">
         {HELP_QUICK.map((it) => (

@@ -194,13 +194,14 @@ export function helpPlanJaOf(row: { status?: unknown; interval?: unknown; collec
   const pay = [row.interval === "month" ? "月払い" : row.interval === "year" ? "年払い" : null, row.collection_method === "send_invoice" ? "銀行振込" : null].filter(Boolean).join("・");
   return pay ? `${HELP_PLAN_STATUS_JA[row.status]}（${pay}）` : HELP_PLAN_STATUS_JA[row.status];
 }
-export function helpInquiryAutoOf(a: { role: string | null; plan?: string | null; from: string | null; x: Pick<HelpQaLite, "番号"> | null }): string {
+export function helpInquiryAutoOf(a: { role: string | null; plan?: string | null; from: string | null; x: Pick<HelpQaLite, "番号"> | null; pick?: string | null }): string {
   return [
     HELP_INQUIRY_AUTO_HEAD,
     `立場：${helpRoleJaOf(a.role) ?? "（ログインしていません）"}`,
     a.plan ? `プラン：${a.plan}` : null,
     a.from ? `直前の画面：${a.from}` : null,
     a.x && a.x.番号 ? `関係する質問：${a.x.番号}` : null,
+    a.pick ?? null, // ★ヘルプの窓 段 1: 「選んだ困りごと：◯◯（NX-…）」か「選んだ困りごと：なし」（画面のヘルプの窓から来た時だけ）
   ].filter((v): v is string => v !== null).join("\n");
 }
 /** 送る本文＝書いた文＋添える物（2000 字まで＝今の route の上限・はみ出す時は書いた文の方を切る） */

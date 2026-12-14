@@ -143,7 +143,7 @@ check("g(8b) LINE の窓口＝名前「NOXサポート」・ID @276htrlr・友�
 check("g(8c) 下書きは「困っていること：」だけ・添える物（立場・直前の画面・関係する質問の番号）は送る時に本文の後ろへ（BANZEN と同じ）・2000 字まで（書いた文の方を切る）",
   helpInquiryDraftOf() === "困っていること：\n" && helpInquiryAutoOf({ role: "manager", from: "/shift", x: { 番号: "NX-0001" } }) === `${HELP_INQUIRY_AUTO_HEAD}\n立場：店長\n直前の画面：/shift\n関係する質問：NX-0001`
   && helpInquiryAutoOf({ role: null, from: null, x: null }) === `${HELP_INQUIRY_AUTO_HEAD}\n立場：（ログインしていません）` && helpInquiryBodyOf("あ".repeat(3000), "添").length === HELP_INQUIRY_MAX && helpInquiryBodyOf("あ".repeat(3000), "添").endsWith("\n\n添")
-  && helpInquiryBodyOf("困っていること：x\n", "添") === "困っていること：x\n\n添" && inq.includes("helpInquiryBodyOf(text, helpInquiryAutoOf({ role: sess.role, plan: sess.plan ?? null, from, x }))")
+  && helpInquiryBodyOf("困っていること：x\n", "添") === "困っていること：x\n\n添" && inq.includes("helpInquiryBodyOf(text, helpInquiryAutoOf({ role: sess.role, plan: sess.plan ?? null, from, x, pick }))") /* ★ヘルプの窓 段 1: 選んだ困りごと（pick）を添える（窓の外は null＝行を足さない） */
   /* ★字の便 1（相談役 12/14 の決め 3）: プランは読めた時だけ（立場の次の行）・org_billing はオーナーだけ読める＝ほかの役は null */
   && helpInquiryAutoOf({ role: "owner", plan: "ご契約中（月払い）", from: null, x: null }) === `${HELP_INQUIRY_AUTO_HEAD}\n立場：オーナー\nプラン：ご契約中（月払い）`
   && helpPlanJaOf({ status: "active", interval: "month" }) === "ご契約中（月払い）" && helpPlanJaOf({ status: "active", interval: "year", collection_method: "send_invoice" }) === "ご契約中（年払い・銀行振込）"

@@ -1315,8 +1315,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     // ★R3 第1弾: タイポ・余白のモック実値写し（globals.css の .nox-mv1 ブロック）。
     //   この画面と /notices だけに効く＝共有クラスの素の定義は変えていない。
     <div className={tab === "roster" ? "nox-mv1 nox-printpage" : "nox-mv1"}>{/* ★B4-c 裁定223（H37）: 確定シフトタブだけ印刷隔離（.nox-print 以外は印刷時に落ちる） */}
-      <PageHead eyebrow="SHIFT MANAGEMENT" title="シフト管理"
-        desc="申請、承認、出勤状況と人員充足をまとめて管理します。" />
+      <PageHead eyebrow="SHIFT MANAGEMENT" title="シフト管理" helpBtn />{/* ★ヘルプの窓 段 1（相談役 12/14 夜）: 見出しの横に窓の入口・説明の字は消した */}
       <Toast msg={msg} />
       {/* ★裁定590 Q14（12/7 夜・R2a）: 未提出の人へのお知らせ（催促）の窓は外した */}
       {/* ★0154 D4: 精算調整モーダル（委託のみ・成功＝同じ枠に success） */}

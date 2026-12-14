@@ -322,6 +322,7 @@
     "verify:nox-ar-deduct": "tsx scripts/verify-nox-ar-deduct.ts",
     "verify:nox-help": "tsx scripts/verify-nox-help.ts",
     "verify:nox-help-entry": "tsx scripts/verify-nox-help-entry.ts",
+    "verify:nox-help-win": "tsx scripts/verify-nox-help-win.ts",
     "verify:nox-help-suggest": "tsx scripts/verify-nox-help-suggest.ts",
     "verify:nox-ops-more-frame": "tsx scripts/verify-nox-ops-more-frame.ts",
     "verify:nox-small-1211": "tsx scripts/verify-nox-small-1211.ts",

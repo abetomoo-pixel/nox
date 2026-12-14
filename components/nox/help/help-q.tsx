@@ -24,7 +24,29 @@ export const HELP_Q_CSS = `
 .nox-helpq-msg { margin: 6px 0 0; font-size: 14px; color: var(--ink); text-align: center; }
 `;
 
-type Got = { x: HelpQaLite; a: HelpQaAnswer } | "loading" | "err";
+export type HelpGot = { x: HelpQaLite; a: HelpQaAnswer } | "loading" | "err";
+type Got = HelpGot;
+
+/** ★ヘルプの窓 段 1（相談役 12/14 夜）: 答えの中身（質問・短い答え・開く画面・確認すること）。箇所の［？］の窓と、画面のヘルプの窓の両方で使う（見た目は前のまま） */
+export function HelpAnswerBody({ got, plan }: { got: HelpGot; plan: ReturnType<typeof helpOpenPlanOf> | null }) {
+  const ok = got !== "loading" && got !== "err" ? got : null;
+  return (
+    <>
+      {got === "loading" && <p className="nox-helpq-msg" data-help-q-loading="1">答えを読んでいます…</p>}
+      {got === "err" && <p className="nox-helpq-msg" data-help-q-err="1">答えを読めませんでした</p>}
+      {ok && (
+        <>
+          <p className="nox-helpq-q">{ok.x.質問}</p>
+          {ok.a.短い答え && <p className="nox-helpq-a" data-help-q-text="1">{ok.a.短い答え}</p>}
+          {ok.a.画面 && plan && plan.kind !== "deny" && (
+            <div className="nox-help-rd-center" data-help-q-screen={ok.a.画面.path}><a className="nox-help-rd-btn" href={plan.href} {...HELP_NEWTAB_PROPS}>{helpOpenLabelOf(ok.x.印)}（{ok.a.画面.名前}・別のタブ）</a></div>
+          )}
+          {ok.a.確認すること.length > 0 && (<><p className="nox-helpq-h">うまくいかないときに確認すること</p><ul className="nox-helpq-list" data-help-q-checks="1">{ok.a.確認すること.map((c) => <li key={c}>{c}</li>)}</ul></>)}
+        </>
+      )}
+    </>
+  );
+}
 
 /** 店の端末か（/kiosk の下・本人セッション） */
 export function helpKioskOf(el: Element | null): boolean {
@@ -63,18 +85,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL }: { nx
             <HelpInquiryBody session={session} x={ok ? ok.x : null} from={here} kiosk={kiosk} />
           ) : (
             <div data-help-q-answer={no}>
-              {got === "loading" && <p className="nox-helpq-msg" data-help-q-loading="1">答えを読んでいます…</p>}
-              {got === "err" && <p className="nox-helpq-msg" data-help-q-err="1">答えを読めませんでした</p>}
-              {ok && (
-                <>
-                  <p className="nox-helpq-q">{ok.x.質問}</p>
-                  {ok.a.短い答え && <p className="nox-helpq-a" data-help-q-text="1">{ok.a.短い答え}</p>}
-                  {ok.a.画面 && plan && plan.kind !== "deny" && (
-                    <div className="nox-help-rd-center" data-help-q-screen={ok.a.画面.path}><a className="nox-help-rd-btn" href={plan.href} {...HELP_NEWTAB_PROPS}>{helpOpenLabelOf(ok.x.印)}（{ok.a.画面.名前}・別のタブ）</a></div>
-                  )}
-                  {ok.a.確認すること.length > 0 && (<><p className="nox-helpq-h">うまくいかないときに確認すること</p><ul className="nox-helpq-list" data-help-q-checks="1">{ok.a.確認すること.map((c) => <li key={c}>{c}</li>)}</ul></>)}
-                </>
-              )}
+              <HelpAnswerBody got={got} plan={plan} />
               {!kiosk && (
                 <div className="nox-help-rd-foot" data-help-q-foot="1">
                   <button type="button" className="nox-help-rd-btn" onClick={() => setView("inquiry")} data-help-q-inquiry="1">解決しないので問い合わせる</button>

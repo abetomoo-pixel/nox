@@ -19,7 +19,8 @@ export const HELP_INQUIRY_CSS = `
 .nox-help-iq-status { margin: 10px 0 0; font-size: 14px; color: var(--ink); text-align: center; min-height: 1em; }
 `;
 
-export default function HelpInquiryBody({ session, x, from, kiosk = false, onSent }: {
+export default function HelpInquiryBody({ session, x, from, kiosk = false, onSent, pick = null }: {
+  /** ★ヘルプの窓 段 1: 添え行の「選んだ困りごと」（画面のヘルプの窓から来た時だけ） */ pick?: string | null;
   /** 窓を開いた時に聞いた人（読めない間は null＝ログインしていない扱い） */ session: HelpSession | null;
   /** 関係する質問（答えの窓から開いた時だけ） */ x: Pick<HelpQaLite, "番号" | "質問"> | null;
   /** 直前の画面（/help?from= か、箇所の［？］の今の道） */ from: string | null;
@@ -38,7 +39,7 @@ export default function HelpInquiryBody({ session, x, from, kiosk = false, onSen
   };
   const send = async () => {
     setSending(true); setStatus("");
-    const body = helpInquiryBodyOf(text, helpInquiryAutoOf({ role: sess.role, plan: sess.plan ?? null, from, x }));
+    const body = helpInquiryBodyOf(text, helpInquiryAutoOf({ role: sess.role, plan: sess.plan ?? null, from, x, pick }));
     const r = await sendHelpInquiry(sess, x, body);
     setSending(false);
     if (r.ok) { setSentId(r.id); setStatus(`送りました（番号 ${r.id.slice(0, 8)}）`); onSent?.(r.id); } else setStatus(r.text);
