@@ -9,7 +9,7 @@ import InfoTip from "@/components/ui/info-tip";
 import HelpWin from "@/components/nox/help/help-win";
 import HelpInquiryBody from "@/components/nox/help/help-inquiry";
 import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
-import { helpFromParamOf, helpOpenLabelOf, helpOpenPlanOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
+import { helpFromParamOf, helpOpenLabelOf, helpOpenPlanOf, helpSamePathOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
 import { helpSpotNxOf } from "@/lib/nox/help/spots";
 import { HELP_ENTRY_ALL, HELP_NEWTAB_PROPS } from "@/lib/nox/help/entry";
 
@@ -21,6 +21,8 @@ export const HELP_Q_CSS = `
 .nox-helpq-a { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
 .nox-helpq-h { margin: 16px 0 6px; font-size: 14px; font-weight: 800; color: var(--ink); }
 .nox-helpq-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.75; color: var(--ink); }
+.nox-helpq-steps { margin: 0; padding-left: 24px; font-size: 14px; line-height: 1.75; color: var(--ink); overflow-wrap: anywhere; display: grid; gap: 6px; }
+.nox-helpq-open { white-space: normal; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; text-align: center; height: auto; line-height: 1.5; }
 .nox-helpq-msg { margin: 6px 0 0; font-size: 14px; color: var(--ink); text-align: center; }
 `;
 
@@ -28,7 +30,9 @@ export type HelpGot = { x: HelpQaLite; a: HelpQaAnswer } | "loading" | "err";
 type Got = HelpGot;
 
 /** ★ヘルプの窓 段 1（相談役 12/14 夜）: 答えの中身（質問・短い答え・開く画面・確認すること）。箇所の［？］の窓と、画面のヘルプの窓の両方で使う（見た目は前のまま） */
-export function HelpAnswerBody({ got, plan }: { got: HelpGot; plan: ReturnType<typeof helpOpenPlanOf> | null }) {
+//   ★夜便 2 A（相談役 12/14 夜）: 答えは qa の「答え」の行を 1 行ずつ番号を付けて縦に（行が 1 つの時は 1 段）。here（今いる画面の道）と開く画面が同じ道の時は「この画面を開く」を出さない。
+//   noQ＝質問の文を出さない（画面のヘルプの窓は見出しが選んだ字＝2 段にしない）。
+export function HelpAnswerBody({ got, plan, here = null, noQ = false }: { got: HelpGot; plan: ReturnType<typeof helpOpenPlanOf> | null; here?: string | null; noQ?: boolean }) {
   const ok = got !== "loading" && got !== "err" ? got : null;
   return (
     <>
@@ -36,10 +40,12 @@ export function HelpAnswerBody({ got, plan }: { got: HelpGot; plan: ReturnType<t
       {got === "err" && <p className="nox-helpq-msg" data-help-q-err="1">答えを読めませんでした</p>}
       {ok && (
         <>
-          <p className="nox-helpq-q">{ok.x.質問}</p>
-          {ok.a.短い答え && <p className="nox-helpq-a" data-help-q-text="1">{ok.a.短い答え}</p>}
-          {ok.a.画面 && plan && plan.kind !== "deny" && (
-            <div className="nox-help-rd-center" data-help-q-screen={ok.a.画面.path}><a className="nox-help-rd-btn" href={plan.href} {...HELP_NEWTAB_PROPS}>{helpOpenLabelOf(ok.x.印)}（{ok.a.画面.名前}・別のタブ）</a></div>
+          {!noQ && <p className="nox-helpq-q">{ok.x.質問}</p>}
+          {ok.a.答えの行 && ok.a.答えの行.length > 1
+            ? <ol className="nox-helpq-steps" data-help-q-text="1" data-help-q-steps={ok.a.答えの行.length}>{ok.a.答えの行.map((l, i) => <li key={i}>{l}</li>)}</ol>
+            : ok.a.短い答え && <p className="nox-helpq-a" data-help-q-text="1">{ok.a.短い答え}</p>}
+          {ok.a.画面 && plan && plan.kind !== "deny" && !helpSamePathOf(ok.a.画面.path, here) && (
+            <div className="nox-help-rd-center" data-help-q-screen={ok.a.画面.path}><a className="nox-help-rd-btn nox-helpq-open" href={plan.href} {...HELP_NEWTAB_PROPS}>{helpOpenLabelOf(ok.x.印)}（{ok.a.画面.名前}・別のタブ）</a></div>
           )}
           {ok.a.確認すること.length > 0 && (<><p className="nox-helpq-h">うまくいかないときに確認すること</p><ul className="nox-helpq-list" data-help-q-checks="1">{ok.a.確認すること.map((c) => <li key={c}>{c}</li>)}</ul></>)}
         </>
@@ -85,7 +91,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL }: { nx
             <HelpInquiryBody session={session} x={ok ? ok.x : null} from={here} kiosk={kiosk} />
           ) : (
             <div data-help-q-answer={no}>
-              <HelpAnswerBody got={got} plan={plan} />
+              <HelpAnswerBody got={got} plan={plan} here={typeof window !== "undefined" ? window.location.pathname : null} />
               {!kiosk && (
                 <div className="nox-help-rd-foot" data-help-q-foot="1">
                   <button type="button" className="nox-help-rd-btn" onClick={() => setView("inquiry")} data-help-q-inquiry="1">解決しないので問い合わせる</button>

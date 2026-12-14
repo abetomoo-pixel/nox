@@ -20,7 +20,7 @@ export const helpQaBadgeOf = (m: HelpQaMark): { text: string; tone: "ok" | "none
 export type HelpQaLite = { 鍵: string; 番号: string; 質問: string; 別の言い方: string[]; 分け方: string; 印: HelpQaMark; 塊: string };
 /** 窓を開いた時に読む答え。記事＝元の記事（題つき・束に無い物は null）・近い質問＝鍵の並び */
 export type HelpQaAnswer = {
-  鍵: string; 対象: string[]; 短い答え: string; 画面: { 名前: string; path: string; 役: string[] } | null; 確認すること: string[];
+  鍵: string; 対象: string[]; 短い答え: string; /** ★ヘルプの窓 段 1 の直し（相談役 12/14 夜便 2 A-1）: qa の「答え」の行（1 行ずつ番号を付けて縦に出す・無い時は短い答えを 1 段で） */ 答えの行?: string[]; 画面: { 名前: string; path: string; 役: string[] } | null; 確認すること: string[];
   記事: { id: number; 題: string } | null; 近い質問: string[];
 };
 /** 1 問の全部（server の側だけで持つ） */
@@ -74,7 +74,7 @@ function qaAnsOf(v: unknown): Ans | null {
   const g = isObj(v["開く画面"]) ? v["開く画面"] : null; const name = g ? str(g["名"]) : null; const p = g ? str(g["path"]) : null;
   const arts = Array.isArray(v["元の記事"]) ? v["元の記事"].filter((n): n is number => typeof n === "number" && Number.isInteger(n)) : [];
   return {
-    対象: strs(v["だれ向け"]), 短い答え: ans.join(""), 画面: name && p && helpQaPathOk(p) ? { 名前: name, path: p, 役: [] } : null,
+    対象: strs(v["だれ向け"]), 短い答え: ans.join(""), 答えの行: ans, 画面: name && p && helpQaPathOk(p) ? { 名前: name, path: p, 役: [] } : null,
     確認すること: strs(v["確認すること"]), 記事: arts[0] ?? null, 近い質問: strs(v["近い質問"]).filter((n) => HELP_QA_NO_RE.test(n)),
   };
 }
@@ -125,7 +125,12 @@ export const helpQaLiteOf = (x: HelpQa): HelpQaLite => ({ 鍵: x.鍵, 番号: x.
 /** 塊の名ごとの答え（route が返す形＝{ 鍵: 答え }） */
 export const helpQaChunkOf = (list: HelpQa[], chunk: string): Record<string, HelpQaAnswer> => Object.fromEntries(list.filter((x) => x.塊 === chunk).map((x) => [x.鍵, helpQaAnswerOf(x)]));
 export const helpQaChunksOf = (list: HelpQa[]): string[] => [...new Set(list.map((x) => x.塊))];
-export const helpQaAnswerOf = (x: HelpQa): HelpQaAnswer => ({ 鍵: x.鍵, 対象: x.対象, 短い答え: x.短い答え, 画面: x.画面, 確認すること: x.確認すること, 記事: x.記事, 近い質問: x.近い質問 });
+export const helpQaAnswerOf = (x: HelpQa): HelpQaAnswer => ({ 鍵: x.鍵, 対象: x.対象, 短い答え: x.短い答え, ...(x.答えの行 && x.答えの行.length > 1 ? { 答えの行: x.答えの行 } : {}), 画面: x.画面, 確認すること: x.確認すること, 記事: x.記事, 近い質問: x.近い質問 });
+/** ★夜便 2 A-2: 開く画面が今いる画面と同じ道か（? の後は見ない・末の / は外す） */
+export const helpSamePathOf = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  const p = (x: string) => x.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
+  return !!a && !!b && p(a) === p(b);
+};
 /** 記事のページが探す欄に触れた時に読む軽い一覧（/help/qa-list）を確かめる（形の違う行は外す・全体が違えば null） */
 export const HELP_QA_LIST_URL = "/help/qa-list";
 export function helpQaLiteListParseOf(j: unknown): HelpQaLite[] | null {
@@ -141,7 +146,7 @@ export function helpQaAnswerParseOf(j: unknown, key: string): HelpQaAnswer | nul
   if (!isObj(j) || j["鍵"] !== key || typeof j["短い答え"] !== "string") return null;
   const g = isObj(j["画面"]) ? j["画面"] : null; const a = isObj(j["記事"]) ? j["記事"] : null;
   return {
-    鍵: key, 対象: strs(j["対象"]), 短い答え: j["短い答え"] as string, 確認すること: strs(j["確認すること"]), 近い質問: strs(j["近い質問"]).filter((k) => HELP_QA_KEY_RE.test(k)),
+    鍵: key, 対象: strs(j["対象"]), 短い答え: j["短い答え"] as string, ...(strs(j["答えの行"]).length > 1 ? { 答えの行: strs(j["答えの行"]) } : {}), 確認すること: strs(j["確認すること"]), 近い質問: strs(j["近い質問"]).filter((k) => HELP_QA_KEY_RE.test(k)),
     画面: g && str(g["名前"]) && str(g["path"]) && helpQaPathOk(str(g["path"])!) ? { 名前: str(g["名前"])!, path: str(g["path"])!, 役: strs(g["役"]) } : null,
     記事: a && typeof a["id"] === "number" && str(a["題"]) ? { id: a["id"] as number, 題: str(a["題"])! } : null,
   };

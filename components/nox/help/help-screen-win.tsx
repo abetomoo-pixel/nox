@@ -49,7 +49,7 @@ export default function HelpScreenWin({ menu, from, picks, onClose }: { menu: st
   const plan = ok ? helpOpenPlanOf(ok.a.画面, sess) : null;
   const picked = picks.find((p) => p.問 === st.pick) ?? null;
   return (
-    <HelpWin kind={"screen-" + step} title={helpWinTitleOf(step, menu)} onClose={close} onBack={step === "answer" || step === "inquiry" ? () => act({ t: "back" }) : null}>
+    <HelpWin kind={"screen-" + step} title={helpWinTitleOf(step, menu, picked?.字 ?? null)} onClose={close} onBack={step === "answer" || step === "inquiry" ? () => act({ t: "back" }) : null}>
       <style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS + HELP_SCREEN_WIN_CSS }} />
       {step === "list" && (
         <div data-help-screen-win-list={picks.length}>
@@ -65,7 +65,7 @@ export default function HelpScreenWin({ menu, from, picks, onClose }: { menu: st
       )}
       {step === "answer" && (
         <div data-help-screen-win-answer={st.pick ?? ""}>
-          <HelpAnswerBody got={got} plan={plan} />
+          <HelpAnswerBody got={got} plan={plan} here={from} noQ />
           <div className="nox-help-win-foot2" data-help-screen-win-foot="1">
             <button type="button" className="nox-help-rd-fill" onClick={() => { act({ t: "solved" }); logHelpEvent(key.current, from, "answer_ok", st.pick); }} data-help-screen-win-solved="1">{HELP_WIN_SOLVED}</button>
             <button type="button" className="nox-help-rd-btn" onClick={() => { act({ t: "inquiry" }); logHelpEvent(key.current, from, "answer_ng", st.pick); }} data-help-screen-win-notsolved="1">{HELP_WIN_NOT_SOLVED}</button>

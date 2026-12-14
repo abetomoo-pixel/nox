@@ -10,6 +10,7 @@
  */
 import fs from "node:fs";
 import { HELP_PICK_FALLBACK, HELP_PICK_MAX, helpScreenPicksOf, helpScreenQaMapOf } from "../lib/nox/help/entry";
+import { helpQaAnswerParseOf, helpSamePathOf } from "../lib/nox/help/qa";
 import { HELP_WIN_START, HELP_EVENT_STEPS, helpEventScreenOf, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct, type HelpWinState } from "../lib/nox/help/screen-win";
 import { helpScreenBtnLabelOf, helpScreenNameOf } from "../lib/nox/help/screen-name";
 import { helpInquiryAutoOf } from "../lib/nox/help/qa";
@@ -32,7 +33,7 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
   const f = run([{ t: "inquiry" }]);
   check("w(1c) list から直に inquiry（pick は null）→ 戻る → list", helpWinStepOf(f) === "inquiry" && f.pick === null && helpWinStepOf(run([{ t: "back" }], f)) === "list");
   check("w(1d) 形の違う番号は選べない・list で「解決した」は効かない・list で戻るは list", helpWinStepOf(run([{ t: "pick", no: "x" }])) === "list" && helpWinStepOf(run([{ t: "solved" }])) === "list" && helpWinStepOf(run([{ t: "back" }])) === "list");
-  check("w(1e) 段の見出し", helpWinTitleOf("list", "シフト") === "シフトで分からない時" && helpWinTitleOf("answer", "シフト") === "質問の答え" && helpWinTitleOf("inquiry", "シフト") === "問い合わせる" && helpWinTitleOf("done", "シフト") === "解決しました");
+  check("w(1e) 段の見出し", helpWinTitleOf("list", "シフト") === "シフトで分からない時" && helpWinTitleOf("answer", "シフト") === "質問の答え" && helpWinTitleOf("answer", "シフト", "人が足りない日がある") === "人が足りない日がある" && helpWinTitleOf("list", "シフト", "x") === "シフトで分からない時" && helpWinTitleOf("inquiry", "シフト") === "問い合わせる" && helpWinTitleOf("done", "シフト") === "解決しました");
 }
 // w(2)
 {
@@ -69,7 +70,7 @@ check("w(4) 画面の名前とボタンの字", helpScreenNameOf("/shift")?.menu
   check("w(5b) 段 1 はシフトだけ（PageHead の既定は false・helpBtn を渡すのは shift-board だけ）", ph.includes("helpBtn = false") && JSON.stringify(users) === JSON.stringify(withBtn), users);
   check("w(5c) シフトの見出しの下の説明の字を消した", !src("app/(manage)/shift/shift-board.tsx").includes("申請、承認、出勤状況と人員充足をまとめて管理します。"));
   const win = src("components/nox/help/help-screen-win.tsx");
-  check("w(5d) 窓の 4 段（list・answer・inquiry・done）と 2 つのボタン・答えの中身は箇所の［？］と同じ部品", ["data-help-screen-win-list", "data-help-screen-win-answer", "data-help-screen-win-solved", "data-help-screen-win-notsolved", "data-help-screen-win-done", "data-help-screen-win-none", "<HelpAnswerBody", "<HelpInquiryBody"].every((k) => win.includes(k)) && src("components/nox/help/help-q.tsx").includes("<HelpAnswerBody got={got} plan={plan} />"));
+  check("w(5d) 窓の 4 段（list・answer・inquiry・done）と 2 つのボタン・答えの中身は箇所の［？］と同じ部品", ["data-help-screen-win-list", "data-help-screen-win-answer", "data-help-screen-win-solved", "data-help-screen-win-notsolved", "data-help-screen-win-done", "data-help-screen-win-none", "<HelpAnswerBody", "<HelpInquiryBody"].every((k) => win.includes(k)) && src("components/nox/help/help-q.tsx").includes("<HelpAnswerBody got={got} plan={plan} here="));
   check("w(5e) AI の段は入れない（help-ai を読まない）", !/help-ai|api\/help\/ask/.test(win + btn));
 }
 // w(6)
@@ -86,6 +87,20 @@ check("w(4) 画面の名前とボタンの字", helpScreenNameOf("/shift")?.menu
 }
 // w(7)
 check("w(7) 760 以下は下からのシート（高さ 90vh・上の角だけ丸い）", /@media \(max-width: 760px\)[\s\S]*\.nox-help-win \{[^}]*height: 90vh[^}]*border-radius: 16px 16px 0 0/.test(src("components/nox/help/help-win.tsx")));
+
+// w(8) ★夜便 2 A（相談役 12/14 夜）: 答えの画面の直し
+{
+  const q = src("components/nox/help/help-q.tsx"); const win = src("components/nox/help/help-screen-win.tsx");
+  const two = { 番号: "NX-0001", だれ向け: ["店長"], 答え: ["一つ目。", "二つ目。"], 確認すること: [] };
+  const one = { 番号: "NX-0002", だれ向け: ["店長"], 答え: ["一つだけ。"], 確認すること: [] };
+  const p2 = helpQaAnswerParseOf(JSON.parse(JSON.stringify({ 鍵: "NX-0001", 短い答え: "一つ目。二つ目。", 答えの行: two.答え })), "NX-0001");
+  const p1 = helpQaAnswerParseOf(JSON.parse(JSON.stringify({ 鍵: "NX-0002", 短い答え: one.答え[0], 答えの行: one.答え })), "NX-0002");
+  check("w(8a) 答えの行は 2 行以上の時だけ持つ（1 行は短い答えの 1 段）", p2?.答えの行?.join("|") === "一つ目。|二つ目。" && p1 !== null && p1.答えの行 === undefined);
+  check("w(8b) 答えは番号付きの縦の並び（ol）・字は 14px のまま（小さくしない）", /<ol className="nox-helpq-steps"/.test(q) && /\.nox-helpq-steps \{[^}]*font-size: 14px/.test(q) && /\.nox-helpq-a \{[^}]*font-size: 14px/.test(q));
+  check("w(8c) 今いる画面と同じ道なら「この画面を開く」を出さない（? の後と末の / は見ない）", helpSamePathOf("/shift", "/shift?tab=make") && helpSamePathOf("/shift/", "/shift") && !helpSamePathOf("/shift", "/payroll") && !helpSamePathOf("/shift", null) && /!helpSamePathOf\(ok\.a\.画面\.path, here\)/.test(q) && /here=\{from\}/.test(win));
+  check("w(8d) 開くボタンは折り返す（390 の幅ではみ出さない）", /\.nox-helpq-open \{[^}]*white-space: normal[^}]*overflow-wrap: anywhere[^}]*max-width: 100%/.test(q) && q.includes("nox-help-rd-btn nox-helpq-open"));
+  check("w(8e) 画面のヘルプの窓は見出し＝選んだ字・質問の文を出さない（2 段にしない）・確認することは行がある時だけ", /helpWinTitleOf\(step, menu, picked\?\.字 \?\? null\)/.test(win) && /noQ \/>/.test(win) && /\{!noQ && <p className="nox-helpq-q">/.test(q) && q.includes("ok.a.確認すること.length > 0 &&"));
+}
 
 if (fails.length) { console.error(`verify:nox-help-win NG (${fails.length}/${pass + fails.length})`); for (const f of fails) console.error("  ✗ " + f); process.exit(1); }
 console.log(`verify:nox-help-win OK (${pass} checks)`);

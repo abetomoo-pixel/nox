@@ -66,7 +66,7 @@ check("g(2d) qa の元の記事に無い記事は 1 本 1 問（鍵 a＋記事�
   && HELP_QA_LIST_PATH === "docs/manual/build/qa_list.json" && helpQaChunkPathOf("07") === "docs/manual/build/qa/07.json");
 const lq = helpQaLiteOf(ql[0]); const ch = helpQaChunkOf(merged, "01");
 check("g(2e) 2 段の形：軽い一覧は 7 つの欄だけ（答えを持たない）・塊は { 鍵: 答え }（答えは探す字を持たない）・塊の名は 01〜20 と a", Object.keys(lq).join() === "鍵,番号,質問,別の言い方,分け方,印,塊" && Object.keys(ch).join() === "NX-0001,NX-0004"
-  && Object.keys(ch["NX-0001"]).join() === "鍵,対象,短い答え,画面,確認すること,記事,近い質問" && helpQaChunksOf(merged).join() === "01,02,a" && HELP_QA_CHUNK_RE.test("01") && HELP_QA_CHUNK_RE.test("a") && !HELP_QA_CHUNK_RE.test("../x") && helpQaChunkUrlOf("07") === "/help/qa/07");
+  && Object.keys(ch["NX-0001"]).filter((k) => k !== "答えの行").join() === "鍵,対象,短い答え,画面,確認すること,記事,近い質問" /* ★夜便 2 A-1: 答えの行（2 行以上の時だけ）を足した */ && helpQaChunksOf(merged).join() === "01,02,a" && HELP_QA_CHUNK_RE.test("01") && HELP_QA_CHUNK_RE.test("a") && !HELP_QA_CHUNK_RE.test("../x") && helpQaChunkUrlOf("07") === "/help/qa/07");
 check("g(2f) 窓で読んだ塊の 1 問を確かめる（無い・形の違い・鍵の違いは null・外へ飛ぶ path は画面ごと外す・近い質問は鍵の形だけ）", helpQaAnswerParseOf(JSON.parse(JSON.stringify(ch["NX-0001"])), "NX-0001")?.短い答え === ch["NX-0001"].短い答え
   && helpQaAnswerParseOf(undefined, "NX-0001") === null && helpQaAnswerParseOf(ch["NX-0001"], "NX-0004") === null && helpQaAnswerParseOf({ 鍵: "a1", 短い答え: "x", 画面: { 名前: "外", path: "https://x" }, 近い質問: ["../x", "NX-0001"] }, "a1")?.画面 === null
   && helpQaAnswerParseOf({ 鍵: "a1", 短い答え: "x", 近い質問: ["../x", "NX-0001"] }, "a1")?.近い質問.join() === "NX-0001" && HELP_QA_KEY_RE.test("a113") && !HELP_QA_KEY_RE.test("x"));
