@@ -18,6 +18,7 @@ import * as t from "@/lib/nox/ui/theme";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
 import { keepCallTextOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）: 「H様 山崎 10/23」
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2
 import { offDutyActionTextOf } from "@/lib/nox/shift/punch-mode"; // ★束 N1 門の前（決め 8-2）
 
 type Named = { customer_id: string; pos: number; name: string; bottle_names: string[] };
@@ -97,7 +98,7 @@ export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _l
   return (
     <div className="nox-cardtop" style={{ ...t.card, scrollMarginTop: 140 }} id="check-customers" data-check-customers="1">{/* ★便 X13-G W-3: 伝票上部のお客様名から飛ぶ先 */}
       <h3 style={t.cardTitle}>顧客</h3>
-      <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" }}>この伝票のお客様。最初の 1 人が来店のお客様（併存）になります。注文ごとのお客様は明細の「お客様」チップから付けます。</p>
+      <p style={{ margin: "0 0 10px" }} data-cc-q="1"><HelpQ spot="check.customers" /></p>{/* ★字の便 2: 説明は［？］NX-0457 へ */}
       {named === null && <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>—</p>}
       {named !== null && named.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>顧客はまだ付いていません。</p>}
       {named !== null && named.length > 0 && (
@@ -127,7 +128,7 @@ export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _l
       {/* キープ出し＝顧客の active なキープから 1 タップ（bottle_keep_out・冪等キーは押下ごと） */}
       {named !== null && named.length > 0 && keeps.length > 0 && (
         <div>
-          <div style={{ fontSize: 12, color: "var(--sub)", marginBottom: 6 }}>キープ出し（0 円の明細「キープ出し」を足します・在庫は減りません）</div>
+          <div style={{ fontSize: 12, color: "var(--sub)", marginBottom: 6 }}>キープ出し<HelpQ spot="check.keep_out" />{/* ★字の便 2: 括弧は［？］NX-0458 へ */}</div>
           <div style={{ display: "grid", gap: 6 }}>
             {keeps.map((k) => (
               <div key={k.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>

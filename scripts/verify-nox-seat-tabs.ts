@@ -57,7 +57,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
   check("rb(1-9) register-board の札 4 か所（床・席を選ぶ窓・伝票の上の帯・開卓の窓の見出し）・薄い字の行は 0", tagUses === 4 && !rb.includes('<div className="kind">{s.kind ??') && rb.includes('<div className="kind"><SeatKindTag kind={s.kind} /></div>') && rb.includes("return seat ? <SeatKindTag kind={seat.kind} /> : null;"), String(tagUses));
   check("rb(1-10) VIP の線＝床と席を選ぶ窓は isVipSeatOf で .vip・予約の来店の卓は inline の inset", rb.includes('isVipSeatOf(s.kind) ? "vip" : ""') && rb.includes('className={isVipSeatOf(s.kind) ? "nox-seat vip" : "nox-seat"}') && rp.includes('...(isVipSeatOf(s.kind) ? { boxShadow: "inset 0 2px 0 var(--gold)" } : {})'));
   check("rb(1-11) 予約の来店の卓＝札（選ばれたら inherit）・「（席種）」の字は撤去・data-rsv-seats は今のまま", rp.includes("{s.name}<SeatKindTag kind={s.kind} inherit={vSeat === s.id} />") && rp.includes('data-rsv-seats="1"') && !rp.includes("{s.name}{s.kind ? `（${s.kind}）` : \"\"}{r.seat_id === s.id"));
-  check("rb(1-12) 開卓の窓の見出しにだけ札（席名の前・「<卓名> を開卓」の字は今のまま）・札は register-board で 4 か所", rb.includes("<SeatKindTag kind={openSeatTarget.kind} />{\" \"}{openSeatTarget.name} を開卓</h3>"));
+  check("rb(1-12) 開卓の窓の見出しにだけ札（席名の前・「<卓名> を開卓」の字は今のまま）・札は register-board で 4 か所", rb.includes('<SeatKindTag kind={openSeatTarget.kind} />{" "}{openSeatTarget.name} を開卓<HelpQ spot="open.head" /></h3>') /* ★字の便 2 */);
   check("rb(1-6) 席種の値の CHECK（'卓','カウンター','VIP'）は 0005 から不変", src("supabase/migrations/0005_f1a_helper_fix_products_seats.sql").includes("kind        text check (kind in ('卓','カウンター','VIP')),"));
 }
 

@@ -25,3 +25,6 @@ export function vipExtPerExtensionOf(snap: unknown, people: number | null | unde
 
 /** 見積の表の下の注（足されるときだけ出す） */
 export const vipExtEstimateNoteOf = (perExtension: number): string => `延長 1 回ごとに VIP 料金（延長）¥${perExtension.toLocaleString("en-US")} が加わります（加算と合計に入っています）。`;
+
+/** ★字の便 2（伝票の画面・題 H）: 延長ごとの VIP 料金を状態の字で（説明は［？］NX-0453 へ） */
+export const vipExtStateOf = (perExtension: number): string => `VIP 料金（延長）¥${perExtension.toLocaleString("en-US")}／回`;

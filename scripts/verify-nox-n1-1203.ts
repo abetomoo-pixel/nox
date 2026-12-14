@@ -51,7 +51,7 @@ const css = src("app/globals.css"), pb = src("app/(manage)/payroll/payroll-board
 check("n1(5-1) 給与の明細の「状態」の列＝≥900 で右に貼る（th:last-child と td.c-ops）・開いた行は is-sel の地・≤1279 の 7 列の式はそのまま", css.includes(".nox-paytable.v365 thead th:last-child, .nox-paytable.v365 td.c-ops { position: sticky; right: 0;") && css.includes(".nox-paytable.v365 tr.is-sel td.c-ops { background: var(--card2); }") && pb.includes('className={detailCast === r.castId ? "is-sel" : undefined}') && css.includes(".nox-paycols > aside { position: static !important;"));
 
 // 6
-check("n1(6-1) 74＝明細の見出しの下の字（入金の後も行は足せる・消せない）・旧い字は残っていない", rb.includes("入金の後も行は足せます（足した分は残額に入ります）。入金の後は行を消せません（取消からやり直します）。") && !rb.includes("入金後は訂正できません（取消からやり直します）"));
+check("n1(6-1) 74＝明細の見出しの下の字（入金の後も行は足せる・消せない）・旧い字は残っていない", rb.includes('明細<HelpQ spot="check.lines" /></h3>') /* ★字の便 2: 明細の説明は［？］NX-0135 へ */ && !rb.includes("入金後は訂正できません（取消からやり直します）"));
 
 // 7
 const pr = src("app/(manage)/master/pricing/pricing-board.tsx");

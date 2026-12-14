@@ -21,7 +21,7 @@ import { payBreakdownRowsOf } from "@/lib/nox/register/pay-breakdown"; // ★入
 import { discountArgsOf, discountRateTextOf, payDiscountBaseOf, payDiscountKeyOf, payDiscountModesFor, payDiscountPreviewOf, payDiscountRatesOf, payDiscountRowTextOf, payReceiveOf, PAY_DISCOUNT_BASE_SHORT } from "@/lib/nox/rules-0175/pay-discount"; // ★0187（便 CASH・M-17・2026-10-27 夜）: 入金ごとの割引と受け取る額（フラグ配下）
 import { extGuideLabelOf, extGuidePriceOf, extGuideRowsOf, type ExtSnapItem } from "@/lib/nox/register/ext-guide";
 import ExtEstimateTable from "@/components/nox/ext-estimate-table"; // ★便 B M-70（2026-11-04）: 延長シミュレーション（表）
-import { vipExtEstimateNoteOf, vipExtPerExtensionOf, vipLineLabelOf, type VipExtSnap } from "@/lib/nox/register/vip-ext"; // ★332: VIP 料金の「延長 1 回あたり」（見積と明細の語）
+import { vipExtStateOf, vipExtPerExtensionOf, vipLineLabelOf, type VipExtSnap } from "@/lib/nox/register/vip-ext"; // ★332: VIP 料金の「延長 1 回あたり」（見積と明細の語）
 import { EXT_ESTIMATE_TITLE, extAddedBlocksOf, extEstimatePatternsOf } from "@/lib/nox/register/ext-estimate"; // ★便 B M-70: 延長 1〜3 回後の合計（会計と同じ関数） // ★0187（便 EXT）: 延長のご案内（お客様向け全画面・フラグ配下）
 import Fold from "@/components/ui/fold"; // ★M-136: 折りたたみの共通部品（カスタム明細・割引・無料）
 import ReceiptPrintSheet from "@/components/nox/receipt-print"; // ★便 GV-C C-13: 領収書の印字実体（共用）
@@ -37,7 +37,7 @@ import { useTapBatch } from "@/lib/nox/ui/use-tap-batch";
 import { groupProducts } from "@/lib/nox/ui/product-groups";
 import * as t from "@/lib/nox/ui/theme";
 import { defaultWeights, redistribute, renormalizeKeepZeros, weightsAfterRemovalOf, removeShareConfirmTextOf, NOM_X_CLOSED_REASON, NOM_X_DAY_CLOSED_REASON, weightKindsOf, dohanShareOf } from "@/lib/nox/nom-shares"; // ★裁定462（M-121）★b1（12/9・決め D3）: weightKindsOf＝既定分配でフリー＋同伴の人を本指名の側で数える（等分の店は今のまま）
-import { activeIdsOf, endedPayloadOf, moveConfirmTextOf, SEAT_FREE_INFO, SEAT_FREE_NOTE, seatRowsOf, seatTimeTextOf, servingMarkOf, servingSeatMapOf, shareCardIdsOf } from "@/lib/nox/register/seat-roster";
+import { activeIdsOf, endedPayloadOf, moveConfirmTextOf, SEAT_FREE_NOTE, seatRowsOf, seatTimeTextOf, servingMarkOf, servingSeatMapOf, shareCardIdsOf } from "@/lib/nox/register/seat-roster";
 import NomConflictDialog from "@/components/nox/nom-conflict-dialog"; // ★裁定415（S-7）: 指名かぶり＝指名は必ず入れ、席だけ聞く // ★便 S（S-6）: 一覧常時表示・フリーの席の節・他卓からの付け回し
 import CastAvatar from "@/components/ui/cast-avatar";
 import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
@@ -46,7 +46,7 @@ import ReservationPanel from "./reservation-panel";
 import DrinkClaimQueue from "./drink-claim-queue";
 import BottleKeepPanel from "./bottle-keep-panel";
 import { mdJa } from "@/lib/nox/register/closed-void"; // ★食い違い 39: 前の営業日の伝票の窓の見出し
-import { extSwitchDoneV2Of, EXT_SWITCH_TITLE_V2, EXT_SWITCH_BAD_RULE_V2 } from "@/lib/nox/register/e2-time"; // ★EXT2 版 2（V2・U2＝版で出し分け・案）: 別の行（ほかの束が触る 69〜76 行の import の塊に当てない）
+import { extSwitchDoneV2Of, EXT_SWITCH_BAD_RULE_V2 } from "@/lib/nox/register/e2-time"; // ★EXT2 版 2（V2・U2＝版で出し分け・案）: 別の行（ほかの束が触る 69〜76 行の import の塊に当てない）
 import ClosedChecksPanel from "./closed-checks-panel"; // ★裁定514-2（#63／#39）: 会計を完了した伝票の取消（店長以上・★裁定526・527＝締めた日も画面では止めない／領収書を先に取り消してから伝票）と、領収書を後から出す入口
 import { keptLineIdsOf } from "@/lib/nox/register/kept-lines"; // ★裁定314（便 AB-7）: キープ済みの行の判定（check_line_id の一致）
 import LineKeepButton from "@/components/nox/line-keep-button";
@@ -3440,7 +3440,7 @@ export default function RegisterBoard({
         <Modal onClose={() => setExtEstimateOpen(false)} maxWidth={520}>
           <h3 style={{ margin: "0 0 10px" }}>{EXT_ESTIMATE_TITLE}（セット {check.set_min}分・{timeMode === "auto" ? "自動延長" : "手動延長"}）</h3>
           <ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />
-          {vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="popover">{vipExtEstimateNoteOf(vipExtPerExt)}</p>}{/* ★332 */}
+          {vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="popover">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}
           <div className="nox-actions" style={{ marginTop: 10 }}><button type="button" style={btnLight} onClick={() => setExtEstimateOpen(false)}>閉じる</button></div>
         </Modal>
       )}
@@ -3581,7 +3581,7 @@ export default function RegisterBoard({
           })()}
           {mig0281On() && leaves.length > 0 && <span className="nox-stpill" data-leave-count={leaves.reduce((a, x) => a + x.n, 0)} title={leaves.map((x) => `${hhmmOf(new Date(x.left_at).getTime())} ${x.n}名${x.mode === "share" ? "（会計" + x.pay_group + "）" : "（記録だけ）"}`).join("・")}>途中でお帰り {leaves.reduce((a, x) => a + x.n, 0)}名</span>}
           {/* ★便 P173（裁定386・0173）: セット終了後の人数変更＝セット料金は引き直さない（＋は店設定 join_mode＝合流セット行／延長のみ・−は不変） */}
-          {check.set_frozen && <span className="nox-stpill" data-set-frozen="1" title={setFrozenNoteOf(true) ?? ""}>セット確定</span>}
+          {check.set_frozen && <span className="nox-stpill" data-set-frozen="1">セット確定</span>}
           {check.status === "open" && (
             // ★裁定183（v12.1 R13）: 表記をモック「滞在92分」形式へ（値・計算は不変）
             <span className="stay">滞在<span className="num">{elapsedMin(check.started_at, nowMs)}</span>分</span>
@@ -3619,10 +3619,10 @@ export default function RegisterBoard({
             return (
               <span style={{ position: "relative", display: "inline-flex" }} data-ext-pattern="1">
                 <button type="button" style={{ ...btnLight, opacity: extRuleBusy ? 0.45 : 1 }} disabled={extRuleBusy} aria-expanded={extAutoMenu}
-                  title={check.ext_rule_ver === 2 ? EXT_SWITCH_TITLE_V2 : "自動延長の延長パターン（切替は確定済みの延長を新単価で引き直します）"} /* ★EXT2 版 2（V2・U2・案） */
+                  aria-label="延長パターン" /* ★字の便 2（伝票の画面）: title の説明は［？］NX-0452 へ */ /* ★EXT2 版 2（V2・U2・案） */
                   onClick={() => setExtAutoMenu((v) => !v)}>
                   延長パターン: {cur?.label ?? `${check.ext_min}分 ${yen(check.ext_fee)}`} ▾
-                </button>
+                </button><HelpQ spot="check.ext_pattern" />
                 {extAutoMenu && mig0224On() && (/* ★0224（裁定508（提案））: 延長パターンの数の上限なし＝8〜12 本でも選べる形（今の時間帯に合うもの→時間帯なし→ほかの時間帯・見出し・時間帯の表記・高さを抑えてスクロール） */
                   <span style={{ position: "absolute", top: "100%", right: 0, marginTop: 4, zIndex: 30, display: "flex", flexDirection: "column", gap: 2, padding: 6,
                     background: "var(--card)", border: "1px solid var(--line2)", borderRadius: 9, boxShadow: "0 10px 30px rgba(0,0,0,.4)", minWidth: 220, ...EXT_PICKER_BOX_STYLE }} data-ext-picker="auto">
@@ -3806,17 +3806,13 @@ export default function RegisterBoard({
         {dtab === "nom" && (<>
         {orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 は指名の名簿・席の操作を出さない（お客様とキープ出しは残す） */
           <div className="nox-cardtop" style={card} data-order-only-nom="1">
-            <h3 style={t.cardTitle}>指名・席</h3>
-            <p style={{ fontSize: 12, color: "var(--sub)", margin: 0, lineHeight: 1.7 }}>指名・人数・延長・席の移動・相席・明細の削除は、会計まで許可のある人が行います。</p>
+            <h3 style={t.cardTitle}>指名・席<HelpQ spot="open.nom_stage1" /></h3>{/* ★字の便 2: 段階 1 の案内は［？］NX-0424 へ */}
           </div>
         )}
         {!orderOnly && (<div className="nox-cardtop" style={card}>
           {/* ★0124（裁定111-4）: 「本指名料を付ける/場内指名料を付ける」ボタン行と対象選択（feeCast）を撤去＝
               課金は下の行の種別トグルからの派生1本。モック autocharge v1 の cardhead 文言に追随。 */}
-          <h3 style={t.cardTitle}>指名</h3>
-          <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" }}>
-            キャストをタップして名簿へ追加します。種別を変更すると、対応する指名料・同伴料を自動で会計へ反映します。
-          </p>
+          <h3 style={{ ...t.cardTitle, marginBottom: 10 }}>指名<HelpQ spot="check.nom_kind" /></h3>{/* ★字の便 2: 説明は［？］NX-0454 へ */}
           {/* ★B3 裁定209〜211（#64・R43）: 候補一覧に出勤中／接客中／打刻・ランク名（cast_ranks が読めたロールのみ） */}
           <CastPicker
             casts={casts} photoUrls={photoUrls} seatedIds={seatedIds} todayIds={todayIds}
@@ -3868,15 +3864,7 @@ export default function RegisterBoard({
           <div className="nox-cardtop" style={{ ...card, overflow: "visible" }} data-nom-cards="1" data-table-casts="1">{/* ★裁定359（GV-7・便 GV-A）: キャスト 1 人＝1 カード（写真・名前・ランク 左／区分の切替 右）・選択中は金塗り・左帯＝区分色（本＝金／場内＝青／フリー＝灰）・常時表示は合計バーと「均等に分配」だけ・3 注記は ⓘ に畳む・自動加算は区分ボタン下に「¥3,000」のみ・341 の切替確認は行内のまま見出し「<名前> → 本指名」・同伴チップと % は右端・行の高さは従来の半分以下 */}
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
               <h3 style={{ ...t.cardTitle, margin: 0 }}>この卓のキャスト</h3>
-              <details className="nox-infofold" data-nom-info="1" style={{ fontSize: 11, color: "var(--sub)" }}>
-                <summary aria-label="分配率の注記" title="料金と実績を分離・件数換算は目安・変更時点で明細を同期" style={{ cursor: "pointer", listStyle: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, borderRadius: 999, border: "1px solid var(--line2)", fontWeight: 800 }}>ⓘ</summary>
-                <div className="nox-inset" style={{ padding: "9px 12px", margin: "6px 0 0", lineHeight: 1.7 }}>{/* ★331 幅（相談役 11/29 21:55）: 置き場所と幅は globals.css の .nox-infofold > .nox-inset（包む箱＝このカード・幅 min(360px, カードの幅 − 30px)）。カードは overflow を visible にして小窓を切らない（theme.card の hidden のままだとカードの下の端で切れる） */}
-                  <p style={{ margin: "0 0 4px" }}>{SEAT_FREE_INFO}</p>
-                  <p style={{ margin: 0 }}><b>料金と実績を分離</b>＝指名本数は種別ごとに1人1件で計上します。％は売上とバック金額の取り分にのみ効きます。</p>
-                  <p style={{ margin: "4px 0 0" }}>「本／場内／同伴」を変更した時点で実績と料金明細を同期します。注文タブの明細で指名料の行を「削除」すると、そのキャストは「この卓のキャスト」からも外れ、指名本数と指名バックが付かなくなります（同じキャストの同伴料の行が残っているときは外れません）。指名を残して指名料を無料にする店は、料金・会計 › 料金マスタ で指名料を 0 円にしてください。</p>{/* ★331（Agoora 2026-11-29・裁定557-3／111-4 の置き換え）: 取消すと名簿からも外れる・無料にして指名を残すときは料金の設定で 0 円＝文を実際の動きに合わせた（新しい操作は作らない） */}
-                  <p style={{ margin: "4px 0 0" }}>※件数換算は表示上の目安です（バック金額は比率で分配・指名本数は途中で外れたキャストの分も、その伝票の指名に数えます）。※延長しても指名本数は増えません（延長指名料を設定している店舗のみ、延長時に料金だけ自動追加します）。</p>
-                </div>
-              </details>
+              <span data-nom-info="1"><HelpQ spot="check.nom_share" /></span>{/* ★字の便 2: ⓘ の 4 段落は［？］NX-0455 へ */}
               {/* モック seatbadge 相当＝合計バッジ（total===100 ? ok : bad）・分配の人が居るときだけ */}
               {nomSelected.length > 0 && <span style={{ ...t.tag, whiteSpace: "nowrap", marginLeft: "auto",
                 color: nomTotalW === 100 ? "var(--ok)" : "var(--bad)",
@@ -3884,7 +3872,7 @@ export default function RegisterBoard({
                 合計{nomTotalW}%
               </span>}
             </div>
-            {nomSelected.length === 1 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }}>1 名のため 100% で固定です（指名本数には影響しません）。</p>}
+            {nomSelected.length === 1 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }} data-nom-fixed="1">100%（固定）</p>}
             {/* ★0121（裁定107）: 旧「free は weight=1 固定」は RPC ごと撤去＝全行に％入力（種別と％は独立）。 */}
             {nomSelected.map((ca) => {
               // ★R-2b: 種別・同伴はキャスト行の属性（裁定100・同時成立可＝裁定86-④）。
@@ -4015,19 +4003,16 @@ export default function RegisterBoard({
                 {/* ★裁定341（0169・便 P169＝X-13-29）: 場内→本指名の切替は非遡及が既定（切替前に出たドリンクは場内の率のまま）。切替記録がある本指名キャスト（店長以上）には既出ドリンクの率を本指名にするチェック。
                     ★裁定359: 切替確認は行内のまま・見出しは「<名前> → 本指名」・ボタンは副 48px 横並び（裁定369） */}
                 {kind === "hon" && nomRow?.kind_changed_at && isManagerUp && check.status === "open" ? (
-                  <label className="rateapply" style={{ display: "block", fontSize: 10.5, color: "var(--v2-muted)" }}
-                    title="切替前に出たドリンクは場内の率で計算されます（非遡及）。オンにすると全行を本指名の率で計算します（監査に残ります）">
+                  <label className="rateapply" style={{ display: "block", fontSize: 10.5, color: "var(--v2-muted)" }}>{/* ★字の便 2: title の説明は［？］NX-0456 へ */}
                     <input type="checkbox" checked={false} disabled={rateBusy || feeBusy} aria-label="この伝票の既出ドリンクも本指名の率にする"
                       onChange={(e) => { if (e.target.checked) void rateApply(ca.id, ca.name); }} />
-                    {" "}この伝票の既出ドリンクも本指名の率にする（切替前の {preN} 行は場内の率）
+                    {" "}この伝票の既出ドリンクも本指名の率にする（切替前の {preN} 行は場内の率）<HelpQ spot="check.nom_rate_switch" />
                   </label>
                 ) : null}
                 {rateDlg && rateDlg.castId === ca.id && (
                   <div className="nox-inset" role="dialog" aria-label="場内から本指名への切替" style={{ padding: "9px 12px", margin: "4px 0 0" }}>
                     <b style={{ fontSize: 13 }}>{ca.name} → 本指名</b>
-                    <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 6px", lineHeight: 1.6 }}>
-                      切替より前に出たドリンクは場内の率のまま計算します（既定）。
-                    </p>
+                    <p style={{ fontSize: 11, color: "var(--ink)", fontWeight: 700, margin: "4px 0 6px" }}>切替前のドリンク：場内の率<HelpQ spot="check.nom_rate_switch" /></p>
                     <label style={{ display: "block", fontSize: 11.5, margin: "0 0 8px" }}>
                       <input type="checkbox" checked={rateDlg.apply} aria-label="この伝票の既出ドリンクも本指名の率にする"
                         onChange={(e) => setRateDlg({ ...rateDlg, apply: e.target.checked })} />
@@ -4208,8 +4193,7 @@ export default function RegisterBoard({
             （手動ボタン廃止）。内訳は checks スナップ5列＋返値 jsonb。 */}
         {dtab === "pay" && check.ext_rule_ver === 2 && exts.length > 0 && (/* ★束 E-3（U1・裁定525-9・568-9）: 新しい版の伝票の延長の回＝取消（③）と訂正（同じ長さのパターン＝N9）。延長の行の「削除」は 'use ext cancel' で断られる＝ここから */
           <div className="nox-cardtop" style={card} data-ext-rounds="1">
-            <h3 style={{ ...t.cardTitle, margin: 0 }}>延長の回</h3>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0" }}>延長の打ち間違いは、回ごとに取り消すか、同じ長さのパターンに訂正します（入金のあった会計の回は直せません）。</p>
+            <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>延長の回<HelpQ spot="check.ext_rounds" /></h3>{/* ★字の便 2: 説明は［？］NX-0151 へ */}
             <table style={{ width: "100%", fontSize: 13 }}><tbody>
               {exts.map((e) => (
                 <tr key={e.id} data-ext-round={e.seq} data-ext-status={e.status}>
@@ -4246,11 +4230,11 @@ export default function RegisterBoard({
               セット <span style={t.num}>{yen(check.set_fee)}</span> / {check.set_min}分・
               延長 <span style={t.num}>{yen(check.ext_fee)}</span> / {check.ext_min}分・
               単位 {check.time_per === "person" ? "名（人数倍）" : "卓"}
-              <span style={{ display: "block", marginTop: 2 }}>この伝票を開いた時点の料金表で計算します（設定変更は次に開く伝票から）。</span>
+              <HelpQ spot="check.price_frozen" />{/* ★字の便 2: 料金表の説明は［？］NX-0462 へ */}
               <span style={{ display: "block", marginTop: 2 }}>
                 {aGate /* ★門 10（1-a・相談役 12/12 23:40）: 先払い（leave_id あり）だけの時は出さない＝時間料金は先払いの後も反映される（check_time_charge_apply は先払いを数えない） */
                   ? "入金済みのため時間料金は凍結されています（訂正は取消から）。"
-                  : "会計タブを開いた時点の経過分で自動反映されます。"}
+                  : null}{!aGate && <HelpQ spot="check.time_auto" />}{/* ★字の便 2: 自動反映の説明は［？］NX-0152 へ・入金済みの断りは残す */}
               </span>
             </p>
             {timeCalc && (
@@ -4267,7 +4251,7 @@ export default function RegisterBoard({
               </div>
             )}
             {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 延長シミュレーション（自動店＝実時計の回数から・パターンごと） */
-              <div style={{ marginTop: 10 }} data-ext-estimate-card="auto"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="auto">{vipExtEstimateNoteOf(vipExtPerExt)}</p>}{/* ★332 */}</div>
+              <div style={{ marginTop: 10 }} data-ext-estimate-card="auto"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="auto">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}</div>
             )}
             {timeMsg && <Toast msg={timeMsg} style={{ margin: "8px 0 0" }} />}
           </div>
@@ -4291,10 +4275,7 @@ export default function RegisterBoard({
                 {mig0283On() && isManagerUp && !kioskNoms && prepayOnly && <span data-started-fix-prepay="1" style={{ fontSize: 11, color: "var(--sub)", marginLeft: 4 }}>{STARTED_AT_PREPAY_NOTE}</span>}{/* ★門 10（1-a・相談役 12/12 23:40）: 開始の時刻の直しは先払いの後も止めたまま（DB check_set_started_at も先払いを数える）＝断りの字だけ出す */}
               </span>
             </div>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0", lineHeight: 1.7 }}>
-              セット料金は開卓時に明細へ入っています。延長はお客様に確認のうえボタンで追加してください
-              （1回押すごとに1行・取り消しは注文タブの行削除）。
-            </p>
+            <p style={{ margin: "8px 0" }} data-time-manual-q="1"><HelpQ spot="check.time_manual" /></p>{/* ★字の便 2: 説明は［？］NX-0148 へ */}
             {/* R2-a（mig0098 R2-1）: ext_menu_snap が2件以上ならメニューボタン群（開栓時凍結の label・
                 p_rule_id 結線）・1件以下は現行の単一ボタン（p_rule_id なし＝既定スナップ）。
                 units（person 制の人数倍）はサーバが掛ける＝表示も同倍で合わせる。 */}
@@ -4347,7 +4328,7 @@ export default function RegisterBoard({
               </div>
             )}
             {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 延長シミュレーション（手動店＝追加済みの回数からの続き・パターンごと） */
-              <div style={{ marginTop: 10 }} data-ext-estimate-card="manual"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="manual">{vipExtEstimateNoteOf(vipExtPerExt)}</p>}{/* ★332 */}</div>
+              <div style={{ marginTop: 10 }} data-ext-estimate-card="manual"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="manual">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}</div>
             )}
             {extBtn.extend && mig0187On() && extGuideRows.length > 0 && (/* ★0187（便 EXT）: お客様に見せる全画面＝今の時間帯の延長時間を全部・タップで追加（確認 1 回）・主ボタン中央 */
               <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={btnLight} data-ext-guide-open="1" onClick={() => { setExtGuideConfirm(null); setExtGuide(true); }}>延長のご案内（お客様向け）</button></div>
@@ -4369,10 +4350,7 @@ export default function RegisterBoard({
               旧は h3 単独で、何をする面なのかの説明が無かった。文言は実装の挙動どおり（発明しない）。 */}
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
             <div>
-              <h3 style={{ ...t.cardTitle, margin: 0 }}>注文・セット料金</h3>
-              <p style={{ margin: "3px 0 0", fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>
-                商品をタップすると明細に追加されます。セット料金は開卓時に自動で入ります。
-              </p>
+              <h3 style={{ ...t.cardTitle, margin: 0 }}>注文・セット料金<HelpQ spot="check.order" /></h3>{/* ★字の便 2: 説明は［？］NX-0126 へ */}
             </div>
             {/* E8-1 ⑦: 英字テキスト入力 → 会計分けセグメント（A のみ時は「＋会計を分ける」だけを出す） */}
             {!orderOnly && <span style={{ marginLeft: "auto" }}>{groupSeg(prodGroup || "A", setProdGroup)}</span>}{/* ★0231（相談役 11/27 12:10）: 段階 1 は会計を分けない（会計 A に入る） */}
@@ -4459,13 +4437,14 @@ export default function RegisterBoard({
 
         {/* カスタム明細（kind/名称/価格）＝段R2 で会計タブへ移設（フォームの中身・送る引数は不変） */}
         {dtab === "pay" && (
-        <Fold key={allCovered ? "pay-custom-done" : "pay-custom"} name="pay-custom" title="カスタム明細を追加" summary="一覧に無い料金を 1 行足す（値引きは「割引・無料」）">{/* ★M-136: 折りたたみ（毎回は使わない） */}
+        <Fold key={allCovered ? "pay-custom-done" : "pay-custom"} name="pay-custom" title="カスタム明細を追加" summary="一覧に無い料金を 1 行足す">{/* ★M-136: 折りたたみ（毎回は使わない） */}
         <div>
+          <div style={{ margin: "0 0 6px" }} data-custom-q="1"><HelpQ spot="check.custom_line" /></div>{/* ★字の便 2: 値引きの括弧は［？］NX-0138 へ */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             {/* R-A2（0089）: 種別から「セット」を除去＝開卓時の自動行と手打ちの二重計上を封じる */}
             <SegSelect value={cKind} onChange={(v) => setCKind(v)}
             options={[["charge", "料金"], ["time", "延長"], ["custom", "その他"]] as const} />
-            <input placeholder="名称（例 貸切料金）" value={cName} onChange={(e) => setCName(e.target.value)} style={{ ...input, width: 170 }} />
+            <input placeholder="名称" value={cName} onChange={(e) => setCName(e.target.value)} style={{ ...input, width: 170 }} />
             {/* ★裁定253 R10: 金額欄に ¥／円 を添える（plan-editor の Unit と同形・値の扱いは不変） */}
             <UnitBox pre="¥" width={130}>{/* ★便 M5b M-50: ¥ は入力欄と一体の箱（円は付けない） */}
               <GroupedNumberInput value={cPrice} onChange={(v) => setCPrice(Number(v || 0))} style={{ ...input, width: "100%" }} ariaLabel="金額" />
@@ -4481,9 +4460,10 @@ export default function RegisterBoard({
         {/* 割引・無料（承認ワークフロー・F3c）＝段R2 で会計タブへ */}
         {dtab === "pay" && !castSelf && !(rules0175On() && !isManagerUp && staffDiscountLevelOf(storeSj) === 2) && (/* ★追補 2（裁定421 候補）: 2＝不可のスタッフにはカードごと出さない・★37（12/8）: キャスト本人にも出さない（キャストは常に不可＝裁定420） */
         <Fold key={allCovered ? "pay-discount-done" : "pay-discount"} name="pay-discount" defaultOpen={!allCovered && approvals.some((a) => a.status === "pending")} /* ★2026-11-13（相談役 A）: 残額 0 なら畳む（開けば使える） */ /* ★M-136: 承認待ちがあれば開いておく */
-          title={<>割引・無料（{isManagerUp ? "適用・承認" : rules0175On() && staffDiscountLevelOf(storeSj) === 1 ? `申請・上限 ${yen(staffDiscountCapOf(storeSj))} までは即時` : "申請"}）</>}
+          title={<>割引・無料</>} /* ★字の便 2: 括弧（適用・承認／申請・上限）は［？］NX-0459 へ */
           summary={approvals.length === 0 ? "申請なし" : `申請 ${approvals.length} 件（承認待ち ${approvals.filter((a) => a.status === "pending").length}）`}>
         <div data-staff-discount-level={rules0175On() ? staffDiscountLevelOf(storeSj) : undefined}>
+          <div style={{ margin: "0 0 6px" }} data-discount-q="1"><HelpQ spot="check.discount" /></div>
           {/* 申請（スタッフ can_register）／適用（owner/manager 直接）フォーム */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
             <SegSelect value={apType} onChange={(v) => setApType(v as "discount" | "free")}
@@ -4549,10 +4529,7 @@ export default function RegisterBoard({
               ★対象は商品行だけ＝セット料金・延長・承認割引は消えない（下の確認モーダルにも明記）。 */}
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
             <div>
-              <h3 style={{ ...t.cardTitle, margin: 0 }}>明細</h3>
-              <p style={{ margin: "3px 0 0", fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>
-                この伝票に入っている行。{mig0281On() ? "入金の後も行は足せます（足した分は残額に入ります）。入金のあった会計の行は消せません（取消からやり直します）。" : "入金の後も行は足せます（足した分は残額に入ります）。入金の後は行を消せません（取消からやり直します）。"}{/* ★束 E（裁定583・0281）（E-Q5）: 旗 true は会計ごと */}{/* ★束 N1（12/3・74 案 A）: check_add_line は入金の後も通す・check_remove_line は 'has payments'＝字を実際に合わせる（mig 無し） */}
-              </p>
+              <h3 style={{ ...t.cardTitle, margin: 0 }}>明細<HelpQ spot="check.lines" /></h3>{/* ★字の便 2: 説明は［？］NX-0135 へ */}
             </div>
             {(() => {
               const n = lines.filter((l) => CLEARABLE_KINDS.has(l.kind)).length;
@@ -4667,10 +4644,10 @@ export default function RegisterBoard({
                       )}
                       {/* ★便 P173（裁定386）: セット料金の行に「確定」（checks.set_frozen）・（裁定393）手数料行に「お客様負担」 */}
                       {l.fee_kind === "set" && check?.set_frozen && (
-                        <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>{setFrozenNoteOf(true)}</span>
+                        <span style={{ display: "block", fontSize: 11, color: "var(--ink)", fontWeight: 700, marginTop: 2 }} data-set-frozen-line="1">確定<HelpQ spot="check.set_frozen" /></span>
                       )}
                       {l.fee_kind === "pay_fee" && (
-                        <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>お客様負担（サービス料の対象外・キャスト売上に含めない）</span>
+                        <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>お客様負担<HelpQ spot="check.fee_line" /></span>
                       )}
                     </td>
                     {/* E8-1b F1: person 制の時間行は「×N名」（qty=units=人数の意味を明示） */}
@@ -4817,10 +4794,7 @@ export default function RegisterBoard({
               </div>
             );
           })()}
-          <h3 style={{ ...t.cardTitle, margin: "0 0 4px" }}>① 請求を確認（伝票グループ別）</h3>
-          <p style={{ margin: "0 0 8px", fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>
-            会計を分けている場合は、伝票ごとに残額を確認してから入金します。
-          </p>
+          <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>① 請求を確認（伝票グループ別）<HelpQ spot="check.groups" /></h3>{/* ★字の便 2: 説明は［？］NX-0160 へ */}
           <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
           <table style={{ borderCollapse: "collapse", fontSize: 13, marginBottom: 10 }}>
             <thead>
@@ -4859,10 +4833,7 @@ export default function RegisterBoard({
           </div>
           {/* B4 裁定(f): close フローの促し注記のみ（自動実行しない）。auto かつ open のときだけ表示。 */}
           {timeMode === "auto" && check.status === "open" && (
-            <p style={{ fontSize: 11.5, color: "var(--gold2)", margin: "10px 0 0", lineHeight: 1.6 }}>
-              時間制（自動）の店です。時間料金が未反映または古い可能性があります。
-              必要なら上の「時間料金を明細へ反映／更新」を押してから会計してください。
-            </p>
+            <p style={{ fontSize: 13, color: "var(--gold2)", fontWeight: 800, margin: "10px 0 0" }} data-time-stale="1">時間料金が古い<HelpQ spot="check.time_stale" /></p>
           )}
           {/* 動線改修v3: モック .payrow＝主ボタン＋戻るの2列（≤641 で下部 sticky・safe-area 対応）。
               ★会計完了はハンドラも充足判定による disabled も文言も1文字も変えていない。

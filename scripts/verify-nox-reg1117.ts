@@ -48,7 +48,7 @@ check("r(2-5) 離席済みの行は薄く（data-active なし）", css.includes
 check("r(3-1) 分配の対象は今のまま（着卓中かつフリー以外）＝フリーは合計に入らない", JSON.stringify(shareCardIdsOf(Object.keys(kinds), kinds, activeIdsOf(noms))) === JSON.stringify(["hina"]) && rb.includes("const shareIds = new Set(shareCardIdsOf(Object.keys(nomWeights), nomKinds, seatedIds, dohanShare));") && rb.includes("const nomTotalW = nomSelected.reduce((a, ca) => a + (nomWeights[ca.id] ?? 0), 0);"));
 check("r(3-2) 合計のバッジは分配の人が居るときだけ・合計バーと均等は 2 人以上のとき（今のまま）", rb.includes("{nomSelected.length > 0 && <span style={{") && rb.includes("{nomSelected.length > 1 && (<>"));
 check("r(3-3) フリーの行の区分の切替＝今の席の枠と同じ保存（defaultWeights → autoSaveNoms）・ⓘ に「分配に入らず」の注記",
-  freeBlock.includes("const weights = defaultWeights(Object.keys(nomWeights), weightKindsOf(kinds, nomDohan, storeSj)); setNomKinds(kinds); setNomWeights(weights); void autoSaveNoms(weights, kinds, nomDohan, nomDohanN);") && rb.includes("<p style={{ margin: \"0 0 4px\" }}>{SEAT_FREE_INFO}</p>"));
+  freeBlock.includes("const weights = defaultWeights(Object.keys(nomWeights), weightKindsOf(kinds, nomDohan, storeSj)); setNomKinds(kinds); setNomWeights(weights); void autoSaveNoms(weights, kinds, nomDohan, nomDohanN);") && rb.includes('<span data-nom-info="1"><HelpQ spot="check.nom_share" /></span>') && fs.readFileSync("lib/nox/register/seat-roster.ts", "utf8").includes("分配に入らず") /* ★字の便 2: ⓘ の注記は［？］NX-0455 の答えへ（字は lib に残る） */);
 
 if (fails.length) { console.error(`✗ verify:nox-reg1117 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-reg1117 OK (${pass} checks)`);

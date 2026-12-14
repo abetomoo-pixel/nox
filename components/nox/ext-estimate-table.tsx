@@ -3,7 +3,8 @@
 // ★便 B M-70（2026-11-04）: 延長シミュレーションの表＝延長回数／終了時刻／加算／合計（税サ込）（人数割りの店は 1 人あたり）。
 //   会計タブ「時間料金」の枠と、操作バー「見積」のポップオーバー（注文・指名・席タブからも同じ表）で同じ部品。計算は lib/nox/register/ext-estimate.ts（表示だけ）。
 import * as t from "@/lib/nox/ui/theme";
-import { EXT_ESTIMATE_NOTE, extEstimateEndLabelOf, extPer30Of, extPer30TextOf, type ExtEstimatePattern, type ExtEstimateRow } from "@/lib/nox/register/ext-estimate"; // ★M-83: 30 分あたり
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2
+import { extEstimateEndLabelOf, extPer30Of, extPer30TextOf, type ExtEstimatePattern, type ExtEstimateRow } from "@/lib/nox/register/ext-estimate"; // ★M-83: 30 分あたり
 
 const yen = (n: number) => `¥${n.toLocaleString("en-US")}`;
 
@@ -14,7 +15,7 @@ export default function ExtEstimateTable({ patterns, startedAtMs, units, note = 
   return (
     <div data-ext-estimate={patterns.length} style={{ display: "grid", gap: 10 }}>
       {patterns.map((p) => <PatternTable key={p.key} p={p} startedAtMs={startedAtMs} units={units} />)}
-      {note && <p style={{ ...t.sub, margin: 0 }} data-ext-estimate-note="1">{EXT_ESTIMATE_NOTE}</p>}
+      {note && <p style={{ margin: 0 }} data-ext-estimate-note="1"><HelpQ spot="check.ext_estimate" /></p>}{/* ★字の便 2: 説明は［？］NX-0150 へ */}
     </div>
   );
 }

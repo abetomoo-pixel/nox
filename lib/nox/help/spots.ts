@@ -14,6 +14,26 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "line.limit": null,
   "staff.owner_transfer_billing": "NX-0638", // ★相談役 12/15: 本文は門 17 の後にマニュアル用の CC が qa に入れる＝窓は onlyIfReady で、読めた時だけ［？］を出す
   // // ★門 17（夜便 3 決め 3・319）: 起こす題「オーナーを譲渡すると、NOX の請求先も替わりますか？」（本文はマニュアル用の CC・番号が出来たら入れる）
+  "check.ext_pattern": "NX-0452", // ★字の便 2（伝票の画面）
+  "check.vip_ext": "NX-0453", // ★字の便 2（伝票の画面）
+  "check.nom_kind": "NX-0454", // ★字の便 2（伝票の画面）
+  "check.nom_share": "NX-0455", // ★字の便 2（伝票の画面）
+  "check.nom_rate_switch": "NX-0456", // ★字の便 2（伝票の画面）
+  "check.customers": "NX-0457", // ★字の便 2（伝票の画面）
+  "check.keep_out": "NX-0458", // ★字の便 2（伝票の画面）
+  "check.order": "NX-0126", // ★字の便 2（伝票の画面）
+  "check.custom_line": "NX-0138", // ★字の便 2（伝票の画面）
+  "check.discount": "NX-0459", // ★字の便 2（伝票の画面）
+  "check.lines": "NX-0135", // ★字の便 2（伝票の画面）
+  "check.set_frozen": "NX-0460", // ★字の便 2（伝票の画面）
+  "check.fee_line": "NX-0461", // ★字の便 2（伝票の画面）
+  "check.ext_rounds": "NX-0151", // ★字の便 2（伝票の画面）
+  "check.price_frozen": "NX-0462", // ★字の便 2（伝票の画面）
+  "check.time_auto": "NX-0152", // ★字の便 2（伝票の画面）
+  "check.time_manual": "NX-0148", // ★字の便 2（伝票の画面）
+  "check.groups": "NX-0160", // ★字の便 2（伝票の画面）
+  "check.time_stale": "NX-0125", // ★字の便 2（伝票の画面）
+  "check.ext_estimate": "NX-0150", // ★字の便 2（伝票の画面）
   "open.head": "NX-0111", // ★字の便 2（#1）
   "open.people": "NX-0421", // ★字の便 2（#2）
   "open.category": "NX-0422", // ★字の便 2（#4）
