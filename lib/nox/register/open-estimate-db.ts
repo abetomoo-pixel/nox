@@ -48,7 +48,9 @@ export type OpenEstView = {
 };
 
 export const OPEN_EST_DUE_LABEL = "合計見込み（税込）";
-export const OPEN_EST_VIP_NOTE = "開卓時に 1 回";
+/** ★字の便 1（Agoora 12/14・開卓の窓の案への足し）: 「開卓時に 1 回」の小さい行をやめ、VIP の行の名前に「（1 回）」を寄せる */
+export const OPEN_EST_VIP_SUFFIX = "（1 回）";
+export const openEstVipLabelOf = (name: string): string => (name.endsWith(OPEN_EST_VIP_SUFFIX) ? name : `${name}${OPEN_EST_VIP_SUFFIX}`);
 export const OPEN_EST_FOLD_OPEN = "内訳を見る";
 export const OPEN_EST_FOLD_CLOSE = "内訳を閉じる";
 export const OPEN_EST_LOADING = "計算中…";
@@ -94,7 +96,7 @@ export function openEstimateViewOf(r: { due: number; lines: readonly OpenEstLine
     return [who, qty].filter(Boolean).join("・") || undefined;
   };
   const items: OpenEstRow[] = lines.filter((l) => l.kind !== "discount" && !l.all_in && l.total !== 0).map((l) => ({
-    key: "item", label: l.name, detail: detailOf(l), note: l.fee_kind === "vip_charge" ? OPEN_EST_VIP_NOTE : undefined, amount: l.total, summed: false, feeKind: l.fee_kind,
+    key: "item", label: l.fee_kind === "vip_charge" ? openEstVipLabelOf(l.name) : l.name, detail: detailOf(l), note: undefined, amount: l.total, summed: false, feeKind: l.fee_kind,
   }));
   const add: OpenEstRow[] = [];
   if (bd.net !== 0) add.push({ key: "net", label: `小計${mark}`, amount: bd.net, summed: true });

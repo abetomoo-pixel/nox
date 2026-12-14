@@ -9,11 +9,11 @@
 //   ★戻り値の反映は webhook（org_billing への唯一の書込経路）＝操作後は router.refresh() で読み直す。
 import { useState } from "react";
 import { TOKUSHOHO_HREF, TOKUSHOHO_TITLE, SUPPORT_EMAIL } from "@/lib/nox/legal/tokushoho"; // ★2026-11-10: お申し込みの下に特定商取引法の表示
-import { INQUIRY_PATH } from "@/lib/nox/inquiry/labels"; // ★裁定511-1a（#316）: 解約は運営への問い合わせ（お支払い管理では解約を出さない＝裁定479 の 4）
 import PageHead from "@/components/ui/page-head";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
+const BILLING_CONTACT_HREF = "/help?contact=1"; // ★字の便 1（8 節の決め 5・判定 4）: 解約の問い合わせは /help の問い合わせの窓へ（マスタへの直のリンクをやめた）
 
 export type BillingView = {
   status: string | null;
@@ -120,7 +120,7 @@ export default function BillingBoard({ view }: { view: BillingView }) {
         <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "12px 0 0", lineHeight: 1.7 }}>
           ご請求は店舗数に応じた金額です（店舗を追加すると次回請求から反映されます）。
           お支払い方法の変更・請求書の履歴は「お支払い管理」から行えます。
-          解約は <a href={INQUIRY_PATH} className="nox-link" data-billing-cancel="1">運営への問い合わせ</a> またはメール（{SUPPORT_EMAIL}）でお申し出ください。
+          解約は <a href={BILLING_CONTACT_HREF} className="nox-link" data-billing-cancel="1">運営への問い合わせ</a> またはメール（{SUPPORT_EMAIL}）でお申し出ください。
         </p>
       </section>
 
@@ -165,7 +165,7 @@ export default function BillingBoard({ view }: { view: BillingView }) {
           </div>
           {view.hasSubscription && alive && isBt && (
             <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
-              銀行振込でご契約中です。お支払い周期の変更はお問い合わせください（運営者が承ります）。
+              銀行振込でご契約中です。お支払い周期の変更は<a href={BILLING_CONTACT_HREF} className="nox-link" data-billing-contact="interval">問い合わせ</a>ください（運営者が承ります）。{/* ★字の便 1（12/14 の決め 3）: /help の問い合わせの窓へ */}
             </p>
           )}
         </section>

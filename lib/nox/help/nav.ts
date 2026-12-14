@@ -19,6 +19,8 @@ export const HELP_QUICK: readonly { key: string; title: string; sub: string; hre
   { key: "start", title: "はじめての方へ", sub: "初期設定から営業開始まで", href: helpCatHrefOf("はじめに") },
   { key: "cats", title: "カテゴリから探す", sub: "操作内容ごとに整理", href: "/help#categories" },
   { key: "trouble", title: "困ったとき", sub: "よくあるトラブルを確認", href: helpCatHrefOf("困ったとき") },
+  // ★字の便 1（Agoora 12/14・8 節）: 4 つ目＝問い合わせの窓（/help?contact=1 で探す欄の窓を開く・BANZEN と同じ入口）
+  { key: "contact", title: "問い合わせる", sub: "平日 10:00〜18:00", href: "/help?contact=1" },
 ];
 
 /** 左のメニュー（サポート・よく使うガイド）。よく使うガイドは分け方への絞り込み（記事 1 本に決め打ちしない＝決め） */

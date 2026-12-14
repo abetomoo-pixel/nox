@@ -3,6 +3,7 @@
 // ★0201c（裁定480・2026-11-12）: 店舗設定 › 店舗情報「体験入店の条件」＝店の既定（settings_json の trial_wage・trial_back・trial_guarantee_days）。
 //   保存＝set_store_profile（オーナーだけ・変更分だけの patch）。店長は値を見るだけ。キャストごとの上書きはキャスト管理の詳細（set_cast_trial）。
 import { useCallback, useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
@@ -10,7 +11,6 @@ import SegSelect from "@/components/ui/seg-select";
 import { UnitBox } from "@/components/ui/unit-input";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { TRIAL_BACK_NEEDS_WAGE_NOTE, TRIAL_BACK_OPTIONS, trialStorePatchOf, trialStoreTermsOf, type TrialBack } from "@/lib/nox/cast/trial-terms";
-import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（B6）: 補足は項目の横の ⓘ
 
 const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 13 };
 const label: React.CSSProperties = { ...t.fieldLabel, display: "block", marginBottom: 4 };
@@ -58,15 +58,15 @@ export default function TrialTermsPanel({ stores, isOwner }: { stores: { id: str
       )}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
         <label style={{ display: "block", minWidth: 0 }}>
-          <span style={label}>体入の時給<InfoTip>0〜100,000 円</InfoTip></span>
+          <span style={label}>体入の時給</span>{/* ★字の便 1（紙 2-10）: 範囲は断りの字 */}
           <UnitBox pre="¥" width="100%"><input type="number" inputMode="numeric" min={0} max={100000} value={form.wage} disabled={ro} onChange={(e) => setForm((f) => ({ ...f, wage: e.target.value.replace(/[^0-9]/g, "").slice(0, 6) }))} style={input} aria-label="体入の時給" data-trial-wage="1" /></UnitBox>
         </label>
         <label style={{ display: "block", minWidth: 0 }}>
-          <span style={label}>体入の日数<InfoTip>出勤日数・1〜90</InfoTip></span>
+          <span style={label}>体入の出勤日数</span>{/* ★字の便 1（紙 2-11）: 「出勤日数」は欄の名前へ・範囲は断りの字 */}
           <UnitBox post="日" width="100%"><input type="number" inputMode="numeric" min={1} max={90} value={form.days} disabled={ro} onChange={(e) => setForm((f) => ({ ...f, days: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) }))} style={input} aria-label="体入の日数" /></UnitBox>
         </label>
         <div style={{ minWidth: 0 }}>
-          <span style={label}>体入中のバック<InfoTip>{TRIAL_BACK_NEEDS_WAGE_NOTE}</InfoTip></span>{/* ★324-2: 体入の時給が未設定の間は「なし」が効かない */}
+          <span style={label}>体入中のバック<HelpQ spot="trial.back">{TRIAL_BACK_NEEDS_WAGE_NOTE}</HelpQ></span>{/* ★324-2: 体入の時給が未設定の間は「なし」が効かない */}
           <span data-trial-back="1" style={{ display: "block" }}><SegSelect value={form.back} disabled={ro} onChange={(v) => setForm((f) => ({ ...f, back: v === "none" ? "none" : "same" }))} options={TRIAL_BACK_OPTIONS} ariaLabel="体入中のバック" /></span>
         </div>
       </div>

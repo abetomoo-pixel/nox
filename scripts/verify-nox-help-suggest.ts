@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import { helpBundleOf, helpSearchOf, HELP_BUNDLE_PATH, type HelpArticle } from "../lib/nox/help/bundle";
 import { HELP_RESULT_TOP, HELP_SUGGEST_DELAY_MS, HELP_SUGGEST_MAX, HELP_SUMMARY_MAX, helpLiteOf, helpLiteSearchOf, helpSummaryOf } from "../lib/nox/help/lite";
-import { HELP_INQUIRY_NOTE, HELP_QA_ARTICLE_FALLBACK, HELP_QA_CHUNK_RE, HELP_QA_KEY_RE, HELP_QA_LIST_PATH, HELP_QA_MARKS, HELP_QA_NO_RE, HELP_SUPPORT, helpFromOf, helpInquiryDraftOf, helpInquirySendOf, helpInquirySubjectOf, helpLineOf, helpOpenLabelOf, helpOpenPlanOf, helpQaAnswerParseOf, helpQaBadgeOf, helpQaChunkOf, helpQaChunkPathOf, helpQaChunksOf, helpQaChunkUrlOf, helpQaFromArticles, helpQaLinkOf, helpQaListOf, helpQaLiteListParseOf, helpQaLiteOf, helpQaMergeOf, helpQaPathOk, helpQaSearchOf, helpQaSuggestOf, helpScreenRolesOf, type HelpQa } from "../lib/nox/help/qa";
+import { HELP_INQUIRY_NOTE, HELP_QA_ARTICLE_FALLBACK, HELP_QA_CHUNK_RE, HELP_QA_KEY_RE, HELP_QA_LIST_PATH, HELP_QA_MARKS, HELP_QA_NO_RE, HELP_SUPPORT, helpFromOf, helpFromParamOf, helpInquiryAutoOf, helpInquiryBodyOf, helpPlanJaOf, helpInquiryLineShownOf, HELP_INQUIRY_AUTO_HEAD, HELP_INQUIRY_MAX, helpInquiryDraftOf, helpInquirySendOf, helpInquirySubjectOf, helpLineOf, helpOpenLabelOf, helpOpenPlanOf, helpQaAnswerParseOf, helpQaBadgeOf, helpQaChunkOf, helpQaChunkPathOf, helpQaChunksOf, helpQaChunkUrlOf, helpQaFromArticles, helpQaLinkOf, helpQaListOf, helpQaLiteListParseOf, helpQaLiteOf, helpQaMergeOf, helpQaPathOk, helpQaSearchOf, helpQaSuggestOf, helpScreenRolesOf, type HelpQa } from "../lib/nox/help/qa";
 import path from "node:path";
 import { HELP_POPULAR_WORDS } from "../lib/nox/help/nav";
 import { inquiryKindsFor } from "../lib/nox/inquiry/labels";
@@ -128,24 +128,40 @@ check("g(7c) この質問の場所＝/help?q=NX-0001（記事を 1 問にした�
 check("g(7d) 近い質問は軽い一覧から引く（一覧に無い鍵は出さない）・押すとその答え・「‹ 戻る」で前の窓", sg.includes("ans.近い質問.map((n) => byKey.get(n)).filter((y): y is HelpQaLite => !!y)") && sg.includes('show({ kind: "answer", x: y, back: view })') && sg.includes('{...{ [backKey]: "1" }}>‹ 戻る</button>'));
 
 // g(8)
-const inq = sg.slice(sg.indexOf("const can = helpInquirySendOf(sess)"), sg.indexOf('return (\n    <div className="nox-help-sgwrap"'));
-check("g(8) 受付の字（決め 2）・「‹ 戻る」・見出し・問い合わせの文・「文をコピーする」「この内容で送る」", inq.length > 200 && HELP_SUPPORT.受付 === "受付：平日 10:00〜18:00（翌営業日までに返信）" && inq.includes("{HELP_SUPPORT.受付}") && inq.includes('{head("問い合わせ", view.back, "data-help-inquiry-back")}') && inq.includes(">問い合わせの文</label>") && inq.includes(">文をコピーする</button>") && inq.includes(">この内容で送る</button>"));
-const lineIdx = inq.indexOf("{line && (");
-const lineEnd = inq.indexOf("\n        )}", lineIdx);
-check("g(8b) 空の時は LINE の字が窓に出ない（定数は空・LINE の字は {line && ( の中だけ・値は qa.ts の 1 か所だけ）", HELP_SUPPORT.lineId === "" && HELP_SUPPORT.lineUrl === "" && helpLineOf() === null && lineIdx > 0 && lineEnd > lineIdx
-  && !/LINE/.test(inq.slice(0, lineIdx)) && !/LINE/.test(inq.slice(lineEnd)) && helpLineOf({ lineId: "@a", lineUrl: "http://x" }) === null && helpLineOf({ lineId: "@a", lineUrl: "https://x" })?.id === "@a"
-  && /lineId: "", lineUrl: ""/.test(src("lib/nox/help/qa.ts")));
-const dr = helpInquiryDraftOf({ 番号: "NX-0001", 質問: "シフトを組みたい" }, "manager", "/shift");
-check("g(8c) 下書き＝番号と質問の文・立場・見ていた画面・「困っていること：」", dr === "【ヘルプからの問い合わせ】\n質問：NX-0001 シフトを組みたい\n立場：店長\n見ていた画面：/shift\n困っていること：\n" && helpInquiryDraftOf(null, null, null).includes("立場：（ログインしていません）")
-  && helpFromOf("https://x.jp/shift?tab=1", "https://x.jp") === "/shift" && helpFromOf("https://x.jp/help/3", "https://x.jp") === null && helpFromOf("https://y.jp/shift", "https://x.jp") === null && helpFromOf("", "https://x.jp") === null);
-check("g(8d) 送れるか：ログイン前＝login（コピーとログインの案内）・オーナーと店長＝ok・ほかの役＝role・件名は 60 字まで", helpInquirySendOf({ head: "login", role: null }) === "login" && helpInquirySendOf({ head: "back", role: "owner" }) === "ok" && helpInquirySendOf({ head: "back", role: "manager" }) === "ok"
+// ★字の便 1（Agoora 12/14・当てる形_問い合わせの窓 8 節の決め・字は (B)）: 窓の中身は help-inquiry.tsx（探す欄・箇所の［？］・マスタの画面で同じ物）
+const inq = src("components/nox/help/help-inquiry.tsx");
+check("g(8) 受付の字（(B)・濃く）・見出し「問い合わせる」と「‹ 戻る」・問い合わせの文・「文をコピーする」「この内容で送る」・探す欄の窓は共通の中身を使う", HELP_SUPPORT.受付 === "受付：平日 10:00〜18:00・翌営業日までに返信" && inq.includes("{HELP_SUPPORT.受付}")
+  && sg.includes(`{head("問い合わせる", view.back, "data-help-inquiry-back")}`) && sg.includes("<HelpInquiryBody session={session} x={view.x} from={fromNow} />") && inq.includes(">問い合わせの文</label>") && inq.includes("data-help-inquiry-copy=\"1\">文をコピーする</button>") && inq.includes("\"この内容で送る\"}</button>")
+  && /\.nox-help-iq-hours \{[^}]*color: var\(--ink\)/.test(inq) && !/var\(--sub\)|font-size: 1[0-3](\.\d)?px/.test(inq.split("HELP_INQUIRY_CSS = `")[1]?.split("`;")[0] ?? "x"));
+const walk8 = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk8(path.join(d, e.name)) : /\.(tsx?|jsx?)$/.test(e.name) ? [path.join(d, e.name)] : []));
+check("g(8b) LINE の窓口＝名前「NOXサポート」・ID @276htrlr・友だち追加のリンク https://lin.ee/tFmSXu4c（Agoora 12/14）・値は qa.ts の 1 か所だけ・どれかが空なら箱ごと出さない・a の href を開くだけ（API・鍵を持たない）",
+  HELP_SUPPORT.名前 === "NOXサポート" && HELP_SUPPORT.lineId === "@276htrlr" && HELP_SUPPORT.lineUrl === "https://lin.ee/tFmSXu4c" && helpLineOf()?.url === "https://lin.ee/tFmSXu4c"
+  && helpLineOf({ lineId: "@a", lineUrl: "" }) === null && helpLineOf({ lineId: "", lineUrl: "https://x" }) === null && helpLineOf({ lineId: "@a", lineUrl: "http://x" }) === null
+  && inq.includes("{line && helpInquiryLineShownOf(sess, kiosk) && (") && inq.includes(`href={line.url} target="_blank" rel="noopener noreferrer" data-help-inquiry-line-add="1">LINE で友だち追加する</a>`) && inq.includes("LINE ID：{line.id}")
+  && [...walk8("app"), ...walk8("components"), ...walk8("lib")].filter((p) => /lin\.ee\/|@276htrlr/.test(src(p))).map((p) => p.replace(/\\/g, "/")).join() === "lib/nox/help/qa.ts"
+  && ![inq, src("lib/nox/help/qa.ts")].some((x) => /api\.line\.me|channel_?access|LINE_CHANNEL/i.test(x)));
+check("g(8c) 下書きは「困っていること：」だけ・添える物（立場・直前の画面・関係する質問の番号）は送る時に本文の後ろへ（BANZEN と同じ）・2000 字まで（書いた文の方を切る）",
+  helpInquiryDraftOf() === "困っていること：\n" && helpInquiryAutoOf({ role: "manager", from: "/shift", x: { 番号: "NX-0001" } }) === `${HELP_INQUIRY_AUTO_HEAD}\n立場：店長\n直前の画面：/shift\n関係する質問：NX-0001`
+  && helpInquiryAutoOf({ role: null, from: null, x: null }) === `${HELP_INQUIRY_AUTO_HEAD}\n立場：（ログインしていません）` && helpInquiryBodyOf("あ".repeat(3000), "添").length === HELP_INQUIRY_MAX && helpInquiryBodyOf("あ".repeat(3000), "添").endsWith("\n\n添")
+  && helpInquiryBodyOf("困っていること：x\n", "添") === "困っていること：x\n\n添" && inq.includes("helpInquiryBodyOf(text, helpInquiryAutoOf({ role: sess.role, plan: sess.plan ?? null, from, x }))")
+  /* ★字の便 1（相談役 12/14 の決め 3）: プランは読めた時だけ（立場の次の行）・org_billing はオーナーだけ読める＝ほかの役は null */
+  && helpInquiryAutoOf({ role: "owner", plan: "ご契約中（月払い）", from: null, x: null }) === `${HELP_INQUIRY_AUTO_HEAD}\n立場：オーナー\nプラン：ご契約中（月払い）`
+  && helpPlanJaOf({ status: "active", interval: "month" }) === "ご契約中（月払い）" && helpPlanJaOf({ status: "active", interval: "year", collection_method: "send_invoice" }) === "ご契約中（年払い・銀行振込）"
+  && helpPlanJaOf({ status: "trialing", interval: null }) === "お試し中" && helpPlanJaOf(null) === null && helpPlanJaOf({ status: "x" }) === null
+  && helpFromOf("https://x.jp/shift?tab=1", "https://x.jp") === "/shift" && helpFromOf("https://x.jp/help/3", "https://x.jp") === null && helpFromOf("https://y.jp/shift", "https://x.jp") === null
+  && helpFromParamOf("/register?tab=a") === "/register?tab=a" && helpFromParamOf("/help/3") === null && helpFromParamOf("//x") === null && helpFromParamOf("https://x") === null && helpFromParamOf(null) === null);
+check("g(8d) 送れるか：ログイン前＝login・オーナーと店長＝ok・ほかの役＝role（送るボタンは ok の時だけ）・断りは 1 行・件名は 60 字まで・LINE の箱はオーナー・店長・ログイン前だけ（スタッフ・キャスト・店の端末は出さない＝8 節の決め 2・6）",
+  helpInquirySendOf({ head: "login", role: null }) === "login" && helpInquirySendOf({ head: "back", role: "owner" }) === "ok" && helpInquirySendOf({ head: "back", role: "manager" }) === "ok"
   && helpInquirySendOf({ head: "back", role: "cast" }) === "role" && helpInquirySendOf({ head: "back", role: "staff" }) === "role" && helpInquirySubjectOf({ 番号: "NX-0001", 質問: "あ".repeat(100) }).length === 60
-  && HELP_INQUIRY_NOTE.login.includes("ログイン") && HELP_INQUIRY_NOTE.role.includes("オーナーと店長") && inq.includes('disabled={can !== "ok"'));
+  && HELP_INQUIRY_NOTE.login === "送るにはログインが要ります" && HELP_INQUIRY_NOTE.role === "送れるのはオーナーと店長です" && inq.includes(`{can === "ok" && <button`)
+  && helpInquiryLineShownOf({ head: "back", role: "owner" }, false) && helpInquiryLineShownOf({ head: "login", role: null }, false) && !helpInquiryLineShownOf({ head: "back", role: "cast" }, false) && !helpInquiryLineShownOf({ head: "back", role: "staff" }, false) && !helpInquiryLineShownOf({ head: "back", role: "manager" }, true));
 const ses = src("components/nox/help/help-session.ts");
 check("g(8e) この内容で送る＝今の問い合わせの道（POST /api/inquiry・種類 question・冪等キー・内容 2000 字まで）・question は今の道でオーナーと店長が送れる種類", ses.includes('fetch("/api/inquiry", { method: "POST"') && ses.includes('kind: "question"') && ses.includes("idemKey: crypto.randomUUID()") && ses.includes("body: body.slice(0, 2000)")
   && inquiryKindsFor("owner").includes("question") && inquiryKindsFor("manager").includes("question") && inquiryKindsFor("cast").length === 0);
 check("g(8f) 答えの塊を読むのは help-session.ts だけ（その問の分け方の塊を 1 つ・塊 1 つに 1 回・失敗は読み直す・形の違う鍵と塊は読まない）", ses.includes("fetch(helpQaChunkUrlOf(x.塊))") && ses.includes("chunkOnce.get(x.塊)") && ses.includes("chunkOnce.delete(x.塊)") && ses.includes("!HELP_QA_KEY_RE.test(x.鍵) || !HELP_QA_CHUNK_RE.test(x.塊)") && ses.includes("helpQaAnswerParseOf(c[x.鍵], x.鍵)"));
-check("g(8g) スタッフとキャストは送れないまま（文をコピーしてオーナーか店長に渡す案内・14:55 の決め 6）・問い合わせの窓の見出しは「問い合わせ」（決め 7）", HELP_INQUIRY_NOTE.role === "運営への問い合わせを送れるのはオーナーと店長です。文をコピーして、オーナーか店長に渡してください。" && sg.includes('head("問い合わせ", view.back, "data-help-inquiry-back")'));
+check("g(8g) /help?contact=1 で問い合わせの窓（頭の 4 つ目・AI の質問箱・解約の案内＝8 節の決め 5）・マスタの画面は店舗の追加の依頼だけ今の欄（決め 4）", src("components/nox/help/help-index.tsx").includes('const contact = sp.get("contact") === "1";') && sg.includes('useEffect(() => { if (inquiryKey) show({ kind: "inquiry", x: null, back: null }); }, [inquiryKey, show]);')
+  && src("components/nox/help/help-ask.tsx").includes('<Link href="/help?contact=1" data-help-ask-contact="ops">') && src("app/(manage)/billing/billing-board.tsx").includes('const BILLING_CONTACT_HREF = "/help?contact=1";') && !/href="\/master\/inquiry"/.test(src("components/nox/help/help-ask.tsx"))
+  && src("app/(manage)/master/inquiry/inquiry-board.tsx").includes("<HelpInquiryBody session={helpSession}") && !/件名（/.test(src("app/(manage)/master/inquiry/inquiry-board.tsx")));
 
 // g(9)
 const idx = src("components/nox/help/help-index.tsx"), pg = src("app/help/page.tsx"), ap = src("app/help/[id]/page.tsx"), head = src("app/api/help/head/route.ts");
@@ -161,8 +177,8 @@ check("g(9g) 記事のページは軽い一覧を HTML に入れない＝欄に�
   && ses.includes("fetch(HELP_QA_LIST_URL)") && ses.includes("if (!l) listOnce = null;") && sg.includes("qa={qa ?? []} waiting={qa === null} onTouch={touch}") && sg.includes('data-help-suggest-wait="1">読んでいます…</li>') && sg.includes("onFocus={onTouch}")
   && helpQaLiteListParseOf([helpQaLiteOf(ql[0]), { 鍵: "../x", 質問: "a", 塊: "01" }, { 鍵: "NX-0001", 番号: "NX-0002", 質問: "a", 塊: "01" }, 3])?.length === 1 && helpQaLiteListParseOf({}) === null);
 check("g(9c) 記事の上にも探す欄（記事の枠の上・14:55 の決め 4・すべての結果は /help?q= へ・同じタブ）", ap.includes("<HelpArticleSearch popular={HELP_POPULAR_WORDS} />") && !/loadHelpQa/.test(ap) && sg.includes("router.push(`/help?q=${encodeURIComponent(q)}#articles`)"));
-check("g(9d) 右上の島の返りに役と今の店（GET だけ・読むだけ・書かない）・窓のファイルと qa.ts と lite.ts は通信・DB・env を持たない", head.includes("NextResponse.json({ head, role, storeId }") && head.includes('supabase.rpc("auth_role")') && head.includes("currentStoreIdOf(supabase)") && !/export async function (POST|PUT|PATCH|DELETE)/.test(head) && !/\.insert\(|\.update\(|\.delete\(|\.upsert\(/.test(head)
-  && [sg, src("lib/nox/help/qa.ts"), src("lib/nox/help/lite.ts")].every((s) => !/fetch\(|createClient|supabase|process\.env|window\.open/.test(s)) && (sg.match(/target=/g) ?? []).length === 1 && sg.includes('href={line.url} target="_blank" rel="noopener noreferrer">友だち追加（別のタブ）'));
+check("g(9d) 右上の島の返りに役と今の店（GET だけ・読むだけ・書かない）・窓のファイルと qa.ts と lite.ts は通信・DB・env を持たない", head.includes("NextResponse.json({ head, role, storeId, plan }") && head.includes('supabase.from("org_billing").select("status, interval, collection_method").maybeSingle()') && head.includes('supabase.rpc("auth_role")') && head.includes("currentStoreIdOf(supabase)") && !/export async function (POST|PUT|PATCH|DELETE)/.test(head) && !/\.insert\(|\.update\(|\.delete\(|\.upsert\(/.test(head)
+  && [sg, src("lib/nox/help/qa.ts"), src("lib/nox/help/lite.ts")].every((s) => !/fetch\(|createClient|supabase|process\.env|window\.open/.test(s)) && (sg.match(/target=/g) ?? []).length === 0 && !/fetch\(|createClient|supabase|process\.env|window\.open/.test(inq));
 
 // g(10)
 check("g(10) ボタンとリンクの札の字は折り返さない・窓のボタンは中央の組（右へ寄せない）", /\.nox-help-search button \{[^}]*white-space: nowrap/.test(sg) && /\.nox-help-rd-btn \{[^}]*white-space: nowrap/.test(sg) && /\.nox-help-rd-fill \{[^}]*white-space: nowrap/.test(sg) && /\.nox-help-rd-tags button \{[^}]*white-space: nowrap/.test(sg)
@@ -176,8 +192,8 @@ const clientFiles = [...walkAll("app"), ...walkAll("components")].filter((f) => 
 const heavy = clientFiles.filter((f) => /from ["']@\/docs\/manual\/|from ["']@\/lib\/nox\/help\/load["']|from ["'][./]+docs\/manual\//.test(src(f)));
 check("g(11) client の部品は docs/manual の束（index.json・screen_map.json・qa）と load.ts を import しない（店の殻・マイページ・初期設定・ヘルプのどの client の束にも入れない＝14:55 の決め 1）", clientFiles.length > 50 && heavy.length === 0, heavy);
 const ent = src("components/nox/help/help-entry.tsx");
-check("g(11b) ？の窓は開いた時に /help/screens を 1 回だけ読む（失敗は次に開いた時に読み直す）・screen_map を import しない", !/^import[^\n]*screen_map/m.test(ent) && ent.includes('fetch("/help/screens")') && ent.includes("if (!screensOnce) screensOnce =") && ent.includes("if (j === null) screensOnce = null;")
-  && ent.includes("loadScreens().then((map) => { if (alive) setArts(helpScreenArticlesOf(map, path, window.location.search, helpRoleKeyOf(role))); });"));
+check("g(11b) 帯の［？］は窓を持たない（/help/screens も screen_map も読まない＝/help?from の a）・/help の頭の表は help-session.ts だけが読む（/help/screen-qa・静的・無い時は空）", !/^import[^\n]*screen_map/m.test(ent) && !/fetch\(/.test(ent)
+  && ses.includes("fetch(HELP_SCREEN_QA_URL)") && ses.includes("if (j === null) screenQaOnce = null;") && src("app/help/screen-qa/route.ts").includes('export const dynamic = "force-static";') && !/createClient|supabase|process\.env/.test(src("app/help/screen-qa/route.ts")));
 
 if (fails.length) { console.error(`✗ verify:nox-help-suggest 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-suggest OK (${pass} checks)`);

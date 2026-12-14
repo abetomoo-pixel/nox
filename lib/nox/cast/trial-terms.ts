@@ -36,7 +36,7 @@ export function trialStorePatchOf(form: { wage: string; back: TrialBack; days: s
     if (n !== cur.wage) patch.trial_wage = n;
   }
   const d = Number(form.days.trim());
-  if (!Number.isInteger(d) || d < 1 || d > 90) return { ok: false, err: "体入の日数は 1〜90 日で入力してください" };
+  if (!Number.isInteger(d) || d < 1 || d > 90) return { ok: false, err: "体入の出勤日数は 1〜90 日で入力してください" };
   if (d !== cur.days) patch.trial_guarantee_days = d;
   if (form.back !== cur.back) patch.trial_back = form.back;
   return { ok: true, patch };

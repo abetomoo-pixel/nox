@@ -10,8 +10,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HELP_RESULT_TOP, HELP_SUGGEST_DELAY_MS, HELP_SUGGEST_MAX } from "@/lib/nox/help/lite";
-import { HELP_INQUIRY_NOTE, HELP_SUPPORT, helpFromOf, helpInquiryDraftOf, helpInquirySendOf, helpLineOf, helpOpenLabelOf, helpOpenPlanOf, helpQaBadgeOf, helpQaLinkOf, helpQaSearchOf, helpQaSuggestOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
-import { fetchHelpAnswer, fetchHelpQaList, sendHelpInquiry, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
+import { helpFromOf, helpOpenLabelOf, helpOpenPlanOf, helpQaBadgeOf, helpQaLinkOf, helpQaSearchOf, helpQaSuggestOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
+import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
+import HelpInquiryBody from "@/components/nox/help/help-inquiry";
 
 export const HELP_SEARCH_CSS = `
 .nox-help-sgwrap { position: relative; max-width: 760px; }
@@ -113,9 +114,13 @@ export type HelpSearchProps = {
   waiting?: boolean;
   /** 欄に初めて触れた時（記事のページが一覧を読む） */
   onTouch?: () => void;
+  /** ★字の便 1: 直前の画面（/help?from=・帯の［？］から来た時）。無い時は前のページ（referrer）を見る */
+  from?: string | null;
+  /** ★字の便 1: 外から開く問い合わせの窓（/help?contact=1・頭の「問い合わせる」）。n は開き直すための数 */
+  inquiryKey?: { n: number } | null;
 };
 
-export default function HelpSearch({ qa, value, onValue, onAll, popular, openKey = null, waiting = false, onTouch }: HelpSearchProps) {
+export default function HelpSearch({ qa, value, onValue, onAll, popular, openKey = null, waiting = false, onTouch, from = null, inquiryKey = null }: HelpSearchProps) {
   const uid = useId().replace(/:/g, "");
   const listId = `nox-help-sg-${uid}`; const titleId = `nox-help-rd-${uid}`;
   const wrapRef = useRef<HTMLDivElement>(null); const inputRef = useRef<HTMLInputElement>(null); const dlgRef = useRef<HTMLDivElement>(null);
@@ -125,9 +130,7 @@ export default function HelpSearch({ qa, value, onValue, onAll, popular, openKey
   const [view, setView] = useState<View | null>(null);
   const [session, loadSession] = useHelpSession();
   const [got, setGot] = useState<Got>(() => new Map());
-  const [draft, setDraft] = useState("");
   const [status, setStatus] = useState("");
-  const [sending, setSending] = useState(false);
   const byKey = useMemo(() => new Map(qa.map((x) => [x.鍵, x])), [qa]);
 
   useEffect(() => { const t = setTimeout(() => setDq(value), HELP_SUGGEST_DELAY_MS); return () => clearTimeout(t); }, [value]);
@@ -155,12 +158,10 @@ export default function HelpSearch({ qa, value, onValue, onAll, popular, openKey
   }, [loadSession, need, qa]);
   const closeAll = useCallback(() => { setView(null); setStatus(""); requestAnimationFrame(() => inputRef.current?.focus()); }, []);
   const openSearch = (q: string) => { if (q.trim()) show({ kind: "search", q: q.trim() }); };
-  const openInquiry = (x: HelpQaLite | null, back: View | null) => {
-    setDraft(helpInquiryDraftOf(x, session?.role ?? null, typeof document !== "undefined" ? helpFromOf(document.referrer, window.location.origin) : null));
-    show({ kind: "inquiry", x, back });
-  };
-  // 役が後から分かったら、まだ触っていない下書きの「立場」を合わせる
-  useEffect(() => { if (view?.kind === "inquiry" && session && /立場：（ログインしていません）/.test(draft)) setDraft(helpInquiryDraftOf(view.x, session.role, helpFromOf(document.referrer, window.location.origin))); }, [session, view, draft]);
+  const openInquiry = (x: HelpQaLite | null, back: View | null) => show({ kind: "inquiry", x, back });
+  // ★字の便 1: /help?contact=1（頭の「問い合わせる」・AI の質問箱・解約の案内）
+  useEffect(() => { if (inquiryKey) show({ kind: "inquiry", x: null, back: null }); }, [inquiryKey, show]);
+  const fromNow = from ?? (typeof document !== "undefined" ? helpFromOf(document.referrer, window.location.origin) : null);
   // /help?q=NX-0001・結果の一覧の「質問」の段の行
   useEffect(() => { if (openKey) { const x = byKey.get(openKey.key); if (x) show({ kind: "answer", x, back: null }); } }, [openKey, byKey, show]);
 
@@ -264,24 +265,10 @@ export default function HelpSearch({ qa, value, onValue, onAll, popular, openKey
         </>
       );
     }
-    const can = helpInquirySendOf(sess); const line = helpLineOf();
     return (
       <>
-        {head("問い合わせ", view.back, "data-help-inquiry-back")}
-        <p className="nox-help-rd-meta" data-help-inquiry-hours="1">{HELP_SUPPORT.受付}</p>
-        {line && (
-          <div className="nox-help-rd-line" data-help-inquiry-line="1"><b>LINE で問い合わせる</b><p>LINE ID：{line.id}</p><div className="nox-help-rd-center"><a className="nox-help-rd-btn" href={line.url} target="_blank" rel="noopener noreferrer">友だち追加（別のタブ）</a></div></div>
-        )}
-        <label className="nox-help-rd-label" htmlFor={`${titleId}-body`}>問い合わせの文</label>
-        <textarea id={`${titleId}-body`} value={draft} onChange={(e) => setDraft(e.target.value.slice(0, 2000))} rows={8} data-help-inquiry-body="1"
-          style={{ width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 8, border: "1px solid var(--line)", background: "rgba(255,255,255,.04)", color: "var(--ink)", fontSize: 14, lineHeight: 1.7, resize: "vertical", fontFamily: "inherit" }} />
-        {can !== "ok" && <p className="nox-help-rd-note" data-help-inquiry-note={can}>{HELP_INQUIRY_NOTE[can]}{can === "login" && <> <a href="/login" data-help-inquiry-login="1">ログインする</a></>}</p>}
-        <div className="nox-help-rd-center" style={{ marginTop: 14 }}>
-          <button type="button" className="nox-help-rd-btn" onClick={() => copy(draft, "文をコピーしました")} data-help-inquiry-copy="1">文をコピーする</button>
-          <button type="button" className="nox-help-rd-fill" disabled={can !== "ok" || sending || !draft.trim()} style={can !== "ok" ? { background: "transparent", borderColor: "var(--line)", color: "var(--sub)", cursor: "default", opacity: 1 } : undefined}
-            onClick={async () => { setSending(true); const r = await sendHelpInquiry(sess, view.x, draft); setSending(false); setStatus(r.ok ? `送りました（番号 ${r.id.slice(0, 8)}）。運営の返事は要承認（🔔）に届きます。` : r.text); }} data-help-inquiry-send="1">この内容で送る</button>
-        </div>
-        <p className="nox-help-rd-status" aria-live="polite" data-help-inquiry-status="1">{status}</p>
+        {head("問い合わせる", view.back, "data-help-inquiry-back")}
+        <HelpInquiryBody session={session} x={view.x} from={fromNow} />
       </>
     );
   })();

@@ -1,5 +1,6 @@
 "use client";
 import StepBtn from "@/components/ui/step-button"; // ★便 2 M-17 追補: C2-8 の −／＋を共通部品に
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（紙 2-39）
 
 // 在庫（棚卸し＋履歴）＝④d-2（裁定N・案X）。旧「在庫の入出庫」フォーム（自由 delta＋自由理由）は撤去し、
 // 入荷は商品一覧の行「入荷」モーダルに一本化済み（④c 裁定L）。このページは
@@ -172,10 +173,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", margin: "0 0 4px" }}>
             <h3 style={{ margin: 0, fontSize: 14 }}>棚卸し</h3>
             <span style={{ fontSize: 11.5, color: "var(--sub)" }}>棚の実数を入れると差分を記録します</span>
-            <details className="nox-help" style={{ fontSize: 11.5, color: "var(--sub)" }} data-stocktake-help="1">
-              <summary style={{ cursor: "pointer", display: "inline-block", width: 20, height: 20, lineHeight: "20px", textAlign: "center", borderRadius: 999, border: "1px solid var(--line2)", fontWeight: 800 }} aria-label="棚卸しの説明">？</summary>
-              <p style={{ margin: "6px 0 0", lineHeight: 1.7 }}>実数の既定値は現在庫（差分 0）。−／＋で 1 ずつ・長押しで連続・直接入力も可。差分のある行だけ記録します（差分 0 の行は送りません）。入荷・返品（数を足す／引く）は<Link href="/master/products" className="nox-link">商品ページ</Link>の行「入荷」から。売上による減算は注文した時点で自動で入ります。</p>
-            </details>
+            <span data-stocktake-help="1"><HelpQ spot="stock.count" label="棚卸しの説明">実数の既定値は現在庫（差分 0）。−／＋で 1 ずつ・長押しで連続・直接入力も可。差分のある行だけ記録します（差分 0 の行は送りません）。入荷・返品（数を足す／引く）は<Link href="/master/products" className="nox-link">商品ページ</Link>の行「入荷」から。売上による減算は注文した時点で自動で入ります。</HelpQ></span>{/* ★字の便 1（紙 2-39）: 手作りの「？」を箇所の［？］（NX-0217）へ */}
           </div>
           {unmanaged > 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }} data-stocktake-unmanaged={unmanaged}>在庫を管理しない商品 <span className="num">{unmanaged}</span> 件は表示していません。</p>}{/* ★下書き 12/8（食い違い 151）: 記録の無い商品は 0 本で表に出す＝注記は管理しない商品だけ */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>

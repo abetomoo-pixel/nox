@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import { groupDueFull, type DueLine } from "../lib/nox/check-calc";
-import { openCheckArgsOf, openEstimateArgsOf, openEstimateNgTextOf, openEstimateViewOf, openPeopleOf, OPEN_EST_BUSY, OPEN_EST_NG, OPEN_EST_VIP_NOTE, type OpenEstLine, type OpenEstSnap } from "../lib/nox/register/open-estimate-db";
+import { openCheckArgsOf, openEstimateArgsOf, openEstimateNgTextOf, openEstimateViewOf, openPeopleOf, OPEN_EST_BUSY, OPEN_EST_NG, OPEN_EST_VIP_SUFFIX, openEstVipLabelOf, type OpenEstLine, type OpenEstSnap } from "../lib/nox/register/open-estimate-db";
 
 let pass = 0; const fails: string[] = [];
 const check = (name: string, ok: boolean, info?: unknown) => { if (ok) pass++; else fails.push(name + (info === undefined ? "" : " " + JSON.stringify(info))); };
@@ -26,7 +26,7 @@ const nameOf = (id: string) => names[id];
 {
   const v = openEstimateViewOf(res([L("セット料金(60分)", "set", 7000, 1), L("VIP料金", "vip_charge", 5000, 1)], ex), nameOf);
   check("ow2(1-1) 合計 16,000＝返りの due・足す行の和も 16,000・画面の鏡の合計も同じ", v.due === 16000 && v.sum === 16000 && v.mirrorDue === 16000, v);
-  check("ow2(1-2) 並び＝品目 2（明細の名前のまま）・小計・サ・税・端数", keys(v) === "item,item,net,service,tax,rounding" && v.rows[0].label === "セット料金(60分)" && v.rows[1].label === "VIP料金" && v.rows[1].note === OPEN_EST_VIP_NOTE, keys(v));
+  check("ow2(1-2) 並び＝品目 2（明細の名前のまま）・小計・サ・税・端数", keys(v) === "item,item,net,service,tax,rounding" && v.rows[0].label === "セット料金(60分)" && v.rows[1].label === "VIP料金（1 回）" && v.rows[1].note === undefined && OPEN_EST_VIP_SUFFIX === "（1 回）" && openEstVipLabelOf("VIP料金（1 回）") === "VIP料金（1 回）", keys(v)); /* ★字の便 1: 「開卓時に 1 回」の小さい行を VIP の行の名前に寄せた */
   check("ow2(1-3) 額＝7,000・5,000・12,000・2,400・1,440・+160", J(v.rows.map((r) => r.amount)) === J([7000, 5000, 12000, 2400, 1440, 160]));
 }
 // 2. 指名料・同伴料は額つき・合計に入る（D-1）・名前は明細のまま（D-2）

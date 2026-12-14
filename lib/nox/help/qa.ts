@@ -36,8 +36,10 @@ export const helpQaChunkPathOf = (nn: string): string => `docs/manual/build/qa/$
 export const HELP_QA_ARTICLE_CHUNK = "a";
 /** 答えの塊の道（app/help/qa/[chunk]/route.ts） */
 export const helpQaChunkUrlOf = (chunk: string): string => `/help/qa/${encodeURIComponent(chunk)}`;
-/** 問い合わせの窓（相談役 12/11 14:25 の決め 2：受付は BANZEN と同じ）。LINE は Agoora の公式アカウントができたら入れる（決め 1：今は空＝欄ごと出さない・値をここ以外に書かない） */
-export const HELP_SUPPORT = { 受付: "受付：平日 10:00〜18:00（翌営業日までに返信）", lineId: "", lineUrl: "" } as const;
+/** 問い合わせの窓（相談役 12/11 14:25 の決め 2：受付は BANZEN と同じ）。値はここ以外に書かない。
+ *  ★字の便 1（Agoora 12/14・当てる形_問い合わせの窓 8 節）: 窓口の名前「NOXサポート」・LINE ID @276htrlr。友だち追加のリンク＝LINE の管理の画面（友だち追加ガイド › URL）の形（Agoora 12/14・相談役が写しと照らした）。どれかが空になると LINE の箱ごと出さない。
+ *  リンクは公開の友だち追加の形だけ（鍵・トークンを使わない・LINE の API に繋がない＝a の href を開くだけ）。受付の字は (B)（括弧の説明を外し濃く出す）。 */
+export const HELP_SUPPORT = { 名前: "NOXサポート", 受付: "受付：平日 10:00〜18:00・翌営業日までに返信", lineId: "@276htrlr", lineUrl: "https://lin.ee/tFmSXu4c" } as const;
 export const helpLineOf = (s: { lineId: string; lineUrl: string } = HELP_SUPPORT): { id: string; url: string } | null =>
   s.lineId.trim() && /^https:\/\//.test(s.lineUrl.trim()) ? { id: s.lineId.trim(), url: s.lineUrl.trim() } : null;
 
@@ -180,26 +182,52 @@ export function helpQaLinkOf(origin: string, x: Pick<HelpQaLite, "番号" | "鍵
   return m ? `${origin}/help/${m[1]}` : null;
 }
 
-/** 問い合わせの文の下書き（質問の番号と文・立場・見ていた画面・「困っていること：」） */
-export function helpInquiryDraftOf(x: Pick<HelpQaLite, "番号" | "質問"> | null, role: string | null, from: string | null): string {
+/** 問い合わせの文の下書き（★字の便 1・8 節の決め 3：下書きは「困っていること：」だけ・添える物は送る時に本文の後ろへ足す＝BANZEN と同じ） */
+export const HELP_INQUIRY_DRAFT = "困っていること：\n";
+export const helpInquiryDraftOf = (): string => HELP_INQUIRY_DRAFT;
+/** 送る時に本文の後ろへ添える行（立場・直前の画面・関係する質問の番号。分からない物は行ごと出さない）。プランは今の窓では読めない＝添えない（読めるようにするのは後） */
+export const HELP_INQUIRY_AUTO_HEAD = "――（ヘルプから自動で添えた情報）――";
+/** ★字の便 1（相談役 12/14 の決め 3・紙 8 節の 3）: プランの 1 行＝契約の状態と払い方（org_billing は RLS でオーナーだけが読める＝読めない役は null＝添えない） */
+export const HELP_PLAN_STATUS_JA: Readonly<Record<string, string>> = { trialing: "お試し中", active: "ご契約中", past_due: "お支払いの遅れ", canceled: "解約済み", inactive: "停止中" };
+export function helpPlanJaOf(row: { status?: unknown; interval?: unknown; collection_method?: unknown } | null | undefined): string | null {
+  if (!row || typeof row.status !== "string" || !(row.status in HELP_PLAN_STATUS_JA)) return null;
+  const pay = [row.interval === "month" ? "月払い" : row.interval === "year" ? "年払い" : null, row.collection_method === "send_invoice" ? "銀行振込" : null].filter(Boolean).join("・");
+  return pay ? `${HELP_PLAN_STATUS_JA[row.status]}（${pay}）` : HELP_PLAN_STATUS_JA[row.status];
+}
+export function helpInquiryAutoOf(a: { role: string | null; plan?: string | null; from: string | null; x: Pick<HelpQaLite, "番号"> | null }): string {
   return [
-    "【ヘルプからの問い合わせ】",
-    `質問：${x ? `${x.番号 ? `${x.番号} ` : ""}${x.質問}` : "（選んでいません）"}`,
-    `立場：${helpRoleJaOf(role) ?? "（ログインしていません）"}`,
-    `見ていた画面：${from ?? "ヘルプ"}`,
-    "困っていること：",
-    "",
-  ].join("\n");
+    HELP_INQUIRY_AUTO_HEAD,
+    `立場：${helpRoleJaOf(a.role) ?? "（ログインしていません）"}`,
+    a.plan ? `プラン：${a.plan}` : null,
+    a.from ? `直前の画面：${a.from}` : null,
+    a.x && a.x.番号 ? `関係する質問：${a.x.番号}` : null,
+  ].filter((v): v is string => v !== null).join("\n");
+}
+/** 送る本文＝書いた文＋添える物（2000 字まで＝今の route の上限・はみ出す時は書いた文の方を切る） */
+export const HELP_INQUIRY_MAX = 2000;
+export function helpInquiryBodyOf(text: string, auto: string): string {
+  const room = HELP_INQUIRY_MAX - auto.length - 2;
+  return `${text.trimEnd().slice(0, Math.max(0, room))}\n\n${auto}`.slice(0, HELP_INQUIRY_MAX);
 }
 /** 送れるか：ログインしていない＝login／オーナーと店長だけ＝ok／ほかの役＝role（今の問い合わせはオーナーと店長だけ＝app/api/inquiry/route.ts・14:55 の決め 6 で今のまま） */
 export const helpInquirySendOf = (session: { head: "login" | "back" | "none"; role: string | null }): "ok" | "login" | "role" =>
   session.head === "login" ? "login" : session.role === "owner" || session.role === "manager" ? "ok" : "role";
+/** 送れない時の断りの字（★字の便 1・(B)：説明を外し 1 行だけ） */
 export const HELP_INQUIRY_NOTE = {
-  login: "送るにはログインが要ります（オーナー・店長）。文をコピーしておくと、ログインの後に「運営への問い合わせ」に貼れます。",
-  role: "運営への問い合わせを送れるのはオーナーと店長です。文をコピーして、オーナーか店長に渡してください。",
+  login: "送るにはログインが要ります",
+  role: "送れるのはオーナーと店長です",
 } as const;
+/** LINE の箱を出す人（8 節の決め 2・6：オーナー・店長・ログインしていない人。スタッフとキャストと店の端末には出さない） */
+export const helpInquiryLineShownOf = (session: { head: "login" | "back" | "none"; role: string | null }, kiosk: boolean): boolean =>
+  !kiosk && (session.head === "login" || session.role === "owner" || session.role === "manager");
 /** 件名（60 字まで＝今の問い合わせの決まり） */
 export const helpInquirySubjectOf = (x: Pick<HelpQaLite, "番号" | "質問"> | null): string => (`ヘルプから：${x ? `${x.番号 ? `${x.番号} ` : ""}${x.質問}` : "質問"}`).slice(0, 60);
+/** ★字の便 1（7-6 の決め）: 帯の［？］が渡す今の画面（/help?from=）。店の中の道だけ（/help と外の道と長すぎる字は捨てる） */
+export function helpFromParamOf(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const p = raw.trim();
+  return p && helpQaPathOk(p) && !p.startsWith("/help") ? p : null;
+}
 /** 見ていた画面（前の画面が同じサイトの店の画面なら、その道だけ・ほかは null） */
 export function helpFromOf(referrer: string, origin: string): string | null {
   try { const u = new URL(referrer); if (u.origin !== origin || u.pathname.startsWith("/help")) return null; return helpQaPathOk(u.pathname) ? u.pathname : null; } catch { return null; }

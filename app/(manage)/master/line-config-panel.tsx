@@ -5,6 +5,7 @@
 //   月の上限＝set_store_line_limit（段 200／5,000／30,000・任意の数も可）／今月の送信数＝line_push_month_summary（JST 暦月・着地見込み・状態）。
 //   入口 URL（LIFF エンドポイント）と Webhook URL はここで表示・コピー（LINE Developers に貼る＝手順書）。デモ org は保存ボタンを出さない（route が 403）。
 import { useCallback, useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Toast, { Message } from "@/components/ui/toast";
@@ -16,7 +17,6 @@ import { LINE_NOTIFY_COUNT_NOTE, LINE_NOTIFY_DEFAULT, LINE_NOTIFY_KINDS, LINE_NO
 import { mig0199On } from "@/lib/nox/rules-0175/flag"; // ★0199（M-114）: 保存は白名単 line_notify の後
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）
 import LineUrls from "@/components/nox/line-urls"; // ★2026-11-22: LINE Developers に貼る URL（運営の代行と同じ部品）
-import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（C）: 補足は項目の横の ⓘ（店舗情報のパネルと同じ形）
 import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★2026-11-18 夜（相談役 ⑤）: 0201q の set_store_line_extra（公式アカウントの ID・リッチメニューの ID）
 import { BOT_BASIC_ID_NOTE, RICHMENU_STATE_JA, botBasicIdErrorOf, botBasicIdNormOf, richMenuAutoOf, richMenuResultTextOf, richMenuStateOf, type RichMenuAction } from "@/lib/nox/line/richmenu";
 
@@ -155,12 +155,12 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
         ))}
         <details data-line-dest-fold="1">{/* ★r3 298: destination は「詳しい設定」に畳む（値が入っている時は見出しに印＝open を値で動かすと、消した時に閉じて打てなくなる） */}
           <summary style={{ cursor: "pointer", fontSize: 12.5, color: "var(--sub)" }}>詳しい設定（bot の destination）{form.bot_destination ? "（destination が入っています）" : ""}</summary>
-          <label style={{ ...row, marginTop: 8 }}><span style={t.fieldLabel}>{LINE_CONFIG_LABEL.bot_destination}<InfoTip>{LINE_DEST_NOTE}</InfoTip></span>
+          <label style={{ ...row, marginTop: 8 }}><span style={t.fieldLabel}>{LINE_CONFIG_LABEL.bot_destination}<HelpQ spot="line.bot_destination">{LINE_DEST_NOTE}</HelpQ></span>
             <input value={form.bot_destination} onChange={(e) => setForm((f) => ({ ...f, bot_destination: e.target.value }))} style={t.input} maxLength={100} placeholder="U で始まる 33 文字（任意）" data-line-field="bot_destination" />
           </label>
         </details>
         {extraOn && (/* ★2026-11-18 夜（相談役 ⑤）: 公式アカウントの ID＝入れると友だち追加が必須（set_store_line_extra） */
-          <label style={row}><span style={t.fieldLabel}>公式アカウントの ID（任意）<InfoTip>{BOT_BASIC_ID_NOTE}</InfoTip></span>
+          <label style={row}><span style={t.fieldLabel}>公式アカウントの ID（任意）<HelpQ spot="line.basic_id">{BOT_BASIC_ID_NOTE}</HelpQ></span>
             <input value={botId} onChange={(e) => setBotId(e.target.value)} style={t.input} maxLength={41} placeholder="@ で始まる ID（例 @123abcde）" data-line-field="bot_basic_id" />
           </label>
         )}
@@ -177,7 +177,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
       </div>
       {extraOn && (/* ★2026-11-18 夜（相談役 ⑤）: リッチメニュー＝保存（LIFF ID かトークンを入れたとき）で自動に登録（友だち全員）・作り直す・外す */
         <div style={{ marginTop: 16, display: "grid", gap: 6 }} data-line-richmenu={richMenuStateOf(cfg)}>
-          <span style={t.fieldLabel}>リッチメニュー：{RICHMENU_STATE_JA[richMenuStateOf(cfg)]}<InfoTip>LINE のトーク画面の下に「ホーム／シフト／お知らせ」のボタンを出します。LINE の設定を保存したとき（LIFF ID かアクセストークンを入れたとき）に自動で登録します。</InfoTip></span>
+          <span style={t.fieldLabel}>リッチメニュー：{RICHMENU_STATE_JA[richMenuStateOf(cfg)]}<HelpQ spot="line.richmenu">LINE のトーク画面の下に「ホーム／シフト／お知らせ」のボタンを出します。LINE の設定を保存したとき（LIFF ID かアクセストークンを入れたとき）に自動で登録します。</HelpQ></span>
           {isDemo ? <p style={{ ...t.sub, margin: 0 }} data-demo-reason="line-richmenu">デモ環境ではリッチメニューを登録できません（本番の店で使えます）。</p> : (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy || !storeId} onClick={() => { setBusy(true); void richMenu("rebuild").finally(() => setBusy(false)); }} data-line-richmenu-rebuild="1">作り直す</button>
@@ -189,7 +189,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
       )}
       {/* ★M-114（裁定459・2026-11-06）: 通知の種類ごと ON／OFF＝既定はお知らせだけ ON・シフト系は OFF。★0199（2026-11-10）: 保存＝settings_json.line_notify（白名単）＝管理者だけ・4 鍵を常に明示 */}
       <div style={{ marginTop: 16, display: "grid", gap: 6 }} data-line-notify-kinds="1" data-line-notify-editable={notifyEditable ? "1" : "0"}>
-        <span style={t.fieldLabel}>LINE で送る通知の種類<InfoTip>{LINE_NOTIFY_COUNT_NOTE}</InfoTip></span>
+        <span style={t.fieldLabel}>LINE で送る通知の種類<HelpQ spot="line.notify">{LINE_NOTIFY_COUNT_NOTE}</HelpQ></span>
         <div style={{ display: "grid", gap: 4 }}>
           {LINE_NOTIFY_KINDS_SHOWN.map((k) => ( /* ★R2a-4: 催促は出さない */
             <div key={k}>{/* ★下書き 12/8（食い違い 116・相談役 12/8）: 種類の名の下に 1 行の注（括弧を 1 つに） */}
@@ -206,7 +206,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
         {outAt("notify")}
       </div>
       <div style={{ marginTop: 16, display: "grid", gap: 6 }} data-line-limit={limit}>
-        <span style={t.fieldLabel}>月の送信上限（表示のための設定）<InfoTip>{LINE_PLAN_TIERS.map(lineLimitLabelOf).join("・")}。{LINE_LIMIT_NOTE}</InfoTip></span>
+        <span style={t.fieldLabel}>月の送信上限（表示のための設定）<HelpQ spot="line.limit">{LINE_PLAN_TIERS.map(lineLimitLabelOf).join("・")}。{LINE_LIMIT_NOTE}</HelpQ></span>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy || isDemo} onClick={() => void saveLimit(lineLimitStepOf(limit, -1))} aria-label="1 段下げる">−</button>
           <b className="num">{lineLimitLabelOf(limit)}</b>

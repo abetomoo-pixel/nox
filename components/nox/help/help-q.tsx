@@ -1,0 +1,91 @@
+"use client";
+// ★字の便 1（Agoora 12/14・判定 6・21・調べ_補足の字 b）: 箇所ごとの［？］。その箇所の問 1 つを、その場の窓で開く（画面を離れない・入力は消えない）。
+//   問の番号は nx（直に）か spot（lib/nox/help/spots.ts の表）。番号が無い箇所は［？］を出さず、children を今の ⓘ（InfoTip）で出す
+//   （マニュアル用 CC の NX → 箇所の表が出るまでの間・表が無くても落ちない）。答えは軽い一覧（/help/qa-list）で番号から塊を引き、その塊だけを読む（help-session.ts）。
+//   答えの窓：質問 → 短い答え → 開く画面（別のタブ）→ 確認すること →「解決しないので問い合わせる」「すべての記事を見る」（店の端末では 2 つとも出さない＝判定 6）。
+//   店の端末＝/kiosk の下か、本人セッション（(manage) の殻の data-kiosk-person="1"）。
+import { useCallback, useState, type ReactNode } from "react";
+import InfoTip from "@/components/ui/info-tip";
+import HelpWin from "@/components/nox/help/help-win";
+import HelpInquiryBody from "@/components/nox/help/help-inquiry";
+import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
+import { helpFromParamOf, helpOpenLabelOf, helpOpenPlanOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
+import { helpSpotNxOf } from "@/lib/nox/help/spots";
+import { HELP_ENTRY_ALL, HELP_NEWTAB_PROPS } from "@/lib/nox/help/entry";
+
+export const HELP_Q_LABEL = "この項目の質問を開く";
+export const HELP_Q_CSS = `
+.nox-helpq { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-size: 14px; font-weight: 900; line-height: 1; cursor: pointer; padding: 0; flex-shrink: 0; position: relative; }
+.nox-helpq::after { content: ""; position: absolute; inset: -4px; }
+.nox-helpq-q { margin: 0 0 12px; font-size: 17px; font-weight: 900; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.nox-helpq-a { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+.nox-helpq-h { margin: 16px 0 6px; font-size: 14px; font-weight: 800; color: var(--ink); }
+.nox-helpq-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.75; color: var(--ink); }
+.nox-helpq-msg { margin: 6px 0 0; font-size: 14px; color: var(--ink); text-align: center; }
+`;
+
+type Got = { x: HelpQaLite; a: HelpQaAnswer } | "loading" | "err";
+
+/** 店の端末か（/kiosk の下・本人セッション） */
+export function helpKioskOf(el: Element | null): boolean {
+  if (typeof window === "undefined") return false;
+  return window.location.pathname.startsWith("/kiosk") || !!el?.closest('[data-kiosk-person="1"]');
+}
+
+export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL }: { nx?: string; spot?: string; children?: ReactNode; label?: string }) {
+  const no = nx ?? helpSpotNxOf(spot);
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"answer" | "inquiry">("answer");
+  const [got, setGot] = useState<Got>("loading");
+  const [kiosk, setKiosk] = useState(false);
+  const [session, loadSession] = useHelpSession();
+  const close = useCallback(() => { setOpen(false); setView("answer"); }, []);
+  if (!no) return children ? <InfoTip>{children}</InfoTip> : null;
+  const start = (el: Element) => {
+    setKiosk(helpKioskOf(el)); setView("answer"); setOpen(true); setGot("loading"); loadSession();
+    fetchHelpQaList().then(async (list) => {
+      const x = list?.find((q) => q.番号 === no) ?? null;
+      const a = x ? await fetchHelpAnswer(x) : null;
+      setGot(x && a ? { x, a } : "err");
+    });
+  };
+  const sess = session ?? HELP_SESSION_NONE;
+  const here = typeof window !== "undefined" ? helpFromParamOf(window.location.pathname + window.location.search) ?? helpFromParamOf(window.location.pathname) : null;
+  const ok = got !== "loading" && got !== "err" ? got : null;
+  const plan = ok ? helpOpenPlanOf(ok.a.画面, sess) : null;
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS }} />
+      <button type="button" className="nox-helpq" aria-label={label} title={label} aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); e.stopPropagation(); start(e.currentTarget); }} data-help-q={no}>?</button>
+      {open && (
+        <HelpWin kind={view === "answer" ? "q-answer" : "q-inquiry"} title={view === "answer" ? "質問の答え" : "問い合わせる"} onClose={close} onBack={view === "inquiry" ? () => setView("answer") : null}>
+          {view === "inquiry" ? (
+            <HelpInquiryBody session={session} x={ok ? ok.x : null} from={here} kiosk={kiosk} />
+          ) : (
+            <div data-help-q-answer={no}>
+              {got === "loading" && <p className="nox-helpq-msg" data-help-q-loading="1">答えを読んでいます…</p>}
+              {got === "err" && <p className="nox-helpq-msg" data-help-q-err="1">答えを読めませんでした</p>}
+              {ok && (
+                <>
+                  <p className="nox-helpq-q">{ok.x.質問}</p>
+                  {ok.a.短い答え && <p className="nox-helpq-a" data-help-q-text="1">{ok.a.短い答え}</p>}
+                  {ok.a.画面 && plan && plan.kind !== "deny" && (
+                    <div className="nox-help-rd-center" data-help-q-screen={ok.a.画面.path}><a className="nox-help-rd-btn" href={plan.href} {...HELP_NEWTAB_PROPS}>{helpOpenLabelOf(ok.x.印)}（{ok.a.画面.名前}・別のタブ）</a></div>
+                  )}
+                  {ok.a.確認すること.length > 0 && (<><p className="nox-helpq-h">うまくいかないときに確認すること</p><ul className="nox-helpq-list" data-help-q-checks="1">{ok.a.確認すること.map((c) => <li key={c}>{c}</li>)}</ul></>)}
+                </>
+              )}
+              {!kiosk && (
+                <div className="nox-help-rd-foot" data-help-q-foot="1">
+                  <button type="button" className="nox-help-rd-btn" onClick={() => setView("inquiry")} data-help-q-inquiry="1">解決しないので問い合わせる</button>
+                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 別のタブで開く（決め）＝読み直す移動 */}
+                  <a className="nox-help-rd-btn" href="/help" {...HELP_NEWTAB_PROPS} data-help-q-all="1">{HELP_ENTRY_ALL}</a>
+                </div>
+              )}
+            </div>
+          )}
+        </HelpWin>
+      )}
+    </>
+  );
+}

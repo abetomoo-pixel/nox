@@ -7,6 +7,7 @@
 //   ★店長の打刻の許可（manager_punch_enabled）のスイッチは出さない＝0201c のフラグ便で出す（相談役 11/11 ■3c＝打刻端末の名前一覧が見ない間は OFF にしない）。
 //   地図でピンを置く画面は次の段（npm の地図部品の追加は別に相談）＝今は「いまいる場所を使う」と緯度・経度の入力。
 import { useCallback, useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
@@ -15,7 +16,6 @@ import { PUNCH_MODE_LABEL, SHIFT_GATE_LABEL, punchHardMissingOf, punchRulesFormE
 import type { RestrictMode } from "@/lib/nox/punch/geofence";
 import { currentPositionOf } from "@/lib/nox/punch/self-client";
 import { PUNCH_CONFLICT_TEXT_PUNCH_RULES, punchChoiceConflictOf } from "@/lib/nox/punch/choice-conflict"; // ★177（裁定588）: 3 択と判定方法の食い違い
-import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（C）: 補足は項目の横の ⓘ（店舗情報のパネルと同じ形）
 
 type Store = { id: string; name: string };
 const EMPTY: PunchRulesForm = { enforce: false, mode: "gps", lat: "", lng: "", radius: "", ipCount: 0, requireShift: "off" };
@@ -115,11 +115,11 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
         )}
       </div>
       <div style={row}>
-        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定<InfoTip>ソフト＝条件に合わなくても記録を残して通す（勤怠に印・判定方法が「店の端末のみ」の時はソフトでも本人のスマホから打刻できない）。ハード＝条件に合わないと打刻できない（理由を書けば通し、記録に残す）</InfoTip></div></div>
+        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定<HelpQ spot="punch.mode">ソフト＝条件に合わなくても記録を残して通す（勤怠に印・判定方法が「店の端末のみ」の時はソフトでも本人のスマホから打刻できない）。ハード＝条件に合わないと打刻できない（理由を書けば通し、記録に残す）</HelpQ></div></div>
         <SegSelect value={form.enforce ? "hard" : "soft"} onChange={(v) => setForm((x) => ({ ...x, enforce: v === "hard" }))} options={[["soft", "ソフト"], ["hard", "ハード"]]} disabled={!canEdit} ariaLabel="判定" />
       </div>
       <div style={row}>
-        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定方法<InfoTip>位置か Wi-Fi＝どちらかが合えば打刻できる・位置と Wi-Fi＝両方が合わないと打刻できない。位置は端末の申告のため抑止と記録の意味が強い方法です。厳しくしたい店は Wi-Fi を含む方法を選んでください</InfoTip></div></div>
+        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定方法<HelpQ spot="punch.method">位置か Wi-Fi＝どちらかが合えば打刻できる・位置と Wi-Fi＝両方が合わないと打刻できない。位置は端末の申告のため抑止と記録の意味が強い方法です。厳しくしたい店は Wi-Fi を含む方法を選んでください</HelpQ></div></div>
         <SegSelect value={form.mode} onChange={(v) => setForm((x) => ({ ...x, mode: v as RestrictMode }))} options={(["gps", "ip", "either", "both", "tablet"] as const).map((v) => [v, PUNCH_MODE_LABEL[v]] as const)} disabled={!canEdit} ariaLabel="判定方法" wrap style={{ flex: "1 1 100%", maxWidth: "100%", minWidth: 0 }} />
       </div>
       {punchChoiceConflictOf({ punchMode: choiceSaved.punchMode, selfOn: choiceSaved.selfOn, restrictMode: form.mode }) && (/* ★177（裁定588）: 店舗設定の「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
@@ -127,7 +127,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       )}
       {needPos && (
         <div style={row} data-punch-pos="1">
-          <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>店の位置と半径<InfoTip>店の中で「いまいる場所を使う」を押すと緯度・経度が入ります。半径は 10〜100000 m</InfoTip></div></div>
+          <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>店の位置と半径<HelpQ spot="punch.geo">店の中で「いまいる場所を使う」を押すと緯度・経度が入ります</HelpQ></div></div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <input aria-label="緯度" placeholder="緯度" inputMode="decimal" value={form.lat} onChange={(e) => setForm((x) => ({ ...x, lat: e.target.value }))} style={inp} disabled={!canEdit} />
             <input aria-label="経度" placeholder="経度" inputMode="decimal" value={form.lng} onChange={(e) => setForm((x) => ({ ...x, lng: e.target.value }))} style={inp} disabled={!canEdit} />
@@ -138,7 +138,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       )}
       {needIp && (
         <div style={row} data-punch-wifi={String(ips.length)}>
-          <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>店の Wi-Fi<InfoTip>店の Wi-Fi につないだ端末で「いまの Wi-Fi を登録」を押します（IP はサーバーで読み取ります）。いまの IP：<span className="num">{myIp ?? "—"}</span></InfoTip></div></div>
+          <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>店の Wi-Fi<HelpQ spot="punch.wifi">店の Wi-Fi につないだ端末で「いまの Wi-Fi を登録」を押します（IP はサーバーで読み取ります）</HelpQ></div><div style={{ fontSize: 12, color: "var(--ink)", marginTop: 2 }} data-field-state="wifi-ip">いまの IP：<span className="num">{myIp ?? "—"}</span></div></div>
           <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
             {ips.map((ip) => (
               <span key={ip} className="num" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{ip}
@@ -150,7 +150,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
         </div>
       )}
       <div style={row}>
-        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>予定外の打刻（出勤）<InfoTip>今日の確定シフトが無いキャストの出勤を、許可（記録しない）／記録して通す（勤怠に印）／禁止（確定シフトが無い日は出勤できない）のどれにするか</InfoTip></div></div>
+        <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>予定外の打刻（出勤）<HelpQ spot="punch.unscheduled">今日の確定シフトが無いキャストの出勤を、許可（記録しない）／記録して通す（勤怠に印）／禁止（確定シフトが無い日は出勤できない）のどれにするか</HelpQ></div></div>
         <SegSelect value={form.requireShift} onChange={(v) => setForm((x) => ({ ...x, requireShift: v as PunchRulesForm["requireShift"] }))} options={(["off", "warn", "block"] as const).map((v) => [v, SHIFT_GATE_LABEL[v]] as const)} disabled={!canEdit} ariaLabel="予定外の打刻" wrap style={{ flex: "1 1 100%", maxWidth: "100%", minWidth: 0 }} />
       </div>
       {msg && <Toast msg={msg} style={{ margin: "10px 0 0" }} />}

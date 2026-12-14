@@ -9,10 +9,13 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import MasterPageHead from "../master-page-head";
+import HelpWin from "@/components/nox/help/help-win";
+import HelpInquiryBody from "@/components/nox/help/help-inquiry";
+import { useHelpSession } from "@/components/nox/help/help-session";
 import { STORE_COPY_LABEL, STORE_COPY_NEVER, STORE_COPY_PARTS, type StoreCopyPart } from "@/lib/nox/ops/store-add";
 import {
-  INQUIRY_BIZ, INQUIRY_BIZ_LABEL, INQUIRY_BODY_MAX, INQUIRY_CLOSED_NOTE, INQUIRY_DEMO_NOTE, INQUIRY_KIND_LABEL, INQUIRY_NOTE_MAX, INQUIRY_START, INQUIRY_START_LABEL, INQUIRY_STATUS_LABEL, INQUIRY_SUBJECT_MAX,
-  STORE_ADD_PRICE_NOTE, inquiryAtOf, inquiryAttachNoteOf, inquiryClosedOf, inquiryErrJa, inquiryFormErrOf, inquiryKindsFor, inquiryNoOf, inquiryPointTagOf, inquiryUnreadOf, pointsBalanceOf, pointsDisplayOf, storeAddAskErrOf,
+  INQUIRY_BIZ, INQUIRY_BIZ_LABEL, INQUIRY_BODY_MAX, INQUIRY_CLOSED_NOTE, INQUIRY_DEMO_NOTE, INQUIRY_KIND_LABEL, INQUIRY_NOTE_MAX, INQUIRY_START, INQUIRY_START_LABEL, INQUIRY_STATUS_LABEL,
+  STORE_ADD_PRICE_NOTE, inquiryAtOf, inquiryAttachNoteOf, inquiryClosedOf, inquiryErrJa, inquiryKindsFor, inquiryNoOf, inquiryPointTagOf, inquiryUnreadOf, pointsBalanceOf, pointsDisplayOf, storeAddAskErrOf,
   type InquiryKind, type InquiryStart, type InquiryStatus,
 } from "@/lib/nox/inquiry/labels";
 
@@ -30,9 +33,10 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
   const kinds = inquiryKindsFor(role);
   const storeName = useMemo(() => new Map(stores.map((s) => [s.id, s.name])), [stores]);
   const ready = stores.filter((s) => s.setupDone);
-  // ── 送る ──
-  const [kind, setKind] = useState<InquiryKind>(startKind ?? "request");
-  const [subject, setSubject] = useState("");
+  // ── 送る ──（★字の便 1・8 節の決め 4：店舗の追加の依頼だけ今の欄を残す。ほかの種類は問い合わせの窓（help-inquiry.tsx＝種類は質問）へ寄せた）
+  const [kind, setKind] = useState<InquiryKind | null>(startKind ?? null);
+  const [ask, setAsk] = useState(false);
+  const [helpSession, loadHelpSession] = useHelpSession();
   const [body, setBody] = useState("");
   const [saName, setSaName] = useState("");
   const [saBiz, setSaBiz] = useState("");
@@ -45,19 +49,17 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
   const storeAdd = kind === "store_add";
   const whyNot = storeAdd
     ? storeAddAskErrOf({ name: saName, biz_type: saBiz, copy_from: saFrom || null, parts: saFrom ? saParts : [], start: saStart, note: body, storeNames: stores.map((s) => s.name) })
-    : inquiryFormErrOf({ kind, subject, body });
+    : "店舗の追加の依頼を選んでください";
   async function send() {
-    if (whyNot || !storeId) return;
+    if (whyNot || !storeId || !storeAdd) return;
     setBusy("send"); setOut(null);
-    const payload = storeAdd
-      ? { kind, storeId, idemKey, subject: "", body: body.trim(), storeAdd: { name: saName.trim(), biz_type: saBiz, copy_from: saFrom || null, parts: saFrom ? saParts : [], start: saStart } }
-      : { kind, storeId, idemKey, subject: subject.trim(), body: body.trim() };
+    const payload = { kind, storeId, idemKey, subject: "", body: body.trim(), storeAdd: { name: saName.trim(), biz_type: saBiz, copy_from: saFrom || null, parts: saFrom ? saParts : [], start: saStart } };
     const r = await fetch("/api/inquiry", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     const j = (await r.json().catch(() => ({}))) as { error?: string; id?: string };
     setBusy(null);
     if (!r.ok || !j.id) { setOut({ at: "send", ok: false, text: j.error ?? "送れませんでした" }); return; }
     setOut({ at: "send", ok: true, text: `送りました（番号 ${inquiryNoOf(j.id)}）。運営の返事は要承認（🔔）に届きます。` });
-    setSubject(""); setBody(""); setSaName(""); setSaBiz(""); setSaStart(""); setIdemKey(uuid());
+    setBody(""); setSaName(""); setSaBiz(""); setSaStart(""); setIdemKey(uuid());
     setOpen(j.id);
     router.refresh();
   }
@@ -101,15 +103,11 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
       {isDemo ? <div style={{ marginBottom: 12 }}><Message kind="warn">{INQUIRY_DEMO_NOTE}</Message></div> : (
         <section style={sec} aria-label="新しく送る" data-inquiry-form={kind}>
           <h2 style={{ ...t.cardTitle, margin: "0 0 8px" }}>新しく送る</h2>
-          <div className="nox-seg" role="group" aria-label="種類" style={{ flexWrap: "wrap", marginBottom: 10 }}>
-            {kinds.map((k) => <button key={k} type="button" className={kind === k ? "on" : ""} aria-pressed={kind === k} onClick={() => setKind(k)} data-inquiry-kind={k}>{INQUIRY_KIND_LABEL[k]}</button>)}
+          <div className="nox-actions" style={{ marginBottom: 10, justifyContent: "center" }}>
+            <button type="button" style={t.btnGold} onClick={() => { loadHelpSession(); setAsk(true); }} data-inquiry-open-win="1">問い合わせる</button>
+            {kinds.includes("store_add") && <button type="button" style={t.btnGhost} aria-pressed={storeAdd} onClick={() => setKind(storeAdd ? null : "store_add")} data-inquiry-kind="store_add">{INQUIRY_KIND_LABEL.store_add}</button>}
           </div>
-          {!storeAdd ? (
-            <div style={{ display: "grid", gap: 8 }}>
-              <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>件名（{INQUIRY_SUBJECT_MAX} 字まで）</span><input value={subject} maxLength={INQUIRY_SUBJECT_MAX} onChange={(e) => setSubject(e.target.value)} style={t.input} /></label>
-              <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>内容（{INQUIRY_BODY_MAX} 字まで）</span><textarea value={body} maxLength={INQUIRY_BODY_MAX} rows={5} onChange={(e) => setBody(e.target.value)} style={{ ...t.input, width: "100%", boxSizing: "border-box", resize: "vertical" }} /></label>
-            </div>
-          ) : (
+          {storeAdd && (
             <div style={{ display: "grid", gap: 10 }} data-inquiry-store-add="1">
               <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>店名（40 字まで）</span><input value={saName} maxLength={40} onChange={(e) => setSaName(e.target.value)} style={t.input} /></label>
               <div style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>業態</span>
@@ -135,11 +133,18 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
               <p style={{ margin: 0, fontSize: 13 }} data-inquiry-price-note="1">{STORE_ADD_PRICE_NOTE}</p>
             </div>
           )}
+          {storeAdd && <>
           <p style={{ ...t.sub, fontSize: 12, margin: "8px 0 0" }} data-inquiry-attach-note="1">{inquiryAttachNoteOf(null)}</p>
           <div className="nox-actions" style={{ marginTop: 10 }}><button type="button" style={t.btnGold} disabled={busy === "send" || !!whyNot || !storeId} onClick={() => void send()} data-inquiry-send="1">{busy === "send" ? "送信中…" : "送る"}</button></div>
           {whyNot && busy !== "send" && <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0", textAlign: "center" }} data-inquiry-why="1">{whyNot}</p>}
+          </>}
           {msgAt("send")}
         </section>
+      )}
+      {ask && (
+        <HelpWin kind="inquiry-board" title="問い合わせる" onClose={() => setAsk(false)}>
+          <HelpInquiryBody session={helpSession} x={null} from="/master/inquiry" onSent={(id) => { setOpen(id); router.refresh(); }} />
+        </HelpWin>
       )}
 
       <section style={sec} aria-label="送った問い合わせ">

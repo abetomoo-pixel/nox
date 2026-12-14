@@ -6,12 +6,13 @@
 //   旗（質問箱の旗）とは関わらない＝右上はヘルプのページの殻の物。パスワードの変更が先の人は back（/dashboard へ移れば middleware が変更の画面へ送る）。
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { helpPlanJaOf } from "@/lib/nox/help/qa"; // ★字の便 1（12/14 の決め 3）: 問い合わせに添えるプラン（読めた時だけ）
 import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★門 6 の下書き（12/11 14:20）: 答えの窓の「この画面を開く」の役と、問い合わせを送る店
 
 export const dynamic = "force-dynamic";
 
 export type HelpHeadKind = "login" | "back" | "none";
-const out = (head: HelpHeadKind, role: string | null = null, storeId: string | null = null) => NextResponse.json({ head, role, storeId }, { headers: { "Cache-Control": "no-store" } });
+const out = (head: HelpHeadKind, role: string | null = null, storeId: string | null = null, plan: string | null = null) => NextResponse.json({ head, role, storeId, plan }, { headers: { "Cache-Control": "no-store" } });
 
 export async function GET() {
   try {
@@ -20,8 +21,9 @@ export async function GET() {
     if (!user) return out("login");
     const { data: orgId } = await supabase.rpc("auth_org_id");
     if (!orgId) return out("none");
-    const [{ data: role }, storeId] = await Promise.all([supabase.rpc("auth_role"), currentStoreIdOf(supabase).catch(() => null)]);
-    return out("back", typeof role === "string" ? role : null, typeof storeId === "string" ? storeId : null);
+    const [{ data: role }, storeId, billing] = await Promise.all([supabase.rpc("auth_role"), currentStoreIdOf(supabase).catch(() => null),
+      supabase.from("org_billing").select("status, interval, collection_method").maybeSingle().then((r) => r.data, () => null)]); // ★字の便 1: RLS（org_billing_select＝オーナー本人だけ）で読めない役は null＝添えない
+    return out("back", typeof role === "string" ? role : null, typeof storeId === "string" ? storeId : null, helpPlanJaOf(billing));
   } catch {
     return out("login");
   }

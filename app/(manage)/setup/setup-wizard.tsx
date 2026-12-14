@@ -7,6 +7,7 @@
 //   器が無い項目（V5_SAVE_MAP has=false）は画面に出して保存は「後で（マスタから）」の注記。主ボタンは中央（.nox-actions・教訓122）・iPad 横 1,024 と 390 の両方。既存の org（初期設定済み）には page が出さない。
 //   UI 規約 238〜244・新トークン 0。書込は既存 RPC（v5.ts の計画）＋route 3 本（/api/staff/create・/api/kiosk/provision・/api/cast/invite）。
 import HelpEntry from "@/components/nox/help/help-entry"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）: 上の帯の「？」（完了画面も同じ帯）
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import { HelpSetupStepLink } from "@/components/nox/help/help-newtab"; // ★同: STEP 2〜8 の見出しの下の短い記事への入口
 import { applyMenuTemplate, menuTemplatesFor, tplStartBlockedOf, type TplConfirm } from "@/lib/nox/setup/menu-template"; // ★便 M6
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
@@ -20,7 +21,6 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { errJa } from "@/lib/nox/errors"; // ★2026-11-24
 import * as t from "@/lib/nox/ui/theme";
-import InfoTip from "@/components/ui/info-tip"; // ★r3 版 7（69 の残り イ）
 import SegSelect from "@/components/ui/seg-select";
 import { PUNCH_ROUND_MODE_NOTE, PUNCH_ROUND_MODE_OPTIONS, PUNCH_ROUND_UNIT_OPTIONS, punchRoundLineOf, type PunchRoundMode } from "@/lib/nox/punch/round-form"; // ★0213: 店舗設定と同じ選び方
 import { Message } from "@/components/ui/toast";
@@ -702,7 +702,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             <Field label="中距離（1 回）"><Money value={pr.okuriTiers[1]} unit="円" pre onChange={(n) => up((s) => { s.payroll.okuriTiers[1] = n; })} width={90} /></Field>
             <Field label="遠距離（1 回）"><Money value={pr.okuriTiers[2]} unit="円" pre onChange={(n) => up((s) => { s.payroll.okuriTiers[2] = n; })} width={90} /></Field></div>}
           {pr.okuriMode === "fixed" && <div style={{ marginTop: 8 }} data-setup-okuri-flat="1" data-setup-field="payroll:okuriFlat">{/* ★2026-11-16（Agoora 確定 ■6-1）: 定額の店＝本人の退勤と店の端末の送りの記録額（区分を見ない経路）を聞く・最初は空・入れないと先へ進めない（聞いていない 1000 を書かない） */}
-            <Field label={<>{OKURI_FLAT_BASE_LABEL}<InfoTip>{OKURI_FLAT_BASE_NOTE}</InfoTip></>} /* ★r3 版 7（69 の残り イ）: 呼び名＋ⓘ */><UnitInput value={pr.okuriFlatBase == null ? "" : String(pr.okuriFlatBase)} type="text" inputMode="numeric" pre="¥" width={124} ariaLabel={OKURI_FLAT_BASE_LABEL} invalid={okuriFlatBaseMissingOf(S)}
+            <Field label={<>{OKURI_FLAT_BASE_LABEL}<HelpQ spot="setup.okuri_base">{OKURI_FLAT_BASE_NOTE}</HelpQ></>} /* ★r3 版 7（69 の残り イ）: 呼び名＋ⓘ */><UnitInput value={pr.okuriFlatBase == null ? "" : String(pr.okuriFlatBase)} type="text" inputMode="numeric" pre="¥" width={124} ariaLabel={OKURI_FLAT_BASE_LABEL} invalid={okuriFlatBaseMissingOf(S)}
               onChange={(v) => { const d = String(v).replace(/[^0-9]/g, "").slice(0, 5); up((s) => { s.payroll.okuriFlatBase = d === "" ? null : Number(d); }); }} /></Field>
             {okuriFlatBaseMissingOf(S) && <p style={{ ...note, color: "var(--bad)" }} data-setup-okuri-flat-required="1">{/* ★M2-2: 入力の不足は赤 */}{OKURI_FLAT_BASE_REQUIRED}（入れると「次へ」が押せます）</p>}</div>}
           {pr.okuriMode === "actual" && <div style={{ marginTop: 8 }}><Field label="送りの基本額（1 回）"><Money value={pr.okuri} unit="円" pre onChange={(n) => up((s) => { s.payroll.okuri = n; })} width={90} /></Field></div>}

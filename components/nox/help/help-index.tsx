@@ -12,7 +12,9 @@ import Link from "next/link"; // ★版 4（12/9 夜・lint の no-html-link-for
 import { useSearchParams } from "next/navigation";
 import type { HelpGroup, HelpSymptom } from "@/lib/nox/help/bundle";
 import { helpLiteSearchOf, type HelpLite } from "@/lib/nox/help/lite";
-import { HELP_QA_NO_RE, helpQaBadgeOf, helpQaSearchOf, type HelpQaLite } from "@/lib/nox/help/qa";
+import { HELP_QA_NO_RE, helpFromParamOf, helpQaBadgeOf, helpQaSearchOf, type HelpQaLite } from "@/lib/nox/help/qa";
+import { fetchHelpScreenQa } from "@/components/nox/help/help-session";
+import { HELP_SCREEN_QA_TITLE, HELP_SCREEN_QA_TOP, helpScreenQaAllOf, helpScreenQaOf } from "@/lib/nox/help/entry";
 import HelpSearch from "@/components/nox/help/help-search";
 import { HELP_PAGE_SIZE, HELP_POPULAR_WORDS, HELP_QUICK, helpCatHrefOf, helpCatIconOf, helpCatOf, helpListSubOf, helpNoOf } from "@/lib/nox/help/nav";
 
@@ -26,7 +28,7 @@ export const HELP_INDEX_CSS = `
 .nox-help-popular strong { color: var(--sub); font-size: 12px; margin-right: 2px; }
 .nox-help-tag { border: 1px solid var(--line); background: var(--hp-panel); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .nox-help-tag:hover, .nox-help-tag[aria-pressed="true"] { border-color: var(--primary); color: var(--primary-hover); }
-.nox-help-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 8px; }
+.nox-help-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 22px 0 8px; }
 .nox-help-quick a { display: flex; gap: 12px; align-items: center; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--hp-panel); text-decoration: none; color: var(--ink) !important; min-width: 0; }
 .nox-help-quick a:hover { border-color: var(--primary); }
 .nox-help-quick b { display: block; font-size: 15px; white-space: nowrap; }
@@ -80,9 +82,9 @@ export const HELP_INDEX_CSS = `
 .nox-help-callout a { display: inline-block; padding: 10px 16px; border: 1px solid var(--primary); border-radius: 7px; font-weight: 800; font-size: 13px; text-decoration: none; white-space: nowrap; }
 .nox-help-sym details { border-bottom: 1px solid var(--line); padding: 8px 0; }
 .nox-help-sym summary { cursor: pointer; font-weight: 700; font-size: 14px; }
-@media (max-width: 1100px) { .nox-help-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .nox-help-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nox-help-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 761px) and (max-width: 1023px) { .nox-help-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nox-help-cat b { white-space: normal; font-size: 13px; } .nox-help-work { grid-template-columns: 180px minmax(0, 1fr); gap: 14px; } .nox-help-quick a { padding: 14px; gap: 10px; } .nox-help-quick b { font-size: 14px; } .nox-help-quick small { font-size: 11px; } .nox-help-quick-arr { display: none; } }
-@media (min-width: 761px) and (max-width: 860px) { .nox-help-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nox-help-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nox-help-quick a:last-child { grid-column: span 2; } }
+@media (min-width: 761px) and (max-width: 860px) { .nox-help-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nox-help-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .nox-help-hero { margin-top: 14px; padding: 26px 16px; border-radius: 12px; }
   .nox-help-hero h1 { font-size: 24px; }
@@ -112,12 +114,15 @@ export const HELP_INDEX_CSS = `
 const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
-const QUICK_MARK: Record<string, string> = { start: "★", cats: "▦", trouble: "?" };
+const QUICK_MARK: Record<string, string> = { start: "★", cats: "▦", trouble: "?", contact: "✉" };
 
 /** URL の ?c= を読んで分け方を合わせる（静的なページ＝useSearchParams は Suspense の中だけ）。★門 6 の下書き: ?q=（記事のページの「すべての結果を見る」）は今の検索の結果の一覧を出す */
-function CatSync({ groups, onCat, onQ }: { groups: HelpGroup[]; onCat: (c: string | null) => void; onQ: (q: string) => void }) {
+function CatSync({ groups, onCat, onQ, onFrom, onContact }: { groups: HelpGroup[]; onCat: (c: string | null) => void; onQ: (q: string) => void; onFrom: (f: string | null) => void; onContact: () => void }) {
   const sp = useSearchParams();
   const raw = sp.get("c"); const rawQ = sp.get("q");
+  const rawFrom = sp.get("from"); const contact = sp.get("contact") === "1";
+  useEffect(() => { onFrom(helpFromParamOf(rawFrom)); }, [rawFrom, onFrom]); // ★字の便 1: 帯の［？］の今の画面
+  useEffect(() => { if (contact) onContact(); }, [contact, onContact]); // ★字の便 1: 頭の「問い合わせる」・AI の質問箱・解約の案内
   useEffect(() => { onCat(helpCatOf(raw, groups)); }, [raw, groups, onCat]);
   useEffect(() => { if (rawQ && rawQ.trim()) onQ(rawQ.trim().slice(0, 100)); }, [rawQ, onQ]); // ★14:20: NX-0001 の形は答えの窓（onQ の中で分ける）
   return null;
@@ -143,22 +148,54 @@ export default function HelpIndex({ articles, qa, groups, symptoms, askSlot = nu
     if (typeof document !== "undefined") document.getElementById("articles")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
   const onQ = useCallback((w: string) => { if (HELP_QA_NO_RE.test(w)) openAnswer(w); else run(w); }, [run, openAnswer]);
+  // ★字の便 1（Agoora 12/14・7-6）: /help?from=＝帯の［？］から来た画面の問だけを頭に（表＝/help/screen-qa・その画面の行だけ・無ければ節ごと出さない）
+  const [from, setFrom] = useState<string | null>(null);
+  const [screenNos, setScreenNos] = useState<string[]>([]);
+  const [allScreen, setAllScreen] = useState(false);
+  useEffect(() => {
+    if (!from) { setScreenNos([]); return; }
+    let alive = true;
+    fetchHelpScreenQa().then((m) => { if (alive) setScreenNos(helpScreenQaOf(m, from)); });
+    return () => { alive = false; };
+  }, [from]);
+  const byNo = useMemo(() => new Map(qa.filter((x) => x.番号).map((x) => [x.番号, x])), [qa]);
+  const screenQa = useMemo(() => screenNos.map((n) => byNo.get(n)).filter((x): x is HelpQaLite => !!x), [screenNos, byNo]);
+  const [inquiryKey, setInquiryKey] = useState<{ n: number } | null>(null);
+  const onContact = useCallback(() => setInquiryKey((o) => ({ n: (o?.n ?? 0) + 1 })), []);
   const title = searching ? `「${q.trim()}」の検索結果` : activeCat ?? "すべての記事";
   return (
     <div data-help-index="1">
       <style dangerouslySetInnerHTML={{ __html: HELP_INDEX_CSS }} />
-      <Suspense fallback={null}><CatSync groups={groups} onCat={onCat} onQ={onQ} /></Suspense>
+      <Suspense fallback={null}><CatSync groups={groups} onCat={onCat} onQ={onQ} onFrom={setFrom} onContact={onContact} /></Suspense>
       <section className="nox-help-hero" aria-labelledby="nox-help-hero-title">
         <p className="nox-help-eyebrow">NOX SUPPORT CENTER</p>
         <h1 id="nox-help-hero-title">操作に迷ったら、ここから。</h1>
         <p className="nox-help-hero-lead">レジ・シフト・給与など、知りたい操作をすぐに探せます。</p>
-        <HelpSearch qa={qa} value={input} onValue={(v) => { setInput(v); if (!v.trim()) setQ(""); }} onAll={run} popular={HELP_POPULAR_WORDS} openKey={openKey} />
+        <HelpSearch qa={qa} value={input} onValue={(v) => { setInput(v); if (!v.trim()) setQ(""); }} onAll={run} popular={HELP_POPULAR_WORDS} openKey={openKey} from={from} inquiryKey={inquiryKey} />
         {askSlot && <div style={{ marginTop: 12 }} data-help-ask-slot="1">{askSlot}</div>}
         <div className="nox-help-popular" data-help-popular="1">
           <strong>よく検索される操作</strong>
           {HELP_POPULAR_WORDS.map((w) => <button key={w.label} type="button" className="nox-help-tag" aria-pressed={q === w.q} onClick={() => run(w.q)} data-help-popular-word={w.label}>{w.label}</button>)}
         </div>
       </section>
+
+      {screenQa.length > 0 && (
+        <section className="nox-help-sec nox-help-screenqa" aria-labelledby="nox-help-screenqa-title" data-help-screen-qa={screenQa.length}>
+          <div className="nox-help-sechead"><div><h2 id="nox-help-screenqa-title">{HELP_SCREEN_QA_TITLE}</h2></div></div>
+          <ol className="nox-help-list nox-help-qlist" data-help-screen-qa-list="1">
+            {(allScreen ? screenQa : screenQa.slice(0, HELP_SCREEN_QA_TOP)).map((x, i) => (
+              <li key={x.鍵}>
+                <button type="button" onClick={() => openAnswer(x.鍵)} data-help-screen-qa-row={x.鍵}>
+                  <span className="nox-help-no num" aria-hidden="true">{helpNoOf(i)}</span>
+                  <span className="nox-help-list-body"><b>{x.質問}</b></span>
+                  <span className="nox-help-chev" aria-hidden="true">›</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {!allScreen && screenQa.length > HELP_SCREEN_QA_TOP && <div className="nox-help-more"><button type="button" onClick={() => setAllScreen(true)} data-help-screen-qa-all={screenQa.length}>{helpScreenQaAllOf(screenQa.length)}</button></div>}
+        </section>
+      )}
 
       <nav className="nox-help-quick" aria-label="入口" data-help-quick="1">
         {HELP_QUICK.map((it) => (

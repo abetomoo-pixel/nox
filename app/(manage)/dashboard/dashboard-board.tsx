@@ -1,5 +1,6 @@
 "use client";
 import { mig0203On, mig0292On } from "@/lib/nox/rules-0175/flag"; // ★0203・★0292（旧 0221）（起票168）
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import ShiftTierNotice from "@/components/nox/shift-tier/shift-tier-notice"; // ★0292（旧 0221）（起票168）: 段の付け替えのお知らせ（旗の後ろ）
 import { ALL_STORES_NO_RANKING } from "@/lib/nox/store/current"; // ★0203（12:00 の ■2-c）
 
@@ -25,7 +26,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation"; // ★M2-7
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
-import InfoTip from "@/components/ui/info-tip"; // ★r3 337: 本日の同伴の数え方の 1 行
 import { fmtWin, hm2min } from "@/lib/nox/shift-time";
 import * as t from "@/lib/nox/ui/theme";
 import CastAvatar from "@/components/ui/cast-avatar";
@@ -279,7 +279,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
         </div>
         {dohanCardShown && (/* ★r3 337: 前は勤怠の区分 'dohan'（0175 で外れた）を数えて、いつも 0 だった */
         <div className="nox-kpi" data-home-dohan={dohanCasts}>
-          <div className="lbl">本日の同伴<InfoTip>{HOME_DOHAN_NOTE}</InfoTip></div>
+          <div className="lbl">本日の同伴<HelpQ spot="dashboard.dohan">{HOME_DOHAN_NOTE}</HelpQ></div>
           <div className="val num">{dohanCasts}<small>人</small></div>
           <div className="sub">営業中の卓も入れた人数</div>
         </div>

@@ -89,7 +89,7 @@ export default function HelpAsk({ initial = null }: { initial?: HelpAskStatus | 
     setBusy(false);
   }
   const contact = ready.role === "owner" || ready.role === "manager"
-    ? <><a href="/master/inquiry" data-help-ask-contact="ops">運営に問い合わせる</a>（<Link href="/help/56" data-help-ask-contact-article="56">問い合わせのしかた</Link>）</>
+    ? <><Link href="/help?contact=1" data-help-ask-contact="ops">運営に問い合わせる</Link>{/* ★字の便 1（8 節の決め 5）: マスタへの直のリンクをやめ /help の問い合わせの窓へ */}（<Link href="/help/56" data-help-ask-contact-article="56">問い合わせのしかた</Link>）</>
     : <span data-help-ask-contact="store">{HELP_ASK_TO_STORE}</span>;
   return (
     <section className="nox-help-ask" data-help-ask="ready">

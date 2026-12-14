@@ -34,7 +34,7 @@ export function firstHalfPayDayInputOf(text: string): { ok: true; value: number 
 export const PAY_SPLIT_FIELD_LABEL = "支払いの回数";
 export const PAY_SPLIT_FIELD_TIP = "締め（確定）は月 1 回のままです。月 2 回にすると、給与の画面に「前半分の支払い（1〜15 日）」が出ます。前半分は払う時に源泉を引き、残りは月末の給与で払います";
 export const FIRST_HALF_PAY_DAY_LABEL = "前半分の支払日";
-export const FIRST_HALF_PAY_DAY_TIP = "当月 16〜31 日（31 は月末）・表示と案内に使います・空欄でもかまいません";
+export const FIRST_HALF_PAY_DAY_TIP = "表示と案内に使います・空欄でもかまいません"; // ★字の便 1（判定 21・紙 2-8）: 範囲（16〜31・31 は月末）は断りの字 FIRST_HALF_PAY_DAY_ERR へ
 export const FIRST_HALF_LABEL = "前半分の支払い（1〜15 日）";
 export const FIRST_HALF_PAID_LINE_LABEL = "前半分 支払済み";
 export const FIRST_HALF_SHORT_LABEL = "前半分";

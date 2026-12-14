@@ -1,5 +1,6 @@
 "use client";
 import { mig0203On, mig0291On } from "@/lib/nox/rules-0175/flag"; // ★0203（■2-c）
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 
 // ★mig0144（店舗設定の統合 setter＝set_store_profile）: /master/business-hours の先頭に置く 2 節。
 //   ① 店舗情報（owner のみ表示）: 店舗名（name・必須 1..50）／略称（short・0..20）／店舗コード（store_code・0..20）／
@@ -41,7 +42,6 @@ import { MID_PAY_OPTIONS, MID_PAY_OPTIONS_0291, MID_PAY_TIP_0291, SETTLEMENT_CYC
 import { FIRST_HALF_PAY_DAY_LABEL, FIRST_HALF_PAY_DAY_TIP, PAY_SPLIT_FIELD_LABEL, PAY_SPLIT_FIELD_TIP, PAY_SPLIT_OPTIONS, firstHalfPayDayInputOf, firstHalfPayDayOf, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 店設定 2 キー（支払いの回数・前半分の支払日）
 import { SHIFT_AUTO_CONFIRM_OPTIONS, autoConfirmHoursOf } from "@/lib/nox/shift/auto-confirm"; // ★0172（裁定380・便 P172）: 自動確定時間
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
-import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（B6）: 補足は項目の横の ⓘ
 import { PUNCH_CONFLICT_TEXT_STORE_PROFILE, punchChoiceConflictOf } from "@/lib/nox/punch/choice-conflict"; // ★177（裁定588）: 3 択と判定方法の食い違い
 type Profile = { kind_back: { hon: string; jonai: string; free: string }; /* ★決め 8（#182・Agoora 2026-11-28）: 源泉区分の既定（wht_cast／wht_staff）は外した＝どこも読まない設定を置かない。今ある settings_json の値は消さない（読まないだけ） */ cash_float: string; close_day: string; /* ★0191 ★1（2026-10-30）: 店設定 5 キー（指名区分ごとの割合・源泉区分の既定 2・釣銭準備金・締め日）＝文字列で持ち patch で数値に */ duty_gate: boolean; kiosk_person_idle: string; punch_mode: "punch" | "store"; reg_win_before: string; reg_win_after: string; /* ★便 E（0197 用） */ /* ★0192 M-49: キオスクの本人でログイン＝無操作で戻す分（1〜120・欠損＝10） */ /* ★0190（裁定436 ①a）: 打刻ゲート＝settings_json.duty_gate（欠損＝true＝DB の duty_gate_of と同じ既定） */ pay_disc_cash: string; pay_disc_base: PayDiscountBase; pay_disc_rates_raw: Record<PayDiscountKey, number>; /* ★0187（便 CASH） */ name: string; short: string; store_code: string; display_name: string; shift_cast_confirm: boolean; customer_purpose: string; customer_retention_years: string; ar_enabled: boolean; okuri_base_amount: string; okuri_actual: boolean; ops: OpsProfile; settlement_cycle: string; mid_pay: string; /* ★裁定560 */ pay_split: string; first_half_pay_day: string; shift_auto_confirm_hours: string; pay_fee: Record<PayFeeKey, string> }; // ★便 P173: pay_fee（393・％の文字列・空＝0）★束 E-3 版 4: join_mode（386）は外した（欄も送る行も無い・settings_json の値は消さない＝読まないだけ） // ★0153（裁定305-11／293-4）: 利用目的・保持年数（1〜10・既定 5）・★0172（裁定349／380）: 精算方式・途中払い・自動確定時間
 const EMPTY: Profile = { kind_back: { hon: "100", jonai: "50", free: "30" }, cash_float: "", close_day: "31", duty_gate: true, kiosk_person_idle: "10", punch_mode: "punch", reg_win_before: "30", reg_win_after: "60", pay_disc_cash: "", pay_disc_base: "total", pay_disc_rates_raw: { cash: 0, card: 0, other: 0 }, name: "", short: "", store_code: "", display_name: "", shift_cast_confirm: false, customer_purpose: "", customer_retention_years: "5", ar_enabled: false, okuri_base_amount: "", okuri_actual: false, settlement_cycle: "monthly", mid_pay: "none", pay_split: "once", first_half_pay_day: "", shift_auto_confirm_hours: "0", ops: OPS_DEFAULT, pay_fee: { card: "", emoney: "", other: "" } };
@@ -230,7 +230,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
 
   const field = (k: "name" | "short" | "store_code" | "display_name" | "customer_purpose", lbl: string, max: number, hint: string) => (
     <label style={{ display: "block", minWidth: 0 }}>
-      <span style={label}>{lbl}<InfoTip>{hint}</InfoTip></span>
+      <span style={label}>{lbl}{k === "name" && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: "var(--danger, #c0392b)" }} data-field-required="1">必須</span>}<HelpQ spot={k === "name" ? "store.name" : k === "customer_purpose" ? "store.purpose" : undefined}>{hint}</HelpQ></span>
       <input value={form[k]} maxLength={max} disabled={busy || !loaded}
         onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} style={input} aria-label={lbl} />
     </label>
@@ -252,32 +252,34 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
             )}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-            {on("profile") && field("name", "店舗名", 50, "必須・50 文字まで")}
+            {on("profile") && field("name", "店舗名", 50, "") /* ★字の便 1（判定 21・紙 2-1）: 必須は欄の印・50 文字は断りの字（保存時） */}
             {/* ★2026-11-18（Agoora の決定）: 「詳しい設定（略称・店舗コード・表示名）」を外した。3 つは画面・帳票・計算のどこでも読まれていない（このパネルだけ）。DB の列と保存済みの値は残す（送らない） */}
             {/* ★0153（裁定305-11／293-4）: 顧客情報の利用目的（200 文字）・保持年数（1〜10・既定 5＝最終来店日＋年数が retention_until）→ ★MC2: データ管理の面（sections に "data"） */}
-            {on("data") && field("customer_purpose", "顧客情報の利用目的", 200, "200 文字まで・顧客への説明に使います")}
+            {on("data") && field("customer_purpose", "顧客情報の利用目的", 200, "顧客への説明に使います") /* ★字の便 1（紙 2-2）: 200 文字は断りの字 */}
             {on("data") && <label style={{ display: "block", minWidth: 0 }}>
-              <span style={label}>顧客情報の保持年数<InfoTip>1〜10 年・既定 5（最終来店日から）</InfoTip></span>
+              <span style={label}>顧客情報の保持年数<HelpQ spot="store.retention" /></span>
               <input type="number" min={1} max={10} step={1} inputMode="numeric" value={form.customer_retention_years} disabled={busy || !loaded}
                 onChange={(e) => setForm((f) => ({ ...f, customer_retention_years: e.target.value }))} style={input} aria-label="顧客情報の保持年数" />
+              <span style={{ display: "block", fontSize: 12, color: "var(--ink)", marginTop: 4 }} data-field-default="retention">既定 5 年・最終来店日から数えます</span>{/* ★字の便 1（判定 21 (イ)・紙 2-3）: 既定値は欄の下の状態・範囲（1〜10）は断りの字 */}
             </label>}
             {/* ★裁定576（2026-12-07）: マイナンバーの廃棄の目安の年数の欄を外した（年数の設定は使わない＝候補は最後に報酬の支払いがあった年の翌年 2/1 から）。保存済みの値は消さない（送らない・読まない） */}
             {/* ★裁定317（0158・便 AB-6）: 送りの基本額＝退勤の「送り あり」で記録する 1 回分の金額。送りの方式が実費の店だけ入力できる */}
             {on("payprof") && <label style={{ display: "block", minWidth: 0 }}>
-              <span style={label}>送りの基本額<InfoTip>{form.okuri_actual ? "0〜99,999・空欄は未設定（店が締めで金額を決めます）" : "送りの方式が「なし」の店では使いません"}</InfoTip></span>
+              <span style={label}>送りの基本額<HelpQ spot="store.okuri_base" /></span>
               <MoneyInput value={form.okuri_base_amount} disabled={busy || !loaded || !form.okuri_actual} width="100%" style={{ padding: "8px 10px", fontSize: 13 }} ariaLabel="送りの基本額"
                 onChange={(v) => setForm((f) => ({ ...f, okuri_base_amount: v.slice(0, 5) }))} />
-              {!form.okuri_actual && loaded && <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4 }}>送りの方式は「マスタ › キャスト・報酬 › 控除・送り」で切り替えます</span>}
+              {!form.okuri_actual && loaded && <span style={{ display: "block", fontSize: 12, color: "var(--ink)", marginTop: 4 }} data-field-state="okuri-off">送りの方式が「なし」の店では使いません（送りの方式は「マスタ › キャスト・報酬 › 控除・送り」で切り替えます）</span>}
+              {form.okuri_actual && loaded && form.okuri_base_amount === "" && <span style={{ display: "block", fontSize: 12, color: "var(--ink)", marginTop: 4 }} data-field-state="okuri-unset">未設定（店が締めで金額を決めます）</span>}{/* ★字の便 1（判定 21 (イ)・紙 2-4）: 空欄の意味は状態・範囲（0〜99,999）は断りの字 */}
             </label>}
             {/* ★0172（裁定349・便 P172）: 精算方式（源泉の暦日数の単位＝月次／半月／週次／日次）と途中払い（なし／前払）＝settings_json の 2 キー（set_store_profile の白名単） */}
             {on("payprof") && <label style={{ display: "block", minWidth: 0 }}>
-              <span style={label}>精算方式<InfoTip>源泉の計算期間（暦日数）の単位</InfoTip></span>
+              <span style={label}>精算方式<HelpQ spot="store.settle">源泉の計算期間（暦日数）の単位</HelpQ></span>
               <span data-settlement-cycle="1" style={{ display: "block" }}><SegSelect value={form.settlement_cycle} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, settlement_cycle: v }))} options={SETTLEMENT_CYCLE_OPTIONS} ariaLabel="精算方式" wrap /></span>{/* ★M-82・★M-191（2026-11-12）: wrap＝全部の選択肢を読める（右端の「半月（13〜16）」が切れていた） */}
             </label>}
             {/* ★束 E-3 版 4（Agoora 12/9 の決め＝案 1）: 「途中合流」（join_mode）の欄と注は外した＝旗 0283 の後はどこにも効かない（卓の「＋」は人数単位のセットなら毎回「セットを足しますか」で聞く・check_set_people は join_mode を読まない）。settings_json の値は消さない・書き換えない */}
             {/* ★便 P173（裁定393・0173）: 支払方法別の手数料（お客様負担）＝入金額×率・伝票に行・日報に合計 1 行・キャスト売上には含めない。既存店は欠損＝0（新規店の初期値はカード 10%） */}
             {on("regprof") && mig0187On() && <div style={{ minWidth: 0, gridColumn: "1 / -1" }} data-pay-adjust="1">{/* ★0187（便 CASH・Agoora 確定 10/27）: 支払方法の調整＝なし／カード手数料／現金割引／両方。現金割引の率と割引対象（合計から＝既定／小計から＝税理士 T15 の回答待ちの仮置き） */}
-              <span style={label}>支払方法の調整<InfoTip>お客様への手数料の上乗せ・現金のときの割引</InfoTip></span>
+              <span style={label}>支払方法の調整<HelpQ spot="store.pay_adjust">お客様への手数料の上乗せ・現金のときの割引</HelpQ></span>
               <span className="nox-seg" role="radiogroup" aria-label="支払方法の調整" style={{ display: "inline-flex", flexWrap: "wrap" }}>
                 {PAY_ADJUST_MODES.map((m) => (
                   <button key={m} type="button" className={adj === m ? "on" : ""} data-pay-adjust-opt={m} disabled={busy || !loaded} style={{ fontWeight: 800, fontSize: 12, padding: "6px 12px" }}
@@ -296,7 +298,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
               </div>}
             </div>}
             {on("regprof") && (!mig0187On() || payAdjustHasFee(adj)) && <div style={{ minWidth: 0 }} data-pay-fee-rates="1">
-              <span style={label}>支払方法別の手数料（お客様負担）<InfoTip>％・0 は手数料なし（モーダルに出ません）</InfoTip></span>
+              <span style={label}>支払方法別の手数料（お客様負担）<HelpQ spot="store.pay_fee">0 は手数料なし（モーダルに出ません）</HelpQ></span>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(96px, 1fr))", gap: 8, marginTop: 4 }} data-pay-fee-grid="1">{/* ★2026-11-12: 3 等分（minmax(0, …)）は狭いと数字が消えた＝下限 96px で折り返す */}
                 {PAY_FEE_KEYS.map((k) => (
                   <label key={k} style={{ display: "block", minWidth: 0, fontSize: 12 }}>{PAY_FEE_KEY_LABEL[k]}
@@ -308,16 +310,16 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
               <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4 }}>店負担のカード決済手数料（経費の見込み）は 料金・会計 › 会計設定 の「カード手数料（店の負担）」の率で別に集計します。</span>
             </div>}
             {on("payprof") && <label style={{ display: "block", minWidth: 0 }}>
-              <span style={label}>途中払い<InfoTip>{mig0291On() ? MID_PAY_TIP_0291 : "前払（仮払）は控除なし＝期の精算で控除"}</InfoTip></span>
+              <span style={label}>途中払い<HelpQ spot="store.mid_pay">{mig0291On() ? MID_PAY_TIP_0291 : "前払（仮払）は控除なし＝期の精算で控除"}</HelpQ></span>
               <span data-mid-pay="1" style={{ display: "block" }}><SegSelect value={form.mid_pay} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, mid_pay: v }))} options={mig0291On() ? MID_PAY_OPTIONS_0291 : MID_PAY_OPTIONS} ariaLabel="途中払い" /></span>{/* ★M-82 */}
             </label>}
             {/* ★裁定560（Agoora 2026-11-29・月 2 回払い）: 支払いの回数＝月 1 回（既定・鍵なし）／月 2 回。締め（確定）は月 1 回のまま＝給与の計算はこの鍵を読まない。「途中払い」とは別の軸 */}
             {on("payprof") && mig0291On() && <label style={{ display: "block", minWidth: 0 }}>{/* ★0291: 旗 true（白名単に pay_split が入った後）だけ */}
-              <span style={label}>{PAY_SPLIT_FIELD_LABEL}<InfoTip>{PAY_SPLIT_FIELD_TIP}</InfoTip></span>
+              <span style={label}>{PAY_SPLIT_FIELD_LABEL}<HelpQ spot="store.pay_split">{PAY_SPLIT_FIELD_TIP}</HelpQ></span>
               <span data-pay-split="1" style={{ display: "block" }}><SegSelect value={form.pay_split} disabled={busy || !loaded} onChange={(v) => setForm((f) => ({ ...f, pay_split: v }))} options={PAY_SPLIT_OPTIONS} ariaLabel={PAY_SPLIT_FIELD_LABEL} wrap /></span>
             </label>}
             {on("payprof") && mig0291On() && form.pay_split === "twice" && <label style={{ display: "block", minWidth: 0 }}>
-              <span style={label}>{FIRST_HALF_PAY_DAY_LABEL}<InfoTip>{FIRST_HALF_PAY_DAY_TIP}</InfoTip></span>
+              <span style={label}>{FIRST_HALF_PAY_DAY_LABEL}<HelpQ spot="store.first_half_day">{FIRST_HALF_PAY_DAY_TIP}</HelpQ></span>
               <span style={{ display: "block" }} data-first-half-pay-day="1"><UnitBox pre="当月" post="日" width={156}><input type="number" min={16} max={31} step={1} inputMode="numeric" value={form.first_half_pay_day} disabled={busy || !loaded} onChange={(e) => setForm((f) => ({ ...f, first_half_pay_day: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) }))} style={input} aria-label={FIRST_HALF_PAY_DAY_LABEL} /></UnitBox></span>
               <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4 }}>前半分の額は、給与の画面の「前半分の支払い（1〜15 日）」が 1〜15 日の実績から出します。月の締めと確定は今までどおり月 1 回です。</span>
             </label>}
@@ -348,31 +350,31 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
           {loaded && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
               {on("opsTax") && <label style={{ display: "block", minWidth: 0 }}>
-                <span style={label}>インボイス登録日<InfoTip>登録日より前の会計の領収書には登録番号を出しません。空欄のときは判定しません（番号を出すかは 料金・会計 › 会計設定 の「インボイス」が「登録済み」かどうかで決まります）</InfoTip></span>{/* ★119（裁定559-7）: 空欄＝未登録ではない＝判定しない */}
+                <span style={label}>インボイス登録日<HelpQ spot="store.invoice_date">登録日より前の会計の領収書には登録番号を出しません。空欄のときは判定しません（番号を出すかは 料金・会計 › 会計設定 の「インボイス」が「登録済み」かどうかで決まります）</HelpQ></span>{/* ★119（裁定559-7）: 空欄＝未登録ではない＝判定しない */}
                 <DatePicker value={form.ops.invoice_registered_on} disabled={busy} onChange={(v) => setOps({ invoice_registered_on: v })} ariaLabel="インボイス登録日" />{/* ★M-82 */}
               </label>}
               {on("opsPay") && <label style={{ display: "block", minWidth: 0 }}>
-                <span style={label}>給与の支払日<InfoTip>翌月 1〜31 日・締め日は月末固定・表示と案内に使います{mig0203On() ? "・店ごとに決められます（この店だけに効きます）" : ""}</InfoTip></span>
-                <span style={{ display: "block" }} data-pay-day-unit="1"><UnitBox pre="翌月" post="日" width={156}><input type="number" min={1} max={31} step={1} inputMode="numeric" value={form.ops.pay_day} disabled={busy} onChange={(e) => setOps({ pay_day: e.target.value })} style={input} aria-label="給与の支払日" /></UnitBox></span>{/* ★2026-11-27（相談役 15:50・Agoora 15:44）: 「翌月 [10] 日」の単位（体入の日数の欄と同じ箱・幅は 2 桁ぶん・値と決まりとエラーの文は変えない・保存のボタンの位置＝裁定504-1 には触れない） */}
+                <span style={label}>給与の支払日<HelpQ spot="store.payday" /></span>
+                <span style={{ display: "block" }} data-pay-day-unit="1"><UnitBox pre="翌月" post="日" width={156}><input type="number" min={1} max={31} step={1} inputMode="numeric" value={form.ops.pay_day} disabled={busy} onChange={(e) => setOps({ pay_day: e.target.value })} style={input} aria-label="給与の支払日" /></UnitBox></span><span style={{ display: "block", fontSize: 12, color: "var(--ink)", marginTop: 4 }} data-field-state="payday">締め日は月末（固定）</span>{/* ★字の便 1（判定 21 (イ)・紙 2-9）: 範囲は断りの字・締め日は状態 */}{/* ★2026-11-27（相談役 15:50・Agoora 15:44）: 「翌月 [10] 日」の単位（体入の日数の欄と同じ箱・幅は 2 桁ぶん・値と決まりとエラーの文は変えない・保存のボタンの位置＝裁定504-1 には触れない） */}
               </label>}
               {on("opsTax") && <div style={{ minWidth: 0 }}>
-                <span style={label}>消費税の表示<InfoTip>料金・会計 › 会計設定 の「価格表示」を写して出します（ここでは変えられません）</InfoTip></span>
+                <span style={label}>消費税の表示<HelpQ spot="store.tax_view">料金・会計 › 会計設定 の「価格表示」を写して出します（ここでは変えられません）</HelpQ></span>
                 <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0" }} data-tax-display-source="price_display">消費税の表示（内税／外税）は、料金・会計 › 会計設定 の「価格表示」に従います（今は{form.ops.tax_inclusive_display ? "内税" : "外税"}表示）。変えるときは 商品・料金 › 料金・会計 › 会計設定 で（内税と外税では会計の計算も変わります）。</p>{/* ★0201b の前提（2026-11-11）: スイッチは撤去＝正本は price_display */}
               </div>}
               {on("opsReg") && <div style={{ minWidth: 0 }}>
-                <span style={label}>フロア<InfoTip>OFF の席種はレジの卓席と席マスタの選択肢に出しません（登録済みの席は残ります）</InfoTip></span>
+                <span style={label}>フロア<HelpQ spot="store.floor">OFF の席種はレジの卓席と席マスタの選択肢に出しません（登録済みの席は残ります）</HelpQ></span>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
                   <span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5 }}>VIP {onOff(form.ops.use_vip, "VIP 席を使う", (b) => setOps({ use_vip: b }))}</span>
                   <span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5 }}>カウンター {onOff(form.ops.use_counter, "カウンターを使う", (b) => setOps({ use_counter: b }))}</span>
                 </div>
               </div>}
               {on("opsReg") && <div style={{ minWidth: 0 }}>
-                <span style={label}>お客様の支払い方法<InfoTip>レジの入金ボタンに出すもの・現金は常に ON</InfoTip></span>
+                <span style={label}>お客様の支払い方法</span>{/* ★字の便 1（紙 2-14）: ⓘ をやめた＝「現金は常に ON」は現金の欄の状態 */}
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12.5 }}>
                   {PAYMENT_METHOD_LABEL.map(([k, l]) => (
                     <label key={k} style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>
                       <input type="checkbox" checked={form.ops.payment_methods[k]} disabled={busy || k === "cash"} aria-label={`支払い方法 ${l}`}
-                        onChange={(e) => setOps({ payment_methods: { ...form.ops.payment_methods, [k]: e.target.checked, cash: true } })} />{l}
+                        onChange={(e) => setOps({ payment_methods: { ...form.ops.payment_methods, [k]: e.target.checked, cash: true } })} />{l}{k === "cash" && <span style={{ fontSize: 11.5 }} data-pay-cash-always="1">（常に ON）</span>}
                     </label>
                   ))}
                 </div>
@@ -407,7 +409,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                   <span style={{ display: "block", fontSize: 11.5, color: "var(--sub)", marginTop: 4, lineHeight: 1.7 }}>{CAST_PUNCH_OFF_NOTE}</span>
                 </div>
                 </>)}
-                <span style={label}>出退勤の打刻<InfoTip>使う方法を 1 つ以上・OFF は導線を出しません</InfoTip></span>
+                <span style={label}>出退勤の打刻<HelpQ spot="store.punch_ways">OFF は導線を出しません</HelpQ></span>{/* ★字の便 1（紙 2-19）: 「1 つ以上」は断りの字 */}
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12.5 }}>
                   {PUNCH_METHOD_LABEL.map(([k, l]) => (
                     <label key={k} style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>
@@ -421,8 +423,9 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
               {/* ★M-143（2026-11-10）: 打刻ゲート（duty_gate）のスイッチは撤去＝裁定472 で例外が廃止（レジは常に出勤中だけ・DB の白名単の duty_gate は読まれない） */}
               {on("opsShift") && mig0192On() && (<details className="nox-settings-fold" style={{ gridColumn: "1 / -1" }} data-settings-fold="kiosk-idle"><summary>詳しい設定（店の端末で本人がログインしたとき）</summary>{/* ★2026-11-16（B6）: 特殊な設定は畳む */}{/* ★0192 M-49: キオスクの「本人でログイン」＝無操作 N 分で端末のセッションに戻す（店設定 kiosk_person_idle_minutes・1〜120・既定 10） */}
                 <label style={{ minWidth: 0, display: "grid", gap: 3, alignContent: "start", alignSelf: "start", justifyItems: "start" }} data-kiosk-person-idle="0192">{/* ★M-189 a（2026-11-12）: 行の高さに引き伸ばされて大きな箱になっていた＝上に寄せ、項目名のすぐ下・ほかの数値の欄と同じ大きさ */}
-                  <span style={label}>店の端末で本人がログインしたとき：操作が無いと戻るまで<InfoTip>3〜10 分・既定 10</InfoTip></span>
+                  <span style={label}>店の端末で本人がログインしたとき：操作が無いと戻るまで</span>{/* ★字の便 1（紙 2-20）: ⓘ をやめた＝範囲は断りの字・既定は下の状態 */}
                   <UnitInput value={form.kiosk_person_idle} type="number" min={3} max={10} step={1} inputMode="numeric" disabled={busy} onChange={(v) => setForm((f) => ({ ...f, kiosk_person_idle: v }))} unit="分" width={140} ariaLabel="無操作で戻すまでの分" />
+                  <span style={{ display: "block", fontSize: 12, color: "var(--ink)", marginTop: 4 }} data-field-default="kiosk-idle">既定 10 分</span>
                   <span style={{ ...t.sub, display: "block", fontSize: 11.5, lineHeight: 1.7 }}>店の端末から本人のアカウントで開いた画面は、この時間操作が無いと自動でログアウトして端末の画面に戻ります</span>
                 </label></details>
               )}

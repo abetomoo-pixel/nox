@@ -11,7 +11,7 @@
  *   e(7) 右上の島（help-head）＝ログインしていない「ログイン」・ログイン中「画面に戻る」・会社の無い人は出さない（AIQ 版 1d と同じ形）
  */
 import fs from "node:fs";
-import { HELP_ENTRY_LABEL, HELP_ENTRY_LABEL_NEWTAB, HELP_ENTRY_ALL, HELP_ENTRY_NEWTAB, HELP_ROLE_JA, HELP_NEWTAB_PROPS, HELP_SETUP_STEP_ARTICLES, HELP_SETUP_PUBLIC_IDS, helpScreenArticlesOf, helpSetupStepArticleOf } from "../lib/nox/help/entry";
+import { HELP_ENTRY_LABEL, HELP_ENTRY_LABEL_NEWTAB, HELP_ENTRY_ALL, HELP_ENTRY_NEWTAB, HELP_ROLE_JA, HELP_NEWTAB_PROPS, HELP_SETUP_STEP_ARTICLES, HELP_SETUP_PUBLIC_IDS, helpScreenArticlesOf, helpSetupStepArticleOf, helpEntryHrefOf, helpScreenQaOf, HELP_SCREEN_QA_TOP, helpScreenQaAllOf } from "../lib/nox/help/entry";
 
 let pass = 0;
 const fails: string[] = [];
@@ -65,9 +65,37 @@ check("e(5b) /help はパスワードの変更の柵の外", /"\/help"/.test(src
 
 // e(6)
 const ent = src("components/nox/help/help-entry.tsx");
-check("e(6) 0 本の画面は見出しを出さない", ent.includes("{arts.length > 0 && <h2>{HELP_ENTRY_TITLE}</h2>}"));
-check("e(6b) 窓のボタンは中央・字は折り返さない", /\.nox-help-entry-all \{[^}]*justify-content: center/.test(ent) && /\.nox-help-entry-close \{[^}]*justify-content: center/.test(ent)
-  && /\.nox-help-entry-all a \{[^}]*white-space: nowrap/.test(ent) && /\.nox-help-entry-close button \{[^}]*white-space: nowrap/.test(ent) && !/justify-content: flex-end|margin-left: auto/.test(ent.split("HELP_ENTRY_CSS")[1]?.split("`;")[0] ?? ""));
+// ★字の便 1（Agoora 12/14・7-6 の決め）: 右の窓をやめ /help?from を別のタブで開く。/help の頭は今の画面の問だけ（親へ落ちない・無ければ節ごと出さない）
+check("e(6) 帯の［？］は /help?from={今の画面} を別のタブで開く a（窓・portal・/help/screens の読みを持たない）", ent.includes("<a href={href} {...HELP_NEWTAB_PROPS}") && ent.includes("helpEntryHrefOf(path, window.location.search)")
+  && !/createPortal|role="dialog"|\/help\/screens/.test(ent) && HELP_NEWTAB_PROPS.target === "_blank");
+check("e(6b) 今の画面の渡し方＝店の中の道と ?tab= など（外の道・/help・形の違う字は渡さない）", helpEntryHrefOf("/register") === "/help?from=%2Fregister" && helpEntryHrefOf("/shift", "?tab=make&step=1") === "/help?from=%2Fshift%3Ftab%3Dmake%26step%3D1"
+  && helpEntryHrefOf("/shift", "?x=<a>") === "/help?from=%2Fshift" && helpEntryHrefOf("/help/3") === "/help" && helpEntryHrefOf("//evil.example") === "/help" && helpEntryHrefOf("/master/products/") === "/help?from=%2Fmaster%2Fproducts");
+const qm = { 画面: [{ 画面: "/register", 問: ["NX-0001", "NX-0002", "NX-0001", "bad"] }, { 画面: "/shift?tab=make", 問: ["NX-0010"] }, { 画面: "/shift", 問: ["NX-0011"] }] };
+check("e(6d) この画面の問＝その画面の行だけ（親の画面へ落ちない＝別の話の問を出さない）・札の合う行が先・表が無い／行が無い時は []（節ごと出さない）・5 問＋すべて見る",
+  helpScreenQaOf(qm, "/register").join() === "NX-0001,NX-0002" && helpScreenQaOf(qm, "/register/123").length === 0 && helpScreenQaOf(qm, "/shift?tab=make").join() === "NX-0010" && helpScreenQaOf(qm, "/shift?tab=x").join() === "NX-0011"
+  && helpScreenQaOf(null, "/register").length === 0 && helpScreenQaOf({}, "/register").length === 0 && helpScreenQaOf(qm, null).length === 0 && HELP_SCREEN_QA_TOP === 5 && helpScreenQaAllOf(12) === "この画面の質問をすべて見る（12 問）"
+  && !/まだありません/.test(src("components/nox/help/help-index.tsx")) && src("components/nox/help/help-index.tsx").includes("{screenQa.length > 0 && ("));
+// ★字の便 1（判定 6・21）: 箇所ごとの［？］（HelpQ）
+{
+  const hq = src("components/nox/help/help-q.tsx"), sp = src("lib/nox/help/spots.ts");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { HELP_SPOTS, helpSpotNxOf } = require("../lib/nox/help/spots") as typeof import("../lib/nox/help/spots");
+  const uses = [...walk("app"), ...walk("components")].map((p) => src(p)).join("\n");
+  const spotsUsed = [...uses.matchAll(/<HelpQ spot="([a-z_.]+)"/g)].map((m) => m[1]);
+  check("e(7) 箇所の［？］＝番号が無い箇所は今の ⓘ のまま（表が無くても落ちない）・番号は表から（形の違う番号は無いと同じ）・答えはその場の窓（画面を離れない）", hq.includes("if (!no) return children ? <InfoTip>{children}</InfoTip> : null;")
+    && helpSpotNxOf("store.retention") === "NX-0063" && helpSpotNxOf("store.name") === null && helpSpotNxOf("x.y") === null && helpSpotNxOf(undefined) === null && helpSpotNxOf("a", { a: "NX-12" }) === null
+    && hq.includes("<HelpWin kind=") && !/router\.push|location\.href =/.test(hq) && spotsUsed.length > 0 && spotsUsed.every((k) => k in HELP_SPOTS) && !/^import[^\n]*docs\/manual/m.test(sp));
+  check("e(7b) 店の端末（/kiosk・本人セッション）の答えの窓は「問い合わせる」と「すべての記事を見る」を出さない（判定 6）・LINE の箱も出さない", hq.includes('window.location.pathname.startsWith("/kiosk") || !!el?.closest(' + "'[data-kiosk-person=\"1\"]')") && hq.includes("{!kiosk && (") && hq.indexOf("{!kiosk && (") < hq.indexOf("data-help-q-inquiry") && hq.indexOf("{!kiosk && (") < hq.indexOf("data-help-q-all") && hq.includes("kiosk={kiosk} />"));
+  // ★字の便 1（相談役 12/14 の決め 1・3）: 箇所の番号はマニュアル用 CC の紙（箇所の［？］の当て_2026-12-14.md 2 節）から取る・判定 21 (イ)＝範囲は断りの字・既定値と今の値は欄の下の状態
+  const spp = src("app/(manage)/master/store-profile-panel.tsx"), ttp = src("app/(manage)/master/trial-terms-panel.tsx"), prp = src("app/(manage)/master/punch-rules-panel.tsx");
+  check("e(7d) 番号は紙の 2 節どおり（2-3 0063・2-4 0296・2-9 0332・2-18 0207・2-28 0368・2-32 0241・2-33 0244・2-39 0217／2-10 時給・2-12 体入中のバック・2-29 は番号なし）・範囲と既定は ⓘ から外して断りと状態へ",
+    ["store.retention:NX-0063", "store.okuri_base:NX-0296", "store.payday:NX-0332", "store.tax_view:NX-0207", "mine.ranking:NX-0368", "mine.shift_request_mode:NX-0241", "mine.off_deadline:NX-0244", "stock.count:NX-0217"].every((p) => { const [k, v] = p.split(":"); return helpSpotNxOf(k) === v; })
+    && [helpSpotNxOf("trial.wage"), helpSpotNxOf("trial.back"), helpSpotNxOf("mine.ranking_show_others")].every((v) => v === null) && Object.values(HELP_SPOTS).filter(Boolean).length === 8
+    && ![...(spp + ttp + prp).matchAll(/<HelpQ[^>]*>([^<]*)<\/HelpQ>/g)].some((m) => /〜|既定|必須|文字まで|1 つ以上/.test(m[1])) && !/field\("[a-z_]+", "[^"]+", \d+, "[^"]*(〜|文字まで|必須)/.test(spp)
+    && spp.includes('data-field-default="retention">既定 5 年・最終来店日から数えます</span>') && spp.includes('data-field-default="kiosk-idle">既定 10 分</span>') && spp.includes('data-field-state="okuri-unset">未設定（店が締めで金額を決めます）</span>')
+    && spp.includes('data-field-state="payday">締め日は月末（固定）</span>') && spp.includes('data-pay-cash-always="1">（常に ON）</span>') && spp.includes('data-field-required="1">必須</span>') && ttp.includes("<span style={label}>体入の出勤日数</span>") && prp.includes('data-field-state="wifi-ip">いまの IP：'));
+  check("e(7c) ⓘ（InfoTip・InfoNote）を店の画面で直に使わない（HelpQ を通す）", ![...walk("app")].some((p) => /<InfoTip[ >]|<InfoNote[ >]/.test(src(p))));
+}
 check("e(6c) 束の screen_map はログインの画面へ配らない（軽い部品と分けた）", !/screen_map/.test(src("components/nox/help/help-newtab.tsx")) && !/help-entry"/.test(src("app/login/page.tsx")));
 
 // e(7)

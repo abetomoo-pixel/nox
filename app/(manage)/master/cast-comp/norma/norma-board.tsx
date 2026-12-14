@@ -8,10 +8,10 @@
 // ★モックの「達成率別の処理」「達成ボーナス」は実装しない（DB 新設＝post-launch 送り・裁定）。
 //   「準備中」表示も出さない＝無いものは画面に出さない。送り理由は docs/NOX_D2残差リスト.md。
 import { useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
 import NormAxesPenaltyPanel from "./norm-axes-penalty-panel"; // ★便 NR-1
-import { InfoNote } from "@/components/ui/responsive-kit";
 import { NormTab, useCompData, secTitle } from "../comp-sections";
 import { isSectionOn, type StoreSettings } from "@/lib/nox/store-systems"; // ★裁定269: 使う制度の出し分け
 import { normAxesOf } from "@/lib/nox/store/norm-axes"; // ★GV-2（0171）: ノルマの採用軸
@@ -45,7 +45,7 @@ export default function NormaBoard({ storeId, isManagerUp, isOwner, flags, setti
       {/* パネル 2: キャスト別の目標（cast_norms・manager 以上）＝列は採用した軸だけ・まとめて入力も同じ列 */}
       {isSectionOn(settings, "compNormTab") && (<section className="nox-cardtop" style={{ ...card, margin: "14px 0" }} data-norm-panel="targets">{/* ★裁定269-4: compNormTab */}
         <h2 style={secTitle}>キャスト別の目標</h2>
-        <InfoNote text="採用した軸の目標を 1 人ずつ、または選んだ人にまとめて入れます。空欄はプランの既定（薄い字）を使い、入れた値（濃い字）が優先されます。未達の減額は上の「軸と減額」で、給与では確定前の提案として出ます。" style={{ margin: "0 0 10px" }} />
+        <div style={{ margin: "0 0 10px" }} data-help-q-spot="norma.targets"><HelpQ spot="norma.targets">採用した軸の目標を 1 人ずつ、または選んだ人にまとめて入れます。空欄はプランの既定（薄い字）を使い、入れた値（濃い字）が優先されます。未達の減額は上の「軸と減額」で、給与では確定前の提案として出ます。</HelpQ></div>
         <NormTab casts={data.casts} norms={data.norms} isManagerUp={isManagerUp} setMsg={setMsg} reload={data.reload} plans={data.plans} castPlans={data.castPlans} settings={settings} />{/* ★裁定347（0171）: 継承値＝プラン既定 */}
       </section>)}
     </div>

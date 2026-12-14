@@ -63,9 +63,9 @@ check("h(7) 差し込み口は空の時に今のまま（質問箱は出さな�
 // h(8)〜h(11)（作り直し・12/10 17:45）
 const idx = src("components/nox/help/help-index.tsx"), shell = src("app/help/help-shell.tsx"), drawer = src("components/nox/help/help-drawer.tsx"), sgx = src("components/nox/help/help-search.tsx");
 const names = b.分け方.map((g) => g.名前);
-check("h(8) よく検索される操作は固定の 5 語・入口 3 つの行き先・よく使うガイドは分け方の絞り込み", HELP_POPULAR_WORDS.map((w) => w.label).join() === "初期設定,延長,シフト,領収書,源泉徴収" && HELP_POPULAR_WORDS.map((w) => w.q).join() === "初期設定,延長,シフト,領収書,源泉"
+check("h(8) よく検索される操作は固定の 5 語・入口 4 つの行き先（4 つ目＝問い合わせる・字の便 1）・よく使うガイドは分け方の絞り込み", HELP_POPULAR_WORDS.map((w) => w.label).join() === "初期設定,延長,シフト,領収書,源泉徴収" && HELP_POPULAR_WORDS.map((w) => w.q).join() === "初期設定,延長,シフト,領収書,源泉"
   && idx.includes("onClick={() => run(w.q)}")
-  && HELP_QUICK.map((q) => q.href).join() === [helpCatHrefOf("はじめに"), "/help#categories", helpCatHrefOf("困ったとき")].join()
+  && HELP_QUICK.map((q) => q.href).join() === [helpCatHrefOf("はじめに"), "/help#categories", helpCatHrefOf("困ったとき"), "/help?contact=1"].join() /* ★字の便 1: 4 つ目＝問い合わせる */
   && HELP_RAIL_GUIDES.every((g) => g.cat !== null && names.includes(g.cat) && g.href === helpCatHrefOf(g.cat) && !/\/help\/\d/.test(g.href))
   && ["はじめに", "困ったとき"].every((n) => names.includes(n)) && helpRailKeyOf("毎日の営業") === "register" && helpRailKeyOf("お知らせ") === null);
 check("h(8b) ?c= は束の分け方の名前だけ通す", helpCatOf("困ったとき", b.分け方) === "困ったとき" && helpCatOf("<x>", b.分け方) === null && helpCatOf(null, b.分け方) === null && helpCatHrefOf("報酬と給与") === "/help?c=%E5%A0%B1%E9%85%AC%E3%81%A8%E7%B5%A6%E4%B8%8E#articles");

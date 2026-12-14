@@ -1,0 +1,57 @@
+// ★字の便 1（Agoora 12/14・判定 21 と 6）: 箇所ごとの［？］が開く問の表（箇所の鍵 → 問の番号）。
+//   箇所の鍵＝「画面.欄」の形。問の番号が無い箇所（null）は［？］を出さない＝今の ⓘ（字の補足）のまま出す（HelpQ の fallback）。
+//   番号はマニュアル用 CC の紙 docs/manual/箇所の［？］の当て_2026-12-14.md（cf24302d…）の 2 節（束 6）の「当たる問」から取る（相談役 12/14 の決め 1・開発の CC は自分で決めない）。
+//   紙で「置かない」か問が「なし（起こす題）」の箇所は null。紙に無い箇所（dashboard・norma・setup）も null。
+//   DB と通信を持たない・docs/manual を import しない（client の束に入る）。
+export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
+  "dashboard.dohan": null,
+  "norma.axes": null,
+  "norma.targets": null,
+  "line.bot_destination": null,
+  "line.basic_id": null,
+  "line.richmenu": null,
+  "line.notify": null,
+  "line.limit": null,
+  "mine.drink_claim": null,
+  "mine.punch_correction_request": null,
+  "mine.ranking": "NX-0368",
+  "mine.ranking_show_others": null, // 紙 2-29＝28 の［？］にまとめる（0368 の答えに 1 行足す案が入るまで ⓘ のまま）
+  "mine.reservation_request": null,
+  "mine.payslip_visibility": null,
+  "mine.shift_request_mode": "NX-0241",
+  "mine.off_deadline": "NX-0244",
+  "punch.mode": null,
+  "punch.method": null,
+  "punch.geo": null,
+  "punch.wifi": null,
+  "punch.unscheduled": null,
+  "store.name": null,
+  "store.purpose": null,
+  "store.retention": "NX-0063",
+  "store.okuri_base": "NX-0296", // 紙 2-4
+  "store.settle": null,
+  "store.pay_adjust": null,
+  "store.pay_fee": null,
+  "store.mid_pay": null,
+  "store.pay_split": null,
+  "store.first_half_day": null,
+  "store.invoice_date": null,
+  "store.payday": "NX-0332",
+  "store.tax_view": "NX-0207", // 紙 2-18
+  "store.floor": null,
+  "store.pay_methods": null,
+  "store.punch_ways": null,
+  "store.kiosk_idle": null,
+  "trial.wage": null, // 紙 2-10＝置かない（範囲は断りの字へ）
+  "trial.days": null,
+  "trial.back": null, // 紙 2-12＝起こす題（問はまだ無い）
+  "setup.okuri_base": null,
+  "stock.count": "NX-0217", // 紙 2-39＝棚卸しの手作りの「？」を置き換え
+};
+export type HelpSpot = keyof typeof HELP_SPOTS;
+const NX_RE = /^NX-\d{4}$/;
+/** 箇所の鍵 → 問の番号（無い・形が違う時は null） */
+export const helpSpotNxOf = (spot: string | null | undefined, table: Readonly<Record<string, string | null>> = HELP_SPOTS): string | null => {
+  const v = spot ? table[spot] : null;
+  return typeof v === "string" && NX_RE.test(v) ? v : null;
+};

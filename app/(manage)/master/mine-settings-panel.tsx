@@ -5,6 +5,7 @@
 //   保存＝差分キーだけを patch（mineSettingsPatchOf）→ set_store_mine_settings(p_store_id, p_settings) → 再読取。エラーは mineSettingsErrJa。
 //   選択肢はセグメント（教訓27＝7 以下はボタン群）。ranking OFF のとき「他キャスト表示」は不活性（326-1: ranking 'on' のときのみ有効）。
 import { useCallback, useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import OnOffSeg from "@/components/ui/on-off"; // ★便 GV-C C-9（GV-52）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
@@ -14,7 +15,6 @@ import { MINE_SETTINGS_DEFAULT, MINE_SETTING_LABEL, PAYSLIP_VISIBILITY_LABEL, SH
 // ★裁定589-e／590-Q1（0277・R2b・2026-12-07）: 休みの希望の締切（出勤日の N 日前 HH:MM）＝同じ set_store_mine_settings に差分の鍵だけ足す
 import { WISH_OFF_DEADLINE_DAYS_MAX, WISH_OFF_DEADLINE_DEFAULT, WISH_OFF_DEADLINE_HM_OPTIONS, isWishOffDeadlineDays, wishOffDeadlineOf, wishOffDeadlinePatchOf, type WishOffDeadline } from "@/lib/nox/store/mine-settings";
 import { UnitBox } from "@/components/ui/unit-input"; // スタッフの締切の部品（staff-shift-panel）と同じ見た目
-import InfoTip from "@/components/ui/info-tip"; // ★2026-11-16（C）: 補足は項目の横の ⓘ（店舗情報のパネルと同じ形）
 
 type Store = { id: string; name: string };
 type OnOffKey = "drink_claim" | "punch_correction_request" | "ranking" | "ranking_show_others" | "reservation_request";
@@ -72,7 +72,7 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
   const onOffRow = (k: OnOffKey, disabled = false) => (
     <div key={k} data-onoff-row="1" data-off={form[k] ? "0" : "1"} style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" }}>
       <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-        <div className="nox-onoff-head" style={rowLabel}>{MINE_SETTING_LABEL[k]}<InfoTip>{DESC[k]}</InfoTip></div>
+        <div className="nox-onoff-head" style={rowLabel}>{MINE_SETTING_LABEL[k]}<HelpQ spot={`mine.${k}`}>{DESC[k]}</HelpQ></div>
       </div>
       <OnOffSeg value={!!form[k]} onChange={(v) => setForm((f) => ({ ...f, [k]: v === true }))} disabled={busy || !loaded || disabled} ariaLabel={MINE_SETTING_LABEL[k]} />{/* ★便 GV-C C-9（GV-52） */}
     </div>
@@ -93,7 +93,7 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
       </div>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", padding: "8px 0" }}>
         <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-          <div style={rowLabel}>{MINE_SETTING_LABEL.payslip_visibility}<InfoTip>キャスト本人に確定給与明細をどこまで出すか。「手取りと期のみ」は金額の内訳を出しません</InfoTip></div>
+          <div style={rowLabel}>{MINE_SETTING_LABEL.payslip_visibility}<HelpQ spot="mine.payslip_visibility">キャスト本人に確定給与明細をどこまで出すか。「手取りと期のみ」は金額の内訳を出しません</HelpQ></div>
         </div>
         <SegSelect value={form.payslip_visibility} onChange={(v) => setForm((f) => ({ ...f, payslip_visibility: v as PayslipVisibility }))}
           options={(["off", "net_only", "detail"] as const).map((v) => [v, PAYSLIP_VISIBILITY_LABEL[v]] as const)} disabled={busy || !loaded} ariaLabel={MINE_SETTING_LABEL.payslip_visibility} />
@@ -110,7 +110,7 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
       </div>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" }}>
         <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-          <div style={rowLabel}>{MINE_SETTING_LABEL.shift_request_mode}<InfoTip>「シフト希望」は出たい日と時間を提出。「休み希望のみ」は休みたい日だけ提出し、提出のない日は出勤できる日として扱います。「店が決める」は希望を集めず、店が配置して確定すると本人に通知します</InfoTip></div>
+          <div style={rowLabel}>{MINE_SETTING_LABEL.shift_request_mode}<HelpQ spot="mine.shift_request_mode">「シフト希望」は出たい日と時間を提出。「休み希望のみ」は休みたい日だけ提出し、提出のない日は出勤できる日として扱います。「店が決める」は希望を集めず、店が配置して確定すると本人に通知します</HelpQ></div>
         </div>
         <SegSelect value={form.shift_request_mode} onChange={(v) => setForm((f) => ({ ...f, shift_request_mode: v as ShiftRequestMode }))}
           options={(["shift", "off_only", "store"] as const).map((v) => [v, SHIFT_REQUEST_MODE_LABEL[v]] as const)} disabled={busy || !loaded} ariaLabel={MINE_SETTING_LABEL.shift_request_mode} />{/* ★便 D M-96: 'store'＝店が決めて本人に通知（0191 ★4 で受理済み）・/mine は希望の提出なし */}
@@ -119,7 +119,7 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
           方式が「休み希望のみ」でない店でも出す（キャスト個別に「休み希望のみ」にした人に効く＝0167）。その時は注を 1 行 */}
       <div data-wish-off-deadline-row="1" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" }}>
         <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-          <div style={rowLabel}>休みの希望の締切<InfoTip>キャストが休みの希望を出せるのは、出勤日の N 日前の この時刻まで（日本の時刻・日は営業日で数えます）。締切を過ぎた日は本人の画面で押せません（休む時は店に連絡）。出勤の希望には締切はありません</InfoTip></div>
+          <div style={rowLabel}>休みの希望の締切<HelpQ spot="mine.off_deadline">キャストが休みの希望を出せるのは、出勤日の N 日前の この時刻まで（日本の時刻・日は営業日で数えます）。締切を過ぎた日は本人の画面で押せません（休む時は店に連絡）。出勤の希望には締切はありません</HelpQ></div>
           {form.shift_request_mode !== "off_only" && <p style={rowDesc}>この店の方式では休みの希望を集めません。キャスト個別に「休み希望のみ」にした人にだけ効きます</p>}
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

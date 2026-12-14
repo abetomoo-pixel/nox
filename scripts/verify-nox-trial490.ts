@@ -100,7 +100,7 @@ check("t(6-8) 本採用の画面＝「新しいプランは次の給与期から
 check("t(6-9) 既定のプランが無く候補も無い店＝「先にプランを作ってください」（12 点の 12・本採用のボタンを出さない）", cb.includes("cands.length === 0 ? (") && cb.includes("{TRIAL_HIRE_NO_PLAN_NOTE}") && tt.includes('export const TRIAL_HIRE_NO_PLAN_NOTE = "先にプランを作ってください";'));
 check("t(6-13) ★324-2（決めの問い 324-2＝はい）: 店舗設定「体験入店の条件」の「体入中のバック」に ⓘ＝体入の時給が未設定の間は「なし」が効かない事（文は 1 か所・式は変えていない＝trialRawOf の頭は wage === null で null）",
   tt.includes('export const TRIAL_BACK_NEEDS_WAGE_NOTE = "体入の時給が店にも本人にも入っていない間は、体入の扱いにならず（プランの時給で計算）、「なし」を選んでもバックは本採用と同じに付きます。バックを付けないときは、体入の時給も入れてください（0 円も入れられます）。";')
-  && tp.includes("<span style={label}>体入中のバック<InfoTip>{TRIAL_BACK_NEEDS_WAGE_NOTE}</InfoTip></span>") && src("lib/nox/payroll/trial.ts").includes("if (!range || wage === null) return null;"));
+  && tp.includes('<span style={label}>体入中のバック<HelpQ spot="trial.back">{TRIAL_BACK_NEEDS_WAGE_NOTE}</HelpQ></span>') /* ★字の便 1（判定 21） */ && src("lib/nox/payroll/trial.ts").includes("if (!range || wage === null) return null;"));
 const tf = src("lib/nox/cast/trial-flow.ts");
 check("t(6-10) 体入タブ＝フラグ 0201c のときは区分で見る（体入の間は店の既定のプランを持つ＝12 点の 1）", tf.includes("if (mig0201cOn()) return c.is_active && c.kind === TRIAL_KIND;"));
 check("t(6-12) ★B2-1（12 点の 1・6・8）: 「体入を追加」＝店の既定のプラン（体験入店は割り当てない）・開始日を set_cast_trial で必ず記録・保証の行は作らない・既定が無い店はプランを選ばせる",

@@ -53,6 +53,34 @@ export function helpScreenArticlesOf(map: unknown, pathname: string, search = ""
   }
 }
 
+/** ★字の便 1（Agoora 12/14・7-6 の決め）: 帯の［？］は横の窓をやめ、/help?from={今の画面} を別のタブで開く。
+ *  今の画面＝道＋?tab= など（店の中の道の形だけ＝qa.ts の helpQaPathOk と同じ形・合わない ? の後ろは捨てる・長すぎる時は道だけ）。 */
+const PATH_OK = /^\/[A-Za-z0-9_\-/]*(\?[A-Za-z0-9_\-=&]*)?$/;
+export function helpEntryHrefOf(pathname: string, search = ""): string {
+  const p = (pathname.replace(/\/+$/, "") || "/");
+  const withQ = search && search !== "?" ? `${p}${search.startsWith("?") ? search : `?${search}`}` : p;
+  const from = PATH_OK.test(withQ) && withQ.length <= 120 && !withQ.includes("//") ? withQ : PATH_OK.test(p) && p.length <= 120 && !p.includes("//") ? p : null;
+  return from && !from.startsWith("/help") ? `/help?from=${encodeURIComponent(from)}` : "/help";
+}
+/** /help の頭の「この画面の質問」（道 → 問の番号の表＝マニュアル用 CC が build で作る docs/manual/build/screen_qa.json・/help/screen-qa が静的に配る） */
+export const HELP_SCREEN_QA_URL = "/help/screen-qa";
+export const HELP_SCREEN_QA_TITLE = "この画面の質問";
+export const HELP_SCREEN_QA_TOP = 5;
+export const helpScreenQaAllOf = (n: number): string => `この画面の質問をすべて見る（${n} 問）`;
+export type HelpScreenQaMap = { 画面: { 画面: string; 問: string[] }[] };
+const NX = /^NX-\d{4}$/;
+/** 今の画面の問の番号。★Agoora 12/14 の条件：その画面の行だけ（親の画面へ落ちない＝別の話の問を出さない）。?の付いた行は札が全部合う時だけ・札の合う行を先に。
+ *  表が無い・壊れている・行が無い時は []（頭の節ごと出さない＝「まだありません」も出さない） */
+export function helpScreenQaOf(map: unknown, from: string | null): string[] {
+  const rows = (map as HelpScreenQaMap | null)?.画面;
+  if (!from || !Array.isArray(rows)) return [];
+  const [path, q = ""] = from.split("?");
+  const sp = new URLSearchParams(q);
+  const keyOk = (key: string) => { const [p, kq] = key.split("?"); if (p !== path) return false; return !kq || [...new URLSearchParams(kq)].every(([k, v]) => sp.get(k) === v); };
+  const hits = rows.filter((r) => r && typeof r.画面 === "string" && Array.isArray(r.問) && keyOk(r.画面)).sort((a, b) => Number(b.画面.includes("?")) - Number(a.画面.includes("?")));
+  return hits[0] ? [...new Set(hits[0].問.filter((x) => typeof x === "string" && NX.test(x)))] : [];
+}
+
 /** 初期設定の STEP 2〜8 の短い記事への入口（相談役 12/10 夜便・記事の中身は作らない）。
  *  short＝その STEP の短い記事（docs/manual/q/256〜262・今は下書き＝束に無い）。related＝短い記事が引く公開可の記事（短い記事が公開されるまでの間に出す物）。
  *  出すのは「束にある」物だけ（helpSetupStepArticleOf）。どちらも束に無い STEP は何も出さない（README の表で「記事が無い」）。 */

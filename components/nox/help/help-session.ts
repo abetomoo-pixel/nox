@@ -4,10 +4,11 @@
 //   読めない時は「ログインしていない」と同じ扱い（窓は壊れない・送るボタンの代わりに案内）。
 //   ★14:55 の決め 1（2 段）・15:05: 答えの中身は窓を開いた時に、その問の分け方の塊 GET /help/qa/<塊>（build の時に作った静的な JSON）を読む＝ここだけが読む（塊 1 つに 1 回・失敗は次に読み直す）。
 import { useCallback, useState } from "react";
+import { HELP_SCREEN_QA_URL } from "@/lib/nox/help/entry";
 import { HELP_QA_CHUNK_RE, HELP_QA_KEY_RE, HELP_QA_LIST_URL, helpInquirySubjectOf, helpQaAnswerParseOf, helpQaChunkUrlOf, helpQaLiteListParseOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
 
-export type HelpSession = { head: "login" | "back" | "none"; role: string | null; storeId: string | null };
-export const HELP_SESSION_NONE: HelpSession = { head: "login", role: null, storeId: null };
+export type HelpSession = { head: "login" | "back" | "none"; role: string | null; storeId: string | null; plan?: string | null };
+export const HELP_SESSION_NONE: HelpSession = { head: "login", role: null, storeId: null, plan: null };
 const isHead = (v: unknown): v is HelpSession["head"] => v === "login" || v === "back" || v === "none";
 
 /** 窓を開いた時に 1 回だけ聞く（ページを開いただけでは聞かない） */
@@ -18,7 +19,7 @@ export function useHelpSession(): [HelpSession | null, () => void] {
     (async () => {
       try {
         const j = (await (await fetch("/api/help/head", { cache: "no-store" })).json()) as Record<string, unknown>;
-        setS({ head: isHead(j.head) ? j.head : "login", role: typeof j.role === "string" ? j.role : null, storeId: typeof j.storeId === "string" ? j.storeId : null });
+        setS({ head: isHead(j.head) ? j.head : "login", role: typeof j.role === "string" ? j.role : null, storeId: typeof j.storeId === "string" ? j.storeId : null, plan: typeof j.plan === "string" ? j.plan : null });
       } catch { setS(HELP_SESSION_NONE); }
     })();
   }, [s]);
@@ -55,4 +56,11 @@ export function fetchHelpAnswer(x: Pick<HelpQaLite, "鍵" | "塊">): Promise<Hel
     chunkOnce.set(x.塊, p);
   }
   return p.then((c) => (c ? helpQaAnswerParseOf(c[x.鍵], x.鍵) : null));
+}
+
+let screenQaOnce: Promise<unknown> | null = null;
+/** ★字の便 1（7-6）: /help の頭の「この画面の質問」の表（/help/screen-qa・静的な JSON）を 1 回だけ読む（失敗は null＝節を出さない・次に読み直す） */
+export function fetchHelpScreenQa(): Promise<unknown> {
+  if (!screenQaOnce) screenQaOnce = fetch(HELP_SCREEN_QA_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { if (j === null) screenQaOnce = null; return j; });
+  return screenQaOnce;
 }

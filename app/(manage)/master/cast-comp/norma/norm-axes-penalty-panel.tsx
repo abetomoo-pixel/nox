@@ -5,9 +5,10 @@
 //   説明は 1 行＋ⓘ（InfoNote）。390px＝4 軸のセグメントは 50／50・親幅いっぱい・金額欄も同じ幅・保存は中央（globals.css .nox-normax）。
 //   遅刻・当欠の検知（閾値）はここに無い＝控除・送りタブ（PenaltyTab part="detect"）。純関数＝lib/nox/store/norm-panel.ts。
 import { useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
 import SegSelect from "@/components/ui/seg-select";
 import MoneyInput from "@/components/ui/money-input"; // ★M-155 ①: 金額欄は 1 つの部品（暗い欄・左に ¥・右寄せ・3 桁区切り・数字キーボード）
-import { InfoNote, SegmentTabs } from "@/components/ui/responsive-kit";
+import { SegmentTabs } from "@/components/ui/responsive-kit";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
@@ -46,7 +47,7 @@ export default function NormAxesPenaltyPanel({ storeId, isOwner, initialAxes, in
   return (
     <section className="nox-cardtop nox-normax" style={t.card} data-norm-panel="axes" data-norm-axes={onAxes.join(",")}>
       <h2 style={t.cardTitle}>軸と減額</h2>
-      <InfoNote text="採用した軸だけが、キャスト別の目標・待遇プランの既定・キャスト本人の進捗に出ます。未達の減額は給与の確定前に提案として出し、店が適用を選びます（委託は精算調整・雇用は懲戒減給の上限内）。定額か不足 1 単位ごとの 1 方式で、採用していない軸には減額を付けません。" style={{ margin: "0 0 10px" }} />
+      <div style={{ margin: "0 0 10px" }} data-help-q-spot="norma.axes"><HelpQ spot="norma.axes">採用した軸だけが、キャスト別の目標・待遇プランの既定・キャスト本人の進捗に出ます。未達の減額は給与の確定前に提案として出し、店が適用を選びます（委託は精算調整・雇用は懲戒減給の上限内）。定額か不足 1 単位ごとの 1 方式で、採用していない軸には減額を付けません。</HelpQ></div>
       {isOwner ? (
         <>
           <div className="nox-normax-head">

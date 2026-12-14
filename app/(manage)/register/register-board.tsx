@@ -2360,13 +2360,13 @@ export default function RegisterBoard({
             return (
               <div className="nox-inset" data-open-estimate="1" style={{ padding: "10px 14px", marginBottom: 18, fontSize: 14, lineHeight: 1.8 }}>
                 {est.vip && (
-                  <div data-open-vip="1" style={{ fontWeight: 700 }}>VIP 料金 {yen(est.vip.amount)}{mark}（{est.vip.per === "person" ? "人ごと" : "卓ごと"}・開卓時に 1 回）</div>
+                  <div data-open-vip="1" style={{ fontWeight: 700 }}>VIP 料金（1 回） {yen(est.vip.amount)}{mark}（{est.vip.per === "person" ? "人ごと" : "卓ごと"}）</div>
                 )}
                 <div className="num" data-open-est-sub="1">{setPart}{vipPart ? `＋${vipPart}` : ""}＝{yen(b.net)}{mark}</div>
                 {b.excluded ? (
-                  <div className="num" data-open-est-total="1" style={{ color: "var(--sub)" }}>サービス料 {yen(b.service)}・消費税 {yen(b.tax)}{b.rounding ? `・端数 ${b.rounding > 0 ? "+" : "−"}${yen(Math.abs(b.rounding))}` : ""}・<b style={{ color: "var(--ink)" }}>合計見込み {yen(b.due)}（税込）</b></div>
+                  <div className="num" data-open-est-total="1" style={{ color: "var(--ink)" }}>サービス料 {yen(b.service)}・消費税 {yen(b.tax)}{b.rounding ? `・端数 ${b.rounding > 0 ? "+" : "−"}${yen(Math.abs(b.rounding))}` : ""}・<b style={{ color: "var(--ink)" }}>合計見込み {yen(b.due)}（税込）</b></div>
                 ) : (
-                  <div className="num" data-open-est-total="1" style={{ color: "var(--sub)" }}>サービス料 {yen(b.service)}・<b style={{ color: "var(--ink)" }}>合計見込み {yen(b.due)}（税込）</b>{b.tax ? `・うち消費税 ${yen(b.tax)}` : ""}</div>
+                  <div className="num" data-open-est-total="1" style={{ color: "var(--ink)" }}>サービス料 {yen(b.service)}・<b style={{ color: "var(--ink)" }}>合計見込み {yen(b.due)}（税込）</b>{b.tax ? `・うち消費税 ${yen(b.tax)}` : ""}</div>
                 )}
               </div>
             );
