@@ -25,6 +25,7 @@ import { mig0201eOn, mig0201nOn, mig0201uOn, mig0201vOn } from "@/lib/nox/rules-
 import { staffDirectDiscountOf } from "@/lib/nox/rules-0175/staff-discount"; // ★追補 2（裁定421 候補）
 import { castPaymentsOf } from "@/lib/nox/rules-0175/cast-register"; // ★追補 2（裁定420）
 import { roundYen } from "@/lib/nox/money";
+import { checkMembersOf, reportNewRepeatOf } from "@/lib/nox/report/new-repeat"; // ★門 18a（13-2 の 3・487）: 新規・リピートを人で数える
 import * as t from "@/lib/nox/ui/theme";
 import Toast, { Message } from "@/components/ui/toast";
 import Modal from "@/components/ui/modal";
@@ -43,8 +44,9 @@ type Preview = {
   staffDirect?: number;    // ★追補 2（裁定421 候補）: 割引（スタッフ即時）＝approvals.staff_direct の合計（フラグ true のときだけ）
   castPaid?: number;       // ★追補 2（裁定420）: キャスト入金＝payments.by_membership が cast の合計（締めで店長が確認する印）
   hon: number;             // #2 本指名（nom_type='hon' の組数）
-  newCust: number;         // #2 新規（過去伝票のない顧客 or 顧客未登録の組）
-  repeatCust: number;      // #2 リピート（過去伝票のある顧客の組）
+  newCust: number;         // #2 新規（前の closed の伝票に居ないお客様の人数）★門 18a: 組→人・伝票のお客様の全員
+  repeatCust: number;      // #2 リピート（前の closed の伝票に居たお客様の人数）★門 18a: 組→人
+  noCustGroups: number;    // ★門 18a（13-3）: お客様を登録していない組（人に入れない）
   avgStayMin: number | null; // #2 平均滞在（closed の closed_at−started_at 平均・分）
   bottlesOpened: number;   // #2 ボトル開栓（bottle_keeps.opened_at が営業日範囲）★裁定543-5 の 3: 本数だけを返す関数 daily_report_bottles_opened で読む
   workedCasts: number;     // #2 出勤キャスト（attendance PRESENT）
@@ -273,17 +275,20 @@ export default function ReportBoard({
       }
     }
     // E8-2 #2: 営業サマリー材料（各1クエリ・表示専用）
-    //   リピート判定＝当日 closed の customer_id に「範囲開始前の伝票」が1件でもあるか。
-    const custIds = [...new Set(closed.map((c) => c.customer_id as string | null).filter(Boolean))] as string[];
-    let repeatSet = new Set<string>();
+    //   ★門 18a（相談役 12/14 夜 13-2 の 3・13-3＝食い違い 487）: 人で数える＝当日 closed の伝票のお客様の全員（check_customers ∪ checks.customer_id）。
+    //   リピート＝範囲の始めより前の closed の伝票に居た人（取消・未会計の伝票は数えない・2 人目だった人も入る）。お客様の居ない組は別に数える。
+    const ccToday = ids.length ? ((await supabase.from("check_customers").select("check_id, customer_id").in("check_id", ids)).data ?? []) as { check_id: string; customer_id: string }[] : [];
+    const dayChecks = closed.map((c) => ({ customerId: (c.customer_id as string | null) ?? null, members: ccToday.filter((x) => x.check_id === c.id).map((x) => x.customer_id) }));
+    const custIds = [...new Set(dayChecks.flatMap((d) => checkMembersOf(d.customerId, d.members)))];
+    const repeatSet = new Set<string>();
     if (custIds.length) {
       const { data: prevChecks } = await supabase.from("checks").select("customer_id")
-        .in("customer_id", custIds).lt("started_at", startIso).limit(1000);
-      repeatSet = new Set((prevChecks ?? []).map((c) => c.customer_id as string));
+        .in("customer_id", custIds).eq("status", "closed").lt("started_at", startIso).limit(1000);
+      const { data: prevCc } = await supabase.from("check_customers").select("customer_id, checks!inner(status, started_at)")
+        .in("customer_id", custIds).eq("checks.status", "closed").lt("checks.started_at", startIso).limit(1000);
+      for (const r of [...(prevChecks ?? []), ...(prevCc ?? [])] as { customer_id: string | null }[]) if (r.customer_id) repeatSet.add(r.customer_id);
     }
-    const withCust = closed.filter((c) => c.customer_id);
-    const repeatCust = withCust.filter((c) => repeatSet.has(c.customer_id as string)).length;
-    const newCust = closed.length - repeatCust; // 新規＝顧客未登録の組も含む（初来店扱い）
+    const { newCust, repeatCust, noCustGroups } = reportNewRepeatOf(dayChecks, repeatSet);
     const stays = closed
       .filter((c) => c.closed_at)
       .map((c) => (new Date(c.closed_at as string).getTime() - new Date(c.started_at as string).getTime()) / 60000)
@@ -327,7 +332,7 @@ export default function ReportBoard({
       payFee, upper, products, // ★便 P173
       kindSums, discount, ...(rules0175On() ? { staffDirect, castPaid } : {}), // ★追補 2
       hon: closed.filter((c) => c.nom_type === "hon").length,
-      newCust, repeatCust, avgStayMin,
+      newCust, repeatCust, noCustGroups, avgStayMin,
       bottlesOpened: bottlesOpened ?? 0, workedCasts: workedCasts ?? 0,
       closedTotal: closed.reduce((a, c) => a + ((c.total as number) ?? 0), 0),
       arCollectedToday, arCollectedCardToday, arCollectedOtherToday, refCashToday,
@@ -1304,8 +1309,9 @@ export default function ReportBoard({
         {preview && (
           <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "6px 14px" }}>
             {([
-              ["新規", `${preview.newCust}組`],
-              ["リピート", `${preview.repeatCust}組`],
+              ["新規", `${preview.newCust}人`],
+              ["リピート", `${preview.repeatCust}人`],
+              ...(preview.noCustGroups > 0 ? [["お客様なし", `${preview.noCustGroups}組`]] as [string, string][] : []),
               ["本指名", `${preview.hon}組`],
               ["同伴", `${preview.dohan}組`],
               ["ボトル開栓", `${preview.bottlesOpened}本`],
@@ -1376,8 +1382,8 @@ export default function ReportBoard({
           <h3>営業サマリー</h3>
           <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "-4px 0 10px" }}>店舗運営とキャスト実績（{bizDate}・締め前のライブ集計）</p>
           <div className="nox-repsum" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
-            <div className="nox-rs"><div className="l">新規客</div><div className="v num">{preview.newCust}<small>組</small></div></div>
-            <div className="nox-rs"><div className="l">リピート客</div><div className="v num">{preview.repeatCust}<small>組</small></div></div>
+            <div className="nox-rs"><div className="l">新規客</div><div className="v num">{preview.newCust}<small>人</small></div></div>
+            <div className="nox-rs"><div className="l">リピート客</div><div className="v num">{preview.repeatCust}<small>人</small></div></div>
             <div className="nox-rs"><div className="l">本指名</div><div className="v num">{preview.hon}<small>組</small></div></div>
             <div className="nox-rs"><div className="l">同伴</div><div className="v num">{preview.dohan}<small>組</small></div></div>
             <div className="nox-rs"><div className="l">ボトル開栓</div><div className="v num">{preview.bottlesOpened}<small>本</small></div></div>

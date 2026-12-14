@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
 import { lastVisitRelOf } from "@/lib/nox/register/customer-candidates"; // ★便 GV-C C-8（GV-50）
 import Link from "next/link";
+import { totalSpendLabelOf } from "@/lib/nox/rules-0175/flag"; // ★0330（門 18a）: 累計利用額の札
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B W-10）
@@ -349,7 +350,7 @@ export default function CustomerDetail({
             <div style={t.kpiVal}>{summary?.visits ?? "—"}<span style={{ fontSize: 12, color: "var(--sub)" }}> 回</span></div>
           </div>
           <div style={t.kpi}>
-            <div style={t.kpiLabel}>累計利用額（伝票の最初のお客様に全額）</div>{/* ★下書き 12/8（食い違い 227 案 B）: 数え方を札に出す（下の顧客別売上とは分け方が違う） */}
+            <div style={t.kpiLabel}>{totalSpendLabelOf()}</div>{/* ★下書き 12/8（食い違い 227 案 B）: 数え方を札に出す（下の顧客別売上とは分け方が違う） */}
             <div style={t.kpiValGold}>{summary ? yen(summary.total_spend) : "—"}</div>
           </div>
           <div style={t.kpi}>

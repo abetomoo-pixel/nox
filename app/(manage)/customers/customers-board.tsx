@@ -22,7 +22,7 @@ import { TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B
 import CastAvatar from "@/components/ui/cast-avatar";
 import Modal from "@/components/ui/modal";
 import Picker from "@/components/nox/picker";
-import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
+import { rules0175On, totalSpendLabelOf } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
 import KeepList from "@/components/nox/keep-list"; // ★連続便 3 追補 P-9（裁定419 候補）
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
@@ -661,7 +661,7 @@ export default function CustomersBoard({
               {dtab === "info" && (<>
               <div className="nox-dstats">
                 <div className="nox-dstat"><div className="l">来店</div><div className="v num">{selRow.visits}回</div></div>
-                <div className="nox-dstat"><div className="l">累計利用額（伝票の最初のお客様に全額）</div><div className="v num">{yen(selRow.total_spend)}</div></div>{/* ★下書き 12/8（食い違い 227 案 B）: 前「累計」＝数え方（伝票の最初の 1 人に全額）を札に出す */}
+                <div className="nox-dstat"><div className="l">{totalSpendLabelOf()}</div><div className="v num">{yen(selRow.total_spend)}</div></div>{/* ★下書き 12/8（食い違い 227 案 B）: 前「累計」＝数え方（伝票の最初の 1 人に全額）を札に出す */}
                 {/* E8-3 #9: 平均会計＝total_spend / visits（RPC 集計値の再形のみ） */}
                 <div className="nox-dstat">
                   <div className="l">平均会計</div>

@@ -334,7 +334,9 @@
     "verify:nox-pay-lock": "tsx scripts/verify-nox-pay-lock.ts",
     "verify:nox-attend-days": "tsx scripts/verify-nox-attend-days.ts",
     "verify:nox-g17-db": "tsx --env-file=.env.local scripts/verify-nox-g17-db.ts",
-    "verify:nox-attend-same": "tsx scripts/verify-nox-attend-same.ts"
+    "verify:nox-attend-same": "tsx scripts/verify-nox-attend-same.ts",
+    "verify:nox-report-newrepeat": "tsx scripts/verify-nox-report-newrepeat.ts",
+    "verify:nox-g18a-customers": "tsx scripts/verify-nox-g18a-customers.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
