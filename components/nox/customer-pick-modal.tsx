@@ -11,6 +11,7 @@ import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
 import * as t from "@/lib/nox/ui/theme";
 import { registerCustomersOf } from "@/lib/nox/register/customer-names"; // ★門 17（201）
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2（ボトルキープ）
 import { candidatesOf, idleCandidatesOf, lastVisitLabelOf, searchCandidatesOf, type Candidate, type CandidateSummary } from "@/lib/nox/register/customer-candidates";
 
 export type CustomerPickTarget = { lineId: string; lineName: string; isBottle: boolean; currentCustomerId: string | null };
@@ -169,11 +170,11 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
     <Modal onClose={() => { if (!busy) onClose(); }} maxWidth={520} scroll>
       <div data-cust-pick="1" data-cust-pick-kind={mode === "line" ? (isBottle ? "bottle" : "line") : mode} data-cust-tab={curTab}>
         <div className="nox-formmodal-head" style={{ position: "sticky", top: 0, background: "var(--card)", zIndex: 2, paddingBottom: 6 }}>{/* ★377: 検索欄は最上部固定 */}
-          <strong>{customerPickTitleOf(isBottle, mode)}</strong>
+          <strong>{customerPickTitleOf(isBottle, mode)}{isBottle && noKeep && <HelpQ spot="open.nom_stage1" />}</strong>{/* ★字の便 2: 段階 1 のキープの案内は［？］NX-0424 へ */}
           <button type="button" className="nox-formmodal-x" aria-label="閉じる" disabled={busy} onClick={onClose}>×</button>
         </div>
         <div style={{ position: "sticky", top: 36, background: "var(--card)", zIndex: 2, paddingBottom: 6 }}>
-          {isBottle && noKeep && <p data-cust-pick-nokeep="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 6px" }}>キープの登録は、会計まで許可のある人が行います</p>}{/* ★0231（相談役 11/27 12:10）（12:35 の 1）: 赤ではなく案内 */}
+          {/* ★0231（相談役 11/27 12:10）（12:35 の 1）: 赤ではなく案内 */}
           {target && <p style={{ fontSize: 12.5, margin: "0 0 6px" }}>{target.lineName}{currentName ? <span style={{ marginLeft: 8, color: "var(--sub)" }}>いま: <b style={{ color: "var(--champ)" }}>{currentName}</b></span> : null}</p>}
           <input value={q} onChange={(e) => { setQ(e.target.value); setShown(PICK_PAGE); }} placeholder="名前・ふりがな・電話で検索" aria-label="お客様を検索" /* ★便 GV-C C-14b（GV-61）: 任意の欄＝autofocus なし（スマホでキーボードが候補を隠す） */
             style={{ ...t.input, width: "100%" }} data-cust-search="1" />

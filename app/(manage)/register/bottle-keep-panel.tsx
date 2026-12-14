@@ -21,6 +21,7 @@ import Picker from "@/components/nox/picker";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
 import { bizDateOf } from "@/lib/nox/biz-date"; // ★12/01: 開けた日は店の営業日
 import { tagLabelDefaultOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2（ボトルキープ）
 import { errJa as dictErrJa } from "@/lib/nox/errors"; // ★231（12/8）: 専用の文言に無い語は共通の辞書へ（'off duty' など）
 
 type Product = { id: string; name: string; type: string; price: number };
@@ -98,7 +99,7 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
   return (
     <section className="nox-cardtop" style={{ ...card, width: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <h2 style={{ ...t.cardTitle, margin: 0 }}>ボトルキープ</h2>
+        <h2 style={{ ...t.cardTitle, margin: 0 }}>ボトルキープ{limited && <HelpQ spot="keep.limited" />}</h2>{/* ★字の便 2: 一覧が絞られている説明は［？］NX-0468 へ */}
       </div>
       <div className="nox-actions" style={{ marginTop: 8 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}
         <button style={{ ...t.btnGold, ...t.btnSm }} disabled={customers.length === 0 || bottles.length === 0} onClick={openModal}>
@@ -107,7 +108,6 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
       </div>
       <Toast msg={msg} />
       {customers.length === 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>顧客が見えない権限では登録できません</p>}
-      {limited && <p data-keep-limited="1" style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>この一覧には、開いている伝票のお客様のキープだけが表示されます</p>}
       {keeps.length > 0 && (
         <div style={{ marginTop: 8 }}>
           {keeps.map((k) => (

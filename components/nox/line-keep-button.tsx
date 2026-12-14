@@ -12,6 +12,7 @@ import { Message } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import { checkCustomerErrJa } from "@/components/nox/check-customers-card";
 import * as t from "@/lib/nox/ui/theme";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2（ボトルキープ）
 import CustomerPickModal from "@/components/nox/customer-pick-modal"; // ★裁定377（GV-B W-7）: 持ち主は共通モーダルで選ぶ
 
 type Named = { customer_id: string; pos: number; name: string };
@@ -83,7 +84,7 @@ export default function LineKeepButton({ storeId, checkId, lineId, productId, li
       {open && (
         <Modal onClose={() => { if (!busy) setOpen(false); }} maxWidth={430}>
           <div className="nox-formmodal-head">
-            <strong>キープに登録</strong>
+            <strong>キープに登録<HelpQ spot="keep.line" /></strong>{/* ★字の便 2: 開栓日と注文者の説明は［？］NX-0129 へ */}
             <button type="button" className="nox-formmodal-x" aria-label="閉じる" disabled={busy} onClick={() => setOpen(false)}>×</button>
           </div>
           <p style={{ fontSize: 12.5, margin: "0 0 10px" }}>{lineName}</p>
@@ -112,9 +113,8 @@ export default function LineKeepButton({ storeId, checkId, lineId, productId, li
               </label>
               <label style={{ ...t.fieldLabel, display: "block", marginBottom: 6 }}>
                 残量（%・任意）
-                <input type="number" inputMode="numeric" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(e.target.value)} placeholder="例: 80" disabled={busy} style={{ ...t.input, width: 120, marginTop: 4, display: "block" }} />
+                <input type="number" inputMode="numeric" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(e.target.value)} disabled={busy} style={{ ...t.input, width: 120, marginTop: 4, display: "block" }} />
               </label>
-              <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.7 }}>開栓日は今日の営業日で登録されます。この明細の注文者も同じ顧客になります。</p>
               {err && <div style={{ marginTop: 8 }}><Message kind="error">{err}</Message></div>}
               <div className="nox-formmodal-foot">
                 <button type="button" style={{ ...t.btnGold, opacity: busy || !cust ? 0.5 : 1 }} disabled={busy || !cust} onClick={() => void submit()}>{busy ? "登録中…" : "キープに登録"}</button>

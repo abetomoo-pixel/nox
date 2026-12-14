@@ -43,6 +43,8 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "ext.started_fix": "NX-0447", // ★字の便 2（延長の窓）
   "ext.prepay_end": "NX-0448", // ★字の便 2（延長の窓）
   "ext.stay": "NX-0449", // ★字の便 2（延長の窓）
+  "keep.line": "NX-0129", // ★字の便 2（ボトルキープ）
+  "keep.limited": "NX-0468", // ★字の便 2（ボトルキープ）
   "open.head": "NX-0111", // ★字の便 2（#1）
   "open.people": "NX-0421", // ★字の便 2（#2）
   "open.category": "NX-0422", // ★字の便 2（#4）
