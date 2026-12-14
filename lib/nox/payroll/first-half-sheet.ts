@@ -2,13 +2,14 @@
 //   /api/payroll/first-half（読む route）と /api/payroll/first-half/issue（発行の route が、発行の直前にサーバで計算し直す）が同じ関数＝画面が出す額と、行に残す見込みの額が同じ値になる。
 //   材料＝勤怠の表の組み立て（buildKintaiSheet＝給与の下書きと同じ値から「日ごとの算定給与」を作る物）を 1 回呼び、その中の下書きと日別の行を覗き口（opts.tap）で受ける＝別計算を書かない・下書きの計算は 1 回。
 //   足す読みは 2 つだけ：出勤区分（出勤回数払いの回数＝collect の attendanceDays と同じ数え方を 1〜15 日で）と、その月の前半分の行（発行済みの印）。
+//   ★門 17（484）: 出勤回数払いの回数は下書きの出勤した日（collect の attendedDatesOf）を 1〜15 日で切る＝足す読みは前半分の行だけ。
 //   ★月 1 回の店（settings_json.pay_split が 'twice' でない・鍵なし）は、店の設定を 1 回読むだけで返る（enabled false）＝下書きも日払いの表も読まない。
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildKintaiSheet, type KintaiTap } from "./kintai-sheet";
 import { periodDaysBetween } from "./window";
 import { firstHalfEstimateOf, type FirstHalfDay } from "./first-half";
 import { firstHalfPayDayOf, firstHalfRangeOf, halfDaysOf, paySplitOf, type FirstHalfIssued, type FirstHalfSheet, type FirstHalfSheetRow } from "./pay-split";
-import { ATTENDED_STATUSES } from "./issue-bulk";
+import { attendedInRangeOf } from "./attend-days"; // ★門 17（484）
 
 type Rec = Record<string, unknown>;
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v ?? 0) || 0);
@@ -30,14 +31,11 @@ export async function buildFirstHalfSheet(admin: SupabaseClient, managerClient: 
   if (sheet.finalized) return { ...base, finalized: true, rows: [], blockers: [] };
 
   const range = firstHalfRangeOf(period);
-  const [attR, dpR] = await Promise.all([
-    admin.from("attendance").select("cast_id, date, status").eq("store_id", storeId).gte("date", range.from).lte("date", range.to).in("status", [...ATTENDED_STATUSES]),
+  // ★門 17（484）: 出勤回数払いの回数＝下書きの出勤した日（collect の attendedDatesOf＝月の数え方）を 1〜15 日で切る（前＝勤怠の記録の出勤・遅刻・同伴の日）
+  const [dpR] = await Promise.all([
     admin.from("daily_pays").select("id, cast_id, biz_date, gross, withholding, calc_days, method, note, suggested_gross").eq("store_id", storeId).eq("settle_period", period).eq("purpose", "first_half").is("cancelled_at", null),
   ]);
-  if (attR.error) throw new Error(`attendance: ${attR.error.message}`);
   if (dpR.error) throw new Error(`daily_pays: ${dpR.error.message}`);
-  const attByCast = new Map<string, string[]>();
-  for (const a of (attR.data ?? []) as Rec[]) { const k = a.cast_id as string; (attByCast.get(k) ?? attByCast.set(k, []).get(k)!).push(a.date as string); }
   const issuedByCast = new Map<string, FirstHalfIssued>();
   for (const d of (dpR.data ?? []) as Rec[]) issuedByCast.set(d.cast_id as string, { id: d.id as string, gross: num(d.gross), withholding: num(d.withholding), days: d.calc_days == null ? null : num(d.calc_days), bizDate: String(d.biz_date), method: (d.method as string | null) ?? null, note: (d.note as string | null) ?? null, suggestedGross: d.suggested_gross == null ? null : num(d.suggested_gross) });
 
@@ -49,7 +47,7 @@ export async function buildFirstHalfSheet(admin: SupabaseClient, managerClient: 
       payRule: r.pay.payRule ? { rule: r.pay.payRule.rule, perShiftAmount: r.pay.payRule.perShiftAmount, fixedAmount: r.pay.payRule.fixedAmount, periodDays: r.pay.payRule.periodDays } : null,
       d1: halfDaysOf({ start: r.calcPeriodStart ?? "", end: r.calcPeriodEnd ?? "" }, periodDays).d1, // ★相談役 12/2 13:33: 月給の人の上限の D1
       guaranteeDayPerDay: r.pay.guaranteeDay?.perDay ?? null, // ★相談役 12/2 13:33: 日給の保証の人
-      attendedDates: attByCast.get(r.castId) ?? [],
+      attendedDates: attendedInRangeOf(r.attendedDates ?? [], range.from, range.to), // ★門 17（484）
       taxMode: r.taxMode, withholdingKind: r.pay.withholdingKind ?? null, withholdingOverride: r.pay.withholdingOverride ?? null,
       periodDays, // ★裁定571: 額面の見込みには使わない（源泉の見込みを引かなくなった）＝型のために渡すだけ
       alreadyPaid: r.dailyPaidGross, draftNet: r.net,

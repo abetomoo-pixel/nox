@@ -28,6 +28,8 @@ const UNFROZEN = "(未凍結)";
 // ★食い違い 261（束 F）: 確定済みで「支払済み」にしていない給与の月を、会社の全店・全部の月で数える（今開いている店と月だけを見ない）。
 //   読みは payroll_runs の SELECT だけ（RLS＝owner は会社の全店・このパネルは owner のときだけ描く）。字の組み立ては lib の 1 か所（unpaidFinalizedNoteOf）
 import { unpaidFinalizedNoteOf, type UnpaidFinalizedRun } from "@/lib/nox/payroll/unpaid-finalized";
+// ★門 17（249【重大】）: 納付を記録した後に源泉が増えた月に「記録の後 +N 円」（記録の時の額＝withholding_recorded_amounts・0317・読めない間は出さない）
+import { recordedIncreaseOf, recordedIncreaseTextOf, recordedKeyOf, recordedMapOf, type RecordedAmountRow } from "@/lib/nox/payroll/withholding-recorded";
 
 // RPC の raise 文字列 → 固定の日本語（生メッセージは出さない＝invoice-panel 同流儀）。
 const MSG: Record<string, string> = {
@@ -46,6 +48,7 @@ export default function PaymentTaxPanel({ hasUnpaidFinalized }: { hasUnpaidFinal
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [paidOn, setPaidOn] = useState<Record<string, string>>({});
+  const [recorded, setRecorded] = useState<Map<string, number | null>>(new Map()); // ★門 17（249）
   const [unpaid, setUnpaid] = useState<UnpaidFinalizedRun[] | null>(null); // ★261: 会社の全店の確定済み・未払いの月（読めない間は null＝親の印だけで出す）
 
   const load = useCallback(async () => {
@@ -53,6 +56,8 @@ export default function PaymentTaxPanel({ hasUnpaidFinalized }: { hasUnpaidFinal
     const { data, error } = await supabase.rpc("withholding_monthly_summary");
     if (error) setMsg(`読込に失敗: ${errJa(error.message)}`);
     else setRows((data ?? []) as Row[]);
+    const { data: rec, error: eRec } = await supabase.rpc("withholding_recorded_amounts"); // ★門 17（249）: 0317 の前は関数が無い＝出さない（字も出さない）
+    setRecorded(eRec ? new Map() : recordedMapOf((rec ?? []) as RecordedAmountRow[]));
     const { data: ur, error: ue } = await supabase.from("payroll_runs").select("period, store_id, stores(name)").eq("status", "finalized").order("period", { ascending: true }); // ★261
     setUnpaid(ue ? null : ((ur ?? []) as unknown as { period: string; store_id: string; stores: { name: string | null } | null }[]).map((r) => ({ period: r.period, storeName: r.stores?.name ?? "（店名なし）" })));
     setBusy(false);
@@ -158,6 +163,7 @@ export default function PaymentTaxPanel({ hasUnpaidFinalized }: { hasUnpaidFinal
                         </span>
                       ) : r.paid_on ? (
                         <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><span style={{ color: "var(--ok)" }} title={r.paid_on}>納付済み（{fmtMD(r.paid_on)}）</span>
+                          {(() => { const inc = recordedIncreaseOf(r.withholding_total, recorded.get(recordedKeyOf(r.target_month, r.tax_category))); return inc ? <b style={{ color: "var(--bad)" }} data-wh-recorded-inc={keyOf(r)}>{recordedIncreaseTextOf(inc)}</b> : null; })()}{/* ★門 17（249）: 状態の字だけ（訳は［？］） */}
                           {mig0186On() && <button type="button" onClick={() => setCancelTarget(r)} disabled={busy} style={{ ...t.btnGhost, ...t.btnSm }} data-wh-pay-cancel={keyOf(r)}>取消</button>}</span>
                       ) : (
                         <span style={{ display: "flex", gap: 6, alignItems: "center" }}>

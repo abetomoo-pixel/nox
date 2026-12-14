@@ -12,7 +12,8 @@ import { createClient } from "@/lib/supabase/client";
 //   最終来店日の降順・10 件＋「さらに表示」。0 件のときは「新規登録して追加」を主ボタンに。材料＝customers の直読（tel を含む）＋ customer_list_summary の戻り。
 // ★便 X-11-3: 候補の行から直接「追加」（選択→追加の 2 段をやめる）・メッセージは追加欄の直下に出す（カードの最下部だと見えない）。
 import { Message } from "@/components/ui/toast";
-import CustomerPickModal from "@/components/nox/customer-pick-modal"; // ★裁定377（GV-B W-7）: 伝票の顧客追加も共通モーダル
+import CustomerPickModal from "@/components/nox/customer-pick-modal";
+import { registerCustomersOf } from "@/lib/nox/register/customer-names"; // ★門 17（201） // ★裁定377（GV-B W-7）: 伝票の顧客追加も共通モーダル
 import * as t from "@/lib/nox/ui/theme";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
 import { keepCallTextOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）: 「H様 山崎 10/23」
@@ -67,11 +68,11 @@ export default function CheckCustomersCard({ checkId, storeId, isOpen, lines: _l
   const load = useCallback(async () => {
     const [n, c] = await Promise.all([
       supabase.rpc("check_customer_names", { p_check_id: checkId }),
-      supabase.from("customers").select("id, name, furigana, tel").eq("store_id", storeId).eq("is_active", true).order("name"),
+      registerCustomersOf(supabase, storeId), // ★門 17（201）: 直読みが 0 行の時だけ customer_names_for_register（会計だけのスタッフ）
     ]); // ★裁定377: 候補（customer_list_summary）は共通モーダル側で読む
     const rows = ((n.data ?? []) as Named[]);
     setNamed(n.error ? [] : rows);
-    setCusts(((c.data ?? []) as Cust[]));
+    setCusts(c as Cust[]);
     const ids = rows.map((r) => r.customer_id);
     if (ids.length === 0) { setKeeps([]); return; }
     const { data: ks } = await supabase.from("bottle_keeps").select(rules0175On() ? "id, customer_id, bottle_name, product_id, remaining_pct, shelf_no, last_used_at, tag_label" : "id, customer_id, bottle_name, product_id, remaining_pct, shelf_no, last_used_at").in("customer_id", ids).eq("status", "active").order("opened_at"); // ★連続便 3 追補 P-9

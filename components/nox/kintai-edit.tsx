@@ -20,6 +20,7 @@ import { Message } from "@/components/ui/toast";
 import { isoOfBizHm, kintaiEditPlanOf, shiftCellOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet"; // ★273-a: hm47Ja は shiftCellOf の中へ // ★便 A M-67: hm47OfInput（手打ちの解釈）は使わない
 import { hm2min, min2hm } from "@/lib/nox/shift-time";
 import { applyAutoPenalty } from "@/lib/nox/payroll/auto-penalty"; // ★便 D 裁定455-3: 遅刻／当欠を付けたら遅刻控除／当欠控除（ひな形の額・0 なら登録しない）
+import { isOpenBreakErr, OPEN_BREAK_JA } from "@/lib/nox/shift/open-break"; // ★門 17（0320）
 
 export const ATT_STATUS_OPTIONS = [["", "変えない"], ["shukkin", "出勤"], ["late", "遅刻"], ["absent", "当欠"], ["off", "休み"]] as const; // ★r3 337（12/8 の決めの一部）: 勤怠の区分 'dohan' は 0175 で外れた＝選ぶと 'bad status' で断られていた「同伴」を選択肢から外した。同伴は伝票の名簿（is_dohan）で付く。ホームの「本日の同伴」の数え方は決めの後（r3 の README の問い）
 
@@ -33,6 +34,7 @@ export function kintaiErrJa(msg: string): string {
   if (/unavailable|override/.test(msg)) return "その日は出勤できない日として登録されています（理由を入れて保存してください）";
   if (/forbidden/.test(msg)) return "権限がありません（店長・管理者のみ）";
   if (/^finalized$/.test(msg)) return "確定済みの月の日は変えられません"; // ★0195: cast_day_deductions_set
+  if (isOpenBreakErr(msg)) return OPEN_BREAK_JA; // ★門 17（0320）
   if (/not day rule/.test(msg)) return "日ごとの控除ルールではありません（画面を再読込してください）";
   return msg;
 }

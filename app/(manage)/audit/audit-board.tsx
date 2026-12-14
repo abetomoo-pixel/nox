@@ -17,6 +17,7 @@ import { AUDIT_HIGH_VOID_YEN, auditAlertsOf, auditCsvOf, auditExportErrorOf, voi
 import type { BusinessHourRow } from "@/lib/nox/business-hours"; // ★裁定443 9-①: 営業時間外＝店設定の営業時間から
 import { mig0186On } from "@/lib/nox/rules-0175/flag"; // ★便 W-10 #7（0186＝出力の記録）
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { auditExpectedCashOf } from "@/lib/nox/audit/expected-cash"; // ★門 17（485）
 type Log = {
   id: string; store_id: string | null; actor_user_id: string | null; action: string; target: string;
   before_json: Record<string, unknown> | null; after_json: Record<string, unknown> | null; at: string; ip: string | null; reason?: string | null;
@@ -94,10 +95,11 @@ const PAGE_TABS: Array<[string, string]> = [
 ];
 
 // ★DP-R 第4弾: 日報・現金照合カードの行（mig0010 daily_reports の実列のみ）。
-//   diff = counted_cash −（cash_float + cash − expense − cash_payout）＝DB が持つ確定値をそのまま出す
+//   diff = counted_cash −（cash_float + cash + ar_collected − expense − cash_payout − referral_cash_payout）＝DB が持つ確定値をそのまま出す（★門 17（485）: 締めの関数と同じ並びに直した＝前は回収現金と紹介料の当日現金払いが無かった）
 //   （画面側で数え直さない＝日報の正本は締め時のサーバ再集計）。
 type DailyRow = {
   biz_date: string; cash: number; cash_float: number; expense: number; cash_payout: number;
+  ar_collected: number; referral_cash_payout: number; // ★門 17（485）
   counted_cash: number | null; diff: number | null; closed_by: string; reclosed_count: number;
   uri: number; card_gross: number; other: number;
 };
@@ -220,7 +222,7 @@ export default function AuditBoard({ users, stores }: {
     let alive = true;
     void (async () => {
       const { data } = await supabase.from("daily_reports")
-        .select("biz_date, cash, cash_float, expense, cash_payout, counted_cash, diff, closed_by, reclosed_count, uri, card_gross, other")
+        .select("biz_date, cash, cash_float, expense, cash_payout, ar_collected, referral_cash_payout, counted_cash, diff, closed_by, reclosed_count, uri, card_gross, other")
         .order("biz_date", { ascending: false }).limit(14);
       if (alive) setDaily((data ?? []) as DailyRow[]);
     })();
@@ -482,7 +484,7 @@ export default function AuditBoard({ users, stores }: {
                 </thead>
                 <tbody>
                   {daily.map((d) => {
-                    const expected = d.cash_float + d.cash - d.expense - d.cash_payout;
+                    const expected = auditExpectedCashOf(d); // ★門 17（485）: 締めと同じ並び（回収現金・紹介料の当日現金払いを入れる）
                     const sales = d.cash + d.card_gross + d.uri + d.other;
                     const ok = d.diff === 0;
                     return (
@@ -509,7 +511,7 @@ export default function AuditBoard({ users, stores }: {
             </div>
           )}
           <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
-            予定現金＝釣銭準備金＋現金売上−諸経費−現金支払。実査差＝実査現金−予定現金（日報の確定値）。
+            予定現金と実査差は、日報の締めと同じ数え方です。
           </p>
         </section>
 

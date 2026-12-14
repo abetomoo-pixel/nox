@@ -1,4 +1,5 @@
 import { BAD_CALC_PERIOD_NOTE } from "@/lib/nox/payroll/finalize-guard"; // ★起票183 の続き: 文は 1 か所に持つ
+import { OPEN_BREAK_JA } from "@/lib/nox/shift/open-break"; // ★門 17（0320）
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { LEAVE_Y_BELOW_PREPAID_JA, LEAVE_Y_BAD_LEAVE_JA } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）: 先払いより下がる操作・先払いの記録の断り
 // ★夜間便 N2-2（2026-09-18・裁定281 の周辺）: 生の RPC 語（'bad name'／'exceeds balance'…）を利用者向けの日本語に写す共通写像（純関数・DB を知らない）。
@@ -138,6 +139,7 @@ const MAP: Array<[RegExp, string]> = [
   [/^no open punch$/, "出勤打刻がありません"],
   // ★0214（起票158 の 2 休憩の打刻・相談役 11/25 の D5）: 休憩の順序と直し（端末・本人・店の代理・店の直し）
   [/^on break$/, "休憩中です。先に「休憩終了」を押してください"],
+  [/^open break$/, OPEN_BREAK_JA], // ★門 17（0320）: 終わっていない休憩がある日に退勤を入れる直し・承認
   [/^not on duty$/, "出勤中ではありません（出勤の打刻の後に休憩を押してください）"],
   [/^already on break$/, "すでに休憩中です"],
   [/^not on break$/, "休憩中ではありません"],

@@ -11,6 +11,7 @@ import { isDemoAuthUserId } from "@/lib/nox/demo/session";
 import { invitePasswordErrorOf } from "@/lib/nox/people/invite";
 import { mig0209On } from "@/lib/nox/rules-0175/flag";
 import { passwordViaOf, type OpsAmr } from "@/lib/nox/ops/operators";
+import { MUST_CHANGE_CLEAR } from "@/lib/nox/auth/must-change"; // ★門 17（85）: メールの再設定・招待で決めた後も、最初のパスワード変更の印を外す（/api/me/password と同じ）
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   const { data: orgId } = await supabase.rpc("auth_org_id");
   if (orgId) { const demo = await demoGuardErr(orgId as string); if (demo) return NextResponse.json(demo.body, { status: demo.status }); }
   const admin = createAdminClient();
-  const { error } = await admin.auth.admin.updateUserById(user.id, { password });
+  const { error } = await admin.auth.admin.updateUserById(user.id, { password, app_metadata: MUST_CHANGE_CLEAR }); // ★門 17（85）: GoTrue は app_metadata を足し合わせる
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const { data: op } = await admin.from("ops_operators").select("auth_user_id").eq("auth_user_id", user.id).eq("is_active", true).maybeSingle();
   // ★【D8】起票155 の 2（旗 MIG_0209_APPLIED の後ろ）: 運営者がリンク（招待・/auth/forgot の再設定）でパスワードを決めたことを運営の記録に残す（決めた後＝変えられた事実だけ・パスワードは渡さない）。

@@ -26,7 +26,7 @@ export type FirstHalfInput = {
   d1?: number;
   /** ★相談役 12/2 13:33: 日給の保証（pay.guaranteeDay.perDay＝guarantee_min の unit 'day'）の人の 1 日の額。無い人は null */
   guaranteeDayPerDay?: number | null;
-  /** 出勤区分（出勤・遅刻・同伴）の日付（出勤回数払いの回数の元＝collect の attendanceDays と同じ数え方・1〜15 日だけ数える） */
+  /** 出勤した日付（出勤回数払いの回数の元＝collect の attendedDatesOf と同じ数え方・★門 17（484）・1〜15 日だけ数える） */
   attendedDates?: readonly string[];
   taxMode: TaxMode;
   /** 下書きの pay.withholdingKind（区分を渡していない人は null＝taxMode の式） */

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
 import * as t from "@/lib/nox/ui/theme";
+import { registerCustomersOf } from "@/lib/nox/register/customer-names"; // ★門 17（201）
 import { candidatesOf, idleCandidatesOf, lastVisitLabelOf, searchCandidatesOf, type Candidate, type CandidateSummary } from "@/lib/nox/register/customer-candidates";
 
 export type CustomerPickTarget = { lineId: string; lineName: string; isBottle: boolean; currentCustomerId: string | null };
@@ -87,12 +88,12 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
   const load = useCallback(async () => {
     const [n, c, sm] = await Promise.all([
       supabase.rpc("check_customer_names", { p_check_id: checkId }),
-      supabase.from("customers").select("id, name, furigana, tel").eq("store_id", storeId).eq("is_active", true).order("name"),
+      registerCustomersOf(supabase, storeId), // ★門 17（201）: 直読みが 0 行の時だけ customer_names_for_register（会計だけのスタッフ）
       supabase.rpc("customer_list_summary", { p_store_id: storeId, p_include_dormant: true }),
     ]);
     setSummary(sm.error ? [] : ((sm.data ?? []) as CandidateSummary[]));
     setNamed(n.error ? [] : ((n.data ?? []) as Named[]));
-    setCusts(((c.data ?? []) as Cust[]));
+    setCusts(c as Cust[]);
   }, [supabase, checkId, storeId]);
   useEffect(() => { void load(); }, [load]);
 

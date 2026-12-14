@@ -3,16 +3,18 @@
 import { NextResponse } from "next/server";
 import { guardPayroll } from "@/lib/nox/payroll/route-guard";
 import { computePayrollDraft } from "@/lib/nox/payroll/core";
+import { previewSyncOf } from "@/lib/nox/payroll/preview-sync"; // ★門 17（414）: 体の sync:false＝同期しない（一覧・日払いの窓）
 import { shortfallSyncRowsOf } from "@/lib/nox/payroll/shortfall-sync"; // ★裁定324-4（便 L-2-4→P-4）: 不就労控除の同期（0159 適用済み＝失敗は error）
 
 export async function POST(req: Request) {
+  const sync = previewSyncOf(await req.clone().json().catch(() => null)); // ★門 17（414）: guardPayroll が体を読む前に写しで読む
   const g = await guardPayroll(req);
   if (!g.ok) return NextResponse.json(g.body, { status: g.status });
   try {
     // ★裁定272-1（0148）: draft run があるときだけ payroll_carryover_sync(run_id) を毎回呼ぶ（冪等・前期 payslip の adjustOverflow を carryover 行へ）。
     //   run が無ければ呼ばない（run_create はしない＝純参照のまま）。RPC 不在（手貼り前）はエラーを返して止まる（細工しない）。
     const { data: runRow } = await g.supabase.from("payroll_runs").select("id, status").eq("store_id", g.storeId).eq("period", g.period).maybeSingle();
-    if (runRow && runRow.status === "draft") {
+    if (sync && runRow && runRow.status === "draft") { // ★門 17（414）: sync:false は同期しない
       const { data: n, error: eCo } = await g.supabase.rpc("payroll_carryover_sync", { p_run_id: runRow.id as string });
       if (eCo) return NextResponse.json({ error: `payroll_carryover_sync: ${eCo.message}` }, { status: 500 });
       console.log(`[payroll/preview] payroll_carryover_sync run=${runRow.id} period=${g.period} changed=${String(n)}`);
@@ -22,7 +24,7 @@ export async function POST(req: Request) {
     //   0159 適用済み（2026-09-30）＝probe（PGRST202 素通り）は撤去・失敗は preview の error（500）＝carryover_sync と同じ扱い。'punch' の店・run なしは呼ばない。
     let shortfallSynced: number | null = null;
     let shortfallChanged = false; // ★G-1（12/6）: 同期で行の中身が変わったか（画面が「調整控除」の一覧を読み直す合図）
-    if (draft.payTimeBasis === "shift" && runRow && runRow.status === "draft") {
+    if (sync && draft.payTimeBasis === "shift" && runRow && runRow.status === "draft") { // ★門 17（414）
       // ★G-1（12/6）: 同期の前と後で、この run の不就労控除の行（キャスト・日・額・理由）を読み比べる＝関数の返り（upsert＋delete の数）は中身が同じでも行があれば 1 以上のため
       const sfSig = async () => JSON.stringify((await g.supabase.from("payroll_adjustments").select("cast_id, biz_date, amount, reason, target_shift_id").eq("run_id", runRow.id as string).eq("source", "shortfall").order("cast_id").order("biz_date")).data ?? []);
       const sfBefore = await sfSig();

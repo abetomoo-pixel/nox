@@ -34,6 +34,7 @@ import PunchPending from "./punch-pending"; // ★2026-11-13（相談役【3】a
 import PunchCorrectionForm from "./punch-correction-form"; // ★0154 D1
 import PunchCorrectionList from "./punch-correction-list"; // ★0154 D1
 import { termOf, type CorrectionRow } from "@/lib/nox/shift/punch-correction";
+import { correctionHeldOf, heldCheckDatesOf } from "@/lib/nox/shift/open-break"; // ★門 17（案 1）
 import PhotoCard from "./photo-card";
 import ContractAckGate from "./contract-ack-gate"; // ★0162 ★4（裁定326 追補7-6・便 M5-2）: 契約確認（店 ON かつ未記録のときだけ最上部）
 import { castTermsSummaryOf, contractAckGateOf } from "@/lib/nox/mine/contract-ack"; // ★便 M5 M-33: 本文＝本人の基本条件の要約（page が既に読んだ値だけ）
@@ -204,6 +205,10 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
   // ★0214（相談役 11/25 の D5）: 店が休憩の打刻を使うか（settings_json.break_punch）と、自分の閉じていない休憩（RLS＝自分の行）。旗 false＝読まない
   //   ★0214 版 2（相談役 11/25 の F4）: 今日の営業日の休憩だけ（前の営業日の閉じ忘れで「休憩終了」だけにしない＝DB の break_seq_check と同じ見方）
   const mineBreakOn = mig0214On() && ((myStore?.settings_json ?? {}) as Record<string, unknown>).break_punch === true;
+  // ★門 17（承認が断られた時に本人に訳が届く形＝案 1・mig なし）: 審査中の退勤の申請の日に、自分の終わっていない休憩があれば「休憩の終わりが未入力」（punch_breaks は本人の行を読める RLS）
+  const corrHeldDates = heldCheckDatesOf((corrRows ?? []) as CorrectionRow[]);
+  const corrOpenBreak = meCast && corrHeldDates.length > 0 ? new Set((((await supabase.from("punch_breaks").select("biz_date").eq("cast_id", meCast.id as string).in("biz_date", corrHeldDates).is("ended_at", null)).data ?? []) as { biz_date: string }[]).map((b) => b.biz_date)) : new Set<string>();
+  const corrHeldIds = ((corrRows ?? []) as CorrectionRow[]).filter((r) => correctionHeldOf(r, corrOpenBreak)).map((r) => r.id);
   const mineOnBreak = mig0214On() && meCast ? (((await supabase.from("punch_breaks").select("id").eq("cast_id", meCast.id as string).eq("biz_date", bizToday).is("ended_at", null).limit(1)).data ?? []).length > 0) : false;
   // ★便 SH-UI-c C-2 ④: 「今月の勤怠」＝給与と同じ計算の表（lib/nox/payroll/attendance-sheet・自分の行＝RLS）。送りは transport の自分の行（mode は 0177 後）
   const { data: mineTransport } = await pTransport;
@@ -582,7 +587,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
           <PunchCorrectionForm castId={meCast.id as string} bizToday={bizToday} punches={(todayPunches ?? []) as { id: string; type: string; punched_at: string }[]} term={term}
             finalizedPeriods={finalizedPeriodsMine} />{/* ★裁定315（便 AB-3）: 明細がある期＝確定済み */}
           <div style={{ marginTop: 10 }}>
-            <PunchCorrectionList rows={(corrRows ?? []) as CorrectionRow[]} term={term} />
+            <PunchCorrectionList rows={(corrRows ?? []) as CorrectionRow[]} term={term} heldIds={corrHeldIds} />
           </div>
         </section>
       )}

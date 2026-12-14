@@ -47,7 +47,8 @@ export type CastRaw = {
   pointProducts: number;
   champCnt: number;
   bottleCnt: number;
-  days: number; // punch-match final ∈ {ok,late} の営業日数
+  days: number; // punch-match final ∈ {ok,late} の営業日数 ★門 17（484）: 出勤した日（attendedDatesOf・予定の無い日の出勤を含む・記録を優先）の数
+  attendedDates?: string[]; // ★門 17（484）: 出勤した営業日（表示と前半分の数え・お金の式は読まない・fixture は省略可）
   lateN: number;
   absentN: number;
   anomalyCount: number; // out 欠損等 S8 anomaly のある日数（表示のみ・論点3）

@@ -104,7 +104,7 @@ try {
   check("c(5-1) invite-accept：パスワードを変えた後に運営者（有効な行）だけ /ops/login・それ以外は /dashboard",
     ia.includes('const { data: op } = await admin.from("ops_operators").select("auth_user_id").eq("auth_user_id", user.id).eq("is_active", true).maybeSingle();')
     && ia.includes('return NextResponse.json({ ok: true, dest: op ? "/ops/login" : "/dashboard" });')
-    && ia.indexOf("updateUserById(user.id, { password })") < ia.indexOf('from("ops_operators")'));
+    && ia.indexOf("updateUserById(user.id, { password, app_metadata: MUST_CHANGE_CLEAR })") < ia.indexOf('from("ops_operators")'));
   check("c(5-2) set-password：dest に従う（知らない値は /dashboard）", sp.includes('window.location.href = j.dest === "/ops/login" ? "/ops/login" : "/dashboard";'));
   check("c(5-3) /login と /auth/forgot は運営者を見ない（応答の差を作らない）", !/ops_operators|\/ops\//.test(src("app/login/page.tsx")) && !/ops_operators|\/ops\//.test(src("app/auth/forgot/page.tsx")));
 

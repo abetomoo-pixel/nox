@@ -5,6 +5,7 @@
 // 対象 cast（裁定C）= get_cast_sales の cast ∪ 窓内 punches の cast（is_active 不問・稼働ゼロは除外）。
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { attendedDatesOf } from "./attend-days"; // ★門 17（484）
 import { punchModeOf, storeModeAttendedDatesOf } from "../shift/punch-mode"; // ★便 E（0197 用）★0197 フラグ便（裁定456 の 18）
 import { wageCutRuleOf } from "@/lib/nox/store-systems"; // ★便 SH-UI-a A-1
 import { okuriDeductOf } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4 ③）: 店負担は控除しない
@@ -484,7 +485,7 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
     (dohanDatesByCast.get(r.cast_id) ?? dohanDatesByCast.set(r.cast_id, new Set()).get(r.cast_id)!).add(bizDateOf(ck.started_at, win.cutoffHm));
   }
 
-  const result = new Map<string, { noShiftHours: Map<string, number>; noShiftDates: string[]; /** ★起票255: in の打刻の営業日（期の窓・重複なし・昇順）＝入店日より前の出勤の日を出す元 */ inDates: string[]; days: number; lateN: number; absentN: number; anomalyCount: number; missingOutDates: string[]; hoursByDate: Map<string, number>; shiftHoursByDate: Record<string, number>; attendanceDays: number; shortfallDays: ShortfallDay[]; /** ★時間帯の時給: 働いた区間（営業日の分 0〜47 時）＝打刻の日・シフトの区間・シフトの無い日・打刻しない店でシフトの時間にした日 */ win: { punch: Map<string, [number, number]>; shift: Map<string, [number, number]>; noShift: Map<string, [number, number]>; storeShift: Set<string>; /** ★0214: 休憩で割った区間（丸め・休憩が効いた日だけ） */ punchSegs?: Map<string, [number, number][]>; noShiftSegs?: Map<string, [number, number][]> }; /** ★0214: 閉じていない休憩のまま退勤がある日（休憩開始〜退勤を休憩にした・要対応に 1 行） */ openBreakDates: string[]; roundNote: { days: number; unit: number; mode: string } | null; /** ★起票170: 勤務の時間から引いた休憩の分の和と日数（明細の注記・0 円＝表示だけ）。引いた日が無ければキーなし */ breakNote?: { min: number; days: number } }>();
+  const result = new Map<string, { /** ★門 17（484）: 出勤した営業日（attendedDatesOf） */ attendedDates: string[]; noShiftHours: Map<string, number>; noShiftDates: string[]; /** ★起票255: in の打刻の営業日（期の窓・重複なし・昇順）＝入店日より前の出勤の日を出す元 */ inDates: string[]; days: number; lateN: number; absentN: number; anomalyCount: number; missingOutDates: string[]; hoursByDate: Map<string, number>; shiftHoursByDate: Record<string, number>; attendanceDays: number; shortfallDays: ShortfallDay[]; /** ★時間帯の時給: 働いた区間（営業日の分 0〜47 時）＝打刻の日・シフトの区間・シフトの無い日・打刻しない店でシフトの時間にした日 */ win: { punch: Map<string, [number, number]>; shift: Map<string, [number, number]>; noShift: Map<string, [number, number]>; storeShift: Set<string>; /** ★0214: 休憩で割った区間（丸め・休憩が効いた日だけ） */ punchSegs?: Map<string, [number, number][]>; noShiftSegs?: Map<string, [number, number][]> }; /** ★0214: 閉じていない休憩のまま退勤がある日（休憩開始〜退勤を休憩にした・要対応に 1 行） */ openBreakDates: string[]; roundNote: { days: number; unit: number; mode: string } | null; /** ★起票170: 勤務の時間から引いた休憩の分の和と日数（明細の注記・0 円＝表示だけ）。引いた日が無ければキーなし */ breakNote?: { min: number; days: number } }>();
   // 受給者判定（確認1・裁定）: final∈{ok,late}（確定シフトがある日に出勤）＝raw のみ（no_shift/absent）は含めない。
   const recipientsByDate = new Map<string, string[]>();
   const todayBiz = bizDateOf(new Date().toISOString(), win.cutoffHm); // ★X-13-27: 営業日の今日（store の cutoff）
@@ -504,7 +505,7 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
     const shiftHoursAll: Record<string, number> = {};
     for (const sh of raw.shifts) shiftHoursAll[sh.date] = (shiftHoursAll[sh.date] ?? 0) + Math.max(0, (hm2minOf(sh.end_hm) - hm2minOf(sh.start_hm)) / 60);
     const shiftHoursByDate = shiftHoursUpToOf(shiftHoursAll, todayBiz);
-    const attendanceDays = raw.att.filter((a) => a.status === "shukkin" || a.status === "late" || a.status === "dohan").length;
+    // ★門 17（484）: attendanceDays（日給の保証の日単位・稼働ごとの払い）は下で days と同じ数にする（前＝勤怠の記録の出勤・遅刻・同伴の数＝D）
     // ★324-3（便 L-2-4）: 確定シフトがある営業日の (shift id・開始／終了・in／out の HH:MM)＝shortfallRowsOf の入力（in なし＝無断欠勤は行にせず null で渡す）
     const shiftByDate = new Map(raw.shifts.map((sh) => [sh.date, sh]));
     const shortfallDays: ShortfallDay[] = [];
@@ -553,18 +554,29 @@ export async function loadPunch(admin: SupabaseClient, storeId: string, win: Pay
       if (adj && fi && lo) { const w = dayWindowOf(minOfBizDay(fi.at, d), minOfBizDay(lo.at, d), adj); if (w && w.workMin > 0) { noShiftHours.set(d, w.workMin / 60); noteRound(adj); noteBreak(w); /* ★起票170 */ } else noShiftHours.delete(d); if (w && w.outMin > w.inMin) { noShiftWin.set(d, [w.inMin, w.outMin]); noShiftSegs.set(d, w.segs); } if (w?.openBreak) openBreakDates.push(d); }
       else if (fi && lo) { const a = hm2minOf(liftPunchAt(fi.at, win.cutoffHm).hm), b = a + (lo.t - fi.t) / 60_000; if (b > a) noShiftWin.set(d, [a, b]); } // ★2026-11-25（M4 ア）: 長さは noShiftHoursOf と同じミリ秒の差（分に丸めない＝秒があっても時間と一致）
     }
+    let storeAttended: string[] | null = null; // ★門 17（484）
     // ★便 E（0197 用＝裁定455 の 2）: 打刻しない店（punch_mode='store'）＝打刻が無い日は確定シフトの時間を実働・日数／遅刻／当欠は勤怠（attendance）で決める（今日まで）。フラグ false／'punch' は従来と 1 バイト同値
     if (punchModeOf((stR.data?.settings_json ?? null) as Record<string, unknown> | null) === "store") {
       const attBy = new Map(raw.att.map((a) => [a.date, a.status]));
       const upTo = raw.shifts.filter((s) => s.date <= todayBiz);
       const offDay = (d: string) => { const st = attBy.get(d); return st === "absent" || st === "off"; };
       const attended = storeModeAttendedDatesOf(upTo, attBy, todayBiz); // ★0197 フラグ便（裁定456 の 18）: 出勤した日＝確定シフトの日で 当欠／休み でない日
+      storeAttended = attended; // ★門 17（484）: 打刻しない店は今のまま（attendedDatesOf の store も同じ関数）
       days = attended.length; lateN = upTo.filter((s) => attBy.get(s.date) === "late").length; absentN = upTo.filter((s) => attBy.get(s.date) === "absent").length;
       for (const s of upTo) if ((hoursByDate.get(s.date) ?? 0) === 0 && !offDay(s.date)) { hoursByDate.set(s.date, Math.max(0, (hm2minOf(s.end_hm) - hm2minOf(s.start_hm)) / 60)); storeShift.add(s.date); }
       // ★0197 フラグ便（裁定456 の 18）: 出勤インセンティブの受給者判定＝確定シフトのある日を出勤扱い（当欠／休みは除く・打刻の final ok／late で既に入っている日は重複させない）
       for (const d of attended) { const list = recipientsByDate.get(d) ?? recipientsByDate.set(d, []).get(d)!; if (!list.includes(cid)) list.push(cid); }
     }
-    result.set(cid, { noShiftHours, noShiftDates, inDates, days, lateN, absentN, anomalyCount, missingOutDates, hoursByDate, shiftHoursByDate, attendanceDays, shortfallDays, win: { punch: punchWin, shift: shiftWin, noShift: noShiftWin, storeShift, ...(punchSegs.size ? { punchSegs } : {}), ...(noShiftSegs.size ? { noShiftSegs } : {}) }, openBreakDates: openBreakDates.sort(), roundNote, ...((breakNote as { min: number; days: number } | null) ? { breakNote: breakNote as unknown as { min: number; days: number } } : {}) });
+    // ★門 17（484・Agoora 12/14 夕）: 出勤した日を 1 つの数え方に（lib/nox/payroll/attend-days.ts）。打刻の店＝予定のある日は matchPunches の区分（ok／late＝記録を優先した後）・
+    //   予定の無い日は出勤の打刻か記録（当欠・休みは外す）。今日まで。days（控除・ノルマ）と attendanceDays（保証の日単位・稼働ごとの払い）は同じ数。lateN・absentN は変えない。
+    const attStatusBy = new Map(raw.att.map((a) => [a.date, a.status as string]));
+    const inSet = new Set(inDates);
+    const attendedDates = storeAttended ?? attendedDatesOf({ days: m.days.map((d) => ({ bizDate: d.bizDate, hasShift: shiftDates.has(d.bizDate), hasIn: inSet.has(d.bizDate), attStatus: attStatusBy.get(d.bizDate) ?? null, finalType: shiftDates.has(d.bizDate) ? d.final.type : null })), punchMode: "punch", todayBiz });
+    days = attendedDates.length;
+    const attendanceDays = days;
+    // 出勤のインセンティブの受給：予定の無い日に出勤した日も入れる（予定のある日は上の final ok／late のまま＝今と同じ）
+    if (!storeAttended) for (const d of attendedDates) if (!shiftDates.has(d)) { const list = recipientsByDate.get(d) ?? recipientsByDate.set(d, []).get(d)!; if (!list.includes(cid)) list.push(cid); }
+    result.set(cid, { attendedDates, noShiftHours, noShiftDates, inDates, days, lateN, absentN, anomalyCount, missingOutDates, hoursByDate, shiftHoursByDate, attendanceDays, shortfallDays, win: { punch: punchWin, shift: shiftWin, noShift: noShiftWin, storeShift, ...(punchSegs.size ? { punchSegs } : {}), ...(noShiftSegs.size ? { noShiftSegs } : {}) }, openBreakDates: openBreakDates.sort(), roundNote, ...((breakNote as { min: number; days: number } | null) ? { breakNote: breakNote as unknown as { min: number; days: number } } : {}) });
   }
   // pooled 端数 +1 の順序を確定させるため cast_id 昇順にソート
   for (const [d, list] of recipientsByDate) recipientsByDate.set(d, list.sort());
@@ -1127,6 +1139,7 @@ export async function collectPeriod(
       champCnt: cb.champCnt,
       bottleCnt: cb.bottleCnt,
       days: p?.days ?? 0,
+      ...(p ? { attendedDates: p.attendedDates } : {}), // ★門 17（484）: 出勤した営業日（勤怠の表・前半分が同じ数を読む・お金の式は days と attendanceDays だけ）
       lateN: p?.lateN ?? 0,
       absentN: p?.absentN ?? 0,
       anomalyCount: p?.anomalyCount ?? 0,

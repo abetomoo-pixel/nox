@@ -64,7 +64,7 @@ import * as t from "@/lib/nox/ui/theme";
 import Toast, { Message } from "@/components/ui/toast";
 import MonthNav, { useYmQuery } from "@/components/nox/month-nav"; // ★裁定306-1／306-6: 年月見出し＋前月／翌月／今月（確定タブの部品を切り出して共用）・?ym 同期
 import Modal from "@/components/ui/modal";
-import { notifyCast, notifyConfirmed } from "@/lib/nox/people/notify"; // ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定は 1 回の操作で人ごとに 1 通（notifyConfirmed）
+import { lineFailedNoteOf, notifyCast, notifyConfirmed } from "@/lib/nox/people/notify"; // ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定は 1 回の操作で人ごとに 1 通（notifyConfirmed）
 import { reservationBookedChipOf, reservationTodayLineOf, type PendingReservation } from "@/lib/nox/home/pending"; // ★M-117
 import { pendingReservationsOf } from "@/lib/nox/home/pending-reservations"; // ★M-117: ホームと同じ取得
 import ReservationDecide from "@/components/nox/reservation-decide"; // ★M-117: ホームと同じ承認部品 // ★便 ON-3（0176 ★5 (d)・裁定413）: 確定シフトの追加／外し・送り返し・催促の通知（cast_notifications＋LINE）
@@ -641,8 +641,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     }
     // ★裁定589-c・590 Q7: 確定できた分を人ごとに 1 通（旧＝1 行 1 通・確定に失敗した塊があると 1 通も送らなかった）
     const done = wishes.filter((w) => fixedSids.has(sidOf.get(w.id) ?? "")).map((w) => ({ id: sidOf.get(w.id) ?? null, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }));
-    const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[] };
-    setMsg(errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）`
+    const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[], lineFailed: 0 };
+    const lineNote = lineFailedNoteOf(r.lineFailed); // ★門 17（300）: LINE が送れなかった人がいる時だけ 1 行
+    setMsg(errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）${lineNote ? `・${lineNote}` : ""}`
       : `${ok}件を採用（確定 ${fixed}件）${errs.length > 0 ? `・${errs.length}件は失敗（${errs[0]}）` : ""}${fixErr ? `・確定に失敗: ${fixErr}` : ""}`); // ★裁定380
     await load();
   }
@@ -689,8 +690,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const { error } = await supabase.rpc("shift_set", {
       p_id: s.id, p_cast_id: s.cast_id, p_date: s.date, p_start_hm: s.start_hm, p_end_hm: s.end_hm, p_status: "confirmed",
     });
-    if (!error) void notifyConfirmed(supabase, [s]); // ★便 ON-3: 確定＝本人へ通知 ★裁定589-c: いつも
-    setMsg(error ? `${PROXY_CONFIRM_LABEL}に失敗: ${rpcErrJa(error.message)}` : `${PROXY_CONFIRM_LABEL}しました`); // ★裁定345: 「承認」→「代行確定」
+    const nr = error ? null : await notifyConfirmed(supabase, [s]); // ★便 ON-3: 確定＝本人へ通知 ★裁定589-c: いつも ★門 17（300）: 送れたかを待って字に出す
+    const lineNote = lineFailedNoteOf(nr?.lineFailed ?? 0);
+    setMsg(error ? `${PROXY_CONFIRM_LABEL}に失敗: ${rpcErrJa(error.message)}` : `${PROXY_CONFIRM_LABEL}しました${lineNote ? `・${lineNote}` : ""}`); // ★裁定345: 「承認」→「代行確定」
     await load();
   }
 
@@ -781,8 +783,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       done += Number(n ?? chunk.length); for (const id of chunk) fixedIds.add(id);
     }
     // ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定できた塊の分を人ごとに 1 通（旧＝1 行 1 通・途中で止まった時は 1 通も送らなかった）
-    const r = fixedIds.size > 0 ? await notifyConfirmed(supabase, shifts.filter((x) => fixedIds.has(x.id) && x.status !== "confirmed")) : { sent: 0, failed: [] as string[] };
-    const sentText = `（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）`;
+    const r = fixedIds.size > 0 ? await notifyConfirmed(supabase, shifts.filter((x) => fixedIds.has(x.id) && x.status !== "confirmed")) : { sent: 0, failed: [] as string[], lineFailed: 0 };
+    const sentText = `（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）${lineFailedNoteOf(r.lineFailed) ? `・${lineFailedNoteOf(r.lineFailed)}` : ""}`; // ★門 17（300）
     setMsg(failMsg ? `${done}／${ids.length}件${PROXY_CONFIRM_LABEL}${sentText}・残りは再試行してください（${failMsg}）` : `${done}件を${PROXY_CONFIRM_LABEL}しました${sentText}`); // ★裁定345
     await load();
   }

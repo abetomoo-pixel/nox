@@ -14,7 +14,8 @@ import { hm2min, min2hm } from "../shift-time";
 import { OKURI_MODE_LABEL, type OkuriMode } from "../shift/okuri-mode";
 import { bizDateOf } from "../biz-date"; // ★便 SH-UI-c2 C2-2: 出／退の punch id（編集＝punch_correction_request の p_punch_id）
 import { DAILY_PAY_COLUMNS, dailyPayCellsOf, type DailyPayRow } from "./daily-pay"; // ★便 SH-UI-c2 C2-3: 日別の算定給与の列
-import { dayWindowOf, type DayAdj } from "../punch/day-window"; // ★0213／0214: 日の窓（丸め・休憩＝給与の collect と同じ関数）
+import { dayWindowOf, type DayAdj } from "../punch/day-window";
+import { attendedDayOf } from "./attend-days"; // ★門 17（484） // ★0213／0214: 日の窓（丸め・休憩＝給与の collect と同じ関数）
 
 export type SheetPunch = PunchRow & { id?: string; source?: string | null; okuri?: boolean | null };
 export type SheetAttendance = AttendanceRow & { eta?: string | null; reason?: string | null; source?: string | null; updated_at?: string | null };
@@ -54,6 +55,8 @@ export type AttendanceDayRow = {
   future: boolean;
   /** 判定（final＝S3 対応表の後）＝日数の定義（ok／late を数える＝給与の days と同じ） */
   final: "ok" | "late" | "absent" | "no_shift" | null;
+  /** ★門 17（484）: 出勤した日に数えるか（attendedDayOf＝給与の全部と同じ数え方・予定の無い日の出勤も・当欠と今日より後は数えない） */
+  attended?: boolean;
   /** ★便 SH-UI-c2 C2-2: 出（最初の in）／退（最後の out）の punch id＝時刻修正 RPC の対象（無ければ null＝新規 insert） */
   inPunchId: string | null; outPunchId: string | null;
   /** ★便 SH-UI-c2 C2-2 ③: 取消＝shift_remove の対象（確定シフトの id・無ければ null） */
@@ -182,6 +185,7 @@ export function attendanceDayRowsOf(input: AttendanceSheetInput): AttendanceDayR
       missingIn: !future && bizDate !== input.todayBiz && !inHm && !!outHm, // ★便 M-14
       working: bizDate === input.todayBiz && !!inHm && !outHm, // ★便 M-14
       final: storeMode ? (finalStore === "no_shift" ? (d ? d.final.type : null) : finalStore) : (d ? d.final.type : null),
+      attended: attendedDayOf({ bizDate, hasShift: !!sh, hasIn: !!inHm, attStatus: att?.status ?? null, finalType: sh && d ? d.final.type : null }, storeMode ? "store" : "punch", input.todayBiz), // ★門 17（484）
       inPunchId: idsByDate.get(bizDate)?.inId ?? null, outPunchId: idsByDate.get(bizDate)?.outId ?? null, shiftId: sh?.id ?? null, // ★C2-2
       cancelled: !inHm && !outHm && !sh && corr.some((c) => c.after === null), // ★C2-2 ③
     });
@@ -191,7 +195,10 @@ export function attendanceDayRowsOf(input: AttendanceSheetInput): AttendanceDayR
 
 /** 合計表の 1 行（給与の同じ数字と一致する定義＝days は final ok／late の今日まで・hours は行の和を roundPt1） */
 export function attendanceSummaryOf(rows: readonly AttendanceDayRow[], todayBiz: string): AttendanceSummary {
-  const { days, lateN, absentN } = punchCountsUpToOf(rows.filter((r) => r.final !== null).map((r) => ({ bizDate: r.bizDate, finalType: r.final as string })), todayBiz);
+  const pc = punchCountsUpToOf(rows.filter((r) => r.final !== null).map((r) => ({ bizDate: r.bizDate, finalType: r.final as string })), todayBiz);
+  const { lateN, absentN } = pc;
+  // ★門 17（484）: 日数＝出勤した日（attended・給与の全部と同じ数え方）。行に印が無い（前の形の行）時は今の数え方（final ok／late の今日まで）
+  const days = rows.some((r) => r.attended !== undefined) ? rows.filter((r) => r.attended && !r.future).length : pc.days;
   return {
     days, lateN, absentN,
     hours: roundPt1(rows.filter((r) => !r.future).reduce((a, r) => a + r.hours, 0)),

@@ -38,7 +38,7 @@ export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undef
   onConfirmShift?: ((r: AttendanceDayRow) => void) | null }) {
   const [open, setOpen] = useState(false);
   const flags = flagsTextOf(r);
-  const hoursTxt = r.hours > 0 ? `${r.hours}h` : "—";
+  const hoursTxt = r.hours > 0 ? `${r.hours}h` : r.attended && !r.future ? "0h" : "—"; // ★門 17（484・9-4）: 出勤した日に数える日（退勤なし・休憩だけ）は実働 0h（「—」にしない）
   const day = r.bizDate.slice(5).replace("-", "/");
   const editable = !!onEdit && !r.cancelled;
   const dateCell = editable

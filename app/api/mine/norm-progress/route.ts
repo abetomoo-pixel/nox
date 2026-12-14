@@ -17,6 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin"; // ★裁定347（0171
 import { normAxesOf, normTargetsOf, planDefaultQuotaOf, resolveNormTargetsOf, resolveQuotaOf, shimeiScopeOf } from "@/lib/nox/store/norm-axes";
 import type { Quota } from "@/lib/nox/mine/quota";
 import { salesRpcOfSettings } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 給与の判定と同じ売上（小計の店は小計）
+import { loadAttendedDatesByCast } from "@/lib/nox/payroll/attend-days-load"; // ★門 17（484）
 import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
 
 export async function GET() {
@@ -78,8 +79,8 @@ export async function GET() {
     const resolved = resolveQuotaOf(planDefaultQuotaOf(normTargetsOf(planRow ?? null), axes), castQ, axes, scope);
     // 出勤日数の軸＝目標は cast_norms（当月・個別＝非 0）＞プラン既定 norm_days_target（★裁定347 追補2）
     const daysT = resolveNormTargetsOf(normTargetsOf(planRow ?? null), { days: nr?.days_target ?? 0 }, axes);
-    const { data: inRows } = await supabase.from("punches").select("punched_at").eq("type", "in").gte("punched_at", win.startTs).lt("punched_at", win.endTs);
-    const daysActual = new Set(((inRows ?? []) as { punched_at: string }[]).map((r) => bizDateOf(r.punched_at, win.cutoffHm)).filter((d) => d >= win.periodStart && d <= win.periodEnd)).size;
+    // ★門 17（484・9-2）: 出勤日数＝給与と同じ数え方（attendedDatesOf＝打刻の出勤日・予定の無い日を含む・記録を優先・当欠は数えない）。前＝出勤の打刻の営業日の数だけ（予定も記録も見ない）
+    const daysActual = ((await loadAttendedDatesByCast(supabase, { storeId, month: period, settings, castId, from: win.periodStart, to: win.periodEnd })).get(castId) ?? []).length;
     const quota = { days: axes.days ? daysT.value.days : null, ...resolved.quota };
     const source = { days: axes.days ? daysT.source.days : null, ...resolved.source };
 

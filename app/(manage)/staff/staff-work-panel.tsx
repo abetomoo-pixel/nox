@@ -40,6 +40,7 @@ import { WITHHOLDING_ADVICE_NOTE, WITHHOLDING_KIND_LABEL, WITHHOLDING_KIND_SELEC
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { punchModeOf } from "@/lib/nox/shift/punch-mode"; // ★#273（裁定511-15）: 打刻しない店の判定（旗 false＝常に打刻する店）
 import { staffShiftMinutesByDateOf, staffStoreModeDayRowsOf, staffStoreModeDaysOf, staffStoreModeNoteOf, staffStoreModeShiftMemIdsOf, type StaffShiftRow } from "@/lib/nox/staff/store-mode-hours"; // ★#273: スタッフの時間を確定シフトから
+import { isOpenBreakErr, OPEN_BREAK_JA } from "@/lib/nox/shift/open-break"; // ★門 17（0320）
 
 type Mem = { id: string; user_id: string; store_id: string; role: string; is_active: boolean };
 type UserRow = { id: string; name: string | null };
@@ -322,7 +323,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
           setAttBusy(true); setAttMsg(null);
           const { error } = await supabase.rpc("staff_attendance_set", { p_membership_id: dayEdit.mem, p_biz_date: dayEdit.date, p_punches: dayEdit.punches === true, p_in: inIso, p_out: outIso, p_status: dayEdit.status || null, p_note: dayEdit.note });
           setAttBusy(false);
-          if (error) { const m = error.message; setAttMsg({ kind: "error", text: m.includes("confirmed") ? "この月は確定済みです（解除は店長以上）" : m.includes("bad time") ? "時刻が営業日に合いません（退勤は出勤より後・24 時間以内）" : `保存に失敗: ${rpcErrJa(m)}` }); return; }
+          if (error) { const m = error.message; setAttMsg({ kind: "error", text: m.includes("confirmed") ? "この月は確定済みです（解除は店長以上）" : m.includes("bad time") ? "時刻が営業日に合いません（退勤は出勤より後・24 時間以内）" : isOpenBreakErr(m) ? OPEN_BREAK_JA /* ★門 17（0320） */ : `保存に失敗: ${rpcErrJa(m)}` }); return; }
           setDayEdit(null); setAttMsg({ kind: "success", text: "勤怠を保存しました" }); await load();
         };
         const confirmMonth = async (lock: boolean) => {

@@ -301,7 +301,7 @@ export type PayInput = {
   // ★裁定324-1／324-2（0159 client 前倒し・便 L-2-3）: 勤務時間の計算基準（店設定）。'shift'＝時給部分の hours を確定シフトの時間に置き換える（出勤した日だけ・無断欠勤は 0）。
   //   未指定・'punch'＝従来と 1 バイト同値（golden 不変）。不足分の控除行（shortfall）は別途 payroll_adjustments に積む＝ここでは扱わない。
   payTimeBasis?: "punch" | "shift";
-  attendanceDays?: number;                  // 出勤区分（出勤・遅刻・同伴）の回数（per_shift＝回数×額・未指定は cast.days）
+  attendanceDays?: number;                  // 出勤した日の数（★門 17（484）: collect の attendedDatesOf＝打刻の出勤日・予定の無い日を含む・記録を優先・当欠は数えない＝cast.days と同じ数）（per_shift＝回数×額・未指定は cast.days）
   calcPeriodDays?: number;                  // 計算期間の暦日数（fixed の按分＝calcPeriodDays／期の暦日数・未指定は期の暦日数＝按分なし）
   // ★起票255: 期（run）の暦日数＝fixed の按分の分母と、懲戒の上限の暫定式（平均賃金 null のとき）の暦日数。源泉の日数（periodDays＝その人の計算期間の暦日数）とは別のキー。
   //   未指定＝periodDays（計算期間＝期の人・fixture・シミュ＝従来と 1 バイト同値）。buildPayInput は計算期間があるときだけ足す
@@ -892,7 +892,7 @@ export function payOf(input: PayInput): PayResult {
     let floor = c.amount as number;
     let day: { perDay: number; days: number; floor: number } | null = null;
     if (unit === "day") {
-      const days = Math.max(0, Math.trunc(input.attendanceDays ?? effDays)); // 出勤日数＝今の attendanceDays（出勤・遅刻・同伴の日・早退の日も 1 日）
+      const days = Math.max(0, Math.trunc(input.attendanceDays ?? effDays)); // 出勤日数＝attendanceDays（★門 17（484）: 打刻の出勤日・予定の無い日を含む・記録を優先・当欠は数えない・早退の日も 1 日）
       floor = (c.amount as number) * days;
       day = { perDay: c.amount as number, days, floor };
     }

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import * as t from "@/lib/nox/ui/theme";
 import { correctionSummaryOf, decideArgsOf, requestedLabelOf, type CorrectionRow } from "@/lib/nox/shift/punch-correction";
+import { isOpenBreakErr, OPEN_BREAK_DECIDE_JA } from "@/lib/nox/shift/open-break"; // ★門 17（0320）
 
 export default function PunchDecideModal({ row, castName, approve, onClose, onDone }: {
   row: CorrectionRow & { id: string }; castName: string; approve: boolean;
@@ -29,7 +30,7 @@ export default function PunchDecideModal({ row, castName, approve, onClose, onDo
     setBusy(true);
     const { error } = await supabase.rpc("punch_correction_decide", a.args);
     setBusy(false);
-    if (error) { setErr(rpcErrJa(error.message)); return; }
+    if (error) { setErr(isOpenBreakErr(error.message) ? OPEN_BREAK_DECIDE_JA : rpcErrJa(error.message)); return; } // ★門 17（0320）: 承認が休憩で断られた時
     onDone(approve ? `${castName} の申請（${correctionSummaryOf(row)}）を承認しました（記録に反映されます）` : `${castName} の申請（${correctionSummaryOf(row)}）を却下しました（理由は本人に表示されます）`);
     onClose();
   }

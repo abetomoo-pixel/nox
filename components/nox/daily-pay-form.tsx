@@ -92,7 +92,7 @@ export default function DailyPayForm({ castId, castName, dateDefault, storeId, o
     const month = date.slice(0, 7);
     void (async () => {
       try {
-        const res = await fetch("/api/payroll/preview", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId, period: month }) });
+        const res = await fetch("/api/payroll/preview", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId, period: month, sync: false }) }); // ★門 17（414）: 日払いの窓は同期しない
         const j = (await res.json()) as { rows?: { castId: string; net: number; dailyPaidGross?: number }[] };
         const r = res.ok ? j.rows?.find((x) => x.castId === castId) : undefined;
         if (alive) setExpectedNet(r ? r.net + (r.dailyPaidGross ?? 0) : null);

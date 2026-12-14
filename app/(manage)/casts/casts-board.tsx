@@ -70,6 +70,7 @@ import { mig0316On } from "@/lib/nox/rules-0175/flag"; // ★0316（食い違い
 import { mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0205 v2 // ★裁定306-13（適用開始日の既定＝pay-rule の nextPeriodStartOf）
 import { quotaMonthOptionsOf, type Quota, cardAxesOf, cardFmt, type CardAxis } from "@/lib/nox/mine/quota"; // ★0160（裁定326-3・便 M2-2）: 今月のノルマ・★裁定511-9a: 入力口（set_cast_quota）は外した＝月の選択と一覧の達成状況だけ
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { loadAttendedDatesByCast } from "@/lib/nox/payroll/attend-days-load"; // ★門 17（484）: 出勤日数＝給与と同じ数え方
 
 type Store = { id: string; name: string; settings_json?: Record<string, unknown> | null }; // ★裁定300-2: 送り方式（okuri_mode）・ベース額（okuri_base_amount）
 
@@ -84,7 +85,6 @@ const DOC_KEYS = [
 ] as const;
 const TIERS = ["エース", "人気", "レギュラー"] as const; // ★裁定511-14（#324・裁定480）: 直接登録の区分から体入を外す（体入は「体入」の窓の「体入を追加」から＝開始日と体入の時給を一度に入れる）
 // 段C2: 「出勤した日」の集合＝出勤板（shift-board）/ホームと同一定義（新しい判定を作らない）。
-const PRESENT = new Set(["shukkin", "dohan", "late"]);
 
 const card: React.CSSProperties = t.card;
 const h2: React.CSSProperties = { ...t.pheadH1, fontSize: 16 };
@@ -320,13 +320,12 @@ export default function CastsBoard({
     let alive = true;
     void (async () => {
       const sj = (stores.find((st) => st.id === storeId)?.settings_json ?? {}) as Record<string, unknown>;
-      const cutoff = typeof sj.biz_cutoff_hm === "string" && sj.biz_cutoff_hm ? (sj.biz_cutoff_hm as string) : "06:00";
       const mEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
       const [pv, sr, nr, pr] = await Promise.all([
-        fetch("/api/payroll/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storeId, period: month }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("/api/payroll/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storeId, period: month, sync: false }) /* ★門 17（414）: 一覧は同期しない */ }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         supabase.rpc(salesRpcOfSettings(sj, mig0201qOn()), { p_store_id: storeId, p_from: `${month}-01`, p_to: mEnd }), /* ★287: 小計の店は get_cast_sales_subtotal（給与の collect と同じ選び方）・鍵の無い店は get_cast_sales のまま */
         supabase.from("cast_norms").select("cast_id, days_target, dohan_target, sales_target, shimei_target").eq("period", month), // ★裁定511-9a（#262）: 一覧の達成状況の個別の目標も、店のノルマ設定の「キャスト別の目標」（cast_norms）から読む＝給与・マイページ・キャスト詳細と同じ置き場（前の置き場 cast_quotas は読まない）
-        supabase.from("punches").select("cast_id, punched_at").eq("type", "in").gte("punched_at", `${month}-01T${cutoff}:00+09:00`),
+        loadAttendedDatesByCast(supabase, { storeId, month, settings: sj }).catch(() => new Map<string, string[]>()), // ★門 17（484）: ノルマの出勤日数＝給与と同じ数え方（前＝出勤の打刻の営業日の数）
       ]);
       if (!alive) return;
       const pay: Record<string, { pay: Record<string, unknown>; planName: string }> = {};
@@ -340,9 +339,7 @@ export default function CastsBoard({
         quotas[r.cast_id] = { hon: pos(r.shimei_target), jonai: null, dohan: pos(r.dohan_target), sales: pos(r.sales_target) };
       }
       const inDays: Record<string, number> = {};
-      const seen: Record<string, Set<string>> = {};
-      for (const r of (pr.data ?? []) as { cast_id: string; punched_at: string }[]) { const d = bizDateOf(r.punched_at, cutoff); if (d.slice(0, 7) !== month) continue; (seen[r.cast_id] ??= new Set()).add(d); }
-      for (const [cid, set] of Object.entries(seen)) inDays[cid] = set.size;
+      for (const [cid, ds] of pr) inDays[cid] = ds.length; // ★門 17（484）
       setW4({ pay, sales: (sr.data ?? []) as CastSalesRow[], quotas, norms, inDays });
     })();
     return () => { alive = false; };
@@ -359,14 +356,14 @@ export default function CastsBoard({
       }
       setRankOf(m);
     }
-    // 出勤日数＝出勤/同伴/遅刻を「出勤した日」とみなす（出勤板 shift-board / home と同じ PRESENT 集合）
-    const { data: at } = await supabase
-      // ★#66（2026-09-09）: 月末 lte -31 は 30 日月／2 月で Postgres 22008（KPI が 0 名に落ちる）→ 翌月 1 日 lt へ。month の決め方は不触。
-      .from("attendance").select("cast_id, status").gte("date", `${month}-01`)
-      .lt("date", (() => { const [y, m] = month.split("-").map(Number); return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`; })());
+    // ★門 17（484・9-3）: 出勤日数＝給与と同じ数え方（attendedDatesOf＝打刻の出勤日・予定の無い日を含む・記録を優先・当欠は数えない）。前＝勤怠の記録（出勤・同伴・遅刻）の数
+    //   店ごとに読む（オーナーは見える店の全部＝前の勤怠の直読みと同じ範囲）。読めない店は 0 のまま
     const d: Record<string, number> = {};
-    for (const r of (at ?? []) as Record<string, unknown>[]) {
-      if (PRESENT.has(r.status as string)) d[r.cast_id as string] = (d[r.cast_id as string] ?? 0) + 1;
+    for (const st of stores) {
+      try {
+        const by = await loadAttendedDatesByCast(supabase, { storeId: st.id, month, settings: (st.settings_json ?? null) as Record<string, unknown> | null });
+        for (const [cid, ds] of by) d[cid] = (d[cid] ?? 0) + ds.length;
+      } catch { /* 読めない店は数えない */ }
     }
     setAttDaysOf(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps

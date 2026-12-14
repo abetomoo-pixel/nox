@@ -230,7 +230,7 @@ export async function runDemoReset(admin: SupabaseClient, orgId: string, payload
 }
 
 export type DemoFinalizeStore = { store: string; status: "finalized" | "skipped" | "failed"; castCount?: number; ms: number; reason?: string };
-export type AfterResetResult = { lane?: { availability: number; terms: number; vipChecks: number; reason?: string }; /* ★裁定451 ①／454（デモデータ便） */ canon?: { plans: number; bands: number; tiers: number; reason?: string }; closedDays?: { stores: number; shifts: number; wishes: number; reason?: string }; photos: { casts: number; users: number }; payroll: { period: string; stores: DemoFinalizeStore[]; ms: number; reason?: string }; fine?: { status: "added" | "skipped" | "failed"; reason?: string; ms: number }; host?: DemoHostSamplesResult };
+export type AfterResetResult = { lane?: { availability: number; terms: number; vipChecks: number; reason?: string }; /* ★裁定451 ①／454（デモデータ便） */ ver2?: DemoOpenVer2Result; /* ★門 17（482） */ canon?: { plans: number; bands: number; tiers: number; reason?: string }; closedDays?: { stores: number; shifts: number; wishes: number; reason?: string }; photos: { casts: number; users: number }; payroll: { period: string; stores: DemoFinalizeStore[]; ms: number; reason?: string }; fine?: { status: "added" | "skipped" | "failed"; reason?: string; ms: number }; host?: DemoHostSamplesResult };
 
 /**
  * 再生後の後処理（裁定276-4）:
@@ -272,6 +272,9 @@ export async function afterResetHooks(admin: SupabaseClient, orgId: string, _biz
   } catch (e) { console.error(`afterResetHooks: ${e instanceof Error ? e.message : String(e)}`); }
   // ★裁定451 ①／454（デモデータ便・2026-11-05）: c_load に無い表（availability／availability_terms）と FK の順で payload に載せられない列（checks.ext_rule_id）を reset 後に admin で置く
   try { out.lane = await demoLaneHooksFor(admin, orgId); } catch (e) { out.lane = { availability: 0, terms: 0, vipChecks: 0, reason: e instanceof Error ? e.message : String(e) }; console.error(`afterResetHooks(lane): ${out.lane.reason}`); }
+  // ★門 17（482・案 A・相談役 12/14 夕の決め 1）: 録画の伝票は開卓の関数を通らない＝延長の決まりの版が表の既定 1 になる。デモの会社の開いた伝票だけ版 2（check_open 0303 と同じ）にそろえる。
+  //   一緒にそろえるのは free_nom_back（店の値＝check_open と同じ形・null と true は給与で同じ扱い＝動きは変わらない）だけ。閉じた伝票は触らない。vip_ext_snap・first_visit・set_price_mode・time_end は触らない（今の録画では違いが出ない＝当てる形_門17 4-5）。
+  out.ver2 = await demoOpenChecksVer2For(admin, orgId).catch((e) => ({ stores: 0, checks: 0, firstVisitOpen: 0, reason: e instanceof Error ? e.message : String(e) }));
   // ★X-13-13（便 X-13b・2026-10-08）: 先月分を正規経路で確定（payroll_run_create → computePayrollDraft（owner 文脈）→ payroll_finalize（service））。
   //   冪等＝その店×先月に finalized／paid の run があれば skip（reset は payroll_runs を wipe するため毎回作り直す）。失敗 org は audit 'demo.finalize.failed' に理由・写真 hook も reset も止めない。
   //   owner 文脈＝demo owner の magiclink をサーバ内で消費（入場 route と同じ・メールは送らない）。報酬参考との差は 328 追補6 の仕様差。
@@ -497,6 +500,26 @@ export async function finalizePrevMonthForDemo(admin: SupabaseClient, orgId: str
   }
   result.ms = Date.now() - t0;
   return result;
+}
+
+/** ★門 17（482）: 開いた伝票を版 2 にそろえた結果。firstVisitOpen＝初回の区分の開いた伝票の数（0 でなければ録画が変わった合図＝その伝票の set_price_mode・time_end もそろえる要る・ここでは触らない） */
+export type DemoOpenVer2Result = { stores: number; checks: number; firstVisitOpen: number; reason?: string };
+/** ★門 17（482・案 A）: デモの会社（呼ぶのは afterResetHooks＝runDemoReset の is_demo の柵の後）の開いた伝票で、延長の決まりの版が 1 の物を 2 に・free_nom_back を店の値に。閉じた伝票は触らない */
+export async function demoOpenChecksVer2For(admin: SupabaseClient, orgId: string): Promise<DemoOpenVer2Result> {
+  const out: DemoOpenVer2Result = { stores: 0, checks: 0, firstVisitOpen: 0 };
+  const { data: org } = await admin.from("orgs").select("id, is_demo").eq("id", orgId).maybeSingle();
+  if (!org || org.is_demo !== true) return { ...out, reason: "not demo" }; // 柵の 2 重目（デモでない会社には書かない）
+  const { data: stores, error: eS } = await admin.from("stores").select("id, free_nom_back").eq("org_id", orgId);
+  if (eS) throw new Error(`stores: ${eS.message}`);
+  for (const st of (stores ?? []) as { id: string; free_nom_back: boolean | null }[]) {
+    const { data: upd, error } = await admin.from("checks").update({ ext_rule_ver: 2, free_nom_back: st.free_nom_back ?? true })
+      .eq("org_id", orgId).eq("store_id", st.id).eq("status", "open").eq("ext_rule_ver", 1).select("id");
+    if (error) throw new Error(`checks ext_rule_ver: ${error.message}`);
+    out.stores++; out.checks += upd?.length ?? 0;
+  }
+  const { count } = await admin.from("checks").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "open").eq("first_visit", true);
+  out.firstVisitOpen = count ?? 0;
+  return out;
 }
 
 // ★裁定451 ①／454（デモデータ便・2026-11-05）: reset 後に置くデモの行（payload では置けないもの）。

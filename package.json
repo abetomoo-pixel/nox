@@ -329,7 +329,10 @@
     "verify:nox-help-ai": "tsx scripts/verify-nox-help-ai.ts",
     "verify:nox-shift-publish": "tsx scripts/verify-nox-shift-publish.ts",
     "verify:nox-n2-1203": "tsx scripts/verify-nox-n2-1203.ts",
-    "verify:nox-fence": "tsx scripts/verify-nox-fence.ts"
+    "verify:nox-fence": "tsx scripts/verify-nox-fence.ts",
+    "verify:nox-g17": "tsx scripts/verify-nox-g17.ts",
+    "verify:nox-attend-days": "tsx scripts/verify-nox-attend-days.ts",
+    "verify:nox-g17-db": "tsx --env-file=.env.local scripts/verify-nox-g17-db.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",

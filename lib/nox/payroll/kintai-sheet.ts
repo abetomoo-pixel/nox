@@ -122,7 +122,7 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
     const summary = attendanceSummaryOf(rows, todayBiz);
     const d = draftByCast.get(c.id);
     const frozen = frozenByCast.get(c.id) ?? null;
-    const payroll = d ? { hours: d.pay.wHours, days: Array.isArray(d.pay.wdays) ? d.pay.wdays.length : 0, lateN: d.pay.lateN ?? 0, absentN: d.pay.absentN ?? 0, missingOutN: d.missingOutDates.length, taxMode: d.taxMode } : null;
+    const payroll = d ? { hours: d.pay.wHours, days: d.attendedDates ? d.attendedDates.length : Array.isArray(d.pay.wdays) ? d.pay.wdays.length : 0, /* ★門 17（484）: 出勤日数＝給与の全部と同じ数え方（前＝wdays の数＝時間か売上のある日） */ lateN: d.pay.lateN ?? 0, absentN: d.pay.absentN ?? 0, missingOutN: d.missingOutDates.length, taxMode: d.taxMode } : null;
     let pay: KintaiCast["pay"] = null;
     const src = frozen ? { wdays: frozen.pay.wdays ?? [], gross: num(frozen.pay.gross), net: frozen.net, plan: frozen.pay.eplan ?? frozen.pay.plan ?? null } : d ? { wdays: d.pay.wdays, gross: d.pay.gross, net: d.net, plan: d.pay.eplan ?? d.pay.plan } : null;
     if (src) {

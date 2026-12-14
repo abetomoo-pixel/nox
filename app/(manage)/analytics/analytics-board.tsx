@@ -1,5 +1,6 @@
 "use client";
-import { mig0210On } from "@/lib/nox/rules-0175/flag"; // ★0210 版 3（相談役 11/25 の便 G【G4】④）: 注記に初回料金の 1 文（旗の後ろ）
+import { mig0210On, mig0319On } from "@/lib/nox/rules-0175/flag"; // ★門 17（288）: mig0319On
+// ★0210 版 3（相談役 11/25 の便 G【G4】④）: 注記に初回料金の 1 文（旗の後ろ）
 import { FIRST_VISIT_ALL_IN_NOTE } from "@/lib/nox/register/first-visit";
 import { SALES_AXIS_NOTE_SUBTOTAL_STORE, SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 
@@ -43,10 +44,12 @@ import { castTableRowsOf, filterCastRows, sortCastRows, type CastSortKey } from 
 // ★B6-11（2026-09-11）: KPI 5 枚の差分行（前月比（月全体）・前年同月比）＝純関数 compare（diffOf／prevMonthOf／prevYearMonthOf）
 import { diffOf, prevMonthOf, prevYearMonthOf, type Diff, type DiffKind } from "@/lib/nox/analytics/compare";
 // ★B6-12（2026-09-11）: 指名（店合計）・集中度・出勤実績・商品／時間（明細）＝純関数 cast-stats（出勤扱いの状態集合もここに集約）
-import { top3ShareOf, presentDaysOf, productTimeOf, nomStoreOf } from "@/lib/nox/analytics/cast-stats";
+import { top3ShareOf, productTimeOf, nomStoreOf } from "@/lib/nox/analytics/cast-stats";
+import { attendedStatOf, loadAttendedDatesByCast } from "@/lib/nox/payroll/attend-days-load"; // ★門 17（484）: 出勤日数＝給与と同じ数え方
 import { castSalesRankingOf, RANK_AXIS_LABEL, type RankAxis } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: 売上軸＝給与の collect と同じ合算（純関数）
 
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
+import { analyticsCategoryRpcOf, analyticsHourlyRpcOf, analyticsRankingRpcOf } from "@/lib/nox/analytics/closed-only"; // ★門 17（288）
 import { monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 type Store = { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（page が付ける） */ };
 type Cast = { id: string; name: string; store_id: string; is_active: boolean; photo_updated_at: string | null };
@@ -219,7 +222,7 @@ export default function AnalyticsBoard({
     setErr(null);
     const [rS, rR] = await Promise.all([
       supabase.rpc("get_cast_sales", { p_store_id: storeId, p_from: `${period}-01`, p_to: lastDayOf(period) }),
-      supabase.rpc("get_cast_ranking", { p_store_id: storeId, p_period: period }),
+      (() => { const r = analyticsRankingRpcOf(mig0319On(), storeId, period); return supabase.rpc(r.fn, r.args); })(), // ★門 17（288）: 旗 MIG_0319_APPLIED の後は締めた日だけ
     ]);
     if (rS.error || rR.error) {
       setErr(`読み込みに失敗: ${errJaDict(rS.error?.message ?? rR.error?.message)}`);
@@ -320,14 +323,14 @@ export default function AnalyticsBoard({
   const loadCastStats = useCallback(async () => {
     if (!storeId || !/^\d{4}-\d{2}$/.test(period)) return;
     const supabase = createClient();
+    // ★門 17（484・9-3）: 出勤実績＝給与と同じ数え方（attendedDatesOf）。前＝勤怠の記録（出勤・同伴・遅刻）の行の数
     const [nom, att] = await Promise.all([
       supabase.rpc("get_store_nom_counts", { p_store_id: storeId, p_from: `${period}-01`, p_to: lastDayOf(period) }),
-      supabase.from("attendance").select("cast_id, status").eq("store_id", storeId)
-        .gte("date", `${period}-01`).lte("date", lastDayOf(period)),
+      loadAttendedDatesByCast(supabase, { storeId, month: period }).then((m) => ({ data: m, error: null as { message: string } | null }), (e: unknown) => ({ data: null, error: { message: e instanceof Error ? e.message : String(e) } })),
     ]);
     const row = (nom.data as { hon_count: number | null; jonai_count: number | null; dohan_count: number | null }[] | null)?.[0];
     setNomStore(nom.error ? null : nomStoreOf(row));
-    setAttStat(att.error ? null : presentDaysOf((att.data ?? []) as { cast_id: string; status: string }[]));
+    setAttStat(att.error || !att.data ? null : attendedStatOf(att.data));
     setStatErr(nom.error || att.error ? `指名・出勤の読み込みに失敗: ${errJaDict((nom.error ?? att.error)!.message)}` : null); // ★食い違い 308
   }, [storeId, period]);
   useEffect(() => { void loadCastStats(); }, [loadCastStats]);
@@ -383,12 +386,8 @@ export default function AnalyticsBoard({
     setT4Err(null);
     const scope = allStores && isOwner ? null : storeId;
     const [h, cRes, coRes, tg] = await Promise.all([
-      supabase.rpc("store_hourly_aggregate", {
-        p_store_id: scope, p_from: `${period}-01`, p_to: lastDayOf(period), p_customer_id: null,
-      }),
-      supabase.rpc("store_category_aggregate", {
-        p_store_id: scope, p_from: `${period}-01`, p_to: lastDayOf(period),
-      }),
+      (() => { const r = analyticsHourlyRpcOf(mig0319On(), scope, `${period}-01`, lastDayOf(period)); return supabase.rpc(r.fn, r.args); })(), // ★門 17（288）
+      (() => { const r = analyticsCategoryRpcOf(mig0319On(), scope, `${period}-01`, lastDayOf(period)); return supabase.rpc(r.fn, r.args); })(), // ★門 17（288）
       supabase.rpc("store_cohort_aggregate", {
         p_store_id: scope, p_from_month: addMonths(period, -5), p_months: 6,
       }),
@@ -454,13 +453,11 @@ export default function AnalyticsBoard({
     setCustErr(null);
     const [{ data, error }, att] = await Promise.all([
       supabase.rpc("get_cast_customer_ranking", { p_store_id: storeId, p_period: period, p_cast_id: castSel }),
-      supabase.from("attendance").select("status").eq("cast_id", castSel)
-        .gte("date", `${period}-01`).lte("date", lastDayOf(period)),
+      loadAttendedDatesByCast(supabase, { storeId, month: period, castId: castSel }).catch(() => null), // ★門 17（484）: 給与と同じ数え方
     ]);
     if (error) { setCustErr(`読み込みに失敗: ${errJaDict(error.message)}`); setCustRank([]); }
     else setCustRank((data ?? []) as CustRankRow[]);
-    // ★B6-12: 出勤扱いの状態集合は cast-stats.presentDaysOf に集約（旧 PRESENT 直書きと同じ 3 値・人日＝行数）
-    setAttDays(presentDaysOf(((att.data ?? []) as { status: string }[]).map((a) => ({ cast_id: castSel, status: a.status }))).days);
+    setAttDays(att ? (att.get(castSel)?.length ?? 0) : null); // ★門 17（484）
   }, [storeId, period, castSel]);
 
   useEffect(() => { void loadCustRank(); }, [loadCustRank]);

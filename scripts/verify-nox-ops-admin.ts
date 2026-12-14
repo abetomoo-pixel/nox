@@ -97,7 +97,7 @@ const me = code("app/ops/me/me-form.tsx"), board = code("app/ops/operators/opera
 check("(2-10) client は auth.updateUser・auth.mfa.unenroll（他人の登録）を呼ばない・画面は /api/ops/* だけ", !/auth\.updateUser|createClient\(/.test(me) && !/auth\.|createClient\(/.test(board) && me.includes('fetch("/api/ops/me/password"') && board.includes('fetch(url, { method: "POST"'));
 const ia = code("app/api/auth/invite-accept/route.ts");
 check("(2-11) /auth/forgot と招待の道も運営の記録に＝invite-accept は変えた後・運営者・旗の後ろだけ ops_operator_password_logged（道は AMR）・行き先の決まりは今のまま",
-  ia.indexOf("updateUserById(user.id, { password })") < ia.indexOf("if (op && mig0209On()) {") && ia.includes('rpc("ops_operator_password_logged", { p_ops: user.id, p_via: passwordViaOf(') && ia.includes('return NextResponse.json({ ok: true, dest: op ? "/ops/login" : "/dashboard" });'));
+  ia.indexOf("updateUserById(user.id, { password, app_metadata: MUST_CHANGE_CLEAR })") < ia.indexOf("if (op && mig0209On()) {") && ia.includes('rpc("ops_operator_password_logged", { p_ops: user.id, p_via: passwordViaOf(') && ia.includes('return NextResponse.json({ ok: true, dest: op ? "/ops/login" : "/dashboard" });'));
 const page = src("app/ops/operators/page.tsx"), mePage = src("app/ops/me/page.tsx"), shell = src("app/ops/ops-shell.tsx");
 check("(2-12) 画面＝/ops/operators は requireOperatorAdminPage・/ops/me は旗の後ろの requireOperatorPage・帯の「運営者」は管理者だけ・「自分の設定」は旗の後ろ",
   page.includes("const op = await requireOperatorAdminPage();") && page.includes('admin.rpc("ops_operator_list", { p_ops: op.authUserId })') && mePage.includes("if (!mig0209On()) notFound();") && mePage.includes("await requireOperatorPage();")

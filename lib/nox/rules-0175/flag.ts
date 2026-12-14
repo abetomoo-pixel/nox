@@ -590,3 +590,9 @@ export const MIG_0316_APPLIED = true; // ★門 10: 0316 を 2026-12-13 03:04:17
 let override0316: boolean | null = null;
 export function mig0316On(): boolean { return override0316 ?? (MIG_0316_APPLIED && mig0205On()); }
 export function __set0316ForTest(v: boolean | null): void { override0316 = v; }
+/** ★0319（門 17・288・Agoora 12/14 の決め 問い 4＝分析の画面だけ）: 分析の画面のランキング・売上カテゴリ・時間帯を、締めた日（日報の行がある営業日）の伝票だけで数える。
+ *  false＝今のまま（get_cast_ranking・store_category_aggregate・store_hourly_aggregate＝会計済みの全部）。mig 0319 を本番に当てて検証の全行が ok の後に true（先に true にすると関数が無く読み込みに失敗）。 */
+export const MIG_0319_APPLIED = false;
+let override0319: boolean | null = null;
+export function mig0319On(): boolean { return override0319 ?? MIG_0319_APPLIED; }
+export function __set0319ForTest(v: boolean | null): void { override0319 = v; }

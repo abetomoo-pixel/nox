@@ -185,7 +185,7 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
       {sheet && (!sel || narrow) && (
         <section className="nox-cardtop" style={t.card} data-kintai-summary="1">
           <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>勤怠の合計（{storeName}・{period.replace("-", "/")}）{finalized && <span className="nox-stpill" style={{ marginLeft: 6 }}>確定済み</span>}</h3>
-          <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }}>出勤日数・実働 h・遅刻／当欠・金額は給与画面と同じ数字（同じ計算）。行を押すと 1 人 1 か月の表。差引支給は{payNote}。1 人の表の「遅刻」の印は同伴の日にも付きますが、遅刻の数には同伴の日を入れません。</p>{/* ★門 16（188）: 数の出し方は変えない */}
+          <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }}>行を押すと 1 人 1 か月の表。差引支給は{payNote}。1 人の表の「遅刻」の印は同伴の日にも付きますが、遅刻の数には同伴の日を入れません。</p>{/* ★門 16（188）: 数の出し方は変えない ★門 17（484・9-4）: 「給与画面と同じ」の 1 文を外した（出勤日数は給与の全部と同じ数え方になった） */}
           <div style={{ overflowX: "auto" }}>
             <table className="nox-table nox-kintai-sum" style={{ width: "100%" }}>
               <thead><tr><th style={t.th}>キャスト</th><th style={{ ...t.th, textAlign: "right" }}>出勤日数</th><th className="opt" style={{ ...t.th, textAlign: "right" }}>実働 h</th><th className="opt" style={{ ...t.th, textAlign: "right" }}>遅刻</th><th className="opt" style={{ ...t.th, textAlign: "right" }}>当欠</th><th className="opt" style={{ ...t.th, textAlign: "right" }}>早退</th><th className="opt" style={{ ...t.th, textAlign: "right" }}>送り</th><th className="opt" style={{ ...t.th, textAlign: "right" }}>退勤記録なし</th>
