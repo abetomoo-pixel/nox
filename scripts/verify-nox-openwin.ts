@@ -115,6 +115,17 @@ const nameOf = (id: string) => names[id];
     /@media \(max-width: 480px\) \{\s*\.nox-openest-toggle \{ display: inline-flex;[^}]*\}\s*\.nox-openest:not\(\[data-open="1"\]\) \.nox-openest-rows \{ display: none; \}/.test(css) && css.includes(".nox-openest-toggle { display: none; }"));
 }
 
+// ★字の便 2（相談役 12/14 夜便 3 C）: 開卓の窓の字と［？］
+{
+  const rb2 = fs.readFileSync("app/(manage)/register/register-board.tsx", "utf8");
+  const { openEstVipLabelOf } = require("../lib/nox/register/open-estimate-db") as typeof import("../lib/nox/register/open-estimate-db");
+  const { helpSpotNxOf } = require("../lib/nox/help/spots") as typeof import("../lib/nox/help/spots");
+  check("jb2(1) 説明の字を消した（開卓の説明・延長の人数・区分の変更の括弧・区分と開卓後の 2 行・（任意）・段階 1 の指名の案内）", !["開卓するとセット時間が始まり", "data-people-note", "（区分の変更は、会計まで許可のある人が行います）", "区分は開卓時に確定します", "開卓後の変更はできません（選び直し", ">お客様（任意）<", "data-open-nom-order-only"].some((x) => rb2.includes(x)));
+  check("jb2(2) ［？］5 つ（見出し 0111・人数 0421・料金区分 0422・戻せない事 0423・段階 1 の指名 0424）", ["open.head:NX-0111", "open.people:NX-0421", "open.category:NX-0422", "open.locked:NX-0423", "open.nom_stage1:NX-0424"].every((p) => { const [k, v] = p.split(":"); return helpSpotNxOf(k) === v && rb2.includes(`<HelpQ spot="${k}" />`); }));
+  check("jb2(3) 戻せない事の 1 行は赤く太く・来店の記録は状態の字", rb2.includes('data-open-locked="1" style={{ fontSize: 14, color: "var(--bad)", fontWeight: 800') && rb2.includes("{OPEN_LOCKED_LINE}") && rb2.includes("{OPEN_VISITED_STATE}"));
+  check("jb2(4) VIP の行＝「VIP 料金（1 回）」（卓ごと・人ごとを外す）", openEstVipLabelOf("VIP 料金（卓ごと）") === "VIP 料金（1 回）" && openEstVipLabelOf("VIP 料金（人ごと）（1 回）") === "VIP 料金（1 回）" && openEstVipLabelOf("VIPチャージ") === "VIPチャージ（1 回）");
+}
+
 if (fails.length) { console.log(`✗ verify:nox-openwin 失敗 ${fails.length}（成功 ${pass}）`); for (const x of fails) console.log(" - " + x); process.exit(1); }
 console.log(`verify:nox-openwin OK (${pass} checks)`);
 console.log("束 N の 1 節 版 2: 開卓の窓の見込み＝check_open_estimate の返り（合計＝開卓の直後の伝票・明細の名前のまま・指名料も額つき）を並べるだけ・引数は開卓の確定と同じ関数・旗 false は今のまま");

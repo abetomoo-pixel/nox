@@ -60,7 +60,7 @@ check("on(2-2) 開卓のお客様の窓＝select のまま・2 段目は段階 1
   rb.includes('step2={!openCustAddMode && openNominateShownOf({ orderOnly, hasCustomer: true }) ? (pc, back) => {') /* ★お客様 2 人以上（12/12 20:25）：足す時は 2 段目を出さない */ && rb.includes("const tantou = tantouOf(pc.castIds, casts);")
   && rb.includes("initial={same ? openSeatNoms : initialOpenNomsOf(tantou)}") && rb.includes("step2Start={openNomAt} />"));
 check("on(2-3) 開卓の窓＝お客様の下に「指名：…」と「変更」（2 段目から開く）・段階 1 は案内の 1 行・卓を替えたら指名も空へ・お客様を外すと指名も外す",
-  rb.includes("data-open-nom-summary={openSeatNoms.length}") && rb.includes('data-open-nom-change="1"') && rb.includes("{openCust && orderOnly && <p data-open-nom-order-only=\"1\"")
+  rb.includes("data-open-nom-summary={openSeatNoms.length}") && rb.includes('data-open-nom-change="1"') && !rb.includes("data-open-nom-order-only") && rb.includes("お客様{orderOnly && <HelpQ spot=\"open.nom_stage1\" />}") /* ★字の便 2（#7）: 段階 1 の案内は［？］NX-0424 へ */
   && rb.includes("setOpenSeatNoms([]); setOpenCustTantou([]); setOpenNomAt(null); // ★裁定591（N-3）: 卓を替えたら指名も空へ")
   && rb.includes("const next = removeOpenCustOf(openCustList, c.id); setOpenCustList(next); if (next.length === 0) { setOpenSeatNoms([]); setOpenCustTantou([]); } }}>{OPEN_CUST_REMOVE_LABEL}</button>") /* ★お客様 2 人以上（12/12 20:25）：全員外した時だけ指名も外す */);
 check("on(2-4) 共通の窓：select＋step2 の時だけ同じ Modal の中身を 2 段目に替える（窓を重ねない＝Q1）・ほかの入口（line／add・キープ）は今のまま",

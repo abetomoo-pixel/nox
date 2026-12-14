@@ -50,7 +50,8 @@ export type OpenEstView = {
 export const OPEN_EST_DUE_LABEL = "合計見込み（税込）";
 /** ★字の便 1（Agoora 12/14・開卓の窓の案への足し）: 「開卓時に 1 回」の小さい行をやめ、VIP の行の名前に「（1 回）」を寄せる */
 export const OPEN_EST_VIP_SUFFIX = "（1 回）";
-export const openEstVipLabelOf = (name: string): string => (name.endsWith(OPEN_EST_VIP_SUFFIX) ? name : `${name}${OPEN_EST_VIP_SUFFIX}`);
+/** ★字の便 2（#10）: 行の名前から（卓ごと）（人ごと）を外し「VIP 料金（1 回）」の形に寄せる */
+export const openEstVipLabelOf = (name: string): string => { const n = name.replace(/（(卓ごと|人ごと)）/g, "").trim(); return n.endsWith(OPEN_EST_VIP_SUFFIX) ? n : `${n}${OPEN_EST_VIP_SUFFIX}`; };
 export const OPEN_EST_FOLD_OPEN = "内訳を見る";
 export const OPEN_EST_FOLD_CLOSE = "内訳を閉じる";
 export const OPEN_EST_LOADING = "計算中…";

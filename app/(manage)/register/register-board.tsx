@@ -53,7 +53,7 @@ import LineKeepButton from "@/components/nox/line-keep-button";
 import CustomerPickModal, { customerChipLabelOf, customerChipLineOf, type CustomerPickTarget, type PickedCustomer } from "@/components/nox/customer-pick-modal";
 import { PEOPLE_PAID_NOTE, peoplePaidNoteShownOf } from "@/lib/nox/register/people-note"; // ★門 8（相談役 12/12 19:20 の 1）
 import OpenNominateStep from "@/components/nox/open-nominate-step"; // ★裁定591（N-3）: 開卓のお客様の窓の 2 段目＝指名のキャスト
-import { OPEN_NOM_FAIL_NOTE, OPEN_NOM_ORDER_ONLY_NOTE, initialOpenNomsOf, openNomPayloadOf, openNomSummaryOf, openNominateShownOf, tantouOf, type OpenNom } from "@/lib/nox/register/open-nominate"; // ★裁定591（N-3）
+import { OPEN_NOM_FAIL_NOTE, initialOpenNomsOf, openNomPayloadOf, openNomSummaryOf, openNominateShownOf, tantouOf, type OpenNom } from "@/lib/nox/register/open-nominate"; // ★裁定591（N-3）
 import { customerChipVisibleOf, groupLines, recentProductIdsOf } from "@/lib/nox/register/line-groups"; // ★便 GV-C C-4（370 追補1） // ★裁定368／370（GV-19・21・便 GV-A）: お客様を選ぶ共通モーダル・商品行の「お客様」チップ // ★裁定314（便 X-8-10）: ボトル明細の「キープ」
 import CheckCustomersCard from "@/components/nox/check-customers-card"; // ★裁定305（mig0153・D1）: 伝票の顧客・誰の注文・キープ出し
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
@@ -84,6 +84,8 @@ import { type OpenCust, OPEN_CUST_ADD_LABEL, OPEN_CUST_REMOVE_LABEL, OPEN_HON_SP
 import { LEAVE_Y_EST_LABEL_A, LEAVE_Y_EXCLUDE_NOTE, LEAVE_Y_RECORD_NOTE, LEAVE_Y_AMOUNT_LABEL, LEAVE_Y_EXACT_LABEL, LEAVE_Y_RECEIVE_LABEL, LEAVE_Y_FIXED_NOTE, LEAVE_Y_ZERO_NOTE, leaveYOverNoteOf, leaveYPayLineOf, leaveYEstimateOf, leaveYPresetsOf, leaveYDiscPaidOf, leaveYErrJa, type LeaveYLine, type LeaveYCheck } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）
 import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA, LEAVE_BTN_LABEL, LEAVE_TITLE, LEAVE_SHARE_LABEL, LEAVE_RECORD_LABEL, LEAVE_EXCLUDE_NOTE, LEAVE_RECORD_NOTE, LEAVE_REMOVE_PAID_JA, leaveShareZeroNoteOf, leaveRemoveErrJa, leaveEstimateOf, leaveGroupOf, leftAtOf, hhmmOf, leaveErrJa, leavePayLineOf, type LeaveLine, type LeaveCheck } from "@/lib/nox/register/leave-early"; // ★束 E（裁定583・0281）: 卓の「途中で帰る」 // ★0210（起票140）: 初回料金（区分を全員が選ぶ・札・延長の柵と切り替え）
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
+import { OPEN_LOCKED_LINE, OPEN_VISITED_STATE } from "@/lib/nox/register/open-text"; // ★字の便 2
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2
 import { specialOpenStepOf, priceDowChoicesOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 type Seat = { id: string; name: string; kind: string | null; store_id: string };
 // 純増⑦（mig0063）: category_id でタイルをカテゴリ別に束ねる（未登録店は type 別へフォールバック）
@@ -2261,14 +2263,13 @@ export default function RegisterBoard({
       {openSeatTarget && (
         <Modal onClose={() => { if (!openBusy) setOpenSeatTarget(null); }} maxWidth={560}>{/* ★裁定352 改訂（便 N1014 A-1）: BANZEN 形＝中央寄せ・幅 80%（上限 560px・globals.css :has）・文字と余白 1.5 倍 */}
           <div data-open-seat-modal="1" style={{ padding: "6px 4px 2px" }}>
-          <h3 style={{ ...t.cardTitle, fontSize: 21, margin: "0 0 10px" }}><SeatKindTag kind={openSeatTarget.kind} />{" "}{openSeatTarget.name} を開卓</h3>{/* ★裁定352: 見出し「<卓名> を開卓」・★v2（相談役 12/2 10:35 の 3）: 見出しにだけ席種の札（席名の前＝「<卓名> を開卓」の字は今のまま） */}
-          <p style={{ fontSize: 15, color: "var(--sub)", margin: "0 0 20px", lineHeight: 1.75 }}>
-            開卓するとセット時間が始まり、伝票が作成されます（セット料金は明細に自動で入ります）。
-          </p>
+          <h3 style={{ ...t.cardTitle, fontSize: 21, margin: "0 0 10px" }}><SeatKindTag kind={openSeatTarget.kind} />{" "}{openSeatTarget.name} を開卓<HelpQ spot="open.head" /></h3>{/* ★裁定352: 見出し「<卓名> を開卓」・★v2（相談役 12/2 10:35 の 3）: 見出しにだけ席種の札（席名の前＝「<卓名> を開卓」の字は今のまま） */}
+          {/* ★字の便 2（#1）: 説明の字は消して見出しの［？］（NX-0111）へ */}
+          <div style={{ height: 10 }} />
           {/* ★裁定352: 人数＝−／＋ステッパー（既定 1・下限 1・上限＝卓の定員があればそれ・無ければ 20）・直接入力なし。送る RPC（check_open・p_people）は不変 */}
           {(() => { const cap = (openSeatTarget as { capacity?: number | null }).capacity; const max = typeof cap === "number" && cap > 0 ? cap : 20; const n = Math.max(1, Number(openPeople) || 1); return (
           <div style={{ marginBottom: 22 }} data-people-stepper="1" data-people-max={max}>
-            <span style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 10 }}>人数</span>
+            <span style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 10 }}>人数<HelpQ spot="open.people" /></span>{/* ★字の便 2（#2）: 「延長は追加時点の人数で確定」は［？］（NX-0421）へ */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
               <button type="button" aria-label="人数を減らす" disabled={openBusy || n <= 1} onClick={() => setOpenPeople(String(Math.max(1, n - 1)))}
                 style={{ ...btnLight, width: 72, height: 60, fontSize: 30, fontWeight: 800, padding: 0, opacity: n <= 1 ? 0.4 : 1 }}>−</button>
@@ -2278,15 +2279,14 @@ export default function RegisterBoard({
             </div>
           </div>
           ); })()}
-          <p style={{ fontSize: 13, color: "var(--sub)", margin: "-12px 0 18px", textAlign: "center" }} data-people-note="1">延長は追加時点の人数で確定</p>{/* ★裁定367: 人数変更の注記はこの 1 行だけ */}
           {/* ★116-UI（D2・設計ロック §2）: 料金区分セレクタ。active 1件以上の店のみ表示・既定=sort 最小・
               「指定なし」なし。区分は開栓時に凍結（mig0128）＝あとから変更不可。 */}
           {openCats.length >= 1 && orderOnly && (/* ★0231（相談役 11/27 12:10）（12:35 の 2）: 段階 1 は選ばせない＝サーバがレジの初めの区分（defaultOpenCategoryOf と同じ）を選ぶ・案内だけ */
-            <p data-order-only-cat="1" style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: {openCats.find((c) => c.id === defaultOpenCategoryOf(openCats))?.name ?? "区分なし（ふつうの料金）"}（区分の変更は、会計まで許可のある人が行います）</p>
+            <p data-order-only-cat="1" style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: {openCats.find((c) => c.id === defaultOpenCategoryOf(openCats))?.name ?? "区分なし（ふつうの料金）"}</p>
           )}
           {openCats.length >= 1 && !orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 の子に料金区分を選ばせない */
             <label style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 20 }}>
-              料金区分
+              料金区分<HelpQ spot="open.category" />{/* ★字の便 2（#4）: NX-0422 */}
               <select
                 value={openCatSel} onChange={(e) => setOpenCatSel(e.target.value)}
                 style={{ ...t.input, fontSize: 15, width: "100%", maxWidth: 360, display: "block", marginTop: 8 }}
@@ -2296,16 +2296,13 @@ export default function RegisterBoard({
               </select>
               {mig0210On() && (() => { // ★0210: 来店の記録がある客で初回＝注意 1 行（止めない）
                 const note = visitNoteOf({ categoryFirstVisit: !!openCats.find((c) => c.id === openCatSel)?.first_visit, lastVisitAt: openCustLastVisit });
-                return note ? <span data-first-visit-note="1" style={{ fontSize: 13, color: "var(--warn, #e0b341)", fontWeight: 700, display: "block", marginTop: 6 }}>{note}</span> : null;
+                return note ? <span data-first-visit-note="1" title={note} style={{ fontSize: 13, color: "var(--ink)", fontWeight: 800, display: "block", marginTop: 6 }}>{OPEN_VISITED_STATE}</span> : null; /* ★字の便 2（#4）: 注意の文を状態「来店の記録あり」に縮める（濃く） */
               })()}
-              <span style={{ fontSize: 13, color: "var(--v2-muted)", display: "block", marginTop: 5 }}>
-                区分は開卓時に確定します。あとから変更はできません（変更は会計取消→再開卓）。
-              </span>
             </label>
           )}
           {/* ★便 GV-C C-2（352 追補1）: お客様（任意）＝既存客優先・新規登録可・検索（377 の共通モーダル）。352 の既定（人数ステッパー・ルールの横並び・中央の開卓ボタン）は不変 */}
           <div style={{ marginBottom: 20 }} data-open-cust="1">
-            <span style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 10 }}>お客様（任意）</span>
+            <span style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 10 }}>お客様{orderOnly && <HelpQ spot="open.nom_stage1" />}</span>{/* ★字の便 2（#6・#7）: （任意）を消す・段階 1 の指名の案内は［？］（NX-0424） */}
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               {openCust ? (
                 <>
@@ -2323,7 +2320,6 @@ export default function RegisterBoard({
               )}
             </div>
             {/* ★裁定591（N-3）: お客様の下に「指名：あかり（本指名）」と「変更」（2 段目へ戻る）。段階 1（注文のみ）は 2 段目を出さず案内の 1 行（Q5） */}
-            {openCust && orderOnly && <p data-open-nom-order-only="1" style={{ fontSize: 13, color: "var(--sub)", margin: "8px 0 0" }}>{OPEN_NOM_ORDER_ONLY_NOTE}</p>}
             {openCust && openNominateShownOf({ orderOnly, hasCustomer: true }) && (
               <div data-open-nom-summary={openSeatNoms.length} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8, fontSize: 14 }}>
                 <span>指名：<b style={{ color: openSeatNoms.length ? "var(--champ)" : "var(--sub)" }}>{openSeatNoms.length ? openNomSummaryOf(openSeatNoms, (id) => casts.find((c) => c.id === id)?.name) : "なし"}</b></span>
@@ -2343,10 +2339,11 @@ export default function RegisterBoard({
                     style={{ ...(openRuleSel === o.id ? t.btnGold : btnLight), minHeight: 44, padding: "8px 16px", fontSize: 15, fontWeight: 800 }}>{o.label}</button>
                 ))}
               </div>
-              <span style={{ fontSize: 13, color: "var(--v2-muted)", display: "block", marginTop: 6 }}>
-                開卓後の変更はできません（選び直しは会計取消→再開卓）。
-              </span>
             </div>
+          )}
+          {/* ★字の便 2（#5・Agoora 12/14 の絵の受け）: 区分とセットの戻せない事を 1 行に（赤く太く）＋［？］（NX-0423） */}
+          {((openCats.length >= 1 && !orderOnly) || (isManagerUp && setRules.length >= 2)) && (
+            <p data-open-locked="1" style={{ fontSize: 14, color: "var(--bad)", fontWeight: 800, margin: "-8px 0 18px" }}>{OPEN_LOCKED_LINE}<HelpQ spot="open.locked" /></p>
           )}
           {/* ★便 X13-G W-14: VIP 料金の行（VIP 席でルールがあるときだけ）と開卓時の見込み（人数・ルールの選択で即時に変わる・「自動」は今の時刻で当たるルール） */}
           {/* ★束 N の 1 節 版 2（決め D-1・D-2）: 旗が true＝見込み＝check_open_estimate の返り（開卓の直後の伝票の合計・明細の名前のまま・指名料も額つき）。false＝下の今の 3 行のまま */}
@@ -2360,7 +2357,7 @@ export default function RegisterBoard({
             return (
               <div className="nox-inset" data-open-estimate="1" style={{ padding: "10px 14px", marginBottom: 18, fontSize: 14, lineHeight: 1.8 }}>
                 {est.vip && (
-                  <div data-open-vip="1" style={{ fontWeight: 700 }}>VIP 料金（1 回） {yen(est.vip.amount)}{mark}（{est.vip.per === "person" ? "人ごと" : "卓ごと"}）</div>
+                  <div data-open-vip="1" style={{ fontWeight: 700 }}>VIP 料金（1 回） {yen(est.vip.amount)}{mark}{est.vip.per === "person" ? `（1 人 ${yen(est.vip.amount)} × ${est.vip.qty} 人）` : ""}{/* ★字の便 2（#10）: （卓ごと）を行の字から外す */}</div>
                 )}
                 <div className="num" data-open-est-sub="1">{setPart}{vipPart ? `＋${vipPart}` : ""}＝{yen(b.net)}{mark}</div>
                 {b.excluded ? (

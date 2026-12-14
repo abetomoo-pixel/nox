@@ -14,6 +14,11 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "line.limit": null,
   "staff.owner_transfer_billing": "NX-0638", // ★相談役 12/15: 本文は門 17 の後にマニュアル用の CC が qa に入れる＝窓は onlyIfReady で、読めた時だけ［？］を出す
   // // ★門 17（夜便 3 決め 3・319）: 起こす題「オーナーを譲渡すると、NOX の請求先も替わりますか？」（本文はマニュアル用の CC・番号が出来たら入れる）
+  "open.head": "NX-0111", // ★字の便 2（#1）
+  "open.people": "NX-0421", // ★字の便 2（#2）
+  "open.category": "NX-0422", // ★字の便 2（#4）
+  "open.locked": "NX-0423", // ★字の便 2（#5）
+  "open.nom_stage1": "NX-0424", // ★字の便 2（#7）
   "mine.drink_claim": null,
   "mine.punch_correction_request": null,
   "mine.ranking": "NX-0368",
