@@ -3,6 +3,7 @@ import { deniedHrefOf } from "@/lib/nox/nav/denied"; // ★M-169
 import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
 import AnalyticsBoard from "./analytics-board";
+import { cutoffHmOf } from "@/lib/nox/jst-today"; // ★門 16（292）
 import { managePageGate } from "@/lib/nox/nav/page-gate";
 import { salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287: 小計の店だけ「請求額」の注を出す
 import { mig0201qOn, mig0203On } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
@@ -32,6 +33,7 @@ export default async function AnalyticsPage() {
       stores={((stores ?? []) as { id: string; name: string; settings_json: Record<string, unknown> | null }[]).map((s) => ({ id: s.id, name: s.name, ...(salesBasisOf(s.settings_json, mig0201qOn()) === "subtotal" ? { salesSubtotal: true } : {}) }))}
       casts={(casts ?? []) as { id: string; name: string; store_id: string; is_active: boolean; photo_updated_at: string | null }[]}
       defaultStoreId={defaultStoreId}
+      bizCutoff={cutoffHmOf(((stores ?? []) as { id: string; settings_json: unknown }[]).find((s) => s.id === defaultStoreId)?.settings_json ?? (stores ?? [])[0]?.settings_json)} /* ★門 16（292） */
       isOwner={role === "owner"}  // E8-6 #17: 全店合算トグルの表示ゲート（真の防御は RPC の owner 判定）
     />
   );

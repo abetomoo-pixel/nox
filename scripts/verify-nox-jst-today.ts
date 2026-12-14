@@ -64,7 +64,7 @@ check("A 締めの時刻の読み方（05:00 はそのまま・無し・空・nu
 
 // ── (B) 27 か所（起票145 の一覧）＝[ファイル, 書き方（置き換えた後）, 何を返すか, 区分, 名前]
 //   biz＝営業日（相談役 11/24 2:20 の判断 3 の「営業日の今日」）・day／month／plus14＝暦の JST
-type Kind = "biz" | "day" | "month" | "plus14";
+type Kind = "biz" | "day" | "month" | "plus14" | "bizmonth"; // ★門 16（292）: bizmonth＝営業日の月
 const SITES: [string, string, Kind, "B" | "C", string][] = [
   ["app/(manage)/casts/casts-board.tsx", "const today = bizToday(bizCutoff);", "biz", "B", "キャストの詳細の今日（プランの切替・契約区分・本採用・本入店日・保証・日付の下限・今の行）"],
   ["app/(manage)/casts/casts-board.tsx", "({ start: bizToday(bizCutoff), planId: null })", "biz", "B", "体入の追加の開始日"],
@@ -76,7 +76,7 @@ const SITES: [string, string, Kind, "B" | "C", string][] = [
   ["app/(manage)/payroll/payroll-board.tsx", "setLoanAgreed(loanAgreedMapOf(plans, agreedByPlan, bizToday(cutoffHmOf(", "biz", "B", "前借りの同意の判定（給与）"],
   ["components/nox/advance-okuri-form.tsx", "p.advance_loan_agreed])), bizToday(cutoffHmOf(", "biz", "B", "前借りの同意の判定（前借りの入力）"],
   ["app/mine/wishes/wish-form.tsx", "const today = bizDateOf(new Date(nowMs).toISOString(), cutoff);", "biz", "B", "シフト希望の今日（★0277・12/8 R2-V の張り替え：営業日に替えた＝DB の受付の式 biz_date_of とそろえる・部品は bizDateOf）"],
-  ["app/(manage)/analytics/analytics-board.tsx", "const thisMonth = jstThisMonth();", "month", "C", "分析の今月"],
+  ["app/(manage)/analytics/analytics-board.tsx", "const thisMonth = bizToday(bizCutoff).slice(0, 7);", "bizmonth", "C", "分析の今月（★門 16（292）: 営業日の月）"],
   ["app/(manage)/casts/casts-board.tsx", "const month = jstThisMonth();", "month", "C", "キャストの今月（出勤日数・ノルマの月）"],
   ["app/(manage)/casts/casts-board.tsx", ".gte(\"date\", today)", "biz", "C", "次のシフト（営業日＝相談役 11/24 4:10 の判断 1）"],
   ["app/(manage)/casts/casts-board.tsx", "const calToday = jstToday();", "day", "C", "キャストの今期の時給の今日"],
@@ -96,11 +96,11 @@ const SITES: [string, string, Kind, "B" | "C", string][] = [
 ];
 check("B 所の数＝27", SITES.length === 27, SITES.length);
 check("B 営業日の所＝10（判断 3 の 8 か所＋11/24 4:10 の判断 1 の次のシフト＋★0277 のシフト希望の今日＝12/8 R2-V の張り替え：暦→営業日）", SITES.filter((x) => x[2] === "biz").length === 10 && SITES.filter((x) => x[2] === "day").length + SITES.filter((x) => x[2] === "biz").length + SITES.filter((x) => x[2] !== "day" && x[2] !== "biz").length === 27);
-const EXPR: Record<Kind, string> = { biz: "bizToday(cut)", day: "jstToday()", month: "jstThisMonth()", plus14: "jstTodayPlus(14)" };
-const CALL: Record<Kind, string> = { biz: "bizToday(", day: "jstToday()", month: "jstThisMonth()", plus14: "jstTodayPlus(14)" };
-const UTC_OLD: Record<Kind, string> = { biz: "new Date().toISOString().slice(0, 10)", day: "new Date().toISOString().slice(0, 10)", month: "new Date().toISOString().slice(0, 7)", plus14: "new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10)" };
+const EXPR: Record<Kind, string> = { biz: "bizToday(cut)", day: "jstToday()", month: "jstThisMonth()", plus14: "jstTodayPlus(14)", bizmonth: "bizToday(cut).slice(0, 7)" };
+const CALL: Record<Kind, string> = { biz: "bizToday(", day: "jstToday()", month: "jstThisMonth()", plus14: "jstTodayPlus(14)", bizmonth: "bizToday(" };
+const UTC_OLD: Record<Kind, string> = { bizmonth: "new Date().toISOString().slice(0, 7)", biz: "new Date().toISOString().slice(0, 10)", day: "new Date().toISOString().slice(0, 10)", month: "new Date().toISOString().slice(0, 7)", plus14: "new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10)" };
 const evalExpr = (e: string, cut: string): string => (new Function("jstToday", "jstThisMonth", "jstTodayPlus", "bizToday", "cut", `return ${e};`))(jstToday, jstThisMonth, jstTodayPlus, bizToday, cut) as string;
-const want = (k: Kind, t: T, kk: "biz6" | "biz5") => (k === "biz" ? t[kk] : k === "day" ? t.cal : k === "month" ? t.cal.slice(0, 7) : plusDays(t.cal, 14));
+const want = (k: Kind, t: T, kk: "biz6" | "biz5") => (k === "bizmonth" ? t[kk].slice(0, 7) : k === "biz" ? t[kk] : k === "day" ? t.cal : k === "month" ? t.cal.slice(0, 7) : plusDays(t.cal, 14));
 const norm = (x: string) => x.replace(/\r\n/g, "\n");
 for (const [f, anchor, kind, cls, name] of SITES) {
   const body = norm(src(f));
@@ -112,7 +112,7 @@ for (const [f, anchor, kind, cls, name] of SITES) {
     const sameAll = TIMES.every((t) => at(t.iso, () => evalExpr(EXPR[kind], cut)) === want(kind, t, kk));
     check(`B ${name}（${cls}・${kind === "biz" ? "営業日" : "暦"}・締め ${cut}）：10 の時刻で営業日／暦を返す`, sameAll);
     const oldBad = TIMES.filter((t) => at(t.iso, () => evalExpr(UTC_OLD[kind], cut)) !== want(kind, t, kk)).length;
-    check(`B ${name}（締め ${cut}）：直す前の形（UTC の今日）は赤`, oldBad > 0, oldBad);
+    if (kind !== "bizmonth") check(`B ${name}（締め ${cut}）：直す前の形（UTC の今日）は赤`, oldBad > 0, oldBad); // ★門 16（292）: 月の粒では 10 の時刻が月をまたがない＝赤にならない（営業日の月を返す事は上で見る）
     if (kind === "biz") {
       const calBad = TIMES.filter((t) => at(t.iso, () => jstToday()) !== t[kk]).map((t) => t.label);
       check(`B ${name}（締め ${cut}）：前の便の形（暦の JST）は 0:00〜締めの時刻で赤・09:00 以降は同じ`, calBad.length >= 4 && calBad.every((l) => !/09:00|10:00|23:30/.test(l)), calBad);

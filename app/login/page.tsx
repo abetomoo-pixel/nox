@@ -14,7 +14,7 @@ import * as t from "@/lib/nox/ui/theme";
 
 import { Message } from "@/components/ui/toast";
 import { helpNextOf, safeNextOf } from "@/lib/nox/support/grant-entry"; // ★起票152
-import { NO_ACCESS_TEXT, noAccessMarkOf } from "@/lib/nox/auth/no-access"; // ★食い違い 62 の★5
+import { NO_ACCESS_TEXT, accountKindNoteOf, noAccessMarkOf } from "@/lib/nox/auth/no-access"; // ★食い違い 62 の★5
 import { signOutIfNoAccess } from "@/lib/nox/auth/no-access-client";
 
 export default function LoginPage() {
@@ -40,6 +40,7 @@ export default function LoginPage() {
   //   文の置き場と色は今あるエラーと同じ（次のログインの開始で消える）。確かめとログアウトは lib/nox/auth/no-access-client.ts。
   const noAccessRan = useRef(false);
   useEffect(() => {
+    { const note = accountKindNoteOf(window.location.search); if (note) { setError(note); return; } } // ★門 16（88）: 店の端末・運営者の印＝1 行だけ（ログアウトしない）
     if (noAccessRan.current || !noAccessMarkOf(window.location.search)) return;
     noAccessRan.current = true;
     void signOutIfNoAccess(createClient()).then((hit) => { if (hit) setError(NO_ACCESS_TEXT); });

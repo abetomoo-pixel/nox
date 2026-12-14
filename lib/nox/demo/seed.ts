@@ -51,7 +51,7 @@ export const DEMO_ORG_PREFIX = "NOX-DEMO-";
 export const RESET_INTERVAL_MIN = 10;
 export const RESET_TIMEOUT_MS = 8_000;
 export const PAYLOAD_MAX_BYTES = 1_000_000; // 裁定277-4: 1 org＝payload 1 MB 以下（超えたら分割して load）
-export const DEMO_RESET_TIME_JA = "毎日 06:05"; // ★328 追補1 ①: 営業日切替（cutoff 06:00）の後
+export const DEMO_RESET_TIME_JA = "毎日 朝 6 時台"; // ★門 16（354）: 初期化の cron は 06:05 起動だが終わる時刻は日で違う＝分まで書かない // ★328 追補1 ①: 営業日切替（cutoff 06:00）の後
 
 export const demoOrgName = (store: DemoStore): string => `${DEMO_ORG_PREFIX}${store.toUpperCase()}`;
 /** 'NOX-DEMO-MUSE' → 'muse'（対応表に無ければ null） */

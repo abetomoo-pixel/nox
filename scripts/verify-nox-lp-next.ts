@@ -18,7 +18,10 @@ const sha = (f: string) => createHash("sha256").update(fs.readFileSync(f)).diges
 // ★門 10b（Agoora 12/13 01:44・相談役 01:50）: /lp のフッターの利用規約のリンク＝足したのは import の 1 行とリンクの 1 か所だけ。両方をちょうど 1 回ずつ外すと前の指紋になる（p172 (9-2) と同じ見方・ほかが 1 字でも違えば赤）
 const LP_TERMS_IMPORT = 'import { TERMS_PATH } from "@/lib/nox/terms";\n';
 const LP_TERMS_LINK = '<Link href={TERMS_PATH} data-terms-link="lp">利用規約</Link>　　';
-const lpTermsBackOf = (s: string): string | null => (s.split(LP_TERMS_IMPORT).length === 2 && s.split(LP_TERMS_LINK).length === 2 ? s.replace(LP_TERMS_IMPORT, "").replace(LP_TERMS_LINK, "") : null);
+// ★門 16（94・相談役 12/14 10:55）: FAQ「導入はどのように進めますか？」に「利用規約に同意したあと、」を足した＝ちょうど 1 回外すと前の指紋（10b と同じ見方）
+const LP_G16_94 = "利用規約に同意したあと、";
+const lpG16BackOf = (s: string | null): string | null => (s !== null && s.split(LP_G16_94).length === 2 ? s.replace(LP_G16_94, "") : null);
+const lpTermsBackOf = (s: string): string | null => lpG16BackOf(s.split(LP_TERMS_IMPORT).length === 2 && s.split(LP_TERMS_LINK).length === 2 ? s.replace(LP_TERMS_IMPORT, "").replace(LP_TERMS_LINK, "") : null);
 /** JPEG の幅と高さ（SOF の印を読む・同期＝この検査は cjs で動く） */
 const jpegSize = (f: string): { width: number; height: number } => { const b = fs.readFileSync(f); let i = 2; while (i + 9 < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; const len = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: b.readUInt16BE(i + 5), width: b.readUInt16BE(i + 7) }; i += 2 + len; } return { width: 0, height: 0 }; };
 

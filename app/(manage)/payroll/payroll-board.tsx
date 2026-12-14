@@ -1328,7 +1328,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
         </Modal>
       )}
 
-      {/* D1 確定を解除（★owner のみ・finalized のみ・支払記録ありは無効化＋理由表示）。draft へ戻し天引きを取り消す。 */}
+      {/* D1 確定を解除（★門 16（463）: オーナーと自店の店長（decideReopenAccess）・finalized のみ・支払記録ありは無効化＋理由表示）。draft へ戻し天引きを取り消す。 */}
       {(canReopen ?? isOwner) && runInfo?.status === "finalized" && (
         <section className="nox-cardtop" style={{ ...t.card, borderColor: "var(--bad)" }}>
           {/* E5b: t.cardTitle の再発明（13.5/800）を本定数へ。margin と危険色 bad はローカル上書き＝算出値は不変 */}

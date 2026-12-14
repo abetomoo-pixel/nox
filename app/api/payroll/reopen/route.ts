@@ -1,4 +1,4 @@
-// D1 給与確定解除: finalized run を draft へ戻す（★owner 限定・manager も forbidden＝finalize/mark_paid より狭い）。
+// D1 給与確定解除: finalized run を draft へ戻す（★門 16（463）: オーナーと自店の店長＝decideReopenAccess で判定）。
 //   route は薄い認証＋owner authz＋run 解決＋エラーマッピングのみ。真の防御は payroll_reopen（service_role 限定・
 //   org/paid/finalized/payments ガード＋(B) 巻き戻し＋draft 不変量＋監査）＝クライアント申告を信用しない（裁定D と同型）。
 //   認可は decideTaxReportAccess（owner-only・支払調書CSV route と同一純関数）＝tax-report-csv 写経。

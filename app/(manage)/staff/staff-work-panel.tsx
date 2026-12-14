@@ -56,6 +56,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
   daily?: boolean; initialMem?: string | null }) {
   const supabase = createClient();
   const narrow = useNarrow(1024);
+  const [viewerRole, setViewerRole] = useState<string | null>(null); // ★門 16（105）: 見ている人の役（店長は店長の行の働き方を変えられない＝押す前に 1 行）
+  useEffect(() => { void supabase.rpc("auth_role").then(({ data }) => setViewerRole(typeof data === "string" ? data : null)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [month, setMonth] = useState(monthNow());
   const [dailyMem, setDailyMem] = useState<string | null>(initialMem); // ★便 M3 M-23: 日ごとの勤怠を開いている人
   const [contractForm, setContractForm] = useState<{ mem: string; contract_kind: string; pay_kind: string; amount: string } | null>(null); // ★便 M3 M-21: 働き方の欄
@@ -265,7 +267,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                   {/* ★便 M3 M-21: 働き方の欄（雇用形態・給与の形・額）＝staff_contract_set */}
                   <div data-staff-contract={r.m.id} style={{ marginBottom: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>働き方</span><span style={{ fontSize: 12.5 }}>{r.contract ? staffContractLineOf(r.contract) : "契約未登録"}</span>
-                      {!contractForm && <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>{/* ★相談役 12/4 16:17 の 3b（N1 の写し）: 「働き方を変更／登録」は左寄せ → 中央（ボタンは中央の決め） */}<button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => openContract(r.m.id)} data-staff-contract-edit="1">{r.contract ? "働き方を変更" : "働き方を登録"}</button></div>}</div>
+                      {!contractForm && viewerRole === "manager" && r.m.role !== "staff" && <div style={{ ...t.sub, width: "100%", textAlign: "center" }} data-staff-contract-mgr-note="1">店長の働き方は管理者が変えます。</div>}{/* ★門 16（105）: 0193 の決め（画面の字は「オーナー」でなく「管理者」）に合わせた */}
+                      {!contractForm && !(viewerRole === "manager" && r.m.role !== "staff") && <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>{/* ★相談役 12/4 16:17 の 3b（N1 の写し）: 「働き方を変更／登録」は左寄せ → 中央（ボタンは中央の決め） */}<button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => openContract(r.m.id)} data-staff-contract-edit="1">{r.contract ? "働き方を変更" : "働き方を登録"}</button></div>}</div>
                     {contractForm?.mem === r.m.id && (
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 6 }}>
                         <label style={t.fieldLabel}>雇用形態<br /><SegSelect value={contractForm.contract_kind} onChange={(v) => setContractForm({ ...contractForm, contract_kind: v, pay_kind: payKindForContractOf(v, contractForm.pay_kind) })} options={CONTRACT_KIND_OPTS} ariaLabel="雇用形態" /></label>

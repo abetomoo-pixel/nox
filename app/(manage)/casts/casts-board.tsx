@@ -835,6 +835,7 @@ export default function CastsBoard({
   // ★287: 小計の店は達成状況の売上の軸を「売上（小計）」と出す（上の読みと同じ店の鍵）。請求額の店は今までの呼び名のまま
   const w4SalesSubtotal = salesRpcOfSettings((stores.find((st) => st.id === (myStoreId || stores[0]?.id))?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "get_cast_sales_subtotal";
   const w4AxisLabelOf = (a: CardAxis): string => (a.key === "sales" && w4SalesSubtotal ? SALES_SUBTOTAL_AXIS_LABEL : a.label);
+  const w4StoreId = myStoreId || stores[0]?.id || ""; // ★門 16（328）: 今期の時給・ノルマを読んだ店（上の w4 の読みと同じ選び方）
   const wageOf = (c: CastLogin): CurrentWage | null => { const pv = w4.pay[c.id]; if (!pv) return null; const a = castPlanOf[c.id]; const pl = a ? (plansById[a.planId] as unknown as { slide_period?: unknown; slide_apply?: unknown } | undefined) : undefined; return currentWageOf(pv.pay as never, { planName: pv.planName || (a ? plansById[a.planId]?.name : null) || null, slidePeriod: pl?.slide_period, slideApply: pl?.slide_apply ?? null, today: calToday, planBase: a ? plansById[a.planId]?.base ?? null : null, rows: planRowsOf[c.id] ?? [] /* ★便 P174 T-5（GV-55／56）: wageNowOf で時給・接尾・保証を 1 本に */ }); };
   const normAxesOfCast = (c: CastLogin): CardAxis[] => {
     const sj = stores.find((st) => st.id === c.store_id)?.settings_json ?? null;
@@ -1140,7 +1141,7 @@ export default function CastsBoard({
                     <div style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>{w.periodLabel}{w.guarantee && !w.now ? <span className="nox-stpill warn" style={{ marginLeft: 4 }}>保証中</span> : null}{w.trial ? <span className="nox-stpill" style={{ marginLeft: 4 }}>体験入店</span> : null}</div>
                     {w.forecast ? <div data-wage-forecast="1" style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}>{w.forecast.main}</b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{w.forecast.next}</span>}</div>
                       : w.basisLine && <div data-wage-basis="1" style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>{w.basisLine}</div>}{/* ★便 X13-H H-8: 根拠 1 行・★裁定501-7: 見込みがあれば額を主に */}</div>
-                ) : null; })()}
+                ) : (w4StoreId && c.store_id !== w4StoreId ? <div className="cstat" data-w4-other-store="1"><div className="l">今期の時給</div><div style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>時給・ノルマは店を選ぶと出ます</div></div> : null); })()}{/* ★門 16（328）: 読んだ店と違う店のキャストは黙って空にしない */}
               </div>
               {(() => { const axes = normAxesOfCast(c); return axes.length > 0 ? (/* ★裁定374: ノルマ達成状況＝採用軸ごとの 実績／目標＋進捗バー（/mine と同値） */
                 <div className="nox-w4norm" data-w4-norm={normStatusOf(c)} style={{ marginTop: 8, display: "grid", gap: 4 }}>

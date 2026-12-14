@@ -134,6 +134,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
   return (
     <section className="nox-panel" data-line-config-panel="1" data-line-configured={lineConfiguredOf(cfg) ? "1" : "0"}>
       <h3>LINE 連携</h3>
+      <p style={{ ...t.sub, margin: "0 0 10px", lineHeight: 1.7 }} data-line-own-account-note="1">LINE 連携には、スタッフ専用の公式アカウントを使ってください（お客様向けと兼ねると、友だち全員にスタッフ用の入口と返事が出ます）。</p>{/* ★門 16（341 の小さい案） */}
       {isOwner && stores.length > 1 && (
         <label style={{ ...row, maxWidth: 320, marginBottom: 10 }}><span style={t.fieldLabel}>店舗</span>
           <select value={storeId} onChange={(e) => setStoreId(e.target.value)} style={t.input}>{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>

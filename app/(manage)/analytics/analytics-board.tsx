@@ -20,7 +20,7 @@ import { SALES_AXIS_NOTE_SUBTOTAL_STORE, SALES_DUE_NOTE } from "@/lib/nox/payrol
 //   #1 4ビュー切替（サマリー/売上/キャスト/顧客）＝既存セクションの再配置＋新規は既存経路の直読のみ。
 //   ★時刻粒度の集計（カテゴリ5分類・時間帯・ヒートマップ・コホート）は集計経路が未提供のため
 //     プレースホルダ（製品文言）に留める。DB・RPC は不触。
-import { jstThisMonth } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
+import { bizToday } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
 import PageHead from "@/components/ui/page-head";
@@ -138,15 +138,17 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
 }
 
 export default function AnalyticsBoard({
-  stores, casts, isOwner, defaultStoreId = null,
+  stores, casts, isOwner, defaultStoreId = null, bizCutoff = "06:00",
 }: {
   stores: Store[]; casts: Cast[]; isOwner: boolean;
+  /** ★門 16（292）: 開いた時の月＝月報と同じ営業日の月（締めの時刻は page が今の店の settings_json から渡す） */
+  bizCutoff?: string;
   /** ★食い違い 289: 今見ている店（左上の店）。page が currentStoreIdOf で渡す（旗 0203 が false・見えない店なら先頭の店） */
   defaultStoreId?: string | null;
 }) {
   const [storeId, setStoreId] = useState((defaultStoreId && stores.some((s) => s.id === defaultStoreId) ? defaultStoreId : stores[0]?.id) ?? "");
   const salesSubtotal = stores.find((s) => s.id === storeId)?.salesSubtotal === true; // ★287: 選んでいる店が小計の基準か（注の出し分けだけ・数は変えない）
-  const thisMonth = jstThisMonth();
+  const thisMonth = bizToday(bizCutoff).slice(0, 7); // ★門 16（292）: JST の暦月 → 営業日の月（月報 month-report.tsx:50 と同じ）
   const [period, setPeriod] = useState(thisMonth);
   const [sales, setSales] = useState<SalesRow[]>([]);
   const [ranking, setRanking] = useState<RankRow[]>([]);

@@ -22,7 +22,7 @@ export const ERR_DICT: ReadonlyArray<readonly [RegExp, string]> = [
   [/^idem required$|^bad idem$/, "もう一度やり直してください"],
   [/^feature_disabled(:\w+)?$/, "この機能は現在オフになっています"],
   // 入力
-  [/^bad name$/, "名称を入力してください（50 字以内）"],
+  [/^bad name$/, "名称を入力してください（長すぎる名前は登録できません）"], // ★門 16（386）: 上限は関数ごとに 50／80 で違う
   [/^bad amount$/, "金額が正しくありません"],
   [/^bad qty$/, "数量が正しくありません"],
   [/^bad price$/, "単価が正しくありません"],

@@ -121,7 +121,11 @@ function NomSeg({ value, onChange, emptyLabel }: { value: string; onChange: (v: 
   );
 }
 
-function todayLocal(): string {
+/** ★門 16（325）: 予約の「本日」と 7 日のバーは営業日（締めの時刻の前は前の日）。新しい予約の日付の既定（fDate）は暦のまま（calLocal）＝深夜に過去の日時を作らない */
+function todayLocal(cut = "06:00"): string {
+  return bizDateOf(new Date().toISOString(), cut);
+}
+function calLocal(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -163,7 +167,7 @@ export default function ReservationPanel({
   const [cutoffHm, setCutoffHm] = useState("06:00");
 
   // 新規予約フォーム
-  const [fDate, setFDate] = useState(todayLocal());
+  const [fDate, setFDate] = useState(calLocal());
   const [fTime, setFTime] = useState("20:00");
   const [useCustomer, setUseCustomer] = useState(false); // 既存客 select / フリー入力 のトグル
   const [fCustomer, setFCustomer] = useState("");
@@ -235,7 +239,9 @@ export default function ReservationPanel({
     setSpDays((sd ?? []) as { day: string; kind: string; open_hm: string | null; close_hm: string | null }[]);
     const { data: st } = await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle();
     const cut = ((st?.settings_json as Record<string, unknown> | null)?.biz_cutoff_hm as string | undefined) ?? "";
-    setCutoffHm(/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(cut) ? cut : "06:00");
+    const cutOk = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(cut) ? cut : "06:00";
+    setCutoffHm(cutOk);
+    setSelDate((x) => (x === todayLocal() ? todayLocal(cutOk) : x)); // ★門 16（325）: 締めの時刻を読んだ後、開いた時の「本日」を店の営業日に合わせる
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -269,11 +275,11 @@ export default function ReservationPanel({
   }, [prefillSeatId]);
 
   // E8-1 ⑥: 日付バー（今日から7日）＋日付スコープ・検索・状態絞り込み
-  const jstOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+  const jstOf = (iso: string) => bizDateOf(iso, cutoffHm); // ★門 16（325）: 予約を営業日で日に分ける（深夜の予約はその夜の営業日）
   const weekDates = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const d = new Date(`${todayLocal(cutoffHm)}T00:00:00Z`); // ★門 16（325）: 7 日のバーは営業日の今日から
+    d.setUTCDate(d.getUTCDate() + i);
+    return d.toISOString().slice(0, 10);
   });
   const dowJa = ["日", "月", "火", "水", "木", "金", "土"];
   const visible = rows.filter((r) => {
@@ -288,7 +294,7 @@ export default function ReservationPanel({
     return true;
   });
   // KPI/当日状況のスコープ＝選択日（全件表示中は今日）
-  const kpiDate = selDate ?? todayLocal();
+  const kpiDate = selDate ?? todayLocal(cutoffHm);
   const kpiRows = rows.filter((r) => jstOf(r.reserved_at) === kpiDate);
   const kpiBooked = kpiRows.filter((r) => r.status === "booked");
   const kpiPeople = kpiBooked.reduce((a, r) => a + (r.party_size ?? 0), 0);
@@ -614,7 +620,7 @@ export default function ReservationPanel({
           })}
         </div>
         <div className="nox-repsum">
-          <div className="nox-rs"><div className="l">予約（{kpiDate === todayLocal() ? "本日" : kpiDate.slice(5)}）</div><div className="v num">{kpiBooked.length}件</div></div>
+          <div className="nox-rs"><div className="l">予約（{kpiDate === todayLocal(cutoffHm) ? "本日" : kpiDate.slice(5)}）</div><div className="v num">{kpiBooked.length}件</div></div>
           <div className="nox-rs"><div className="l">予約人数</div><div className="v num">{kpiPeople}名</div></div>
           <div className="nox-rs"><div className="l">VIP希望</div><div className="v num">{kpiVip}件</div></div>
           <div className="nox-rs" style={kpiOverdue > 0 ? undefined : { opacity: 0.75 } /* ★M-139 */} data-rsv-overdue={kpiOverdue}><div className="l">未来店（時刻超過）</div><div className="v num" style={kpiOverdue > 0 ? { color: "var(--bad)" } : undefined}>{kpiOverdue}件</div></div>

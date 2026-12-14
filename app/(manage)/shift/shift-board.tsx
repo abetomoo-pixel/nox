@@ -2396,7 +2396,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                 setAddCast(c); setAddStatus("confirmed"); setAddModal(true); // ★便 M-11
                               }}>＋</button>
                             {/* ★N4（H30）: 確定行の削除＝shift_remove（出勤記録がある日は RPC が拒否） */}
-                            <button style={{ ...btnLight, color: "var(--bad)" }} title="このシフトを削除します（出勤記録がある日は削除できません）"
+                            <button style={{ ...btnLight, color: "var(--bad)" }} title="このシフトを削除します（出勤・当欠・遅刻の記録がある日は削除できません）"
                               onClick={() => void removeShift(s)}>削除</button>
                           </span>
                         )}

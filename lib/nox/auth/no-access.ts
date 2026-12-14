@@ -26,8 +26,23 @@ export function noAccessOf(f: NoAccessFacts): boolean {
   return f.hasUser && f.roleRead && f.role === null && f.kioskRead && !f.isKiosk && f.opsRead && !f.isOps && !f.isDemoUser;
 }
 
-/** 役が無い人をログインの画面へ戻すときの行き先（所属の無い人だけ印つき・ほかは今までどおり /login） */
-export const noRoleLoginPathOf = (f: NoAccessFacts): string => (noAccessOf(f) ? NO_ACCESS_LOGIN_PATH : LOGIN_PATH);
+// ★門 16（88）: 店の端末の ID・運営者が店のログインで入った時は、印（reason）を付けて 1 行を出す。ログアウトはしない（だれがどこへ入れるかは変えない）。
+export const KIOSK_ACCOUNT_REASON = "kiosk";
+export const OPS_ACCOUNT_REASON = "ops";
+export const KIOSK_ACCOUNT_TEXT = "このアカウントは店の端末用です。店の端末の画面から使ってください。";
+export const OPS_ACCOUNT_TEXT = "このアカウントは運営者用です。運営の画面から入ってください。";
+
+/** 役が無い人をログインの画面へ戻すときの行き先（所属の無い人＝noaccess・店の端末＝kiosk・運営者＝ops の印つき・ほかは今までどおり /login） */
+export const noRoleLoginPathOf = (f: NoAccessFacts): string => (noAccessOf(f) ? NO_ACCESS_LOGIN_PATH
+  : f.hasUser && f.kioskRead && f.isKiosk ? `${LOGIN_PATH}?reason=${KIOSK_ACCOUNT_REASON}`
+  : f.hasUser && f.opsRead && f.isOps ? `${LOGIN_PATH}?reason=${OPS_ACCOUNT_REASON}`
+  : LOGIN_PATH);
+
+/** ★門 16（88）: ログインの画面の印から出す 1 行（印が無い・ほかの印は null）。印だけで文を出す＝ログアウトしない・権限は変えない */
+export const accountKindNoteOf = (search: string | null | undefined): string | null => {
+  const r = new URLSearchParams(search ?? "").get("reason");
+  return r === KIOSK_ACCOUNT_REASON ? KIOSK_ACCOUNT_TEXT : r === OPS_ACCOUNT_REASON ? OPS_ACCOUNT_TEXT : null;
+};
 
 /** ログインの画面が印つきで開かれたか（?reason=noaccess） */
 export const noAccessMarkOf = (search: string | null | undefined): boolean => new URLSearchParams(search ?? "").get("reason") === NO_ACCESS_REASON;

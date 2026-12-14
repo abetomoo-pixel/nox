@@ -127,6 +127,7 @@ function ProposalRow({ r, runId, period, storeId, onDone, intent = null, onInten
                 setExcluded(reason.trim()); setOpen(false);
               })()} data-norm-exclude-ok={r.castId}>除外する</button>
               <button type="button" style={t.btnGhost} onClick={() => setExcluding(false)}>戻る</button>
+              {!runId && <p style={{ ...t.sub, margin: 0, flexBasis: "100%" }} data-norm-exclude-norun="1">給与の回がまだ無い月は、除外は保存されません（開き直すと戻ります）。</p>}{/* ★門 16（271） */}
             </div>
           )}
           {amtErr && <Message kind="error">{amtErr}</Message>}
