@@ -35,6 +35,7 @@ import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者�
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★裁定500-3（2026-11-14）: 予約から来店でも定休日の問い（開卓と同じ）
 import { migResvCharge322On } from "@/lib/nox/rules-0175/flag"; // ★322 の 2（Agoora 11/29）: 来店の窓に、付く区分の案内
 import { reservationCategoryGuideOf, type OpenCategory } from "@/lib/nox/register/first-visit"; // ★322 の 2: レジの画面が初めに選ぶ式（defaultOpenCategoryOf）と同じ答え
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2（予約）
 import { specialOpenStepOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special";
 type Seat = { id: string; name: string; kind: string | null; store_id: string };
 type Cast = { id: string; name: string };
@@ -576,7 +577,7 @@ export default function ReservationPanel({
                         <SegSelect value={String(eStay)} onChange={(v) => setEStay(Number(v))} options={STAY_OPTIONS.map(([v, l]) => [String(v), l] as const)} ariaLabel="滞在時間" />{/* ★M-82 */}
                       </>
                     ) : (
-                      r.seat_id && <span style={{ fontSize: 11.5, color: "var(--sub)" }}>OFF で保存すると卓の確保を解除します（卓なし予約になります）</span>
+                      r.seat_id && <span><HelpQ spot="rsv.seat_hold" /></span>/* ★字の便 2（予約）: 卓の確保の説明は［？］NX-0463 へ */
                     )}
                   </div>
                   {eSeatOn && eSeat && (
@@ -585,7 +586,7 @@ export default function ReservationPanel({
                       {slotsFor(eSeat, eDate, r.id).length === 0
                         ? "なし（空き）"
                         : slotsFor(eSeat, eDate, r.id).map((s) => `${fmtStayRange(s.stay)}（${dispName(s)}）`).join("・")}
-                      ・被る時間帯は保存時に弾かれます
+                      <HelpQ spot="rsv.seat_hold" />
                     </div>
                   )}
                   <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
@@ -749,7 +750,7 @@ export default function ReservationPanel({
                   {vNom && vNom !== "free" && (
                     <>
                       <span style={t.fieldLabel}>{vNom === "dohan" ? "同伴の相手" : "キャスト"}</span>
-                      {vNom === "dohan" && <span style={{ fontSize: 11, color: "var(--sub)" }} data-rsv-dohan-note="1">本指名にするかは店の「同伴の本指名自動付与」の設定どおりです。</span>}{/* ★裁定511-22 ★裁定558-4: 「店の「同伴の本指名自動付与」の設定どおり」（「店舗設定の」と書かない＝この設定は料金の画面にある） */}
+                      {vNom === "dohan" && <span data-rsv-dohan-note="1"><HelpQ spot="rsv.dohan" /></span>}{/* ★字の便 2: 同伴と本指名の説明は［？］NX-0464 へ */}{/* ★裁定511-22 ★裁定558-4: 「店の「同伴の本指名自動付与」の設定どおり」（「店舗設定の」と書かない＝この設定は料金の画面にある） */}
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-rsv-casts="1">
                         {casts.map((c) => (
                           <button key={c.id} type="button" aria-pressed={vCast === c.id} onClick={() => setVCast(c.id)}
@@ -854,7 +855,7 @@ export default function ReservationPanel({
             {slotsFor(fSeat, fDate).length === 0
               ? "なし（空き）"
               : slotsFor(fSeat, fDate).map((s) => `${fmtStayRange(s.stay)}（${dispName(s)}）`).join("・")}
-            ・被る時間帯は登録時に弾かれます
+            <HelpQ spot="rsv.seat_hold" />
           </div>
         )}
         {/* E8-1 ⑤/⑥: 担当＝CastPicker・指名種別＝4ボタンセグメント（送る引数は不変） */}
@@ -875,10 +876,7 @@ export default function ReservationPanel({
           <button style={{ ...btnDark, opacity: busy || fClosedDay ? 0.6 : 1 }} disabled={busy || fClosedDay}
             onClick={() => void createReservation()}>予約を追加</button>
         </div>
-        <p style={{ ...t.sub, margin: 0 }}>
-          当日の予約は出勤・卓の準備に活用。「席を確保する」で卓と時間枠を押さえられます（枠が被る予約は登録できません）。
-          来店時は「来店済」から卓を選んで伝票を開きます。不可なら「取消」。担当は同伴予約にも使えます。
-        </p>
+        <p style={{ margin: 0 }} data-rsv-today-q="1"><HelpQ spot="rsv.today" /></p>{/* ★字の便 2: 当日の予約の使い方は［？］NX-0465 へ */}
       </section>
       </div>
     </div>
