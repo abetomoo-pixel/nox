@@ -62,13 +62,25 @@ export function helpEntryHrefOf(pathname: string, search = ""): string {
   const from = PATH_OK.test(withQ) && withQ.length <= 120 && !withQ.includes("//") ? withQ : PATH_OK.test(p) && p.length <= 120 && !p.includes("//") ? p : null;
   return from && !from.startsWith("/help") ? `/help?from=${encodeURIComponent(from)}` : "/help";
 }
-/** /help の頭の「この画面の質問」（道 → 問の番号の表＝マニュアル用 CC が build で作る docs/manual/build/screen_qa.json・/help/screen-qa が静的に配る） */
+/** /help の頭の「この画面の質問」（道 → 問の番号の表＝マニュアル用 CC が build で作る docs/manual/build/screen_map.json の各行の「問」・/help/screen-qa が静的に配る） */
 export const HELP_SCREEN_QA_URL = "/help/screen-qa";
 export const HELP_SCREEN_QA_TITLE = "この画面の質問";
 export const HELP_SCREEN_QA_TOP = 5;
 export const helpScreenQaAllOf = (n: number): string => `この画面の質問をすべて見る（${n} 問）`;
 export type HelpScreenQaMap = { 画面: { 画面: string; 問: string[] }[] };
 const NX = /^NX-\d{4}$/;
+/** screen_map.json（{ 作った日, 画面: [{ 画面, 記事, 問? }] }）→ 道 → 問の表（「問」を持つ行だけ・番号は NX-dddd だけ・だぶりは 1 つ）。無い・形の違いは空の表 */
+export function helpScreenQaMapOf(src: unknown): HelpScreenQaMap {
+  const rows = (src as { 画面?: unknown } | null)?.画面;
+  if (!Array.isArray(rows)) return { 画面: [] };
+  const out: HelpScreenQaMap["画面"] = [];
+  for (const r of rows as { 画面?: unknown; 問?: unknown }[]) {
+    if (!r || typeof r.画面 !== "string" || !Array.isArray(r.問)) continue;
+    const nos = [...new Set(r.問.filter((x): x is string => typeof x === "string" && NX.test(x)))];
+    if (nos.length) out.push({ 画面: r.画面, 問: nos });
+  }
+  return { 画面: out };
+}
 /** 今の画面の問の番号。★Agoora 12/14 の条件：その画面の行だけ（親の画面へ落ちない＝別の話の問を出さない）。?の付いた行は札が全部合う時だけ・札の合う行を先に。
  *  表が無い・壊れている・行が無い時は []（頭の節ごと出さない＝「まだありません」も出さない） */
 export function helpScreenQaOf(map: unknown, from: string | null): string[] {

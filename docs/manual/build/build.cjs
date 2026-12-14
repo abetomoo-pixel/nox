@@ -59,11 +59,14 @@ const OTHER = /BANZEN|Yuiba|makanai|町田|居酒屋|カフェ|レストラン|�
 const otherHits = []; for (const a of articles) for (const [k, v] of [["問い", a.問い], ["別の言い方", a.別の言い方], ["本文", a.本文]]) { const s = JSON.stringify(v); for (const m of s.matchAll(OTHER)) otherHits.push(a.id + ":" + k + ":" + m[0]); }
 if (otherHits.length) { fs.writeFileSync(path.join(OUT, "check.json"), JSON.stringify({ 記事の数: articles.length, 下書きの混ざり: drafts, 外した関係する問い: droppedLinks, 内向きの言葉: hits, "別の製品の名とNOXに無い語": otherHits }, null, 1)); console.error("止まった：別の製品の名とNOXに無い語", otherHits.length, otherHits.slice(0, 10).join(" ")); process.exit(1); }
 fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify(out, null, 1));
-fs.writeFileSync(path.join(OUT, "screen_map.json"), JSON.stringify({ 作った日: out.作った日, 画面: screen }, null, 1));
 const pubSet = new Set(articles.map(a => a.id)); const bodyRefs = []; for (const a of articles) { for (const m of JSON.stringify(a.本文).matchAll(/問い (\d+)/g)) if (!pubSet.has(+m[1])) bodyRefs.push(a.id + "→" + m[1]); }
 fs.writeFileSync(path.join(OUT, "check.json"), JSON.stringify({ 記事の数: articles.length, 下書きの混ざり: drafts, 外した関係する問い: droppedLinks, 内向きの言葉: hits, "本文の問いNで下書きを指す": [...new Set(bodyRefs)], "別の製品の名とNOXに無い語": otherHits }, null, 1));
 // ★qa（相談役 12/11 14:20・14:35・14:55）: 1 問 1 答の層を束ねる。探す字だけの軽い一覧（qa_list.json）を先に配り、答えは窓を開いた時に読む。
 //   根拠・写しで見る所・記事の直し待ちは束に入れない。札は「確認済み」「この機能はありません」だけ（「行で確かめた」は null＝札を出さない）。
+// ★表 a（相談役 12/14）: 画面ごとの頭の問の並び（その画面で最初に聞かれそうな順・頭は 5 問まで・6 番目から先は番号の順）。今ある問だけ（起こす題は番号を振るまで入れない）
+const QA_HEAD = {"/setup":["NX-0001","NX-0005","NX-0009","NX-0004","NX-0002"],"/dashboard":["NX-0038","NX-0364","NX-0055","NX-0039","NX-0034"],"/register":["NX-0110","NX-0126","NX-0113","NX-0118","NX-0148"],"/report":["NX-0192","NX-0194","NX-0195","NX-0198","NX-0180"],"/shift":["NX-0234","NX-0233","NX-0236","NX-0248","NX-0238"],"/shift?tab=make&step=1":["NX-0230","NX-0231","NX-0246","NX-0232"],"/casts":["NX-0064","NX-0066","NX-0071","NX-0068","NX-0104"],"/staff":["NX-0085","NX-0086","NX-0091","NX-0027","NX-0052"],"/payroll":["NX-0315","NX-0317","NX-0320","NX-0346","NX-0335"],"/payroll?tab=attendance":["NX-0266","NX-0268"],"/payroll?tab=attendance&who=staff":["NX-0275","NX-0279","NX-0276","NX-0278","NX-0280"],"/payroll?who=staff":["NX-0324","NX-0277","NX-0340","NX-0341"],"/receipts":["NX-0175","NX-0171","NX-0174","NX-0177","NX-0172"],"/customers":["NX-0021","NX-0145"],"/analytics":["NX-0367","NX-0361","NX-0366","NX-0373","NX-0359"],"/audit":["NX-0062","NX-0060"],"/billing":["NX-0398","NX-0403","NX-0404","NX-0400","NX-0045"],"/kiosk":["NX-0255","NX-0097","NX-0262","NX-0258","NX-0261"],"/login":["NX-0030","NX-0035"],"/master":["NX-0017","NX-0019","NX-0018","NX-0207"],"/master/cast-comp/plan":["NX-0288","NX-0294","NX-0286","NX-0295","NX-0289"],"/master/cast-comp/plan?tab=backs":["NX-0291","NX-0307","NX-0293","NX-0292"],"/master/cast-comp/deduction":["NX-0296","NX-0300","NX-0299","NX-0297","NX-0303"],"/master/categories":["NX-0204","NX-0205","NX-0212"],"/master/inquiry":["NX-0413","NX-0414","NX-0415","NX-0418","NX-0012"],"/master/products":["NX-0201","NX-0202","NX-0208","NX-0223","NX-0216"],"/master/seats":["NX-0146","NX-0147"],"/master/stock":["NX-0218","NX-0217","NX-0221","NX-0219","NX-0178"],"/master/store-profile":["NX-0047","NX-0044","NX-0050","NX-0048"],"/master/store-profile?tab=data":["NX-0063","NX-0061"],"/master/store-profile?tab=mine":["NX-0368","NX-0241","NX-0244","NX-0242","NX-0369"],"/master/store-profile?tab=pay":["NX-0332","NX-0344","NX-0075","NX-0271","NX-0029"],"/master/store-profile?tab=shift":["NX-0263","NX-0264","NX-0265","NX-0049","NX-0260"],"/master/system":["NX-0096","NX-0098","NX-0100","NX-0105","NX-0107"],"/mine":["NX-0342","NX-0109","NX-0084","NX-0243","NX-0385"],"/mine/ranking":["NX-0370"],"/notices":["NX-0377","NX-0378","NX-0381","NX-0383","NX-0384"]};
+// ★表 a: 同じ部品が出ている画面に並べる問（開く画面の道では落ちない物・相談役 12/14 の決め）
+const QA_EXTRA = {"/staff":["NX-0389","NX-0390","NX-0393","NX-0394","NX-0395","NX-0396"],"/payroll?who=staff":["NX-0276","NX-0278","NX-0280"],"/master/cast-comp/plan?tab=backs":["NX-0288"]};
 const QA_DIR = path.join(M, "qa"); let qaLine = "qa 0";
 if (fs.existsSync(path.join(QA_DIR, "道具", "qa_parse.cjs"))) {
   const qaAll = require(path.join(QA_DIR, "道具", "qa_parse.cjs"))(QA_DIR);
@@ -80,8 +83,35 @@ if (fs.existsSync(path.join(QA_DIR, "道具", "qa_parse.cjs"))) {
   fs.writeFileSync(path.join(OUT, "qa_list.json"), JSON.stringify(list));
   // 答え＝分け方ごとの塊（build/qa/NN.json）。窓を開いた時に、その問の分け方の塊を 1 つ読む
   for (const c of cats) fs.writeFileSync(path.join(QA_OUT, c + ".json"), JSON.stringify(Object.fromEntries(qaPub.filter(q => catKey(q) === c).map(q => [q.番号, ansOf(q)]))));
+
+  // ★表 a（相談役 12/14・候補の紙「build に小さい表を 2 つ足す案」a）: 道 → 問。問の開く画面の道を、道が同じで札が全部合う行のうち札のいちばん多い行に入れる。無ければ道の親へ 1 段ずつ上がる（札は見ない）
+  if (!screen.some(r => r.画面 === "/customers")) { screen.push({ 画面: "/customers", 記事: [] }); screen.sort((a, b) => a.画面 < b.画面 ? -1 : a.画面 > b.画面 ? 1 : 0); }
+  const routeOf = p => { const [d, q] = (p || "").replace(/#.*$/, "").split("?"); return { d, prm: [...new URLSearchParams(q || "").entries()].map(([k, v]) => k + "=" + v) }; };
+  const rows = screen.map(r => ({ r, ...routeOf(r.画面), 問: [] }));
+  const qaUnroutedList = [];
+  for (const q of qaPub) {
+    const { d, prm } = routeOf(q.path); let hit = rows.filter(x => x.d === d && x.prm.every(p => prm.includes(p))).sort((a, b) => b.prm.length - a.prm.length)[0];
+    for (let up = d; !hit && up.lastIndexOf("/") > 0;) { up = up.slice(0, up.lastIndexOf("/")); hit = rows.filter(x => x.d === up).sort((a, b) => a.prm.length - b.prm.length)[0]; }
+    if (hit) hit.問.push(q.番号); else qaUnroutedList.push(q.番号);
+  }
+  const qaNos = new Set(qaPub.map(q => q.番号)); const qaHeadBad = [];
+  for (const k of Object.keys(QA_HEAD)) if (!rows.some(x => x.r.画面 === k)) qaHeadBad.push("行が無い:" + k);
+  for (const x of rows) {
+    const head = QA_HEAD[x.r.画面] || [], extra = QA_EXTRA[x.r.画面] || [];
+    for (const n of [...head, ...extra]) if (!qaNos.has(n)) qaHeadBad.push(x.r.画面 + ":" + n);
+    const rest = [...new Set([...x.問, ...extra])].filter(n => !head.includes(n)).sort();
+    x.r.問 = [...head, ...rest];
+  }
+  const qaScreenEmpty = rows.filter(x => !x.r.問.length).map(x => x.r.画面);
+  if (qaScreenEmpty.length || qaHeadBad.length || qaUnroutedList.length) { console.error("止まった：表 a（道 → 問）", "問の無い行", qaScreenEmpty.join(" "), "番号の無い問", qaHeadBad.join(" "), "入らない問", qaUnroutedList.join(" ")); process.exit(1); }
+  // ★表 b（相談役 12/14・同じ案の b）: NX 番号 → 答えの塊（01〜20）。箇所ごとの［？］が、番号だけで塊を 1 つ読む
+  const chunkOf = Object.fromEntries(qaPub.map(q => [q.番号, catKey(q)]));
+  const qaChunkBad = Object.entries(chunkOf).filter(([n, c]) => !(n in JSON.parse(fs.readFileSync(path.join(QA_OUT, c + ".json"), "utf8")))).map(([n]) => n);
+  if (Object.keys(chunkOf).length !== qaPub.length || qaChunkBad.length) { console.error("止まった：表 b（NX → 塊）", Object.keys(chunkOf).length, qaPub.length, qaChunkBad.join(" ")); process.exit(1); }
+  fs.writeFileSync(path.join(OUT, "qa_chunk_of.json"), JSON.stringify({ 作った日: out.作った日, 塊: chunkOf }));
   const qaBad = []; const qs = JSON.stringify(qaPub.map(ansOf)); for (const re of BAD) for (const m of qs.matchAll(new RegExp(re.source, re.flags + "g"))) { if (re.source === "要確認") continue; qaBad.push(m[0]); }
-  qaLine = `qa ${qaPub.length} qaDraftOut ${qaAll.length - qaPub.length} qaBad ${qaBad.length} qaChunks ${cats.length}`;
+  qaLine = `qa ${qaPub.length} qaDraftOut ${qaAll.length - qaPub.length} qaBad ${qaBad.length} qaChunks ${cats.length} qaScreens ${rows.length} qaScreenEmpty ${qaScreenEmpty.length} qaUnrouted ${qaUnroutedList.length} qaChunkOf ${Object.keys(chunkOf).length}`;
 }
+fs.writeFileSync(path.join(OUT, "screen_map.json"), JSON.stringify({ 作った日: out.作った日, 画面: screen }, null, 1));
 console.log(qaLine);
 console.log("articles", articles.length, "symptoms", symptoms.length, "screens", screen.length, "drafts", drafts, "droppedLinks", droppedLinks, "hits", hits.length, "other", otherHits.length);

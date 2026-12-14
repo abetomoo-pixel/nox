@@ -42,8 +42,9 @@ export function safeNextOf(raw: string | null | undefined): string | null {
 
 /** ★門 6（下書きの CC の頼み 1・ヘルプの答えの窓の「この画面を開く」）: ログインの後に元の画面へ戻す道を、ヘルプの screen_map の画面の頭（1 段目）にも広げる。
  *  柵は今のまま（役で開けない道は middleware とページが断る）。キャストは /mine の下だけ・キャスト以外は /mine の外だけ。端末（/kiosk）とログインは入れない。
- *  middleware が付ける ?next=（loginNextOf＝マスタの中だけ）は変えない＝ここは /login?next= を画面の側が付けて送った時だけ効く */
-export const HELP_NEXT_ROOTS: readonly string[] = ["analytics", "audit", "billing", "casts", "dashboard", "master", "mine", "notices", "payroll", "receipts", "register", "report", "setup", "shift", "staff"];
+ *  middleware が付ける ?next=（loginNextOf＝マスタの中だけ）は変えない＝ここは /login?next= を画面の側が付けて送った時だけ効く
+ *  ★相談役 12/14 夕：screen_map に /customers の行が入った（問 NX-0021・NX-0145）＝customers を足した（顧客の画面はオーナーと店長＝開けない役は middleware とページが断る） */
+export const HELP_NEXT_ROOTS: readonly string[] = ["analytics", "audit", "billing", "casts", "customers", "dashboard", "master", "mine", "notices", "payroll", "receipts", "register", "report", "setup", "shift", "staff"];
 export function helpNextOf(raw: string | null | undefined, role: string | null): string | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 200) return null;
   if (!/^\/[a-z-]+(\/[A-Za-z0-9_-]+)*(\?[A-Za-z0-9_\-=&]*)?$/.test(raw)) return null;

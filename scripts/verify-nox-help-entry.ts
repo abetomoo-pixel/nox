@@ -11,7 +11,7 @@
  *   e(7) 右上の島（help-head）＝ログインしていない「ログイン」・ログイン中「画面に戻る」・会社の無い人は出さない（AIQ 版 1d と同じ形）
  */
 import fs from "node:fs";
-import { HELP_ENTRY_LABEL, HELP_ENTRY_LABEL_NEWTAB, HELP_ENTRY_ALL, HELP_ENTRY_NEWTAB, HELP_ROLE_JA, HELP_NEWTAB_PROPS, HELP_SETUP_STEP_ARTICLES, HELP_SETUP_PUBLIC_IDS, helpScreenArticlesOf, helpSetupStepArticleOf, helpEntryHrefOf, helpScreenQaOf, HELP_SCREEN_QA_TOP, helpScreenQaAllOf } from "../lib/nox/help/entry";
+import { HELP_ENTRY_LABEL, HELP_ENTRY_LABEL_NEWTAB, HELP_ENTRY_ALL, HELP_ENTRY_NEWTAB, HELP_ROLE_JA, HELP_NEWTAB_PROPS, HELP_SETUP_STEP_ARTICLES, HELP_SETUP_PUBLIC_IDS, helpScreenArticlesOf, helpScreenQaMapOf, helpSetupStepArticleOf, helpEntryHrefOf, helpScreenQaOf, HELP_SCREEN_QA_TOP, helpScreenQaAllOf } from "../lib/nox/help/entry";
 
 let pass = 0;
 const fails: string[] = [];
@@ -75,6 +75,24 @@ check("e(6d) この画面の問＝その画面の行だけ（親の画面へ落�
   helpScreenQaOf(qm, "/register").join() === "NX-0001,NX-0002" && helpScreenQaOf(qm, "/register/123").length === 0 && helpScreenQaOf(qm, "/shift?tab=make").join() === "NX-0010" && helpScreenQaOf(qm, "/shift?tab=x").join() === "NX-0011"
   && helpScreenQaOf(null, "/register").length === 0 && helpScreenQaOf({}, "/register").length === 0 && helpScreenQaOf(qm, null).length === 0 && HELP_SCREEN_QA_TOP === 5 && helpScreenQaAllOf(12) === "この画面の質問をすべて見る（12 問）"
   && !/まだありません/.test(src("components/nox/help/help-index.tsx")) && src("components/nox/help/help-index.tsx").includes("{screenQa.length > 0 && ("));
+// ★相談役 12/14 夕：道 → 問＝screen_map.json の各行の「問」（screen_qa.json は無い）・NX → 塊＝qa_chunk_of.json（{ 作った日, 塊: { NX: NN } }）
+{
+  const smap = JSON.parse(src("docs/manual/build/screen_map.json")) as { 画面: { 画面: string; 問?: unknown }[] };
+  const built = helpScreenQaMapOf(smap), withQ = smap.画面.filter((r) => Array.isArray(r.問));
+  const rq = src("app/help/screen-qa/route.ts");
+  check("e(6e) /help/screen-qa は screen_map.json の「問」を返す（screen_qa.json を読まない）・問を持つ行は全部 NX-dddd・形は前と同じ", rq.includes('"docs/manual/build/screen_map.json"') && !/readFileSync\([^)]*screen_qa\.json/.test(rq) && rq.includes("helpScreenQaMapOf(src)")
+    && built.画面.length === withQ.length && withQ.length >= 30 && withQ.every((r) => (r.問 as unknown[]).every((x) => typeof x === "string" && /^NX-\d{4}$/.test(x)))
+    && helpScreenQaMapOf(null).画面.length === 0 && helpScreenQaMapOf({ 画面: [{ 画面: "/a", 問: ["NX-0001", "NX-0001", "x"] }, { 画面: "/b" }] }).画面.map((r) => r.画面 + ":" + r.問.join()).join() === "/a:NX-0001"
+    && helpScreenQaOf(built, "/analytics").length > 0, { rows: withQ.length, built: built.画面.length });
+  const cof = JSON.parse(src("docs/manual/build/qa_chunk_of.json")) as { 作った日: string; 塊: Record<string, string> };
+  const list = JSON.parse(src("docs/manual/build/qa_list.json")) as { 問: [string, string, ...unknown[]][] };
+  const nxList = list.問.filter((q) => /^NX-/.test(q[0]));
+  const bad = nxList.filter((q) => cof.塊[q[0]] !== q[1]).map((q) => q[0]);
+  const extra = Object.keys(cof.塊).filter((k) => !nxList.some((q) => q[0] === k));
+  const orphan = withQ.flatMap((r) => (r.問 as string[]).filter((x) => !(x in cof.塊)));
+  check("e(6f) NX → 塊（qa_chunk_of.json）が軽い一覧（qa_list.json の番号と分け方）と 1 つ残らず合う・画面の問は全部 塊 に在る・塊の字は 2 桁", Object.keys(cof.塊).length === nxList.length && bad.length === 0 && extra.length === 0 && orphan.length === 0
+    && Object.values(cof.塊).every((v) => /^\d{2}$/.test(v)), { n: Object.keys(cof.塊).length, list: nxList.length, bad: bad.slice(0, 5), extra: extra.slice(0, 5), orphan: orphan.slice(0, 5) });
+}
 // ★字の便 1（判定 6・21）: 箇所ごとの［？］（HelpQ）
 {
   const hq = src("components/nox/help/help-q.tsx"), sp = src("lib/nox/help/spots.ts");
