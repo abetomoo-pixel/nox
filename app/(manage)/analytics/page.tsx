@@ -30,7 +30,7 @@ export default async function AnalyticsPage() {
   const defaultStoreId = mig0203On() ? await currentStoreIdOf(supabase) : null; // ★食い違い 289（staff/page と同じ形）: 旗 false は今のまま（名前の順で先頭の店）
   return (
     <AnalyticsBoard
-      stores={((stores ?? []) as { id: string; name: string; settings_json: Record<string, unknown> | null }[]).map((s) => ({ id: s.id, name: s.name, ...(salesBasisOf(s.settings_json, mig0201qOn()) === "subtotal" ? { salesSubtotal: true } : {}) }))}
+      stores={((stores ?? []) as { id: string; name: string; settings_json: Record<string, unknown> | null }[]).map((s) => ({ id: s.id, name: s.name, cutoffHm: cutoffHmOf(s.settings_json) /* ★門 18a の足し（D）: 客なし指名の窓 */, ...(salesBasisOf(s.settings_json, mig0201qOn()) === "subtotal" ? { salesSubtotal: true } : {}) }))}
       casts={(casts ?? []) as { id: string; name: string; store_id: string; is_active: boolean; photo_updated_at: string | null }[]}
       defaultStoreId={defaultStoreId}
       bizCutoff={cutoffHmOf(((stores ?? []) as { id: string; settings_json: unknown }[]).find((s) => s.id === defaultStoreId)?.settings_json ?? (stores ?? [])[0]?.settings_json)} /* ★門 16（292） */

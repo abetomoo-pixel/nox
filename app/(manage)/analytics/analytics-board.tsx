@@ -50,8 +50,9 @@ import { castSalesRankingOf, RANK_AXIS_LABEL, type RankAxis } from "@/lib/nox/pa
 
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { analyticsCategoryRpcOf, analyticsHourlyRpcOf, analyticsRankingRpcOf } from "@/lib/nox/analytics/closed-only"; // ★門 17（288）
+import { analyticsNomWindowOf, noCustNomCountOf, noCustNomNoteOf, type NomRow } from "@/lib/nox/analytics/no-cust-nom"; // ★門 18a の足し（D）
 import { monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
-type Store = { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（page が付ける） */ };
+type Store = { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（page が付ける） */; cutoffHm?: string /* ★門 18a の足し（D）: 店の締めの時刻（客なし指名の窓） */ };
 type Cast = { id: string; name: string; store_id: string; is_active: boolean; photo_updated_at: string | null };
 // 段A2: 締め済み日報の日別行（dashboard / month-report と同じ列・同じ売上式）
 //   E8-6 #9: card_tax（手数料スナップショット）を追加取得（既存列の select 追加のみ）
@@ -189,6 +190,7 @@ export default function AnalyticsBoard({
   const [attStat, setAttStat] = useState<{ days: number; casts: number } | null>(null);
   // E8-6 #11: キャスト詳細4スタットの出勤日数（attendance 直読・PRESENT= 出勤/同伴/遅刻）
   const [attDays, setAttDays] = useState<number | null>(null);
+  const [noCust, setNoCust] = useState<number | null>(null); // ★門 18a の足し（D）: 客なし指名（直に数えた件数・読めない時は null）
   // E8-6 #12: 顧客セグメント（customer_list_summary＝/customers と同じ RPC・顧客ビュー表示時のみ取得）
   const [custSummary, setCustSummary] = useState<CustSummaryRow[] | null>(null);
   const [custSummaryErr, setCustSummaryErr] = useState<string | null>(null);
@@ -447,18 +449,28 @@ export default function AnalyticsBoard({
   // section3: cast 選択時のみ取得（store/period は section1/2 と同じ state 駆動＝窓が常に一致）
   //   E8-6 #11: 出勤日数（attendance の PRESENT count）も同じタイミングで1クエリ。
   const loadCustRank = useCallback(async () => {
-    if (!castSel) { setCustRank([]); setCustErr(null); setAttDays(null); return; }
+    if (!castSel) { setCustRank([]); setCustErr(null); setAttDays(null); setNoCust(null); return; }
     if (!storeId || !/^\d{4}-\d{2}$/.test(period)) return;
     const supabase = createClient();
     setCustErr(null);
-    const [{ data, error }, att] = await Promise.all([
+    const win = analyticsNomWindowOf(period, stores.find((s) => s.id === storeId)?.cutoffHm ?? "06:00");
+    const [{ data, error }, att, nomR] = await Promise.all([
       supabase.rpc("get_cast_customer_ranking", { p_store_id: storeId, p_period: period, p_cast_id: castSel }),
       loadAttendedDatesByCast(supabase, { storeId, month: period, castId: castSel }).catch(() => null), // ★門 17（484）: 給与と同じ数え方
+      // ★門 18a の足し（D）: 客なし指名を直に数える材料（その人の指名・会計済み・窓の中）
+      supabase.from("check_nominations").select("check_id, checks!inner(customer_id, nom_type, status, started_at, store_id)").eq("cast_id", castSel)
+        .eq("checks.store_id", storeId).eq("checks.status", "closed").gte("checks.started_at", win.from).lt("checks.started_at", win.to).limit(5000),
     ]);
+    {
+      const noms = (nomR.error ? null : (nomR.data ?? [])) as unknown as NomRow[] | null;
+      const nocIds = noms ? [...new Set(noms.filter((r) => r.checks && !r.checks.customer_id).map((r) => r.check_id))] : [];
+      const ccR = nocIds.length ? await supabase.from("check_customers").select("check_id").in("check_id", nocIds) : { data: [], error: null };
+      setNoCust(noms && !ccR.error ? noCustNomCountOf(noms, new Set(((ccR.data ?? []) as { check_id: string }[]).map((x) => x.check_id))) : null);
+    }
     if (error) { setCustErr(`読み込みに失敗: ${errJaDict(error.message)}`); setCustRank([]); }
     else setCustRank((data ?? []) as CustRankRow[]);
     setAttDays(att ? (att.get(castSel)?.length ?? 0) : null); // ★門 17（484）
-  }, [storeId, period, castSel]);
+  }, [storeId, period, castSel, stores]);
 
   useEffect(() => { void loadCustRank(); }, [loadCustRank]);
 
@@ -472,8 +484,8 @@ export default function AnalyticsBoard({
   // ★脱落明示: section2（同一 store/period）の該当 cast 総指名数 − 客リスト合計 = 客なし指名 N
   const selRankRow = ranking.find((r) => r.cast_id === castSel);
   const selTotalNom = selRankRow ? selRankRow.hon_count + selRankRow.jonai_count + selRankRow.dohan_count : 0;
-  const custSum = custRank.reduce((a, r) => a + r.total_count, 0);
-  const dropCount = selTotalNom - custSum;
+  // ★門 18a の足し（D）: 引き算をやめ、お客様の居ない伝票の指名を直に数えた件数（noCust）で注を出す（読めない時は注を出さない）
+  const noCustNote = noCustNomNoteOf(noCust, selTotalNom);
 
   // 売上貢献: 日次を cast 単位に月次合算 → sales 降順（同額は名前昇順で決定的に）
   // ★裁定346: 合算と並びは純関数 castSalesRankingOf（給与の collect と同じ sumCastSales）＝別計算を作らない
@@ -670,13 +682,7 @@ export default function AnalyticsBoard({
           </div>
         )}
         {castSel && !custErr && (
-          <p style={{ fontSize: 11, color: dropCount > 0 ? "var(--gold2)" : "var(--sub)", margin: "8px 0 0" }}>
-            {dropCount > 0
-              ? `※客なし指名 ${dropCount} 件は対象外（客未紐付けの伝票＝指名件数ランキングとの差分）。`
-              : selTotalNom > 0
-                ? "※全指名が客に紐付いています。"
-                : "※この月の指名はありません。"}
-          </p>
+          noCustNote && <p style={{ fontSize: 11, color: (noCust ?? 0) > 0 ? "var(--gold2)" : "var(--sub)", margin: "8px 0 0" }} data-no-cust-nom={noCust ?? ""}>{noCustNote}</p>
         )}
     </div>
   );

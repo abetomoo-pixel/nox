@@ -8,6 +8,7 @@
  */
 import fs from "node:fs";
 import { checkMembersOf, reportNewRepeatOf, type DayCheck } from "../lib/nox/report/new-repeat";
+import { analyticsNomWindowOf, noCustNomCountOf, noCustNomNoteOf, type NomRow } from "../lib/nox/analytics/no-cust-nom";
 import { MIG_0330_APPLIED, __set0330ForTest, mig0330On, totalSpendLabelOf } from "../lib/nox/rules-0175/flag";
 
 let pass = 0; const fails: string[] = [];
@@ -52,6 +53,27 @@ check("nr(9) 0330 の旗＝false（当てる前）・札は旗で切り替わる
   MIG_0330_APPLIED === false && !mig0330On() && totalSpendLabelOf() === "累計利用額（伝票の最初のお客様に全額）"
   && (__set0330ForTest(true), totalSpendLabelOf() === "累計利用額（人数で等分）") && (__set0330ForTest(null), !mig0330On())
   && src("app/(manage)/customers/[id]/customer-detail.tsx").includes("{totalSpendLabelOf()}") && src("app/(manage)/customers/customers-board.tsx").includes("{totalSpendLabelOf()}"));
+
+// ★門 18a の足し（相談役 12/14 夜便 2 D）: 分析 › キャスト の「客なし指名 N 件」＝お客様の居ない伝票の指名を直に数える
+{
+  // 例：K1＝お客様 2 人（customer_id X・check_customers に Y）の伝票に本指名 1 件／K2＝お客様の居ない伝票に場内 1 件／K3＝check_customers だけにお客様（customer_id なし）の同伴 1 件／K4＝お客様なし・フリー（nom_type free）
+  const rows: NomRow[] = [
+    { check_id: "K1", checks: { customer_id: "X", nom_type: "hon" } },
+    { check_id: "K2", checks: { customer_id: null, nom_type: "jonai" } },
+    { check_id: "K3", checks: { customer_id: null, nom_type: "dohan" } },
+    { check_id: "K4", checks: { customer_id: null, nom_type: "free" } },
+  ];
+  const members = new Set(["K1", "K3"]);
+  const noCust = noCustNomCountOf(rows, members);
+  // 0330 の後の主要客：K1 は X と Y に 1 回ずつ（2）・K3 は Z に 1（1）＝和 3。指名件数（本・場内・同伴）＝3。前の引き算 3−3＝0 で「全指名が客に紐付いています」と誤る
+  const oldDrop = 3 - (2 + 1);
+  check("d(1) お客様 2 人の伝票と客なしの伝票が混ざる月：直に数えると客なし 1 件（前の引き算は 0＝誤り）", noCust === 1 && oldDrop === 0, { noCust, oldDrop });
+  check("d(2) check_customers だけにお客様が居る伝票は客なしに入れない・本指名／場内／同伴のほかは数えない", noCustNomCountOf([rows[2], rows[3]], members) === 0);
+  check("d(3) 注の字：客なしあり／全部紐付き／指名なし／読めない時は出さない", noCustNomNoteOf(1, 3) === "※客なし指名 1 件は対象外（お客様を登録していない伝票）。" && noCustNomNoteOf(0, 3) === "※全指名が客に紐付いています。" && noCustNomNoteOf(0, 0) === "※この月の指名はありません。" && noCustNomNoteOf(null, 3) === null);
+  check("d(4) 窓＝[月初 締めの時刻, 翌月初 締めの時刻)（12 月は翌年 1 月）", JSON.stringify(analyticsNomWindowOf("2026-12", "06:00")) === JSON.stringify({ from: "2026-12-01T06:00:00+09:00", to: "2027-01-01T06:00:00+09:00" }) && analyticsNomWindowOf("2026-03", "05:30").to === "2026-04-01T05:30:00+09:00");
+  const board = fs.readFileSync("app/(manage)/analytics/analytics-board.tsx", "utf8");
+  check("d(5) 画面は引き算をやめた（selTotalNom − custSum が無い）・直の読みと注の関数を使う", !/selTotalNom - custSum/.test(board) && board.includes("noCustNomCountOf(") && board.includes("noCustNomNoteOf(noCust, selTotalNom)") && board.includes('.eq("checks.status", "closed")'));
+}
 
 if (fails.length) { console.error("FAIL " + fails.length + " 件 / pass " + pass); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log("verify:nox-report-newrepeat ALL PASS (" + pass + " assertions)");
