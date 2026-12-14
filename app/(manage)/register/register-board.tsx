@@ -77,8 +77,8 @@ import { useLiveReload } from "@/lib/nox/ui/use-live-reload"; // ★329（12/8�
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
 import { mig0210On } from "@/lib/nox/rules-0175/flag";
 import { mig0279On, mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
-import { STARTED_AT_FIX_LABEL, STARTED_AT_PREPAY_NOTE, STARTED_AT_FIX_TITLE, STARTED_AT_FIX_NOTE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
-import { prepayBadgeOf, stayEndAtOf, stayUntilInitOf, STAY_UNPAID_NOTE, STAY_UNPAID_NOTE_MANUAL, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME, STAY_UNPAID_SAVE, type PrepayBadge } from "@/lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
+import { STARTED_AT_FIX_LABEL, STARTED_AT_PREPAY_NOTE, STARTED_AT_FIX_TITLE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
+import { prepayBadgeOf, stayEndAtOf, stayUntilInitOf, STAY_UNPAID_STATE, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME, STAY_UNPAID_SAVE, type PrepayBadge } from "@/lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
 import { migLeaveYOn, mig0315On } from "@/lib/nox/rules-0175/flag"; // ★案 Y（12/9）（旗の import は別の行＝下書きの CC の 03_レジ_v6 の塊の外）
 import { type OpenCust, OPEN_CUST_ADD_LABEL, OPEN_CUST_REMOVE_LABEL, OPEN_HON_SPLIT_NOTE, addOpenCustOf, replaceFirstOpenCustOf, removeOpenCustOf, openCustAddFailNoteOf, openHonSplitNoteShownOf } from "@/lib/nox/register/open-customers"; // ★お客様 2 人以上（12/12 20:25）
 import { LEAVE_Y_EST_LABEL_A, LEAVE_Y_EXCLUDE_NOTE, LEAVE_Y_RECORD_NOTE, LEAVE_Y_AMOUNT_LABEL, LEAVE_Y_EXACT_LABEL, LEAVE_Y_RECEIVE_LABEL, LEAVE_Y_ZERO_NOTE, leaveYOverNoteOf, leaveYStateOf, LEAVE_Y_FIXED_SHORT, leaveYEstimateOf, leaveYPresetsOf, leaveYDiscPaidOf, leaveYErrJa, type LeaveYLine, type LeaveYCheck } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）
@@ -2613,15 +2613,15 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => { if (!extAct.busy) setExtAct(null); }} maxWidth={440}>
             <div data-ext-act-modal={extAct.kind}>
-              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>延長 #{extAct.ext.seq} を{extAct.kind === "cancel" ? "取り消す" : "訂正する"}</h3>
-              <p style={{ fontSize: 12.5, color: "var(--sub)" }}>{extAct.kind === "cancel" ? "この回の延長料金と、この回の延長指名料・VIP 料金（延長）をまとめて消します。次の回の始まりは動きません。" : "同じ長さのパターンに替えます（この回の延長指名料も新しい割合で引き直します）。"}</p>
+              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>延長 #{extAct.ext.seq} を{extAct.kind === "cancel" ? "取り消す" : "訂正する"}{extAct.kind === "correct" && <HelpQ spot="ext.correct" />}</h3>{/* ★字の便 2（延長の窓）: 訂正の説明は［？］NX-0446 へ */}
+              {extAct.kind === "cancel" && <p style={{ fontSize: 12.5, color: "var(--sub)" }}>この回の延長料金と、この回の延長指名料・VIP 料金（延長）をまとめて消します。次の回の始まりは動きません。</p>}
               {extAct.kind === "correct" && (
                 <select value={extAct.ruleId} onChange={(e) => setExtAct({ ...extAct, ruleId: e.target.value, msg: null })} data-ext-correct-rule="1" style={{ width: "100%", marginBottom: 8 }}>
                   <option value="">パターンを選ぶ</option>
                   {opts.map((m) => <option key={m.rule_id} value={m.rule_id}>{m.label}</option>)}
                 </select>
               )}
-              <input type="text" value={extAct.reason} maxLength={200} placeholder="理由（任意・200 字まで）" onChange={(e) => setExtAct({ ...extAct, reason: e.target.value })} style={{ width: "100%" }} data-ext-reason="1" />
+              <input type="text" value={extAct.reason} maxLength={200} placeholder="理由" onChange={(e) => setExtAct({ ...extAct, reason: e.target.value })} style={{ width: "100%" }} data-ext-reason="1" />
               {extAct.msg && <div data-ext-act-msg="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{extAct.msg}</Message></div>}
               <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12 }}>
                 <button type="button" data-ext-act-go="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={extAct.busy} onClick={() => void go()}>{extAct.kind === "cancel" ? "取り消す" : "訂正する"}</button>
@@ -2647,8 +2647,7 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => { if (!startFix.busy) setStartFix(null); }} maxWidth={440}>
             <div data-started-fix-modal="1">
-              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{STARTED_AT_FIX_TITLE}</h3>
-              <p style={{ fontSize: 12.5, color: "var(--sub)" }}>{STARTED_AT_FIX_NOTE}</p>
+              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{STARTED_AT_FIX_TITLE}<HelpQ spot="ext.started_fix" /></h3>{/* ★字の便 2: 説明は［？］NX-0447 へ */}
               <TimeInput value={startFix.time} onChange={(v) => setStartFix({ ...startFix, time: v, msg: null })} maxHour={23} nextDayMark={false} disabled={startFix.busy} ariaLabel="着席の時刻" />
               {r.err && <div data-started-fix-bad="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{r.err}</Message></div>}
               {b0 != null && b1 != null && <p data-started-fix-blocks={`${b0}-${b1}`} style={{ fontSize: 13 }}>延長 {b0}回 → {b1}回</p>}
@@ -2728,11 +2727,10 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => { if (!endEdit.busy) setEndEdit(null); }} maxWidth={420}>
             <div data-end-modal="1">
-              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>何時までの分を先払いしますか</h3>{/* ★12/9（Agoora「先払いでいい」）: ボタンの名前を「先払い」に・窓の題も同じ向き */}
+              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>何時までの分を先払いしますか<HelpQ spot="ext.prepay_end" /></h3>{/* ★字の便 2: 括弧と手動の店の注は［？］NX-0448 へ */}{/* ★12/9（Agoora「先払いでいい」）: ボタンの名前を「先払い」に・窓の題も同じ向き */}
               <TimeInput value={endEdit.time} onChange={(v) => setEndEdit({ ...endEdit, time: v, msg: null })} maxHour={23} nextDayMark={false} disabled={endEdit.busy} ariaLabel="終わりの時刻" />
               {!ok0 && <p data-end-bad="1" style={{ fontSize: 12, color: "var(--bad)" }}>今より先の時刻にしてください</p>}
-              {b != null && <p data-end-blocks={b} style={{ fontSize: 13 }}>延長 {b}回分をいただきます（入金の前は何度でも動かせます）</p>}
-              {timeMode !== "auto" && <p style={{ fontSize: 12, color: "var(--sub)" }}>手動の店は延長のボタンで足してください（時刻を過ぎたら帯で答えます）</p>}
+              {b != null && <p data-end-blocks={b} style={{ fontSize: 13 }}>延長 {b}回分をいただきます</p>}
               {endEdit.msg && <div data-end-msg="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{endEdit.msg}</Message></div>}
               <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
                 <button type="button" data-end-save="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={endEdit.busy || !ok0} onClick={() => void save(false)}>保存</button>
@@ -2774,8 +2772,8 @@ export default function RegisterBoard({
             <div data-stay-modal="1">
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{OVERSTAY_STAYED}（{stay.hm} の後）</h3>
               {viaEnd
-                ? <p data-stay-unpaid="1" style={{ fontSize: 12.5, color: "var(--sub)" }}>{timeMode === "auto" ? STAY_UNPAID_NOTE : STAY_UNPAID_NOTE_MANUAL}</p>/* ★P 版 2（相談役の答え 3）: 手動の店は推奨の 1 本 */
-                : <p style={{ fontSize: 12.5, color: "var(--sub)" }}>何時までの分をいただきますか。先にいただいた会計に足します。</p>}
+                ? <p data-stay-unpaid="1" style={{ fontSize: 13, color: "var(--ink)", fontWeight: 800 }}>{STAY_UNPAID_STATE}<HelpQ spot="ext.stay" /></p>/* ★P 版 2（相談役の答え 3）: 手動の店は推奨の 1 本 */
+                : <p style={{ fontSize: 12.5, color: "var(--sub)" }}>何時までの分をいただきますか。<HelpQ spot="ext.stay" /></p>}{/* ★字の便 2: 説明は［？］NX-0449 へ */}
               <TimeInput value={stay.until} onChange={(v) => setStay({ ...stay, until: v, msg: null })} maxHour={23} nextDayMark={false} disabled={stay.busy} ariaLabel="何時まで" />
               {viaEnd && lt.ms != null && stayEndAtOf(lt.ms, nowMs0) == null && <p data-stay-drop="1" style={{ fontSize: 12.5, color: "var(--warn, #e0b341)", fontWeight: 700, margin: "8px 0 0" }}>{timeMode === "auto" ? STAY_UNPAID_DROP : STAY_UNPAID_DROP_MANUAL}</p>}
               {viaEnd && lt.ms == null && <p data-stay-need-time="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "8px 0 0" }}>{STAY_UNPAID_NEED_TIME}</p>}{/* ★P 版 3: 時刻が空（か読めない）の間は「時刻を保存」は押せない（disabled は lt.ms == null のまま） */}{/* ★P 版 2（相談役の答え 2・3）: 何時までが今の時刻か前＝先払いの時刻を外す道は残し、保存の前に 1 行を出す（手動の店の 1 行は窓の字の 1 本にまとめた） */}

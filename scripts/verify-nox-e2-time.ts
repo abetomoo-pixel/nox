@@ -134,6 +134,6 @@ check("e2(3-6) 0285：check_close の 'overstay unanswered'", M[2].includes("rai
     rb3.includes("until: ((u) => (u == null ? \"\" : hhmmOf(u)))(stayUntilInitOf({ table: r.leaveId == null, paidA: aGate, endAt: check.end_at, extMin: check.ext_min, startedAt: check.started_at, nowMs: Date.now() }))")
     && rb3.includes("{viaEnd && lt.ms == null && <p data-stay-need-time=\"1\"") && rb3.includes("data-stay-end-save=\"1\" style={{ ...t.btnGold, minHeight: 44, padding: \"0 18px\" }} disabled={stay.busy || lt.ms == null}")
     && rb3.includes("{viaEnd && lt.ms != null && stayEndAtOf(lt.ms, nowMs0) == null && <p data-stay-drop=\"1\"") && rb3.includes("{timeMode === \"auto\" ? STAY_UNPAID_DROP : STAY_UNPAID_DROP_MANUAL}")
-    && rb3.includes("{timeMode === \"auto\" ? STAY_UNPAID_NOTE : STAY_UNPAID_NOTE_MANUAL}") && !rb3.includes("{viaEnd && timeMode !== \"auto\" && <p")); }
+    && rb3.includes('{STAY_UNPAID_STATE}<HelpQ spot="ext.stay" />') /* ★字の便 2: 居続けの説明は［？］NX-0449 へ */ && !rb3.includes("{viaEnd && timeMode !== \"auto\" && <p")); }
 if (fails.length) { console.error(`FAIL ${fails.length} 件 / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-e2-time OK ${pass} checks（束 E-2＝0283〜0285・人数の決め・17:45 の件）`);

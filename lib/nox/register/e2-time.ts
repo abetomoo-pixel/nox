@@ -173,3 +173,6 @@ export function e2ErrJa(msg: string | undefined): string | null {
   if (m.includes("bad idem key")) return "送り直しの印が合いません。画面を開き直してください";
   return null;
 }
+
+/** ★字の便 2（延長の窓・題 E）: 居続けの窓の状態（説明は［？］NX-0449 へ） */
+export const STAY_UNPAID_STATE = "まだ入金がありません";
