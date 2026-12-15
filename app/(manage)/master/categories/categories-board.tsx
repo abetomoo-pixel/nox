@@ -139,7 +139,7 @@ export default function CategoriesBoard({ storeId, isManagerUp, initial }: {
         eyebrow="PRODUCT CATEGORIES"
           title="商品カテゴリ"
           count={categories.length}
-          desc="レジ・キオスクの商品タイルの見出しになる分類です。∧∨ で並べ替えると、レジのタイル順もこの順になります。"
+         
           action={isManagerUp
             ? <button type="button" style={t.btnGold} className="nox-pthead-act" onClick={openNew}>＋ カテゴリを追加</button>
             : undefined}

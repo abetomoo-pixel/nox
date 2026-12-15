@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link"; // ★M-84
 import { HelpNewTabLink } from "@/components/nox/help/help-newtab"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）
 import { HELP_ENTRY_LABEL_NEWTAB } from "@/lib/nox/help/entry";
+import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2（相談役 12/15 の決め 2）: 「ログインできない時はこちら」＝フォームの外（送信・入力中の字・ログインの回数に響かない）・記録は書かない
 import BrandLogo from "@/components/ui/brand-logo"; // ★便 SH-UI-a A-2: ロゴ（Concept 2 改）
 import { useRouter } from "next/navigation";
 import { KIOSK_PERSON_DENY, kioskPersonAllowedOf } from "@/lib/nox/kiosk/person-login"; // ★便 M5 M-49
@@ -106,6 +107,7 @@ export default function LoginPage() {
             {busy ? "確認中…" : "ログイン"}
           </button>
         </form>
+        <div style={{ marginTop: 14 }} data-login-help="1"><HelpScreenBtn variant="block" /></div>
         <p style={{ textAlign: "center", marginTop: 14, fontSize: 12.5 }}><Link href="/auth/forgot" className="nox-link" data-login-forgot="1">パスワードをお忘れの方</Link></p><p style={{ textAlign: "center", marginTop: 8, fontSize: 12.5 }}><HelpNewTabLink href="/help" className="nox-link" data-login-help="1" bare>{HELP_ENTRY_LABEL_NEWTAB}</HelpNewTabLink></p>{/* ★ヘルプの入口（2 本目）: 別のタブで /help */}{privacyPublishedOf() && <p style={{ textAlign: "center", marginTop: 8, fontSize: 12 }}><Link href={PRIVACY_PATH} className="nox-link" data-privacy-link="login">プライバシーポリシー</Link></p>}{/* ★M-84（2026-11-05）: resetPasswordForEmail（redirectTo＝/auth/set-password）の 1 画面へ */}
       </div>
     </main>

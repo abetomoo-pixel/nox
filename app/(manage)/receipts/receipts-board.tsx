@@ -139,8 +139,8 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
 
   return (
     <div className="nox-mv1 nox-mv1-m nox-printpage">
-      <PageHead eyebrow="RECEIPT LEDGER" title="領収書"
-        desc="発行台帳（正式領収書＝レジの会計完了から発行）。行ごとに再発行・公開ページ・印刷ができます。取り消すと公開ページも無効になります。" />
+      <PageHead helpBtn eyebrow="RECEIPT LEDGER" title="領収書"
+        />
       {printItem && <ReceiptPrintSheet items={[printItem]} storeName={curStore?.name ?? ""} invoiceRegNo={printRegNo} />}
       <Toast msg={msg} />
 

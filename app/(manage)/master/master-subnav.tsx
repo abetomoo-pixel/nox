@@ -10,6 +10,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MASTER_NAV, resolveMasterNav } from "@/lib/nox/master/nav";
 import * as t from "@/lib/nox/ui/theme";
+import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2（相談役 12/15）: 報酬設定（見出しの無い画面）はタブの行の右の端
 
 const crumbRoot: React.CSSProperties = { fontSize: 13, color: "var(--sub)" };
 const crumbSep: React.CSSProperties = { fontSize: 13, color: "var(--sub)" };
@@ -86,6 +87,7 @@ export default function MasterSubnav() {
               );
             })}
           </div>
+          {(pathname ?? "").startsWith("/master/cast-comp") && <span style={{ flex: "0 0 auto", marginLeft: 8, display: "inline-flex", alignItems: "center" }} data-help-cast-comp="1"><HelpScreenBtn /></span>}
         </div>
       )}
     </>

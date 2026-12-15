@@ -103,7 +103,7 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
         title="席・卓"
         count={seats.length}
         unit="卓"
-        desc="卓／カウンター／VIP の登録と並び順、稼働の有効切替。"
+       
       />
       <Toast msg={msg} />
 

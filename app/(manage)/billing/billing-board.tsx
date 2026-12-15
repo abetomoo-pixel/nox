@@ -89,8 +89,8 @@ export default function BillingBoard({ view }: { view: BillingView }) {
 
   return (
     <div className="nox-mv1 nox-mv1-m">
-      <PageHead eyebrow="BILLING & PLAN" title="ご契約"
-        desc="ご利用プランと支払方法、請求の状況を確認します。" />
+      <PageHead helpBtn eyebrow="BILLING & PLAN" title="ご契約"
+        />
       <Toast msg={msg} />
 
       {!view.stripeConfigured && (

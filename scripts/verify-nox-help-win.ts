@@ -9,10 +9,11 @@
  *   w(7) 760 以下は下からのシート（高さ 90vh）
  */
 import fs from "node:fs";
-import { HELP_PICK_FALLBACK, HELP_PICK_MAX, helpScreenPicksOf, helpScreenQaMapOf } from "../lib/nox/help/entry";
+import * as entryMod from "../lib/nox/help/entry";
+import { HELP_PICK_MAX, helpScreenPicksOf, helpScreenQaMapOf } from "../lib/nox/help/entry";
 import { helpQaAnswerParseOf, helpSamePathOf } from "../lib/nox/help/qa";
-import { HELP_WIN_START, HELP_EVENT_STEPS, helpWinFootOf, helpWinFootEventOf, helpEventScreenOf, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct, type HelpWinState } from "../lib/nox/help/screen-win";
-import { helpScreenBtnLabelOf, helpScreenNameOf } from "../lib/nox/help/screen-name";
+import { helpWinStartOf, helpWinBackOf, HELP_WIN_START, HELP_EVENT_STEPS, helpWinFootOf, helpWinFootEventOf, helpEventScreenOf, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct, type HelpWinState } from "../lib/nox/help/screen-win";
+import { helpScreenAnonOf, helpScreenBtnLabelOf, helpScreenNameOf, HELP_LOGIN_BTN_LABEL, HELP_MINE_BTN_LABEL } from "../lib/nox/help/screen-name";
 import { helpInquiryAutoOf } from "../lib/nox/help/qa";
 
 let pass = 0;
@@ -43,11 +44,14 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
   ] });
   const r = helpScreenPicksOf(m, "/register");
   check("w(2) 選ぶ＝字 30 字まで・NX の形・だぶりは 1 つ・5 まで", r.length === HELP_PICK_MAX && r[0].字 === "会計できない" && r.every((x) => /^NX-\d{4}$/.test(x.問) && x.字.length <= 30) && new Set(r.map((x) => x.問)).size === r.length, r);
-  check("w(2b) 表に「選ぶ」が無い /shift は仮の 5 つ（選ぶ 5 つの字 5 節）", JSON.stringify(helpScreenPicksOf(m, "/shift")) === JSON.stringify(HELP_PICK_FALLBACK["/shift"]) && HELP_PICK_FALLBACK["/shift"].map((x) => x.問).join() === "NX-0636,NX-0635,NX-0234,NX-0248,NX-0236");
-  check("w(2c) /shift?tab=… でも /shift の 5 つ・無い画面と null は []", helpScreenPicksOf(m, "/shift?tab=roster").length === 5 && helpScreenPicksOf(m, "/customers").length === 0 && helpScreenPicksOf(null, "/register").length === 0 && helpScreenPicksOf(m, null).length === 0);
+  check("w(2b) ★段 2：仮の表（HELP_PICK_FALLBACK）は無い＝表に「選ぶ」が無い画面は []", !("HELP_PICK_FALLBACK" in entryMod) && helpScreenPicksOf(m, "/shift").length === 0);
+  check("w(2c) 無い画面と null は []", helpScreenPicksOf(m, "/shift?tab=roster").length === 0 && helpScreenPicksOf(m, "/customers").length === 0 && helpScreenPicksOf(null, "/register").length === 0 && helpScreenPicksOf(m, null).length === 0);
+  check("w(2f) ★段 2：build の「選ぶ」は番号を「番号」の欄に書く＝「問」と同じに読む", helpScreenPicksOf(helpScreenQaMapOf({ 画面: [{ 画面: "/x", 問: [], 選ぶ: [{ 番号: "NX-0370", 字: "自分の順位しか出ない" }] }] }), "/x").map((x) => x.問).join() === "NX-0370");
   const m2 = helpScreenQaMapOf({ 画面: [{ 画面: "/shift", 問: [], 選ぶ: [{ 字: "表の字", 問: "NX-0999" }] }] });
   check("w(2d) 表に「選ぶ」があれば表が勝つ（仮は読まない）・問が空でも行は残る", helpScreenPicksOf(m2, "/shift").map((x) => x.問).join() === "NX-0999");
-  check("w(2e) 仮の字は「キャスト」「スタッフ」で書く（黒服・子を使わない）", HELP_PICK_FALLBACK["/shift"].every((x) => !/黒服|子(が|を|の)/.test(x.字)));
+  const bm = JSON.parse(src("docs/manual/build/screen_map.json")) as { 画面: { 画面: string; 選ぶ?: { 字: string; 問: string }[] }[] };
+  const bmap = helpScreenQaMapOf(bm);
+  check("w(2e) ★段 2：build の screen_map は 37 画面・164 組・どの画面も 1〜5 組（読みの関数を通しても同じ数）", bm.画面.length === 37 && bm.画面.reduce((n, r) => n + (r.選ぶ ?? []).length, 0) === 164 && bm.画面.every((r) => { const k = helpScreenPicksOf(bmap, r.画面).length; return k >= 1 && k <= 5 && k === (r.選ぶ ?? []).length; }), bm.画面.length);
 }
 // w(3)
 {
@@ -58,16 +62,16 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
 }
 // w(4)
 check("w(4) 画面の名前とボタンの字", helpScreenNameOf("/shift")?.menu === "シフト" && helpScreenBtnLabelOf("シフト") === "シフトで分からない時はこちら" && helpScreenNameOf("/payroll?tab=attendance&who=staff")?.full === "給与 › 勤怠（スタッフ）"
-  && helpScreenNameOf("/login") === null && helpScreenNameOf("/kiosk") === null && helpScreenNameOf(null) === null);
+  && helpScreenNameOf("/login")?.menu === "ログイン" /* ★段 2 の決め 2 */ && helpScreenNameOf("/kiosk") === null && helpScreenNameOf(null) === null);
 // w(5)
 {
   const btn = src("components/nox/help/help-screen-btn.tsx");
   check("w(5) 入口は窓を開く button（a でない・target なし）・店の端末では出さない", /<button type="button" className="nox-help-screen-btn"/.test(btn) && !/<a |target=|HELP_NEWTAB_PROPS/.test(btn) && btn.includes("kioskNow(ref.current)") && btn.includes("<HelpScreenWin"));
   const ph = src("components/ui/page-head.tsx");
-  const withBtn = ["app/(manage)/shift/shift-board.tsx"];
+  const withBtn = ["analytics/analytics-board", "audit/audit-board", "billing/billing-board", "casts/casts-board", "customers/customers-board", "dashboard/dashboard-board", "master/master-board", "notices/notices-board", "receipts/receipts-board", "report/report-board", "shift/shift-board", "staff/staff-board"].map((f) => `app/(manage)/${f}.tsx`).sort(); // ★段 2（相談役 12/15）: 12 本
   const all = (function walk(d: string): string[] { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(`${d}/${e.name}`) : /\.tsx$/.test(e.name) ? [`${d}/${e.name}`] : []); })("app");
   const users = all.filter((f) => /<PageHead[^>]*\bhelpBtn\b/.test(src(f)));
-  check("w(5b) 段 1 はシフトだけ（PageHead の既定は false・helpBtn を渡すのは shift-board だけ）", ph.includes("helpBtn = false") && JSON.stringify(users) === JSON.stringify(withBtn), users);
+  check("w(5b) ★段 2：PageHead の既定は false のまま・helpBtn を渡すのは問のある 12 本だけ", ph.includes("helpBtn = false") && JSON.stringify([...users].sort()) === JSON.stringify(withBtn), users);
   check("w(5c) シフトの見出しの下の説明の字を消した", !src("app/(manage)/shift/shift-board.tsx").includes("申請、承認、出勤状況と人員充足をまとめて管理します。"));
   const win = src("components/nox/help/help-screen-win.tsx");
   check("w(5d) 窓の 4 段（list・answer・inquiry・done）と 2 つのボタン・答えの中身は箇所の［？］と同じ部品", ["data-help-screen-win-list", "data-help-screen-win-answer", "data-help-screen-win-done", "data-help-screen-win-none", "<HelpAnswerBody", "<HelpInquiryBody"].every((k) => win.includes(k)) && src("components/nox/help/help-q.tsx").includes("<HelpAnswerBody got={got} plan={plan} here="));
@@ -111,6 +115,40 @@ check("w(7) 760 以下は下からのシート（高さ 90vh・上の角だけ�
     && helpWinFootEventOf("solved", "err") === null && helpWinFootEventOf("solved", "loading") === null && helpWinFootEventOf("solved", "ok") === "answer_ok"
     && helpWinFootEventOf("inquiry", "err") === "inquiry_open" && helpWinFootEventOf("retry", "err") === null && helpWinFootEventOf("notsolved", "ok") === "answer_ng"
     && win2.includes("helpWinFootOf(gs)") && win2.includes('logHelpEvent(key.current, from, "answer_err", no)') && !/logHelpEvent\([^)]*"answer_ok"/.test(win2));
+}
+// ★ヘルプの窓 段 2（相談役 12/15・当てる形_ヘルプの窓_段2_1215.md の 8 節の決め）
+{
+  const bm2 = JSON.parse(src("docs/manual/build/screen_map.json")) as { 画面: { 画面: string; 選ぶ: unknown[] }[] };
+  const named = bm2.画面.filter((r) => helpScreenNameOf(r.画面));
+  check("w(9a) 名前を引ける画面＝37 のうち /kiosk を除く 36（35 画面＋/login）・/kiosk は null", named.length === 36 && helpScreenNameOf("/kiosk") === null && !!helpScreenNameOf("/login") && !!helpScreenNameOf("/setup"), bm2.画面.filter((r) => !helpScreenNameOf(r.画面)).map((r) => r.画面));
+  const one = helpWinStartOf([{ 問: "NX-0123" }]), many = helpWinStartOf([{ 問: "NX-0001" }, { 問: "NX-0002" }]);
+  check("w(9b) 決め 3：1 つだけの画面は答えから（戻るは無い・問い合わせから戻ると答え）・2 つ以上は一覧から", helpWinStepOf(one) === "answer" && one.pick === "NX-0123" && !helpWinBackOf(one)
+    && helpWinStepOf(helpWinNextOf(helpWinNextOf(one, { t: "inquiry" }), { t: "back" })) === "answer" && helpWinBackOf(helpWinNextOf(one, { t: "inquiry" })) && helpWinStepOf(many) === "list" && !helpWinBackOf(many)
+    && helpWinStepOf(helpWinNextOf(one, { t: "back" })) === "answer");
+  check("w(9c) 決め 1・2：ボタンの字（/login＝ログインできない時はこちら・/mine＝分からない時はこちら・ほかは ◯◯で分からない時はこちら）・ログインの前だけ記録を書かない",
+    helpScreenBtnLabelOf("ログイン", "/login") === HELP_LOGIN_BTN_LABEL && HELP_LOGIN_BTN_LABEL === "ログインできない時はこちら" && helpScreenBtnLabelOf("ホーム", "/mine") === HELP_MINE_BTN_LABEL && HELP_MINE_BTN_LABEL === "分からない時はこちら"
+    && helpScreenBtnLabelOf("ランキング", "/mine/ranking") === "ランキングで分からない時はこちら" && helpScreenBtnLabelOf("給与", "/payroll?who=staff") === "給与で分からない時はこちら"
+    && helpScreenAnonOf("/login") && !helpScreenAnonOf("/mine") && !helpScreenAnonOf(null));
+  const win = src("components/nox/help/help-screen-win.tsx"), btn = src("components/nox/help/help-screen-btn.tsx");
+  check("w(9d) 窓：始まりは helpWinStartOf・戻るは helpWinBackOf・anon の時は記録を送らない・1 つだけの時は開いた時に答えを読む",
+    win.includes("useState(() => helpWinStartOf(picks))") && win.includes("onBack={helpWinBackOf(st)") && win.includes("if (!anon) logHelpEvent0(...a)") && win.includes("if (s0.pick) {") && btn.includes("anon={helpScreenAnonOf(open)}"));
+  check("w(9e) 店の端末と本人セッションには出さない（置いてあっても）・0 の画面は出さない", btn.includes("kioskNow(ref.current)") && btn.includes('closest(\'[data-kiosk-person="1"]\')') && btn.includes("picks.length > 0 ?"));
+  const M = "app/(manage)/";
+  const pageHeadFiles = ["analytics/analytics-board", "audit/audit-board", "billing/billing-board", "casts/casts-board", "customers/customers-board", "dashboard/dashboard-board", "master/master-board", "notices/notices-board", "receipts/receipts-board", "report/report-board", "staff/staff-board", "shift/shift-board"];
+  const ph = pageHeadFiles.map((f) => ({ f, n: (src(M + f + ".tsx").match(/<PageHead (helpBtn |[^>]*\shelpBtn[\s/])/g) ?? []).length, all: (src(M + f + ".tsx").match(/<PageHead /g) ?? []).length }));
+  check("w(9f) 置き場（見出しの横）：12 本の PageHead に helpBtn（分析と顧客は 2 つとも）・給与はタブの行の右（一覧の見出しには付けない）", ph.every((x) => x.n >= 1 && x.n === x.all) && ph.reduce((a, x) => a + x.n, 0) === 14
+    && /<span style=\{\{ marginLeft: "auto" \}\}><HelpScreenBtn \/><\/span>/.test(src(M + "payroll/page.tsx")) && !src(M + "payroll/payroll-list.tsx").includes("<PageHead helpBtn"), ph);
+  const mph = src(M + "master/master-page-head.tsx"), sub = src(M + "master/master-subnav.tsx");
+  check("w(9g) 置き場（マスタ）：MasterPageHead の題の行に入口・説明は任意・報酬設定はタブの行の右の端（/master/cast-comp だけ）・店舗設定は問の無いタブ（レジ・税と請求・LINE）だけ説明を残す",
+    mph.includes("<HelpScreenBtn />") && mph.includes("{desc && <p className=\"desc\">{desc}</p>}") && sub.includes('startsWith("/master/cast-comp") && <span') && sub.includes("<HelpScreenBtn />")
+    && src(M + "master/store-profile/page.tsx").includes('new Set(["register", "tax", "line"])') && src(M + "master/store-profile/page.tsx").includes("desc={STORE_PROFILE_KEEP_DESC.has(tab) ? head.desc : undefined}"));
+  const reg = src(M + "register/register-board.tsx"), mine = src("app/mine/page.tsx"), rk = src("app/mine/ranking/page.tsx"), su = src(M + "setup/setup-wizard.tsx"), lg = src("app/login/page.tsx");
+  check("w(9h) 置き場（見出しの無い画面）：レジの床の上の段の右の末・/mine は名前のカードの下に 1 行の幅・ランキングは見出しの右・初期設定は段の題の行の右（9 段）・/login はフォームの外に 1 行の幅",
+    reg.includes('data-help-floor="1"><HelpScreenBtn /></span>') && /<PhotoCard [^\n]*\/>\n\s*<HelpScreenBtn variant="block" \/>/.test(mine) && rk.includes("<HelpScreenBtn /></div>")
+    && (su.match(/<h2>[^<]*<\/h2><HelpScreenBtn \/>/g) ?? []).length === 9 && lg.indexOf('data-login-help="1"><HelpScreenBtn variant="block" />') > lg.indexOf("</form>") && lg.indexOf("</form>") > 0);
+  const gone = [["app/(manage)/analytics/analytics-board.tsx","確定した営業データを比較し、"],["app/(manage)/analytics/analytics-board.tsx","確定した営業データを比較し、"],["app/(manage)/audit/audit-board.tsx","会計・権限・機微情報へのアク"],["app/(manage)/billing/billing-board.tsx","ご利用プランと支払方法、請求"],["app/(manage)/casts/casts-board.tsx","在籍・待遇・実績・アカウント"],["app/(manage)/customers/customers-board.tsx","店の全キープボトル。タグ名・"],["app/(manage)/customers/customers-board.tsx","来店履歴、担当キャスト、ボト"],["app/(manage)/dashboard/dashboard-board.tsx","本日の出勤・同伴、今月の売上"],["app/(manage)/master/categories/categories-board.tsx","レジ・キオスクの商品タイルの"],["app/(manage)/master/inquiry/inquiry-board.tsx","要望・不具合・質問・店舗の追"],["app/(manage)/master/master-board.tsx","店舗の料金・席・営業・報酬・"],["app/(manage)/master/products/products-board.tsx","販売価格・原価・在庫・有効状"],["app/(manage)/master/seats/seats-board.tsx","卓／カウンター／VIP の登"],["app/(manage)/master/stock/stock-board.tsx","棚卸しは実数を入力すると差分"],["app/(manage)/master/system/page.tsx","店舗端末、操作権限、印刷、機"],["app/(manage)/notices/notices-board.tsx","店舗の連絡をスタッフ・キャス"],["app/(manage)/payroll/payroll-list.tsx","店舗×期間ごとの確定状況・支"],["app/(manage)/receipts/receipts-board.tsx","発行台帳（正式領収書＝レジの"],["app/(manage)/report/report-board.tsx","営業日の締め、月次集計、売掛"],["app/(manage)/staff/staff-board.tsx","スタッフ・店長の権限と在籍を"]] as [string, string][];
+  check("w(9i) 見出しの下の説明の字 21 か所を消した（段 1 のシフトと合わせて 22）", gone.length === 20 && gone.every(([f, t]) => !src(f).includes(t)) && !src(M + "shift/shift-board.tsx").includes("申請、承認、出勤状況と人員充足をまとめて管理します。")
+    && src(M + "report/report-board.tsx").includes('desc={canClose ? undefined : "締めは店長が行います。"}') /* 断りの 1 文は残す */, gone.filter(([f, t]) => src(f).includes(t)));
 }
 if (fails.length) { console.error(`verify:nox-help-win NG (${fails.length}/${pass + fails.length})`); for (const f of fails) console.error("  ✗ " + f); process.exit(1); }
 console.log(`verify:nox-help-win OK (${pass} checks)`);

@@ -40,7 +40,7 @@ export function helpScreenArticlesOf(map: unknown, pathname: string, search = ""
   };
   const pick = (path: string) => {
     const hits = rows.filter((r) => r && typeof r.画面 === "string" && keyOk(r.画面, path));
-    hits.sort((a, b) => Number(b.画面.includes("?")) - Number(a.画面.includes("?"))); // 札の合う方を先に
+    hits.sort((a, b) => helpKeyQn(b.画面) - helpKeyQn(a.画面)) /* ★段 2: 札の数の多い行を先に（?tab=attendance&who=staff が ?tab=attendance に負けない） */; // 札の合う方を先に
     return hits[0];
   };
   let path = pathname.replace(/\/+$/, "") || "/";
@@ -74,23 +74,16 @@ export const HELP_PICK_TEXT_MAX = 30;
 export type HelpScreenQaMap = { 画面: { 画面: string; 問: string[]; 選ぶ?: HelpPick[] }[] };
 /** 「選ぶ」の 1 行を確かめる（字は 1〜30 字・番号は NX-dddd）。合わない行は捨てる */
 const pickOf = (x: unknown): HelpPick | null => {
-  const o = x as { 字?: unknown; 問?: unknown } | null;
-  if (!o || typeof o.字 !== "string" || typeof o.問 !== "string") return null;
+  const o = x as { 字?: unknown; 問?: unknown; 番号?: unknown } | null;
+  const no = typeof o?.問 === "string" ? o.問 : typeof o?.番号 === "string" ? o.番号 : null; // ★段 2（12/15）: build の screen_map は番号を「番号」の欄に書く（段 1 は「問」を待っていた＝どちらも読む）
+  if (!o || typeof o.字 !== "string" || !no) return null;
   const t = o.字.trim();
-  return t.length >= 1 && t.length <= HELP_PICK_TEXT_MAX && /^NX-\d{4}$/.test(o.問) ? { 字: t, 問: o.問 } : null;
+  return t.length >= 1 && t.length <= HELP_PICK_TEXT_MAX && /^NX-\d{4}$/.test(no) ? { 字: t, 問: no } : null;
 };
-/** ★段 1：build に「選ぶ」の欄が入るまでの仮（/shift だけ・docs/manual/選ぶ 5 つの字_2026-12-14.md の 5 節・12/14 18:0x の版）。
- *  build の表に「選ぶ」がある画面は表が勝つ（この仮は読まない）。欄が入ったら消す（検査 help-win が見張る） */
-export const HELP_PICK_FALLBACK: Readonly<Record<string, readonly HelpPick[]>> = {
-  "/shift": [
-    { 字: "シフトが組めない", 問: "NX-0636" },
-    { 字: "キャストが希望を出せない", 問: "NX-0635" },
-    { 字: "人が足りない日がある", 問: "NX-0234" },
-    { 字: "予定外のキャストが来た", 問: "NX-0248" },
-    { 字: "決まった時間を変えたい", 問: "NX-0236" },
-  ],
-};
+/** ★ヘルプの窓 段 2（相談役 12/15）: 段 1 の仮の表（HELP_PICK_FALLBACK）は外した＝「選ぶ」は build の screen_map.json の欄だけを読む。欄の無い画面は入口を出さない */
 const NX = /^NX-\d{4}$/;
+/** 道の行の札（? の後ろ）の数 */
+const helpKeyQn = (key: string): number => { const q = key.split("?")[1]; return q ? [...new URLSearchParams(q)].length : 0; };
 /** screen_map.json（{ 作った日, 画面: [{ 画面, 記事, 問? }] }）→ 道 → 問の表（「問」を持つ行だけ・番号は NX-dddd だけ・だぶりは 1 つ）。無い・形の違いは空の表 */
 export function helpScreenQaMapOf(src: unknown): HelpScreenQaMap {
   const rows = (src as { 画面?: unknown } | null)?.画面;
@@ -112,11 +105,11 @@ export function helpScreenQaOf(map: unknown, from: string | null): string[] {
   const [path, q = ""] = from.split("?");
   const sp = new URLSearchParams(q);
   const keyOk = (key: string) => { const [p, kq] = key.split("?"); if (p !== path) return false; return !kq || [...new URLSearchParams(kq)].every(([k, v]) => sp.get(k) === v); };
-  const hits = rows.filter((r) => r && typeof r.画面 === "string" && Array.isArray(r.問) && keyOk(r.画面)).sort((a, b) => Number(b.画面.includes("?")) - Number(a.画面.includes("?")));
+  const hits = rows.filter((r) => r && typeof r.画面 === "string" && Array.isArray(r.問) && keyOk(r.画面)).sort((a, b) => helpKeyQn(b.画面) - helpKeyQn(a.画面)) /* ★段 2: 札の数の多い行を先に（?tab=attendance&who=staff が ?tab=attendance に負けない） */;
   return hits[0] ? [...new Set(hits[0].問.filter((x) => typeof x === "string" && NX.test(x)))] : [];
 }
 
-/** ★ヘルプの窓 段 1: 今の画面の「選ぶ」（その画面の道の行だけ・?の付いた行は札が全部合う時だけ）。表に無ければ仮（HELP_PICK_FALLBACK）の道で引く。無い時は [] */
+/** ★ヘルプの窓 段 1→段 2: 今の画面の「選ぶ」（その画面の道の行だけ・?の付いた行は札が全部合う時だけ）。表に無い時は []（段 2 で仮の表は外した） */
 export function helpScreenPicksOf(map: unknown, from: string | null): HelpPick[] {
   if (!from) return [];
   const [path, q = ""] = from.split("#")[0].split("?");
@@ -124,10 +117,10 @@ export function helpScreenPicksOf(map: unknown, from: string | null): HelpPick[]
   if (Array.isArray(rows)) {
     const sp = new URLSearchParams(q);
     const keyOk = (key: string) => { const [p, kq] = key.split("?"); if (p !== path) return false; return !kq || [...new URLSearchParams(kq)].every(([k, v]) => sp.get(k) === v); };
-    const hit = rows.filter((r) => r && typeof r.画面 === "string" && Array.isArray(r.選ぶ) && r.選ぶ.length > 0 && keyOk(r.画面)).sort((a, b) => Number(b.画面.includes("?")) - Number(a.画面.includes("?")))[0];
+    const hit = rows.filter((r) => r && typeof r.画面 === "string" && Array.isArray(r.選ぶ) && r.選ぶ.length > 0 && keyOk(r.画面)).sort((a, b) => helpKeyQn(b.画面) - helpKeyQn(a.画面)) /* ★段 2: 札の数の多い行を先に（?tab=attendance&who=staff が ?tab=attendance に負けない） */[0];
     if (hit?.選ぶ) return hit.選ぶ.map(pickOf).filter((x): x is HelpPick => x !== null).slice(0, HELP_PICK_MAX);
   }
-  return [...(HELP_PICK_FALLBACK[path] ?? [])];
+  return [];
 }
 
 /** 初期設定の STEP 2〜8 の短い記事への入口（相談役 12/10 夜便・記事の中身は作らない）。

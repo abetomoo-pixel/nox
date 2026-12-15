@@ -9,6 +9,7 @@ import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基�
 import { castRankingModeOf } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: off／self／top
 import { createAdminClient } from "@/lib/supabase/admin"; // ★279: 「自分の順位のみ」の店の「N 人中」の人数だけをサーバで数える（名前・件数は読まない）
 import { rankTotalOf, rankTotalSuffixOf } from "@/lib/nox/mine/rank-total"; // ★279
+import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2: 見出しの右（選ぶ物が 1 つ＝押すと答えを直に）
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +65,7 @@ export default async function RankingPage({ searchParams }: { searchParams?: Pro
   return (
     <div>
       <div style={{ margin: "2px 0 14px" }}>
-        <h1 style={t.pheadH1}>ランキング（{period}）</h1>
+        <div className="nox-pagehead-titlerow"><h1 style={t.pheadH1}>ランキング（{period}）</h1><HelpScreenBtn /></div>
         <p style={t.pheadP}>{axis === "sales" ? "売上（按分）によるランキングです。" : "指名件数によるランキングです。"}{axis === "sales" ? "表は自分の 1 行だけです（ほかの人の額は出ません）。" : rankMode === "self" ? `（自分の順位のみ${castTotal === null ? "" : `・${castTotal}人中`}）` : ""}</p>{/* ★裁定363: 既定＝売上 */}{/* ★裁定346: self は他人の名前を出さない */}
         {/* ★2026-11-18 夜（相談役 ⑥ C-3）: 切り替えは小さいリンクをやめ「売上｜指名」のタブ（.nox-segtabs・URL の ?axis=nom は今までどおり） */}
         <div className="nox-segtabs" role="tablist" aria-label="ランキングの指標" data-rank-axis={axis} style={{ marginTop: 10 }}>

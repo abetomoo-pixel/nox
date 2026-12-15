@@ -11,8 +11,8 @@ import { HelpAnswerBody, HELP_Q_CSS, type HelpGot } from "@/components/nox/help/
 import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
 import { helpOpenPlanOf } from "@/lib/nox/help/qa";
 import type { HelpPick } from "@/lib/nox/help/entry";
-import { HELP_WIN_START, HELP_WIN_CLOSE, HELP_WIN_DONE_TEXT, HELP_WIN_NONE, HELP_WIN_NOT_SOLVED, HELP_WIN_SOLVED, HELP_WIN_RETRY, HELP_WIN_INQUIRY, helpWinFootOf, helpWinFootEventOf, type HelpWinFootBtn, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct } from "@/lib/nox/help/screen-win";
-import { logHelpEvent, newHelpSessionKey } from "@/lib/nox/help/events";
+import { helpWinStartOf, helpWinBackOf, HELP_WIN_CLOSE, HELP_WIN_DONE_TEXT, HELP_WIN_NONE, HELP_WIN_NOT_SOLVED, HELP_WIN_SOLVED, HELP_WIN_RETRY, HELP_WIN_INQUIRY, helpWinFootOf, helpWinFootEventOf, type HelpWinFootBtn, helpPickLineOf, helpWinNextOf, helpWinStepOf, helpWinTitleOf, type HelpWinAct } from "@/lib/nox/help/screen-win";
+import { logHelpEvent as logHelpEvent0, newHelpSessionKey } from "@/lib/nox/help/events";
 
 export const HELP_SCREEN_WIN_CSS = `
 .nox-help-pick-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -27,13 +27,18 @@ export const HELP_SCREEN_WIN_CSS = `
 .nox-help-win-done { margin: 18px 0 8px; font-size: 15px; color: var(--ink); text-align: center; }
 `;
 
-export default function HelpScreenWin({ menu, from, picks, onClose }: { menu: string; from: string; picks: HelpPick[]; onClose: () => void }) {
-  const [st, setSt] = useState(HELP_WIN_START);
+export default function HelpScreenWin({ menu, from, picks, anon = false, onClose }: { menu: string; from: string; picks: HelpPick[]; /** ★段 2 の決め 2: ログインの前（/login）＝記録を書かない */ anon?: boolean; onClose: () => void }) {
+  const [st, setSt] = useState(() => helpWinStartOf(picks)); // ★段 2 の決め 3: 1 つだけの画面は答えから
+  const logHelpEvent: typeof logHelpEvent0 = (...a) => { if (!anon) logHelpEvent0(...a); };
   const [got, setGot] = useState<HelpGot>("loading");
   const [session, loadSession] = useHelpSession();
   const key = useRef(newHelpSessionKey());
   const step = helpWinStepOf(st);
-  useEffect(() => { loadSession(); logHelpEvent(key.current, from, "open"); }, [loadSession, from]);
+  useEffect(() => {
+    loadSession(); logHelpEvent(key.current, from, "open");
+    const s0 = helpWinStartOf(picks); if (s0.pick) { logHelpEvent(key.current, from, "pick", s0.pick); load(s0.pick); } // ★段 2: 1 つだけの画面は開いた時に答えを読む
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 開いた時に 1 回だけ
+  }, []);
   const act = useCallback((a: HelpWinAct) => setSt((s) => helpWinNextOf(s, a)), []);
   const load = (no: string) => {
     setGot("loading");
@@ -51,7 +56,7 @@ export default function HelpScreenWin({ menu, from, picks, onClose }: { menu: st
   const plan = ok ? helpOpenPlanOf(ok.a.画面, sess) : null;
   const picked = picks.find((p) => p.問 === st.pick) ?? null;
   return (
-    <HelpWin kind={"screen-" + step} title={helpWinTitleOf(step, menu, picked?.字 ?? null)} onClose={close} onBack={step === "answer" || step === "inquiry" ? () => act({ t: "back" }) : null}>
+    <HelpWin kind={"screen-" + step} title={helpWinTitleOf(step, menu, picked?.字 ?? null)} onClose={close} onBack={helpWinBackOf(st) ? () => act({ t: "back" }) : null}>
       <style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS + HELP_SCREEN_WIN_CSS }} />
       {step === "list" && (
         <div data-help-screen-win-list={picks.length}>

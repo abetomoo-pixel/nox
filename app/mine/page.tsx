@@ -66,6 +66,7 @@ import { dayAdjAppliesOf } from "@/lib/nox/punch/day-window"; // ★起票170
 import { mig0201iOn } from "@/lib/nox/rules-0175/flag"; // ★0201i（裁定486）: ホームの件数（未確認・未回答）と出欠の予定
 import { noticeHomePendingTextOf, noticePendingCountOf, rsvpEventsOf, type MyResponse, type RsvpAnswer } from "@/lib/nox/notices/response";
 import { noticeVisibleToCastOf as noticeVisOf0201i } from "@/lib/nox/people/notify-text";
+import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2（相談役 12/15 の決め 1）: 名前のカードの下に字の付いたボタン（1 行の幅）
 import { castPunchOffOf, opsProfileOf } from "@/lib/nox/store/ops-profile"; // ★0164（便 W5-2b）: punch_methods.self の出し分け // ★裁定326 追補3（便 M1-4）: 打刻カードの 3 状態（todayPunches から＝新規 fetch 0）
 
 export const dynamic = "force-dynamic";
@@ -353,6 +354,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
       {!deniedText && !regNav.show && regNav.note && <PunchPending attr="register-note"><p data-mine-register-note={regNav.reason ?? ""} style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--sub)" }}>{regNav.note}</p></PunchPending>}{/* ★便 M5 M-44: ナビにレジが無い理由（1 行・控えめ） */}{/* ★便 M5 M-40 (c): /register を通さなかった理由（layout の ?denied=register&why=…） */}
       {showContractAck && <ContractAckGate lines={termsLines} />}{/* ★0162 ★4（便 M5-2）: 初回表示の契約確認＝記録済みは出さない・rev 更新で再表示 ★便 M5 M-33: 本文＝基本条件の要約 */}
       <PhotoCard storeName={myStore?.name as string | undefined} />
+      <HelpScreenBtn variant="block" />
       {rules0175On() && mig0185On() && (<div style={{ margin: "-4px 0 10px", display: "flex", justifyContent: "flex-end" }}><Link href="/kq" style={{ ...t.btnGhost, ...t.btnSm, textDecoration: "none" }} data-kq-entry="1">キオスクを開く（QR を読む）</Link></div>)}{/* ★QR 便（裁定423 変更）: キオスクの QR をスマホで読む入口（旧＝スマホに QR を出す全画面は撤去）。フラグ false＝出ない */}
 
       {/* 段M2: 打刻はスマホで一番使うのでヘッダ直後へ（section の中身・PunchActions・最終打刻の

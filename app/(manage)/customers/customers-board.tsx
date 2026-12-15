@@ -378,7 +378,7 @@ export default function CustomersBoard({
   if (rules0175On() && view === "keeps") {
     return (
       <div className="nox-mv1 nox-mv1-m">
-        <PageHead eyebrow="CUSTOMER MANAGEMENT" title="顧客管理" desc="店の全キープボトル。タグ名・顧客名・ボトル名で検索できます。行を押すと顧客のキープの節へ。" />
+        <PageHead helpBtn eyebrow="CUSTOMER MANAGEMENT" title="顧客管理" />
         {viewTabs}
         <KeepList storeId={isOwner ? (storeSel || null) : myStoreId} casts={casts} />
       </div>
@@ -388,8 +388,8 @@ export default function CustomersBoard({
   return (
     <div className="nox-mv1 nox-mv1-m">
       {/* 段0R 第2陣: モック .head を新シェルの nox-hero へ（/master・/home・/casts と同基準） */}
-      <PageHead eyebrow="CUSTOMER MANAGEMENT" title="顧客管理"
-        desc="来店履歴、担当キャスト、ボトルキープ、好みを一元管理します。" />
+      <PageHead helpBtn eyebrow="CUSTOMER MANAGEMENT" title="顧客管理"
+        />
       {viewTabs}{/* ★連続便 3 追補 P-9 */}
 
       {/* 段U2: KPI 帯＝すべて customer_list_summary の再掲（新規集計ゼロ）。

@@ -86,6 +86,7 @@ import { SET_GROUP_PAID_JA, LEAVE_REMOVE_COPY_PAID_JA, LEAVE_REMOVE_COPY_TIME_JA
 import { canExtendOf, canSwitchToExtendOf, extButtonsOf, timeEndOf, defaultOpenCategoryOf, firstVisitBadgeOf, firstVisitErrJa, overdueTablesOf, visitNoteOf, type FirstVisitTone } from "@/lib/nox/register/first-visit"; // ★0210
 import { OPEN_LOCKED_LINE, OPEN_VISITED_STATE } from "@/lib/nox/register/open-text"; // ★字の便 2
 import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2
+import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2
 import { specialOpenStepOf, priceDowChoicesOf, DOW_JA, SPECIAL_OPEN_ASK, SPECIAL_OPEN_DOW_ASK, SPECIAL_CLOSED_NOTE } from "@/lib/nox/business-hours-special"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 type Seat = { id: string; name: string; kind: string | null; store_id: string };
 // 純増⑦（mig0063）: category_id でタイルをカテゴリ別に束ねる（未登録店は type 別へフォールバック）
@@ -4889,6 +4890,7 @@ export default function RegisterBoard({
           <span style={{ fontSize: 11.5, fontWeight: 400, color: "var(--v2-muted)" }}>
             使用中 <span className="num" style={{ color: "var(--v2-text)" }}>{Object.keys(openMap).length}</span> / {seats.length}卓
           </span>
+          <span style={{ marginLeft: "auto" }} data-help-floor="1"><HelpScreenBtn /></span>{/* ★ヘルプの窓 段 2（相談役 12/15）: レジの床は上の段の右の末（卓を開いた窓の中は箇所の［？］） */}
         </h2>
         {mig0210On() && (() => { // ★0210（起票140）: 時間の卓（時間で終わりの初回の卓で時間を過ぎた卓）＝押すとその卓
           const od = overdueTablesOf(seats.filter((s) => openStarted[s.id] && openTime[s.id]).map((s) => ({ seat: s, firstVisit: openTime[s.id].firstVisit, timeEnd: openTime[s.id].timeEnd, startedAtMs: new Date(openStarted[s.id]).getTime(), setMin: openTime[s.id].setMin })), nowMs);

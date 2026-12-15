@@ -5,6 +5,12 @@ export type HelpWinStep = "list" | "answer" | "inquiry" | "done";
 export type HelpWinState = { stack: HelpWinStep[]; pick: string | null };
 export type HelpWinAct = { t: "pick"; no: string } | { t: "solved" } | { t: "inquiry" } | { t: "back" };
 export const HELP_WIN_START: HelpWinState = { stack: ["list"], pick: null };
+/** ★ヘルプの窓 段 2（相談役 12/15 の決め 3）: 選ぶ物が 1 つだけの画面は一覧を出さず答えから始める（戻るは無い＝一覧が無い）。0 は入口を出さない＝ここへ来ない */
+export function helpWinStartOf(picks: readonly { 問: string }[]): HelpWinState {
+  return picks.length === 1 && /^NX-\d{4}$/.test(picks[0].問) ? { stack: ["answer"], pick: picks[0].問 } : HELP_WIN_START;
+}
+/** 戻るを出すか（積みが 2 段以上の時だけ・1 つだけの画面の答えの段には無い） */
+export const helpWinBackOf = (s: HelpWinState): boolean => s.stack.length > 1 && helpWinStepOf(s) !== "done";
 export const helpWinStepOf = (s: HelpWinState): HelpWinStep => s.stack[s.stack.length - 1] ?? "list";
 export function helpWinNextOf(s: HelpWinState, a: HelpWinAct): HelpWinState {
   const now = helpWinStepOf(s);

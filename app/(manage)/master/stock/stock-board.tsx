@@ -153,7 +153,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
       <MasterPageHead
         eyebrow="INVENTORY LEDGER"
         title="在庫（棚卸し・履歴）"
-        desc="棚卸しは実数を入力すると差分を自動計算して記録します。入荷は商品ページの行から、売上による減算は注文した時点で自動で入ります。"
+       
       />
       {/* ★裁定330（便 MC1）: 発注推奨の警告はマスタトップから在庫画面へ（判定＝reorder_point・0 件なら出さない・文言は旧トップと同じ） */}
       {/* ★2026-11-18 夜（相談役 ⑥ C-2）: 件数に加えて、足りない順に先頭 3 件の「商品名 現在庫／基準」・残りは「ほか n 件」 */}

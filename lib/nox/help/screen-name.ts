@@ -1,7 +1,7 @@
 // ★字の便 1b（Agoora 12/14）: 画面の名前（ヘルプの入口のボタンの字と、/help の頭の「◯◯ の質問」の見出し）。純関数・DB を知らない。
 //   menu＝メニューの名前（ボタンの字「◯◯で分からない時はこちら」）。full＝タブまでの名前（/help の頭の見出し「◯◯ の質問」）。
 //   名前はメニューと同じ字（(manage)/layout.tsx・app/mine/layout.tsx のナビ・マスタは lib/nox/master/nav.ts の MASTER_NAV）。
-//   引けない道（/login・/kiosk・/setup など、メニューに無い画面）は null＝ボタンを出さない・/help の頭の節も出さない。
+//   引けない道（/kiosk など、メニューに無い画面）は null＝ボタンを出さない。★段 2（12/15）: /setup と /login は名前を持つ（入口を置く）。
 import { resolveMasterNav } from "@/lib/nox/master/nav";
 import { SHIFT_VIEWS, viewOfTab, tabFromSearch } from "@/lib/nox/shift/tabs";
 
@@ -26,6 +26,8 @@ export const HELP_MENU_NAME: Readonly<Record<string, string>> = {
   "/mine": "ホーム",
   "/mine/ranking": "ランキング",
   "/mine/notices": "お知らせ",
+  "/setup": "初期設定", // ★ヘルプの窓 段 2（相談役 12/15）: 見出しの無い画面にも入口（段の題の行の右）
+  "/login": "ログイン", // ★段 2 の決め 2: ログインの画面にも入口（ログインしていなくても開ける・記録は書かない）
 };
 /** マスタの下でナビの表（MASTER_NAV）に無い入口（アプリの中の字「マスタ › 運営への問い合わせ」と同じ） */
 const MASTER_EXTRA: Readonly<Record<string, string>> = { "/master/inquiry": "運営への問い合わせ" };
@@ -63,7 +65,17 @@ export function helpScreenNameOf(from: string | null | undefined): HelpScreenNam
 }
 
 /** ボタンの字（Agoora 12/14・頭に［？］の印・字は「◯◯で分からない時はこちら」） */
-export const helpScreenBtnLabelOf = (menu: string): string => `${menu}で分からない時はこちら`;
+export const helpScreenBtnLabelOf = (menu: string, from: string | null = null): string => {
+  const p = (from ?? "").split("?")[0].replace(/\/+$/, "");
+  if (p === "/login") return HELP_LOGIN_BTN_LABEL; // ★段 2 の決め 2
+  if (p === "/mine") return HELP_MINE_BTN_LABEL; // ★段 2 の決め 1（名前のカードの下・1 行の幅）
+  return `${menu}で分からない時はこちら`;
+};
+/** ★ヘルプの窓 段 2（相談役 12/15 の決め 1・2）: /login と /mine のボタンの字 */
+export const HELP_LOGIN_BTN_LABEL = "ログインできない時はこちら";
+export const HELP_MINE_BTN_LABEL = "分からない時はこちら";
+/** ログインの前の画面（記録を書かない・問い合わせはログインなしの形） */
+export const helpScreenAnonOf = (from: string | null): boolean => ((from ?? "").split("?")[0].replace(/\/+$/, "") === "/login");
 /** /help の頭の見出しと「すべて見る」の字 */
 export const helpScreenQaTitleOf = (full: string): string => `${full} の質問`;
 export const helpScreenQaAllLabelOf = (full: string, n: number): string => `${full} の質問をすべて見る（${n} 問）`;

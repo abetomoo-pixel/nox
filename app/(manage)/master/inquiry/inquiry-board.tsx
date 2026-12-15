@@ -97,7 +97,7 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
 
   return (
     <div data-inquiry-board="1">
-      <MasterPageHead title="運営への問い合わせ" count={rows.length} desc="要望・不具合・質問・店舗の追加の依頼を NOX の運営に送れます。運営の返事は要承認（🔔）に届きます。" />
+      <MasterPageHead title="運営への問い合わせ" count={rows.length} />
       {pts && <p style={{ margin: "0 0 12px", fontSize: 14 }} data-inquiry-points={pts.now}>ポイント <b className="num">{ptsText}</b></p>}{/* オーナーだけ・区切りの意味の文は段 1 では出さない */}
 
       {isDemo ? <div style={{ marginBottom: 12 }}><Message kind="warn">{INQUIRY_DEMO_NOTE}</Message></div> : (

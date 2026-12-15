@@ -248,8 +248,8 @@ export default function AuditBoard({ users, stores }: {
   return (
     <div className="nox-mv1 nox-mv1-sm">
       {/* 段0R 第3陣: ヘッダを新シェルの nox-hero へ（他画面と同基準・表示のみ） */}
-      <PageHead eyebrow="AUDIT & COMPLIANCE" title="監査・操作履歴"
-        desc="会計・権限・機微情報へのアクセスを、変更前後を含めて追跡します。" />
+      <PageHead helpBtn eyebrow="AUDIT & COMPLIANCE" title="監査・操作履歴"
+        />
 
       {/* ★DP-R 第4弾: 改ざん防止バナー（モック冒頭）。**事実の表記のみ**＝audit_logs は
           INSERT/UPDATE/DELETE ポリシーを持たず、書込は audit_log_write（内部専用・4ロール revoke）

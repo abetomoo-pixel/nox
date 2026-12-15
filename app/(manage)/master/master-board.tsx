@@ -88,8 +88,8 @@ export default function MasterBoard({ storeId = null, showSupport = false, showI
   return (
     <div className="nox-mv1">
       {/* aaa .hero＝ページ名＋説明＋検索（★MC1: 入口・タブ名で検索） */}
-      <PageHead eyebrow="MASTER SETTINGS" title="マスタ"
-        desc="店舗の料金・席・営業・報酬・端末など、全画面が参照する設定です。入出庫や在庫履歴の確認は営業メニューの「在庫」で行います。"
+      <PageHead helpBtn eyebrow="MASTER SETTINGS" title="マスタ"
+       
         right={<><input className="nox-search" value={hubSearch} onChange={(e) => setHubSearch(e.target.value)}
           placeholder="設定を検索（商品・端末など）" aria-label="設定を検索" /></>} />
 

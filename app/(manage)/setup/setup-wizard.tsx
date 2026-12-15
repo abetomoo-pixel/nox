@@ -8,6 +8,7 @@
 //   UI 規約 238〜244・新トークン 0。書込は既存 RPC（v5.ts の計画）＋route 3 本（/api/staff/create・/api/kiosk/provision・/api/cast/invite）。
 import HelpEntry from "@/components/nox/help/help-entry"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）: 上の帯の「？」（完了画面も同じ帯）
 import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21）: ⓘ を箇所の［？］へ（問の番号が無い箇所は今の ⓘ のまま）
+import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2（相談役 12/15）: 初期設定は段の題の行の右（段を進めても同じ所）
 import { HelpSetupStepLink } from "@/components/nox/help/help-newtab"; // ★同: STEP 2〜8 の見出しの下の短い記事への入口
 import { applyMenuTemplate, menuTemplatesFor, tplStartBlockedOf, type TplConfirm } from "@/lib/nox/setup/menu-template"; // ★便 M6
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
@@ -426,7 +427,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 1 お店 ── */}
       {S.step === 0 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>お店について</h2><p>業態を選ぶと、席・料金・メニュー・待遇・会計の初期値がその業態の一般的な形で入ります。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>お店について</h2><HelpScreenBtn /></div><p>業態を選ぶと、席・料金・メニュー・待遇・会計の初期値がその業態の一般的な形で入ります。</p></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>お店のタイプ</h3>
           <p style={lead} data-setup-type-lead="1">{lockedType ? "業態はお申し込みのときの値です。変えるときは運営へご連絡ください。" : "選び直すときは、入力した内容を入れ替えるか確認します。"}</p>
@@ -472,7 +473,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 2 席・卓 ── */}
       {S.step === 1 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>席・卓</h2><p>レジで開く単位です。数を入れると名前を自動で付けます（あとで 1 つずつ名前を変えられます）。</p><HelpSetupStepLink step={2} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>席・卓</h2><HelpScreenBtn /></div><p>レジで開く単位です。数を入れると名前を自動で付けます（あとで 1 つずつ名前を変えられます）。</p><HelpSetupStepLink step={2} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>席の数</h3>
           <div style={grid(220)}>
@@ -487,7 +488,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 3 料金 ── */}
       {S.step === 2 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>料金</h2><p>{v5TypeName(type)}の一般的な料金で入っています。金額はそのまま直せます。</p><HelpSetupStepLink step={3} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>料金</h2><HelpScreenBtn /></div><p>{v5TypeName(type)}の一般的な料金で入っています。金額はそのまま直せます。</p><HelpSetupStepLink step={3} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>セット料金のルール</h3>
           <p style={lead}>時間帯・曜日・席種ごと。上ほど優先されます。</p>
@@ -562,7 +563,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 4 メニュー ── */}
       {S.step === 3 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>メニュー</h2><p>{v5TypeName(type)}でよく出る商品を入れています。使わない物はチェックを外すだけ。値段・バックはそのまま直せます。</p><HelpSetupStepLink step={4} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>メニュー</h2><HelpScreenBtn /></div><p>{v5TypeName(type)}でよく出る商品を入れています。使わない物はチェックを外すだけ。値段・バックはそのまま直せます。</p><HelpSetupStepLink step={4} /></div>
           <section className="nox-cardtop" style={card}>
           <Message kind="info">いま {menuCount(S)} 品がレジに出ます。キャストのバックは商品ごとに「円（固定額）」か「%（値段に対する率）」を選べます。初期値はキャストドリンク・ボトル＝円、シャンパン＝%。次の「キャスト待遇」の率で入れ直せます。</Message>
           {S.menu.map((c, ci) => (
@@ -597,7 +598,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 5 キャスト待遇 ── */}
       {S.step === 4 && (() => { const p = S.pay, b = S.back, pr = S.payroll; const axes: [keyof V5State["normaAxes"], string, string, string, string][] = [["days", "出勤日数", "不足 1 日ごと", "円／日", "日／月"], ["hon", "本指名", "不足 1 件ごと", "円／件", "件／月"], ["dohan", "同伴", "不足 1 回ごと", "円／回", "回／月"], ["sales", "売上", "不足 1 万円ごと", "円／1 万円", "円／月"]]; return (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>キャスト待遇</h2><p>使う仕組みを選び、選んだものだけ数字を入れます。細かい設定はあとでマスタの待遇プランから。</p><HelpSetupStepLink step={5} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>キャスト待遇</h2><HelpScreenBtn /></div><p>使う仕組みを選び、選んだものだけ数字を入れます。細かい設定はあとでマスタの待遇プランから。</p><HelpSetupStepLink step={5} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>時給</h3>
           <div style={grid(180)}>
@@ -721,7 +722,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 6 スタッフ ── */}
       {S.step === 5 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>スタッフ</h2><p>店長・ホール・キッチンなど、キャスト以外で働く人です。ログイン ID と初期パスワードは完了画面に出すので、本人に渡してください（あとからスタッフ管理で、本人がパスワードを決める招待リンクも出せます）。</p><HelpSetupStepLink step={6} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>スタッフ</h2><HelpScreenBtn /></div><p>店長・ホール・キッチンなど、キャスト以外で働く人です。ログイン ID と初期パスワードは完了画面に出すので、本人に渡してください（あとからスタッフ管理で、本人がパスワードを決める招待リンクも出せます）。</p><HelpSetupStepLink step={6} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>スタッフの登録</h3>
           {S.staff.map((st, i) => (
@@ -744,7 +745,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 7 シフト・勤怠 ── */}
       {S.step === 6 && (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>シフト・勤怠</h2><p>シフトの集め方と、打刻のルールです。</p><HelpSetupStepLink step={7} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>シフト・勤怠</h2><HelpScreenBtn /></div><p>シフトの集め方と、打刻のルールです。</p><HelpSetupStepLink step={7} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>シフトの集め方</h3>
           <SegSelect value={S.shift.mode} onChange={(v) => up((s) => { s.shift.mode = v as "want" | "off" | "store"; })} options={[["want", "出たい日を出してもらう（シフト希望）"], ["off", "休みだけ出してもらう（休み希望のみ）"], ["store", "店が決めて本人に通知する"]] as const} ariaLabel="シフトの集め方" wrap />
@@ -778,7 +779,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 8 会計・レジ ── */}
       {S.step === 7 && (() => { const r = S.reg, rc = S.receipt; return (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>会計・レジ</h2><p>レジの使い方・支払い・領収書の設定です。</p><HelpSetupStepLink step={8} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>会計・レジ</h2><HelpScreenBtn /></div><p>レジの使い方・支払い・領収書の設定です。</p><HelpSetupStepLink step={8} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>使う機能</h3>
           <Opt title="店の端末（キオスク）" sub="入口やレジに置く共用の iPad。打刻のほか、本人を選んで PIN を入れると、その人の権限でレジ・シフト・在庫・日報が使えます（給与・マスタ・顧客・分析は出ません）。端末ごとに専用のアカウントを発行します。"><OnOff on={r.kiosk} onChange={(v) => up((s) => { s.reg.kiosk = v; })} label="店の端末" /></Opt>
@@ -813,7 +814,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 9 確認 ── */}
       {S.step === 8 && (() => { const p = S.pay, r = S.reg, pr = S.payroll; return (
-        <><div className="nox-setup-head" data-setup-head="1"><h2>確認</h2><p>この内容で始めます。あとからマスタでいつでも変えられます。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow"><h2>確認</h2><HelpScreenBtn /></div><p>この内容で始めます。あとからマスタでいつでも変えられます。</p></div>
           {mig0202bOn() && assistedMarksOf(assisted).length > 0 && (/* ★枝 night1121-ops-v2: 運営が入れた STEP の札 */
             <section className="nox-cardtop" style={card} data-setup-assisted="1">
               <h3 style={h3}>運営が入力した所</h3>

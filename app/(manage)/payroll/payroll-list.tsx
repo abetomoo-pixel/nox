@@ -138,7 +138,7 @@ export default function PayrollList({ stores, isOwner }: { stores: Store[]; isOw
 
   return (
     <div className="nox-mv1 nox-printpage">{/* 印刷隔離（B4 H37 写し）＝一覧の nox-print だけを出す */}
-      <PageHead eyebrow="PAYROLL" title="給与 月次一覧" desc="店舗×期間ごとの確定状況・支払状況を一覧し、明細・CSV・支払済み化へ進みます。" />
+      <PageHead eyebrow="PAYROLL" title="給与 月次一覧" />
       {msg && <Toast msg={msg} />}
 
       <div className="nox-ctoolbar">

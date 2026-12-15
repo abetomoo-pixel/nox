@@ -9,6 +9,7 @@ import StaffWorkPanel from "../staff/staff-work-panel";
 import AttendanceBoard from "./attendance-board"; // ★便 SH-UI-c C-2: 勤怠タブ（キャスト） // ★便 P174 T-7（356 追補1）: 給与画面のスタッフ側＝/staff の勤怠・報酬と同じ部品
 import * as t from "@/lib/nox/ui/theme";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
+import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2（相談役 12/15）: 給与はタブの行の右（タブで「選ぶ」が変わる＝4 つ）
 
 // ★便 P174 T-7（356 追補1）: 給与画面のキャスト／スタッフ切替（?who=staff・既定＝キャスト＝従来どおり）
 const whoOf = (v: unknown): "cast" | "staff" => (v === "staff" ? "staff" : "cast");
@@ -20,6 +21,7 @@ function WhoTabs({ who }: { who: "cast" | "staff" | "attendance" | "attendance_s
         <Link key={k} href={href} role="tab" aria-selected={who === k}
           style={{ ...(who === k ? t.btnGold : t.btnGhost), ...t.btnSm, minHeight: 44, textDecoration: "none", display: "inline-flex", alignItems: "center" }}>{label}</Link>
       ))}
+      <span style={{ marginLeft: "auto" }}><HelpScreenBtn /></span>
     </div>
   );
 }

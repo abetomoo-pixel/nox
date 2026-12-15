@@ -487,7 +487,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
         eyebrow="PRODUCT MASTER"
           title="商品"
           count={filtered.length}
-          desc="販売価格・原価・在庫・有効状態を一覧で確認できます。"
+         
           action={isManagerUp
             ? (
               <span className="nox-pthead-act" style={{ display: "inline-flex", gap: 8 }}>
