@@ -11,7 +11,8 @@ import { daysCountOf, daysNormLineOf, scheduleOf, type ScheduleShift, type Sched
 import { daysNormTargetsOf } from "@/lib/nox/mine/days-norm-server";
 import { mineSettingsOf, wishOffDeadlineOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-7（便 M4-1）: 店設定 shift_request_mode（'shift'／'off_only'）
 import { resolveWishMode, wishPageTextOf, wishRowLabelOf, storeDecidesOf } from "@/lib/nox/mine/wish-mode"; // ★0191 ★4: 店が決める
-import { WISH_STATE_COLOR, WISH_STATE_LABEL, wishStateDetailOf, wishStateOf, type ShiftStatusLike, type WishStatusLike } from "@/lib/nox/shift/wish-state"; // ★裁定345
+import { WISH_STATE_COLOR, WISH_STATE_LABEL, wishStateOf, type ShiftStatusLike, type WishStatusLike } from "@/lib/nox/shift/wish-state"; // ★裁定345
+import { WISH_LIST_EMPTY, upcomingWishesOf, wishDateLabelOf } from "@/lib/nox/mine/wish-list"; // ★字の便 3（Agoora 12/15 の決め）: 過ぎた日は出さない・日付の形
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,6 @@ export default async function WishesPage() {
   const supabase = await createClient();
   const { data: storeRow } = await supabase.from("stores").select("settings_json").limit(1).maybeSingle(); // cast の RLS で自店 1 行（mig0106）
   const sj = (storeRow?.settings_json ?? {}) as Record<string, unknown>;
-  const castConfirm = true; // ★裁定380（GV-B W-9）: 店設定 shift_cast_confirm は廃止＝送り返し（proposed）は常に「キャスト確認待ち」
   const cutoff = typeof sj.biz_cutoff_hm === "string" && sj.biz_cutoff_hm ? (sj.biz_cutoff_hm as string) : "06:00";
   const bizToday = bizDateOf(new Date().toISOString(), cutoff);
   // ★裁定337（0167・便 X-13d-2b）: キャスト個別（casts.shift_request_mode・auth_cast_id で自分の行）→店の既定 で解決。'off_only' の候補反転（M4）も同じ解決値（autoassign-mode.castModeOf）
@@ -33,7 +33,7 @@ export default async function WishesPage() {
   const text = wishPageTextOf(mode);
   const storeDecides = storeDecidesOf((meCast as { shift_request_mode?: string | null } | null)?.shift_request_mode, mineSettingsOf(storeRow?.settings_json).shift_request_mode); // ★0191 ★4
   const [{ data: wishes }, { data: shiftRows }] = await Promise.all([
-    supabase.from("shift_wishes").select("id, date, start_hm, end_hm, status, kind").order("date", { ascending: false }).limit(20),
+    supabase.from("shift_wishes").select("id, date, start_hm, end_hm, status, kind").gte("date", bizToday).order("date"), // ★字の便 3（Agoora 12/15 の決め）: 今日（営業日）から先だけ・近い日から（提出の窓は今日〜来月末＝件数は 2 か月分まで＝20 件の上限は外した）
     supabase.from("shifts").select("id, date, start_hm, end_hm, status, wish_id").gte("date", bizToday).order("date"), // 自分の行（RLS）・今日以降
   ]);
   type ShiftLite = { id: string; date: string; start_hm: string; end_hm: string; status: ShiftStatusLike; wish_id: string | null };
@@ -54,16 +54,16 @@ export default async function WishesPage() {
     return line ? { label, line } : null;
   }).filter((x): x is { label: "今月" | "来月"; line: NonNullable<ReturnType<typeof daysNormLineOf>> } => !!x);
   const shifts = (shiftRows ?? []) as ShiftLite[];
+  const upcoming = upcomingWishesOf((wishes ?? []) as { id: string; date: string; start_hm: string | null; end_hm: string | null; status: string; kind: string | null }[], bizToday); // ★字の便 3（Agoora 12/15 の決め）
   const shiftByWish = new Map<string, ShiftLite>();
   for (const s of shifts) if (s.wish_id) shiftByWish.set(s.wish_id, s);
 
   const title: React.CSSProperties = t.cardTitle;
   const stateCell = (wish: WishStatusLike, shift: ShiftStatusLike) => {
     const k = wishStateOf(wish, shift);
-    const d = wishStateDetailOf(k, shift, castConfirm);
     return (
-      <span style={{ color: WISH_STATE_COLOR[k], fontWeight: 700, fontSize: 12 }} data-state={k}>
-        {WISH_STATE_LABEL[k]}{d ? <span style={{ fontWeight: 400, color: "var(--sub)" }}>（{d}）</span> : null}
+      <span style={{ color: WISH_STATE_COLOR[k], fontWeight: 700, fontSize: 12, whiteSpace: "nowrap" }} data-state={k}>
+        {WISH_STATE_LABEL[k]}{/* ★字の便 3（Agoora 12/15 の決め）: 括弧の内訳（店の操作待ち 等）は出さない＝状態だけ */}
       </span>
     );
   };
@@ -93,16 +93,16 @@ export default async function WishesPage() {
       )}
 
       <section className="nox-cardtop" style={t.card}>
-        <h2 style={title}>提出済み</h2>
-        {(wishes ?? []).length === 0 && <p style={{ fontSize: 13, color: "var(--sub)" }}>提出なし</p>}
+        <h2 style={title}>提出済み<HelpQ spot="mine.wish_flow" /></h2>{/* ★字の便 3（Agoora 12/15 の決め）: 状態の意味は NX-0499 */}
+        {upcoming.length === 0 && <p style={{ fontSize: 13, color: "var(--sub)" }} data-wish-list-empty="1">{WISH_LIST_EMPTY}</p>}
         <ul style={{ listStyle: "none", padding: 0, fontSize: 13, margin: 0 }}>
-          {(wishes ?? []).map((w) => (
+          {upcoming.map((w) => (
             <li
               key={w.id as string}
-              className="nox-listrow" style={{ gap: 12, padding: "8px 0" }}
+              className="nox-listrow" style={{ gap: 8, padding: "8px 0", flexWrap: "nowrap" }} data-wish-row={w.date as string}
             >
-              <span style={t.num}>{w.date}</span>
-              <span style={t.num}>{wishRowLabelOf({ kind: w.kind as string | null, start_hm: w.start_hm as string | null, end_hm: w.end_hm as string | null })}</span>
+              <span style={{ ...t.num, whiteSpace: "nowrap" }}>{wishDateLabelOf(w.date as string, bizToday)}</span>
+              <span style={{ ...t.num, whiteSpace: "nowrap" }}>{wishRowLabelOf({ kind: w.kind as string | null, start_hm: w.start_hm as string | null, end_hm: w.end_hm as string | null })}</span>
               {stateCell(w.status as WishStatusLike, shiftByWish.get(w.id as string)?.status ?? null)}
               {w.status === "pending" && <WithdrawButton wishId={w.id as string} kind={(w.kind as string | null) ?? null} />}
             </li>
@@ -116,9 +116,9 @@ export default async function WishesPage() {
         {shifts.length === 0 && <p style={{ fontSize: 13, color: "var(--sub)" }}>予定なし</p>}
         <ul style={{ listStyle: "none", padding: 0, fontSize: 13, margin: 0 }}>
           {shifts.map((s) => (
-            <li key={s.id} className="nox-listrow" style={{ gap: 12, padding: "8px 0" }}>
-              <span style={t.num}>{s.date}</span>
-              <span style={t.num}>{fmtWin(s.start_hm, s.end_hm)}</span>
+            <li key={s.id} className="nox-listrow" style={{ gap: 8, padding: "8px 0", flexWrap: "nowrap" }} data-shift-row={s.date}>
+              <span style={{ ...t.num, whiteSpace: "nowrap" }}>{wishDateLabelOf(s.date, bizToday)}</span>{/* ★字の便 3（Agoora 12/15 の決め）: 日付の形を提出済みとそろえた */}
+              <span style={{ ...t.num, whiteSpace: "nowrap" }}>{fmtWin(s.start_hm, s.end_hm)}</span>
               {stateCell(s.wish_id ? "accepted" : null, s.status)}
             </li>
           ))}

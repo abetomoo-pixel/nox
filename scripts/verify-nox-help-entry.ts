@@ -141,5 +141,16 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
     && src("app/(manage)/setup/setup-wizard.tsx").includes("<p style={{ ...note, color: \"var(--ink)\" }} data-setup-trial-note=\"1\">") && !src("app/r/[token]/page.tsx").includes("color: \"#888\", margin: \"16px 0 0\""));
 }
 
+// ★字の便 3（Agoora 12/15 の決め：過ぎた日の希望は、キャストの画面に出さない）
+{
+  const { wishDateLabelOf, upcomingWishesOf, WISH_LIST_EMPTY } = require("../lib/nox/mine/wish-list") as typeof import("../lib/nox/mine/wish-list");
+  const wp = src("app/mine/wishes/page.tsx");
+  const rows = [{ date: "2026-11-30", id: "a" }, { date: "2026-12-20", id: "b" }, { date: "2026-12-15", id: "c" }, { date: "2027-01-05", id: "d" }, { date: "2026-10-07", id: "e" }];
+  check("wl(1) 提出済みは今日（営業日）から先だけ・近い日から（過ぎた日はどの状態でも出さない）・今日は入る", upcomingWishesOf(rows, "2026-12-15").map((r) => r.id).join() === "c,b,d" && upcomingWishesOf(null, "2026-12-15").length === 0);
+  check("wl(2) 日付の形：同じ年は「11/30（月）」・年が違えば「2027/1/5（火）」", wishDateLabelOf("2026-11-30", "2026-12-15") === "11/30（月）" && wishDateLabelOf("2027-01-05", "2026-12-15") === "2027/1/5（火）" && wishDateLabelOf("2026-12-15", "2026-12-15") === "12/15（火）");
+  check("wl(3) 一覧の読みは今日から先・20 件の上限なし・日付は wishDateLabelOf（提出済みと今日以降のシフトの 2 か所）・0 件の字は 1 つ", wp.includes(".gte(\"date\", bizToday).order(\"date\"), //") && !wp.includes(".order(\"date\", { ascending: false }).limit(20)") && (wp.match(/wishDateLabelOf\(/g) ?? []).length === 2 && !wp.includes("<span style={t.num}>{w.date}</span>") && !wp.includes("<span style={t.num}>{s.date}</span>") && WISH_LIST_EMPTY === "提出なし" && wp.includes("{WISH_LIST_EMPTY}</p>"));
+  check("wl(4) 状態は括弧の内訳を出さない（店の操作待ち 等）・1 行（nowrap）・提出済みの見出しの横に［？］NX-0499", !wp.includes("wishStateDetailOf") && !wp.includes("（{d}）") && wp.includes("fontSize: 12, whiteSpace: \"nowrap\" }} data-state={k}>") && wp.includes("<h2 style={title}>提出済み<HelpQ spot=\"mine.wish_flow\" /></h2>"));
+}
+
 if (fails.length) { console.error(`✗ verify:nox-help-entry 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-entry OK (${pass} checks)`);
