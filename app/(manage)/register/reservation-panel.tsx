@@ -873,9 +873,10 @@ export default function ReservationPanel({
           <span style={t.fieldLabel}>指名種別</span>
           <NomSeg value={fNom} onChange={setFNom} emptyLabel="未指定" />
           <input placeholder="備考（卓希望・接待など）" value={fMemo} onChange={(e) => setFMemo(e.target.value)} style={{ ...input, width: 220 }} />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{/* ★12/15: 390 幅でも［？］が「予約を追加」から離れない */}
           <button style={{ ...btnDark, opacity: busy || fClosedDay ? 0.6 : 1 }} disabled={busy || fClosedDay}
             onClick={() => void createReservation()}>予約を追加</button>
-          <span data-rsv-today-q="1"><HelpQ spot="rsv.today" /></span>{/* ★字の便 2: 当日の予約の使い方は［？］NX-0465 へ・★12/15（マニュアル用 CC の気づき 1）: 「予約を追加」の横に置いた */}
+          <span data-rsv-today-q="1"><HelpQ spot="rsv.today" /></span></span>{/* ★字の便 2: 当日の予約の使い方は［？］NX-0465 へ・★12/15（マニュアル用 CC の気づき 1）: 「予約を追加」の横に置いた */}
         </div>
       </section>
       </div>
