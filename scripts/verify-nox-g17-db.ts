@@ -3,6 +3,7 @@
 // @ts-nocheck
 import pg from 'pg';
 import fs from 'fs';
+import crypto from 'crypto';
 const c = new pg.Client({ connectionString: process.env.SUPABASE_DB_URL });
 const res = []; let pass = 0, fail = 0;
 const ck = (label, ok, detail) => { res.push(`${ok ? 'OK ' : 'NG '} ${label}${ok ? '' : ' :: ' + JSON.stringify(detail).slice(0, 400)}`); ok ? pass++ : fail++; };
@@ -13,7 +14,9 @@ let auth = {};
 const as = async (k) => { await q('reset role'); const sub = auth[k]; await q("select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', $2, true)", [JSON.stringify({ sub, role: 'authenticated' }), sub]); await q('set local role authenticated'); };
 const asAnon = async () => { await q('reset role'); await q("select set_config('request.jwt.claims', '{\"role\":\"anon\"}', true), set_config('request.jwt.claim.sub', '', true)"); await q('set local role anon'); };
 const adm = async () => { await q('reset role'); await q("select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true)"); };
-const migMd5 = (f, label) => { const m = fs.readFileSync('supabase/migrations/' + f, 'utf8').match(new RegExp(label + ' ([0-9a-f]{32})')); return m ? m[1] : null; };
+// ★便 2（12/15・相談役の判定）: 期待の md5 は頭の注でなく、ファイルの本文（$tag$ と $tag$ の間＝prosrc と同じ字）から取る（0319 の注の md5 は古い値だった＝2da3ad94…・本文は 0a9f32b4…）
+const migMd5 = (f, name) => { const s = fs.readFileSync('supabase/migrations/' + f, 'utf8').replace(/\r/g, ''); const i = s.search(new RegExp('function public\\.' + name + '\\(', 'i')); if (i < 0) return null; const r = s.slice(i); const d = /\bas\s+(\$[a-z_]*\$)/i.exec(r); if (!d) return null; const st = d.index + d[0].length; return crypto.createHash('md5').update(r.slice(st, r.indexOf(d[1], st))).digest('hex'); };
+async function main() { // ★便 2（12/15 の洗い）: tsx は cjs で top-level await を通さない＝main で包む（中身は変えない）
 await c.connect();
 await q('begin');
 try {
@@ -29,7 +32,7 @@ try {
   const want = { analytics_cast_ranking: migMd5('0319_analytics_closed_only.sql', 'analytics_cast_ranking') };
   const nm = await oldMd5(['withholding_recorded_amounts', 'customer_names_for_register', 'analytics_cast_ranking', 'analytics_category_aggregate', 'analytics_hourly_aggregate']);
   ck('0317〜0319 の関数 5 本が在る', Object.keys(nm).length === 5, nm);
-  ck('analytics_cast_ranking の本文が 0319 の頭の注と同じ', nm.analytics_cast_ranking === want.analytics_cast_ranking, { nm, want });
+  ck('analytics_cast_ranking の本文が 0319 のファイルの本文と同じ', nm.analytics_cast_ranking === want.analytics_cast_ranking, { nm, want });
   void before; void tb0; void po0; void fn1;
   // ── 人と店 ──
   for (const [k, e] of Object.entries(EM)) auth[k] = (await q('select auth_user_id from users where email=$1', [e])).rows[0]?.auth_user_id;
@@ -187,3 +190,6 @@ try {
 } catch (e) { ck('試走の途中で止まった', false, e.message); }
 finally { await q('rollback'); await c.end(); }
 console.log(res.join('\n')); console.log(`verify:nox-g17-db 緑 ${pass}・赤 ${fail}`); if (fail) process.exit(1);
+
+}
+void main();
