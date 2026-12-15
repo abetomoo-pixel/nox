@@ -8,6 +8,7 @@
 import { offDutyActionTextOf, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★束 E-2 版 2 の c
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
@@ -113,7 +114,7 @@ export default function PendingCard({ storeId, role, registerLinkShown = true }:
           {data.supportAsk && (() => { const l = supportAskLineOf(data.supportAsk); return (/* ★0207: 運営からのサポート許可の頼み＝先頭・押すとサポート許可の画面（日数はオーナーが選ぶ）・今は出さない */
             <li className="nox-pending-row" data-pending-support-ask={data.supportAsk.id}>
               <span className="nox-pending-l1"><span className="nox-stpill" style={{ marginRight: 6 }}>サポート許可</span>{l.head}</span>
-              <span className="nox-pending-l2"><span style={t.sub}>{l.sub ?? "運営が代わりに設定を入れるための許可です"}</span>
+              <span className="nox-pending-l2"><span style={t.sub}>{l.sub ?? <span data-pending-support-q="1"><HelpQ spot="pending.support" /></span>}{/* ★字の便 3（12/15）: NX-0485 */}</span>
                 <span className="nox-pending-acts">
                   <Link href={SUPPORT_GRANT_PATH} style={{ ...t.btnGold, ...t.btnSm, textDecoration: "none" }} data-pending-support-open="1">サポート許可を開く</Link>
                   <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy === "support-ask"} onClick={() => void dismissSupportAsk()} data-pending-support-dismiss="1">今は出さない</button>

@@ -13,7 +13,7 @@ export const CONTRACT_ACK_STORE_TEXT = "加盟店契約でカード手数料の�
 
 /** 要約の下に出す締めの 1 行（★329 追補2 の相談役文面を保つ）。★便 M5 M-33: 店向け文（CONTRACT_ACK_STORE_TEXT）は外した */
 export const CONTRACT_ACK_LINES: readonly string[] = [
-  "上記の報酬条件を確認しました。条件が改定された場合は、この画面がもう一度表示されます。", // ★329 追補2（2026-10-01・相談役）: 文面差替え
+  "上記の報酬条件を確認しました。", // ★329 追補2（2026-10-01・相談役）: 文面差替え ★字の便 3（相談役 12/15）: 2 文目は消して［？］（NX-0496）
 ];
 
 export const CONTRACT_ACK_BUTTON = "確認しました";

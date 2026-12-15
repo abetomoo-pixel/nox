@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import KintaiRow, { KintaiHead } from "@/components/nox/kintai-row"; // ★便 SH-UI-c C-2 ④
 import { attendanceDayRowsOf, attendanceSummaryOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet";
@@ -17,8 +18,7 @@ import { dayDedAppliedTextOf } from "@/lib/nox/payroll/day-ded-pick"; // ★裁�
 import AvailabilityEditor from "@/components/nox/availability-editor"; // ★便 P175-prep P-4（裁定397＋413）
 import { wageNowOf } from "@/lib/nox/cast/wage-now"; // ★便 P174 T-5（GV-55／56）
 import { mineCurrentWageOf } from "@/lib/nox/mine/wage-server";
-import { MINE_NEXT_WAGE_NOTE, MINE_WAGE_FORECAST_NOTE } from "@/lib/nox/cast/current-wage"; // ★2026-11-18 夜（相談役 ⑥ C-6）: 2 つの見込みの違い // ★便 X13-H H-8: 今期の時給（一覧・詳細と同じ値・文言・根拠）
-import { ATTENDANCE_MONTH_NOTE, ATTENDANCE_MONTH_NOTE_STORE, closeHmOf, hoursLabelOf, monthAttendanceRowsOf, monthAttendanceRowsStoreOf, todayInOutLabelOf } from "@/lib/nox/mine/attendance-month"; // ★0197 フラグ便（裁定456 の 17） // ★裁定326-5（便 M2-1）: 勤怠時刻＋当月一覧（実働は dayWorkedHours）
+import { closeHmOf, hoursLabelOf, monthAttendanceRowsOf, monthAttendanceRowsStoreOf, todayInOutLabelOf } from "@/lib/nox/mine/attendance-month"; // ★0197 フラグ便（裁定456 の 17） // ★裁定326-5（便 M2-1）: 勤怠時刻＋当月一覧（実働は dayWorkedHours）
 import { nextPeriodOf } from "@/lib/nox/payroll/attention";
 import { mdLabelOf } from "@/lib/nox/payroll/finalize-guard";
 import ReservationRequestCard from "./reservation-request-card"; // ★裁定326-4（便 M3-2）: 予約申請（店設定 reservation_request ON のときだけ）
@@ -48,7 +48,7 @@ import { LAST_PUNCH_PREV_NOTE, lastPunchPrevDayOf } from "@/lib/nox/mine/eta-chi
 import { mineReportStateOf } from "@/lib/nox/shift/cast-report"; // ★便 X13-H H-17 ③ // ★便 ON-3（I-4）: ack_at で「店が確認しました」
 import ContactForm from "./contact-form"; // ★便 ON-3（0176 ★4＝400）: 本人の連絡先
 import NormCard from "./norm-card";
-import { SALES_DUE_NOTE, salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ売上ランキングに「請求額」の注（数は変えない）
+import { salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ売上ランキングに「請求額」の注（数は変えない）
 import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287
 import DrinkClaimForm from "./drink-claim-form";
 import MinePayslipPicker from "./payslip-picker"; // ★2026-11-18 夜（相談役 ⑥ C-4）: 期の選択＋印刷は選んでいる期だけ（印刷ボタンはこの中）
@@ -351,7 +351,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
       {/* 段P: プロフィール写真（本人スコープのみ・client 自己完結＝他カードの取得に影響しない）
           段M2: モックの .me ヘッダ（写真＋名前＋店）へ。店名は上で引いた自店を渡すだけ。 */}
       {deniedText && <div data-mine-denied="register" style={{ marginBottom: 12 }}><Message kind="warn" style={{ margin: 0 }}>{deniedText}</Message></div>}
-      {!deniedText && !regNav.show && regNav.note && <PunchPending attr="register-note"><p data-mine-register-note={regNav.reason ?? ""} style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--sub)" }}>{regNav.note}</p></PunchPending>}{/* ★便 M5 M-44: ナビにレジが無い理由（1 行・控えめ） */}{/* ★便 M5 M-40 (c): /register を通さなかった理由（layout の ?denied=register&why=…） */}
+      {!deniedText && !regNav.show && regNav.note && <PunchPending attr="register-note"><p data-mine-register-note={regNav.reason ?? ""} style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--sub)" }}>{regNav.reason === "off_duty" ? <><b style={{ color: "var(--v2-text)" }}>レジ：出勤後</b><HelpQ spot="mine.register" /></> : regNav.note}</p></PunchPending>}{/* ★字の便 3（12/15）: 出勤してからの時は状態に縮め［？］（NX-0487） */}{/* ★便 M5 M-44: ナビにレジが無い理由（1 行・控えめ） */}{/* ★便 M5 M-40 (c): /register を通さなかった理由（layout の ?denied=register&why=…） */}
       {showContractAck && <ContractAckGate lines={termsLines} />}{/* ★0162 ★4（便 M5-2）: 初回表示の契約確認＝記録済みは出さない・rev 更新で再表示 ★便 M5 M-33: 本文＝基本条件の要約 */}
       <PhotoCard storeName={myStore?.name as string | undefined} />
       <HelpScreenBtn variant="block" />
@@ -365,13 +365,13 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
         <PunchPending attr="today-shift"><p className="nox-pstate num" data-mine-today-shift={(((shiftsAll ?? []) as ShiftLite[]).find((x) => x.date === bizToday && x.status === "confirmed")) ? "1" : "0"} style={{ margin: "0 0 6px", fontWeight: 700 }}>{todayShiftLineOf({ shift: (((shiftsAll ?? []) as ShiftLite[]).find((x) => x.date === bizToday && x.status === "confirmed")) ?? null, state: ps.state, inAt: ps.inAt, nowMs: Date.now(), bizToday })}</p>{/* ★M-85（2026-11-05）: 今日の確定シフトの 1 行（残りは 15 分単位） */}</PunchPending>
         <h3>打刻{punchHeadOf(ps.state, ps.inAt) && <span className="num" style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--ok)" }}>{punchHeadOf(ps.state, ps.inAt)}</span>}</h3>{/* ★326 追補3: 出勤中は見出し横に「出勤中 HH:MM〜」 */}
         {/* ★0164（便 W5-2b）: 店設定 punch_methods.self が OFF の店は本人打刻のボタンを出さない（RPC punch_self は拒否しない＝UI の出し分けだけ・裁定要） */}
-        {minePunchOff ? (<><p className="nox-pstate" data-cast-punch-off="1" style={{ margin: "0 0 6px" }}>出勤・退勤は店が記録します</p>{mig0198On() && mineDayDedApplied !== null && <p data-mine-day-ded-applied={String(mineDayDedApplied.length)} style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>{dayDedAppliedTextOf(mineDayDedApplied)}</p>}</>) : opsProfileOf(myStore as Record<string, unknown> | undefined).punch_methods.self ? (
+        {minePunchOff ? (<><p className="nox-pstate" data-cast-punch-off="1" style={{ margin: "0 0 6px" }}><b style={{ color: "var(--v2-text)" }}>出退勤は店が記録</b><HelpQ spot="mine.punch_off" /></p>{mig0198On() && mineDayDedApplied !== null && <p data-mine-day-ded-applied={String(mineDayDedApplied.length)} style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>{dayDedAppliedTextOf(mineDayDedApplied)}</p>}</>) : opsProfileOf(myStore as Record<string, unknown> | undefined).punch_methods.self ? (
         <PunchActions state={ps.state} breakOn={mineBreakOn} onBreak={mineOnBreak} /* ★0214 */ okuriMode={okuriModeOf((myStore?.settings_json ?? {}) as Record<string, unknown>)} /* ★裁定414（S-4）: 4 方式＝'none' 以外で導線 */
           dayDedRules={mineDayDedRules} bizToday={bizToday} /* ★便 D M-103: 出勤時の「今日の控除」（0196 まで空） */ dayDedApplied={mineDayDedApplied} /* ★0198（裁定461 ②）: 表示だけ */
           okuriBase={((b: number | null) => (b !== null && b > 0 ? okuriTierAmountOf(okuriTiersInEffectOf((myStore?.settings_json ?? {}) as Record<string, unknown>).filter((x) => x.amount > 0), meCast?.okuri_tier, b) : b))(typeof ((myStore?.settings_json ?? {}) as Record<string, unknown>).okuri_base_amount === "number" ? (((myStore?.settings_json ?? {}) as Record<string, unknown>).okuri_base_amount as number) : null)} /* ★0236（#64）: 区分のある人は区分の額（ベース額が無い店は今のまま＝記録しない） */
           okuriZero={typeof ((myStore?.settings_json ?? {}) as Record<string, unknown>).okuri_base_amount === "number" && (((myStore?.settings_json ?? {}) as Record<string, unknown>).okuri_base_amount as number) > 0 && okuriTiersInEffectOf((myStore?.settings_json ?? {}) as Record<string, unknown>).some((x) => x.code === meCast?.okuri_tier && x.amount === 0)} /* ★0236（Agoora の決め 11/26 22:50）: 区分の額が 0 円＝送りは記録しない */ />
         ) : (
-          <><p className="nox-pstate" style={{ color: "var(--sub)" }}>この店はスマホからの打刻を使っていません（出退勤は店の代行か打刻端末で記録します）</p>{mig0198On() && mineDayDedApplied !== null && <p data-mine-day-ded-applied={String(mineDayDedApplied.length)} style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>{dayDedAppliedTextOf(mineDayDedApplied)}</p>}</>
+          <><p className="nox-pstate" style={{ color: "var(--sub)" }} data-mine-self-punch-off="1"><b style={{ color: "var(--v2-text)" }}>スマホの打刻なし</b><HelpQ spot="mine.punch_off" /></p>{mig0198On() && mineDayDedApplied !== null && <p data-mine-day-ded-applied={String(mineDayDedApplied.length)} style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>{dayDedAppliedTextOf(mineDayDedApplied)}</p>}</>
         )}{/* ★0156（裁定309-9）: actual 店のみ「送り あり／なし」 */}
         <p className="nox-pstate">
           最終打刻:{" "}
@@ -382,7 +382,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
         {/* ★裁定326-5（便 M2-1）: 当日の出勤・退勤時刻（M1 の状態表示は置き換えず追記）＋当月の勤怠一覧（折りたたみ・実働＝給与と同じ dayWorkedHours） */}
         <p className="nox-pstate num">{todayInOutLabelOf(todayRow)}</p>
         <details style={{ marginTop: 8 }}>
-          <summary style={{ fontSize: 12.5, color: "var(--sub)", cursor: "pointer" }}>今月の勤怠一覧（{attRows.length} 日）</summary>
+          <summary style={{ fontSize: 12.5, color: "var(--sub)", cursor: "pointer" }}>今月の勤怠一覧（{attRows.length} 日）<HelpQ spot="mine.attendance" /></summary>
           {attRows.length === 0 ? <p style={{ ...noneP, marginTop: 6 }}>{mineStoreMode ? "確定シフトなし" : "打刻なし"}</p> : (
             <table style={{ width: "100%", fontSize: 12.5, marginTop: 6, borderCollapse: "collapse" }}>
               <thead><tr><th style={thL}>日付</th><th style={thR}>出勤</th><th style={thR}>退勤</th><th style={thR}>実働</th></tr></thead>
@@ -403,7 +403,6 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
             </table>
           )}
           {mineBreakLabel && <p className="num" style={{ ...noteP, marginTop: 4 }} data-mine-break-total="1">{mineBreakLabel}{mineBreakCounted ? "（実働は休憩を除いた時間）" : `（${BREAK_NOT_COUNTED_NOTE}）`}</p>}{/* ★起票170 */}
-          <p style={{ ...noteP, marginTop: 4 }}>{mineStoreMode ? ATTENDANCE_MONTH_NOTE_STORE : ATTENDANCE_MONTH_NOTE}</p>
         </details>
       </section>
       ))(castPunchOffOf(opsProfileOf(myStore as Record<string, unknown> | undefined).punch_methods) || storeDecidesPunchOf((myStore?.settings_json ?? {}) as Record<string, unknown>))}
@@ -426,7 +425,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
       {ms.reservation_request && myStore && <ReservationRequestCard storeId={myStore.id as string} bizToday={bizToday} />}
 
       <section className="nox-panel">
-        <h3>指名予約（今日以降）</h3>
+        <h3>指名予約（今日以降）<HelpQ spot="mine.reservation" /></h3>
         {(rsv ?? []).length === 0 && <p style={noneP}>予約なし</p>}
         {(rsv ?? []).map((r) => (
           <div key={r.id as string} style={{ padding: "7px 0", borderBottom: "1px solid var(--line2)" }}>
@@ -446,7 +445,6 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
             </div>
           </div>
         ))}
-        <p style={{ ...noteP, marginTop: 6 }}>※予約の変更・取消は店舗にご連絡ください。</p>
       </section>
 
       {/* ノルマ進捗（mig0042・表示のみ）: 採用軸かつ目標>0 の軸だけ・全非表示ならカード自体出ない
@@ -457,21 +455,21 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
           ★裁定326-1（便 M2-1／M2-4）: payslip_visibility 'off'＝カードごと出さない（PDF ボタンも無し）／'net_only'＝期ヘッダー＋手取り 1 行（compact・PDF は同じ DOM）／'detail'＝現状 */}
       {mineWage && ms.payslip_visibility !== "off" && (/* ★便 X13-H H-8: 今期の時給＝キャスト一覧・詳細と同じ（判定期間とタイミング・根拠 1 行） */
         <section className="nox-panel" data-mine-wage-card="1">{/* ★2026-11-18 夜（相談役 ⑥ C-6）: 枠の外に出ていた＝カードに入れる・2 つの見込みの違いを 1 行ずつ（式は変えない） */}
-        <h3>時給</h3>
+        <h3>時給<HelpQ spot="mine.wage" /></h3>
         <p style={{ fontSize: 12.5, margin: 0, lineHeight: 1.7 }} data-mine-wage="1">
           <b>今期の時給</b> <b className="num">¥{mineWage.hourly.toLocaleString()}</b> <span style={{ color: "var(--sub)" }}>{mineWage.basis}・{mineWage.periodLabel}</span>
           {mineWage.forecast ? (/* ★裁定501-7（2026-11-16）: 本人にも同じ見込み（給与を本人に見せている店だけ＝この節が payslip_visibility 'off' で出ない） */
-            <span data-wage-forecast="1" style={{ display: "block", color: "var(--sub)", fontSize: 11.5 }}>{mineWage.forecast.label}：<b style={{ color: "var(--ink)" }}>{mineWage.forecast.main}</b><span style={{ display: "block", fontSize: 11 }} data-wage-forecast-note="1">{MINE_WAGE_FORECAST_NOTE}</span>{mineWage.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{mineWage.forecast.next}</span>}</span>
+            <span data-wage-forecast="1" style={{ display: "block", color: "var(--sub)", fontSize: 11.5 }}>{mineWage.forecast.label}：<b style={{ color: "var(--ink)" }}>{mineWage.forecast.main}</b>{mineWage.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{mineWage.forecast.next}</span>}</span>
           ) : mineWage.basisLine && <span data-wage-basis="1" style={{ display: "block", color: "var(--sub)", fontSize: 11.5 }}>{mineWage.basisLine}</span>}
           {mineWage.next && (/* ★便 ON-4（C2-22・Agoora 確定 10/26 ⑨）: 来期の時給見込み＝給与右パネルと同じ文（見込み＝確定値ではない旨は小さく） */
-            <span data-mine-next-wage="1" style={{ display: "block", marginTop: 6 }}>{mineWage.next.label}<span style={{ display: "block", color: "var(--sub)", fontSize: 11 }}>{mineWage.next.label2}</span><span style={{ display: "block", color: "var(--sub)", fontSize: 11 }} data-mine-next-wage-note="1">{MINE_NEXT_WAGE_NOTE}</span></span>
+            <span data-mine-next-wage="1" style={{ display: "block", marginTop: 6 }}>{mineWage.next.label}<span style={{ display: "block", color: "var(--sub)", fontSize: 11 }}>{mineWage.next.label2}</span></span>
           )}
         </p>
         </section>
       )}
       {guaLabel && !vis.payHidden && (/* ★裁定348 追補1: 期限付き保証時給の印（期間中だけ） */
         <p style={{ fontSize: 12.5, margin: "0 0 10px" }} data-guarantee="1">
-          <span className="nox-stpill ok">{guaLabel}</span><span style={{ color: "var(--sub)", marginLeft: 8 }}>期間中は時給の下限がこの額になります（期限後は基本時給）</span>
+          <span className="nox-stpill ok">{guaLabel}</span><HelpQ spot="mine.wage" />
         </p>
       )}
       {ms.payslip_visibility !== "off" && (
@@ -507,7 +505,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
 
       {vis.bonusCard && (/* ★裁定491: 使わない店は枠ごと出さない（店側の発行の口と同じ sys_bonus） */
       <section className="nox-panel" data-mine-bonus="1">
-        <h3>今月の出勤ボーナス（{month}）</h3>
+        <h3>今月の出勤ボーナス（{month}）<HelpQ spot="mine.bonus" onlyIfReady /></h3>{/* ★字の便 3（12/15）: NX-0492 は本文が入るまで出ない */}
         {(incentives ?? []).length === 0 && <p style={noneP}>発行なし</p>}
         <ul style={{ paddingLeft: 18, fontSize: 13, margin: 0 }}>
           {(incentives ?? []).map((r, i) => (
@@ -515,13 +513,10 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
               {r.biz_date}{" "}
               {r.amount_mode === "per_head"
                 ? (vis.payHidden ? <>定額</> : <>定額 <span style={t.num}>{yen(r.amount as number)}</span></>)
-                : (vis.payHidden ? <>プール（受給者数により変動）</> : <>プール <span style={t.num}>{yen(r.amount as number)}</span>（受給者数により変動・暫定）</>)}{/* ★裁定492: 額は出さない */}
+                : (vis.payHidden ? <>プール・暫定</> : <>プール <span style={t.num}>{yen(r.amount as number)}</span>・暫定</>)}{/* ★裁定492: 額は出さない */}
             </li>
           ))}
         </ul>
-        <p style={{ ...noteP, marginTop: 6 }}>
-          ※受給は当日の確定シフト出勤が条件・確定額は給与確定時に算出。
-        </p>
       </section>
       )}
 
@@ -530,7 +525,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
           表示は自分の順位・人数・自分の値だけ（他のキャストの金額は出さない＝裁定346 の店設定 top／self は /mine/ranking 側）。指名は切替（?axis=nom） */}
       {castRankingModeOf(ms) !== "off" && (mySales || myRank) && (
         <section className="nox-panel" data-mine-rank="sales">
-          <h3>売上ランキング（{month}）</h3>
+          <h3>売上ランキング（{month}）{mySales && salesBasisOf(storeSj, mig0201qOn()) === "subtotal" && <span data-sales-due-q="mine"><HelpQ spot="mine.sales_due" /></span>}</h3>
           <div className="nox-myrank">
             {mySales ? (
               <>
@@ -546,14 +541,12 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
               <Link href="/mine/ranking" className="nox-link" style={{ fontSize: 12 }}>一覧 ›</Link>
             </span>
           </div>
-          {mySales && salesBasisOf(storeSj, mig0201qOn()) === "subtotal" && <p style={{ ...noteP, marginTop: 6 }} data-sales-due-note="mine">{SALES_DUE_NOTE}</p>}{/* ★287: ノルマ進捗の売上（小計）と額が違う訳を近くに */}
         </section>
       )}
 
 
       <section className="nox-panel nox-kintai" data-mine-kintai="1">{/* ★便 SH-UI-c C-2 ④: 店長の勤怠表（②）と同じ部品・本人分・修正者名と金額は出さない */}
-        <h3>今月の勤怠<span className="num" style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700, color: "var(--sub)" }}>出勤 {kintaiSum.days} 日・実働 {kintaiSum.hours}h{kintaiSum.lateN ? `・遅刻 ${kintaiSum.lateN}` : ""}{kintaiSum.absentN ? `・当欠 ${kintaiSum.absentN}` : ""}</span></h3>
-        {vis.normDays && <p style={{ ...noteP, margin: "0 0 6px" }} data-mine-days-def="1">※ここの出勤日数＝シフトのある日の出勤。ノルマの出勤日数は打刻のある日（シフト無しの出勤を含む）で数えるため、多くなることがあります。</p>}{/* ★M-166（2026-11-11 夜・外部レビュー 3）: 2 つの数え方の定義を数字の近くに（文言は仮置き） */}
+        <h3>今月の勤怠<span className="num" style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700, color: "var(--sub)" }}>出勤 {kintaiSum.days} 日・実働 {kintaiSum.hours}h{kintaiSum.lateN ? `・遅刻 ${kintaiSum.lateN}` : ""}{kintaiSum.absentN ? `・当欠 ${kintaiSum.absentN}` : ""}</span><HelpQ spot="mine.attendance" /></h3>
         {kintaiRows.length === 0 ? <p style={noneP}>記録なし</p> : (
           <div style={{ overflowX: "auto" }}>
             <table className="nox-table nox-kintai-table" style={{ width: "100%", fontSize: 12.5 }}>
@@ -566,14 +559,13 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
             </table>
           </div>
         )}
-        <p style={{ ...noteP, marginTop: 6 }}>{ATTENDANCE_MONTH_NOTE}</p>
         {mineFirstHalf.map((f) => (/* ★裁定560（月 2 回払い・決め 13）: 確定の前から、受け取った前半分の支払いの額と日付を見せる（月 2 回の店・行がある月だけ） */
           <p key={f.biz_date + ":" + f.gross} style={{ ...noteP, marginTop: 6 }} data-mine-first-half={f.gross}>{mineFirstHalfLineOf(f)}</p>
         ))}
       </section>
       {/* ★便 ON-3（0176 ★4＝400 の残り）: 本人の連絡先（連絡用メール・電話＝set_my_contact・変更は店が確認） */}
       <section className="nox-panel" data-mine-contact-card="1">
-        <h3>連絡先</h3>
+        <h3>連絡先<HelpQ spot="mine.contact" /></h3>
         <ContactForm contactEmail={(meUser?.contact_email as string | null) ?? null} phone={(meUser?.phone as string | null) ?? null} />
       </section>
       {rules0175On() && meCast?.id && myStore && (/* ★便 P175-prep P-4（裁定397＋413）: 基本の働き方（本人）＝雇用は時間帯を店が決める（表示＋メモ）。通知は audit のみ。フラグ false＝DOM 差分 0 */

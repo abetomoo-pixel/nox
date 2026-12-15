@@ -8,6 +8,7 @@
 //   提出＝選択日を昇順に既存 shift_wish_submit を逐次（新 RPC なし・非原子）。失敗は rpcErrJa で和文・赤で残し再提出可（裁定281 の型）。
 //   取り下げ＝既存 shift_wish_withdraw（WithdrawButton）のまま。1 日 1 枠は DB の部分 unique が守る。
 import { bizDateOf } from "@/lib/nox/biz-date"; // ★0277（R2b）: 今日＝営業日（DB の biz_date_of と同じ・締めの時刻をまたいだ夜中は前の日）
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import { useCallback, useEffect, useState } from "react";
 import { hmLabelOf, hmRangeErrorOf } from "@/lib/nox/time/hhmm"; // ★裁定318（便 X-9-2）: 時刻入力の共通部品（blur で HH:MM に正規化）
@@ -189,7 +190,7 @@ export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline
     <>
       {/* ★0277（R2b・589-e）: 期間の案内（募集中: …）は外した。休みの希望だけ締切の字（SPEC 3「休みの希望の締切：出勤日の N 日前 HH:MM」） */}
       {!needsTimes && (
-        <Message kind="info" style={{ margin: "0 0 10px" }} className="nox-wish-off-deadline">{wishOffDeadlineLabelOf(offDeadline)}（締切を過ぎた日は押せません。休む時は店に連絡してください）</Message>
+        <Message kind="info" style={{ margin: "0 0 10px" }} className="nox-wish-off-deadline">{wishOffDeadlineLabelOf(offDeadline)}<HelpQ spot="mine.wish_deadline" /></Message>
       )}
       {/* ★306-4／306-6: 年月見出し＋前月／翌月／今月＝共用部品。出せる範囲（今日〜来月の末日）の外へも移動できる（注記＝outOfRangeNoteOf） */}
       <MonthNav ym={month} today={today} heading="b" disabled={busy} onChange={(m) => { setMonth(m); setFocus(null); }}
@@ -228,7 +229,7 @@ export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline
           <span key={k} className="it"><span className="sw" data-day-state={k} />{dayStateLabelOf(k, mode)}</span>
         ))}
       </div>
-      <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>{wishPageTextOf(mode).markNote}</p>
+      <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }} data-wish-marks-q="1"><HelpQ spot="mine.wish_marks" /></p>{/* ★字の便 3（12/15）: 印の説明は消して［？］（NX-0243） */}
       {/* ★0277（589-e・590-Q2・Q5）: 表示の月に押せない休みの日があれば理由を 1 行ずつ（締切＝店に連絡・確定＝欠勤の連絡） */}
       {(["deadline", "confirmed"] as const).filter((r) => [...offBlocked.values()].includes(r)).map((r) => (
         <p key={r} data-off-blocked-note={r} style={{ fontSize: 11, color: "var(--bad)", margin: "4px 0 0" }}>{r === "deadline" ? "「締切」の日：" : "確定のある日："}{OFF_BLOCK_TEXT[r]}</p>

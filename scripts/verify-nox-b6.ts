@@ -136,7 +136,7 @@ const LATIN = /[A-Za-z]/;
   const dc = src("app/mine/drink-claim-form.tsx"), rc = src("app/mine/reservation-request-card.tsx");
   check("b6(6-2) /mine のドリンクの申告と予約の申請に「取り下げ」（行ごと・承認前だけ）",
     dc.includes("await supabase.rpc(DRINK_WITHDRAW_RPC, { p_claim_id: c.id })") && dc.includes("{canWithdrawOf(c.status) && (") && dc.includes('data-drink-withdraw="1"')
-    && rc.includes("await createClient().rpc(RSV_WITHDRAW_RPC, { p_reservation_id: id })") && rc.includes("{canWithdrawOf(r.status) && <button") && rc.includes('data-rsv-withdraw="1"') && rc.includes("{rsvCancelNoteOf()}"));
+    && rc.includes("await createClient().rpc(RSV_WITHDRAW_RPC, { p_reservation_id: id })") && rc.includes("{canWithdrawOf(r.status) && <button") && rc.includes('data-rsv-withdraw="1"') && !rc.includes("{rsvCancelNoteOf()}") && rc.includes('<h3>指名・同伴の予約申請<HelpQ spot="mine.reservation" /></h3>') /* ★字の便 3（相談役 12/15） */);
   check("b6(6-3) 予約の申請の注記＝承認前は取り下げ・承認後は店に連絡（人数の注記は残す）", rsvCancelNoteOf().includes("取り下げ") && rsvCancelNoteOf().includes("店にご連絡ください") && rsvCancelNoteOf().includes("人数"));
 }
 // (7) staff_my_work

@@ -11,7 +11,7 @@ export function declineTextOf(s: { status: string; declined_at?: string | null; 
   return `辞退あり ${mdJst(s.declined_at)}${s.decline_reason ? `『${s.decline_reason}』` : ""}`;
 }
 export const DECLINE_BUTTON = "辞退";
-export const DECLINE_CONFIRM = "このシフト案を辞退します。店が再調整して、また確認のお願いが届くことがあります。";
+export const DECLINE_CONFIRM = "このシフト案を辞退します。"; // ★字の便 3（相談役 12/15）: 2 文目は消して［？］（NX-0498）
 export const DECLINE_DONE = "辞退しました（店に戻りました）";
 export function declineErrJa(msg: string): string {
   if (/not proposed/.test(msg)) return "このシフトは辞退できない状態です（更新してください）";

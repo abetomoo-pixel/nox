@@ -6,9 +6,10 @@
 //   項目ごとに「実績／目標・達成率 %」・達成でゴールド強調（減額文言や警告色は出さない＝報酬非接続）。
 //   店の sys_norms OFF は /mine 側の isSectionOn("mineNormCard") で本カードごと非マウント（裁定269-4・据え置き）。
 import { useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import * as t from "@/lib/nox/ui/theme";
 import { SALES_SUBTOTAL_AXIS_LABEL } from "@/lib/nox/payroll/sales-basis"; // ★287: 小計の店は売上の軸を「売上（小計）」と出す
-import { QUOTA_EMPTY_NOTE, QUOTA_PROGRESS_NOTE, cardAxesOf, cardFmt, type CardActual, type CardQuota } from "@/lib/nox/mine/quota"; // ★裁定347 追補2（便 N1014 A-4）: 採用軸すべて（出勤日数を含む）＝cardAxesOf（quotaAxesOf と同じ規則）
+import { QUOTA_EMPTY_NOTE, cardAxesOf, cardFmt, type CardActual, type CardQuota } from "@/lib/nox/mine/quota"; // ★裁定347 追補2（便 N1014 A-4）: 採用軸すべて（出勤日数を含む）＝cardAxesOf（quotaAxesOf と同じ規則）
 
 type NormProgress = { period: string; quota: CardQuota | null; actual: CardActual; salesBasis?: "subtotal" /* ★287: 小計の店だけ */ };
 
@@ -29,7 +30,7 @@ export default function NormCard() {
 
   return (
     <section className="nox-panel">
-      <h3>今月のノルマ進捗（{data.period}）</h3>
+      <h3>今月のノルマ進捗（{data.period}）<HelpQ spot="mine.norm" /></h3>
       {axes.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "6px 0 0" }}>{QUOTA_EMPTY_NOTE}</p>}
       {axes.map((a) => (
         <div key={a.key} style={{ marginBottom: 10 }}>
@@ -51,7 +52,6 @@ export default function NormCard() {
           </div>
         </div>
       ))}
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }}>{QUOTA_PROGRESS_NOTE}</p>
     </section>
   );
 }

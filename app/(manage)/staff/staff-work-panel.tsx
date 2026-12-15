@@ -5,6 +5,7 @@
 //   計算＝lib/nox/staff/pay.ts（雇用＝時給×実働＋固定手当・源泉 0＝税額表は器なし／委託＝時給×実働 or 日額×日数・源泉率は T11 待ち＝0）。
 //   書込（契約の登録・打刻の修正・確定）は器のみ＝RPC は次便・staff_payroll_runs への確定ボタンは置くが無効（第 2 期の注記）。
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { mig0213On, mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0213／0214
 import { dayAdjOfSource, loadDayAdjSource, staffDayAdjStoreOf } from "@/lib/nox/punch/day-adj-load"; // ★0213／0214 ★食い違い 274（4b）: staffDayAdjStoreOf
 import type { DayAdj } from "@/lib/nox/punch/day-window";
@@ -267,8 +268,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                 <tr key={`${r.m.id}-432`} data-staff-432={r.m.id}><td colSpan={scope === "store" ? 8 : 7}>
                   {/* ★便 M3 M-21: 働き方の欄（雇用形態・給与の形・額）＝staff_contract_set */}
                   <div data-staff-contract={r.m.id} style={{ marginBottom: 8 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>働き方</span><span style={{ fontSize: 12.5 }}>{r.contract ? staffContractLineOf(r.contract) : "契約未登録"}</span>
-                      {!contractForm && viewerRole === "manager" && r.m.role !== "staff" && <div style={{ ...t.sub, width: "100%", textAlign: "center" }} data-staff-contract-mgr-note="1">店長の働き方は管理者が変えます。</div>}{/* ★門 16（105）: 0193 の決め（画面の字は「オーナー」でなく「管理者」）に合わせた */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>働き方{viewerRole === "manager" && r.m.role !== "staff" && <span data-staff-contract-mgr-q="1"><HelpQ spot="staff.work_by" /></span>}</span>{/* ★字の便 3（相談役 12/15）: 「店長の働き方は管理者が変えます。」は消して見出しの横に［？］（NX-0479） */}<span style={{ fontSize: 12.5 }}>{r.contract ? staffContractLineOf(r.contract) : "契約未登録"}</span>
+                      
                       {!contractForm && !(viewerRole === "manager" && r.m.role !== "staff") && <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>{/* ★相談役 12/4 16:17 の 3b（N1 の写し）: 「働き方を変更／登録」は左寄せ → 中央（ボタンは中央の決め） */}<button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => openContract(r.m.id)} data-staff-contract-edit="1">{r.contract ? "働き方を変更" : "働き方を登録"}</button></div>}</div>
                     {contractForm?.mem === r.m.id && (
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 6 }}>

@@ -4,7 +4,7 @@
 //   紙で「置かない」か問が「なし（起こす題）」の箇所は null。紙に無い箇所（dashboard・norma・setup）も null。
 //   DB と通信を持たない・docs/manual を import しない（client の束に入る）。
 export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
-  "dashboard.dohan": null,
+  "dashboard.dohan": "NX-0482", // ★字の便 3（12/15）: ⓘ を［？］に
   "norma.axes": null,
   "norma.targets": null,
   "line.bot_destination": null,
@@ -89,6 +89,18 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "setup.okuri_base": null,
   "stock.count": "NX-0217", // 紙 2-39＝棚卸しの手作りの「？」を置き換え
   "payroll.reopen_flow": "NX-0642", // ★0321 (イ)（相談役 12/15・紙 12-2 節）: 締め解除フローが OFF の時の解除のカード（答えが qa に入るまでは onlyIfReady で出さない）
+  // ★字の便 3（相談役 12/15・当てる形_字の便3_1215.md の 2・3・7 節）: 束 1（店の端末）と束 2（ホーム・/mine）
+  "kiosk.login": "NX-0097", "kiosk.punch_off": "NX-0261", "kiosk.features_off": "NX-0472", "kiosk.cast_off": "NX-0261",
+  "kiosk.done": "NX-0259", "kiosk.okuri": "NX-0301", "kiosk.person": "NX-0474", "kiosk.locked": "NX-0475",
+  "kiosk.no_person": "NX-0641", "kiosk.qr": "NX-0476", "staff.kiosk_pin": "NX-0107", "staff.work_by": "NX-0479",
+  "receipts.amount": "NX-0173", "dashboard.rank_sum": "NX-0483", "dashboard.register": "NX-0041", "dashboard.sales_due": "NX-0484",
+  "pending.support": "NX-0485", "shift.tier_early": "NX-0486", "line.quota": "NX-0444", "pin.self": "NX-0109",
+  "mine.register": "NX-0487", "mine.punch_off": "NX-0488", "mine.done": "NX-0259", "mine.attendance": "NX-0489",
+  "mine.reservation": "NX-0490", "mine.rsv_request": "NX-0084", "mine.wage": "NX-0491", "mine.bonus": "NX-0492",
+  "mine.sales_due": "NX-0484", "mine.norm": "NX-0494", "mine.contact": "NX-0495", "mine.contract_ack": "NX-0496",
+  "mine.drink_card": "NX-0497", "mine.photo": "NX-0079", "mine.decline": "NX-0498", "mine.rank_axis": "NX-0369",
+  "mine.store_decides": "NX-0247", "mine.wish_flow": "NX-0499", "mine.wish_deadline": "NX-0245", "mine.wish_marks": "NX-0243",
+  "mine.avail": "NX-0501",
 };
 export type HelpSpot = keyof typeof HELP_SPOTS;
 const NX_RE = /^NX-\d{4}$/;

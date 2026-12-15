@@ -5,6 +5,7 @@
 //   送信後は自分の申請一覧（承認待ち／承認／却下＋理由）をカード内に出す。取消の RPC は無い＝注記（仮決め）。人数・備考は RPC に無い＝送らない（仮決め）。
 //   和文は rpcErrJa（'bad customer'／'bad reserved_at'／'bad kind'／'closed day'／'billing locked'）。メッセージは Toast（裁定281）。
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
 import NumStepper from "@/components/ui/num-stepper"; // ★便 D M-107
 import { useCallback, useEffect, useState } from "react";
@@ -15,7 +16,7 @@ import Picker from "@/components/nox/picker";
 import SegSelect from "@/components/ui/seg-select";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { mig0183On } from "@/lib/nox/rules-0175/flag"; // ★便 M-4（0183）
-import { RSV_WITHDRAW_CONFIRM, RSV_WITHDRAW_DONE, RSV_WITHDRAW_RPC, WITHDRAW_LABEL, canWithdrawOf, rsvCancelNoteOf } from "@/lib/nox/mine/withdraw"; // ★0201e: 承認前の申請の取り下げ
+import { RSV_WITHDRAW_CONFIRM, RSV_WITHDRAW_DONE, RSV_WITHDRAW_RPC, WITHDRAW_LABEL, canWithdrawOf } from "@/lib/nox/mine/withdraw"; // ★0201e: 承認前の申請の取り下げ
 import { RSV_KIND_OPTIONS, RSV_REQ_EMPTY, RSV_REQ_SENT, RSV_REQ_STATUS_COLOR, RSV_REQ_STATUS_LABEL, rsvCustomerNameOf, rsvRequestArgsOf, rsvDefaultWhenOf, rsvRequestRowsOf, rsvWhenLabelOf, RSV_CUSTOMER_MODE_OPTIONS, RSV_NEW_BADGE, rsvGuestArgsOf, rsvRowNameOf, type RsvCustomerMode, type RsvRequestRow } from "@/lib/nox/mine/reservation-request";
 
 type Customer = { id: string; name: string; tel: string | null };
@@ -81,7 +82,7 @@ export default function ReservationRequestCard({ storeId, bizToday }: { storeId:
 
   return (
     <section className="nox-panel" aria-label="予約申請">
-      <h3>指名・同伴の予約申請</h3>
+      <h3>指名・同伴の予約申請<HelpQ spot="mine.reservation" /></h3>
       {mig0183On() && (/* ★便 M-4: 「既存客から／フリー入力」＝レジの新規予約と同じ切替 */
         <div style={{ margin: "0 0 8px" }} data-rsv-mode={mode}><SegSelect value={mode} onChange={(v) => setMode(v as RsvCustomerMode)} options={RSV_CUSTOMER_MODE_OPTIONS} disabled={busy} ariaLabel="お客様" /></div>
       )}
@@ -93,7 +94,7 @@ export default function ReservationRequestCard({ storeId, bizToday }: { storeId:
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} data-rsv-guest="1">
               <input value={guestName} onChange={(e) => setGuestName(e.target.value)} maxLength={40} placeholder="お客様の呼び名（例: 田中様）" style={{ ...input, flex: "1 1 180px" }} aria-label="お客様の呼び名" />
               <NumStepper value={Math.max(1, Number(partySize) || 1)} onChange={(n) => setPartySize(String(n))} min={1} max={20} unit="名" ariaLabel="人数" disabled={busy} dataKey="data-rsv-party" />{/* ★便 D M-107: −／＋のステッパー（1〜20・直接入力も可） */}
-              <span style={{ flexBasis: "100%", fontSize: 11.5, color: "var(--sub)" }} data-rsv-party-note="1">人数は希望です。お店が確定します。来店時にお店が顧客カルテに紐づけ、あなたの担当客に登録されます。</span>
+              <span style={{ flexBasis: "100%", fontSize: 11.5, color: "var(--sub)" }} data-rsv-party-note="1"><HelpQ spot="mine.rsv_request" /></span>
             </div>
           ) : (
           <Picker dense items={customers.map((c) => ({ id: c.id, label: c.name, sublabel: c.tel ?? undefined }))} value={customerId || null}
@@ -128,7 +129,6 @@ export default function ReservationRequestCard({ storeId, bizToday }: { storeId:
           ))}
         </div>
       )}
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }}>{rsvCancelNoteOf()}</p>
     </section>
   );
 }

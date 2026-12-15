@@ -75,7 +75,7 @@ const rows: CastSalesRow[] = [
   const COUNT = '.from("casts").select("id", { count: "exact", head: true })';
   check("rk(5-3) /mine/ranking: 人数は castTotal（返った行数をそのまま「N 人中」にしない）・数えるのは「自分の順位のみ」の店だけ・行は読まない（head: true）・自店の在籍だけ",
     rp.includes("const castTotal = rankTotalOf(rankMode, allRows.length, castCount);") && rp.includes('const { count: castCount } = rankMode === "self" && store') && rp.includes(`await createAdminClient()${COUNT}.eq("store_id", store.id).eq("is_active", true)`)
-    && rp.includes('rankMode === "self" ? `（自分の順位のみ${castTotal === null ? "" : `・${castTotal}人中`}）` : ""') && rp.includes('売上の順位: <b className="num">{mySales.rank}位</b>{rankTotalSuffixOf(castTotal)}</p>}')
+    && rp.includes('{axis !== "sales" && rankMode === "self" && <p style={t.pheadP}>{`自分の順位のみ${castTotal === null ? "" : `・${castTotal}人中`}`}</p>}') /* ★字の便 3（相談役 12/15） */ && rp.includes('売上の順位: <b className="num">{mySales.rank}位</b>{rankTotalSuffixOf(castTotal)}{salesBasisOf(')
     && !rp.includes("allRows.length}人中") && rp.split("createAdminClient()").length - 1 === 1);
   check("rk(5-4) /mine: 順位カードの人数も castTotal（下限＝自分の順位）・数えるのは「自分の順位のみ」の店だけ",
     mp.includes(`const pCastCount = sId && castRankingModeOf(ms) === "self" ? go(createAdminClient()${COUNT}.eq("store_id", sId).eq("is_active", true)) : null;`)

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
 import Fold from "@/components/ui/fold";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 
 export const PIN_SELF_ERR_JA: Record<string, string> = {
   "bad current": "今の PIN が違います",
@@ -39,10 +40,10 @@ export default function PinSelfCard({ kind }: { kind: "staff" | "cast" }) {
   return (
     <Fold name="pin-self" title="PIN の変更" summary={kind === "staff" ? "店の端末で使う PIN" : "店の端末で打刻する PIN"}>
       <div style={{ display: "grid", gap: 8, maxWidth: 360 }} data-pin-self={kind}>
-        <label style={{ fontSize: 12.5, color: "var(--sub)" }}>今の PIN（まだ設定していなければ空欄）
+        <label style={{ fontSize: 12.5, color: "var(--sub)" }}>今の PIN<HelpQ spot="pin.self" />{/* ★字の便 3（12/15）: 括弧を消して欄の名の横に［？］（NX-0109） */}
           <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={cur} onChange={(e) => setCur(e.target.value.replace(/\D/g, ""))} style={inp} />
         </label>
-        <label style={{ fontSize: 12.5, color: "var(--sub)" }}>新しい PIN（4〜6 桁）
+        <label style={{ fontSize: 12.5, color: "var(--sub)" }}>新しい PIN
           <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={nw} onChange={(e) => setNw(e.target.value.replace(/\D/g, ""))} style={inp} />
         </label>
         <label style={{ fontSize: 12.5, color: "var(--sub)" }}>新しい PIN（確認）

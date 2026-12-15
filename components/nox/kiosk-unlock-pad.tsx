@@ -5,6 +5,7 @@
 //   旧向き（キオスクのカメラでスマホの QR を読む＝kiosk_unlock_qr）は撤去。QR のタブは mig0185On() の間だけ（false＝PIN だけ）。
 //   同じ PIN が 2 人いたら名前を選ぶ（ambiguous）。RULES_0175_APPLIED=false の間は mount されない（kiosk-register が rules0175On() で出し分け＝従来の操作担当選択）。
 import { useCallback, useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { BILLING_LOCKED_MSG_KIOSK, isBillingLocked } from "@/lib/billing/messages"; // ★下書き 12/8（食い違い 172・相談役 12/8）: 端末の画面の契約で止まった時の字＝端末向けの定数（責任者に）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
@@ -13,7 +14,7 @@ import { mig0185On, mig0190On, mig0201mOn } from "@/lib/nox/rules-0175/flag";
 import { browserDeviceFp } from "@/lib/nox/kiosk/device-fp"; // ★M-110（2026-11-06・0196 フラグ便）: 束縛済み端末の印
 import KioskQrDisplay from "@/components/nox/kiosk-qr-display";
 import PinPad from "@/components/nox/pin-pad"; // ★M-154
-import { unlockNextOf, unlockRoleLabelOf, UNLOCK_PEOPLE_EMPTY, UNLOCK_OWNER_NOTE, type UnlockResult } from "@/lib/nox/rules-0175/kiosk"; // ★下書き 12/8（食い違い 179 ②）: オーナーの注記
+import { unlockNextOf, unlockRoleLabelOf, UNLOCK_OWNER_NOTE, type UnlockResult } from "@/lib/nox/rules-0175/kiosk"; // ★下書き 12/8（食い違い 179 ②）: オーナーの注記
 import { deviceLockActiveOf, deviceLockNoteOf, deviceLockProbeOf, DEVICE_LOCK_PROBE_ARGS } from "@/lib/nox/kiosk/device-lock"; // ★2026-11-18 夜（相談役 ⑥ B）
 
 type Cand = { membership_id: string; name: string; role: string };
@@ -92,14 +93,14 @@ export default function KioskUnlockPad({ onUnlocked }: { onUnlocked: (r: { membe
       {tab === "pin" && !cands && !people && lockOn && !named && (/* ★2026-11-18 夜（相談役 ⑥ B）: ロック中＝数字のキーと「解除」を畳み、「名前を選んで入る」を主ボタンに（「誰かを選ぶ必要はありません」は出さない） */
         <div data-kiosk-unlock-locked="1">
           <p style={{ textAlign: "center", fontSize: 15, fontWeight: 800, margin: "0 0 6px" }}>端末のロック中</p>
-          <p style={{ ...t.sub, lineHeight: 1.7, margin: "0 0 16px" }} data-kiosk-unlock-lock-note="1">{deviceLockNoteOf(lockedUntil, now)}</p>
+          <p style={{ ...t.sub, lineHeight: 1.7, margin: "0 0 16px" }} data-kiosk-unlock-lock-note="1">{deviceLockNoteOf(lockedUntil, now)}<HelpQ spot="kiosk.locked" /></p>
           <button style={t.btnPrimary56} disabled={busy} onClick={() => void openPeople()} data-kiosk-unlock-by-name="1">名前を選んで入る</button>
         </div>
       )}
       {tab === "pin" && !cands && !people && !(lockOn && !named) && (
         <>
           <p style={{ textAlign: "center", fontSize: 15, fontWeight: 800, margin: "0 0 4px" }}>{named ? `${named.name} さんの PIN を入力してください` : "PIN を入力してください"}</p>
-          <p style={{ textAlign: "center", ...t.sub, margin: "0 0 14px" }}>{named ? "名前を選んで入ります（端末のロックとは別に、本人の PIN の失敗を数えます）" : "誰かを選ぶ必要はありません（PIN で本人を特定します）"}</p>
+          <div style={{ height: 10 }} />{/* ★字の便 3（12/15）: 説明の字は消す・［？］は置かない（同じ窓の見出しに NX-0474＝決め 2） */}
           <PinPad value={pin} onChange={setPin} />{/* ★M-154（2026-11-11）: 出退勤と同じ共通部品 */}
           <div className="nox-pinpad-go">
             <button disabled={pin.length < 4 || busy} onClick={() => void unlockPin(named?.membership_id)} data-kiosk-unlock-go="1"
@@ -114,7 +115,7 @@ export default function KioskUnlockPad({ onUnlocked }: { onUnlocked: (r: { membe
       {tab === "pin" && people && (
         <>
           <p style={{ textAlign: "center", fontSize: 14, fontWeight: 800, margin: "0 0 10px" }}>名前を選んでください</p>
-          {people.length === 0 ? <p style={{ textAlign: "center", ...t.sub }} data-kiosk-unlock-empty="1">{mig0201mOn() ? UNLOCK_PEOPLE_EMPTY : "名前で入れる人がいません（PIN を設定した店長・スタッフだけが出ます）"}</p> : (
+          {people.length === 0 ? <p style={{ textAlign: "center", ...t.sub }} data-kiosk-unlock-empty="1">{mig0201mOn() ? <><span style={{ fontWeight: 700, color: "var(--v2-text)" }}>名前で入れる人なし</span><HelpQ spot="kiosk.no_person" /></> /* ★字の便 3（12/15）: NX-0641 */ : "名前で入れる人がいません（PIN を設定した店長・スタッフだけが出ます）"}</p> : (
           <div style={{ display: "grid", gap: 8 }} data-kiosk-unlock-people="1">
             {people.map((c) => <button key={c.membership_id} style={{ ...t.btnGhost, padding: "12px 0", fontSize: 16, fontWeight: 800 }} disabled={busy} onClick={() => { setNamed(c); setPeople(null); setPin(""); setMsg(null); }}>{c.name}<span style={{ fontSize: 11, color: "var(--sub)", marginLeft: 8 }}>{unlockRoleLabelOf(c.role)}</span></button>)}
           </div>)}

@@ -7,11 +7,10 @@
 // フロー: name-select（源氏名グリッド・PIN 未設定はグレーアウト）→ PIN pad（4桁マスク）→
 //   出勤/退勤 大ボタン → 結果表示（ok=名前+時刻／wrong_pin=残回数非表示でシンプル／locked=解除時刻）→
 //   数秒で name-select へ自動復帰。
-import { kioskBreakButtonsOf, BREAK_ACTION_LABEL, BREAK_DONE_LABEL, KIOSK_DONE_NOTE, type KioskPersonState } from "@/lib/nox/shift/punch-state"; // ★起票158 の 1 ★0214（休憩）
+import { kioskBreakButtonsOf, BREAK_ACTION_LABEL, BREAK_DONE_LABEL, type KioskPersonState } from "@/lib/nox/shift/punch-state"; // ★起票158 の 1 ★0214（休憩）
 import { mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0214: 旗 false＝今のまま（状態を読まない・休憩のボタンを出さない）
 import { useCallback, useEffect, useRef, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
-import { PUNCH_STORE_OFF_NOTE } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 
@@ -24,7 +23,7 @@ import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★裁定327（0161・便 M1
 import { mig0190On, mig0196On, mig0198On, mig0201On, okuriTiersOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★0236 追補（11/27）: okuriTiersOn
 import { DAY_DED_PICK_HEAD, dayDedPickLabelOf, dayDedPickRowsOf, dayDedAppliedTextOf, type DayDedPickRule, type DayDedApplied } from "@/lib/nox/payroll/day-ded-pick"; // ★便 D M-103 ★0198（裁定461 ②） // ★追補 2 同乗 R-7 ★0190: mig0190On
 import { bindErrJa, browserDeviceFp, KIOSK_LOGOUT_ALL_NOTE, KIOSK_UNBIND_PATH } from "@/lib/nox/kiosk/device-fp"; // ★0190（裁定436 ①b）: 端末の束縛＝ログイン直後に kiosk_device_bind
-import { KIOSK_FEATURE_READY, KIOSK_NO_TILES_NOTE, KIOSK_PUNCH_OFF_NOTE, kioskTilesShownOf } from "@/lib/nox/rules-0175/kiosk"; // ★裁定468（M-127） // ★0190（裁定435）: 5 タイル（シフト・在庫・日報は案内画面）
+import { KIOSK_FEATURE_READY, kioskTilesShownOf } from "@/lib/nox/rules-0175/kiosk"; // ★裁定468（M-127） // ★0190（裁定435）: 5 タイル（シフト・在庫・日報は案内画面）
 import CastAvatar from "@/components/ui/cast-avatar"; // ★便 M5 M-42: 写真＝本体画面と同じ部品（url は /api/kiosk/photos の署名 URL）
 import { KIOSK_FEATURE_HREF, KIOSK_FEATURE_LABEL, type KioskFeature } from "@/lib/nox/rules-0175/kiosk"; // ★追補 2 同乗 R-7（裁定423 候補）
 import { KIOSK_PERSON_LINK } from "@/lib/nox/kiosk/person-login"; // ★便 M5 M-49: 本人でログイン（店長以上）
@@ -33,6 +32,7 @@ import { leaveKioskPersonLogin, startKioskPersonLogin } from "@/lib/nox/kiosk/pe
 import PinPad from "@/components/nox/pin-pad"; // ★M-154: PIN 入力の共通部品
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★夜便レーン 1（2026-11-11）: デモの端末だけ名前の下に PIN
 import { demoPinOf } from "@/lib/nox/demo/pin";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）: 消した字の所に［？］
 import KioskPersonEntry from "@/components/nox/kiosk-person-entry"; // ★便 E（0196 用）: スタッフでログイン（PIN） // ★便 M5 M-49: 端末のセッションを控えて /login?kiosk=1
 type KRow = { cast_id: string; cast_name: string; has_pin: boolean; staff?: boolean; /** ★起票158 の 1: スタッフ＝今日の最後の打刻（kiosk_staff_list の last_kind）・キャストは無い（状態を持たない＝両方出す） */ lastKind?: string | null; /** ★0214: 名前を押した時に読んだ状態（kiosk_break_state・旗 true だけ）。null＝読めていない＝今の出し分け */ kstate?: { state: KioskPersonState; breakEnabled: boolean } | null }; // ★便 P174 T-6（355）: staff＝true は cast_id に membership_id（スタッフ群）
 type SRow = { membership_id: string; user_name: string; role: string; has_pin: boolean; last_kind: string | null; last_at: string | null }; // ★便 P174 T-6: kiosk_staff_list（0174 ★5）
@@ -67,6 +67,10 @@ function NoteKeep({ text, keep, cuts = [] }: { text: string; keep: string; cuts?
   const hs = head.match(/\s*$/)?.[0] ?? "", ts = tail.match(/^\s*/)?.[0] ?? "";
   return <><NoteParts text={head.slice(0, head.length - hs.length)} cuts={cuts} />{hs}<span data-note-keep="1" style={{ display: "inline-block" }}>{keep.split(" › ").map((x, j, a) => <span key={j}><span style={{ whiteSpace: "nowrap" }}>{j < a.length - 1 ? `${x} ›` : x}</span>{j < a.length - 1 ? " " : null}</span>)}</span>{ts}<NoteParts text={tail.slice(ts.length)} cuts={cuts} /></>;
 }
+
+// ★字の便 3（相談役 12/15）: 消した字の代わりの状態（濃く・短く）と、送りの字（店が締めで確定・0 円）＝結果の札の横に［？］
+const KIOSK_STATE: React.CSSProperties = { fontWeight: 700, color: "var(--v2-text)" };
+const KIOSK_OKURI_NOTES: readonly string[] = [OKURI_PENDING_NOTE, OKURI_ZERO_NOTE];
 
 export default function KioskPage() {
   const supabase = createClient();
@@ -286,8 +290,7 @@ export default function KioskPage() {
 
         {phase === "login" && (
           <form onSubmit={doLogin} className="nox-lcardtop" style={{ ...t.lcard, maxWidth: 430, margin: "0 auto" }}>
-            <h1 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 10px" }}>キオスク端末ログイン</h1>
-            <p style={{ ...t.sub, margin: "0 0 12px" }}>店に発行された端末アカウント（k-〜）でログインしてください。</p>
+            <h1 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 10px" }} data-kiosk-login-head="1">キオスク端末ログイン<HelpQ spot="kiosk.login" /></h1>{/* ★字の便 3（12/15）: 説明の字は消して［？］（NX-0097） */}
             <label style={t.fieldLabel}>ログインID</label>
             <input value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required autoComplete="username"
               style={{ ...t.input, marginTop: 5, marginBottom: 12 }} />
@@ -320,8 +323,8 @@ export default function KioskPage() {
                   : <button type="button" key={k} data-kiosk-tile={k} data-kiosk-tile-ready={KIOSK_FEATURE_READY[k] ? "1" : "0"} onClick={() => setTileDest(KIOSK_FEATURE_HREF[k])} style={{ ...bigBtn, textAlign: "center", padding: "18px 0", fontSize: 18, fontFamily: "inherit", cursor: "pointer" }}>{KIOSK_FEATURE_LABEL[k]}</button>))}{/* ★裁定469（M-128）: PIN → 本人セッション → 本店の同じページ（簡易画面は廃止） */}{/* ★0190（裁定435）: 5 タイル＝シフト・在庫・日報は案内画面（K client 第 2 便で本体） */}
               </div>
             )}
-            {rules0175On() && kioskPunchOff && !castPunchOff && (<p data-kiosk-punch-off="1" style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}>{KIOSK_PUNCH_OFF_NOTE}</p>)}{/* ★裁定468（M-127） */}
-            {rules0175On() && kioskTiles.length === 0 && (<p data-kiosk-no-tiles="1" style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}>{KIOSK_NO_TILES_NOTE}</p>)}{/* ★裁定468（M-127）: 0 個＝PIN の案内とボタンだけ（下の KioskPersonEntry） */}
+            {rules0175On() && kioskPunchOff && !castPunchOff && (<p data-kiosk-punch-off="1" style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}><span style={KIOSK_STATE}>打刻なし</span><HelpQ spot="kiosk.punch_off" /></p>)}{/* ★字の便 3（12/15）: 字は状態に縮め［？］（NX-0261） */}{/* ★裁定468（M-127） */}
+            {rules0175On() && kioskTiles.length === 0 && (<p data-kiosk-no-tiles="1" style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}><span style={KIOSK_STATE}>使える機能なし</span><HelpQ spot="kiosk.features_off" /></p>)}{/* ★字の便 3（12/15）: NX-0472 */}{/* ★裁定468（M-127）: 0 個＝PIN の案内とボタンだけ（下の KioskPersonEntry） */}
             {/* ★便 M5 M-49（2026-10-30）: 本人でログイン＝店長以上がパスワードで本体画面を開く入口（タイルの構成＝裁定435 の 5 タイルは変えない・小さな文字リンク）。
                 開いた本体画面は無操作 N 分（店設定 kiosk_person_idle_minutes・既定 10）で自動ログアウト→端末のセッションを復元してこの画面へ戻る（KioskPersonGuard） */}
             {mig0196On() && tileDest !== null && <KioskPersonEntry dest={tileDest} open onClose={() => setTileDest(null)} />}{/* ★裁定469（M-128）: タイル → PIN */}
@@ -331,7 +334,7 @@ export default function KioskPage() {
                 style={{ background: "none", border: "none", padding: 0, fontFamily: "inherit", fontSize: 12.5, color: "var(--sub)", textDecoration: "underline", cursor: "pointer" }}>{KIOSK_PERSON_LINK}</button>
             </p>)}
             {castPunchOff && (
-              <p data-kiosk-cast-off="1" data-kiosk-store-off={storePunchOff ? "1" : undefined} style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}>{storePunchOff ? PUNCH_STORE_OFF_NOTE : "この店ではキャストの出勤・退勤は店が記録します（キャストの打刻はありません）"}</p>
+              <p data-kiosk-cast-off="1" data-kiosk-store-off={storePunchOff ? "1" : undefined} style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}><span style={KIOSK_STATE}>{storePunchOff ? "出退勤は店が記録" : "キャストの出退勤は店が記録"}</span><HelpQ spot="kiosk.cast_off" />{/* ★字の便 3（12/15）: 2 通りとも NX-0261（決め 1） */}</p>
             )}
             {!storePunchOff && (/* ★2026-11-18 夜（相談役 ⑥ B）: 人のカードの並び＝出退勤の入口の見出し（「名前を選んでください」はタイルの下から、カードのすぐ上のここへ移した＝「スタッフでログイン（PIN）」と分ける） */
               <div data-kiosk-punch-head="1" style={{ textAlign: "center", margin: "8px 0 14px", paddingTop: 14, borderTop: "1px solid var(--line)" }}>
@@ -382,7 +385,7 @@ export default function KioskPage() {
             <p style={{ textAlign: "center", fontSize: 17, fontWeight: 800, margin: "0 0 4px" }}>{target.cast_name}</p>
             {/* ★M-154（2026-11-11）: PIN 入力は共通部品（スタッフでログインと同じ）＝マスク表示・丸は入力した数だけ */}
             <PinPad value={pin} onChange={setPin} max={pinMax()} label={pinMax() === 6 ? "PIN（4〜6 桁）" : "PIN（4 桁）"} />
-            {(() => { const sb = kioskBreakButtonsOf(mig0214On() ? target.kstate ?? null : null, { staff: !!target.staff, lastKind: target.lastKind }); const nShown = [sb.in, sb.out, sb.breakStart, sb.breakEnd].filter(Boolean).length; return nShown === 0 ? <p style={{ ...t.sub, textAlign: "center", margin: "12px 0 0" }} data-kiosk-done="1">{KIOSK_DONE_NOTE}</p> : (/* ★0214: 状態が読めた端末は 出勤中＝休憩・退勤／休憩中＝休憩終了だけ（旗 false＝今のまま） *//* ★起票158 の 1（2026-11-24 夜）: スタッフは今日の打刻で「出勤」か「退勤」の 1 つ（キャストは状態を読めない＝両方・決めてほしい点） */
+            {(() => { const sb = kioskBreakButtonsOf(mig0214On() ? target.kstate ?? null : null, { staff: !!target.staff, lastKind: target.lastKind }); const nShown = [sb.in, sb.out, sb.breakStart, sb.breakEnd].filter(Boolean).length; return nShown === 0 ? <p style={{ ...t.sub, textAlign: "center", margin: "12px 0 0" }} data-kiosk-done="1"><span style={KIOSK_STATE}>退勤済み</span><HelpQ spot="kiosk.done" /></p> : (/* ★0214: 状態が読めた端末は 出勤中＝休憩・退勤／休憩中＝休憩終了だけ（旗 false＝今のまま） *//* ★起票158 の 1（2026-11-24 夜）: スタッフは今日の打刻で「出勤」か「退勤」の 1 つ（キャストは状態を読めない＝両方・決めてほしい点） */
             <div className={nShown >= 2 ? "nox-pinpad-go two" : "nox-pinpad-go"} data-kiosk-shown={sb.breakEnd ? "break_end" : sb.in && sb.out ? "both" : sb.breakStart ? "out_break" : sb.in ? "in" : "out"}>
               {sb.breakEnd && <button disabled={!pinOk(pin) || busy} onClick={() => void breakPunch("end")} style={{ ...t.btnGold, opacity: pinOk(pin) ? 1 : 0.4 }} data-kiosk-break="end">{BREAK_ACTION_LABEL.end}</button>}
               {sb.breakStart && <button disabled={!pinOk(pin) || busy} onClick={() => void breakPunch("start")} style={{ ...t.btnGhost, opacity: pinOk(pin) ? 1 : 0.4 }} data-kiosk-break="start">{BREAK_ACTION_LABEL.start}</button>}
@@ -433,11 +436,11 @@ export default function KioskPage() {
             {result.kind === "ok" ? (
               <>
                 <p style={{ fontSize: 22, fontWeight: 900, color: "var(--champ)", margin: "6px 0" }}>
-                  {result.type === "break_start" ? BREAK_DONE_LABEL.start : result.type === "break_end" ? BREAK_DONE_LABEL.end : (result.type === "in" ? "出勤" : "退勤") + "しました"}{/* ★0214 */}
+                  {result.type === "break_start" ? BREAK_DONE_LABEL.start : result.type === "break_end" ? BREAK_DONE_LABEL.end : (result.type === "in" ? "出勤" : "退勤") + "しました"}{result.note && KIOSK_OKURI_NOTES.includes(result.note) && <HelpQ spot="kiosk.okuri" />}{/* ★字の便 3（12/15）: 送りの字は消して［？］（NX-0301） */}{/* ★0214 */}
                 </p>
                 <p style={{ fontSize: 17, fontWeight: 700, margin: "0 0 4px" }}>{result.name} さん</p>
                 <p style={{ ...t.num, fontSize: 28, fontWeight: 700, margin: 0 }}>{result.time}</p>
-                {result.note && <p style={{ fontSize: 14, margin: "8px 0 0" }}>{result.note}</p>}
+                {result.note && !KIOSK_OKURI_NOTES.includes(result.note) && <p style={{ fontSize: 14, margin: "8px 0 0" }}>{result.note}</p>}
               </>
             ) : (
               <p style={{ fontSize: 18, fontWeight: 800, margin: "10px 0" }}>{result.message}</p>

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { bizDateOf } from "@/lib/nox/biz-date";
 import * as t from "@/lib/nox/ui/theme";
 import { mineSettingsOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-8（便 M1-3）: ranking OFF の店は直 URL も /mine へ
-import { SALES_DUE_NOTE, salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
+import { salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
 import { castRankingModeOf } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: off／self／top
 import { createAdminClient } from "@/lib/supabase/admin"; // ★279: 「自分の順位のみ」の店の「N 人中」の人数だけをサーバで数える（名前・件数は読まない）
@@ -65,8 +66,8 @@ export default async function RankingPage({ searchParams }: { searchParams?: Pro
   return (
     <div>
       <div style={{ margin: "2px 0 14px" }}>
-        <div className="nox-pagehead-titlerow"><h1 style={t.pheadH1}>ランキング（{period}）</h1><HelpScreenBtn /></div>
-        <p style={t.pheadP}>{axis === "sales" ? "売上（按分）によるランキングです。" : "指名件数によるランキングです。"}{axis === "sales" ? "表は自分の 1 行だけです（ほかの人の額は出ません）。" : rankMode === "self" ? `（自分の順位のみ${castTotal === null ? "" : `・${castTotal}人中`}）` : ""}</p>{/* ★裁定363: 既定＝売上 */}{/* ★裁定346: self は他人の名前を出さない */}
+        <div className="nox-pagehead-titlerow"><h1 style={t.pheadH1}>ランキング（{period}）<HelpQ spot="mine.rank_axis" /></h1><HelpScreenBtn /></div>
+        {axis !== "sales" && rankMode === "self" && <p style={t.pheadP}>{`自分の順位のみ${castTotal === null ? "" : `・${castTotal}人中`}`}</p>}{/* ★字の便 3（相談役 12/15）: 軸の説明の字は消して見出しの横に［？］（NX-0369）・自分の順位のみの店は状態だけ残す */}{/* ★裁定363: 既定＝売上 */}{/* ★裁定346: self は他人の名前を出さない */}
         {/* ★2026-11-18 夜（相談役 ⑥ C-3）: 切り替えは小さいリンクをやめ「売上｜指名」のタブ（.nox-segtabs・URL の ?axis=nom は今までどおり） */}
         <div className="nox-segtabs" role="tablist" aria-label="ランキングの指標" data-rank-axis={axis} style={{ marginTop: 10 }}>
           <Link href="/mine/ranking" role="tab" aria-selected={axis === "sales"} className={axis === "sales" ? "on" : undefined} data-rank-tab="sales">売上</Link>
@@ -103,8 +104,7 @@ export default async function RankingPage({ searchParams }: { searchParams?: Pro
           </tbody>
         </table>
         </div>
-        {mySales && <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }}>売上の順位: <b className="num">{mySales.rank}位</b>{rankTotalSuffixOf(castTotal)}</p>}{/* ★279: 人数は castTotal（自分の順位のみの店＝サーバが数えた数） */}
-        {mySales && salesBasisOf((store?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "subtotal" && <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }} data-sales-due-note="mine-ranking">{SALES_DUE_NOTE}</p>}{/* ★287 */}
+        {mySales && <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }}>売上の順位: <b className="num">{mySales.rank}位</b>{rankTotalSuffixOf(castTotal)}{salesBasisOf((store?.settings_json ?? null) as Record<string, unknown> | null, mig0201qOn()) === "subtotal" && <span data-sales-due-q="mine-ranking"><HelpQ spot="mine.sales_due" /></span>}</p>}{/* ★279: 人数は castTotal（自分の順位のみの店＝サーバが数えた数） */}
       </section>
       )}
 

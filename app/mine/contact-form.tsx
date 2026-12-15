@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
 import { useIsDemo } from "@/lib/nox/demo/context"; // デモ org＝RPC が 'forbidden'（案内だけ）
-import { CONTACT_DEMO_NOTE, CONTACT_FIELD_LABEL, CONTACT_MINE_NOTE, contactErrJa, contactErrorOf, contactPatchOf, type ContactForm as Form } from "@/lib/nox/people/contact";
+import { CONTACT_DEMO_NOTE, CONTACT_FIELD_LABEL, contactErrJa, contactErrorOf, contactPatchOf, type ContactForm as Form } from "@/lib/nox/people/contact";
 
 export default function ContactForm({ contactEmail, phone }: { contactEmail: string | null; phone: string | null }) {
   const supabase = createClient();
@@ -56,7 +56,6 @@ export default function ContactForm({ contactEmail, phone }: { contactEmail: str
           </div>
         </form>
       )}
-      <p className="sub" style={{ margin: 0, fontSize: 11.5 }}>{CONTACT_MINE_NOTE}</p>
       {msg && <Toast msg={msg} />}
     </div>
   );

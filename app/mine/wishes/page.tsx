@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import * as t from "@/lib/nox/ui/theme";
 import WishForm from "./wish-form";
 import WithdrawButton from "./withdraw-button";
@@ -9,7 +10,7 @@ import { DaysNormNote } from "../schedule-card"; // ★便 X13-G W-22 ⑤
 import { daysCountOf, daysNormLineOf, scheduleOf, type ScheduleShift, type ScheduleWish } from "@/lib/nox/mine/schedule";
 import { daysNormTargetsOf } from "@/lib/nox/mine/days-norm-server";
 import { mineSettingsOf, wishOffDeadlineOf } from "@/lib/nox/store/mine-settings"; // ★裁定326-7（便 M4-1）: 店設定 shift_request_mode（'shift'／'off_only'）
-import { resolveWishMode, wishPageTextOf, wishRowLabelOf, storeDecidesOf, STORE_DECIDES_NOTE } from "@/lib/nox/mine/wish-mode"; // ★0191 ★4: 店が決める
+import { resolveWishMode, wishPageTextOf, wishRowLabelOf, storeDecidesOf } from "@/lib/nox/mine/wish-mode"; // ★0191 ★4: 店が決める
 import { WISH_STATE_COLOR, WISH_STATE_LABEL, wishStateDetailOf, wishStateOf, type ShiftStatusLike, type WishStatusLike } from "@/lib/nox/shift/wish-state"; // ★裁定345
 
 export const dynamic = "force-dynamic";
@@ -81,13 +82,12 @@ export default async function WishesPage() {
       )}
       {storeDecides ? (/* ★0191 ★4: 店が決める＝提出フォームを出さない */
         <section className="nox-cardtop" style={t.card} data-wish-store-decides="1">
-          <h2 style={title}>シフトは店が決めます</h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{STORE_DECIDES_NOTE}</p>
+          <h2 style={title}>シフトは店が決めます<HelpQ spot="mine.store_decides" /></h2>
+          <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }} data-store-decides-state="1"><b style={{ color: "var(--v2-text)" }}>希望の提出なし</b></p>{/* ★字の便 3（相談役 12/15・決め 7）: 説明の字は状態に縮め見出しの横に［？］（NX-0247） */}
         </section>
       ) : (
       <section className="nox-cardtop" style={t.card}>
-        <h2 style={title}>{text.submitHeading}</h2>
-        <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>{text.note}</p>
+        <h2 style={title}>{text.submitHeading}<HelpQ spot="mine.wish_flow" /></h2>
         <WishForm mode={mode} cutoff={cutoff} offDeadline={wishOffDeadlineOf(storeRow?.settings_json)} />{/* ★0277（R2b・589-e）: 締めの時刻（営業日の今日）と休みの希望の締切（店の設定・無い時 3 日前 21:00）。stores は本人の RLS で自店 1 行を読める（mig0106） */}
       </section>
       )}

@@ -10,6 +10,7 @@
 //     再発行のボタンは店長以上だけ（isManagerUp・この画面に入れるのも店長以上＝page.tsx）。取消済みの行も元にできる（今ある行は書き換えない）。
 //   ★token は一覧に出すが公開 URL の形でのみ（コピー用）。audit には token が載らない（mig0099）。
 import { useCallback, useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
@@ -229,8 +230,8 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
         </div>
         <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
           発行番号は店舗ごとの通し番号（欠番なし・取消も台帳に残ります）。公開ページの掲載期限は発行から90日。
-          金額を直すときは、レジの会計完了の窓の「取消して分け直す」で発行し直してください（台帳の再発行は同じ金額のまま新しい番号になります）。
           宛名・但し書き・取引日は「再発行」で直せます（元の番号は取消になり、発行日は再発行した日になります）。
+          <span data-receipts-amount-q="1"><HelpQ spot="receipts.amount" /></span>{/* ★字の便 3（相談役 12/15）: 金額を直す時の 1 文は消して［？］（NX-0173） */}
         </p>
       </section>
 

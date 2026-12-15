@@ -5,6 +5,7 @@
 // アップロードは Storage ポリシー（filename = auth_cast_id().jpg 腕）＋ set_cast_photo_updated_at の本人腕。
 // ★新情報は出さない（既存 name と自分の写真だけ・金額/評価系ゼロ）＝cast プライバシー不変。
 import { useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import CastAvatar from "@/components/ui/cast-avatar";
@@ -76,7 +77,7 @@ export default function PhotoCard({ storeName }: { storeName?: string }) {
     <div className="nox-me" style={{ marginBottom: 14 }}>
       <div style={{ textAlign: "center" }}>
         <CastAvatar name={me.name} url={url} size={56} />
-        {!isDemo && (
+        {!isDemo && (<>
         <label style={{ display: "block", marginTop: 3 }}>
           <span className="nox-photoedit" style={{ cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1 }}>
             {busy ? "保存中…" : me.photo_updated_at ? "写真を変更" : "写真を登録"}
@@ -84,15 +85,12 @@ export default function PhotoCard({ storeName }: { storeName?: string }) {
           <input type="file" accept="image/*" disabled={busy}
             onChange={(e) => { void onPick(e.target.files?.[0] ?? null); e.target.value = ""; }}
             style={{ display: "none" }} />
-        </label>
+        </label><HelpQ spot="mine.photo" /></>
         )}{/* ★N7-2 ③ */}
       </div>
       <div style={{ minWidth: 0 }}>
         <div className="nm">{me.name}</div>
         <div className="sub">{storeName ? `${storeName} / 在籍` : "在籍"}</div>
-        <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>
-          写真は自動で縮小されます。シフトなど店内の画面に表示されます。
-        </p>
         {done && !busy && <p style={{ fontSize: 12.5, color: "var(--ok)", margin: "4px 0 0" }}>保存しました</p>}
         {err && <Message kind="error" style={{ margin: "4px 0 0" }}>{err}</Message>}
       </div>

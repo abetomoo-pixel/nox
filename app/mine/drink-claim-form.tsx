@@ -9,6 +9,7 @@
 // ★バックは承認後に給与明細へ合算される独立枠＝check_cast_backs には書かない（二重計上を作らない）。
 //   /mine の「今月のバック」（check_cast_backs 由来）には出ない点を注記で明示する。
 import { useCallback, useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Picker from "@/components/nox/picker";
@@ -107,10 +108,10 @@ export default function DrinkClaimForm({ month }: { month: string }) {
 
   return (
     <section className="nox-panel">
-      <h3>ドリンクの申告</h3>
+      <h3>ドリンクの申告<HelpQ spot="mine.drink_card" /></h3>
 
       {opens.length === 0 ? (
-        <p style={noneP}>いま開いている伝票がありません（お客様がご案内されると選べるようになります）。</p>
+        <p style={noneP}>いま開いている伝票がありません。</p>
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
           <label style={{ display: "grid", gap: 3 }}>
@@ -163,9 +164,6 @@ export default function DrinkClaimForm({ month }: { month: string }) {
           )}
         </div>
       ))}
-      <p style={{ ...noteP, marginTop: 8 }}>
-        ※申告ドリンクのバックは承認後、給与明細に合算されます（給与明細の「ドリンクバック」の行に含まれます）。
-      </p>
     </section>
   );
 }

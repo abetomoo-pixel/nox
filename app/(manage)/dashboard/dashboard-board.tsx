@@ -40,7 +40,6 @@ import { Message } from "@/components/ui/toast";
 import Loading from "@/components/ui/loading"; // ★M-173（M-135 の共通部品）
 import SegSelect from "@/components/ui/seg-select"; // ★裁定363（GV-11・便 GV-A）: ランキングの軸切替
 import { castSalesRankingOf, RANK_AXIS_LABEL, type CastSalesRank, type CastSalesRow, type RankAxis } from "@/lib/nox/payroll/cast-sales"; // ★裁定363: 既定＝売上（按分＝給与の collect と同じ純関数）
-import { SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 import PendingCard from "@/components/nox/pending-card"; // ★便 SH-UI-c2 C2-13: HOME の最上段「要承認 N 件」
 
@@ -281,7 +280,6 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
         <div className="nox-kpi" data-home-dohan={dohanCasts}>
           <div className="lbl">本日の同伴<HelpQ spot="dashboard.dohan">{HOME_DOHAN_NOTE}</HelpQ></div>
           <div className="val num">{dohanCasts}<small>人</small></div>
-          <div className="sub">営業中の卓も入れた人数</div>
         </div>
         )}
         {/* money＝売上カードの意味づけ（モック .kpi.money と同じマーカー）。
@@ -295,7 +293,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
         <div className="nox-kpi">
           <div className="lbl">本指名（今月）</div>
           <div className="val num">{allStoresView ? "—" : <>{honMonth}<small>本</small></>}</div>{/* ★食い違い 306: 全店ではランキングを読まない＝0 本と出さない */}
-          <div className="sub">{allStoresView ? "店を選ぶと出ます" : "ランキング上位5名の合計"}</div>
+          <div className="sub">{allStoresView ? "店を選ぶと出ます" : <span data-rank-sum-q="1"><HelpQ spot="dashboard.rank_sum" /></span>}</div>{/* ★字の便 3（相談役 12/15）: 「ランキング上位5名の合計」は消して［？］（NX-0483） */}
         </div>
       </div>
 
@@ -309,7 +307,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
               9 枚の導線（href/label/role ゲート）は据え置き＝既存機能を消さない。 */}
           <h2 style={{ ...t.cardTitle, margin: "0 0 2px" }}>クイック操作</h2>
           <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "0 0 9px" }}>よく使う業務だけに絞ります。</p>
-          {registerNote && <p className="nox-inset" style={{ fontSize: 13, margin: "0 0 9px", padding: "8px 12px" }} data-register-note="1">{registerNote}</p>/* ★M-159（2026-11-11）: 出勤していない間はレジを出さず案内の 1 行 */}
+          {registerNote && <p className="nox-inset" style={{ fontSize: 13, margin: "0 0 9px", padding: "8px 12px" }} data-register-note="1"><span style={{ fontWeight: 700, color: "var(--v2-text)" }}>レジ：出勤後</span><HelpQ spot="dashboard.register" /></p>/* ★字の便 3（12/15）: 案内の字は状態に縮め［？］（NX-0041） *//* ★M-159（2026-11-11）: 出勤していない間はレジを出さず案内の 1 行 */}
           <div className="nox-quickgrid">
             {shortcuts.map((s) => (
               <Link key={s.href} href={s.href} className="nox-quicktile">{/* ★306-15／306-16: 正方形タイル＝末尾の山括弧を出さずタイル全体がタップ対象・アイコンはメニューシートと同じ NavIcon */}
@@ -395,7 +393,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
       <section className="nox-panel">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9 }}>
           {/* ★裁定363（GV-11・便 GV-A）: 既定軸＝売上（按分）。本指名件数は切替で。★裁定156（v2.1 M27）: 見出しをモック「本指名ランキング（今月）」へ。上位 5 名・場内／同伴の併記は据え置き（情報を減らさない） */}
-          <h2 style={{ ...secTitle, margin: 0 }}>{rankAxis === "sales" ? `売上ランキング（今月 ${month}・按分）` : `本指名ランキング（今月 ${month}・件数）`}</h2>
+          <h2 style={{ ...secTitle, margin: 0 }}>{rankAxis === "sales" ? `売上ランキング（今月 ${month}・按分）` : `本指名ランキング（今月 ${month}・件数）`}{!allStoresView && rankAxis === "sales" && curStore?.salesSubtotal === true && <span data-sales-due-q="home"><HelpQ spot="dashboard.sales_due" /></span>}</h2>{/* ★字の便 3（12/15）: 下の SALES_DUE_NOTE の 1 行は消して見出しの横に［？］（NX-0484） */}
           {isManagerUp && <SegSelect value={rankAxis} onChange={(v) => setRankAxis(v as RankAxis)} options={[["sales", RANK_AXIS_LABEL.sales], ["nom", "本指名件数"]] as const} ariaLabel="ランキングの軸" />}{/* ★2026-11-16 夜: スタッフは本指名件数だけ＝切替を出さない */}
           {isManagerUp && <Link href="/analytics" className="nox-link" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }}>分析へ ›</Link>/* ★M-169: 分析は店長以上だけ＝見られない役割にはリンクを出さない */}
         </div>
@@ -410,7 +408,6 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
             <span className="pt num">¥{r.sales.toLocaleString()}・本指名 {r.hon}</span>
           </div>
         ))}
-        {!allStoresView && rankAxis === "sales" && salesRanking.length > 0 && curStore?.salesSubtotal === true && <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0" }} data-sales-due-note="home">{SALES_DUE_NOTE}</p>}{/* ★287 */}
         {!allStoresView && rankLoaded && rankAxis === "nom" && ranking.length === 0 && <p style={{ fontSize: 12.5, color: "var(--v2-muted)", margin: 0 }}>データがありません</p>}
         {rankAxis === "nom" && ranking.map((r) => (
           <div key={r.cast_id} className="nox-rk">

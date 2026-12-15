@@ -5,6 +5,7 @@
 //   RULES_0175_APPLIED=false の間はどこにも mount されない（キャスト詳細と /mine が rules0175On() で出し分け）＝表も RPC も触らない。
 //   通知は audit だけ（RPC 側）。保存＝availability_set（p_rows 7 行・p_terms）。membership は casts.user_id → memberships（store・active）で解く（★便 ON-1）。
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51 追補 2
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
 import { hmPickOf } from "@/lib/nox/time/hhmm";
 import { useCallback, useEffect, useState } from "react";
@@ -112,8 +113,7 @@ export default function AvailabilityEditor({ castId, storeId, employment, bySelf
                 ))}
               </tbody>
             </table>
-            <p style={{ ...t.sub, margin: 0 }} data-avail-self-terms="1">週の目安 {form.terms.week_days_target !== null ? `${form.terms.week_days_target} 日` : "—"}・適用開始日{castId ? "（記録だけ・シフトの画面の可否は今の設定で出ます）" : ""} {form.terms.effective_from ?? "—"}{form.terms.memo ? `・メモ ${form.terms.memo}` : ""}</p>
-            <p style={{ ...t.sub, margin: 0 }}>店が設定した内容です（変更は店にご相談ください）。</p>
+            <p style={{ ...t.sub, margin: 0 }} data-avail-self-terms="1">週の目安 {form.terms.week_days_target !== null ? `${form.terms.week_days_target} 日` : "—"}・適用開始日{castId ? "（記録だけ・シフトの画面の可否は今の設定で出ます）" : ""} {form.terms.effective_from ?? "—"}{form.terms.memo ? `・メモ ${form.terms.memo}` : ""}<HelpQ spot="mine.avail" /></p>{/* ★字の便 3（相談役 12/15）: 下の「店が設定した内容です…」は消して［？］（NX-0501） */}
           </div>
         ) : <p style={{ ...t.sub, margin: 0 }} data-avail-self-none="1">店がまだ設定していません</p>
       )}

@@ -4,6 +4,7 @@
 //   キオスクの解錠（kiosk_unlock）は staff_pin を読む＝ここで設定した PIN で本人セッションに入れる。PIN の値は画面に残さない（入力欄は送信後に空・audit は設定した事実だけ＝RPC 側）。
 //   本人が自分で変える口は無い（キャストも同じ＝set_cast_pin は店長以上）＝本人の変更は DDL が要る＝0201 候補。
 import { useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
@@ -48,7 +49,7 @@ export default function KioskPinField({ membershipId, name, status, disabled = f
   }
   return (
     <div style={{ display: "grid", gap: 6, minWidth: 0 }} data-staff-pin-field={status?.has_pin ? (st.locked ? "locked" : "set") : "none"}>
-      <span style={{ fontSize: 12.5, color: status?.has_pin ? (st.locked ? "var(--bad)" : "var(--ok)") : "var(--sub)" }}>{st.label}</span>
+      <span style={{ fontSize: 12.5, color: status?.has_pin ? (st.locked ? "var(--bad)" : "var(--ok)") : "var(--sub)" }}>{st.label}<HelpQ spot="staff.kiosk_pin" /></span>{/* ★字の便 3（12/15）: 下の説明の字は消して［？］（NX-0107） */}
       {canSet && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input type="password" inputMode="numeric" autoComplete="new-password" aria-label={`${name} のキオスク PIN`} placeholder="0000"
           value={val} onChange={(e) => setVal(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))} disabled={disabled || busy}
@@ -59,7 +60,6 @@ export default function KioskPinField({ membershipId, name, status, disabled = f
         {canSet && <button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={disabled || busy || !pinValidOf(val)} onClick={() => void setPin()} data-staff-pin-set="1">{busy ? "処理中…" : status?.has_pin ? "PIN を変更（リセット）" : "PIN を設定"}</button>}
         {st.locked && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={disabled || busy} onClick={() => void unlock()} data-staff-pin-unlock="1">ロックを解除</button>}
       </div>
-      <span style={{ ...t.sub, fontSize: 11 }}>キオスク端末の「スタッフでログイン（PIN）」で使います。設定し直すと失敗回数とロックもリセットされます。</span>
       {msg && <Message kind={msg.kind} style={{ margin: 0 }}>{msg.text}</Message>}
     </div>
   );

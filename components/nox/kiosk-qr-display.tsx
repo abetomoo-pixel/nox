@@ -5,6 +5,7 @@
 //   読まれたら kiosk_qr_poll（2 秒ごと・この画面を出している間だけ）が本人の解除を返す→onUnlocked（そのキオスクが本人の権限で開く・無操作 3 分で戻る）。
 //   MIG_0185_APPLIED=false の間は mount されない（kiosk-unlock-pad が mig0185On() で出し分け）。
 import { useEffect, useRef, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { renderSVG } from "uqr";
 import { createClient } from "@/lib/supabase/client";
 import { Message } from "@/components/ui/toast"; // ★裁定281: メッセージ表示の共通部品
@@ -75,8 +76,7 @@ export default function KioskQrDisplay({ onUnlocked }: { onUnlocked: (r: KioskQr
 
   return (
     <div data-kiosk-qr-display="1" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-      <p style={{ margin: 0, fontSize: 15, fontWeight: 800, textAlign: "center" }}>スマホの NOX で読み取ってください</p>
-      <p style={{ margin: 0, fontSize: 12, color: "var(--sub)", textAlign: "center" }}>ログイン済みのスマホのカメラで読むと、このキオスクがあなたの権限で開きます</p>
+      <p style={{ margin: 0, fontSize: 15, fontWeight: 800, textAlign: "center" }} data-kiosk-qr-head="1">スマホの NOX で読み取ってください<HelpQ spot="kiosk.qr" /></p>{/* ★字の便 3（12/15）: 説明の 2 つの字は消して［？］1 つ（NX-0476） */}
       {err && <Message kind="error">{err}</Message>}
       {svg && <div style={{ width: "min(70vw, 300px)", background: "#fff", padding: 10, borderRadius: 12 }} dangerouslySetInnerHTML={{ __html: svg }} />}
       {svg && (
@@ -88,7 +88,6 @@ export default function KioskQrDisplay({ onUnlocked }: { onUnlocked: (r: KioskQr
           <span className="num" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800 }}>{Math.min(remain, TOTP_STEP_SEC)}</span>
         </div>
       )}
-      <p style={{ margin: 0, fontSize: 11, color: "var(--sub)", textAlign: "center" }}>30 秒ごとに変わります・同じ QR は 1 回だけ・3 分操作がないとこの画面に戻ります</p>
     </div>
   );
 }

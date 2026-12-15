@@ -20,9 +20,9 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
 const now = Date.parse("2026-11-18T12:00:00Z");
 const n1 = deviceLockNoteOf("2026-11-18T12:04:01Z", now), n0 = deviceLockNoteOf(null, now), nPast = deviceLockNoteOf("2026-11-18T11:59:00Z", now);
 check("kl(1-1) 残りあり＝（あと N 分で解除）を添える",
-  n1 === "PIN の失敗が続いたため、この端末は PIN だけでは入れません（あと 5 分で解除）。「名前を選んで入る」から、自分の名前と PIN で入れます。出退勤は今までどおり使えます。", n1);
+  n1 === "PIN の失敗が続いたため、この端末は PIN だけでは入れません（あと 5 分で解除）。" /* ★字の便 3（相談役 12/15） */, n1);
 check("kl(1-2) locked_until が無い・過ぎた＝残りを書かない",
-  n0 === "PIN の失敗が続いたため、この端末は PIN だけでは入れません。「名前を選んで入る」から、自分の名前と PIN で入れます。出退勤は今までどおり使えます。" && nPast === n0, [n0, nPast]);
+  n0 === "PIN の失敗が続いたため、この端末は PIN だけでは入れません。" /* ★字の便 3（相談役 12/15） */ && nPast === n0, [n0, nPast]);
 check("kl(1-3) 「誰かを選ぶ必要はありません」を含まない", !n1.includes("誰かを選ぶ") && !n0.includes("誰かを選ぶ"));
 
 // ── kl(2) 状態の純関数 ──
@@ -62,7 +62,7 @@ check("kl(4-1) 「名前を選んで入る」はいつも出す（ロック中�
   kp.includes("{!named && (/* ★相談役 C: ロック中の画面に「名前を選んで入る」 ★2026-11-18 夜（相談役 ⑥ B）") && !kp.includes("{locked && !named && (") && (kp.match(/data-kiosk-unlock-by-name="1">名前を選んで入る<\/button>/g) ?? []).length === 2);
 check("kl(4-2) ロック中＝キーと「解除」を畳み、案内と主ボタン（btnPrimary56）・通常の枝は畳んでいないときだけ",
   kp.includes('{tab === "pin" && !cands && !people && lockOn && !named && (') && kp.includes('{tab === "pin" && !cands && !people && !(lockOn && !named) && (')
-  && kp.includes('data-kiosk-unlock-lock-note="1">{deviceLockNoteOf(lockedUntil, now)}</p>') && kp.includes('<button style={t.btnPrimary56} disabled={busy} onClick={() => void openPeople()} data-kiosk-unlock-by-name="1">名前を選んで入る</button>'));
+  && kp.includes('data-kiosk-unlock-lock-note="1">{deviceLockNoteOf(lockedUntil, now)}<HelpQ spot="kiosk.locked" /></p>') && kp.includes('<button style={t.btnPrimary56} disabled={busy} onClick={() => void openPeople()} data-kiosk-unlock-by-name="1">名前を選んで入る</button>'));
 {
   const lockedBlock = kp.slice(kp.indexOf('data-kiosk-unlock-locked="1"'), kp.indexOf('{tab === "pin" && !cands && !people && !(lockOn && !named) && ('));
   check("kl(4-3) ロック中の枠に PIN のキー・「解除」・「誰かを選ぶ必要はありません」が無い", lockedBlock.length > 0 && !lockedBlock.includes("<PinPad") && !lockedBlock.includes(">解除</button>") && !lockedBlock.includes("誰かを選ぶ"));

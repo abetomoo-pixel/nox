@@ -62,8 +62,8 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
 // (6) M-165〜M-168
 {
   const rc = src("app/mine/reservation-request-card.tsx");
-  check("b2(6-1) M-165 自分の申請に人数・「人数は希望です。お店が確定します」", rc.includes("party_size, customers(name)") && rc.includes('data-rsv-party-row="1"') && rc.includes("人数は希望です。お店が確定します。"));
-  check("b2(6-2) M-166 出勤日数の定義の 1 行（シフトのある日／打刻のある日）", src("app/mine/page.tsx").includes('data-mine-days-def="1"'));
+  check("b2(6-1) M-165 自分の申請に人数・「人数は希望です。お店が確定します」", rc.includes("party_size, customers(name)") && rc.includes('data-rsv-party-row="1"') && rc.includes('data-rsv-party-note="1"><HelpQ spot="mine.rsv_request" /></span>') && !rc.includes("人数は希望です。お店が確定します。") /* ★字の便 3（相談役 12/15） */);
+  check("b2(6-2) M-166 出勤日数の定義の 1 行（シフトのある日／打刻のある日）", !src("app/mine/page.tsx").includes('data-mine-days-def="1"') /* ★字の便 3（相談役 12/15）: 出勤日数の定義の 1 行は消した・［？］は置かない（NX-0493 は qa に無い） */);
   check("b2(6-3) M-167 希望の説明は手順の言葉（審査中・採用・確認待ち・採用・確定）・提出済みの日は押すと詳細",
     SHIFT_MODE_NOTE.includes(WISH_STATE_LABEL.pending) && SHIFT_MODE_NOTE.includes(WISH_STATE_LABEL.accepted_wait) && SHIFT_MODE_NOTE.includes(WISH_STATE_LABEL.accepted_fixed) && !SHIFT_MODE_NOTE.includes("採用された日が確定シフトになります")
     && wishPageTextOf("shift").markNote.includes("提出済みの日は押すと詳細") && wishPageTextOf("off_only").markNote.includes("提出済みの日は押すと詳細") && !wishPageTextOf("shift").markNote.includes("提出済みの日は選べません"));

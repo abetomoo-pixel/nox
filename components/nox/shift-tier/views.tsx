@@ -5,6 +5,7 @@
 //   3) 作成済みのシフトをそろえる（RealignBox＝D16）＝押す前に件数・押したときだけ動く・確認待ちと確定は動かさない。
 //   4) ホームのお知らせの 1 枚（ShiftTierNoticeView）＝期の初日から 7 日間・誰が上がった／下がったかの人数・一覧への導線・D16 のボタン。
 import { useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import TimeInput from "@/components/ui/time-input";
 import { Message } from "@/components/ui/toast";
 import * as t from "@/lib/nox/ui/theme";
@@ -219,7 +220,7 @@ export function ShiftTierNoticeView({ run, href, realign }: { run: TierRunLike; 
       <span data-shift-tier-notice={run.period_key}>
         <b>{n.title}</b>
         <span style={{ display: "block", marginTop: 2 }}>{n.counts}</span>
-        {n.note && <span style={{ display: "block", marginTop: 2, fontSize: 11.5 }}>{n.note}</span>}
+        {n.note && <span style={{ display: "block", marginTop: 2, fontSize: 11.5 }} data-shift-tier-early="1">日報が締まる前に決めた<HelpQ spot="shift.tier_early" /></span>}{/* ★字の便 3（12/15）: 長い字は状態に縮め［？］（NX-0486） */}
         <a href={href} className="nox-link" style={{ display: "inline-block", marginTop: 4, fontSize: 11 }}>誰がどの段か ›</a>
       </span>
       {realign}

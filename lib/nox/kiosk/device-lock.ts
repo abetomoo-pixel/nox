@@ -7,7 +7,7 @@ import { lockRemainOf } from "../rules-0175/kiosk";
 /** ロック中の案内（残りの分は locked_until があるときだけ・lockRemainOf＝「あと N 分で解除」・フラグに依らない＝残りは今の DB の返りにある） */
 export function deviceLockNoteOf(lockedUntil: string | null | undefined, now: number = Date.now()): string {
   const remain = lockRemainOf(lockedUntil, now);
-  return `PIN の失敗が続いたため、この端末は PIN だけでは入れません${remain ? `（${remain}）` : ""}。「名前を選んで入る」から、自分の名前と PIN で入れます。出退勤は今までどおり使えます。`;
+  return `PIN の失敗が続いたため、この端末は PIN だけでは入れません${remain ? `（${remain}）` : ""}。`; // ★字の便 3（相談役 12/15）: 後ろの 2 文は消して［？］（NX-0475・答えの 2・3 行目に在る）
 }
 
 /** ロックがまだ効いているか（locked_until が無い返り＝わからない＝ロック中のまま・過ぎていれば解けた） */

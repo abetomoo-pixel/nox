@@ -6,7 +6,8 @@ import Modal from "@/components/ui/modal";
 import KioskUnlockPad from "@/components/nox/kiosk-unlock-pad";
 import { Message } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
-import { KIOSK_PERSON_PIN_LINK, KIOSK_PERSON_PIN_NOTE } from "@/lib/nox/kiosk/person-session";
+import { KIOSK_PERSON_PIN_LINK } from "@/lib/nox/kiosk/person-session";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { startKioskPersonSession } from "@/lib/nox/kiosk/person-session-client";
 import { KIOSK_TILE_ROLE_NOTE, kioskTileDeniedOf } from "@/lib/nox/rules-0175/kiosk"; // ★下書き 12/8（食い違い 179 ①）
 import * as t from "@/lib/nox/ui/theme";
@@ -26,8 +27,7 @@ export default function KioskPersonEntry({ dest, open: openProp, onClose }: { /*
       {open && (
         <Modal onClose={() => { if (!busy) close(); }} maxWidth={460} opaque>{/* ★2026-11-18 夜（相談役 ⑥ B）: 地を不透明に＝背面の「NOX タイムレコーダー」が透けない */}
           <div data-kiosk-person-entry="1" style={{ padding: "4px 2px" }}>
-            <h3 style={{ ...t.cardTitle, margin: "0 0 4px" }}>{KIOSK_PERSON_PIN_LINK}</h3>
-            <p style={{ ...t.sub, margin: "0 0 10px", lineHeight: 1.7 }}>{KIOSK_PERSON_PIN_NOTE}</p>
+            <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }} data-kiosk-person-head="1">{KIOSK_PERSON_PIN_LINK}<HelpQ spot="kiosk.person" /></h3>{/* ★字の便 3（12/15）: 説明の字は消して見出しの横に［？］（NX-0474） */}
             {busy ? <p style={{ textAlign: "center", color: "var(--sub)" }}>本人の画面を開いています…</p> : (
               <KioskUnlockPad onUnlocked={async (u) => {
                 // ★下書き 12/8（食い違い 179 ①案 A）: タイルの行き先がこの役では開けないと PIN の時点で分かる時（在庫＝店長だけ・シフト／在庫＝キャストは不可）は、本人の画面へ移って黙ってホームに戻される前に、ここで 1 行を出して止まる。

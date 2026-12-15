@@ -35,7 +35,7 @@ export function kioskButtonsShownOf(lastKind: string | null | undefined, known: 
 export const PUNCH_STATE_NOTE: Record<PunchState, string | null> = {
   none: "出勤打刻がありません",
   open: null,
-  closed: "本日は退勤済みです。修正は店にご連絡ください",
+  closed: "本日は退勤済み", // ★字の便 3（相談役 12/15・決め 5）: 状態だけ＝修正の話は［？］（NX-0259）
 };
 
 /** 見出し横の文言（出勤中だけ） */

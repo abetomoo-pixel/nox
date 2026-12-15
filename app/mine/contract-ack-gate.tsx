@@ -6,12 +6,13 @@
 //   文面は lib/nox/mine/contract-ack.ts。失敗は Message（rpcErrJa）。
 //   ★便 M5 M-33（2026-10-30）: 「基本の働き方の確認」＝本文は本人の基本条件の要約（server の page が castTermsSummaryOf で作って lines を渡す・店向けのカード手数料文は出さない）。
 import { useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
-import { CONTRACT_ACK_BUTTON, CONTRACT_ACK_DONE, CONTRACT_ACK_LINES, CONTRACT_ACK_NOTE, CONTRACT_ACK_TITLE } from "@/lib/nox/mine/contract-ack";
+import { CONTRACT_ACK_BUTTON, CONTRACT_ACK_DONE, CONTRACT_ACK_LINES, CONTRACT_ACK_TITLE } from "@/lib/nox/mine/contract-ack";
 
 export default function ContractAckGate({ lines }: { lines: readonly string[] }) {
   const router = useRouter();
@@ -39,9 +40,8 @@ export default function ContractAckGate({ lines }: { lines: readonly string[] })
         {lines.map((l) => <li key={l}>{l}</li>)}
       </ul>
       {CONTRACT_ACK_LINES.map((l) => (
-        <p key={l} style={{ fontSize: 13, color: "var(--ink)", margin: "6px 0" }}>{l}</p>
+        <p key={l} style={{ fontSize: 13, color: "var(--ink)", margin: "6px 0" }}>{l}<HelpQ spot="mine.contract_ack" /></p>
       ))}
-      <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>{CONTRACT_ACK_NOTE}</p>
       {err && <Message kind="error" style={{ margin: "8px 0 0" }}>{err}</Message>}
       {done && <Message kind="success" style={{ margin: "8px 0 0" }}>{CONTRACT_ACK_DONE}</Message>}
       <div className="nox-actions" style={{ marginTop: 10 }}>

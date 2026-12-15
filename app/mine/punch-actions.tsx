@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { mig0196On, mig0198On, mig0201On } from "@/lib/nox/rules-0175/flag"; // ★便 D M-103（0196 まで非表示）★0198（裁定461）: 本人は選べない ★0201: route
 import { overridableOf, selfPunch, selfPunchErrJa } from "@/lib/nox/punch/self-client"; // ★0201（裁定474）: 本人のスマホ打刻は route
 import PunchReason from "./punch-reason";
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { DAY_DED_PICK_HEAD, dayDedPickLabelOf, dayDedPickRowsOf, dayDedAppliedTextOf, type DayDedPickRule, type DayDedApplied } from "@/lib/nox/payroll/day-ded-pick"; // ★便 D M-103 ★0198（裁定461 ②）
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -138,7 +139,7 @@ export default function PunchActions({ okuriMode = "flat", okuriBase = null, oku
         </button>}
       </div>)}
       {needReason && <PunchReason type={needReason} value={reason} onChange={setReason} busy={busy} onSubmit={() => punch(needReason)} />/* ★0201（裁定474）: ハードの店で範囲外・位置が取れない＝理由を書けば打刻できる */}
-      {note && <p className="nox-pstate" style={{ marginTop: 8 }}>{note}</p>}
+      {note && <p className="nox-pstate" style={{ marginTop: 8 }}>{note}{shown === "closed" && <HelpQ spot="mine.done" />}</p>}
       <Toast msg={msg} />
     </div>
   );

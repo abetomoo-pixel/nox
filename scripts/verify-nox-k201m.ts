@@ -22,7 +22,7 @@ check("k(2-2) true の枝は has_pin で絞らない・false の枝は従来ど�
   && kp.includes(": ((data ?? []) as { membership_id: string; user_name: string; role: string; has_pin: boolean }[]).filter((x) => x.has_pin)"));
 check("k(3-1) 役割の表示", unlockRoleLabelOf("owner") === "オーナー" && unlockRoleLabelOf("admin") === "管理者" && unlockRoleLabelOf("manager") === "店長" && unlockRoleLabelOf("staff") === "スタッフ" && unlockRoleLabelOf("cast") === "キャスト");
 check("k(3-2) 2 つの一覧（名前を選んで入る・同じ PIN の候補）とも unlockRoleLabelOf", (kp.match(/\{unlockRoleLabelOf\(c\.role\)\}/g) ?? []).length === 2 && !kp.includes('c.role === "manager" ? "店長" : "管理者"'));
-check("k(3-3) 空のときの文（フラグ true）", UNLOCK_PEOPLE_EMPTY === "名前で入れる人がいません（PIN を設定した、この端末のレジに入れる人だけが出ます）" && kp.includes("{mig0201mOn() ? UNLOCK_PEOPLE_EMPTY :"));
+check("k(3-3) 空のときの文（フラグ true）", UNLOCK_PEOPLE_EMPTY === "名前で入れる人がいません（PIN を設定した、この端末のレジに入れる人だけが出ます）" && kp.includes('{mig0201mOn() ? <><span style={{ fontWeight: 700, color: "var(--v2-text)" }}>名前で入れる人なし</span><HelpQ spot="kiosk.no_person" /></>') /* ★字の便 3（相談役 12/15） */);
 const mig = src("supabase/migrations/0201m_kiosk_unlock_people.sql");
 check("k(3-4) 関数の返り＝membership_id・user_name・role（画面が読む列と同じ）", mig.includes("returns table(membership_id uuid, user_name text, role text)"));
 
