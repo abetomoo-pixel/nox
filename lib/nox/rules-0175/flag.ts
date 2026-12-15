@@ -598,7 +598,7 @@ export function mig0319On(): boolean { return override0319 ?? MIG_0319_APPLIED; 
 export function __set0319ForTest(v: boolean | null): void { override0319 = v; }
 /** ★0330（門 18a・相談役 12/14 夜 13-2）: 顧客の来店回数・最終来店・累計・来店履歴・顧客の一覧・分析の主要客と再来店を、伝票のお客様の全員で数える（累計は人数で等分・端数は最初の 1 人）。
  *  false＝今の札の字（累計利用額は「伝票の最初のお客様に全額」）。mig 0330 を本番に当てて検証の全行が ok の後に true（数は DB の関数だけが変わる・画面は札の字だけ）。 */
-export const MIG_0330_APPLIED = false;
+export const MIG_0330_APPLIED = true; // ★便 3（12/15）: 0330 を台本で本番に当てた（20:01:08）・検証の 5 本の md5 が全部合った後
 let override0330: boolean | null = null;
 export function mig0330On(): boolean { return override0330 ?? MIG_0330_APPLIED; }
 export function __set0330ForTest(v: boolean | null): void { override0330 = v; }
