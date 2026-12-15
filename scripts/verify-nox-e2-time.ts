@@ -120,7 +120,7 @@ check("e2(3-6) 0285：check_close の 'overstay unanswered'", M[2].includes("rai
     && STAY_UNPAID_NOTE_MANUAL === "まだ入金がありません。今より先の時刻ならその時刻までにします。今の時刻か前なら先払いの時刻を外します。延長は延長のボタンで足してください。");
 { const rb3 = src("app/(manage)/register/register-board.tsx");
   check("e2(2-14) ★P 卓一覧の読み：checks に end_at・end_settled_at（旗 0285 の後ろ）・end_at のある卓だけ payments を 1 クエリ・会計 A で判定・読めない時は札を出さない",
-    rb3.includes(`+ (mig0285On() ? ", end_at, end_settled_at" : "")`) && rb3.includes(`supabase.from("payments").select("check_id, pay_group").in("check_id", endIds)`) && rb3.includes(`((p.pay_group as string | null) || "A") === "A"`) && rb3.includes("if (!payErr) {") && rb3.includes("setOpenPrepay(pp);"));
+    rb3.includes(`+ (mig0285On() ? ", end_at, end_settled_at" : "")`) && rb3.includes(`supabase.from("payments").select(("check_id, pay_group" + (migLeaveYOn() ? ", leave_id" : "")) as "check_id, pay_group").in("check_id", endIds)`) /* ★12/15（便 4・相談役の合図）: 案 Y（8928d565・12/11）で leave_id を読む形に変わった＝今の形に合わせた */ && rb3.includes(`(!mig0281On() || (p.pay_group || "A") === "A") && !(migLeaveYOn() && p.leave_id)`) && rb3.includes("if (!payErr) {") && rb3.includes("setOpenPrepay(pp);"));
   const fl = rb3.indexOf("const pb = mig0285On() && openPrepay[s.id] ? prepayBadgeOf({ ...openPrepay[s.id], nowMs }) : null;");
   check("e2(2-15) ★P 卓一覧の札：初回の札の後・延長の回数（timeStatusOf）の前・印 data-prepay-badge・色の部品",
     fl > rb3.indexOf("if (fvb) return <div className=\"stay num\" data-first-visit-badge") && fl < rb3.indexOf("const ts = timeStatusOf(new Date(openStarted[s.id]).getTime()") && rb3.includes("data-prepay-badge={pb.kind} style={prepayToneStyle(pb.tone)}") && rb3.includes(`tone === "bad" ? { color: "var(--bad)", fontWeight: 800, background: "var(--danger-soft)"`));
