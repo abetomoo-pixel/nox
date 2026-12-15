@@ -4,6 +4,7 @@ import { jstThisMonth, bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★
 import { useCallback, useEffect, useRef, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
 import Link from "next/link"; // ★便 SH-UI-c C-2 ③
+import HelpQ from "@/components/nox/help/help-q"; // ★0321 (イ)（相談役 12/15・紙 12-2 節）
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-11-6: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
@@ -141,6 +142,13 @@ export default function PayrollBoard({ stores, isOwner, canReopen, initialStoreI
   const [payCount, setPayCount] = useState<number | null>(null);
   const [reopenMsg, setReopenMsg] = useState("");
   const [reopenReason, setReopenReason] = useState(""); // ★C③-14: 確定解除の理由（必須・1〜200 字）
+  const [reopenFlow, setReopenFlow] = useState<boolean | null>(null); // ★0321 (イ)（相談役 12/15・紙 12-2 節）: その店の旗 reopen_flow（店の行 → 会社の行 → false＝payroll_reopen と同じ順）・読めない間は null＝ボタンを出さない
+  useEffect(() => { // ★0321 (イ): 旗 reopen_flow を店ごとに読む（読めない時は null＝ボタンを出さない）
+    if (!storeId) return;
+    let alive = true; setReopenFlow(null);
+    void supabase.rpc("flag_enabled", { p_key: "reopen_flow", p_store_id: storeId }).then(({ data, error }) => { if (alive) setReopenFlow(error ? null : data === true); });
+    return () => { alive = false; };
+  }, [storeId]); // eslint-disable-line react-hooks/exhaustive-deps
   // ── 段Y2: 確定済み run の合計サマリ（★凍結値 breakdown_json.pay の Σ のみ）──
   //   ★率計算も丸め直しも net との整合補正も一切しない。各項目の定義は D3 CSV
   //     （lib/nox/payroll/csv.ts payrollCsvCells・verify:nox-payroll-csv 済）と逐語同一:
@@ -1333,6 +1341,15 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
         <section className="nox-cardtop" style={{ ...t.card, borderColor: "var(--bad)" }}>
           {/* E5b: t.cardTitle の再発明（13.5/800）を本定数へ。margin と危険色 bad はローカル上書き＝算出値は不変 */}
           <h3 style={{ ...t.cardTitle, margin: "0 0 4px", color: "var(--bad)" }}>確定を解除</h3>
+          {reopenFlow === false && (/* ★0321 (イ)（相談役 12/15・紙 12-2 節）: 旗が OFF＝押せるボタンと理由の欄を出さない・状態の字と入口（オーナー）／「オーナーが ON にすると使えます」（店長）・薄い説明は出さない */
+            <div data-reopen-flow-off="1">
+              <p style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", margin: "0 0 6px", display: "flex", alignItems: "center", gap: 6 }}>締め解除フローが OFF です<HelpQ spot="payroll.reopen_flow" onlyIfReady /></p>
+              {isOwner
+                ? <Link href="/master/store-profile?tab=shift#feature-flags" data-reopen-flow-link="1" style={{ fontSize: 13, fontWeight: 700, color: "var(--blue)" }}>店舗設定 › シフトと打刻 › 機能の公開</Link>
+                : <p style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", margin: 0 }} data-reopen-flow-manager="1">オーナーが ON にすると使えます</p>}
+            </div>
+          )}
+          {reopenFlow === true && (<>
           <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
             確定（{period}）を draft に戻します。売掛・前借り・送りの天引きは取り消され、確定明細は削除されます。
             支払記録がある期間は解除できません。
@@ -1351,6 +1368,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
           {payCount !== null && payCount > 0 && (
             <span style={{ marginLeft: 10, fontSize: 12, color: "var(--bad)" }}>支払記録が {payCount} 件あるため解除できません（先に支払記録をご確認ください）</span>
           )}
+          </>)}
           {reopenMsg && <Toast msg={reopenMsg} style={{ marginTop: 8 }} />}
         </section>
       )}

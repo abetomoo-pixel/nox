@@ -49,6 +49,7 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "trial.back": null, // 紙 2-12＝起こす題（問はまだ無い）
   "setup.okuri_base": null,
   "stock.count": "NX-0217", // 紙 2-39＝棚卸しの手作りの「？」を置き換え
+  "payroll.reopen_flow": "NX-0642", // ★0321 (イ)（相談役 12/15・紙 12-2 節）: 締め解除フローが OFF の時の解除のカード（答えが qa に入るまでは onlyIfReady で出さない）
 };
 export type HelpSpot = keyof typeof HELP_SPOTS;
 const NX_RE = /^NX-\d{4}$/;

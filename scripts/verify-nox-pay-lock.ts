@@ -95,5 +95,17 @@ check("pl(7-1) 確定シフトの日の窓：確定した月の日は追加・�
   && sb.includes("const payLocked = payLockedOn(selDate, payLockWins);") && sb.includes("{isManagerUp && !payLocked && (<>") && sb.includes("{isManagerUp && !payLocked && (/* ★便 M-13") && sb.includes("data-roster-pay-locked={selDate}>{payLockState}</span>") && sb.includes("const payLockState = payLockStateOf(payLockOf(selDate, payLockWins));")
   && sb.includes('.from("payroll_runs").select("period, period_start, period_end, status").eq("store_id", storeId).in("status", ["finalized", "paid"])'));
 
+// ★0321 (イ)（相談役 12/15・紙 12-2 節）: 旗 reopen_flow が OFF の店の解除のカード
+{
+  const pb2 = src("app/(manage)/payroll/payroll-board.tsx");
+  const off = pb2.slice(pb2.indexOf("{reopenFlow === false && ("), pb2.indexOf("{reopenFlow === true && (<>"));
+  const { helpSpotNxOf } = require("../lib/nox/help/spots") as typeof import("../lib/nox/help/spots");
+  check("pl(8-1) 旗は店ごとに flag_enabled で読む（読めない間・読めない時は null＝ボタンも OFF の字も出さない）", pb2.includes("supabase.rpc(\"flag_enabled\", { p_key: \"reopen_flow\", p_store_id: storeId })") && pb2.includes("setReopenFlow(error ? null : data === true)") && pb2.includes("useState<boolean | null>(null)"));
+  check("pl(8-2) OFF の時は理由の欄と「確定を解除」のボタンと薄い説明を出さない（ON の時だけの塊の中）", off.length > 0 && !off.includes("reopenReason") && !off.includes("void reopen()") && !off.includes("var(--sub)") && pb2.indexOf("{reopenFlow === true && (<>") < pb2.indexOf("placeholder=\"解除の理由（必須・200 字まで）\"") && pb2.indexOf("onClick={() => void reopen()}") < pb2.indexOf("</>)}", pb2.indexOf("{reopenFlow === true && (<>")));
+  check("pl(8-3) OFF の字は濃い「締め解除フローが OFF です」・オーナーは入口「店舗設定 › シフトと打刻 › 機能の公開」（/master/store-profile?tab=shift#feature-flags）・店長は「オーナーが ON にすると使えます」", off.includes(">締め解除フローが OFF です<") && off.includes("color: \"var(--ink)\"") && off.includes("href=\"/master/store-profile?tab=shift#feature-flags\"") && off.includes(">店舗設定 › シフトと打刻 › 機能の公開</Link>") && off.includes(">オーナーが ON にすると使えます</p>") && /isOwner\s*\?\s*<Link/.test(off) && src("app/(manage)/master/feature-flags-panel.tsx").includes("id=\"feature-flags\""));
+  check("pl(8-4) その場の［？］は NX-0642（答えが qa に入るまでは出さない＝onlyIfReady）", off.includes("<HelpQ spot=\"payroll.reopen_flow\" onlyIfReady />") && helpSpotNxOf("payroll.reopen_flow") === "NX-0642");
+  check("pl(8-5) 0321 の断る行は旗を見ない（OFF の店にも鍵）", !/reopen_flow/.test(mig.slice(mig.indexOf("create or replace function public.cast_pay_lock_of"))));
+}
+
 if (fails.length) { console.error(`✗ verify:nox-pay-lock 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-pay-lock OK (${pass} checks)`);

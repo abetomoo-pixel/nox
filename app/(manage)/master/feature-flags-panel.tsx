@@ -83,7 +83,7 @@ export default function FeatureFlagsPanel({ stores }: { stores: Store[] }) {
   }
 
   return (
-    <section className="nox-cardtop" style={card}>
+    <section className="nox-cardtop" style={card} id="feature-flags">{/* ★0321 (イ)（相談役 12/15・紙 12-2 節）: 給与の画面の解除のカード（OFF の時）から飛ぶ先 */}
       <h3 style={h3}>機能の公開</h3>
       <p style={sub}>
         会社の既定を決め、店舗ごとに上書きできます。OFF の機能は導線ごと表示されません。
