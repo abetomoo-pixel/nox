@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import { CAST_PAY_LOCKED_ERR, CAST_PAY_LOCKED_MSG, CAST_PAY_LOCKED_STATE, CAST_PAY_PAID_ERR, CAST_PAY_PAID_MSG, CAST_PAY_PAID_STATE, monthBoundsOf, payLockOf, payLockStateOf, payLockWindowsOf, payLockedOn } from "../lib/nox/payroll/pay-lock";
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 import { errJa } from "../lib/nox/errors";
+import { finalizeGuardOf, PERIOD_NOT_ENDED } from "../lib/nox/payroll/finalize-guard"; // ★門 18a の頭（相談役 12/15）
 import { attentionChangeOf, attentionDaysDiffOf, type AttentionRow } from "../lib/nox/payroll/attention";
 
 let pass = 0; const fails: string[] = [];
@@ -88,6 +89,7 @@ const rr = lastDef("shift_tier_realign_rows");
 check("pl(6-1) shift_tier_realign は今日より後の日だけ（sh.date > rg.today）＝確定した月に届かない＝0321 に入れない", !!rr && rr.body.includes("sh.date > rg.today") && !/shift_tier_realign/.test(mig.replace(/^--.*$/gm, "")), rr?.file);
 const fin = lastDef("payroll_finalize");
 check("pl(6-2) 確定は期が終わってから（payroll_finalize の period not ended）＝今日より後の日は確定した期に入らない", !!fin && fin.body.includes("'period not ended'"), fin?.file);
+check("pl(6-3) ★門 18a（鍵の土台）: finalizeGuardOf は「期の終わり < 今日の営業日」の時だけ通す（同じ日・後の日は period not ended）", finalizeGuardOf("2026-11-30", "2026-12-01").ok === true && finalizeGuardOf("2026-11-30", "2026-11-30").ok === false && finalizeGuardOf("2026-12-31", "2026-12-15").ok === false && (finalizeGuardOf("2026-12-31", "2026-12-15") as { code?: string }).code === PERIOD_NOT_ENDED);
 
 // ── pl(7) ──
 const sb = src("app/(manage)/shift/shift-board.tsx");

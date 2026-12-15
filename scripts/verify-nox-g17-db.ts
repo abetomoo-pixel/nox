@@ -142,6 +142,18 @@ try {
     await adm();
     const has = (await q("select count(*)::int n from pg_proc where pronamespace='public'::regnamespace and proname='cast_pay_lock_of'")).rows[0].n;
     ck('L-0 0321 の cast_pay_lock_of が在る（★(A)）', has === 1, has);
+    // ★門 18a の頭（相談役 12/15）：鍵の土台＝期が終わる前の確定は断られる（今日を含む月の run は payroll_finalize が 'period not ended'・run は draft のまま・今日に鍵は無い）
+    {
+      const curP = (await q("select to_char(public.biz_date_of($1, now()), 'YYYY-MM') p, public.biz_date_of($1, now())::text d", [A1])).rows[0];
+      const ex = (await q('select id, status from payroll_runs where store_id=$1 and period=$2', [A1, curP.p])).rows[0];
+      const oUid = (await q('select id from users where email=$1', [EM.ownerA])).rows[0]?.id;
+      const rid = ex?.id ?? (await q("insert into payroll_runs (org_id, store_id, period, status, created_by) values ($1,$2,$3,'draft',$4) returning id", [orgA, A1, curP.p, oUid])).rows[0].id;
+      const ps = JSON.stringify([{ cast_id: cast, net: 1000, breakdown: { pay: { gross: 1000 }, extras: [] } }]);
+      const rf = await tryq('select public.payroll_finalize($1,$2,$3,gen_random_uuid(),$4::jsonb) n', [orgA, oUid, rid, ps]);
+      const stF = (await q('select status from payroll_runs where id=$1', [rid])).rows[0]?.status;
+      const lk = (await q('select public.cast_pay_lock_of($1, $2::date) k', [A1, curP.d])).rows[0]?.k;
+      ck('L-0b 期が終わる前の確定は断られる（今日を含む月の payroll_finalize は period not ended・run は draft のまま・今日に鍵は無い）', (!ex || ex.status === 'draft') && !rf.ok && /period not ended/.test(rf.err) && stF === 'draft' && lk === null, { ex, rf, stF, lk });
+    }
     // 鍵の月＝A1 に run の無い過去の月（取引の中で finalized の run を作る＝ROLLBACK で消える）
     const LP = (await q("select to_char(m, 'YYYY-MM') p from generate_series(date_trunc('month', now()) - interval '24 months', date_trunc('month', now()) - interval '2 months', interval '1 month') m where not exists (select 1 from payroll_runs r where r.store_id = $1 and r.period = to_char(m, 'YYYY-MM')) order by m desc limit 1", [A1])).rows[0]?.p;
     const LD = `${LP}-10`, LD2 = `${LP}-11`;

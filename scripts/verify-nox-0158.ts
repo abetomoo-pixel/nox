@@ -328,8 +328,8 @@ async function main() {
       const t2n = await as(castU, "select public.transport_issue_self(gen_random_uuid()) id");
       check("6-2", "★他人の打刻は forbidden・manager（cast でない）も forbidden・存在しない id も forbidden（同文言）", has(t2, "forbidden") && has(t2m, "forbidden") && has(t2n, "forbidden"), [err(t2), err(t2m), err(t2n)].join(" / "));
       // ★0161: 閉鎖済みの日に out／in を RPC で足すと 'no open punch'／'already out'＝発行側の検査（not okuri punch）を見る段なので直 insert で行を作る
-      const p2 = await T.call("insert into public.punches (org_id, store_id, cast_id, type, source, okuri) values ($1,$2,$3,'out','self',false) returning id", [A1.org_id, A1.id, castA]);
-      const p3 = await T.call("insert into public.punches (org_id, store_id, cast_id, type, source) values ($1,$2,$3,'in','self') returning id", [A1.org_id, A1.id, castA]);
+      const p2 = await T.call("insert into public.punches (org_id, store_id, cast_id, type, source, okuri, punched_at, created_at) values ($1,$2,$3,'out','self',false, clock_timestamp(), clock_timestamp()) returning id /* ★門 18a（12/15・0158(6-9) の訳）: 取引の中の now() は同じ時刻＝p1・p2・p3 が並び、順序の検査の「最後の打刻」が決まらなかった＝reopen と同じ clock_timestamp でずらす */", [A1.org_id, A1.id, castA]);
+      const p3 = await T.call("insert into public.punches (org_id, store_id, cast_id, type, source, punched_at, created_at) values ($1,$2,$3,'in','self', clock_timestamp(), clock_timestamp()) returning id /* ★門 18a（0158(6-9)）: p3 の出勤が castA の最後の打刻＝p5 の退勤が通る */", [A1.org_id, A1.id, castA]);
       const t3 = await as(castU, "select public.transport_issue_self($1) id", [rowsOf(p2)[0]?.id]);
       const t4 = await as(castU, "select public.transport_issue_self($1) id", [rowsOf(p3)[0]?.id]);
       check("6-3", "okuri=false の out・in 打刻は 'not okuri punch'", has(t3, "not okuri punch") && has(t4, "not okuri punch"), [err(t3), err(t4)].join(" / "));
