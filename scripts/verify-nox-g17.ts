@@ -10,6 +10,7 @@ import { auditExpectedCashOf } from "../lib/nox/audit/expected-cash";
 import { correctionHeldOf, heldCheckDatesOf, isOpenBreakErr, OPEN_BREAK_JA, OPEN_BREAK_DECIDE_JA, CORRECTION_HELD_JA } from "../lib/nox/shift/open-break";
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 import { kintaiErrJa } from "../components/nox/kintai-edit";
+import { frozenAttendDatesOf, frozenDaysOf } from "../lib/nox/payroll/frozen-days"; // ★相談役 12/15・案 1
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean) => { if (ok) pass++; else fails.push(label); };
 const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
@@ -75,6 +76,17 @@ for (const f of ["0317_withholding_recorded_amounts.sql", "0318_customer_names_f
   check("g17(319-4) 役割の変更の確かめの字は「移譲」を管理者にできない事に挙げる＝移譲はオーナーだけ（動きと合う）", sb.includes("管理者はオーナーと同じ権限です。契約と請求・解約・譲渡・管理者の任命はできません。") && !sb.includes("管理者は管理者と同じ") /* 507 */ && sb.includes('roleRaw === "owner" && sel.is_active'));
   const m19 = src("supabase/migrations/0319_analytics_closed_only.sql");
   check("g17(288-6) 0319 の締めた日は解除中の日を入れない（4 か所）", m19.split("and not (dr.reopened_at is not null and dr.reclosed_at is null))").length - 1 === 4);
+}
+
+// ★相談役 12/15・案 1（当てる形_484 の 11 節）: 確定の時の出勤日数を明細に止め、勤怠の表は確定した月はそれを読む
+{
+  const fp = src("lib/nox/payroll/finalize-payslips.ts"), ks = src("lib/nox/payroll/kintai-sheet.ts");
+  check("g17(f1) 確定の明細に attend_dates を足す（attendedDates のある行だけ）", fp.includes("...(r.attendedDates ? { attend_dates: r.attendedDates } : {}),"));
+  check("g17(f2) 勤怠の表の出勤日数は確定した月は止めた数（frozenDaysOf が先・無ければ下書き）", ks.includes("days: frozenDaysOf(frozen) ?? (d.attendedDates ? d.attendedDates.length") && ks.includes("attendDates: frozenAttendDatesOf(s.breakdown_json)"));
+  check("g17(f3) 止めた日数がある明細はその数", frozenDaysOf({ pay: { wdays: [1, 2, 3] }, attendDates: ["2026-11-01", "2026-11-02"] }) === 2);
+  check("g17(f4) 門 17 の前に確定した明細（attend_dates なし）は凍結の wdays の数", frozenDaysOf({ pay: { wdays: [1, 2, 3] }, attendDates: null }) === 3);
+  check("g17(f5) どちらも無い・確定の前の月は null（下書きから数える）", frozenDaysOf({ pay: {}, attendDates: null }) === null && frozenDaysOf(null) === null);
+  check("g17(f6) attend_dates の読み（並びの字だけ・形が違えば null）", JSON.stringify(frozenAttendDatesOf({ attend_dates: ["2026-11-01"] })) === "[\"2026-11-01\"]" && frozenAttendDatesOf({ attend_dates: [1] }) === null && frozenAttendDatesOf({}) === null && frozenAttendDatesOf(null) === null);
 }
 
 if (fails.length) { console.error("NG:\n- " + fails.join("\n- ")); process.exit(1); }

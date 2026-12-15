@@ -12,6 +12,7 @@ import { bizDateOf } from "../biz-date";
 import { attendanceDayRowsOf, attendanceSummaryOf, type AttendanceDayRow, type AttendanceSummary, type SheetAttendance } from "./attendance-sheet";
 import { castPayTotalsOf, dailyBacksOf, dailyFinesOf, dailyPayRowsOf, dailyWageOf, monthSummaryOf, type CastPayTotals, type DailyBackInput, type DailyPayRow, type MonthSummary } from "./daily-pay";
 import type { Deduction, PayResult } from "../pay";
+import { frozenAttendDatesOf, frozenDaysOf } from "./frozen-days"; // ★門 17（相談役 12/15・案 1）
 import { dailyDeductionsOf, effectiveDeductionsOf, type DayDeductionRow, type DeductionOverride } from "./assemble"; // ★0195: 日計の「控除」列（給与と同じ式）
 import { loadDayDeductions, loadDeductionOverrides, loadDeductionRuleCasts, loadExtNominations } from "./collect"; // ★0195・★束 E-3 版 2（U7）: 延長指名の日ごとの材料
 import { mig0195On, mig0279On } from "../rules-0175/flag"; // ★0195・★束 E-3 版 2（U7）
@@ -78,8 +79,8 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
   // 確定済み＝payslips の凍結値（wdays・gross・net）
   const slipR = finalized && run ? await admin.from("payslips").select("cast_id, net, breakdown_json").eq("run_id", run.id) : { data: [] as Rec[], error: null };
   if (slipR.error) throw new Error(slipR.error.message);
-  const frozenByCast = new Map<string, { net: number; pay: Partial<PayResult> }>();
-  for (const s of (slipR.data ?? []) as Rec[]) frozenByCast.set(s.cast_id as string, { net: num(s.net), pay: (((s.breakdown_json as Rec | null)?.pay ?? {}) as Partial<PayResult>) });
+  const frozenByCast = new Map<string, { net: number; pay: Partial<PayResult>; attendDates: string[] | null }>();
+  for (const s of (slipR.data ?? []) as Rec[]) frozenByCast.set(s.cast_id as string, { net: num(s.net), pay: (((s.breakdown_json as Rec | null)?.pay ?? {}) as Partial<PayResult>), attendDates: frozenAttendDatesOf(s.breakdown_json) });
 
   const corrRows = (corrR.data ?? []) as Rec[];
   const byIds = [...new Set(corrRows.map((c) => c.decided_by as string | null).filter((x): x is string => !!x))];
@@ -122,7 +123,7 @@ export async function buildKintaiSheet(admin: SupabaseClient, managerClient: Sup
     const summary = attendanceSummaryOf(rows, todayBiz);
     const d = draftByCast.get(c.id);
     const frozen = frozenByCast.get(c.id) ?? null;
-    const payroll = d ? { hours: d.pay.wHours, days: d.attendedDates ? d.attendedDates.length : Array.isArray(d.pay.wdays) ? d.pay.wdays.length : 0, /* ★門 17（484）: 出勤日数＝給与の全部と同じ数え方（前＝wdays の数＝時間か売上のある日） */ lateN: d.pay.lateN ?? 0, absentN: d.pay.absentN ?? 0, missingOutN: d.missingOutDates.length, taxMode: d.taxMode } : null;
+    const payroll = d ? { hours: d.pay.wHours, days: frozenDaysOf(frozen) ?? (d.attendedDates ? d.attendedDates.length : Array.isArray(d.pay.wdays) ? d.pay.wdays.length : 0), /* ★門 17（相談役 12/15・案 1）: 確定した月は確定の時の数 */ /* ★門 17（484）: 出勤日数＝給与の全部と同じ数え方（前＝wdays の数＝時間か売上のある日） */ lateN: d.pay.lateN ?? 0, absentN: d.pay.absentN ?? 0, missingOutN: d.missingOutDates.length, taxMode: d.taxMode } : null;
     let pay: KintaiCast["pay"] = null;
     const src = frozen ? { wdays: frozen.pay.wdays ?? [], gross: num(frozen.pay.gross), net: frozen.net, plan: frozen.pay.eplan ?? frozen.pay.plan ?? null } : d ? { wdays: d.pay.wdays, gross: d.pay.gross, net: d.net, plan: d.pay.eplan ?? d.pay.plan } : null;
     if (src) {
