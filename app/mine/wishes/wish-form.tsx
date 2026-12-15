@@ -201,7 +201,7 @@ export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline
         {DOW.map((d) => <div key={d} className="nox-calh">{d}</div>)}
         {cells.map((ymd, i) => {
           if (!ymd) return <div key={`w${i}`} />;
-          const w = wishOn(ymd);
+          const w = ymd < today ? undefined : wishOn(ymd); // ★字の便 3（Agoora 12/15 の決め）: 過ぎた日の希望はどの状態でも出さない（シフトの印は今のまま）
           const mark = wishMarkOf(w?.status);
           const on = ymd in sel;
           const isActive = active.has(ymd);
