@@ -140,7 +140,7 @@ check("w(7) 760 以下は下からのシート（高さ 90vh・上の角だけ�
     && /<span style=\{\{ marginLeft: "auto" \}\}><HelpScreenBtn \/><\/span>/.test(src(M + "payroll/page.tsx")) && !src(M + "payroll/payroll-list.tsx").includes("<PageHead helpBtn"), ph);
   const mph = src(M + "master/master-page-head.tsx"), sub = src(M + "master/master-subnav.tsx");
   check("w(9g) 置き場（マスタ）：MasterPageHead の題の行に入口・説明は任意・報酬設定はタブの行の右の端（/master/cast-comp だけ）・店舗設定は問の無いタブ（レジ・税と請求・LINE）だけ説明を残す",
-    mph.includes("<HelpScreenBtn />") && mph.includes("{desc && <p className=\"desc\">{desc}</p>}") && sub.includes('startsWith("/master/cast-comp") && <span') && sub.includes("<HelpScreenBtn />")
+    mph.includes("<HelpScreenBtn />") && mph.includes("{desc && <p className=\"desc\">{desc}</p>}") && sub.includes('startsWith("/master/cast-comp") && <span') && sub.includes('"1 1 320px"') && sub.includes('? "wrap" : "nowrap"') && sub.includes("<HelpScreenBtn />")
     && src(M + "master/store-profile/page.tsx").includes('new Set(["register", "tax", "line"])') && src(M + "master/store-profile/page.tsx").includes("desc={STORE_PROFILE_KEEP_DESC.has(tab) ? head.desc : undefined}"));
   const reg = src(M + "register/register-board.tsx"), mine = src("app/mine/page.tsx"), rk = src("app/mine/ranking/page.tsx"), su = src(M + "setup/setup-wizard.tsx"), lg = src("app/login/page.tsx");
   check("w(9h) 置き場（見出しの無い画面）：レジの床の上の段の右の末・/mine は名前のカードの下に 1 行の幅・ランキングは見出しの右・初期設定は段の題の行の右（9 段）・/login はフォームの外に 1 行の幅",

@@ -2313,6 +2313,7 @@ body {
 /* ★字の便 1b（Agoora 12/14）: 見出しの右に画面ごとのヘルプの入口。狭い幅では折り返して見出しのすぐ下 */
 .nox-pagehead-titlerow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
 .nox-pagehead-titlerow h1 { margin: 0 0 4px; }
+.nox-setup-head .nox-pagehead-titlerow { margin-bottom: 8px; } /* ★ヘルプの窓 段 2（12/15 の手元の絵）: 390 幅で入口が段の題の下に折り返した時、説明の字と詰まらない */
 .nox-pagehead p { margin: 0; color: var(--sub); font-size: 13px; line-height: 1.7; }
 @media (max-width: 900px) { .nox-pagehead { align-items: stretch; flex-direction: column; gap: 12px; } }
 @media (max-width: 641px) { .nox-pagehead h1 { font-size: 23px; } }

@@ -76,8 +76,8 @@ export default function MasterSubnav() {
 
       {/* 入口内タブ＝タブが2つ以上あるときだけ出す（1件のタブ行は情報量ゼロ）。既存の page／?tab=／#hash をそのまま Link で持つ */}
       {tabs.length > 1 && (
-        <div className="nox-ctoolbar nox-subnav-tabs" style={{ flexWrap: "nowrap" }}>{/* ★2026-11-16（Agoora 17:20・スマホの店舗設定）: スマホは横にすべらせず 2 列（900px 未満）・900 以上は従来の 1 段 */}
-          <div className="nox-seg nox-segtabs nox-segtabs--grid2" style={{ flex: "1 1 auto" }} data-segtabs="1">{/* ★裁定382（GV-B W-1）: 48px・幅 100%・金塗り（900 以上は横スクロール 1 段） */}
+        <div className="nox-ctoolbar nox-subnav-tabs" style={{ flexWrap: (pathname ?? "").startsWith("/master/cast-comp") ? "wrap" : "nowrap", rowGap: 8 }}>{/* ★2026-11-16（Agoora 17:20・スマホの店舗設定）: スマホは横にすべらせず 2 列（900px 未満）・900 以上は従来の 1 段 */}
+          <div className="nox-seg nox-segtabs nox-segtabs--grid2" style={{ flex: (pathname ?? "").startsWith("/master/cast-comp") ? "1 1 320px" : "1 1 auto" }} data-segtabs="1">{/* ★裁定382（GV-B W-1）: 48px・幅 100%・金塗り（900 以上は横スクロール 1 段） */}
             {tabs.map((p) => {
               const on = p.href === cur?.tab?.href;
               return (
@@ -87,7 +87,7 @@ export default function MasterSubnav() {
               );
             })}
           </div>
-          {(pathname ?? "").startsWith("/master/cast-comp") && <span style={{ flex: "0 0 auto", marginLeft: 8, display: "inline-flex", alignItems: "center" }} data-help-cast-comp="1"><HelpScreenBtn /></span>}
+          {(pathname ?? "").startsWith("/master/cast-comp") && <span style={{ flex: "0 0 auto", marginLeft: "auto", paddingLeft: 8, display: "inline-flex", alignItems: "center" }} data-help-cast-comp="1">{/* ★段 2（12/15 の手元の絵）: 390 幅でタブに重なった＝報酬設定だけ行を折り返し、狭い時は入口をタブの下の右へ */}<HelpScreenBtn /></span>}
         </div>
       )}
     </>
