@@ -4,7 +4,7 @@
 //   （マニュアル用 CC の NX → 箇所の表が出るまでの間・表が無くても落ちない）。答えは軽い一覧（/help/qa-list）で番号から塊を引き、その塊だけを読む（help-session.ts）。
 //   答えの窓：質問 → 短い答え → 開く画面（別のタブ）→ 確認すること →「解決しないので問い合わせる」「すべての記事を見る」（店の端末では 2 つとも出さない＝判定 6）。
 //   店の端末＝/kiosk の下か、本人セッション（(manage) の殻の data-kiosk-person="1"）。
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import InfoTip from "@/components/ui/info-tip";
 import HelpWin from "@/components/nox/help/help-win";
 import HelpInquiryBody from "@/components/nox/help/help-inquiry";
@@ -60,7 +60,7 @@ export function helpKioskOf(el: Element | null): boolean {
   return window.location.pathname.startsWith("/kiosk") || !!el?.closest('[data-kiosk-person="1"]');
 }
 
-export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL }: { nx?: string; spot?: string; children?: ReactNode; label?: string }) {
+export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIfReady = false }: { nx?: string; spot?: string; children?: ReactNode; label?: string; onlyIfReady?: boolean }) {
   const no = nx ?? helpSpotNxOf(spot);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"answer" | "inquiry">("answer");
@@ -68,7 +68,16 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL }: { nx
   const [kiosk, setKiosk] = useState(false);
   const [session, loadSession] = useHelpSession();
   const close = useCallback(() => { setOpen(false); setView("answer"); }, []);
+  // ★門 17（相談役 12/15・319）: onlyIfReady＝答えが qa に入って読める時だけ［？］を出す（本文が後から入る題に使う）
+  const [ready, setReady] = useState(!onlyIfReady);
+  useEffect(() => {
+    if (!onlyIfReady || !no) return;
+    let alive = true;
+    fetchHelpQaList().then(async (list) => { const x = list?.find((q) => q.番号 === no) ?? null; const a = x ? await fetchHelpAnswer(x) : null; if (alive && x && a) setReady(true); });
+    return () => { alive = false; };
+  }, [onlyIfReady, no]);
   if (!no) return children ? <InfoTip>{children}</InfoTip> : null;
+  if (!ready) return null;
   const start = (el: Element) => {
     setKiosk(helpKioskOf(el)); setView("answer"); setOpen(true); setGot("loading"); loadSession();
     fetchHelpQaList().then(async (list) => {

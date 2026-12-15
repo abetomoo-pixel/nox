@@ -671,7 +671,7 @@ export default function StaffBoard({
               <span data-role-change="0175" style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                 {roleChangeTargetsOf(roleRaw, sel.role).map((to) => (
                   <button key={to} style={btnGhost} disabled={busy} data-role-to={to} onClick={async () => {
-                    if (!confirm(`${users[sel.user_id]?.name ?? ""} を ${roleChangeTextOf(sel.role, to)}しますか？${to === "admin" ? "（管理者は管理者と同じ権限＝解約・移譲・契約と請求・管理者任命だけ不可）" : ""}`)) return;
+                    if (!confirm(`${users[sel.user_id]?.name ?? ""} を ${roleChangeTextOf(sel.role, to)}しますか？${to === "admin" ? "\n管理者はオーナーと同じ権限です。契約と請求・解約・譲渡・管理者の任命はできません。" /* ★食い違い 507（相談役 12/15）: 「管理者と同じ」は「オーナーと同じ」の書き違い＝短く 1 行に */ : ""}`)) return;
                     await rpc("役職を変更", "set_membership_role", { p_membership_id: sel.id, p_new_role: to }, (m) => errJa(roleRpcErrJaOf(m))); // ★下書き 12/8（食い違い 282）: no change・self・bad target を和文に
                     setSel(null);
                   }}>{roleChangeTextOf(sel.role, to)}</button>
@@ -723,7 +723,7 @@ export default function StaffBoard({
         <Modal onClose={() => !busy && setTransferTo(null)} maxWidth={420}>
           <div data-owner-transfer-confirm={transferTo.id}>
             {/* ★門 17（夜便 3 決め 3・319）: 字とヘルプの決まり＝見出し・相手を選ぶ欄・戻せない事の 1 行（濃く太く）・ボタン。説明の文は置かない（請求先は［？］） */}
-            <h3 style={{ margin: "0 0 10px" }}>{OWNER_TRANSFER_TEXT.title}<HelpQ spot="staff.owner_transfer_billing">{OWNER_TRANSFER_TEXT.billingQ}</HelpQ></h3>
+            <h3 style={{ margin: "0 0 10px" }}>{OWNER_TRANSFER_TEXT.title}<HelpQ spot="staff.owner_transfer_billing" onlyIfReady>{OWNER_TRANSFER_TEXT.billingQ}</HelpQ></h3>
             <label style={{ display: "block", fontSize: 13, margin: "0 0 10px" }}>{OWNER_TRANSFER_TEXT.pick}
               <select value={transferTo.id} disabled={busy} aria-label={OWNER_TRANSFER_TEXT.pick} data-owner-transfer-pick="1" style={{ display: "block", width: "100%", marginTop: 4 }}
                 onChange={(e) => { const m = mems.find((x) => x.id === e.target.value); if (m) setTransferTo(m); }}>
@@ -732,7 +732,7 @@ export default function StaffBoard({
                 ))}
               </select>
             </label>
-            <p style={{ margin: "0 0 14px", fontSize: 14, fontWeight: 800, color: "var(--ink)" }} data-owner-transfer-warn="1">{OWNER_TRANSFER_TEXT.warn}</p>
+            <p style={{ margin: "0 0 14px", fontSize: 14, fontWeight: 800, color: "var(--ink)" }} data-owner-transfer-warn="1">{OWNER_TRANSFER_TEXT.warn}<br />{OWNER_TRANSFER_TEXT.warn2}</p>
             <div className="nox-actions">
               <button style={btnGhost} disabled={busy} onClick={() => setTransferTo(null)}>やめる</button>
               <button style={btnGold} disabled={busy} data-owner-transfer-go="1" onClick={async () => {

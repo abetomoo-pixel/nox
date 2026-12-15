@@ -71,8 +71,8 @@ for (const f of ["0317_withholding_recorded_amounts.sql", "0318_customer_names_f
   const sb = src("app/(manage)/staff/staff-board.tsx");
   check("g17(319-2) ボタンは !mig0193On() を見ない（本番で出る）", sb.includes("transferTargetOkOf(sel.role, mig0193On())") && !/!mig0193On\(\) && \(sel\.role/.test(sb));
   check("g17(319-3) 窓の字＝見出し・相手を選ぶ欄・戻せない事の 1 行（太字）・ボタン・請求先は［？］の題（説明の文なし）", OWNER_TRANSFER_TEXT.title === "オーナーを譲渡" && OWNER_TRANSFER_TEXT.warn === "譲渡すると、自分では元に戻せません。" && OWNER_TRANSFER_TEXT.go === "譲渡する"
-    && sb.includes('<HelpQ spot="staff.owner_transfer_billing">') && sb.includes("fontWeight: 800") && !sb.includes("譲渡するとすぐに相手がオーナーになり") && src("lib/nox/help/spots.ts").includes('"staff.owner_transfer_billing": null'));
-  check("g17(319-4) 役割の変更の確かめの字は「移譲」を管理者にできない事に挙げる＝移譲はオーナーだけ（動きと合う）", sb.includes("管理者任命だけ不可") && sb.includes('roleRaw === "owner" && sel.is_active'));
+    && OWNER_TRANSFER_TEXT.warn2 === "あなたは管理者になり、契約と請求を扱えなくなります。" && sb.includes("{OWNER_TRANSFER_TEXT.warn}<br />{OWNER_TRANSFER_TEXT.warn2}") && sb.includes('<HelpQ spot="staff.owner_transfer_billing" onlyIfReady>') && src("components/nox/help/help-q.tsx").includes("if (!ready) return null;") && sb.includes("fontWeight: 800") && !sb.includes("譲渡するとすぐに相手がオーナーになり") && src("lib/nox/help/spots.ts").includes('"staff.owner_transfer_billing": "NX-0638"'));
+  check("g17(319-4) 役割の変更の確かめの字は「移譲」を管理者にできない事に挙げる＝移譲はオーナーだけ（動きと合う）", sb.includes("管理者はオーナーと同じ権限です。契約と請求・解約・譲渡・管理者の任命はできません。") && !sb.includes("管理者は管理者と同じ") /* 507 */ && sb.includes('roleRaw === "owner" && sel.is_active'));
   const m19 = src("supabase/migrations/0319_analytics_closed_only.sql");
   check("g17(288-6) 0319 の締めた日は解除中の日を入れない（4 か所）", m19.split("and not (dr.reopened_at is not null and dr.reclosed_at is null))").length - 1 === 4);
 }
