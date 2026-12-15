@@ -133,6 +133,8 @@ check("w(7) 760 以下は下からのシート（高さ 90vh・上の角だけ�
   check("w(9d) 窓：始まりは helpWinStartOf・戻るは helpWinBackOf・anon の時は記録を送らない・1 つだけの時は開いた時に答えを読む",
     win.includes("useState(() => helpWinStartOf(picks))") && win.includes("onBack={helpWinBackOf(st)") && win.includes("if (!anon) logHelpEvent0(...a)") && win.includes("if (s0.pick) {") && btn.includes("anon={helpScreenAnonOf(open)}"));
   check("w(9e) 店の端末と本人セッションには出さない（置いてあっても）・0 の画面は出さない", btn.includes("kioskNow(ref.current)") && btn.includes('closest(\'[data-kiosk-person="1"]\')') && btn.includes("picks.length > 0 ?"));
+  // ★相談役 12/15: 店の端末と本人セッションの答えの窓に「開く画面」を出さない（問い合わせ・すべての記事と同じ扱い）
+  { const hq = src("components/nox/help/help-q.tsx"); check("w(9j) 箇所の［？］の答えの窓：店の端末（kiosk）では「開く画面」を出さない（noOpen＝kiosk・問い合わせとすべての記事は !kiosk のまま）", hq.includes("noOpen = false") && hq.includes("plan && !noOpen && plan.kind !== \"deny\"") && hq.includes("noOpen={kiosk}") && hq.includes("{!kiosk && (") && hq.includes("window.location.pathname.startsWith(\"/kiosk\") || !!el?.closest('[data-kiosk-person=\"1\"]')")); }
   const M = "app/(manage)/";
   const pageHeadFiles = ["analytics/analytics-board", "audit/audit-board", "billing/billing-board", "casts/casts-board", "customers/customers-board", "dashboard/dashboard-board", "master/master-board", "notices/notices-board", "receipts/receipts-board", "report/report-board", "staff/staff-board", "shift/shift-board"];
   const ph = pageHeadFiles.map((f) => ({ f, n: (src(M + f + ".tsx").match(/<PageHead (helpBtn |[^>]*\shelpBtn[\s/])/g) ?? []).length, all: (src(M + f + ".tsx").match(/<PageHead /g) ?? []).length }));

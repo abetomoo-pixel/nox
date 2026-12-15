@@ -32,7 +32,8 @@ type Got = HelpGot;
 /** ★ヘルプの窓 段 1（相談役 12/14 夜）: 答えの中身（質問・短い答え・開く画面・確認すること）。箇所の［？］の窓と、画面のヘルプの窓の両方で使う（見た目は前のまま） */
 //   ★夜便 2 A（相談役 12/14 夜）: 答えは qa の「答え」の行を 1 行ずつ番号を付けて縦に（行が 1 つの時は 1 段）。here（今いる画面の道）と開く画面が同じ道の時は「この画面を開く」を出さない。
 //   noQ＝質問の文を出さない（画面のヘルプの窓は見出しが選んだ字＝2 段にしない）。
-export function HelpAnswerBody({ got, plan, here = null, noQ = false }: { got: HelpGot; plan: ReturnType<typeof helpOpenPlanOf> | null; here?: string | null; noQ?: boolean }) {
+//   ★相談役 12/15: noOpen＝「開く画面」のボタンを出さない（店の端末と本人セッション＝端末の役では開けない画面を別のタブで開く形になるため・問い合わせとすべての記事と同じ扱い）。
+export function HelpAnswerBody({ got, plan, here = null, noQ = false, noOpen = false }: { got: HelpGot; plan: ReturnType<typeof helpOpenPlanOf> | null; here?: string | null; noQ?: boolean; noOpen?: boolean }) {
   const ok = got !== "loading" && got !== "err" ? got : null;
   return (
     <>
@@ -44,7 +45,7 @@ export function HelpAnswerBody({ got, plan, here = null, noQ = false }: { got: H
           {ok.a.答えの行 && ok.a.答えの行.length > 1
             ? <ol className="nox-helpq-steps" data-help-q-text="1" data-help-q-steps={ok.a.答えの行.length}>{ok.a.答えの行.map((l, i) => <li key={i}>{l}</li>)}</ol>
             : ok.a.短い答え && <p className="nox-helpq-a" data-help-q-text="1">{ok.a.短い答え}</p>}
-          {ok.a.画面 && plan && plan.kind !== "deny" && !helpSamePathOf(ok.a.画面.path, here) && (
+          {ok.a.画面 && plan && !noOpen && plan.kind !== "deny" && !helpSamePathOf(ok.a.画面.path, here) && (
             <div className="nox-help-rd-center" data-help-q-screen={ok.a.画面.path}><a className="nox-help-rd-btn nox-helpq-open" href={plan.href} {...HELP_NEWTAB_PROPS}>{helpOpenLabelOf(ok.x.印)}（{ok.a.画面.名前}・別のタブ）</a></div>
           )}
           {ok.a.確認すること.length > 0 && (<><p className="nox-helpq-h">うまくいかないときに確認すること</p><ul className="nox-helpq-list" data-help-q-checks="1">{ok.a.確認すること.map((c) => <li key={c}>{c}</li>)}</ul></>)}
@@ -100,7 +101,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIf
             <HelpInquiryBody session={session} x={ok ? ok.x : null} from={here} kiosk={kiosk} />
           ) : (
             <div data-help-q-answer={no}>
-              <HelpAnswerBody got={got} plan={plan} here={typeof window !== "undefined" ? window.location.pathname : null} />
+              <HelpAnswerBody got={got} plan={plan} here={typeof window !== "undefined" ? window.location.pathname : null} noOpen={kiosk} />
               {!kiosk && (
                 <div className="nox-help-rd-foot" data-help-q-foot="1">
                   <button type="button" className="nox-help-rd-btn" onClick={() => setView("inquiry")} data-help-q-inquiry="1">解決しないので問い合わせる</button>
