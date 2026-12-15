@@ -30,7 +30,9 @@ export const DEMO_KEEP_EXTRA: readonly string[] = ["demo_entries", "member_profi
   //   デモの会社では関数が断る＝行は 0・FK は store_id／org_id が cascade・added_store_id／created_by／author_user_id／inquiry_id は set null＝wipe を止めない＝消さない名簿へ移す（ops_support_requests と同じ）。
   "ops_point_entries", "ops_inquiry_messages", "ops_inquiries",
   // ★0308（AI の質問箱・AIQ 版 1・12/9）: help_ai_usage／help_ai_logs はデモの会社では関数が断る（forbidden (demo)）＝行は 0・service_role に SELECT しか無い＝route が消すと止まる（0212 の 3 表と同じ）・FK は org／store が cascade・user は users（c_keep）
-  "help_ai_usage", "help_ai_logs"]; // ★0202b（2026-11-21 21:57 適用）: デモの会社では作れない（オーナーの窓口は forbidden (demo)・代行は onb_can_write がデモを止める）＝消す名簿に要らない
+  "help_ai_usage", "help_ai_logs",
+  // ★0340（便 1・12/15 本番適用）: help_events はデモの会社では関数が書かない（is_demo なら return）＝行は 0・service_role に SELECT しか無い＝route が消すと止まる（help_ai の 2 表と同じ）・org を消せば cascade
+  "help_events"]; // ★0202b（2026-11-21 21:57 適用）: デモの会社では作れない（オーナーの窓口は forbidden (demo)・代行は onb_can_write がデモを止める）＝消す名簿に要らない
 
 export type PrewipeResult = { ok: true; deleted: Record<string, number> } | { ok: false; table: string; error: string; deleted: Record<string, number> };
 
