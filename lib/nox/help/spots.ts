@@ -24,6 +24,7 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "check.order": "NX-0126", // ★字の便 2（伝票の画面）
   "check.custom_line": "NX-0138", // ★字の便 2（伝票の画面）
   "check.discount": "NX-0459", // ★字の便 2（伝票の画面）
+  "check.receipt_void": "NX-0451", // ★12/15（マニュアル用 CC の気づき 2）: 会計完了の「発行済み N枚」の横（括弧「個別の取消は…」を置き換え）
   "check.lines": "NX-0135", // ★字の便 2（伝票の画面）
   "check.set_frozen": "NX-0460", // ★字の便 2（伝票の画面）
   "check.fee_line": "NX-0461", // ★字の便 2（伝票の画面）

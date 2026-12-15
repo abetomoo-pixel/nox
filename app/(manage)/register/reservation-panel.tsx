@@ -875,8 +875,8 @@ export default function ReservationPanel({
           <input placeholder="備考（卓希望・接待など）" value={fMemo} onChange={(e) => setFMemo(e.target.value)} style={{ ...input, width: 220 }} />
           <button style={{ ...btnDark, opacity: busy || fClosedDay ? 0.6 : 1 }} disabled={busy || fClosedDay}
             onClick={() => void createReservation()}>予約を追加</button>
+          <span data-rsv-today-q="1"><HelpQ spot="rsv.today" /></span>{/* ★字の便 2: 当日の予約の使い方は［？］NX-0465 へ・★12/15（マニュアル用 CC の気づき 1）: 「予約を追加」の横に置いた */}
         </div>
-        <p style={{ margin: 0 }} data-rsv-today-q="1"><HelpQ spot="rsv.today" /></p>{/* ★字の便 2: 当日の予約の使い方は［？］NX-0465 へ */}
       </section>
       </div>
     </div>

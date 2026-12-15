@@ -109,7 +109,7 @@ check("e(6g) /help の頭に「この画面の質問」の節が無い・/help/s
   const spp = src("app/(manage)/master/store-profile-panel.tsx"), ttp = src("app/(manage)/master/trial-terms-panel.tsx"), prp = src("app/(manage)/master/punch-rules-panel.tsx");
   check("e(7d) 番号は紙の 2 節どおり（2-3 0063・2-4 0296・2-9 0332・2-18 0207・2-28 0368・2-32 0241・2-33 0244・2-39 0217／2-10 時給・2-12 体入中のバック・2-29 は番号なし）・範囲と既定は ⓘ から外して断りと状態へ",
     ["store.retention:NX-0063", "store.okuri_base:NX-0296", "store.payday:NX-0332", "store.tax_view:NX-0207", "mine.ranking:NX-0368", "mine.shift_request_mode:NX-0241", "mine.off_deadline:NX-0244", "stock.count:NX-0217"].every((p) => { const [k, v] = p.split(":"); return helpSpotNxOf(k) === v; })
-    && [helpSpotNxOf("trial.wage"), helpSpotNxOf("trial.back"), helpSpotNxOf("mine.ranking_show_others")].every((v) => v === null) && Object.values(HELP_SPOTS).filter(Boolean).length === 49 /* ★0321 (イ)（相談役 12/15）: payroll.reopen_flow に NX-0642: 48→49 */ /* ★門 17（12/15）: NX-0638 で +1 */ /* ★字の便 2 予約: 3 鍵＝44→47 */ /* ★字の便 2 ボトルキープ: 2 鍵＝42→44 */ /* ★字の便 2 延長の窓: 4 鍵（ext.*）＝38→42 */ /* ★字の便 2 入金の窓: 5 鍵（pay.*）＝33→38 */ /* ★字の便 2 伝票の画面: 20 鍵（check.*）を足した＝13→33 */ /* ★字の便 2: 開卓の窓の 5 鍵（open.*）を足した＝8→13 */
+    && [helpSpotNxOf("trial.wage"), helpSpotNxOf("trial.back"), helpSpotNxOf("mine.ranking_show_others")].every((v) => v === null) && Object.values(HELP_SPOTS).filter(Boolean).length === 50 /* ★0321 (イ)（相談役 12/15）: payroll.reopen_flow に NX-0642: 49→50 */ /* ★12/15 気づき 2: check.receipt_void で +1 */ /* ★門 17（12/15）: NX-0638 で +1 */ /* ★字の便 2 予約: 3 鍵＝44→47 */ /* ★字の便 2 ボトルキープ: 2 鍵＝42→44 */ /* ★字の便 2 延長の窓: 4 鍵（ext.*）＝38→42 */ /* ★字の便 2 入金の窓: 5 鍵（pay.*）＝33→38 */ /* ★字の便 2 伝票の画面: 20 鍵（check.*）を足した＝13→33 */ /* ★字の便 2: 開卓の窓の 5 鍵（open.*）を足した＝8→13 */
     && ![...(spp + ttp + prp).matchAll(/<HelpQ[^>]*>([^<]*)<\/HelpQ>/g)].some((m) => /〜|既定|必須|文字まで|1 つ以上/.test(m[1])) && !/field\("[a-z_]+", "[^"]+", \d+, "[^"]*(〜|文字まで|必須)/.test(spp)
     && spp.includes('data-field-default="retention">既定 5 年・最終来店日から数えます</span>') && spp.includes('data-field-default="kiosk-idle">既定 10 分</span>') && spp.includes('data-field-state="okuri-unset">未設定（店が締めで金額を決めます）</span>')
     && spp.includes('data-field-state="payday">締め日は月末（固定）</span>') && spp.includes('data-pay-cash-always="1">（常に ON）</span>') && spp.includes('data-field-required="1">必須</span>') && ttp.includes("<span style={label}>体入の出勤日数</span>") && prp.includes('data-field-state="wifi-ip">いまの IP：'));
@@ -120,6 +120,15 @@ check("e(6c) 束の screen_map はログインの画面へ配らない（軽い�
 // e(7)
 const head = src("components/nox/help/help-head.tsx");
 check("e(7) 右上の島＝login／back／none", head.includes('if (head === "none") return null;') && head.includes('head === "back" ? HELP_BACK_LINK : HELP_LOGIN_LINK') && src("app/help/page.tsx").includes("headerRight={<HelpHead />}") && src("app/help/[id]/page.tsx").includes("headerRight={<HelpHead />}"));
+
+// e(8) ★12/15（マニュアル用 CC の気づき_字の便2の［？］・相談役の頼み 1）
+{
+  const rb = src("app/(manage)/register/register-board.tsx"), rp = src("app/(manage)/register/reservation-panel.tsx");
+  check("e(8) ［？］は答える字の横：割引は見出し「割引・無料」の中・当日の予約は「予約を追加」の横・領収書の取消は「発行済み N枚」の横（括弧は消した）",
+    rb.includes('title={<>割引・無料<span data-discount-q="1"><HelpQ spot="check.discount" /></span></>}') && (rb.match(/data-discount-q="1"/g) ?? []).length === 1
+    && /予約を追加<\/button>\n\s*<span data-rsv-today-q="1"><HelpQ spot="rsv.today" \/><\/span>/.test(rp) && !rp.includes('<p style={{ margin: 0 }} data-rsv-today-q="1">')
+    && rb.includes('計 {yen(issuedSum)}<span data-receipt-void-q="1"><HelpQ spot="check.receipt_void" /></span>') && !rb.includes("個別の取消は「領収書」ページから") && (require("../lib/nox/help/spots") as typeof import("../lib/nox/help/spots")).helpSpotNxOf("check.receipt_void") === "NX-0451");
+}
 
 if (fails.length) { console.error(`✗ verify:nox-help-entry 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-entry OK (${pass} checks)`);

@@ -3368,7 +3368,7 @@ export default function RegisterBoard({
                 })}
                 {rcptIssued.length > 0 && (
                   <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0 0" }}>
-                    発行済み {rcptIssued.length}枚・計 {yen(issuedSum)}（個別の取消は「領収書」ページから）
+                    発行済み {rcptIssued.length}枚・計 {yen(issuedSum)}<span data-receipt-void-q="1"><HelpQ spot="check.receipt_void" /></span>{/* ★12/15（マニュアル用 CC の気づき 2）: 括弧は［？］NX-0451 へ */}
                   </p>
                 )}
                 {/* ★便 X-8-9: 残額 ¥0＝分割をやり直したいとき。発行済みを取消（既存 receipt_issue_void・owner／manager）→ 金額欄が再表示。番号は再利用しない */}
@@ -4451,10 +4451,9 @@ export default function RegisterBoard({
         {/* 割引・無料（承認ワークフロー・F3c）＝段R2 で会計タブへ */}
         {dtab === "pay" && !castSelf && !(rules0175On() && !isManagerUp && staffDiscountLevelOf(storeSj) === 2) && (/* ★追補 2（裁定421 候補）: 2＝不可のスタッフにはカードごと出さない・★37（12/8）: キャスト本人にも出さない（キャストは常に不可＝裁定420） */
         <Fold key={allCovered ? "pay-discount-done" : "pay-discount"} name="pay-discount" defaultOpen={!allCovered && approvals.some((a) => a.status === "pending")} /* ★2026-11-13（相談役 A）: 残額 0 なら畳む（開けば使える） */ /* ★M-136: 承認待ちがあれば開いておく */
-          title={<>割引・無料</>} /* ★字の便 2: 括弧（適用・承認／申請・上限）は［？］NX-0459 へ */
+          title={<>割引・無料<span data-discount-q="1"><HelpQ spot="check.discount" /></span></>} /* ★字の便 2: 括弧（適用・承認／申請・上限）は［？］NX-0459 へ・★12/15（マニュアル用 CC の気づき 1）: 見出しの横に置いた */
           summary={approvals.length === 0 ? "申請なし" : `申請 ${approvals.length} 件（承認待ち ${approvals.filter((a) => a.status === "pending").length}）`}>
         <div data-staff-discount-level={rules0175On() ? staffDiscountLevelOf(storeSj) : undefined}>
-          <div style={{ margin: "0 0 6px" }} data-discount-q="1"><HelpQ spot="check.discount" /></div>
           {/* 申請（スタッフ can_register）／適用（owner/manager 直接）フォーム */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
             <SegSelect value={apType} onChange={(v) => setApType(v as "discount" | "free")}
