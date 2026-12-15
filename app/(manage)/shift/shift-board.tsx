@@ -90,6 +90,7 @@ import type { CompPlan } from "@/lib/nox/pay";
 import IncentivePanel from "./incentive-panel";
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 
+import { CAST_PAY_LOCKED_STATE, payLockWindowsOf, payLockedOn, type PayLockWindow, type PayRunWindowRow } from "@/lib/nox/payroll/pay-lock"; // ★0321（案 2・Agoora 12/15）: 確定した月の日の窓で追加・削除を出さない
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/10（食い違い 200・決め (A)）: 提出一覧の「未提出」は希望の方式で分ける
 import { attendedDayOf } from "@/lib/nox/payroll/attend-days"; // ★門 17（夜便 3 決め 5・214）
@@ -288,6 +289,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // ★裁定121: 日詳細モーダル内の追加バッファ（DayAddPanel）が未保存なら、閉じる操作は破棄確認を挟む。
   //   割当／配置の2面共通。閉じる口（×・overlay・他モーダルへの遷移）はすべて closeDay を通す。
   const [dayDirty, setDayDirty] = useState(false);
+  const [payLockWins, setPayLockWins] = useState<PayLockWindow[]>([]); // ★0321（案 2・Agoora 12/15）: 確定・支払い済みの給与の期の窓（payroll_runs の RLS＝owner と自店の manager だけ読める＝ほかは空＝RPC が断る）
   const closeDay = (): boolean => {
     if (dayDirty && !window.confirm("追加中のキャストがあります。保存せずに閉じますか？（入力内容は破棄されます）")) return false;
     setDayModal(""); setDayDirty(false);
@@ -511,6 +513,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       .select(mig0293On() ? "dow, is_closed, open_hm, close_hm, shift_start_hm, shift_end_hm" : "dow, is_closed, open_hm, close_hm").eq("store_id", storeId); // ★0293: 旗 false の間は列を読まない
     setWishes((ws ?? []) as Wish[]);
     setShifts((ss ?? []) as Shift[]);
+    { const { data: prs } = await supabase.from("payroll_runs").select("period, period_start, period_end, status").eq("store_id", storeId).in("status", ["finalized", "paid"]); setPayLockWins(payLockWindowsOf((prs ?? []) as PayRunWindowRow[])); } // ★0321（案 2・Agoora 12/15）
     setNeeds((ns ?? []) as Need[]);
     setWishAll((wAll ?? []) as Wish[]);
     {
@@ -2616,12 +2619,14 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       {dayModal === "roster" && rosterView === "cal" && selInMonth && (() => {
         const sel = shifts.filter((x) => x.date === selDate && x.status === "confirmed")
           .slice().sort((a, b) => hm2min(a.start_hm) - hm2min(b.start_hm));
+        const payLocked = payLockedOn(selDate, payLockWins); // ★0321（案 2・Agoora 12/15）: 給与を確定した月の日＝追加・時刻変更・削除を出さない（状態だけ）
         return (
           <Modal onClose={() => { closeDay(); }} maxWidth={520} scroll>{/* ★219（12/8）: 閉じる口は closeDay を通す＝人を選んだまま閉じる時は確かめる（配置の窓と同じ・裁定121） */}
             <div className="nox-modalhead">
               <h3 style={{ ...secTitle, margin: 0 }}>
                 <span className="num">{selDate}</span> の確定
                 <span className="num" style={{ marginLeft: 8, fontWeight: 400, color: "var(--v2-muted)" }}>{sel.length}名</span>
+                {payLocked && <span className="nox-stpill" style={{ marginLeft: 8 }} data-roster-pay-locked={selDate}>{CAST_PAY_LOCKED_STATE}</span>}
               </h3>
               <button type="button" style={{ ...btnLight, padding: "2px 10px" }} onClick={() => { closeDay(); }}>×</button>
             </div>
@@ -2643,7 +2648,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                     </span>
                     <span className="num">{fmtWin(x.start_hm, x.end_hm)}</span>
                     <span style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>{userNames.get(x.created_by) ?? "—"}</span>
-                    {isManagerUp && (<>
+                    {isManagerUp && !payLocked && (<>
                       <button style={{ ...btnLight, opacity: xClosed ? 0.45 : 1 }} disabled={xClosed}
                         title={xClosed ? "この日は定休日に設定されています" : undefined}
                         onClick={() => {
@@ -2656,7 +2661,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                   </div>
                 );
               })}
-              {isManagerUp && (/* ★便 M-13（Agoora 10/26）: 確定シフトから追加＝公開済みのまま・既定は採用・確定＋本人へ通知（confirmShift／shift_set confirmed の通知）・定休日はブロック */
+              {isManagerUp && !payLocked && (/* ★便 M-13（Agoora 10/26）: 確定シフトから追加＝公開済みのまま・既定は採用・確定＋本人へ通知（confirmShift／shift_set confirmed の通知）・定休日はブロック */
                 <div style={{ marginTop: 10 }} data-roster-add={selDate}>{/* ★便 M2 M-19（Agoora 確定 10/27）: その日専用のシート＝DayAddPanel（キャスト選択→店の営業時間の時刻→既定 採用・確定→本人へ通知）・月全体のまとめて追加は開かない */}
                   {isClosedDay(selDate) ? (
                     <button type="button" className="nox-addc" disabled style={{ opacity: 0.45 }} title="この日は定休日です">＋ キャストを追加（定休日）</button>

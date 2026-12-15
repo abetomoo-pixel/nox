@@ -1,4 +1,4 @@
-// verify:nox-g17-db（門 17・0317〜0320 を当てた後に流す・f0 に入れない＝当てる前は関数が無く赤）: DB に BEGIN … ROLLBACK だけ（commit しない）。
+// verify:nox-g17-db（門 17・0317〜0321 を当てた後に流す（★0321＝案 2 の鍵の L-0〜L-9 を足した 12/15）・f0 に入れない＝当てる前は関数が無く赤）: DB に BEGIN … ROLLBACK だけ（commit しない）。
 //   検証の会社 NOX-VERIFY-A／B の行だけで確かめる。中身は試走（docs/tmp/plan_1203/G17_1214/trial_g17_1215.mjs）から mig を当てる段と md5 の照らしを外した物。
 // @ts-nocheck
 import pg from 'pg';
@@ -133,6 +133,45 @@ try {
     await as('managerA1'); r = await tryq("select public.punch_correction_decide($1,true,null)", [pid]);
     await adm(); const st2 = (await q('select decision from punch_corrections where id=$1', [pid])).rows[0]?.decision; const pn2 = (await q("select count(*)::int n from punches where cast_id=$1 and type='out'", [cast])).rows[0].n;
     ck('OB-9 休憩を閉じた後の承認は通る（approved・退勤の打刻ができる）', r.ok && st2 === 'approved' && pn2 >= 1, { r, st2, pn2 });
+  }
+  // ── 0321（案 2・Agoora 12/15）：給与を確定した月の鍵（0321 を当てた後だけ・無ければ赤＝当てる順を見直す） ──
+  {
+    await adm();
+    const has = (await q("select count(*)::int n from pg_proc where pronamespace='public'::regnamespace and proname='cast_pay_locked_on'")).rows[0].n;
+    ck('L-0 0321 の cast_pay_locked_on が在る', has === 1, has);
+    // 鍵の月＝A1 に run の無い過去の月（取引の中で finalized の run を作る＝ROLLBACK で消える）
+    const LP = (await q("select to_char(m, 'YYYY-MM') p from generate_series(date_trunc('month', now()) - interval '24 months', date_trunc('month', now()) - interval '2 months', interval '1 month') m where not exists (select 1 from payroll_runs r where r.store_id = $1 and r.period = to_char(m, 'YYYY-MM')) order by m desc limit 1", [A1])).rows[0]?.p;
+    const LD = `${LP}-10`, LD2 = `${LP}-11`;
+    const ownerUid = (await q('select id from users where email=$1', [EM.ownerA])).rows[0]?.id;
+    const runId = (await q("insert into payroll_runs (org_id, store_id, period, status, finalized_at, created_by) values ($1,$2,$3,'finalized',now(),$4) returning id", [orgA, A1, LP, ownerUid])).rows[0].id;
+    const shId = (await q("insert into shifts (org_id, store_id, cast_id, date, start_hm, end_hm, status, source, created_by) values ($1,$2,$3,$4,'20:00','25:00','planned','manual',$5) returning id", [orgA, A1, cast, LD2, ownerUid])).rows[0].id;
+    await as('managerA1'); r = await tryq('select public.cast_pay_locked_on($1,$2)', [A1, LD]);
+    ck('L-1 cast_pay_locked_on は authenticated から呼べない（内部専用）', !r.ok && /permission denied/.test(r.err), r);
+    r = await tryq("select public.attendance_set($1,$2,'shukkin',null,'門17 0321 試走')", [cast, LD]);
+    ck('L-2 attendance_set：確定した月の日は cast pay finalized', !r.ok && /cast pay finalized/.test(r.err), r);
+    r = await tryq("select public.shift_set(null,$1,$2,'20:00','25:00','confirmed',null)", [cast, LD]);
+    ck('L-3 shift_set（足す）：確定した月の日は断る', !r.ok && /cast pay finalized/.test(r.err), r);
+    r = await tryq('select public.shift_remove($1)', [shId]);
+    ck('L-4 shift_remove：確定した月の日のシフトは消せない', !r.ok && /cast pay finalized/.test(r.err), r);
+    r = await tryq('select public.shift_confirm_bulk($1::uuid[])', [[shId]]);
+    ck('L-5 shift_confirm_bulk：確定した月の日は確定できない', !r.ok && /cast pay finalized/.test(r.err), r);
+    r = await tryq("select public.shift_bulk_set_daily($1, $2::jsonb)", [cast, JSON.stringify([{ date: LD, start_hm: '20:00', end_hm: '25:00' }])]);
+    ck('L-6 shift_bulk_set_daily：1 日でも入れば全部を断る', !r.ok && /cast pay finalized/.test(r.err), r);
+    // 打刻の修正は今のまま通る（裁定315）＋要対応に出勤の有無の前後（決め 5）
+    await adm(); const at0 = (await q('select count(*)::int n from payroll_attentions where run_id=$1', [runId])).rows[0].n;
+    await as('managerA1'); r = await tryq("select public.punch_correction_request($1,null,$2,'in',$3,'門17 0321 試走')", [cast, LD, `${LD} 20:00+09`]);
+    await adm(); const atn = (await q("select detail from payroll_attentions where run_id=$1 order by created_at desc limit 1", [runId])).rows[0]?.detail;
+    const at1 = (await q('select count(*)::int n from payroll_attentions where run_id=$1', [runId])).rows[0].n;
+    ck('L-7 打刻の修正は通る・要対応に attend_before=false／attend_after=true', r.ok && at1 === at0 + 1 && atn?.attend_before === false && atn?.attend_after === true, { r, at0, at1, atn });
+    // 確定を解除した後は直せる（payroll_reopen＝service の道・旗 reopen_flow を取引の中で ON）
+    await q("insert into feature_flags (org_id, store_id, key, enabled) values ($1,$2,'reopen_flow',true) on conflict do nothing", [orgA, A1]);
+    r = await tryq("select public.payroll_reopen($1,$2,$3,gen_random_uuid(),'門17 0321 試走')", [orgA, ownerUid, runId]);
+    const st = (await q('select status from payroll_runs where id=$1', [runId])).rows[0]?.status;
+    const ps = (await q('select count(*)::int n from payslips where run_id=$1', [runId])).rows[0].n;
+    ck('L-8 確定を解除すると run は draft・凍結の明細は 0 行（確定し直しの attend_dates は新しい数で作り直す＝案 1 の凍結は残らない）', r.ok && st === 'draft' && ps === 0, { r, st, ps });
+    await as('managerA1'); r = await tryq("select public.attendance_set($1,$2,'shukkin',null,'門17 0321 試走')", [cast, LD]);
+    const r2 = await tryq('select public.shift_remove($1)', [shId]);
+    ck('L-9 解除の後は勤怠もシフトも直せる', r.ok && r2.ok, { r, r2 });
   }
   res.push(`   キャストの打刻の数（試走の前）${p0}`);
 } catch (e) { ck('試走の途中で止まった', false, e.message); }

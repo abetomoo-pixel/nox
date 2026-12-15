@@ -5,7 +5,7 @@ import { mdLabelOf } from "./finalize-guard";
 
 export type AttentionRow = {
   id: string; cast_id: string; cast_name: string; kind: string;
-  detail: { before?: string | null; after?: string | null; biz_date?: string | null; punch_kind?: string | null; punch_id?: string | null; correction_id?: string | null; punched_at?: string | null; noticed_at?: string | null } | null;
+  detail: { before?: string | null; after?: string | null; attend_before?: boolean | null; attend_after?: boolean | null; /* ★0321（案 2・決め 5）: その営業日の出勤の打刻の有無（直す前／後） */ biz_date?: string | null; punch_kind?: string | null; punch_id?: string | null; correction_id?: string | null; punched_at?: string | null; noticed_at?: string | null } | null;
   created_at: string; resolved_at: string | null; resolved_by: string | null;
 };
 
@@ -19,9 +19,17 @@ const kindLabelOf = (k: string | null | undefined): string => (k === "in" || k =
 const hmOf = (iso: string | null | undefined, biz: string | null | undefined): string => (iso ? hmOnBizOf(iso, biz) : "なし");
 
 /** 「出勤 20:00→20:30」（打刻の追加は「なし→20:00」・削除は「20:00→なし」）。時刻は営業日基準（翌 2:00 は 26:00） */
+/** ★0321（案 2・決め 5）: 出勤日数の差の目安（after−before・打刻の出勤の有無だけ＝記録と当欠は読まない）。0321 より前の行・分からない時は null */
+export function attentionDaysDiffOf(row: Pick<AttentionRow, "detail">): number | null {
+  const d = row.detail ?? {};
+  if (typeof d.attend_before !== "boolean" || typeof d.attend_after !== "boolean") return null;
+  return (d.attend_after ? 1 : 0) - (d.attend_before ? 1 : 0);
+}
+
 export function attentionChangeOf(row: AttentionRow): string {
   const d = row.detail ?? {};
-  return `${kindLabelOf(d.punch_kind)} ${hmOf(d.before, d.biz_date)}→${hmOf(d.after, d.biz_date)}`;
+  const dd = attentionDaysDiffOf(row); // ★0321: 日数が変わる時だけ「・出勤日数 +1／−1」
+  return `${kindLabelOf(d.punch_kind)} ${hmOf(d.before, d.biz_date)}→${hmOf(d.after, d.biz_date)}${dd ? `・出勤日数 ${dd > 0 ? "+" : "−"}${Math.abs(dd)}` : ""}`;
 }
 
 /** 一覧の 1 行: 「確定後の打刻修正: 玲奈・9/10・出勤 20:00→20:30」／★0161「未閉鎖の出勤（前営業日以前）: 玲奈・9/29・出勤 20:00（退勤なし）」 */
