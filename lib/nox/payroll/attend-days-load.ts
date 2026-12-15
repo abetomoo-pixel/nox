@@ -3,6 +3,7 @@
 //   打刻の店の予定のある日は、記録と打刻から読む（collect は matchPunches の区分＝同じ決まり：記録が出勤・遅刻・同伴なら数える／当欠・休みなら数えない／無ければ出勤の打刻）。
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bizDateOf } from "../biz-date";
+import { monthLastDayOf } from "../month"; // ★便 2（x13h(1-2)）
 import { punchModeOf } from "../shift/punch-mode";
 import { attendDaysFrom, attendedDatesOf } from "./attend-days";
 
@@ -10,9 +11,8 @@ import { attendDaysFrom, attendedDatesOf } from "./attend-days";
 export async function loadAttendedDatesByCast(supabase: SupabaseClient, p: { storeId: string; month: string; /** 店の settings_json（undefined＝ここで stores を 1 行読む） */ settings?: Record<string, unknown> | null; castId?: string | null; todayBiz?: string; from?: string; to?: string }): Promise<Map<string, string[]>> {
   const settings = p.settings !== undefined ? p.settings : (((await supabase.from("stores").select("settings_json").eq("id", p.storeId).maybeSingle()).data?.settings_json ?? null) as Record<string, unknown> | null);
   const cutoff = typeof settings?.biz_cutoff_hm === "string" && settings.biz_cutoff_hm ? (settings.biz_cutoff_hm as string) : "06:00";
-  const [y, m] = p.month.split("-").map(Number);
   const from = p.from ?? `${p.month}-01`;
-  const to = p.to ?? new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const to = p.to ?? monthLastDayOf(p.month); // ★便 2（x13h(1-2)）: 末日は lib/nox/month に寄せる
   const next = new Date(Date.UTC(Number(to.slice(0, 4)), Number(to.slice(5, 7)) - 1, Number(to.slice(8, 10)) + 1)).toISOString().slice(0, 10);
   const todayBiz = p.todayBiz ?? bizDateOf(new Date().toISOString(), cutoff);
   let qs = supabase.from("shifts").select("cast_id, date").eq("store_id", p.storeId).eq("status", "confirmed").gte("date", from).lte("date", to);

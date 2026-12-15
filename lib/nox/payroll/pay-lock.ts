@@ -3,6 +3,7 @@
 //   画面の側はこの純関数で「追加」「削除」を出さない（確定シフトの日の窓）。本当の防御は RPC の断り（'cast pay finalized'／★(A) 'cast pay paid'）。
 //   DB と通信を持たない。
 
+import { monthLastDayOf } from "../month"; // ★便 2（x13h(1-2)）
 /** RPC の断りの語（0321 の 11 本が同じ語で断る。'period finalized' はほかの 8 本の mig が別の字で使う＝分けた） */
 export const CAST_PAY_LOCKED_ERR = "cast pay finalized";
 /** 断りの字（相談役 12/15 の足し 1：ボタンの字「確定を解除」にそろえる） */
@@ -24,9 +25,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 /** 'YYYY-MM' の月の初日と末日（period_bounds と同じ・形が違えば null） */
 export function monthBoundsOf(period: string | null | undefined): PayLockWindow | null {
   if (!period || !YM.test(period)) return null;
-  const [y, m] = period.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return { start: `${period}-01`, end: `${period}-${String(last).padStart(2, "0")}` };
+  return { start: `${period}-01`, end: monthLastDayOf(period) }; // ★便 2（x13h(1-2)）: 末日は lib/nox/month に寄せる
 }
 
 /** 確定・支払い済みの run の行 → 期の窓（凍結の窓が先・無ければ月の窓。status が分かる行は finalized／paid だけ） */
