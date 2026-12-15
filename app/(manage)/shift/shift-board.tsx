@@ -90,7 +90,7 @@ import type { CompPlan } from "@/lib/nox/pay";
 import IncentivePanel from "./incentive-panel";
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 
-import { CAST_PAY_LOCKED_STATE, payLockWindowsOf, payLockedOn, type PayLockWindow, type PayRunWindowRow } from "@/lib/nox/payroll/pay-lock"; // ★0321（案 2・Agoora 12/15）: 確定した月の日の窓で追加・削除を出さない
+import { payLockOf, payLockStateOf, payLockWindowsOf, payLockedOn, type PayLockWindow, type PayRunWindowRow } from "@/lib/nox/payroll/pay-lock"; // ★0321（案 2・Agoora 12/15）: 確定した月の日の窓で追加・削除を出さない
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/10（食い違い 200・決め (A)）: 提出一覧の「未提出」は希望の方式で分ける
 import { attendedDayOf } from "@/lib/nox/payroll/attend-days"; // ★門 17（夜便 3 決め 5・214）
@@ -2619,14 +2619,15 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       {dayModal === "roster" && rosterView === "cal" && selInMonth && (() => {
         const sel = shifts.filter((x) => x.date === selDate && x.status === "confirmed")
           .slice().sort((a, b) => hm2min(a.start_hm) - hm2min(b.start_hm));
-        const payLocked = payLockedOn(selDate, payLockWins); // ★0321（案 2・Agoora 12/15）: 給与を確定した月の日＝追加・時刻変更・削除を出さない（状態だけ）
+        const payLocked = payLockedOn(selDate, payLockWins);
+        const payLockState = payLockStateOf(payLockOf(selDate, payLockWins)); // ★0321（(A)・相談役 12/15）: 確定済みの月／支払い済みの月 // ★0321（案 2・Agoora 12/15）: 給与を確定した月の日＝追加・時刻変更・削除を出さない（状態だけ）
         return (
           <Modal onClose={() => { closeDay(); }} maxWidth={520} scroll>{/* ★219（12/8）: 閉じる口は closeDay を通す＝人を選んだまま閉じる時は確かめる（配置の窓と同じ・裁定121） */}
             <div className="nox-modalhead">
               <h3 style={{ ...secTitle, margin: 0 }}>
                 <span className="num">{selDate}</span> の確定
                 <span className="num" style={{ marginLeft: 8, fontWeight: 400, color: "var(--v2-muted)" }}>{sel.length}名</span>
-                {payLocked && <span className="nox-stpill" style={{ marginLeft: 8 }} data-roster-pay-locked={selDate}>{CAST_PAY_LOCKED_STATE}</span>}
+                {payLocked && <span className="nox-stpill" style={{ marginLeft: 8 }} data-roster-pay-locked={selDate}>{payLockState}</span>}
               </h3>
               <button type="button" style={{ ...btnLight, padding: "2px 10px" }} onClick={() => { closeDay(); }}>×</button>
             </div>

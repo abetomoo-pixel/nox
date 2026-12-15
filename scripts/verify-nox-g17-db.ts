@@ -137,16 +137,16 @@ try {
   // ── 0321（案 2・Agoora 12/15）：給与を確定した月の鍵（0321 を当てた後だけ・無ければ赤＝当てる順を見直す） ──
   {
     await adm();
-    const has = (await q("select count(*)::int n from pg_proc where pronamespace='public'::regnamespace and proname='cast_pay_locked_on'")).rows[0].n;
-    ck('L-0 0321 の cast_pay_locked_on が在る', has === 1, has);
+    const has = (await q("select count(*)::int n from pg_proc where pronamespace='public'::regnamespace and proname='cast_pay_lock_of'")).rows[0].n;
+    ck('L-0 0321 の cast_pay_lock_of が在る（★(A)）', has === 1, has);
     // 鍵の月＝A1 に run の無い過去の月（取引の中で finalized の run を作る＝ROLLBACK で消える）
     const LP = (await q("select to_char(m, 'YYYY-MM') p from generate_series(date_trunc('month', now()) - interval '24 months', date_trunc('month', now()) - interval '2 months', interval '1 month') m where not exists (select 1 from payroll_runs r where r.store_id = $1 and r.period = to_char(m, 'YYYY-MM')) order by m desc limit 1", [A1])).rows[0]?.p;
     const LD = `${LP}-10`, LD2 = `${LP}-11`;
     const ownerUid = (await q('select id from users where email=$1', [EM.ownerA])).rows[0]?.id;
     const runId = (await q("insert into payroll_runs (org_id, store_id, period, status, finalized_at, created_by) values ($1,$2,$3,'finalized',now(),$4) returning id", [orgA, A1, LP, ownerUid])).rows[0].id;
     const shId = (await q("insert into shifts (org_id, store_id, cast_id, date, start_hm, end_hm, status, source, created_by) values ($1,$2,$3,$4,'20:00','25:00','planned','manual',$5) returning id", [orgA, A1, cast, LD2, ownerUid])).rows[0].id;
-    await as('managerA1'); r = await tryq('select public.cast_pay_locked_on($1,$2)', [A1, LD]);
-    ck('L-1 cast_pay_locked_on は authenticated から呼べない（内部専用）', !r.ok && /permission denied/.test(r.err), r);
+    await as('managerA1'); r = await tryq('select public.cast_pay_lock_of($1,$2)', [A1, LD]);
+    ck('L-1 cast_pay_lock_of は authenticated から呼べない（内部専用）', !r.ok && /permission denied/.test(r.err), r);
     r = await tryq("select public.attendance_set($1,$2,'shukkin',null,'門17 0321 試走')", [cast, LD]);
     ck('L-2 attendance_set：確定した月の日は cast pay finalized', !r.ok && /cast pay finalized/.test(r.err), r);
     r = await tryq("select public.shift_set(null,$1,$2,'20:00','25:00','confirmed',null)", [cast, LD]);
@@ -172,6 +172,16 @@ try {
     await as('managerA1'); r = await tryq("select public.attendance_set($1,$2,'shukkin',null,'門17 0321 試走')", [cast, LD]);
     const r2 = await tryq('select public.shift_remove($1)', [shId]);
     ck('L-9 解除の後は勤怠もシフトも直せる', r.ok && r2.ok, { r, r2 });
+    // ★(A)（相談役 12/15）: 支払い済み（paid）の月＝断りの語は 'cast pay paid'（解除の道は無い）・打刻の修正は通り要対応に出る
+    await adm(); await q("update payroll_runs set status='paid' where id=$1", [runId]);
+    await as('managerA1'); r = await tryq("select public.attendance_set($1,$2,'shukkin',null,'門17 0321 試走')", [cast, LD]);
+    ck('L-2b 支払い済みの月の日は cast pay paid（cast pay finalized ではない）', !r.ok && /cast pay paid/.test(r.err) && !/cast pay finalized/.test(r.err), r);
+    r = await tryq("select public.shift_set(null,$1,$2,'20:00','25:00','confirmed',null)", [cast, LD2]);
+    ck('L-3b shift_set（足す）：支払い済みの月の日は cast pay paid', !r.ok && /cast pay paid/.test(r.err), r);
+    await adm(); const ap0 = (await q('select count(*)::int n from payroll_attentions where run_id=$1', [runId])).rows[0].n;
+    await as('managerA1'); r = await tryq("select public.punch_correction_request($1,null,$2,'out',$3,'門17 0321 試走')", [cast, LD, `${LD} 23:00+09`]);
+    await adm(); const ap1 = (await q('select count(*)::int n from payroll_attentions where run_id=$1', [runId])).rows[0].n;
+    ck('L-7b 支払い済みの月でも打刻の修正は通る・要対応に出る（裁定315）', r.ok && ap1 === ap0 + 1, { r, ap0, ap1 });
   }
   res.push(`   キャストの打刻の数（試走の前）${p0}`);
 } catch (e) { ck('試走の途中で止まった', false, e.message); }

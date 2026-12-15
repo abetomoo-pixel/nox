@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { CAST_PAY_LOCKED_ERR, CAST_PAY_LOCKED_MSG, CAST_PAY_LOCKED_STATE, monthBoundsOf, payLockWindowsOf, payLockedOn } from "../lib/nox/payroll/pay-lock";
+import { CAST_PAY_LOCKED_ERR, CAST_PAY_LOCKED_MSG, CAST_PAY_LOCKED_STATE, CAST_PAY_PAID_ERR, CAST_PAY_PAID_MSG, CAST_PAY_PAID_STATE, monthBoundsOf, payLockOf, payLockStateOf, payLockWindowsOf, payLockedOn } from "../lib/nox/payroll/pay-lock";
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 import { errJa } from "../lib/nox/errors";
 import { attentionChangeOf, attentionDaysDiffOf, type AttentionRow } from "../lib/nox/payroll/attention";
@@ -25,20 +25,22 @@ const NAMES = ["attendance_set", "shift_set", "shift_bulk_set", "shift_bulk_set_
 check("pl(1-1) 月の窓＝初日〜末日（2 月・うるう年・12 月）・形が違えば null", JSON.stringify([monthBoundsOf("2026-02"), monthBoundsOf("2028-02"), monthBoundsOf("2026-12"), monthBoundsOf("2026-13"), monthBoundsOf(null)])
   === JSON.stringify([{ start: "2026-02-01", end: "2026-02-28" }, { start: "2028-02-01", end: "2028-02-29" }, { start: "2026-12-01", end: "2026-12-31" }, null, null]));
 const wins = payLockWindowsOf([{ period: "2026-10", status: "finalized" }, { period: "2026-11", period_start: "2026-10-26", period_end: "2026-11-25", status: "paid" }, { period: "2026-12", status: "draft" }, { period: "壊れた" }]);
-check("pl(1-2) 凍結の窓が先・無ければ月・draft と壊れた行は入れない", JSON.stringify(wins) === JSON.stringify([{ start: "2026-10-01", end: "2026-10-31" }, { start: "2026-10-26", end: "2026-11-25" }]), wins);
+check("pl(1-2) 凍結の窓が先・無ければ月・draft と壊れた行は入れない", JSON.stringify(wins) === JSON.stringify([{ start: "2026-10-01", end: "2026-10-31", kind: "finalized" }, { start: "2026-10-26", end: "2026-11-25", kind: "paid" }]), wins);
+check("pl(1-3) ★(A) 鍵の種類：窓が重なれば paid を先・確定だけの日は finalized・外は null・状態の字 2 つ", payLockOf("2026-10-28", wins) === "paid" && payLockOf("2026-10-05", wins) === "finalized" && payLockOf("2026-12-05", wins) === null && payLockOf("x", wins) === null && payLockStateOf("paid") === "支払い済みの月" && payLockStateOf("finalized") === "確定済みの月" && payLockStateOf(null) === null && payLockedOn("2026-10-28", wins) && payLockOf("2026-10-28", [{ start: "2026-10-01", end: "2026-10-31" }]) === "finalized");
 check("pl(1-3) 窓の端は入る・外は入らない・形の違う日は false", payLockedOn("2026-10-01", wins) && payLockedOn("2026-11-25", wins) && !payLockedOn("2026-11-26", wins) && !payLockedOn("2026-09-30", wins) && !payLockedOn("2026/10/05", wins) && !payLockedOn(null, wins) && !payLockedOn("2026-10-05", []));
 
 // ── pl(2) ──
 const pb = src("app/(manage)/payroll/payroll-board.tsx");
 check("pl(2-1) 断りの字は給与の画面のボタン「確定を解除」にそろう（取り消すの字を使わない）", CAST_PAY_LOCKED_MSG === "給与を確定した月です。直す時は、給与で確定を解除してください" && pb.includes(">確定を解除</h3>") && />\s*確定を解除\s*</.test(pb.slice(pb.indexOf("onClick={() => void reopen()}"))) && !/取り消/.test(CAST_PAY_LOCKED_MSG));
 check("pl(2-2) 断りの語は 'cast pay finalized'（'period finalized' はほかの 8 本が別の字で使う）・rpcErrJa と errJa が同じ字", CAST_PAY_LOCKED_ERR === "cast pay finalized" && rpcErrJa(CAST_PAY_LOCKED_ERR) === CAST_PAY_LOCKED_MSG && errJa(CAST_PAY_LOCKED_ERR) === CAST_PAY_LOCKED_MSG && rpcErrJa("period finalized") === "この日を含む給与は確定済みのため変更できません");
+check("pl(2-4) ★(A) 支払い済みの月の断り 'cast pay paid'＝「支払い済みの月です。直せるのは打刻の修正だけです」（解除を案内しない）・rpcErrJa・errJa・勤怠の表の訳が同じ字", CAST_PAY_PAID_ERR === "cast pay paid" && CAST_PAY_PAID_MSG === "支払い済みの月です。直せるのは打刻の修正だけです" && !/解除/.test(CAST_PAY_PAID_MSG) && rpcErrJa(CAST_PAY_PAID_ERR) === CAST_PAY_PAID_MSG && errJa(CAST_PAY_PAID_ERR) === CAST_PAY_PAID_MSG && src("components/nox/kintai-edit.tsx").includes("if (msg.trim() === CAST_PAY_PAID_ERR) return CAST_PAY_PAID_MSG;") && CAST_PAY_PAID_STATE === "支払い済みの月");
 check("pl(2-3) 勤怠の表（kintai-edit）の訳にも同じ字（表の柵は今のまま＝canEdit は変えない）", src("components/nox/kintai-edit.tsx").includes("if (msg.trim() === CAST_PAY_LOCKED_ERR) return CAST_PAY_LOCKED_MSG;"));
 
 // ── pl(3) ──
 const mig = src(MIG);
 check("pl(3-1) 単一トランザクション（begin／commit 各 1）・lock_timeout", (mig.match(/^begin;$/gm) ?? []).length === 1 && (mig.match(/^commit;$/gm) ?? []).length === 1 && mig.includes("set local lock_timeout = '10s';"));
-check("pl(3-2) guard：前の数 583／144／162・cast_pay_locked_on がまだ無い・頭に検証クエリと貼り先の証明", mig.includes("if v_f <> 583 or v_t <> 144 or v_p <> 162 then raise exception") && mig.includes("proname = 'cast_pay_locked_on') then raise exception '0321: cast_pay_locked_on がもうある'") && mig.includes("--     select 'nox-project-proof', count(*) from public.orgs;") && mig.includes("584／144／162"));
-check("pl(3-3) 内部の関数：4 ロール revoke・grant なし・期の窓（凍結が先・period_bounds）・finalized と paid", mig.includes("revoke execute on function public.cast_pay_locked_on(uuid, date) from public, anon, authenticated, service_role;") && !/grant[^;]*cast_pay_locked_on/i.test(mig)
+check("pl(3-2) guard：前の数 583／144／162・cast_pay_lock_of がまだ無い・頭に検証クエリと貼り先の証明", mig.includes("if v_f <> 583 or v_t <> 144 or v_p <> 162 then raise exception") && mig.includes("proname = 'cast_pay_lock_of') then raise exception '0321: cast_pay_lock_of がもうある'") && !mig.includes("cast_pay_locked_on") && mig.includes("--     select 'nox-project-proof', count(*) from public.orgs;") && mig.includes("584／144／162"));
+check("pl(3-3) 内部の関数：4 ロール revoke・grant なし・期の窓（凍結が先・period_bounds）・finalized と paid", mig.includes("revoke execute on function public.cast_pay_lock_of(uuid, date) from public, anon, authenticated, service_role;") && !/grant[^;]*cast_pay_lock_of/i.test(mig) && mig.includes(" returns text\n") && mig.includes("select max(pr.status) from public.payroll_runs pr")
   && mig.includes("lateral public.period_bounds(pr.period) pb") && mig.includes("pr.status in ('finalized', 'paid')") && mig.includes("p_date between coalesce(pr.period_start, pb.period_start) and coalesce(pr.period_end, pb.period_end)"));
 // repo の最後の定義（0321 より前）
 const migDir = "supabase/migrations";
@@ -63,16 +65,16 @@ check("pl(3-5) punch_correction_apply の翻訳元は 0320", guardOk.find((x) =>
 
 // ── pl(4) ──
 const strip = (b: string) => b.replace(/'punch_kind', r\.kind,\n\s*'attend_before', v_att_before, 'attend_after', v_att_after\)\);[^\n]*/, "'punch_kind', r.kind));")
-  .split("\n").filter((l) => !/★0321|cast_pay_locked_on|^\s*v_att_after\s+boolean;$/.test(l)).join("\n");
+  .split("\n").filter((l) => !/★0321|cast_pay_lock_of|v_pay_lock|^\s*v_att_after\s+boolean;$/.test(l)).join("\n");
 const same = NAMES.map((n) => { const a = migDefOf(n), b = lastDef(n); return { n, ok: !!a && !!b && strip(a) === b.body }; });
 check("pl(4-1) 11 本とも、鍵の行を外すと repo の最後の定義と 1 字も違わない", same.every((x) => x.ok), same.filter((x) => !x.ok));
-const raises = Object.fromEntries(NAMES.map((n) => [n, ((migDefOf(n) ?? "").match(/raise exception 'cast pay finalized'/g) ?? []).length]));
+const raises = Object.fromEntries(NAMES.map((n) => [n, ((migDefOf(n) ?? "").match(/raise exception 'cast pay %', v_pay_lock;/g) ?? []).length]));
 check("pl(4-2) 断る行：shift_set は 2（新しい日と直す前の日）・ほかの 9 本は 1・punch_correction_apply は 0", raises.shift_set === 2 && raises.punch_correction_apply === 0 && NAMES.filter((n) => n !== "shift_set" && n !== "punch_correction_apply").every((n) => raises[n] === 1), raises);
 check("pl(4-3) 断る行は本人・店の照合の後（attendance_set は forbidden の後・shift_remove は has attendance の前・shift_cast_confirm は bad status の後）", (() => {
   const at = migDefOf("attendance_set")!, rm = migDefOf("shift_remove")!, cc = migDefOf("shift_cast_confirm")!;
-  return at.indexOf("cast_pay_locked_on") > at.lastIndexOf("raise exception 'forbidden'") && rm.indexOf("cast_pay_locked_on") < rm.indexOf("'has attendance'") && rm.indexOf("cast_pay_locked_on") > rm.lastIndexOf("'forbidden'") && cc.indexOf("cast_pay_locked_on") > cc.indexOf("'bad status'");
+  return at.indexOf("cast_pay_lock_of") > at.lastIndexOf("raise exception 'forbidden'") && rm.indexOf("cast_pay_lock_of") < rm.indexOf("'has attendance'") && rm.indexOf("cast_pay_lock_of") > rm.lastIndexOf("'forbidden'") && cc.indexOf("cast_pay_lock_of") > cc.indexOf("'bad status'");
 })());
-check("pl(4-4) 自動配置の 2 本（UI は撤去・RPC は残る）は消す行と入れる日の両方を見る", /source = 'auto' and s\.status = 'planned'[^\n]*cast_pay_locked_on/.test(migDefOf("shift_auto_apply") ?? "") && /shift_wishes w where w\.id = any\(v_ids\)[^\n]*cast_pay_locked_on/.test(migDefOf("shift_auto_apply") ?? "") && /cast_pay_locked_on/.test(migDefOf("shift_auto_clear") ?? ""));
+check("pl(4-4) 自動配置の 2 本（UI は撤去・RPC は残る）は消す行と入れる日の両方を見る", /cast_pay_lock_of\(s\.store_id, s\.date\)\) from public\.shifts s where s\.period_id = p_period_id and s\.source = 'auto' and s\.status = 'planned'/.test(migDefOf("shift_auto_apply") ?? "") && /cast_pay_lock_of\(w\.store_id, w\.date\)\) from public\.shift_wishes w where w\.id = any\(v_ids\)/.test(migDefOf("shift_auto_apply") ?? "") && /v_pay_lock := greatest\(/.test(migDefOf("shift_auto_apply") ?? "") && /cast_pay_lock_of/.test(migDefOf("shift_auto_clear") ?? ""));
 
 // ── pl(5) ──
 const pca = migDefOf("punch_correction_apply") ?? "";
@@ -90,7 +92,7 @@ check("pl(6-2) 確定は期が終わってから（payroll_finalize の period n
 // ── pl(7) ──
 const sb = src("app/(manage)/shift/shift-board.tsx");
 check("pl(7-1) 確定シフトの日の窓：確定した月の日は追加・時刻変更・削除を出さない・状態「確定済みの月」・窓は payroll_runs の finalized／paid から", CAST_PAY_LOCKED_STATE === "確定済みの月"
-  && sb.includes("const payLocked = payLockedOn(selDate, payLockWins);") && sb.includes("{isManagerUp && !payLocked && (<>") && sb.includes("{isManagerUp && !payLocked && (/* ★便 M-13") && sb.includes("data-roster-pay-locked={selDate}>{CAST_PAY_LOCKED_STATE}</span>")
+  && sb.includes("const payLocked = payLockedOn(selDate, payLockWins);") && sb.includes("{isManagerUp && !payLocked && (<>") && sb.includes("{isManagerUp && !payLocked && (/* ★便 M-13") && sb.includes("data-roster-pay-locked={selDate}>{payLockState}</span>") && sb.includes("const payLockState = payLockStateOf(payLockOf(selDate, payLockWins));")
   && sb.includes('.from("payroll_runs").select("period, period_start, period_end, status").eq("store_id", storeId).in("status", ["finalized", "paid"])'));
 
 if (fails.length) { console.error(`✗ verify:nox-pay-lock 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }

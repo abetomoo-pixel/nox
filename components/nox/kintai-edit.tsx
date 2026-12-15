@@ -8,7 +8,7 @@
 //   ③取消＝理由必須。打刻は削除（punch_correction_request の p_after_at null）・シフトは shift_remove・区分は休み（理由に「取消: …」）＝行は「取消済み」で残る（器 cancelled_at は無い＝0175 行き）。
 //   編集後は呼び出し側が再読込＝合計行と給与画面の同じ数字が即時に一致（同じ関数）。≤900px は Modal がボトムシート（全幅）になる。
 import { useEffect, useState } from "react";
-import { CAST_PAY_LOCKED_ERR, CAST_PAY_LOCKED_MSG } from "@/lib/nox/payroll/pay-lock"; // ★0321（案 2・Agoora 12/15）
+import { CAST_PAY_LOCKED_ERR, CAST_PAY_LOCKED_MSG, CAST_PAY_PAID_ERR, CAST_PAY_PAID_MSG } from "@/lib/nox/payroll/pay-lock"; // ★0321（案 2・Agoora 12/15）
 import { mig0195On } from "@/lib/nox/rules-0175/flag"; // ★0195
 import { dedAmountLabelOf, DAY_RULE_JA } from "@/lib/nox/payroll/deduction-labels"; // ★0195
 import DatePicker from "@/components/ui/date-picker"; // ★便 A M-67（教訓133 追記）: 日付は共通のカレンダー（ネイティブ date は使わない）
@@ -36,6 +36,7 @@ export function kintaiErrJa(msg: string): string {
   if (/forbidden/.test(msg)) return "権限がありません（店長・管理者のみ）";
   if (/^finalized$/.test(msg)) return "確定済みの月の日は変えられません"; // ★0195: cast_day_deductions_set
   if (msg.trim() === CAST_PAY_LOCKED_ERR) return CAST_PAY_LOCKED_MSG; // ★0321（案 2）: attendance_set の断り
+  if (msg.trim() === CAST_PAY_PAID_ERR) return CAST_PAY_PAID_MSG; // ★0321（(A)・相談役 12/15）: 支払い済みの月
   if (isOpenBreakErr(msg)) return OPEN_BREAK_JA; // ★門 17（0320）
   if (/not day rule/.test(msg)) return "日ごとの控除ルールではありません（画面を再読込してください）";
   return msg;

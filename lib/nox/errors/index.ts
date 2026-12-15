@@ -61,6 +61,7 @@ export const ERR_DICT: ReadonlyArray<readonly [RegExp, string]> = [
   [/^paid period$/, "支払済みの期間には発行できません"],
   [/^finalized$|^period finalized$/, "確定済みの月は変更できません"],
   [/^cast pay finalized$/, "給与を確定した月です。直す時は、給与で確定を解除してください"], // ★0321（案 2・Agoora 12/15）
+  [/^cast pay paid$/, "支払い済みの月です。直せるのは打刻の修正だけです"], // ★0321（(A)・相談役 12/15）: CAST_PAY_PAID_MSG と同じ字
   [/^not today$/, "今日の分だけ変更できます"],
   [/^bad day deductions$/, "今日の控除は出勤のときだけ付けられます"],
   [/^bad deduction$/, "控除の項目が正しくありません"],

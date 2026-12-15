@@ -86,6 +86,7 @@ const MAP: Array<[RegExp, string]> = [
   [/^bad apply$/, "切替の時期は「次の期から」か「いま」から選んでください（他の値は設定できません）"],
   [/^period finalized$/, "この日を含む給与は確定済みのため変更できません"],
   [/^cast pay finalized$/, "給与を確定した月です。直す時は、給与で確定を解除してください"], // ★0321（案 2・Agoora 12/15）: CAST_PAY_LOCKED_MSG と同じ字（検査が照らす）
+  [/^cast pay paid$/, "支払い済みの月です。直せるのは打刻の修正だけです"], // ★0321（(A)・相談役 12/15）: CAST_PAY_PAID_MSG と同じ字
   [/^out of biz window$/, "時刻がその営業日の範囲外です"],
   [/^punch not found$/, "対象の打刻が見つかりません"],
   [/^not pending$/, "この申請はすでに決裁済みです"],
