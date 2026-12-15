@@ -857,6 +857,15 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 329+2＝**331**・全数 576→**578**）
 
+### B(bi). 便 2（門 17）の新設の除外（6本・12/15 に Agoora が本番に適用・0317〜0321・課金ゲートを持たない＝本番を読んで確かめた）
+
+- 納付を記録した時の源泉の額を読む（owner 限定・読むだけ）: withholding_recorded_amounts
+- レジでお客様を選ぶ名前の一覧（id・名前・ふりがなだけ・読むだけ）: customer_names_for_register
+- 分析の画面の締めた日だけの集計（owner と manager・読むだけ）: analytics_cast_ranking・analytics_category_aggregate・analytics_hourly_aggregate
+- 確定した月の鍵を返す（内部専用＝4 ロール revoke・grant なし）: cast_pay_lock_of
+
+（除外 331+6＝**337**・全数 578→**584**）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

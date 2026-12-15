@@ -33,7 +33,7 @@ check("g17(85) 招待の受け入れで最初のパスワードの印を消す",
 // 288
 check("g17(288-1) 旗 off＝今の関数（時間帯は p_customer_id null 付き）", analyticsRankingRpcOf(false, "s", "2026-12").fn === "get_cast_ranking" && analyticsCategoryRpcOf(false, null, "a", "b").fn === "store_category_aggregate" && "p_customer_id" in analyticsHourlyRpcOf(false, "s", "a", "b").args);
 check("g17(288-2) 旗 on＝分析用の関数（時間帯は p_customer_id なし）", analyticsRankingRpcOf(true, "s", "2026-12").fn === "analytics_cast_ranking" && analyticsCategoryRpcOf(true, null, "a", "b").fn === "analytics_category_aggregate" && analyticsHourlyRpcOf(true, "s", "a", "b").fn === "analytics_hourly_aggregate" && !("p_customer_id" in analyticsHourlyRpcOf(true, "s", "a", "b").args));
-check("g17(288-3) 旗 MIG_0319_APPLIED は false（0319 を当てる前）", /export const MIG_0319_APPLIED = false;/.test(src("lib/nox/rules-0175/flag.ts")));
+check("g17(288-3) 旗 MIG_0319_APPLIED は true（便 2＝0319 を本番に当てた後）", /export const MIG_0319_APPLIED = true;/.test(src("lib/nox/rules-0175/flag.ts")));
 const ab = src("app/(manage)/analytics/analytics-board.tsx");
 check("g17(288-4) 分析の画面だけが分析用の関数を通る（ホーム・キャスト一覧・/mine・顧客は今のまま）", ab.includes("analyticsRankingRpcOf(mig0319On()") && ab.includes("analyticsHourlyRpcOf(mig0319On()") && ab.includes("analyticsCategoryRpcOf(mig0319On()") && src("app/(manage)/dashboard/dashboard-board.tsx").includes('supabase.rpc("get_cast_ranking"') && src("app/mine/page.tsx").includes('supabase.rpc("get_cast_ranking"') && src("app/(manage)/customers/customers-board.tsx").includes('supabase.rpc("store_hourly_aggregate"'));
 check("g17(288-5) 0319 の締めた日の 1 行が 4 か所", src("supabase/migrations/0319_analytics_closed_only.sql").split("-- ★0319（288）: 締めた日").length - 1 === 4);
