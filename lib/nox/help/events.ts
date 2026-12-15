@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { helpEventScreenOf, type HelpEventStep } from "@/lib/nox/help/screen-win";
 
 /** mig（help_events）を本番に当てたら true にする（当てる前は呼ばない＝関数が無い） */
-export const MIG_HELP_EVENTS_APPLIED = false;
+export const MIG_HELP_EVENTS_APPLIED = true; // ★便 1（12/15）: 0340 を Agoora が本番に当てた後（関数 578・表 144・本文は mig と同じを読んで確かめた）
 
 export function newHelpSessionKey(): string {
   try { return crypto.randomUUID(); } catch { return "00000000-0000-4000-8000-" + String(Date.now()).padStart(12, "0").slice(-12); }

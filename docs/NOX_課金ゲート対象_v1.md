@@ -850,6 +850,13 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 329−1（help_ai_take を A43 へ）+1＝**329**・全数 575→**576**）
 
+### B(bh). 便 1 の新設の除外（2本・12/15 に Agoora が本番に適用・0340・課金ゲートを持たない＝本番を読んで確かめた）
+
+- ヘルプの窓の使われ方の記録（人の id を持たない・店の側の authenticated・監査の例外）: help_event_log
+- 90 日で消す（内部専用＝4 ロール revoke・grant なし・cron だけ）: help_event_purge
+
+（除外 329+2＝**331**・全数 576→**578**）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

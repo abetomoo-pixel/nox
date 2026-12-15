@@ -77,7 +77,7 @@ check("w(4) 画面の名前とボタンの字", helpScreenNameOf("/shift")?.menu
 {
   const ev = src("lib/nox/help/events.ts");
   const mig = src("supabase/migrations/0340_help_events.sql");
-  check("w(6) 旗が false の間は送らない・失敗は捨てる・await しない", /export const MIG_HELP_EVENTS_APPLIED = false;/.test(ev) && ev.includes("if (!MIG_HELP_EVENTS_APPLIED) return;") && !/await /.test(ev.split("export function logHelpEvent")[1] ?? ""));
+  check("w(6) 旗は true（★便 1・0340 を当てた後）・旗が false なら送らない形は残す・失敗は捨てる・await しない", /export const MIG_HELP_EVENTS_APPLIED = true;/.test(ev) && ev.includes("if (!MIG_HELP_EVENTS_APPLIED) return;") && !/await /.test(ev.split("export function logHelpEvent")[1] ?? ""));
   check("w(6b) 段の字が mig の check と同じ 7 つ", HELP_EVENT_STEPS.every((s) => mig.includes(`'${s}'`)) && HELP_EVENT_STEPS.length === 8); // ★夜便 4: answer_err を足して 8
   check("w(6c) 画面の道の形（120 字まで・店の中の道）", helpEventScreenOf("/shift") === "/shift" && helpEventScreenOf("/shift?tab=make&step=1") === "/shift?tab=make&step=1" && helpEventScreenOf("/shift<") === null && helpEventScreenOf("https://x") === null && helpEventScreenOf("/" + "a".repeat(130)) === null && helpEventScreenOf(null) === null);
   const cols = (mig.match(/create table public\.help_events \(([\s\S]*?)\n\);/)?.[1] ?? "");
