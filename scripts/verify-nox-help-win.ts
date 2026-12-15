@@ -51,7 +51,7 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
   check("w(2d) 表に「選ぶ」があれば表が勝つ（仮は読まない）・問が空でも行は残る", helpScreenPicksOf(m2, "/shift").map((x) => x.問).join() === "NX-0999");
   const bm = JSON.parse(src("docs/manual/build/screen_map.json")) as { 画面: { 画面: string; 選ぶ?: { 字: string; 問: string }[] }[] };
   const bmap = helpScreenQaMapOf(bm);
-  check("w(2e) ★段 2：build の screen_map は 37 画面・164 組・どの画面も 1〜5 組（読みの関数を通しても同じ数）", bm.画面.length === 37 && bm.画面.reduce((n, r) => n + (r.選ぶ ?? []).length, 0) === 164 && bm.画面.every((r) => { const k = helpScreenPicksOf(bmap, r.画面).length; return k >= 1 && k <= 5 && k === (r.選ぶ ?? []).length; }), bm.画面.length);
+  check("w(2e) ★段 2：build の screen_map は 37 画面・167 組（表 E の後）・どの画面も 1〜5 組（読みの関数を通しても同じ数）", bm.画面.length === 37 && bm.画面.reduce((n, r) => n + (r.選ぶ ?? []).length, 0) === 167 && bm.画面.every((r) => { const k = helpScreenPicksOf(bmap, r.画面).length; return k >= 1 && k <= 5 && k === (r.選ぶ ?? []).length; }), bm.画面.length);
 }
 // w(3)
 {
