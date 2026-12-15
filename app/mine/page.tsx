@@ -41,7 +41,7 @@ import { castTermsSummaryOf, contractAckGateOf } from "@/lib/nox/mine/contract-a
 import { okuriFlatTiersOf, okuriTiersInEffectOf, okuriTierAmountOf } from "@/lib/nox/shift/okuri-mode"; // ★0236 決め d: okuriTiersInEffectOf // ★0236（#64）: okuriTierAmountOf // ★便 M5 M-33: 本人の距離区分の名前
 import { okuriTiersOn } from "@/lib/nox/rules-0175/flag"; // ★便 M5 M-33: casts.okuri_tier は 0180 後だけ読む
 import { Message } from "@/components/ui/toast"; // ★便 M5 M-40 (c): /register を通さなかった理由
-import { castRegisterDenyTextOf } from "@/lib/nox/register/p173"; // ★便 M5 M-40 (c)
+import { castRegisterDenyTextOf, CAST_MINE_REGISTER_STATE } from "@/lib/nox/register/p173"; // ★便 M5 M-40 (c)
 import { castMineRegisterNavEntryOf } from "@/lib/nox/register/cast-entry-server"; // ★便 M5 M-44: ナビにレジが無い理由 1 行
 import AttendanceForm from "./attendance-form";
 import { LAST_PUNCH_PREV_NOTE, lastPunchPrevDayOf } from "@/lib/nox/mine/eta-chips"; // ★便 M-3
@@ -351,7 +351,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
       {/* 段P: プロフィール写真（本人スコープのみ・client 自己完結＝他カードの取得に影響しない）
           段M2: モックの .me ヘッダ（写真＋名前＋店）へ。店名は上で引いた自店を渡すだけ。 */}
       {deniedText && <div data-mine-denied="register" style={{ marginBottom: 12 }}><Message kind="warn" style={{ margin: 0 }}>{deniedText}</Message></div>}
-      {!deniedText && !regNav.show && regNav.note && <PunchPending attr="register-note"><p data-mine-register-note={regNav.reason ?? ""} style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--sub)" }}>{regNav.reason === "off_duty" ? <><b style={{ color: "var(--v2-text)" }}>レジ：出勤後</b><HelpQ spot="mine.register" /></> : regNav.note}</p></PunchPending>}{/* ★字の便 3（12/15）: 出勤してからの時は状態に縮め［？］（NX-0487） */}{/* ★便 M5 M-44: ナビにレジが無い理由（1 行・控えめ） */}{/* ★便 M5 M-40 (c): /register を通さなかった理由（layout の ?denied=register&why=…） */}
+      {!deniedText && !regNav.show && regNav.note && <PunchPending attr="register-note"><p data-mine-register-note={regNav.reason ?? ""} style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--sub)" }}>{regNav.reason ? <><b style={{ color: "var(--v2-text)" }}>{CAST_MINE_REGISTER_STATE[regNav.reason]}</b><HelpQ spot="mine.register" /></> : regNav.note}{/* ★字の便 3 の直し（相談役 12/15 の 2） b: 4 つの訳とも状態だけ（括弧の説明は NX-0487 の答えへ） */}</p></PunchPending>}{/* ★字の便 3（12/15）: 出勤してからの時は状態に縮め［？］（NX-0487） */}{/* ★便 M5 M-44: ナビにレジが無い理由（1 行・控えめ） */}{/* ★便 M5 M-40 (c): /register を通さなかった理由（layout の ?denied=register&why=…） */}
       {showContractAck && <ContractAckGate lines={termsLines} />}{/* ★0162 ★4（便 M5-2）: 初回表示の契約確認＝記録済みは出さない・rev 更新で再表示 ★便 M5 M-33: 本文＝基本条件の要約 */}
       <PhotoCard storeName={myStore?.name as string | undefined} />
       <HelpScreenBtn variant="block" />
@@ -402,7 +402,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
               </tbody>
             </table>
           )}
-          {mineBreakLabel && <p className="num" style={{ ...noteP, marginTop: 4 }} data-mine-break-total="1">{mineBreakLabel}{mineBreakCounted ? "（実働は休憩を除いた時間）" : `（${BREAK_NOT_COUNTED_NOTE}）`}</p>}{/* ★起票170 */}
+          {mineBreakLabel && <p className="num" style={{ ...noteP, marginTop: 4, color: "var(--ink)" }} data-mine-break-total="1">{mineBreakLabel}{mineBreakCounted ? "（実働は休憩を除いた時間）" : `（${BREAK_NOT_COUNTED_NOTE}）`}</p>}{/* ★起票170 */}
         </details>
       </section>
       ))(castPunchOffOf(opsProfileOf(myStore as Record<string, unknown> | undefined).punch_methods) || storeDecidesPunchOf((myStore?.settings_json ?? {}) as Record<string, unknown>))}
@@ -494,7 +494,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
           ))}
         </MinePayslipPicker>
         )}
-        <p style={{ ...noteP, marginTop: 6 }}>{ms.payslip_visibility === "net_only" ? "※手取りと期のみの表示です。内訳は店にご確認ください。" : slipFootNoteOf(vis)}</p>
+        <p style={{ ...noteP, marginTop: 6, color: "var(--ink)" }}>{ms.payslip_visibility === "net_only" ? "※手取りと期のみの表示です。内訳は店にご確認ください。" : slipFootNoteOf(vis)}</p>
       </section>
       )}
       {/* ★0156（起票85・便 V-7）: マイナンバー廃棄後だけ本人にも「廃棄済み YYYY-MM-DD」を出す（値は出さない・未廃棄は何も出さない）。★M2: 明細カードの外へ（明細 'off' の店でも出す） */}

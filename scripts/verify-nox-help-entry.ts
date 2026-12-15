@@ -130,5 +130,16 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
     && rb.includes('計 {yen(issuedSum)}<span data-receipt-void-q="1"><HelpQ spot="check.receipt_void" /></span>') && !rb.includes("個別の取消は「領収書」ページから") && (require("../lib/nox/help/spots") as typeof import("../lib/nox/help/spots")).helpSpotNxOf("check.receipt_void") === "NX-0451");
 }
 
+// ★字の便 3 の直し（相談役 12/15 の 2・a〜d）
+{
+  const db = src("app/(manage)/dashboard/dashboard-board.tsx"), mp = src("app/mine/page.tsx"), p173 = src("lib/nox/register/p173.ts"), rr = src("lib/nox/mine/reservation-request.ts");
+  check("j3b(a) 本指名（今月）の［？］は見出しの横（数の下の sub に置かない）", db.includes("<div className=\"lbl\">本指名（今月）{!allStoresView && <span data-rank-sum-q=\"1\"><HelpQ spot=\"dashboard.rank_sum\" /></span>}</div>") && !/<div className="sub">[^\n]*dashboard\.rank_sum/.test(db));
+  check("j3b(b) /mine の頭のレジの行は 4 つとも状態の短い字＋［？］（NX-0487）・括弧の説明を出さない", ["レジ：店が使わない", "レジ：許可なし", "レジ：店の端末だけ", "レジ：出勤後"].every((x) => p173.includes(`"${x}"`)) && mp.includes("{regNav.reason ? <><b style={{ color: \"var(--v2-text)\" }}>{CAST_MINE_REGISTER_STATE[regNav.reason]}</b><HelpQ spot=\"mine.register\" /></> : regNav.note}"));
+  check("j3b(c) 担当客の行は括弧を消した", rr.includes("export const RSV_REQ_EMPTY = \"担当客がいないため申請できません\";"));
+  check("j3b(d) 帳票で残す字は濃い字（var(--ink)・/r は #333）", mp.includes("<p style={{ ...noteP, marginTop: 6, color: \"var(--ink)\" }}>{ms.payslip_visibility === \"net_only\"") && mp.includes("style={{ ...noteP, marginTop: 4, color: \"var(--ink)\" }} data-mine-break-total=\"1\"")
+    && !src("components/payslip-slip.tsx").includes("color: \"var(--sub)\", lineHeight: 1.6, padding: \"4px 0\" }} data-pay-twice-note") && src("components/nox/kintai-row.tsx").includes("textAlign: \"left\", color: \"var(--ink)\" }} data-kintai-break-not-counted")
+    && src("app/(manage)/setup/setup-wizard.tsx").includes("<p style={{ ...note, color: \"var(--ink)\" }} data-setup-trial-note=\"1\">") && !src("app/r/[token]/page.tsx").includes("color: \"#888\", margin: \"16px 0 0\""));
+}
+
 if (fails.length) { console.error(`✗ verify:nox-help-entry 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-entry OK (${pass} checks)`);

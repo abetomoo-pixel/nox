@@ -291,9 +291,9 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
           <div className="sub">日報 {reportDays}日分</div>
         </div>
         <div className="nox-kpi">
-          <div className="lbl">本指名（今月）</div>
+          <div className="lbl">本指名（今月）{!allStoresView && <span data-rank-sum-q="1"><HelpQ spot="dashboard.rank_sum" /></span>}</div>{/* ★字の便 3 の直し（相談役 12/15 の 2） a: ［？］は見出しの横（本日の同伴と同じ並び・数の下に落とさない） */}
           <div className="val num">{allStoresView ? "—" : <>{honMonth}<small>本</small></>}</div>{/* ★食い違い 306: 全店ではランキングを読まない＝0 本と出さない */}
-          <div className="sub">{allStoresView ? "店を選ぶと出ます" : <span data-rank-sum-q="1"><HelpQ spot="dashboard.rank_sum" /></span>}</div>{/* ★字の便 3（相談役 12/15）: 「ランキング上位5名の合計」は消して［？］（NX-0483） */}
+          {allStoresView && <div className="sub">店を選ぶと出ます</div>}{/* ★字の便 3（相談役 12/15）: 「ランキング上位5名の合計」は消して［？］（NX-0483） */}
         </div>
       </div>
 

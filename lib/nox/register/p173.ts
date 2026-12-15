@@ -168,6 +168,13 @@ export const CAST_MINE_REGISTER_NOTE: Record<CastMineRegisterReason, string> = {
   store_device_only: "レジ：店の端末からだけ使えます（自分のスマホからは開けません）",
   off_duty: "レジ：出勤中だけ使えます（出勤の後にナビに出ます）",
 };
+/** ★字の便 3 の直し（相談役 12/15 の 2） b: /mine の頭の 1 行は状態の短い字だけ＋［？］（NX-0487＝4 つの訳と許可の置き場は答えに在る）。CAST_MINE_REGISTER_NOTE は残す（検査と説明の元） */
+export const CAST_MINE_REGISTER_STATE: Record<CastMineRegisterReason, string> = {
+  store_off: "レジ：店が使わない",
+  not_allowed: "レジ：許可なし",
+  store_device_only: "レジ：店の端末だけ",
+  off_duty: "レジ：出勤後",
+};
 export type CastMineRegisterNav = { show: boolean; reason: CastMineRegisterReason | null; note: string | null };
 export function castMineRegisterNavOf(i: { reason: CastRegisterDenyReason | null; dutyGate: boolean; onDuty: boolean }): CastMineRegisterNav {
   if (i.reason) return { show: false, reason: i.reason, note: CAST_MINE_REGISTER_NOTE[i.reason] };

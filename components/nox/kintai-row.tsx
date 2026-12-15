@@ -72,10 +72,10 @@ export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undef
           <details onClick={(e) => e.stopPropagation()} style={{ display: "block", fontSize: 10.5, whiteSpace: "normal", minWidth: 120, color: bv.open === "none" ? "var(--sub)" : bv.open === "on_break" ? "var(--gold2)" : "var(--bad)" }} data-kintai-break={bv.totalMin} data-kintai-break-open={bv.open}>
             <summary style={{ cursor: "pointer" }}>{breakDaySummaryOf(bv)}</summary>
             <ul style={{ margin: "2px 0 0", paddingLeft: 14, textAlign: "left", color: "var(--sub)" }}>{bv.spans.map((s, i) => <li key={i} data-kintai-break-span={i}>{breakSpanTextOf(s)}</li>)}</ul>
-            {!bv.counted && <span style={{ display: "block", textAlign: "left", color: "var(--sub)" }} data-kintai-break-not-counted="1">{BREAK_NOT_COUNTED_NOTE}</span>}
+            {!bv.counted && <span style={{ display: "block", textAlign: "left", color: "var(--ink)" }} data-kintai-break-not-counted="1">{BREAK_NOT_COUNTED_NOTE}</span>}
             {onEdit && !r.cancelled && r.inHm && <button type="button" className="nox-link" style={{ fontSize: 10.5 }} onClick={(e) => { e.stopPropagation(); onEdit(r); }} data-kintai-break-edit={r.bizDate}>休憩を直す</button>}
           </details>
-        )}{r.hours > 0 && <span style={{ fontSize: 10.5, color: "var(--sub)", marginLeft: 4, whiteSpace: "nowrap" }} data-kintai-basis={r.basis}>{BASIS_MARK[r.basis]}</span>}</td>{/* ★便 A M-68: 「実打刻」の 3 文字はスマホ幅でも 1 行 */}
+        )}{r.hours > 0 && <span style={{ fontSize: 10.5, color: "var(--ink)", marginLeft: 4, whiteSpace: "nowrap" }} data-kintai-basis={r.basis}>{BASIS_MARK[r.basis]}</span>}</td>{/* ★便 A M-68: 「実打刻」の 3 文字はスマホ幅でも 1 行 */}
         <td className="opt" style={t.td}>{r.okuri.n > 0 ? `${r.okuri.n}${r.okuri.modes.length ? `（${r.okuri.modes.join("・")}）` : ""}` : "—"}</td>
         <td className="opt" style={{ ...t.td, fontSize: 12 }}>{r.note || "—"}</td>
         {withPay && (<>

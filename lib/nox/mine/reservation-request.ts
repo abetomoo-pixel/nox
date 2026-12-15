@@ -8,7 +8,7 @@ export const RSV_REQ_STATUS_LABEL: Record<string, string> = { pending: "承認�
 export const RSV_REQ_STATUS_COLOR: Record<string, string> = { pending: "var(--champ)", booked: "var(--ok)", rejected: "var(--bad)", visited: "var(--sub)", no_show: "var(--sub)", cancelled: "var(--sub)" };
 export const RSV_REQ_SENT = "申請しました（店の承認をお待ちください）";
 export const RSV_REQ_CANCEL_NOTE = "申請の取消・承認後の変更は店にご連絡ください。人数や卓の希望も店で設定します";
-export const RSV_REQ_EMPTY = "担当客がいないため申請できません（担当客は店が登録します）";
+export const RSV_REQ_EMPTY = "担当客がいないため申請できません"; // ★字の便 3 の直し（相談役 12/15 の 2） c: 括弧を消した
 
 export type RsvRequestArgs = { p_store_id: string; p_customer_id: string; p_at: string; p_kind: "hon" | "dohan" };
 

@@ -94,12 +94,12 @@ export default async function PublicReceiptPage({ params }: { params: Promise<{ 
           {inv && (<div data-issuer="1" style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #eee", fontSize: 12.5, lineHeight: 1.7 }}>{issuerLinesOf(inv.issuer_snapshot).length ? issuerLinesOf(inv.issuer_snapshot).map((l, i) => <div key={i} style={i === 0 ? { fontWeight: 700 } : undefined}>{l}</div>) : <div style={{ fontWeight: 700 }}>{row.store_name}</div>}</div>)}
         </div>
         {inv ? (
-          <p style={{ fontSize: 11, color: "#888", margin: "16px 0 0", lineHeight: 1.7, borderTop: "1px solid #eee", paddingTop: 10 }}>
+          <p style={{ fontSize: 11, color: "#333", margin: "16px 0 0", lineHeight: 1.7, borderTop: "1px solid #eee", paddingTop: 10 }}>
             上記金額を正に領収いたしました。本ページは発行元が記録した領収内容です（掲載期限: 発行から90日）。{inv.issued_hash ? ` 記録番号 ${inv.issued_hash.slice(0, 8)}` : ""}
             <span style={{ display: "block", marginTop: 6 }} className="nox-print-hide"><a href="javascript:window.print()" style={{ color: "#2f7fe7", fontWeight: 700 }}>PDF 保存・印刷</a></span>
           </p>
         ) : (
-        <p style={{ fontSize: 11, color: "#888", margin: "16px 0 0", lineHeight: 1.7, borderTop: "1px solid #eee", paddingTop: 10 }}>
+        <p style={{ fontSize: 11, color: "#333", margin: "16px 0 0", lineHeight: 1.7, borderTop: "1px solid #eee", paddingTop: 10 }}>
           本ページは発行元が記録した領収内容の確認用です（掲載期限: 発行から90日）。
           宛名・但し書きは紙の領収書をご確認ください。
         </p>
