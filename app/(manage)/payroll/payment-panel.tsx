@@ -115,8 +115,8 @@ export default function PaymentPanel({ storeId, period }: { storeId: string; per
     <section className="nox-cardtop" style={{ ...t.card, marginTop: 24 }}>
       {/* E5b: t.cardTitle の再発明（13.5/800/champ）を本定数へ。margin のみローカル上書き＝算出値は不変 */}
       <h2 style={{ ...t.cardTitle, margin: "0 0 8px" }}>支払記録（確定済み）</h2>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
-        選択中の店舗・期間（{period}）の確定給与に対して、実際の支払い（現金／振込／その他）を記録します。部分支払い可・合計は net が上限。
+      <p style={{ fontSize: 12, color: "var(--ink)", margin: "0 0 10px" }} data-pay-desc="1">{/* ★便 4（相談役 12/16 の 2）: 濃い字・「net」をやめた */}
+        実際に払った額（現金・振込・その他）を記録します。何回かに分けて記録でき、合計は差引支給額までです。
       </p>
       <div className="nox-actions">{/* ★裁定244: 節直下の実行＝中央 */}
         <button onClick={load} disabled={busy || !storeId} style={t.btnGold}>支払状況を表示</button>

@@ -374,7 +374,7 @@ body {
 .nox-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 950; /* ★便 4（相談役 12/16 の 1・W5 の 390）: 50→950＝下からの窓（bottom-sheet.tsx の 900）の中から開く窓が下に隠れて押せなかった。ヘルプの窓 995・時刻の小窓 1000 より下 */
   isolation: isolate;
   background: rgba(0, 0, 0, .62);
   display: flex;

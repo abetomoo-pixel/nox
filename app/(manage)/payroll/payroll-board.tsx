@@ -495,7 +495,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
   //   真の防御は payroll_reopen（service・owner authz は route＝decideTaxReportAccess）。成功後 loadRun 再発火（1c）。
   async function reopen() {
     if (!runInfo || runInfo.status !== "finalized") return;
-    if (!confirm(`${period} の確定を解除して draft に戻します。天引き（売掛・前借り・送り）は取り消され、確定明細は削除されます。よろしいですか？`)) return;
+    if (!confirm(`確定（${period}）を解除して、確定の前に戻します。売掛・前借り・送りの天引きは取り消されます。確定明細は削除されます。よろしいですか？`)) return; // ★便 4（相談役 12/16 の 2）: 「draft」をやめた・カードの字とそろえた
     setReopenMsg("");
     setBusy(true);
     try {
@@ -1350,9 +1350,9 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
             </div>
           )}
           {reopenFlow === true && (<>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
-            確定（{period}）を draft に戻します。売掛・前借り・送りの天引きは取り消され、確定明細は削除されます。
-            支払記録がある期間は解除できません。
+          <p style={{ fontSize: 12, color: "var(--ink)", margin: "0 0 10px" }} data-reopen-desc="1">{/* ★便 4（相談役 12/16 の 2）: 濃い字・「draft」をやめた・戻せない事の 1 行は濃く太く・「支払記録がある期間は解除できません」は説明から消した（押せない時の断りの字＝下の data-reopen-paid と route の 409 の字に在る） */}
+            確定（{period}）を解除して、確定の前に戻します。売掛・前借り・送りの天引きは取り消されます。
+            <b style={{ fontWeight: 700, color: "var(--ink)" }} data-reopen-warn="1">確定明細は削除されます。</b>
           </p>
           {/* ★C③-14（mig0138）: 理由必須＝route と RPC で二重に判定。監査 payroll_reopen の reason へ */}
           <input value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} placeholder="解除の理由（必須・200 字まで）" maxLength={200}
@@ -1366,7 +1366,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
             確定を解除
           </button>
           {payCount !== null && payCount > 0 && (
-            <span style={{ marginLeft: 10, fontSize: 12, color: "var(--bad)" }}>支払記録が {payCount} 件あるため解除できません（先に支払記録をご確認ください）</span>
+            <span style={{ marginLeft: 10, fontSize: 12, color: "var(--bad)" }} data-reopen-paid="1">支払記録が {payCount} 件あるため解除できません（先に支払記録をご確認ください）</span>
           )}
           </>)}
           {reopenMsg && <Toast msg={reopenMsg} style={{ marginTop: 8 }} />}
