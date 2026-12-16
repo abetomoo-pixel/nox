@@ -254,8 +254,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
           <thead><tr><th>名前</th>{scope === "store" && <th>店</th>}<th>契約</th>{/* ★便 M5b M-54: 数値の列は見出しも右寄せ＝値（.num）と同じ位置 */}<th className="num" style={{ textAlign: "right" }}>出勤日数</th><th className="num" style={{ textAlign: "right" }}>実働</th><th className="num" style={{ textAlign: "right" }}>支給見込み</th><th className="num" style={{ textAlign: "right" }}>源泉</th><th className="num" style={{ textAlign: "right" }}>手取り見込み</th></tr></thead>
           <tbody>
             {rows.map((r) => (
-              <Fragment key={r.m.id}><tr data-staff-work-row={r.m.id} onClick={daily ? () => setDailyMem((v) => (v === r.m.id ? null : r.m.id)) : scope === "store" ? () => setOpenMem((v) => (v === r.m.id ? null : r.m.id)) : undefined} style={daily || scope === "store" ? { cursor: "pointer", background: dailyMem === r.m.id ? "var(--card2)" : undefined } : undefined}>
-                <td>{r.name}<span style={{ ...t.sub, marginLeft: 6 }}>{t.roleLabelJa(r.m.role)}</span>{!r.m.is_active && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: "var(--bad)" }} data-staff-work-inactive={r.m.id}>解除</span>}</td>{/* ★#109: 在籍を解除した人の行の印（スタッフ一覧 staff-board.tsx の「解除」と同じ字・同じ色） */}
+              <Fragment key={r.m.id}><tr data-staff-work-row={r.m.id} data-rmore={daily ? "1" : undefined} onClick={daily ? () => setDailyMem((v) => (v === r.m.id ? null : r.m.id)) : scope === "store" ? () => setOpenMem((v) => (v === r.m.id ? null : r.m.id)) : undefined} style={daily || scope === "store" ? { cursor: "pointer", background: dailyMem === r.m.id ? "var(--card2)" : undefined } : undefined}>
+                <td>{daily ? <button type="button" className="nox-link" data-staff-work-open={r.m.id}>{r.name}</button> : r.name}{/* ★字の便 4（食い違い 483・相談役 12/14 夕の案 B）: 勤怠（スタッフ）の人を選ぶ前の表＝名前をキャストの側（attendance-board.tsx の data-kintai-open）と同じリンクの形に＝押せる事が字の色で分かる。押すと行の onClick（setDailyMem）へ伝わる */}<span style={{ ...t.sub, marginLeft: 6 }}>{t.roleLabelJa(r.m.role)}</span>{!r.m.is_active && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: "var(--bad)" }} data-staff-work-inactive={r.m.id}>解除</span>}{daily && <span className="nox-rmore" data-staff-work-more="1" aria-hidden="true">›</span>}</td>{/* ★#109: 在籍を解除した人の行の印（スタッフ一覧 staff-board.tsx の「解除」と同じ字・同じ色） */}
                 {scope === "store" && <td>{r.store}</td>}
                 <td>{r.contract ? <ContractChip text={staffContractLineOf(r.contract)} dataKey="data-staff-work-contract" /> : <span style={t.sub}>契約未登録</span>}</td>{/* ★便 D M-99: 共通の契約チップ */}
                 <td className="num">{r.days.length}</td>
@@ -445,7 +445,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
           ? <BottomSheet onClose={() => setDailyMem(null)} title={title} testId="staff-kintai">{table}</BottomSheet>
           : <section className="nox-cardtop" style={{ ...t.card, marginTop: 12 }}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}><h3 style={{ ...t.cardTitle, margin: 0 }}>{title}</h3><button type="button" style={{ ...t.btnGhost, ...t.btnSm, marginLeft: "auto" }} onClick={() => setDailyMem(null)}>閉じる</button></div>{table}</section>;
       })()}
-      {scope === "store" && (
+      {scope === "store" && !daily && ( /* ★字の便 4（483 の一部・相談役 12/14 夕）: この案内は勤怠（daily）の頁では出さない＝daily で行を押すと開くのは日ごとの勤怠の表で、源泉区分の窓ではない */
         <div style={{ marginTop: 12 }}>
           {/* ★便 P174 T-7（356）: 確定（staff_payroll_runs）は書込 RPC が無い＝0175＝押せないボタンは置かず状況だけ（教訓25） */}
           {/* ★裁定449（2026-11-04・相談役）: スタッフ給与 run の作成の口は作らない＝run の状態は画面に出さず DB だけ残す（staff_payroll_runs の読取は Withholding432Panel の editable の判定に残す）。確定額 staff_labor_confirmed が実質の確定 */}

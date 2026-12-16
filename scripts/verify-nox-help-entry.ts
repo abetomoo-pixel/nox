@@ -172,6 +172,13 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
 {
   const pt = src("app/(manage)/payroll/payment-tax-panel.tsx"), css = src("app/globals.css");
   check("j3x(1) 納付の表の容器に xshadow・覆い 2 つ（local）と影 2 つ（scroll）", pt.includes('<div className="nox-tablewrap plain xshadow" data-xshadow="1"') && /\.nox-tablewrap\.xshadow \{[^}]*no-repeat local,[^}]*no-repeat local,[^}]*no-repeat scroll,[^}]*no-repeat scroll;/.test(css));
+// ★字の便 4（食い違い 483・相談役 12/14 夕の案 B）: 勤怠（スタッフ）の人を選ぶ前の表
+{
+  const sw = src("app/(manage)/staff/staff-work-panel.tsx"), ab = src("app/(manage)/payroll/attendance-board.tsx"), css = src("app/globals.css");
+  check("j4(1) daily の名前はリンクの形のボタン（data-staff-work-open）", sw.includes('{daily ? <button type="button" className="nox-link" data-staff-work-open={r.m.id}>{r.name}</button> : r.name}'));
+  check("j4(2) 源泉区分の案内は daily では出さない", sw.includes('{scope === "store" && !daily && (') && sw.includes("行を押すと源泉区分・額の指定・社員の控除を入れられます。"));
+  check("j4(3) キャストの側と同じ class（nox-link）", ab.includes('className="nox-link" data-kintai-open='));
+  check("j4(4) 狭い幅の札の右端に「›」が 1 つ（data-staff-work-more）・広い幅では出さない", (sw.match(/data-staff-work-more="1"/g) ?? []).length === 1 && sw.includes('data-rmore={daily ? "1" : undefined}') && css.includes(".nox-rwrap table tr[data-rmore] .nox-rmore { display: inline;") && css.includes(".nox-rmore { display: none; }"));
 }
 // ★12/16 夜 N2（スマホの窓の洗い）: 窓を開いている間は html と body の両方を止める（html の overflow-x:hidden で body だけでは後ろが動いた）
 {

@@ -2907,8 +2907,12 @@ html, body { overflow-x: hidden; }
   .nox-rwrap table td:empty { display: none; }
   .nox-rwrap table td[data-label]::before { content: attr(data-label); display: inline-block; margin-right: 6px; color: var(--sub); font-size: 10.5px; }
   .nox-rwrap table td[colspan] { flex: 0 0 100%; }
+  /* ★字の便 4（483・相談役 12/14 夕）: 押すと開く札（data-rmore）は右端に「›」を 1 つ＝字は足さない */
+  .nox-rwrap table tr[data-rmore] { position: relative; padding-right: 30px; }
+  .nox-rwrap table tr[data-rmore] .nox-rmore { display: inline; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--sub); font-size: 18px; line-height: 1; }
 }
 .nox-rwrap table th { writing-mode: horizontal-tb !important; white-space: nowrap; }
+.nox-rmore { display: none; } /* ★字の便 4（483）: 広い幅では出さない（599px 以下の札だけ） */
 /* ★便 M2（BTN 追記・Agoora 10/26 夜）: キャスト別の目標の表＝見出しと値の列を同じ揃え（右）・同じ幅。390 のカードは 1 行＝「名前　日数 12・同伴 4」（見出し語「キャスト」「期間」は出さない・採用した軸だけ・未設定は —）。まとめて入力の数値欄は 2 つ横並び・各 50% */
 .nox-normtable th.num, .nox-normtable td.num { width: 7.5em; text-align: right; }
 /* ★M-155 ③: 名前の直後に数字の列（名前の列は詰める）・1 行おきに薄い色・まとめて入力は項目名を欄の上・4 欄を同じ幅 */
