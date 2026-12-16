@@ -669,7 +669,7 @@ export default function StaffBoard({
               <span data-role-change="0175" style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                 {roleChangeTargetsOf(roleRaw, sel.role).map((to) => (
                   <button key={to} style={btnGhost} disabled={busy} data-role-to={to} onClick={async () => {
-                    if (!confirm(`${users[sel.user_id]?.name ?? ""} を ${roleChangeTextOf(sel.role, to)}しますか？${to === "admin" ? "\n管理者はオーナーと同じ権限です。契約と請求・解約・譲渡・管理者の任命はできません。" /* ★食い違い 507（相談役 12/15）: 「管理者と同じ」は「オーナーと同じ」の書き違い＝短く 1 行に */ : ""}`)) return;
+                    if (!confirm(`${users[sel.user_id]?.name ?? ""} を ${roleChangeTextOf(sel.role, to)}しますか？${"" /* ★字の便 3（相談役 12/16 の 2・試走 S2/試走_管理者とご契約_1216.log）: 0193 の後は to が "admin" にならない＝管理者は契約と請求・譲渡・任命ができないという確かめの字は出ない字で、しかも今の作りと違った（管理者にした人は role=owner＝ご契約も任命もできる）。字を消した。管理者にする時の字は staff-0193.tsx:42 */}`)) return;
                     await rpc("役職を変更", "set_membership_role", { p_membership_id: sel.id, p_new_role: to }, (m) => errJa(roleRpcErrJaOf(m))); // ★下書き 12/8（食い違い 282）: no change・self・bad target を和文に
                     setSel(null);
                   }}>{roleChangeTextOf(sel.role, to)}</button>

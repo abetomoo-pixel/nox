@@ -14,7 +14,7 @@ export async function requireOwner(): Promise<NextResponse | OwnerCtx> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const [{ data: role }, { data: orgId }] = await Promise.all([
-    supabase.rpc(rules0175On() ? "auth_role_raw" : "auth_role"), // ★追補 3 R-8（裁定425 候補・0175 v2 ★28）: 契約と請求はオーナー本人だけ＝本来の役割（管理者は 403）。フラグ false＝従来の auth_role
+    supabase.rpc(rules0175On() ? "auth_role_raw" : "auth_role"), // ★追補 3 R-8（裁定425 候補・0175 v2 ★28）: 契約と請求は本来の役割が owner の人。★字の便 3（12/16 試走）: 0193 の後の管理者は role=owner＝通る（403 になるのは店長・スタッフ）。フラグ false＝従来の auth_role
     supabase.rpc("auth_org_id"),
   ]);
   if (role !== "owner") return NextResponse.json({ error: "請求の操作は管理者のみ可能です" }, { status: 403 });

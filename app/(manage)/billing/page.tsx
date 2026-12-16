@@ -19,7 +19,7 @@ export default async function BillingPage() {
   await managePageGate(); // ★教訓142（2026-11-11）: 柵（キャストの入場・規約・初期設定）はページの先頭で＝画面の移動でも効く
   const { role, roleRaw } = await getSessionRole();
   if (!role) redirect("/login");
-  if ((rules0175On() ? roleRaw : role) !== "owner") redirect("/dashboard"); // ★追補 3 R-8（裁定425 候補）: 契約と請求はオーナー本人だけ（管理者は不可＝RLS org_billing_select も auth_role_raw）
+  if ((rules0175On() ? roleRaw : role) !== "owner") redirect("/dashboard"); // ★追補 3 R-8（裁定425 候補）: 契約と請求は本来の役割が owner の人（RLS org_billing_select も auth_role_raw）。★字の便 3（12/16 試走）: 0193 の後は「管理者にする」＝role を owner にする＝管理者は全員ここを開ける（Agoora の決め「管理者は全員が請求を扱える」と合う）
 
   const supabase = await createClient();
   const { data: row } = await supabase

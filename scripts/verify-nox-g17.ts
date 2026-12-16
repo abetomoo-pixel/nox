@@ -75,7 +75,7 @@ for (const f of ["0317_withholding_recorded_amounts.sql", "0318_customer_names_f
   const callers = ["app", "components", "lib"].flatMap(walk).filter((f) => /rpc\([^)]*["']owner_transfer["']/.test(src(f)));
   check("g17(319-2) owner_transfer を呼ぶ道が画面に無い（app・components・lib に rpc(…\"owner_transfer\") が 0・監査の名の表と役割の表の where は呼ばない）", callers.length === 0 || (console.log("  呼ぶ所", callers), false));
   check("g17(319-3) 管理者の任命と解除（set_membership_role）の道は残す（譲渡を外しても役割の変更はそのまま）", sb.includes("roleChangeTargetsOf") && sb.includes("roleChangeTextOf(sel.role, to)"));
-  check("g17(319-4) 役割の変更の確かめの字は「移譲」を管理者にできない事に挙げる＝移譲はオーナーだけ（動きと合う）", sb.includes("管理者はオーナーと同じ権限です。契約と請求・解約・譲渡・管理者の任命はできません。") && !sb.includes("管理者は管理者と同じ") /* 507 */ /* ★便 5: 譲渡のボタンの条件の字（roleRaw === owner && sel.is_active）は、ボタンを外したので見ない */);
+  check("g17(319-4) ★字の便 3（相談役 12/16 の 2）: 役割の変更の確かめに、出ない古い字（管理者は契約と請求・譲渡・任命ができない）が無い・管理者にする時の字は「全店舗・何でもできる権限」（staff-0193.tsx）", !sb.includes("契約と請求・解約・譲渡・管理者の任命はできません") && src("components/nox/staff-0193.tsx").includes("管理者にしますか？（全店舗・何でもできる権限になります。"));
   const m19 = src("supabase/migrations/0319_analytics_closed_only.sql");
   check("g17(288-6) 0319 の締めた日は解除中の日を入れない（4 か所）", m19.split("and not (dr.reopened_at is not null and dr.reclosed_at is null))").length - 1 === 4);
 }
