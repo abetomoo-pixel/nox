@@ -15,6 +15,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import * as t from "@/lib/nox/ui/theme";
+import { lockPageScroll } from "@/lib/nox/ui/page-lock";
 
 // ── レーン④b-1（2026-08-04）: 右ドロワー variant を追加 ───────────────────────
 //   ★オプトイン。variant を渡さない呼び出しは既定 "center" ＝ 従来の中央オーバーレイのまま。
@@ -53,9 +54,7 @@ export default function Modal({
   // ★裁定253（A モーダル化・2026-09-14）: Esc で閉じる（背景タップ・× と同じ onClose を呼ぶ＝閉じない条件は呼び出し側の onClose が判定）
   // ★便 X13-G W-1: 開いている間は背面をスクロールさせない（入れ子でも元の値へ戻す）
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    return lockPageScroll(); // ★12/16 夜: html と body の両方（後ろの画面を動かさない）
   }, []);
   useEffect(() => {
     if (!dismissible) return; // ★12/02 相談役 13: 閉じない窓は Esc を聞かない

@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HELP_SEARCH_CSS } from "@/components/nox/help/help-search";
+import { lockPageScroll } from "@/lib/nox/ui/page-lock";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea, input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -27,7 +28,7 @@ export default function HelpWin({ title, onClose, onBack, children, kind }: { ti
   useEffect(() => { setHost(document.querySelector(".nox-dark") ?? document.body); }, []);
   useEffect(() => {
     if (!host) return;
-    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll(); // ★12/16 夜: html と body の両方（後ろの画面を動かさない）
     const back = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>(".nox-help-rd-x")?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -38,7 +39,7 @@ export default function HelpWin({ title, onClose, onBack, children, kind }: { ti
       if (e.shiftKey && i <= 0) { e.preventDefault(); els[els.length - 1].focus(); } else if (!e.shiftKey && i === els.length - 1) { e.preventDefault(); els[0].focus(); }
     };
     document.addEventListener("keydown", onKey, true);
-    return () => { document.removeEventListener("keydown", onKey, true); document.body.style.overflow = prev; back?.focus?.(); };
+    return () => { document.removeEventListener("keydown", onKey, true); unlock(); back?.focus?.(); };
   }, [host, onClose]);
   if (!host) return null;
   return createPortal(

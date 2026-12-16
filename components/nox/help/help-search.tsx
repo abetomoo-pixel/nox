@@ -13,6 +13,7 @@ import { HELP_RESULT_TOP, HELP_SUGGEST_DELAY_MS, HELP_SUGGEST_MAX } from "@/lib/
 import { helpFromOf, helpOpenLabelOf, helpOpenPlanOf, helpQaBadgeOf, helpQaLinkOf, helpQaSearchOf, helpQaSuggestOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
 import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
 import HelpInquiryBody from "@/components/nox/help/help-inquiry";
+import { lockPageScroll } from "@/lib/nox/ui/page-lock";
 
 export const HELP_SEARCH_CSS = `
 .nox-help-sgwrap { position: relative; max-width: 760px; }
@@ -167,7 +168,7 @@ export default function HelpSearch({ qa, value, onValue, onAll, popular, openKey
 
   useEffect(() => {
     if (view === null) return;
-    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll(); // ★12/16 夜: html と body の両方（後ろの画面を動かさない）
     dlgRef.current?.querySelector<HTMLElement>(".nox-help-rd-x")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); closeAll(); return; }
@@ -177,7 +178,7 @@ export default function HelpSearch({ qa, value, onValue, onAll, popular, openKey
       if (e.shiftKey && i <= 0) { e.preventDefault(); els[els.length - 1].focus(); } else if (!e.shiftKey && i === els.length - 1) { e.preventDefault(); els[0].focus(); }
     };
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+    return () => { document.removeEventListener("keydown", onKey); unlock(); };
   }, [view, closeAll]);
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {

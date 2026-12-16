@@ -4,6 +4,7 @@
 //   呼び出し側が幅で出し分ける（useNarrow）＝1,024px 以上は今の右パネル／インライン表示のまま（この部品は描かない）。
 //   Esc と背景タップで閉じる・開いている間は背面をスクロールさせない（Modal と同じ流儀）。
 import { useEffect, useState, type ReactNode } from "react";
+import { lockPageScroll } from "@/lib/nox/ui/page-lock";
 
 /** 幅 < max のとき true（SSR は false＝広い前提で描き、マウント後に判定） */
 export function useNarrow(max = 1024): boolean {
@@ -20,10 +21,10 @@ export function useNarrow(max = 1024): boolean {
 // ★便 5（Agoora 12/16 の iPhone）: 高さの上限を 100dvh−safe-area に（見えている高さを超えない）・中の動く所は端で後ろへ送らない（overscroll contain）。
 export default function BottomSheet({ onClose, title, actions, children, testId = "bottom-sheet" }: { onClose: () => void; title?: ReactNode; actions?: ReactNode; children: ReactNode; testId?: string }) {
   useEffect(() => {
-    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll(); // ★12/16 夜: html と body の両方（後ろの画面を動かさない）
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+    return () => { unlock(); window.removeEventListener("keydown", onKey); };
   }, [onClose]);
   return (
     <div role="presentation" data-sheet-overlay="1" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0,0,0,.55)" }}>
