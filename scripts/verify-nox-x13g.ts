@@ -31,7 +31,7 @@ const css = src("app/globals.css"), modal = src("components/ui/modal.tsx"), reg 
 // W-1
 check("x13g(1) W-1 ぼかしは暗幕の擬似要素・カードはその上の層（backdrop-filter の子孫にしない）・開いている間は背面をスクロールさせない",
   /\.nox-modal-overlay::before \{[^}]*-webkit-backdrop-filter: blur\(4px\);[^}]*pointer-events: none;/.test(css) && /\.nox-modal-card \{\s*position: relative;\s*z-index: 1;/.test(css)
-  && !/\.nox-modal-overlay \{[^}]*backdrop-filter/.test(css) && modal.includes('document.body.style.overflow = "hidden";'));
+  && !/\.nox-modal-overlay \{[^}]*backdrop-filter/.test(css) && modal.includes("return lockPageScroll();") && src("lib/nox/ui/page-lock.ts").includes('b.overflow = "hidden"; h.overflow = "hidden";')); // ★12/16 夜（N2）: 後ろ止めは lockPageScroll（html と body の両方）に替えた
 // W-2〜W-4
 const cpm = src("components/nox/customer-pick-modal.tsx");
 check("x13g(2) W-2 伝票なし（開卓）／お客様 0 人は「この伝票のお客様」を出さない", NIL_CHECK_ID === "00000000-0000-0000-0000-000000000000" && cpm.includes("const showCheckTab = checkId !== NIL_CHECK_ID && checkList.length > 0;") && cpm.includes('.filter((k) => k !== "check" || showCheckTab)'));

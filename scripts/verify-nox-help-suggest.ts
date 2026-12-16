@@ -108,7 +108,7 @@ check("g(6) 検索の窓＝dialog（aria-modal）・「近い質問の答え」�
 check("g(6b) 答えを読むまでは質問と分け方・読んだら短い答え（2 行）・「すべての結果を見る（N 件）」＝質問の数（14:55 の決め 2）・0 問は「合う質問が見つかりません」と 5 語の札・「問い合わせる」", sg.includes('{sum ? <p data-help-result-summary="1">{sum}</p> : <p data-help-result-cat="1">{x.分け方}</p>}') && sg.includes("const hits = helpQaSearchOf(qa, view.q);") && sg.includes("data-help-result-all={hits.length}>すべての結果を見る（{hits.length} 件）") && !/helpLiteSearchOf|HelpLite\b/.test(sg)
   && sg.includes(">合う質問が見つかりません</p>") && sg.includes("popular.map((w) =>") && sg.includes('data-help-result-contact="1">問い合わせる</button>'));
 check("g(6c) × ・Esc・窓の外で閉じて探す欄へ戻る（字は残す）・開いている間は後ろを動かさない・Tab は窓の中", sg.includes('aria-label="閉じる" onClick={closeAll}') && sg.includes('if (e.key === "Escape") { e.preventDefault(); closeAll(); return; }') && sg.includes("if (e.target === e.currentTarget) closeAll();")
-  && sg.includes('document.body.style.overflow = "hidden"') && sg.includes("inputRef.current?.focus()") && sg.includes('if (e.key !== "Tab" || !dlgRef.current) return;') && !/onValue\(""\)/.test(sg));
+  && sg.includes("const unlock = lockPageScroll();") && sg.includes("unlock(); };") /* ★12/16 夜（N2）: 後ろ止めは lockPageScroll（html と body の両方） */ && sg.includes("inputRef.current?.focus()") && sg.includes('if (e.key !== "Tab" || !dlgRef.current) return;') && !/onValue\(""\)/.test(sg));
 
 // g(7)
 const order = ['{head("質問の答え", view.back, "data-help-answer-back")}', "nox-help-rd-question\"", "nox-help-rd-chips\" data", "nox-help-rd-answer\" data", "<h3>開く画面</h3>", "{helpOpenLabelOf(x.印)}</a>", "<h3>うまくいかないときに確認すること</h3>", "操作ガイド『{ans.記事.題}』を開く", "<h3>近い質問</h3>", ">この質問の場所をコピー</button>", ">解決しないので問い合わせる</button>"].map((s) => sg.indexOf(s));
