@@ -5,6 +5,7 @@
 //   ★シフトの営業日判定は shiftHoursStatus（date 直＝cutoff 変換なし・mig0008 決定3）。
 //   予約用 businessHoursStatus（cutoff 変換）をシフトに使うと深夜帯で1日ズレるため使用禁止。
 //   希望の採否は「採用のみ定休日ブロック・見送りは定休日でも可」の非対称を UI に出す（裁定B-3）。
+import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（Agoora 12/16 の (c)）: 時間帯が未設定の 1 行の［？］
 import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★便 M5b M-51 追補: 日をまたぐ時刻は「翌02:00」
 import { REGISTER_DAY_GRANT_LABEL, REGISTER_DAY_GRANT_NOTE, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import { shiftTimeChangeNoteOf } from "@/lib/nox/shift/time-change-note"; // ★#189（R05）: 時刻変更の注記を店の設定で出し分け
@@ -2541,6 +2542,16 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 {selStat.over > 0 && <span style={{ marginLeft: 6 }}>・余剰 {selStat.over}</span>}
               </span>
             </div>
+            {/* ★字の便 3（Agoora 12/16 の (c)・相談役 12/16 の 1）: 主ボタン「＋ キャストを追加」（青い塗り・中央）は「不足 N/M」の札のすぐ下へ移した（前は時間帯の箱の下）。
+                ★裁定121: 日付起点の追加はこの面で完結（DayAddPanel＝配置面と共通）。
+                ShiftAddForm へ送る旧導線（裁定44-4）は撤去＝キャスト起点はウィザード「＋ キャスト別にまとめて追加」へ。
+                ★status は planned（仮シフトの面＝これから組む段）＝今日タブの confirmed とは意図が違う。 */}
+            {isManagerUp && (
+              <DayAddPanel date={selDate} casts={casts} photoUrls={photoUrls} bhRows={bhRowsForDayOf(selDate, bhRows, specialDays)} wishes={wishAll} closed={isClosedDay(selDate)} availByCast={availByCast} availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★2026-11-16（A-6）: 日のセルの割当にも基本の働き方（相談・不可・時刻）＝今日の追加配置と同じ */
+                assignedCastIds={shiftsOn(selDate).map((s) => s.cast_id)}
+                onSaved={async () => { setMsg("配置を保存しました"); await load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（日の割当の追加） */
+                onDirtyChange={setDayDirty} primary />
+            )}
             {/* 段S-2: 選択日の予想人件費（モック .moneyrow）＋★必須注記（設計§1・常時表示）。
                 注記は moneyrow 直下に固定＝金額だけが独り歩きしない（BANZEN W1 §3.1 と同思想）。
                 ★D-15: 月外選択のときは以降を描かない（selInMonth を全ブロックの条件に足す）。 */}
@@ -2560,32 +2571,15 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               <div style={{ margin: "6px 0 8px" }}>
                 <BandBars stats={selBands} />
                 {/* ★SC-7（裁定51'）: 今日タブと同じ注記＋導線（同じ理由・同じ文言）。 */}
-                {onlyAllDay(selBands) && (
-                  <div className="nox-inset" style={{ padding: "9px 12px", marginTop: 10 }}>
-                    <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: 0, lineHeight: 1.7 }}>
-                      <b>時間帯別の内訳は未設定です。</b>
-                      いまは1日ぶんの人数だけを見ています（何時が足りないかは分かりません）。
-                    </p>
-                    <button style={{ ...btnLight, marginTop: 8 }}
-                      onClick={() => { if (closeDay()) gotoNeeds(); }}>時間帯を設定する</button>
-                  </div>
+                {onlyAllDay(selBands) && (/* ★字の便 3（Agoora 12/16 の (c)）: 箱をやめて主ボタンの下の小さい 1 行に（長い字は［？］へ・時間帯を設定するは小さい字のボタン） */
+                  <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: "6px 0 0", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }} data-day-band-unset="1">
+                    時間帯別の内訳は未設定<HelpQ spot="shift.band_unset">いまは1日ぶんの人数だけを見ています（何時が足りないかは分かりません）。</HelpQ>
+                    <button type="button" style={{ ...btnLight, fontSize: 11.5 }} onClick={() => { if (closeDay()) gotoNeeds(); }}>時間帯を設定する</button>
+                  </p>
                 )}
               </div>
             )}
-            {bands.length === 0 && (
-              <p style={{ fontSize: 12.5, color: "var(--v2-muted)" }}>
-                この日の割当はありません。下の「＋ キャストを追加」から追加できます。
-              </p>
-            )}
-            {/* ★裁定121: 日付起点の追加はこの面で完結（DayAddPanel＝配置面と共通）。
-                ShiftAddForm へ送る旧導線（裁定44-4）は撤去＝キャスト起点はウィザード「＋ キャスト別にまとめて追加」へ。
-                ★status は planned（仮シフトの面＝これから組む段）＝今日タブの confirmed とは意図が違う。 */}
-            {isManagerUp && (
-              <DayAddPanel date={selDate} casts={casts} photoUrls={photoUrls} bhRows={bhRowsForDayOf(selDate, bhRows, specialDays)} wishes={wishAll} closed={isClosedDay(selDate)} availByCast={availByCast} availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★2026-11-16（A-6）: 日のセルの割当にも基本の働き方（相談・不可・時刻）＝今日の追加配置と同じ */
-                assignedCastIds={shiftsOn(selDate).map((s) => s.cast_id)}
-                onSaved={async () => { setMsg("配置を保存しました"); await load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（日の割当の追加） */
-                onDirtyChange={setDayDirty} />
-            )}
+            {/* ★字の便 3（Agoora 12/16 の (c)）: 「この日の割当はありません。下の…」は消した（主ボタンが札のすぐ下に在る） */}
             {bands.map((b) => (
               <div key={b.key} className="nox-band">
                 <div className="nox-bandh">

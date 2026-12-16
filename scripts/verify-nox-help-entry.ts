@@ -153,5 +153,14 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
   check("wl(4) 状態は括弧の内訳を出さない（店の操作待ち 等）・1 行（nowrap）・提出済みの見出しの横に［？］NX-0499", !wp.includes("wishStateDetailOf") && !wp.includes("（{d}）") && wp.includes("fontSize: 12, whiteSpace: \"nowrap\" }} data-state={k}>") && wp.includes("<h2 style={title}>提出済み<HelpQ spot=\"mine.wish_flow\" /></h2>"));
 }
 
+// ★字の便 3（Agoora 12/16 の iPhone の (c)・相談役 12/16 の 1）: シフト作成の日の窓＝「＋ キャストを追加」は青い塗りの主ボタンで「不足 N/M」の札のすぐ下・時間帯が未設定は主ボタンの下の小さい 1 行（長い字は［？］）・空の字は消した
+{
+  const sbd = src("app/(manage)/shift/shift-board.tsx"), dap = src("app/(manage)/shift/day-add-panel.tsx");
+  const pill = sbd.indexOf("{selStat.over > 0 && <span style={{ marginLeft: 6 }}>・余剰 {selStat.over}</span>}"), prim = sbd.indexOf("onDirtyChange={setDayDirty} primary />"), money = sbd.indexOf('<div className="nox-moneyrow">', pill), unset = sbd.indexOf('data-day-band-unset="1"');
+  check("j3c(1) 主ボタン「＋ キャストを追加」は札の下・人件費と時間帯の行より上（primary を渡すのはシフト作成の日の窓だけ）", pill > 0 && prim > pill && prim < money && prim < unset && sbd.split(" primary />").length === 2);
+  check("j3c(2) primary＝青い塗り（t.btnGold＝--primary-fill）・中央（nox-actions の中）・渡さなければ点線の nox-addc のまま", dap.includes('className={primary ? undefined : "nox-addc"} style={primary ? { ...t.btnGold, minWidth: 220, minHeight: 44 } : undefined}') && dap.includes('<div className="nox-actions" style={{ margin: "6px 0 10px" }} data-day-add="1">'));
+  check("j3c(3) 時間帯が未設定は小さい 1 行＋［？］（spot shift.band_unset）・箱（nox-inset）と長い字は日の窓に無い・「この日の割当はありません。下の…」は消した",
+    sbd.includes('時間帯別の内訳は未設定<HelpQ spot="shift.band_unset">') && !sbd.includes("この日の割当はありません。下の「＋ キャストを追加」から追加できます。") && sbd.split("いまは1日ぶんの人数だけを見ています").length === 3 /* 今日タブの箱（1 か所）と日の窓の［？］の中（1 か所） */);
+}
 if (fails.length) { console.error(`✗ verify:nox-help-entry 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-entry OK (${pass} checks)`);

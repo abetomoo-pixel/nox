@@ -5,6 +5,7 @@
 //   DB と通信を持たない・docs/manual を import しない（client の束に入る）。
 export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "dashboard.dohan": "NX-0482", // ★字の便 3（12/15）: ⓘ を［？］に
+  "shift.band_unset": null, // ★字の便 3（Agoora 12/16 の (c)）: シフト作成の日の窓の「時間帯別の内訳は未設定」の［？］＝番号は無い（ⓘ のまま・番号はマニュアル用の CC が付けたら入れる）
   "norma.axes": null,
   "norma.targets": null,
   "line.bot_destination": null,

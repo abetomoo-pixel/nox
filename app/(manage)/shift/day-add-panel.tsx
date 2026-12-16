@@ -63,8 +63,10 @@ function rpcErrJa(msg: string | undefined): string {
 }
 
 export default function DayAddPanel({
-  date, casts, photoUrls, bhRows, assignedCastIds, onSaved, onDirtyChange, wishes = [], closed = false, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {},
+  date, casts, photoUrls, bhRows, assignedCastIds, onSaved, onDirtyChange, wishes = [], closed = false, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, primary = false,
 }: {
+  /** ★字の便 3（Agoora 12/16 の iPhone の (c)・相談役 12/16 の 1）: true＝「＋ キャストを追加」を青い塗りの主ボタン（中央）にする（シフト作成の日の窓）。渡さなければ今の点線のまま（確定シフトの日の窓） */
+  primary?: boolean;
   // ★裁定589（12/7 夜・R2a）: 知らせの柵 notifyOkOf（本人に見える日か）は外した＝確定はいつの分でも本人に見える
   /** ★便 A M-65: 基本の働き方（cast_id → 曜日 → 可／不可／相談）＝不可は赤「不可」・相談は黄「相談」（希望が優先） */
   availByCast?: Record<string, Partial<Record<number, Avail>>>;
@@ -178,7 +180,7 @@ export default function DayAddPanel({
 
   return (
     <div className="nox-actions" style={{ margin: "6px 0 10px" }} data-day-add="1">{/* ★裁定244: 節直下＝中央 */}
-      <button className="nox-addc" type="button" onClick={() => { setListOpen((v) => !v); setMsg(null); }}>
+      <button className={primary ? undefined : "nox-addc"} style={primary ? { ...t.btnGold, minWidth: 220, minHeight: 44 } : undefined} type="button" data-day-add-primary={primary ? "1" : undefined} onClick={() => { setListOpen((v) => !v); setMsg(null); }}>
         ＋ キャストを追加
       </button>
       {listOpen && (
