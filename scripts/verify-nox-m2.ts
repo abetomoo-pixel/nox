@@ -122,11 +122,8 @@ check("m2(19-1) 確定シフトの日モーダル＝その日専用の DayAddPan
 
 // ── A 15-③ ──
 const sf = src("app/(manage)/staff/staff-board.tsx");
-check("m2(A-1) オーナーの譲渡＝オーナー本人だけ・相手は有効な管理者／店長・確認ダイアログ（相手の名前・「譲渡する」・.nox-actions 中央）→owner_transfer→画面を読み直す",
-  // ★門 17（夜便 3 決め 3・319）: 旗 0193 が true でも出す（相手は管理者だけ＝transferTargetOkOf）・窓は見出し・相手を選ぶ欄・戻せない事の 1 行・ボタン
-  sf.includes('roleRaw === "owner" && sel.is_active && !isSelf(sel) && rules0175On() && transferTargetOkOf(sel.role, mig0193On())') && sf.includes(">オーナーを譲渡</button>")
-  && sf.includes("{OWNER_TRANSFER_TEXT.title}") && sf.includes("data-owner-transfer-pick") && sf.includes("data-owner-transfer-warn")
-  && sf.includes('<div className="nox-actions">\n              <button style={btnGhost} disabled={busy} onClick={() => setTransferTo(null)}>やめる</button>') && sf.includes('rpc("オーナーを譲渡", "owner_transfer", { p_membership_id: transferTo.id })') && sf.includes(">{OWNER_TRANSFER_TEXT.go}</button>"));
+check("m2(A-1) ★便 5（Agoora 12/16 14:28 の案 1）: オーナーの譲渡は画面に出さない（ボタン・確認の窓・owner_transfer を呼ぶ所が staff-board に無い）",
+  !sf.includes(">オーナーを譲渡</button>") && !sf.includes("data-owner-transfer") && !sf.includes('"owner_transfer"'));
 
 if (fails.length) { console.log(`verify:nox-m2 FAIL ${fails.length} / pass ${pass}`); for (const f of fails) console.log(" - " + f); process.exit(1); }
 console.log(`verify:nox-m2 OK ${pass} checks（便 M2＝M-15／M-16（翌表記を除く）／M-18／M-19＋A 15-③）`);

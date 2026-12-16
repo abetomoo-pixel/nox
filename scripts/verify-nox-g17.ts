@@ -67,13 +67,15 @@ for (const f of ["0317_withholding_recorded_amounts.sql", "0318_customer_names_f
 }
 // ★夜便 3（相談役 12/14 夜）: 決め 3（319）・決め 4（解除中の日・一括の日払いの候補）・決め 5（214）
 {
-  const { transferTargetOkOf, OWNER_TRANSFER_TEXT } = require("../lib/nox/staff/owner-transfer") as typeof import("../lib/nox/staff/owner-transfer");
-  check("g17(319-1) 相手の絞り：旗 0193 true は管理者だけ・false は管理者／店長", transferTargetOkOf("admin", true) && !transferTargetOkOf("manager", true) && !transferTargetOkOf("staff", true) && !transferTargetOkOf("owner", true) && transferTargetOkOf("manager", false) && transferTargetOkOf("admin", false) && !transferTargetOkOf("staff", false));
+  // ★便 5（Agoora 12/16 14:28 の案 1・相談役 12/16 の 2）: 譲渡は画面から外した＝ボタン・窓・字のファイル・［？］の spot が無い事と、owner_transfer を呼ぶ道が画面に無い事を見る（関数の片づけは次の mig の便）
   const sb = src("app/(manage)/staff/staff-board.tsx");
-  check("g17(319-2) ボタンは !mig0193On() を見ない（本番で出る）", sb.includes("transferTargetOkOf(sel.role, mig0193On())") && !/!mig0193On\(\) && \(sel\.role/.test(sb));
-  check("g17(319-3) 窓の字＝見出し・相手を選ぶ欄・戻せない事の 1 行（太字）・ボタン・請求先は［？］の題（説明の文なし）", OWNER_TRANSFER_TEXT.title === "オーナーを譲渡" && OWNER_TRANSFER_TEXT.warn === "譲渡すると、自分では元に戻せません。" && OWNER_TRANSFER_TEXT.go === "譲渡する"
-    && OWNER_TRANSFER_TEXT.warn2 === "あなたは管理者になり、契約と請求を扱えなくなります。" && sb.includes("{OWNER_TRANSFER_TEXT.warn}<br />{OWNER_TRANSFER_TEXT.warn2}") && sb.includes('<HelpQ spot="staff.owner_transfer_billing" onlyIfReady>') && src("components/nox/help/help-q.tsx").includes("if (!ready) return null;") && sb.includes("fontWeight: 800") && !sb.includes("譲渡するとすぐに相手がオーナーになり") && src("lib/nox/help/spots.ts").includes('"staff.owner_transfer_billing": "NX-0638"'));
-  check("g17(319-4) 役割の変更の確かめの字は「移譲」を管理者にできない事に挙げる＝移譲はオーナーだけ（動きと合う）", sb.includes("管理者はオーナーと同じ権限です。契約と請求・解約・譲渡・管理者の任命はできません。") && !sb.includes("管理者は管理者と同じ") /* 507 */ && sb.includes('roleRaw === "owner" && sel.is_active'));
+  check("g17(319-1) 「オーナーを譲渡」のボタンと窓が無い（data-owner-transfer・OWNER_TRANSFER_TEXT・transferTo が 0）・字のファイル owner-transfer.ts が無い・spot staff.owner_transfer_billing が無い",
+    !sb.includes("data-owner-transfer") && !sb.includes("OWNER_TRANSFER_TEXT") && !sb.includes("transferTo") && !sb.includes(">オーナーを譲渡</button>") && !fs.existsSync("lib/nox/staff/owner-transfer.ts") && !src("lib/nox/help/spots.ts").includes("owner_transfer_billing"));
+  const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(d + "/" + e.name) : /\.(tsx?|mts)$/.test(e.name) ? [d + "/" + e.name] : []);
+  const callers = ["app", "components", "lib"].flatMap(walk).filter((f) => /rpc\([^)]*["']owner_transfer["']/.test(src(f)));
+  check("g17(319-2) owner_transfer を呼ぶ道が画面に無い（app・components・lib に rpc(…\"owner_transfer\") が 0・監査の名の表と役割の表の where は呼ばない）", callers.length === 0 || (console.log("  呼ぶ所", callers), false));
+  check("g17(319-3) 管理者の任命と解除（set_membership_role）の道は残す（譲渡を外しても役割の変更はそのまま）", sb.includes("roleChangeTargetsOf") && sb.includes("roleChangeTextOf(sel.role, to)"));
+  check("g17(319-4) 役割の変更の確かめの字は「移譲」を管理者にできない事に挙げる＝移譲はオーナーだけ（動きと合う）", sb.includes("管理者はオーナーと同じ権限です。契約と請求・解約・譲渡・管理者の任命はできません。") && !sb.includes("管理者は管理者と同じ") /* 507 */ /* ★便 5: 譲渡のボタンの条件の字（roleRaw === owner && sel.is_active）は、ボタンを外したので見ない */);
   const m19 = src("supabase/migrations/0319_analytics_closed_only.sql");
   check("g17(288-6) 0319 の締めた日は解除中の日を入れない（4 か所）", m19.split("and not (dr.reopened_at is not null and dr.reclosed_at is null))").length - 1 === 4);
 }
