@@ -1177,7 +1177,8 @@ export default function ReportBoard({
         )}
 
         {/* 段L2 ★唯一の新設: 当日暫定サマリ4カード。値は既存 preview state の再形だけ＝新規 SELECT ゼロ。
-            「暫定」＝クライアント集計であり、確定値は締め時のサーバ再集計が正（下の注記と同じ扱い）。 */}
+            「暫定」＝画面の集計。締めると売上・現金・組数・人数などはサーバの集計（daily_report_aggregate → daily_reports の列）が残る。
+            新規・リピート・本指名・平均滞在などは daily_reports に列が無く、締めた日も開くたびに画面で数える（★便 4・相談役 12/16 3）。 */}
         {preview && (() => {
           // E8-2 #3: 当日 KPI 5枚（E8-5 先行分＝前日比・客単価に単価系カードを追補して完成形へ）。
           //   値はすべて preview / reports（取得済み）の再形＝新規 SELECT ゼロ・権威は締め時のサーバ再集計。
@@ -1331,7 +1332,7 @@ export default function ReportBoard({
         )}
 
         <h3>
-          プレビュー（いまの見込み・確定値は締めのときに計算し直します）
+          プレビュー（いまの見込み）{/* ★便 4（相談役 12/16 3）: 「確定値は締めのときに計算し直します」を消した（新規・リピート等は締めで数え直す作りが無い＝開くたびに数える） */}
         </h3>
         <div className="nox-rep-prevhead" style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }} data-report-prevhead="1">{/* ★M-112（2026-11-06・便 F）: 375 幅はラベル（nowrap）＋ピッカー／営業日切替／営業時間を縦積み 3 行に（globals.css） */}
           <span className="lbl" style={{ fontSize: 13, color: "var(--v2-text)", whiteSpace: "nowrap" }}>営業日</span>
