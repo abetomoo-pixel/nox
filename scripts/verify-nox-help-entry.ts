@@ -162,5 +162,11 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
   check("j3c(3) 時間帯が未設定は小さい 1 行＋［？］（spot shift.band_unset）・箱（nox-inset）と長い字は日の窓に無い・「この日の割当はありません。下の…」は消した",
     sbd.includes('時間帯別の内訳は未設定<HelpQ spot="shift.band_unset">') && !sbd.includes("この日の割当はありません。下の「＋ キャストを追加」から追加できます。") && sbd.split("いまは1日ぶんの人数だけを見ています").length === 3 /* 今日タブの箱（1 か所）と日の窓の［？］の中（1 か所） */);
 }
+// ★字の便 3（Agoora 12/16 14:26 の 1）: 押せるカード 4 つの乗せた時＝ヘルプのカードと同じ青い枠・動かない（4 つの :hover より後ろ）
+{
+  const css = src("app/globals.css"), rule = ".nox-quicktile:hover, .nox-tile:hover, .nox-ccard:hover, .nox-fcard:hover { border-color: var(--primary); transform: none; }";
+  const at = css.indexOf(rule), last = Math.max(...[".nox-quicktile:hover {", ".nox-tile:hover {", ".nox-ccard:hover {", ".nox-fcard:hover {"].map((k) => css.slice(0, at).lastIndexOf(k)));
+  check("j3h(1) 押せるカード 4 つの乗せた時は青い枠（var(--primary)）で動かない・4 つの :hover より後ろ", at > 0 && last > 0 && css.slice(at + rule.length).split("\n").every((l) => !/^\.nox-(quicktile|tile|ccard|fcard):hover \{/.test(l)) && /\.nox-help-cat:hover \{[^}]*border-color: var\(--primary\)/.test(src("components/nox/help/help-index.tsx")));
+}
 if (fails.length) { console.error(`✗ verify:nox-help-entry 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-entry OK (${pass} checks)`);

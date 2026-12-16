@@ -1627,6 +1627,9 @@ body {
 }
 .nox-fcard:hover { border-color: var(--line2); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .nox-fcard:hover { transform: none; } }
+/* ★字の便 3（Agoora 12/16 14:26 の 1・相談役 12/16 の 0）: 押せるカード 4 つ（ホームのクイック操作・レジの商品・キャストのカード・店舗設定のカード）の乗せた時は、ヘルプのカード（help-index.tsx の .nox-help-cat:hover）と同じ＝枠を青（var(--primary)）・動かない。
+   上の 4 つの :hover より後ろに置く（同じ強さ＝後ろが勝つ）。選んだ印（.nox-ccard.sel の金の outline）と押した時の縮み（.nox-tile:active）はそのまま。 */
+.nox-quicktile:hover, .nox-tile:hover, .nox-ccard:hover, .nox-fcard:hover { border-color: var(--primary); transform: none; }
 .nox-fcard .top { display: flex; justify-content: space-between; gap: 12px; }
 .nox-fcard .icon {
   width: 42px; height: 42px; border-radius: 12px; background: #211D14; border: 1px solid #504323;
