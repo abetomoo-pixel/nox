@@ -34,6 +34,7 @@ import MonthReport from "./month-report";
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { monthAfterOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
+import HelpQ from "@/components/nox/help/help-q"; // ★便 4（相談役 12/16 D）
 type Preview = {
   open: number; slips: number; guests: number; dohan: number;
   cash: number; card: number; cardTax: number; uri: number; other: number; drink: number;
@@ -1325,9 +1326,7 @@ export default function ReportBoard({
                 <b className="num" style={{ color: "var(--ink)", fontSize: 13 }}>{v}</b>
               </span>
             ))}
-            <p style={{ ...t.sub, fontSize: 10.5, gridColumn: "1 / -1", margin: 0 }}>
-              ※新規＝顧客カルテ未登録の組を含む初来店・リピート＝この営業日より前に伝票のある登録顧客の組。
-            </p>
+            <p style={{ ...t.sub, fontSize: 10.5, gridColumn: "1 / -1", margin: 0 }} data-report-nr-q="1"><HelpQ spot="report.new_repeat" /></p>{/* ★便 4（相談役 12/16 D）: 門 18a の後に古くなった注（組で数える）を消し［？］NX-0538 へ */}
           </div>
         )}
 
@@ -1397,10 +1396,7 @@ export default function ReportBoard({
               <div className="v num" style={preview.discount > 0 ? { color: "var(--bad)" } : undefined}>{yen(preview.discount)}</div>
             </div>
           </div>
-          <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
-            新規／リピートは<b>顧客登録のある組</b>で判定します（未登録の組は新規に数えます）。
-            確定値は締めのときに計算し直します。
-          </p>
+          <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }} data-report-nr-q="2"><HelpQ spot="report.new_repeat" /></p>{/* ★便 4（相談役 12/16 D）: 門 18a の後に古くなった注（組で数える・締めで計算し直す＝その作りは無い）を消し［？］NX-0538 へ */}
         </section>
         )}
 

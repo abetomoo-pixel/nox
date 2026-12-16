@@ -20,6 +20,7 @@ export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "check.nom_share": "NX-0455", // ★字の便 2（伝票の画面）
   "check.nom_rate_switch": "NX-0456", // ★字の便 2（伝票の画面）
   "check.customers": "NX-0457", // ★字の便 2（伝票の画面）
+  "report.new_repeat": "NX-0538", // ★便 4（相談役 12/16 D）: 日報の新規・リピートの古い注 2 か所を消した跡（report-board の data-report-nr-q）
   "check.keep_out": "NX-0458", // ★字の便 2（伝票の画面）
   "check.order": "NX-0126", // ★字の便 2（伝票の画面）
   "check.custom_line": "NX-0138", // ★字の便 2（伝票の画面）
