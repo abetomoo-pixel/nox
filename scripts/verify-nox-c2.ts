@@ -114,6 +114,15 @@ check("c2(2-8) CSV・印刷用にも同じ列＝従来の 10 列＋時給分｜�
   check("c2(3-5) C2-6 合計表＝4 列（data-kintai-sum-head wage／backs／fine／net）・合計行（data-kintai-sum-net-total）・390px は キャスト｜日数｜現時点の差引（.nox-kintai-sum .opt を隠す・▸ で残り）・注記", ["wage", "backs", "fine", "net"].every((k) => ab.includes(`data-kintai-sum-head="${k}"`)) && ab.includes("data-kintai-sum-net-total={total.pay.net}") && css.includes(".nox-kintai .nox-kintai-sum .opt { display: none; }") && ab.includes("data-kintai-sum-toggle={c.castId}") && ab.includes("payTotalsNoteOf(finalized, sheet.todayBiz)"));
   check("c2(3-7) ★便 4（相談役 12/16 の 1）: 窓（.nox-modal-overlay）は下からの窓（BottomSheet）より前＝390 で勤怠の窓から開く編集の窓が押せる（窓 950 ＞ シート 900・ヘルプの窓 995 より下）",
     (() => { const mz = Number(/\.nox-modal-overlay \{[^}]*?z-index: (\d+);/.exec(css)?.[1] ?? 0), sz = Number(/data-sheet-overlay="1"[^>]*zIndex: (\d+)/.exec(bs)?.[1] ?? 0); return mz === 950 && sz === 900 && mz > sz && mz < 995; })());
+  check("c2(3-8) ★便 5（Agoora 12/16 15:29 の iPhone の (a)(b)）: 窓の高さは見えている高さ（dvh）を超えない＝ヘルプの窓は 90dvh と上限 100dvh−safe-area・scroll を渡す窓（下のメニュー）も ≤900 は 100dvh−safe-area（同じ強さのクラス）・上に出る窓も dvh・下からの窓は上限 100dvh−safe-area・動く所は overscroll contain",
+    (() => { const hw = src("components/nox/help/help-win.tsx"), hs = src("components/nox/help/help-search.tsx");
+      return /\.nox-help-win \{[^}]*height: 90dvh; max-height: calc\(100dvh - env\(safe-area-inset-top, 0px\)\);[^}]*overscroll-behavior: contain;/.test(hw)
+        && css.includes("@media (max-width: 900px) { .nox-modal-scroll .nox-modal-card { max-height: calc(100dvh - env(safe-area-inset-top, 0px)); } }")
+        && css.includes(".nox-modal-scroll .nox-modal-card { max-height: calc(100dvh - 36px); }")
+        && css.includes(".nox-modal-top .nox-modal-card { max-height: calc(100dvh - 80px); }")
+        && css.includes(".nox-modal-card { overscroll-behavior: contain; }")
+        && bs.includes('maxHeight: "calc(100dvh - env(safe-area-inset-top, 0px))"') && bs.includes('overscrollBehavior: "contain"')
+        && /\.nox-help-rd-scrim \{[^}]*overscroll-behavior: contain;/.test(hs); })());
   check("c2(3-6) C2-7 1,024px 未満は画面下のシート（BottomSheet・高さ 90%・取っ手・閉じる・CSV／印刷用は上端の actions）・以上は従来の下の表（useNarrow(1024)）", ab.includes("const narrow = useNarrow(1024);") && ab.includes("{sheet && sel && narrow && (") && ab.includes('<BottomSheet onClose={() => setCastId(null)} title={detailTitle} actions={detailActions} testId="kintai">') && bs.includes('height: "90%"') && bs.includes('data-sheet-close="1"') && bs.includes("max-width: ${max - 1}px"));
 }
 

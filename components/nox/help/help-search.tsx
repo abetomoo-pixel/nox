@@ -31,7 +31,7 @@ export const HELP_SEARCH_CSS = `
 .nox-help-sg-none { color: #545d69 !important; font-size: 13px; cursor: default !important; }
 .nox-help-sg-go { border-top: 1px solid #e3e7ec; color: #1856b8 !important; font-weight: 800; font-size: 13.5px; overflow-wrap: anywhere; }
 .nox-help-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.nox-help-rd-scrim { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.68); display: flex; align-items: flex-start; justify-content: center; padding: 64px 16px 24px; overflow-y: auto; box-sizing: border-box; }
+.nox-help-rd-scrim { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.68); display: flex; align-items: flex-start; justify-content: center; padding: 64px 16px 24px; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
 .nox-help-rd { width: min(640px, 100%); background: #141414; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px 20px; box-sizing: border-box; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
 .nox-help-rd-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 .nox-help-rd-head h2 { margin: 0; font-size: 17px; font-weight: 900; flex: 1; min-width: 0; }

@@ -91,7 +91,7 @@ check("w(4) 画面の名前とボタンの字", helpScreenNameOf("/shift")?.menu
     && mig.includes("revoke execute on function public.help_event_log(text, text, text, uuid) from public, anon;") && mig.includes("revoke all on function public.help_event_purge() from public, anon, authenticated, service_role;"));
 }
 // w(7)
-check("w(7) 760 以下は下からのシート（高さ 90vh・上の角だけ丸い）", /@media \(max-width: 760px\)[\s\S]*\.nox-help-win \{[^}]*height: 90vh[^}]*border-radius: 16px 16px 0 0/.test(src("components/nox/help/help-win.tsx")));
+check("w(7) 760 以下は下からのシート（高さ 90vh の後ろに 90dvh＝★便 5 iPhone で上が切れない・上の角だけ丸い）", /@media \(max-width: 760px\)[\s\S]*\.nox-help-win \{[^}]*height: 90vh[^}]*height: 90dvh[^}]*border-radius: 16px 16px 0 0/.test(src("components/nox/help/help-win.tsx")));
 
 // w(8) ★夜便 2 A（相談役 12/14 夜）: 答えの画面の直し
 {

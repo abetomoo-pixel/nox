@@ -13,11 +13,13 @@ export const HELP_WIN_CSS = `
 .nox-help-win .nox-help-rd-head h2 { color: var(--ink); }
 @media (max-width: 760px) {
   .nox-help-win-scrim { align-items: flex-end; padding: 0; overflow: hidden; }
-  .nox-help-win { width: 100%; height: 90vh; max-height: 90vh; overflow-y: auto; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 14px 14px 20px; }
+  .nox-help-win { width: 100%; height: 90vh; max-height: 90vh; height: 90dvh; max-height: calc(100dvh - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 14px 14px 20px; }
 }
 `;
 // ★ヘルプの窓 段 1（相談役 12/14 夜）: 760 以下は下からのシート（高さ 90%・上の角だけ丸い・中は縦に送る）。この枠を使う窓（箇所の［？］・問い合わせ・画面のヘルプの窓）は同じ出方
 
+// ★便 5（Agoora 12/16 15:29 の iPhone の (a)）: 90vh は iPhone の Safari では「上下の帯を引っ込めた時の高さ」＝帯が出ている時は窓の上が画面の外に出て、いちばん上の項目まで戻れなかった。
+//   後ろに 90dvh（今の見えている高さ）と上限 100dvh−safe-area を重ねる（dvh を知らない古いブラウザは 90vh のまま）。overscroll-behavior: contain＝窓の端で後ろの画面へ送らない（帯の出入りを起こさない）。
 export default function HelpWin({ title, onClose, onBack, children, kind }: { title: string; onClose: () => void; onBack?: (() => void) | null; children: ReactNode; kind: string }) {
   const titleId = `nox-help-win-${useId().replace(/:/g, "")}`;
   const ref = useRef<HTMLDivElement>(null);
