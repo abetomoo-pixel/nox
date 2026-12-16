@@ -187,6 +187,8 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
   check("j3s(1) lockPageScroll が html と body の両方に overflow:hidden を当て、元の値へ戻す", /document\.documentElement\.style/.test(lk) && /b\.overflow = "hidden"; h\.overflow = "hidden";/.test(lk) && /b\.overflow = pb; h\.overflow = ph;/.test(lk));
   const four = ["components/nox/help/help-search.tsx", "components/nox/help/help-win.tsx", "components/ui/bottom-sheet.tsx", "components/ui/modal.tsx"].map(src);
   check("j3s(2) 窓の 4 つ（ヘルプの窓・答えの窓・下から出る窓・Modal）が lockPageScroll を使い、body だけを止める形が残っていない", four.every((s) => s.includes("lockPageScroll()") && !s.includes('document.body.style.overflow = "hidden"')));
+  const ti = src("components/ui/time-input.tsx");
+  check("j3s(3) 時刻の小窓も開いている間は lockPageScroll で後ろを止め、閉じたら戻す（12/17 案 B）", ti.includes('import { lockPageScroll } from "@/lib/nox/ui/page-lock";') && ti.includes("if (!open) return;\n    const unlock = lockPageScroll();\n    return unlock;\n  }, [open]);"));
 }
 if (fails.length) { console.error(`✗ verify:nox-help-entry 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-entry OK (${pass} checks)`);

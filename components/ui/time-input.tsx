@@ -21,6 +21,7 @@ import { timeAnchorOf, timeEdgeOf, timePopPlaceOf, typedTimeOf } from "@/lib/nox
 import { TIME_PICKER_MINUTES, timePickerHoursOf, timePickerValueOf } from "@/lib/nox/time/picker";
 import { Message } from "./toast";
 import { useStoreHours } from "./store-hours-context";
+import { lockPageScroll } from "@/lib/nox/ui/page-lock";
 
 type TimeInputProps = {
   /** "HH:MM"（0〜47 時）・空＝未入力 */
@@ -71,6 +72,13 @@ export default function TimeInput(props: TimeInputProps) {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", off); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  // ★12/17（相談役 03:10・案 B）: 小窓を開いている間は後ろの画面を止める（webkit の 390・375 で小窓の列を回し切ると後ろが 491→3015 へ動き、小窓が画面の外へ出たまま開いていた）。
+  //   止め方は窓の 4 つと同じ lockPageScroll（html と body の両方）・閉じたら元の値へ戻す。小窓の中の列は今まで通り回る。
+  useEffect(() => {
+    if (!open) return;
+    const unlock = lockPageScroll();
+    return unlock;
   }, [open]);
   // ★N1: 小窓は画面に固定＝欄の箱から置き場を計算（描く前に置く・スクロールと画面の大きさの変化で付いていく・小窓の中の列のスクロールは無視）
   useLayoutEffect(() => {
