@@ -172,6 +172,7 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
 {
   const pt = src("app/(manage)/payroll/payment-tax-panel.tsx"), css = src("app/globals.css");
   check("j3x(1) 納付の表の容器に xshadow・覆い 2 つ（local）と影 2 つ（scroll）", pt.includes('<div className="nox-tablewrap plain xshadow" data-xshadow="1"') && /\.nox-tablewrap\.xshadow \{[^}]*no-repeat local,[^}]*no-repeat local,[^}]*no-repeat scroll,[^}]*no-repeat scroll;/.test(css));
+}
 // ★字の便 4（食い違い 483・相談役 12/14 夕の案 B）: 勤怠（スタッフ）の人を選ぶ前の表
 {
   const sw = src("app/(manage)/staff/staff-work-panel.tsx"), ab = src("app/(manage)/payroll/attendance-board.tsx"), css = src("app/globals.css");
