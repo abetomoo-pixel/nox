@@ -1271,6 +1271,15 @@ body {
 .nox-tablewrap { overflow: auto; border: 1px solid var(--line); border-radius: 11px; background: var(--card); max-width: 100%; -webkit-overflow-scrolling: touch; } /* ★裁定251（M1）: max-width と iOS 慣性スクロールを追加＝表の横スクロール容器 */
 /* ★裁定251（M1）: .nox-panel 等の枠の中で使う素の容器（二重枠を作らない）。潰れ型は th に nowrap を併用。第 2 レーン＝docs/tmp/m1_lane2.md */
 .nox-tablewrap.plain { border: 0; border-radius: 0; background: transparent; }
+/* ★字の便 3（相談役 12/16 夜 N3）: 横に動く表の「続きが在る」印＝続きの側の端にだけ影（動かし切ると消える）。覆い（local）が端に着いている間は影（scroll）を隠す。字は足さない。
+   置き場の地が var(--card) の所だけに使う（覆いの色が地と同じ要る）。 */
+.nox-tablewrap.xshadow {
+  background:
+    linear-gradient(to right, var(--card) 40%, transparent) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--card) 40%, transparent) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(255, 255, 255, .22), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(255, 255, 255, .22), transparent) right center / 12px 100% no-repeat scroll;
+}
 /* ★門 11（相談役 12/13 11:45）: マスタ › キャスト割当の表だけ＝列の左右の余白 12→6px（1280 幅で「変更」まで枠に入る・12/13 本番の頁で測った 688→659）・ボタンの字を折り返さない・送り口の印を見える色に・1279 幅以下で「横に送れます」の字 */
 .nox-assignwrap .nox-table th, .nox-assignwrap .nox-table td { padding-left: 6px; padding-right: 6px; }
 .nox-assignwrap .nox-table td button { white-space: nowrap; }

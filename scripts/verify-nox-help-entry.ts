@@ -168,5 +168,10 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
   const at = css.indexOf(rule), last = Math.max(...[".nox-quicktile:hover {", ".nox-tile:hover {", ".nox-ccard:hover {", ".nox-fcard:hover {"].map((k) => css.slice(0, at).lastIndexOf(k)));
   check("j3h(1) 押せるカード 4 つの乗せた時は青い枠（var(--primary)）で動かない・4 つの :hover より後ろ", at > 0 && last > 0 && css.slice(at + rule.length).split("\n").every((l) => !/^\.nox-(quicktile|tile|ccard|fcard):hover \{/.test(l)) && /\.nox-help-cat:hover \{[^}]*border-color: var\(--primary\)/.test(src("components/nox/help/help-index.tsx")));
 }
+// ★字の便 3（相談役 12/16 夜 N3）: 納付の表の 390 の横に動く印（続きの側の端に影・字は足さない）
+{
+  const pt = src("app/(manage)/payroll/payment-tax-panel.tsx"), css = src("app/globals.css");
+  check("j3x(1) 納付の表の容器に xshadow・覆い 2 つ（local）と影 2 つ（scroll）", pt.includes('<div className="nox-tablewrap plain xshadow" data-xshadow="1"') && /\.nox-tablewrap\.xshadow \{[^}]*no-repeat local,[^}]*no-repeat local,[^}]*no-repeat scroll,[^}]*no-repeat scroll;/.test(css));
+}
 if (fails.length) { console.error(`✗ verify:nox-help-entry 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-help-entry OK (${pass} checks)`);

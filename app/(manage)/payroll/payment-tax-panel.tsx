@@ -128,7 +128,7 @@ export default function PaymentTaxPanel({ hasUnpaidFinalized }: { hasUnpaidFinal
       )}
 
       {rows && rows.length > 0 && (
-        <div className="nox-tablewrap plain" style={{ marginTop: 10 }}>{/* ★M1 第 2 レーン追補（M20・2026-09-18）: inline overflowX:auto → 共通容器（max-width 100%・iOS 慣性スクロール込み） */}
+        <div className="nox-tablewrap plain xshadow" data-xshadow="1" style={{ marginTop: 10 }}>{/* ★字の便 3（相談役 12/16 夜 N3・読み_絵で見た事_1216.md 4 節）: 390 で横に動く事を見せる＝まだ右（左）に続きが在る時だけ、その端に影（字は足さない・.xshadow） */}{/* ★M1 第 2 レーン追補（M20・2026-09-18）: inline overflowX:auto → 共通容器（max-width 100%・iOS 慣性スクロール込み） */}
           <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12.5 }}>
             <thead>
               <tr>
