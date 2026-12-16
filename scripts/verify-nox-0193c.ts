@@ -28,7 +28,7 @@ const left = SCREEN.filter((f) => codeOf(fs.readFileSync(f, "utf8")).includes("�
 check("0193c(5-1) ① 画面の文言＝「オーナー」→「管理者」（コメントの外に残り 0・代表 10 ファイル）", left.length === 0, left);
 const sw = fs.readFileSync("app/(manage)/staff/staff-work-panel.tsx", "utf8");
 check("0193c(5-2) ① 0193 で店長に開いた勤怠の確定の解除＝文言も「店長以上」", sw.includes("（解除は店長以上）") && sw.includes(">確定を解除</button>") && !sw.includes("確定の解除はオーナーのみです"));
-check("0193c(5-3) ① 譲渡のボタンは 0193 の後も出す・相手は管理者だけ（★門 17 夜便 3 決め 3・319【重大】＝前は出さず本番に道が無かった）", sb.includes("rules0175On() && transferTargetOkOf(sel.role, mig0193On())") && !sb.includes("!mig0193On() && (sel.role"));
+check("0193c(5-3) ① ★便 5（Agoora 12/16 14:28 の案 1）: 譲渡のボタンは出さない（前は門 17 の 319 で 0193 の後も出していた）＝staff-board に「オーナーを譲渡」のボタンと transferTargetOkOf が無い", !sb.includes(">オーナーを譲渡</button>") && !sb.includes("transferTargetOkOf") && !sb.includes("!mig0193On() && (sel.role"));
 const kp = fs.readFileSync("app/kiosk/page.tsx", "utf8");
 check("0193c(6-1) ② M-62 キオスクの staff_punch 'confirmed'＝「この月の勤怠は確定済みです」", kp.includes("/\bconfirmed\b/.test(error.message) ? \"この月の勤怠は確定済みです"));
 check("0193c(7-1) ③ フラグ true の今＝役割変更の候補に admin なし", !roleChangeTargetsOf("owner", "staff").includes("admin") && !roleChangeTargetsOf("owner", "manager").includes("admin"));
