@@ -34,7 +34,7 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
   const f = run([{ t: "inquiry" }]);
   check("w(1c) list から直に inquiry（pick は null）→ 戻る → list", helpWinStepOf(f) === "inquiry" && f.pick === null && helpWinStepOf(run([{ t: "back" }], f)) === "list");
   check("w(1d) 形の違う番号は選べない・list で「解決した」は効かない・list で戻るは list", helpWinStepOf(run([{ t: "pick", no: "x" }])) === "list" && helpWinStepOf(run([{ t: "solved" }])) === "list" && helpWinStepOf(run([{ t: "back" }])) === "list");
-  check("w(1e) 段の見出し", helpWinTitleOf("list", "シフト") === "シフトの使い方・よくある質問" /* ★夜便の足し 3 の 4（相談役 12/17 18:22）: 前は「シフトで分からない時」 */ && helpWinTitleOf("answer", "シフト") === "質問の答え" && helpWinTitleOf("answer", "シフト", "人が足りない日がある") === "人が足りない日がある" && helpWinTitleOf("list", "シフト", "x") === "シフトで分からない時" && helpWinTitleOf("inquiry", "シフト") === "問い合わせる" && helpWinTitleOf("done", "シフト") === "解決しました");
+  check("w(1e) 段の見出し", helpWinTitleOf("list", "シフト") === "シフトの使い方・よくある質問" /* ★夜便の足し 3 の 4（相談役 12/17 18:22）: 前は「シフトで分からない時」 */ && helpWinTitleOf("answer", "シフト") === "質問の答え" && helpWinTitleOf("answer", "シフト", "人が足りない日がある") === "人が足りない日がある" && helpWinTitleOf("list", "シフト", "x") === "シフトの使い方・よくある質問" && helpWinTitleOf("inquiry", "シフト") === "問い合わせる" && helpWinTitleOf("done", "シフト") === "解決しました");
 }
 // w(2)
 {
