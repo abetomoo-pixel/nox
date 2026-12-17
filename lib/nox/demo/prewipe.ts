@@ -16,6 +16,7 @@ export const DEMO_PREWIPE_TABLES: readonly string[] = [
   "plan_event_bonuses", "plan_norm_tiers", "plan_rate_bands", "punch_corrections", "punch_round_consents", "setup_drafts",
   "shift_period_needs", "slide_decisions", "staff_attendance_days", "staff_attendance_locks", "staff_invites",   // ★0200 ★8（2026-11-10 手貼り）: staff_labor_confirmed は c_wipe へ（支払い記録 → 確定額の順で DB が消す）＝ここから外す
   "staff_sensitive", "store_special_days",
+  "shift_plan_marks",   // ★0355（便 11・2026-12-17 18:10:23 に CC が適用）: 外した跡と相談の印（FK は org／store／cast が cascade・created_by は set null＝wipe を止めないが、名簿に載せる＝wipe-cover・punch_round_rules と同じ扱い・service_role の DELETE は残っている）
   "cast_employment",   // ★0206 版 2（2026-11-24 08:05 適用）: 契約区分の履歴（casts の削除で連鎖して消えるが、store_id→stores は no action＝wipe の前に route が先に消す・DDL なし・入れ直しのデモには行が無い＝今の値で計算）
   ...(mig0213On() ? ["punch_round_rules"] : []),   // ★0213（相談役 11/25 の D4）: 丸めの履歴（stores の削除で連鎖して消えるが、名簿に載せる＝wipe-cover・旗 false の間は表が無い＝消さない）
   ...(mig0214On() ? ["punch_breaks"] : []),

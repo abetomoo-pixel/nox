@@ -62,7 +62,7 @@ check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は
 check("nr(9) 0330 の旗＝true（便 3・12/15 に当てた後）・札は旗で切り替わる・顧客の詳細と一覧の窓は同じ関数",
   MIG_0330_APPLIED === true && mig0330On() && totalSpendLabelOf() === "累計利用額（人数で等分）"
   && (__set0330ForTest(false), totalSpendLabelOf() === "累計利用額（伝票の最初のお客様に全額）") && (__set0330ForTest(null), mig0330On())
-  && src("app/(manage)/customers/[id]/customer-detail.tsx").includes("{totalSpendLabelOf()}") && src("app/(manage)/customers/customers-board.tsx").includes("{totalSpendLabelOf()}"));
+  && src("app/(manage)/customers/[id]/customer-detail.tsx").includes("{totalSpendLabelOf()}") && src("app/(manage)/customers/customers-board.tsx").includes("custStatLabelsOf(period, totalSpendLabelOf())")); // ★便 11 紙 B（aec21de8）: 一覧の窓は期間の札の部品に札を渡す形
 
 // ★門 18a の足し（相談役 12/14 夜便 2 D）: 分析 › キャスト の「客なし指名 N 件」＝お客様の居ない伝票の指名を直に数える
 {
