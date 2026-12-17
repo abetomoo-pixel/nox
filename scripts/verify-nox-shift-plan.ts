@@ -99,8 +99,8 @@ const pb = src("app/(manage)/shift/plan-board.tsx");
 const pd = src("app/(manage)/shift/plan-data.ts");
 const sb = src("app/(manage)/shift/shift-board.tsx");
 const pl = src("lib/nox/shift/plan.ts");
-check("sp(3-1) ② は 2 つの帯（見出し全体がボタン・用途の 1 行・開く／閉じる）・シフト配置は開いて・確定シフトは閉じて始まる", sb.includes('data-shift-band="place"') && sb.includes('data-shift-band="fix"')
-  && sb.includes("希望を見ながら、出勤・休みを調整") && sb.includes("決まったシフトを見る・直す") && sb.includes("useState(true);\n  const [fixOpen, setFixOpen] = useState(false);") && sb.includes('"閉じる ▴" : "開く ▾"'));
+check("sp(3-1) ② は 2 つの帯（見出し全体がボタン・用途の 1 行・開く／閉じる）・シフト配置も確定シフトも開いて始まる（★便 12：確定シフトも開く）", sb.includes('data-shift-band="place"') && sb.includes('data-shift-band="fix"')
+  && sb.includes("希望を見ながら、出勤・休みを調整") && sb.includes("決まったシフトを見る・直す") && sb.includes("useState(true);\n  const [fixOpen, setFixOpen] = useState(true);") && sb.includes('"閉じる ▴" : "開く ▾"'));
 check("sp(3-2) ○×を反映の段は消した（mark-board の部品・［○×の紙を印刷］［○×を反映］のボタンが無い）", !fs.existsSync(path.join(__dirname, "..", "app/(manage)/shift/mark-board.tsx")) && !sb.includes("MarkBoard") && !sb.includes("data-shift-mark-open"));
 const rpcs = [...new Set([...pb.matchAll(/supabase\.rpc\("([a-z_]+)"/g)].map((m) => m[1]))].sort();
 check("sp(3-3) 使う RPC＝今ある 4 本と 0355 の 2 本だけ", JSON.stringify(rpcs) === JSON.stringify(["shift_bulk_set_daily", "shift_plan_confirm", "shift_plan_marks_set", "shift_remove", "shift_set", "shift_wish_decide"]), rpcs);
@@ -115,6 +115,12 @@ check("sp(3-10) 入口の 2 つは主のボタンの色（btnGold＝--primary-fi
 check("sp(3-11) 字は下限以上（14px より小さい字が無い）", !/fontSize: (1[0-3](\.\d)?|[0-9])\b/.test(pb), (pb.match(/fontSize: \d+(\.\d)?/g) ?? []).filter((x) => Number(x.split(": ")[1]) < 14));
 check("sp(3-12) 読むのは店の行だけ（store_id）・印は shift_plan_marks・出勤不可は cast_unavailable_list", (pd.match(/\.eq\("store_id", storeId\)/g) ?? []).length >= 9 && pd.includes('from("shift_plan_marks")') && pd.includes('rpc("cast_unavailable_list"'));
 check("sp(3-13) 純関数は DB を知らない（import は special-day と half-hour だけ）", (pl.match(/^import /gm) ?? []).length === 2 && pl.includes('from "@/lib/nox/shift/special-day"') && pl.includes('from "@/lib/nox/shift/half-hour"'));
+check("sp(3-15) 便 12（相談役 12/17 23:06）: 確定シフトの帯は開いて始まる・?at=wait／short で承認待ち／不足日の段へ送る（送った後は URL から外す）・ホームの未処理は at=wait・印刷の頁の見出しは「シフトの表（期間）」で「○×を画面に写す」は無い・機密情報への道は #secrets と「権限・情報管理 › 機密情報」",
+  sb.includes("const [fixOpen, setFixOpen] = useState(true);") && sb.includes("data-shift-wait=\"1\"") && sb.includes("q.delete(\"at\")") && sb.includes("pendingAt.current = at0; setFixOpen(true);")
+  && src("lib/nox/home/pending.ts").includes("&step=2&ym=${key}&at=wait")
+  && src("app/(manage)/shift/print/print-board.tsx").includes("data-print-title=\"1\">シフトの表（") && !src("app/(manage)/shift/print/print-board.tsx").includes("data-print-to-mark") && !src("app/(manage)/shift/print/print-board.tsx").includes("markBoardHrefOf")
+  && (src("app/(manage)/casts/casts-board.tsx").match(/href="\/master\/system#secrets"/g) ?? []).length === 2 && !src("app/(manage)/casts/casts-board.tsx").includes("href=\"/master/system\"")
+  && src("app/(manage)/master/system/page.tsx").includes("label: \"▰ 機密情報\""));
 
 if (fails.length) { console.error(`✗ verify:nox-shift-plan 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-shift-plan OK (${pass} checks)`);

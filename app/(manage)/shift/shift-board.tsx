@@ -341,12 +341,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   const pendingAddCast = useRef<string | null>(null); // ★便 M-10: ?cast＝casts の読込後に追加モーダルのキャストへ
   // ★まとめて入れて外す（足し4 の 2・足し5 の 1-2）: ② の中は 2 つの帯＝「シフト配置」（開いた時は開く＝1 週の表）と「確定シフト」（開いた時は閉じる＝今までの希望の処理・不足日・月の配置）。閉じた状態は覚えない
   const [placeOpen, setPlaceOpen] = useState(true);
-  const [fixOpen, setFixOpen] = useState(false);
+  const [fixOpen, setFixOpen] = useState(true); // ★便 12（相談役 12/17 23:06 の 1）: 確定シフトの帯も開いて始める（閉じると承認待ち・不足日・月の配置が 1 回深くなった）＝閉じるのは人が押した時だけ
+  const pendingAt = useRef<"wait" | "short" | null>(null); // ★便 12: ?at=wait（承認待ち）／?at=short（不足日）で直に来た時は、その段まで送る
   const urlTabPending = useRef<ShiftTab | null>(null); // URL から読んだキーが state に反映されるまで URL に書かない（dev StrictMode の二重 effect で ?tab=today に戻る事故の防止）
   useEffect(() => {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
-    if (sp.get("tab")) { const mk = sp.get("tab") === "make" && sp.get("step") === "mark"; const t0 = mk ? "queue" : tabFromSearch(window.location.search); urlTabPending.current = t0; setTab(t0); if (mk) setPlaceOpen(true); } // ★シフトの組み方の便: step=mark＝② の中の○×の反映 → ★まとめて入れて外す: 前の道（step=mark）は「シフト配置」の帯へ
+    if (sp.get("tab")) { const mk = sp.get("tab") === "make" && sp.get("step") === "mark"; const t0 = mk ? "queue" : tabFromSearch(window.location.search); urlTabPending.current = t0; setTab(t0); if (mk) setPlaceOpen(true); const at0 = sp.get("at"); if (at0 === "wait" || at0 === "short") { pendingAt.current = at0; setFixOpen(true); } } // ★シフトの組み方の便: step=mark＝② の中の○×の反映 → ★まとめて入れて外す: 前の道（step=mark）は「シフト配置」の帯へ
     // ★便 M-10（Agoora 確定 10/26 ⑧）: 勤怠／給与の「シフト無し出勤 → 当日追加配置」＝その日を今日タブで開き、追加モーダルを確定（confirmed）で開く（キャストは casts 読込後に選ぶ）
     const d0 = sp.get("date");
     if (d0 && /^\d{4}-\d{2}-\d{2}$/.test(d0)) { setTodayDate(d0); if (sp.get("add") === "1") { setAddDate(d0); setAddStatus("confirmed"); pendingAddCast.current = sp.get("cast"); setAddModal(true); } }
@@ -356,11 +357,18 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (urlTabPending.current && tab !== urlTabPending.current) return;
     urlTabPending.current = null;
     let next = searchOfTab(window.location.search, tab);
-    { const q = new URLSearchParams(next.startsWith("?") ? next.slice(1) : next); if (q.get("step") === "mark") q.delete("step"); q.delete("from"); q.delete("to"); /* ★まとめて入れて外す: 期間は帯の中の週の送り＝URL に書かない */ const t1 = q.toString(); next = t1 ? `?${t1}` : ""; } // ★シフトの組み方の便: 反映の段は step=mark（期間 from／to は段の中だけ）
+    { const q = new URLSearchParams(next.startsWith("?") ? next.slice(1) : next); if (q.get("step") === "mark") q.delete("step"); q.delete("from"); q.delete("to"); q.delete("at"); /* ★便 12: 送った後は URL から外す */ /* ★まとめて入れて外す: 期間は帯の中の週の送り＝URL に書かない */ const t1 = q.toString(); next = t1 ? `?${t1}` : ""; } // ★シフトの組み方の便: 反映の段は step=mark（期間 from／to は段の中だけ）
     if (next !== window.location.search) window.history.replaceState(null, "", `${window.location.pathname}${next}`);
   }, [tab]);
   // ★便 T-3（裁定281-4）: タブ切替で共有メッセージを消す（残留の解消＝1 箇所）
   useEffect(() => { setMsg(null); }, [tab]);
+  useEffect(() => { // ★便 12: ?at= の段が描かれるのを待って送る（読み込みの後に出るので、最大 8 秒まで 200ms ごとに見る）
+    if (!pendingAt.current || tab !== "queue") return;
+    const sel = pendingAt.current === "wait" ? "[data-shift-wait=\"1\"]" : "[data-shift-short-ahead-head=\"1\"]";
+    let n = 0;
+    const id = window.setInterval(() => { const el = document.querySelector(sel); n += 1; if (el) { el.scrollIntoView({ block: "start" }); pendingAt.current = null; window.clearInterval(id); } else if (n >= 40) { pendingAt.current = null; window.clearInterval(id); } }, 200);
+    return () => window.clearInterval(id);
+  }, [tab]);
   const [month, setMonth] = useState(bizToday.slice(0, 7)); // 'YYYY-MM'
   const [selDate, setSelDate] = useState(bizToday);
   // B-5②: 営業時間マスタ（行なし=未設定・判定なし。cast 0行だが本画面は staff 以上のみ到達）
@@ -1905,7 +1913,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         </section>
       )}
       {tab === "queue" && (!isManagerUp || fixOpen) && (
-      <section className="nox-cardtop" style={card}>
+      <section className="nox-cardtop" style={card} data-shift-wait="1">
         {(() => {
           const planned = waitShifts.filter((x) => x.status === "planned"); // ★下書き 12/8（食い違い 195）: 日を区切らず読んだ確認待ち
           const proposed = waitShifts.filter((x) => x.status === "proposed");

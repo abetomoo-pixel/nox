@@ -55,9 +55,9 @@ export function defaultWithholdingKindOf(s: { subject: "cast"; taxMode: string |
 /** ★裁定511-17（#185・2026-11-26 Agoora）: 契約区分（casts.employment）と税務の雇用区分（cast_tax_profiles.mode）は別々のまま＝詳細に両方を出す。
  *  その下の 1 行（税務の区分が無い・契約区分と違う・同じ）。給与の計算と源泉の既定は税務の区分で行う（collect.ts の taxByCast）。 */
 export function castTaxDiffNoteOf(taxMode: string | null | undefined, employment: string | null | undefined): string {
-  if (!taxMode) return "未登録のままでは給与を確定できません。「機密・税務情報」の税務設定で雇用区分を登録してください（「契約区分を変更」では入りません）";
+  if (!taxMode) return "未登録のままでは給与を確定できません。「権限・情報管理 › 機密情報」の税務設定で雇用区分を登録してください（「契約区分を変更」では入りません）";
   const emp = employment ?? "委託";
-  if (taxMode !== emp) return `契約区分（${employment ?? "未設定"}）と違います。給与の計算と源泉の既定は税務の区分（${taxMode}）で行います。直すときは「機密・税務情報」の税務設定で`;
+  if (taxMode !== emp) return `契約区分（${employment ?? "未設定"}）と違います。給与の計算と源泉の既定は税務の区分（${taxMode}）で行います。直すときは「権限・情報管理 › 機密情報」の税務設定で`;
   return "給与の計算と源泉の既定はこの区分で行います（「契約区分を変更」では変わりません）";
 }
 /** 保存値（null＝既定）→ 実際の区分（★0188: 旧 other_fee の保存値はフラグ true では other_204 と読む＝0188 ★3 の写しと同じ） */

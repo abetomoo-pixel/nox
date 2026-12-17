@@ -166,7 +166,7 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
   //   読取は feature_flags（RLS）・切替は flag_set（RPC 側でも owner 限定＝二重）。
   // ★裁定330（便 MC2）: 機能の公開は「店舗設定 ＞ 利用機能」（/master/store-profile?tab=features）へ移した＝ここにはタブを置かない（ページ上部に案内行）。
   tabs.push({
-    key: "secrets", label: "▰ 機密・税務情報",
+    key: "secrets", label: "▰ 機密情報", // ★便 12（相談役 12/17 23:06 の 3）: ナビの呼び名（権限・情報管理 › 機密情報）に揃えた
     node: <SensitiveTaxPanel casts={((casts ?? []) as { id: string; name: string; is_active: boolean }[]).map((c) => ({ id: c.id, name: sensitivePickerNameOf(c) }))}
       stores={(allStores ?? []) as { id: string; name: string }[]} isOwner={isOwner} isManager={role === "manager"} />, // ★F193-4: 店長にも機密の入力欄（0193）
   });

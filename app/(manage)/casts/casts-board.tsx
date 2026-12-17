@@ -907,7 +907,7 @@ export default function CastsBoard({
             {mig0201fOn()
               ? MYNUMBER_DISCARD_NOTE_0201F /* ★0201f（裁定483・499-3）: 言葉は「最後に報酬の支払いがあった年」 */
               : "退店日の翌年 1 月 1 日から一定の年数（いまは 7 年＝お店の運用の目安）が過ぎ、マイナンバーの登録が残っているキャスト。廃棄するかはオーナーが判断します。"}廃棄は
-            <Link href="/master/system" className="nox-link">機密・税務情報</Link>
+            <Link href="/master/system#secrets" className="nox-link" data-cast-link-secrets-discard="1">権限・情報管理 › 機密情報</Link>{/* ★便 12（相談役 12/17 23:06 の 3）: 字はナビの呼び名・行き先は機密情報のタブ（#secrets） */}
             でキャストを選んで行います（理由必須・元に戻せません）。
           </p>
           {discardCands === null ? (
@@ -1397,11 +1397,11 @@ export default function CastsBoard({
               </div>
               {/* ★機微情報の分離を明示（モックの .lockrow 逐語）＝この画面には出さない */}
               <div className="nox-lockrow">
-                本名・生年月日・マイナンバー等の機微情報は「機密・税務情報」（owner/manager 限定・閲覧ログ記録）でのみ扱います。この画面には表示しません。
+                本名・生年月日・マイナンバー等の機微情報は「権限・情報管理 › 機密情報」（owner/manager 限定・閲覧ログ記録）でのみ扱います。この画面には表示しません。
               </div>
               {/* ★裁定109: 機密・税務情報パネル（/master/system 搭載）への導線（閲覧は owner 限定＝パネル側で出し分け） */}
               <div className="nox-actions" style={{ marginTop: 8 }}>{/* ★便 M3 M-24: 末尾の遷移＝中央の副ボタン（文字リンクをやめる） */}
-                <Link href="/master/system" style={{ ...btnGhost, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-cast-link-secrets="1">機密・税務情報（システム設定）</Link>
+                <Link href="/master/system#secrets" style={{ ...btnGhost, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-cast-link-secrets="1">権限・情報管理 › 機密情報</Link>
               </div>
             </>
           )}
@@ -1518,7 +1518,7 @@ export default function CastsBoard({
                     </div>
                     <div className="nox-frow" data-cast-withholding-kind="1"><span className="k">源泉区分</span><span className="v">{WITHHOLDING_KIND_SHORT[withholdingKindOf(castWhKind[selCast.id] ?? null, defaultWithholdingKindOf({ subject: "cast", taxMode: castTaxMode[selCast.id] ?? emp ?? "委託" }))]}{(castWhKind[selCast.id] ?? null) === null ? "（既定）" : ""}
                       {mig0183On() && (taxRowOf?.castId === selCast.id && !taxRowOf.has
-                        ? <span data-cast-withholding-norow="1" style={{ display: "block", fontSize: 11, color: "var(--v2-muted)" }}>先に マスタ › 機密・税務情報 で税務情報を保存してください（保存すると区分を選べます）</span>/* ★184: 税務の行が無い人＝ボタンの代わりに案内（押してから「対象が見つかりません」で断るのをやめる） */
+                        ? <span data-cast-withholding-norow="1" style={{ display: "block", fontSize: 11, color: "var(--v2-muted)" }}>先に 権限・情報管理 › 機密情報 で税務情報を保存してください（保存すると区分を選べます）</span>/* ★184: 税務の行が無い人＝ボタンの代わりに案内（押してから「対象が見つかりません」で断るのをやめる） */
                         : <span style={{ display: "inline-block", marginLeft: 8 }}><SegSelect value={castWhKind[selCast.id] ?? ""} onChange={(v) => void saveCastKind(selCast.id, v)} disabled={busy} options={[["", "既定"] as const, ...withholdingKindChoices().map((k) => [k, WITHHOLDING_KIND_LABEL[k]] as const)]} ariaLabel="源泉区分（キャスト）" wrap /></span>)}</span></div>{/* ★M-82: 源泉区分＝ボタン群 ／ ★便 M3 M-21: 働き方＝契約区分＋源泉区分（人ごと・set_withholding_kind） */}
                     {mig0188On() && <p style={{ ...t.sub, margin: "0 0 4px" }} data-cast-withholding-note="1">{WITHHOLDING_KIND_SELECT_NOTE}</p>}
                     <div className="nox-frow"><span className="k">契約区分</span><span className="v">{emp ?? "未設定（委託として計算）"}{selCast.employment_valid_from ? <span style={{ fontSize: 11, color: "var(--v2-muted)", marginLeft: 6 }}>（{selCast.employment_valid_from} から）</span> : null}</span></div>
@@ -1940,7 +1940,7 @@ function RegisterForm({
         <div className="nox-field">
           <span className="lab">本名</span>
           <input value={realName} onChange={(e) => setRealName(e.target.value)} style={{ ...input, width: "100%" }} maxLength={80} />
-          <span className="hint">画面には出しません（機密・税務情報の扱い）。</span>
+          <span className="hint">画面には出しません（機密情報の扱い）。</span>
         </div>
         <div className="nox-field">
           <span className="lab">生年月日<span className="req">*</span></span>

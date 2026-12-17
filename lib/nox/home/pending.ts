@@ -69,7 +69,7 @@ export function wishGroupsOf(wishes: readonly { date: string }[], storeId: strin
   for (const w of wishes) {
     const key = w.date.slice(0, 7);
     const label = key.slice(0, 4) === thisYear ? `${Number(key.slice(5, 7))}月` : `${key.slice(0, 4)}年${Number(key.slice(5, 7))}月`;
-    const cur = m.get(key) ?? { key, label, n: 0, href: `/shift?store=${storeId}&tab=make&step=2&ym=${key}` };
+    const cur = m.get(key) ?? { key, label, n: 0, href: `/shift?store=${storeId}&tab=make&step=2&ym=${key}&at=wait` }; // ★便 12: 承認待ちの段まで送る
     cur.n += 1; m.set(key, cur);
   }
   return [...m.values()].sort((a, b) => a.key.localeCompare(b.key));

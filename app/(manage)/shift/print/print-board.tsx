@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import DatePicker from "@/components/ui/date-picker";
 import * as t from "@/lib/nox/ui/theme";
 import { bizDateOf, addDays } from "@/lib/nox/biz-date";
-import { markBoardHrefOf, markCastsOf, markItemsOf, markPrintHrefOf, markRangeFromSearch, weeksOf } from "@/lib/nox/shift/mark";
+import { markCastsOf, markItemsOf, markPrintHrefOf, markRangeFromSearch, weeksOf } from "@/lib/nox/shift/mark";
 import { useMarkData } from "../mark-data";
 import MarkGrid from "../mark-grid";
 
@@ -32,7 +32,7 @@ export default function PrintBoard({ storeId, storeName, cutoff, casts }: { stor
     <div className="nox-printpage" data-shift-print="1">
       <style>{`@media print { @page { size: A4 landscape; margin: 0; } .nox-printpage .nox-print { padding: 0 !important; border-radius: 0 !important; } .nox-printpage .nox-print-page { padding: 9mm 10mm; box-sizing: border-box; } }`}</style>{/* ★便 11（17:47 の 3）: @page の余白 0＝ブラウザの頭と足（URL・題名・日時・頁）を出さない・表は中の余白で紙の端から離す */}
       <div className="nox-noprint" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14 }}>
-        <h1 style={{ fontSize: 20, margin: "0 12px 0 0" }}>シフトの紙（○×を書く）</h1>
+        <h1 style={{ fontSize: 20, margin: "0 12px 0 0" }} data-print-title="1">シフトの表（<span className="num">{md(range.from)}〜{md(range.to)}</span>）</h1>{/* ★便 12（相談役 12/17 23:06 の 2）: ○× を反映の段は無い＝見出しは今の役の字（シフトの表＋期間）。帳票なので紙の上の字は消さない */}
         <span style={{ fontSize: 13, color: "var(--sub)" }}>期間</span>
         <DatePicker value={range.from} onChange={(v) => v && go(v, v > range.to ? v : range.to)} ariaLabel="期間の初め" width={150} />
         <span>〜</span>
@@ -40,7 +40,7 @@ export default function PrintBoard({ storeId, storeName, cutoff, casts }: { stor
         <label style={{ fontSize: 13, display: "inline-flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={withFixed} onChange={(e) => go(range.from, range.to, e.target.checked, withWishes)} />確定も載せる</label>
         <label style={{ fontSize: 13, display: "inline-flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={withWishes} onChange={(e) => go(range.from, range.to, withFixed, e.target.checked)} />希望も載せる</label>
         <button type="button" onClick={() => window.print()} style={t.btnGold} data-shift-print-go="1">印刷する</button>
-        <a href={markBoardHrefOf(range.from, range.to)} style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} data-print-to-mark="1">○×を画面に写す</a>
+        {/* ★便 12: 「○×を画面に写す」のリンクは消した（行き先の ○× を反映の段は無い＝シフト配置の帯に寄るだけで、期間も捨てていた） */}
       </div>
       {err && <p className="nox-noprint" style={{ color: "var(--danger)" }}>読めませんでした（{err}）</p>}
       {data && rows.length === 0 && <p className="nox-noprint" style={{ color: "var(--sub)" }}>この期間に載せる物がありません。</p>}
