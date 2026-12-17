@@ -193,7 +193,7 @@ const LATIN = /[A-Za-z]/;
     && !/const \{ data: (ls|dcs|ps|ns|aps|cs|cr) \} = await supabase/.test(lc));
   check("b6(c2-2) 入金の後、読み直しの間は入金済み・残額を「反映中…」（古い額を見せない）",
     rb.includes('export const PAY_REFRESHING_JA = "反映中…";') && rb.includes("if (!error) setPayRefreshing(true);") && rb.includes("try { await loadCheck(check.id); } finally { setPayRefreshing(false); }")
-    && (rb.match(/payRefreshing \? PAY_REFRESHING_JA : yen\(paidSum\)/g) ?? []).length === 2 && (rb.match(/payRefreshing \? PAY_REFRESHING_JA : yen\(remSum\)/g) ?? []).length === 2);
+    && (rb.match(/payRefreshing \? PAY_REFRESHING_JA : yen\(paidSum\)/g) ?? []).length === 1 && (rb.match(/payRefreshing \? PAY_REFRESHING_JA : yen\(remSum\)/g) ?? []).length === 1 /* ★見やすさ 1（12/18・案 a）: 上に貼りつく 1 行を無くした＝2→1。入金がある時の 3 行は !payRefreshing の時だけ出す（読み直しの間は今の小さい行の「反映中…」） */);
   const css = fs.readFileSync("app/globals.css", "utf8");
   check("b6(c6-1) /mine の勤怠の表は入れ物の幅（600px 以下）で 3 列に畳む（PC でも横に送らない）",
     css.includes("[data-mine-kintai] { container-type: inline-size; }") && css.includes("@container (max-width: 600px) { [data-mine-kintai] .nox-kintai-table .opt { display: none; }")

@@ -502,7 +502,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
         {/* ⑥ ハブ（④a-2 でピル化）: クリックでその分類に絞る（すべて／未分類つき）。
             カテゴリ0件の店は type 別へフォールバック（register のタイル分類と同じ判定）。
             ★分類の判定・件数・選択の挙動は④a から一切変えていない＝形だけをピルにした。 */}
-        <div className="nox-pillbar">
+        <div className="nox-pillbar" data-actions-exempt="絞り込みの札（選んでいる形＝セグメントと同じ役・見やすさ 1 の 12/18）">
           <button type="button" className={`nox-pill${selCat === "__all" ? " on" : ""}`} onClick={() => selectHub("__all")}>
             すべて<span className="n">{pool.length}</span>
           </button>
