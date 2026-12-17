@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import DatePicker from "@/components/ui/date-picker";
 import * as t from "@/lib/nox/ui/theme";
 import { bizDateOf, addDays } from "@/lib/nox/biz-date";
-import { MARK_STEP_TITLE, markBoardHrefOf, markCastsOf, markItemsOf, markPrintHrefOf, markRangeFromSearch, weeksOf } from "@/lib/nox/shift/mark";
+import { markBoardHrefOf, markCastsOf, markItemsOf, markPrintHrefOf, markRangeFromSearch, weeksOf } from "@/lib/nox/shift/mark";
 import { useMarkData } from "../mark-data";
 import MarkGrid from "../mark-grid";
 
@@ -40,7 +40,7 @@ export default function PrintBoard({ storeId, storeName, cutoff, casts }: { stor
         <label style={{ fontSize: 13, display: "inline-flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={withFixed} onChange={(e) => go(range.from, range.to, e.target.checked, withWishes)} />確定も載せる</label>
         <label style={{ fontSize: 13, display: "inline-flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={withWishes} onChange={(e) => go(range.from, range.to, withFixed, e.target.checked)} />希望も載せる</label>
         <button type="button" onClick={() => window.print()} style={t.btnGold} data-shift-print-go="1">印刷する</button>
-        <a href={markBoardHrefOf(range.from, range.to)} style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} data-print-to-mark="1">{MARK_STEP_TITLE}</a>
+        <a href={markBoardHrefOf(range.from, range.to)} style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} data-print-to-mark="1">○×を画面に写す</a>
       </div>
       {err && <p className="nox-noprint" style={{ color: "var(--danger)" }}>読めませんでした（{err}）</p>}
       {data && rows.length === 0 && <p className="nox-noprint" style={{ color: "var(--sub)" }}>この期間に載せる物がありません。</p>}

@@ -104,7 +104,6 @@ export const HELP_SPOT_WORDS: Readonly<Record<string, HelpWord>> = {
   "mine.drink_card": "使い方",
   "mine.store_decides": "説明",
   "mine.avail": "使い方",
-  "shift.place": "使い方",
   "shift.mark": "使い方",
   "shift.mark_o": "使い方",
   "shift.mark_x": "使い方",

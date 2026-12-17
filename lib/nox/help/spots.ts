@@ -6,7 +6,6 @@
 export const HELP_SPOTS: Readonly<Record<string, string | null>> = {
   "dashboard.dohan": "NX-0482", // ★字の便 3（12/15）: ⓘ を［？］に
   "shift.band_unset": "NX-0644", // ★便 7（相談役 12/17 08:32・表 J）: シフト作成の日の窓の「時間帯別の内訳は未設定」の［？］＝マニュアル用の CC が付けた NX-0644（qa/13）。字の便 3 では null（ⓘ のまま）だった
-  "shift.place": null, // ★便 11（相談役 12/17 17:50 の 3）: ② シフト配置の見出しの［？］（前の長い説明をここへ）＝記事はマニュアル用 CC
   "shift.mark": null, // ★シフトの組み方の便（相談役 12/17 13:31 の g-3）: ○×の反映の段の［？］＝記事はマニュアル用 CC（番号が入るまでは出ない）
   "shift.mark_o": null, // ★同: ［○を確定］の確かめの窓の細目
   "shift.mark_x": null, // ★同: ［×を外す］の確かめの窓の細目

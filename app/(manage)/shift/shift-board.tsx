@@ -29,7 +29,7 @@ import ShiftAddForm from "./shift-add-form";
 // ★裁定245-3: 一括確定の 62 件分割（純関数 chunkOf・shift_confirm_bulk の上限 0126）
 import { chunkOf } from "@/lib/nox/shift/gap";
 import MarkBoard from "./mark-board"; // ★シフトの組み方の便（相談役 12/17 13:31 の 3）: ○×の反映の段（?tab=make&step=mark）
-import { MARK_PRINT_TITLE, MARK_STEP_TITLE, markPrintHrefOf, markRangeOf } from "@/lib/nox/shift/mark";
+import { markPrintHrefOf, markRangeOf } from "@/lib/nox/shift/mark";
 import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, bizDateRange, addDays } from "@/lib/nox/biz-date";
@@ -1887,16 +1887,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       )}
       {(tab === "queue" || tab === "calendar") && isManagerUp && !markOpen && (
         <section className="nox-cardtop" style={card} data-shift-place-head="1">
-          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>{storeDecides ? "シフト配置" : "② シフト配置"}<HelpQ spot="shift.place">上で希望を処理し（承認／調整＝送り返し（本人確認）か確定／見送り）、下のカレンダーで足りない日に人を置きます。確定した時に本人へ通知が届き、マイページに出ます。自動配置はありません。</HelpQ></h2>{/* ★便 11（17:50 の 3）: 長い説明は［？］へ */}
-          {/* ★便 11（相談役 12/17 17:50 の 1）: ② の一番上に「紙で決める」の帯・番号つきの大きいボタン 2 つ（1280 は横・640 以下は縦で幅いっぱい） */}
-          <div style={{ border: "1px solid var(--line)", borderRadius: 12, padding: "12px 12px 14px", margin: "6px 0 12px", background: "var(--card2, #1a1a17)" }} data-shift-mark-entry="1" data-shift-paper-band="1">
-            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", margin: "0 0 8px" }} data-shift-paper-title="1">紙で決める</div>
-            <style>{`.nox-paper-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } @media (max-width: 640px) { .nox-paper-btns { grid-template-columns: 1fr; } }`}</style>
-            <div className="nox-paper-btns">
-              <a href={(() => { const r = markRangeOf(month, bizToday); return markPrintHrefOf(r.from, r.to, true, true); })()} style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", width: "100%", boxSizing: "border-box", color: "var(--ink)", fontSize: 15 }} data-shift-mark-print="1">① {MARK_PRINT_TITLE}</a>
-              <button type="button" style={{ ...t.btnSecondary48, width: "100%", color: "var(--ink)", fontSize: 15 }} onClick={() => setMarkOpen(true)} data-shift-mark-open="1">② {MARK_STEP_TITLE}</button>
-            </div>
+          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>{storeDecides ? "シフト配置" : "② シフト配置"}</h2>
+          <div className="nox-actions" style={{ justifyContent: "flex-start", margin: "0 0 10px" }} data-shift-mark-entry="1">{/* ★シフトの組み方の便: 多めに入れて紙で○×・画面で選んで確定／外す */}
+            <a href={(() => { const r = markRangeOf(month, bizToday); return markPrintHrefOf(r.from, r.to, true, true); })()} style={{ ...t.btnGhost, ...t.btnSm, textDecoration: "none" }} data-shift-mark-print="1">○×の紙を印刷</a>
+            <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setMarkOpen(true)} data-shift-mark-open="1">○×を反映</button>
           </div>
+          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>上で希望を処理し（承認／調整＝送り返し（本人確認）か確定／見送り）、下のカレンダーで足りない日に人を置きます。確定した時に本人へ通知が届き、マイページに出ます。自動配置はありません。</p>
           <h3 style={{ fontSize: 13, margin: "4px 0 6px" }} data-shift-short-ahead-head="1">これから {SHORT_DAYS_AHEAD} 日の不足日 <span className="num" style={{ color: shortAhead.length ? "var(--bad)" : "var(--sub)" }}>{shortAhead.length} 日</span></h3>
           <div style={{ display: "grid", gap: 6 }} data-shift-short-days="1">
             {shortAhead.map((ymd) => { const st = dayStat(ymd); return (

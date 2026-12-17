@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, addDays } from "@/lib/nox/biz-date";
 import { chunkOf } from "@/lib/nox/shift/gap";
 import { notifyConfirmed } from "@/lib/nox/people/notify";
-import { MARK_STEP_TITLE, markCastsOf, markConfirmTitleOf, markCountTextOf, markItemsOf, markPlanOf, markPrintHrefOf, markRangeFromSearch, markStoppedTextOf, nextMarkOf, weeksOf, type Mark } from "@/lib/nox/shift/mark";
+import { markCastsOf, markConfirmTitleOf, markCountTextOf, markItemsOf, markPlanOf, markPrintHrefOf, markRangeFromSearch, markStoppedTextOf, nextMarkOf, weeksOf, type Mark } from "@/lib/nox/shift/mark";
 import { useMarkData } from "./mark-data";
 import MarkGrid from "./mark-grid";
 
@@ -89,7 +89,7 @@ export default function MarkBoard({ storeId, cutoff, casts, canEdit, month, onBa
   return (
     <div data-mark-board="1">
       <style>{`.nox-mark-bar { bottom: 0; } @media (max-width: 899px) { .nox-mark-bar { bottom: var(--nox-bnav-h, 0px); } }`}</style>
-      <h2 style={{ fontSize: 17, margin: "0 0 4px" }} data-mark-title="1">{MARK_STEP_TITLE}</h2>
+      <h2 style={{ fontSize: 17, margin: "0 0 4px" }}>○×を反映</h2>
       <p style={{ fontSize: 14, color: "var(--ink)", margin: "0 0 10px" }} data-mark-lead="1">紙の○×を、表のマスを押して写します<HelpQ spot="shift.mark">マスを押すたびに ○ → × → 印なし の順に変わります。○は確定、×は外します。確定と休み希望のマスは押せません。</HelpQ></p>{/* ★15:33 c: 1 行に短く・細目は［？］ */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }} data-mark-range="1">
         <span style={{ fontSize: 13, color: "var(--ink)", fontWeight: 700 }}>期間</span>
