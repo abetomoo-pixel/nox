@@ -360,7 +360,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   }, [tab, markOpen]);
   // ★便 T-3（裁定281-4）: タブ切替で共有メッセージを消す（残留の解消＝1 箇所）
   const prevTabForMark = useRef(tab); // ★シフトの組み方の便: マウントの時（URL の step=mark で開いた直後）は閉じない＝タブが変わった時だけ
-  useEffect(() => { setMsg(null); if (prevTabForMark.current !== tab && tab !== "queue") setMarkOpen(false); prevTabForMark.current = tab; }, [tab]);
+  useEffect(() => { setMsg(null); }, [tab]);
+  useEffect(() => { if (prevTabForMark.current !== tab && tab !== "queue") setMarkOpen(false); prevTabForMark.current = tab; }, [tab]); // ★ms(2-3): 字を消す 1 行は前の形のまま・段を閉じるのは別の効果
   const [month, setMonth] = useState(bizToday.slice(0, 7)); // 'YYYY-MM'
   const [selDate, setSelDate] = useState(bizToday);
   // B-5②: 営業時間マスタ（行なし=未設定・判定なし。cast 0行だが本画面は staff 以上のみ到達）

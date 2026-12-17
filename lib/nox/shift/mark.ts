@@ -5,6 +5,7 @@
 //   ×：下・本＝shift_remove（採用から来た行は、消すと希望が pending に戻る＝続けて shift_wish_decide の見送り）・希＝shift_wish_decide の見送り（rejected で残す・問 g-2）。
 //   紙の○×は NOX に残さない（列を作らない）。mig なし。
 import { closedEffOf, needDowOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
+import { monthLastDayOf } from "@/lib/nox/month";
 
 export type MarkShiftRow = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; wish_id?: string | null };
 export type MarkWishRow = { id: string; cast_id: string; date: string; start_hm: string | null; end_hm: string | null; status: string; kind?: string | null };
@@ -112,8 +113,7 @@ export const markBoardHrefOf = (from: string, to: string): string => `/shift?tab
 /** 既定の期間＝表示中の月の、今日（営業日）から月末まで（今日が月より後なら月の初めから） */
 export function markRangeOf(month: string, bizToday: string): { from: string; to: string } {
   const first = `${month}-01`;
-  const [y, m] = month.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const last = monthLastDayOf(month); // ★x13h(1-2): 月の末日は lib/nox/month に寄せる
   const from = bizToday > first && bizToday <= last ? bizToday : first;
   return { from, to: last };
 }
@@ -124,3 +124,7 @@ export function markRangeFromSearch(sp: URLSearchParams, month: string, bizToday
   if (re.test(f) && re.test(t) && f <= t && ymdAdd(f, 62) >= t) return { from: f, to: t };
   return markRangeOf(month, bizToday);
 }
+
+/** ★相談役 12/17 15:33 の 1 b: 一番下の行の見出しと字（画面と印刷で同じ）。必要が決まっていない日は数だけ（例「2 人」） */
+export const MARK_TOTAL_LABEL = "入る人数／必要";
+export const markTotalTextOf = (have: number, need: number | null, closed: boolean): string => (closed ? "定休" : need === null ? `${have} 人` : `${have}／${need} 人`);

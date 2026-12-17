@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { dayCountOf, markCastsOf, markConfirmTitleOf, markCountTextOf, markItemsOf, markPlanOf, markRangeFromSearch, markRangeOf, markStoppedTextOf, markableOf, nextMarkOf, weekDaysOf, weeksOf, markPrintHrefOf, markBoardHrefOf, type MarkShiftRow, type MarkWishRow } from "../lib/nox/shift/mark";
+import { MARK_TOTAL_LABEL, markTotalTextOf, dayCountOf, markCastsOf, markConfirmTitleOf, markCountTextOf, markItemsOf, markPlanOf, markRangeFromSearch, markRangeOf, markStoppedTextOf, markableOf, nextMarkOf, weekDaysOf, weeksOf, markPrintHrefOf, markBoardHrefOf, type MarkShiftRow, type MarkWishRow } from "../lib/nox/shift/mark";
 
 let pass = 0;
 const fails: string[] = [];
@@ -71,11 +71,11 @@ check("sm(2-5) RPC は今ある 3 本だけ（新しい関数 0・mig なし）"
 check("sm(2-6) ○＝62 件ずつ確定・希は採用→その場で確定（採用＝即確定）・確定は本人へ知らせ（notifyConfirmed）", mb.includes("chunkOf(plan.confirmShiftIds, 62)") && /shift_wish_decide", \{ p_wish_id: w\.id, p_accept: true \}\);[\s\S]{0,200}shift_confirm_bulk", \{ p_shift_ids: \[sid\] \}/.test(mb) && mb.includes("await notifyConfirmed(supabase, fixedRows)"));
 check("sm(2-7) ×＝下・本は shift_remove・採用から来た行は続けて見送り（希望は rejected で残す）・希は見送り", /shift_remove", \{ p_id: s\.id \}\);[\s\S]{0,160}if \(s\.wishId\) \{ const \{ error: e2 \} = await supabase\.rpc\("shift_wish_decide", \{ p_wish_id: s\.wishId, p_accept: false \}\)/.test(mb) && mb.includes('supabase.rpc("shift_wish_decide", { p_wish_id: id, p_accept: false })'));
 check("sm(2-8) 途中で止まった時は字を出して表を読み直す・済んだ印だけ消す", mb.includes("markStoppedTextOf(r.total, r.done)") && mb.indexOf("await reload();") < mb.indexOf("markStoppedTextOf(r.total, r.done)") && mb.includes("if (!r.stop) setMarks((m) => { const n = { ...m }; for (const k of Object.keys(n)) if (n[k] === which) delete n[k]; return n; });"));
-check("sm(2-9) 反映の段の［？］は shift.mark（g-3＝入口は反映の段だけ・記事はマニュアル用 CC）", mb.includes('<HelpQ spot="shift.mark" />') && ["shift.mark", "shift.mark_o", "shift.mark_x"].every((k) => src("lib/nox/help/spots.ts").includes(`"${k}": null,`)));
+check("sm(2-9) 反映の段の［？］は shift.mark（g-3＝入口は反映の段だけ・記事はマニュアル用 CC）", mb.includes('<HelpQ spot="shift.mark">') && ["shift.mark", "shift.mark_o", "shift.mark_x"].every((k) => src("lib/nox/help/spots.ts").includes(`"${k}": null,`)));
 check("sm(2-10) マス＝確と休みは押せない（ボタンにしない）・押せるマスは 40px 以上・○は金・×は赤の線と取消線", mg.includes("if (!can) return <div") && mg.includes("minHeight: 40") && mg.includes('textDecoration: m === "x" ? "line-through" : "none"'));
 check("sm(2-11) 390 の表は横に送れる・名前の列は左に固定（画面だけ・紙は固定しない）", mg.includes('style={print ? {} : { overflowX: "auto", WebkitOverflowScrolling: "touch" }} data-mark-scroll="1"') && mg.includes('...(print ? {} : { position: "sticky", left: 0, zIndex: 1'));
 check("sm(2-12) 読むのは shifts／shift_wishes／staffing_needs／store_business_hours／store_special_days だけ（書く物 0・自店だけ）", (md.match(/\.from\("/g) ?? []).length === 5 && (md.match(/\.eq\("store_id", storeId\)/g) ?? []).length === 5 && !/\.(insert|update|upsert|delete)\(/.test(md) && !md.includes(".rpc("));
-check("sm(2-13) 純関数は DB を知らない（import は special-day だけ）", (mk.match(/^import /gm) ?? []).length === 1 && mk.includes('from "@/lib/nox/shift/special-day"') && !mk.includes("supabase"));
+check("sm(2-13) 純関数は DB を知らない（import は special-day と month だけ）", (mk.match(/^import /gm) ?? []).length === 2 && mk.includes('from "@/lib/nox/shift/special-day"') && mk.includes('from "@/lib/nox/month"') && !mk.includes("supabase"));
 
 // ── (3) 印刷の頁 ──
 const pp = src("app/(manage)/shift/print/page.tsx");
@@ -88,5 +88,14 @@ check("sm(3-6) 選ぶ欄は暗い器の中で見た目の既定を外す（webki
 check("sm(3-3) 帳票の扱い＝［？］を付けない・HelpQ 0", !pb.includes("HelpQ") && !pp.includes("HelpQ"));
 check("sm(3-4) 紙の頭＝店名・期間・印の意味・印刷の時刻／○×の枠は下・本・希だけ", pb.includes("{storeName} シフト {md(range.from)}〜{md(range.to)}") && pb.includes("{MARK_KIND_NOTE}・□ に ○ か × を書く") && mg.includes('{can && <span aria-hidden="true"'));
 
+// ★相談役 12/17 15:33 の 1 a〜f
+check("sm(4-1) a 名前は 2 行まで折り返す（「…」で切らない・390 でも）", mg.includes('WebkitLineClamp: 2') && mg.includes('data-mark-name="1"') && !/nameTd[^\n]*textOverflow: "ellipsis"/.test(mg));
+check("sm(4-2) b 一番下の行＝「入る人数／必要」・必要が無い日は数だけ・印刷も同じ字", MARK_TOTAL_LABEL === "入る人数／必要" && markTotalTextOf(2, null, false) === "2 人" && markTotalTextOf(1, 4, false) === "1／4 人" && markTotalTextOf(0, 4, true) === "定休"
+  && mg.includes("{MARK_TOTAL_LABEL}</td>") && mg.includes("{markTotalTextOf(x.have, x.need, x.closed)}") && !mg.includes("確＋下／要"));
+check("sm(4-3) c 凡例と下の帯の数は濃く 14px・頭の説明は 1 行・細目は［？］", /data-mark-legend="1">\{MARK_KIND_NOTE\}/.test(mb) && /fontSize: 14, color: "var\(--ink\)", fontWeight: 700[^}]*\}\} data-mark-count="1"/.test(mb)
+  && mb.includes("紙の○×を、表のマスを押して写します<HelpQ spot=\"shift.mark\">") && !mb.includes("押すたびに ○ → × → 印なし の順に変わります。</p>"));
+check("sm(4-4) d 印刷と戻るはボタン（文字のリンクにしない）・390 は 2 つを半分ずつ", mb.includes('data-mark-btns="1"') && mb.includes('gridTemplateColumns: "repeat(2, minmax(0, 1fr))"') && mb.includes('data-mark-print="1">この期間の紙を印刷</a>') && !/className="nox-link"/.test(mb) && !/className="nox-link"/.test(pb));
+check("sm(4-5) e 下の帯は sticky（本文の列の中＝1280 で左のメニューに重ねない）・fixed は使わない", mb.includes('className="nox-mark-bar" style={{ position: "sticky"') && !mb.includes('position: "fixed"') && mb.includes("@media (max-width: 899px) { .nox-mark-bar { bottom: var(--nox-bnav-h, 0px); } }"));
+check("sm(4-6) f 印刷の字は全部黒（希望も灰にしない）・行を高く・□ は 26px", !mg.includes('"#666"') && mg.includes('color: "#000", fontWeight: 700, height: 44') && mg.includes('width: 26, height: 26, border: "1.5px solid #000"') && pb.includes('fontSize: 12, fontWeight: 700, color: "#000"'));
 if (fails.length) { console.error(`✗ verify:nox-shift-mark 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-shift-mark OK (${pass} checks)`);

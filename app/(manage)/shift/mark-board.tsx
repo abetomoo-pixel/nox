@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import Modal from "@/components/ui/modal";
 import DatePicker from "@/components/ui/date-picker";
 import HelpQ from "@/components/nox/help/help-q";
+import { Message } from "@/components/ui/toast";
 import * as t from "@/lib/nox/ui/theme";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, addDays } from "@/lib/nox/biz-date";
@@ -27,7 +28,7 @@ export default function MarkBoard({ storeId, cutoff, casts, canEdit, month, onBa
   const [marks, setMarks] = useState<Record<string, Mark>>({});
   const [ask, setAsk] = useState<"o" | "x" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ kind: "success" | "warn"; text: string } | null>(null);
   const items = useMemo(() => (data ? markItemsOf(data.shifts, data.wishes, range.from, range.to, { withFixed: true, withWishes: true }) : []), [data, range.from, range.to]);
   const rows = useMemo(() => markCastsOf(casts, items), [casts, items]);
   const weeks = useMemo(() => weeksOf(range.from, range.to), [range.from, range.to]);
@@ -82,33 +83,36 @@ export default function MarkBoard({ storeId, cutoff, casts, canEdit, month, onBa
     onDone();
     if (!r.stop) setMarks((m) => { const n = { ...m }; for (const k of Object.keys(n)) if (n[k] === which) delete n[k]; return n; }); // 途中で止まった時は印を残す（済んだ物は読み直しで押せないマスか消えた行になる＝重ねて押されない）
     setBusy(false); setAsk(null);
-    setMsg(r.stop ? markStoppedTextOf(r.total, r.done) : which === "o" ? `○ ${r.done} 件を確定しました` : `× ${r.done} 件を外しました`);
+    setMsg(r.stop ? { kind: "warn", text: markStoppedTextOf(r.total, r.done) } : { kind: "success", text: which === "o" ? `○ ${r.done} 件を確定しました` : `× ${r.done} 件を外しました` });
   }
 
   return (
-    <div style={{ paddingBottom: 150 }} data-mark-board="1">
+    <div data-mark-board="1">
+      <style>{`.nox-mark-bar { bottom: 0; } @media (max-width: 899px) { .nox-mark-bar { bottom: var(--nox-bnav-h, 0px); } }`}</style>
       <h2 style={{ fontSize: 17, margin: "0 0 4px" }}>○×を反映</h2>
-      <p style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 10px" }}>紙に付けた○×を、表のマスを押して写します。押すたびに ○ → × → 印なし の順に変わります。</p>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <span style={{ fontSize: 13, color: "var(--sub)" }}>期間</span>
+      <p style={{ fontSize: 14, color: "var(--ink)", margin: "0 0 10px" }} data-mark-lead="1">紙の○×を、表のマスを押して写します<HelpQ spot="shift.mark">マスを押すたびに ○ → × → 印なし の順に変わります。○は確定、×は外します。確定と休み希望のマスは押せません。</HelpQ></p>{/* ★15:33 c: 1 行に短く・細目は［？］ */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }} data-mark-range="1">
+        <span style={{ fontSize: 13, color: "var(--ink)", fontWeight: 700 }}>期間</span>
         <DatePicker value={range.from} onChange={(v) => v && go(v, v > range.to ? v : range.to)} ariaLabel="期間の初め" width={150} />
         <span>〜</span>
         <DatePicker value={range.to} onChange={(v) => v && go(v < range.from ? v : range.from, v)} min={range.from} max={addDays(range.from, 62)} ariaLabel="期間の終わり" width={150} />
-        <a href={markPrintHrefOf(range.from, range.to, true, true)} className="nox-link" style={{ fontSize: 13 }}>この期間の紙を印刷</a>
-        <button type="button" className="nox-link" onClick={onBack} style={{ fontSize: 13, background: "none", border: 0, padding: 0, cursor: "pointer" }} data-mark-back="1">シフト配置へ戻る</button>
-        <span style={{ marginLeft: "auto" }}><HelpQ spot="shift.mark" /></span>
       </div>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>{MARK_KIND_NOTE}。確と休み希望は押せません。</p>
+      {/* ★15:33 d: 文字のリンクをやめボタンに（390 は 2 つを半分ずつ・期間の欄とは別の行） */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, maxWidth: 520, marginBottom: 10 }} data-mark-btns="1">
+        <a href={markPrintHrefOf(range.from, range.to, true, true)} style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box", width: "100%" }} data-mark-print="1">この期間の紙を印刷</a>
+        <button type="button" onClick={onBack} style={{ ...t.btnSecondary48, width: "100%" }} data-mark-back="1">シフト配置へ戻る</button>
+      </div>
+      <p style={{ fontSize: 14, color: "var(--ink)", fontWeight: 600, margin: "0 0 10px" }} data-mark-legend="1">{MARK_KIND_NOTE}</p>{/* ★15:33 c: 凡例は濃く読める大きさ */}
       {err && <p style={{ color: "var(--danger)" }}>読めませんでした（{err}）</p>}
-      {msg && <p role="status" style={{ fontSize: 14, fontWeight: 700, margin: "0 0 10px" }} data-mark-msg="1">{msg}</p>}
+      {msg && <Message kind={msg.kind} style={{ marginBottom: 10 }} className="nox-mark-msg">{msg.text}</Message>}{/* ★ms(2-1): メッセージは共通部品 */}
       {data && rows.length === 0 && <p style={{ color: "var(--sub)" }}>この期間に下書き・確認待ち・確定・希望がありません。</p>}
       {data && rows.length > 0 && (
         <MarkGrid mode="mark" weeks={weeks} casts={rows} items={items} marks={marks} onToggle={canEdit ? (k) => setMarks((m) => ({ ...m, [k]: nextMarkOf(m[k] ?? "") })) : undefined}
           needs={data.needs} closedDows={data.closedDows} specials={data.specials} />
       )}
       {canEdit && (
-        <div style={{ position: "fixed", left: 0, right: 0, bottom: "var(--nox-bnav-h, 0px)", zIndex: 30, background: "var(--card, #11110f)", borderTop: "1px solid var(--line)", padding: "10px 12px" }} data-mark-bar="1">
-          <p className="num" style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", textAlign: "center" }} data-mark-count="1">{markCountTextOf(plan)}</p>
+        <div className="nox-mark-bar" style={{ position: "sticky", zIndex: 30, background: "var(--card, #11110f)", borderTop: "1px solid var(--line)", padding: "10px 12px", marginTop: 12 }} data-mark-bar="1">{/* ★15:33 e: fixed をやめ sticky＝本文の列の中だけ（1280 で左のメニューに重ねない） */}
+          <p className="num" style={{ fontSize: 14, color: "var(--ink)", fontWeight: 700, margin: "0 0 8px", textAlign: "center" }} data-mark-count="1">{markCountTextOf(plan)}</p>
           <div className="nox-actions" style={{ maxWidth: 560, margin: "0 auto" }}>
             <button type="button" disabled={busy || plan.o.total === 0} onClick={() => setAsk("o")} style={{ ...t.btnPrimary56, flex: "2 1 220px", width: "auto", opacity: plan.o.total === 0 ? 0.45 : 1 }} data-mark-go="o">○を確定</button>
             <button type="button" disabled={busy || plan.x.total === 0} onClick={() => setAsk("x")} style={{ ...t.btnSecondary48, flex: "1 1 140px", opacity: plan.x.total === 0 ? 0.45 : 1 }} data-mark-go="x">×を外す</button>

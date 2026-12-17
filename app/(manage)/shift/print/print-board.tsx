@@ -40,13 +40,13 @@ export default function PrintBoard({ storeId, storeName, cutoff, casts }: { stor
         <label style={{ fontSize: 13, display: "inline-flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={withFixed} onChange={(e) => go(range.from, range.to, e.target.checked, withWishes)} />確定も載せる</label>
         <label style={{ fontSize: 13, display: "inline-flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={withWishes} onChange={(e) => go(range.from, range.to, withFixed, e.target.checked)} />希望も載せる</label>
         <button type="button" onClick={() => window.print()} style={t.btnGold} data-shift-print-go="1">印刷する</button>
-        <a href={markBoardHrefOf(range.from, range.to)} className="nox-link" style={{ fontSize: 13 }}>○×を画面に写す</a>
+        <a href={markBoardHrefOf(range.from, range.to)} style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} data-print-to-mark="1">○×を画面に写す</a>
       </div>
       {err && <p className="nox-noprint" style={{ color: "var(--danger)" }}>読めませんでした（{err}）</p>}
       {data && rows.length === 0 && <p className="nox-noprint" style={{ color: "var(--sub)" }}>この期間に載せる物がありません。</p>}
       {data && rows.length > 0 && (
         <div className="nox-print" style={{ background: "#fff", color: "#000", padding: 12, borderRadius: 8 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 11, marginBottom: 6 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 12, fontWeight: 700, color: "#000", marginBottom: 8 }}>
             <b style={{ fontSize: 14 }}>{storeName} シフト {md(range.from)}〜{md(range.to)}</b>
             <span>{MARK_KIND_NOTE}・□ に ○ か × を書く ／ 印刷 {printedAt}</span>
           </div>
