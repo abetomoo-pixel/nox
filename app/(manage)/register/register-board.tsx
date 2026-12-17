@@ -4720,7 +4720,7 @@ export default function RegisterBoard({
                           data-remove-ext-v2={(mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) || (check.ext_rule_ver === 2 && extLinkedOf(l, exts)) ? "1" : undefined}
                           data-remove-blocked={mig0283On() ? (removeBlockedByCopyOf(l, copies, paidGroupSet) ?? "") : undefined}
                           title={lineGate(l.pay_group) ? (mig0281On() ? LEAVE_REMOVE_PAID_JA : "入金後の訂正は取消（void）で") : mig0283On() ? ({ "group paid": LEAVE_REMOVE_COPY_PAID_JA, "time line": LEAVE_REMOVE_COPY_TIME_JA } as Record<string, string>)[removeBlockedByCopyOf(l, copies, paidGroupSet) ?? ""] ?? (((check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) || (check.ext_rule_ver === 2 && extLinkedOf(l, exts)) ? EXT_V2_REMOVE_JA : "") : ""}
-                          style={{ ...btnLight, padding: "2px 8px", fontSize: 14, color: "var(--danger)", border: "1.5px solid var(--danger)", fontWeight: 800 }} data-line-del="1" /* ★見やすさ 1（色の決まり）: 削除は赤い枠＋赤い字 */
+                          style={{ ...btnLight, padding: "2px 8px", fontSize: 14, color: "var(--danger)", border: "1.5px solid var(--danger)", fontWeight: 800, whiteSpace: "nowrap" }} data-line-del="1" /* ★見やすさ 1（色の決まり）: 削除は赤い枠＋赤い字 */
                         >
                           削除
                         </button>
