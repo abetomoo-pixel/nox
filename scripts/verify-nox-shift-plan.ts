@@ -49,7 +49,7 @@ check("sp(1-3) 時刻は 5 字・× シフトなしは外した時の時刻を�
 check("sp(1-4) 上の段＝本人の希望（出勤は時刻・休み・見送り済みは出さない）", wishTextOf(at("a", "2026-12-14").wish) === "本人希望 20:00〜26:00" && wishTextOf(at("b", "2026-12-15").wish) === "本人希望 休み"
   && at("a", "2026-12-18").wish === null);
 check("sp(1-5) 言葉は略さない（足し3 の 3 節の表）", PLACE_WORD.draft === "出勤（下書き）" && PLACE_WORD.fixed === "出勤（確定）" && PLACE_WORD.excluded === "× シフトなし" && PLACE_WORD.ask === "相談"
-  && PLACE_WORD.proposed === "本人の確認待ち" && PLACE_WORD.empty === "＋");
+  && PLACE_WORD.proposed === "確認待ち" /* ★B-4: 前は「本人の確認待ち」 */ && PLACE_WORD.empty === "＋");
 check("sp(1-6) 押せるのは確定のほか・［直す］は下書き・相談・確認待ちだけ", !placePressableOf("fixed") && placePressableOf("draft") && placePressableOf("excluded") && placePressableOf("empty")
   && placeEditableOf("draft") && placeEditableOf("ask") && placeEditableOf("proposed") && !placeEditableOf("fixed") && !placeEditableOf("excluded") && !placeEditableOf("empty"));
 const needs = [{ dow: 1, required: 3 }, { dow: 1, required: 2 }, { dow: 2, required: 1 }];
@@ -106,7 +106,8 @@ const rpcs = [...new Set([...pb.matchAll(/supabase\.rpc\("([a-z_]+)"/g)].map((m)
 check("sp(3-3) 使う RPC＝今ある 4 本と 0355 の 2 本だけ", JSON.stringify(rpcs) === JSON.stringify(["shift_bulk_set_daily", "shift_plan_confirm", "shift_plan_marks_set", "shift_remove", "shift_set", "shift_wish_decide"]), rpcs);
 check("sp(3-4) 外す＝印を先に書いてから下書きを消す（消せない時は印を戻す）", /shift_plan_marks_set[^\n]*mark: "excluded"[\s\S]{0,200}shift_remove/.test(pb) && pb.includes("下書きが消せなかった＝印を元に戻す"));
 check("sp(3-5) 確定＝62 件ずつ・本人に知らせ・外した日の希望は見送り", pb.includes("chunkOf(ids, 62)") && pb.includes("notifyConfirmed(") && pb.includes('rpc("shift_wish_decide", { p_wish_id: wid, p_accept: false })'));
-check("sp(3-6) 下の帯＝数・主のボタン 1 つ（btnPrimary56）・知らせの 1 行・sticky", pb.includes("planDraftCountTextOf(confirmIds.length)") && pb.includes("...t.btnPrimary56, opacity: confirmIds.length === 0") && pb.includes("{PLAN_CONFIRM_NOTE}") && pb.includes('position: "sticky"'));
+check("sp(3-6) 下の帯＝数・主のボタン 1 つ（btnPrimary56）・sticky・知らせの 1 行は確かめの窓だけ（★B-6）", pb.includes("planDraftCountTextOf(confirmIds.length)") && pb.includes("...t.btnPrimary56, opacity: confirmIds.length === 0") && (pb.match(/\{PLAN_CONFIRM_NOTE\}/g) ?? []).length === 1 && pb.includes('fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 14px" }}>{PLAN_CONFIRM_NOTE}') && pb.includes('position: "sticky"'));
+check("sp(3-14) ★B（相談役 12/17 20:36）: 中の番号の段が無い・前後の週は折らない・本人希望の段は同じ高さ・細い字と薄い字が無い", !pb.includes("data-plan-steps") && !pb.includes("PLAN_STEPS") && (pb.match(/data-plan-(prev|next)="1"/g) ?? []).length === 2 && /‹ 前の週/.test(pb) && pb.includes(".nox-plan-wlabel { grid-column: 1 / -1") && (pb.match(/minHeight: 40, marginBottom: 4/g) ?? []).length === 2 && !/fontWeight: [1-5]00\b/.test(pb) && !pb.includes('color: "var(--sub)"'), (pb.match(/color: "var\(--sub\)"/g) ?? []).length);
 check("sp(3-7) ［直す］の窓＝時刻・相談は［出勤にする］（ask_in）", pb.includes('data-plan-edit-in="1">出勤にする') && pb.includes('mark: "ask_in"'));
 check("sp(3-8) 390＝7 日のチップとカード・1280＝表（同じ列の幅 108／118）", pb.includes("data-plan-chip") && pb.includes("data-plan-card") && pb.includes("width: 108 + 118 * 7") && pb.includes("@media (max-width: 899px)"));
 check("sp(3-9) 印刷は小さい［この週を印刷］1 つ（紙の頁は残す）", (pb.match(/data-plan-print/g) ?? []).length === 1 && pb.includes("markPrintHrefOf(days[0], days[6], true, true)"));

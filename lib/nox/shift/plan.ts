@@ -23,7 +23,7 @@ export const PLACE_WORD: Readonly<Record<PlaceState, string>> = {
   fixed: "出勤（確定）",
   excluded: "× シフトなし",
   ask: "相談",
-  proposed: "本人の確認待ち",
+  proposed: "確認待ち", // ★B-4（相談役 12/17 20:36）: 前は「本人の確認待ち」＝マスの中で 2 行に折れた
   empty: "＋",
 };
 /** 押せるか（確定は押せない・定休日は画面の側で押せない） */

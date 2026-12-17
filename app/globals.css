@@ -2792,6 +2792,8 @@ body {
 .nox-steps button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--sub); text-align: left; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 48px; }
 .nox-steps button .num { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
 .nox-steps button.on { background: var(--gold); border-color: var(--gold); color: #141210; }
+/* ★B-3（相談役 12/17 20:36）: 選んでいる金の地の上の字が読めなかった＝濃い字・太字（#141210 と --gold は比 9 以上）・字 16px・丸の番号 14px 以上 */
+.nox-steps button { font-size: 16px; } .nox-steps button .num { font-size: 14px; width: 28px; height: 28px; } .nox-steps button.on, .nox-steps button.on span { color: #141210; font-weight: 800; opacity: 1; }
 .nox-steps button.on .num { background: #141210; border-color: #141210; color: var(--gold); }
 .nox-steps .nox-tabcnt { margin-left: auto; }
 @media (max-width: 899px) { .nox-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
