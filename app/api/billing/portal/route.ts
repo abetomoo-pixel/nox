@@ -10,6 +10,9 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const ctx = await requireOwner();
   if (ctx instanceof NextResponse) return ctx;
+  // ★相談役 12/17 14:15 の 2 の b: NOX 用のポータル設定（env）が無い時は Stripe を呼ばずに止める（何も渡さないと BANZEN と共有の既定の設定で開く＝解約・プランの変更が出る恐れ）
+  const portalConfig = process.env.STRIPE_PORTAL_CONFIG_NOX;
+  if (!portalConfig) return NextResponse.json({ error: "お支払い管理は準備中です" }, { status: 503 });
 
   const admin = createAdminClient();
   const { data: billing } = await admin
@@ -22,7 +25,7 @@ export async function POST(req: Request) {
   const session = await stripe.billingPortal.sessions.create({
     customer: customerId,
     return_url: `${origin}/billing`,
-    ...(process.env.STRIPE_PORTAL_CONFIG_NOX ? { configuration: process.env.STRIPE_PORTAL_CONFIG_NOX } : {}), // ★裁定479 の 4: NOX 用のポータル設定（支払方法と請求書の履歴だけ）＝作成は相談役の承認後
+    configuration: portalConfig, // ★裁定479 の 4: NOX 用のポータル設定（支払方法と請求書の履歴だけ）＝無い時は上で 503
   });
   return NextResponse.json({ ok: true, url: session.url });
 }

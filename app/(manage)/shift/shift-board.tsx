@@ -28,6 +28,8 @@ import CastPicker from "@/components/nox/cast-picker";
 import ShiftAddForm from "./shift-add-form";
 // ★裁定245-3: 一括確定の 62 件分割（純関数 chunkOf・shift_confirm_bulk の上限 0126）
 import { chunkOf } from "@/lib/nox/shift/gap";
+import MarkBoard from "./mark-board"; // ★シフトの組み方の便（相談役 12/17 13:31 の 3）: ○×の反映の段（?tab=make&step=mark）
+import { markPrintHrefOf, markRangeOf } from "@/lib/nox/shift/mark";
 import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, bizDateRange, addDays } from "@/lib/nox/biz-date";
@@ -338,11 +340,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
    // queue=希望の審査（承認待ち・件数バッジ） / roster=確定シフト一覧
   const [tab, setTab] = useState<ShiftTab>("today"); // ★裁定406→★裁定589: 5 キー（build／publish は外した）。初期値は URL（?tab=make&step=n）から mount 後に
   const pendingAddCast = useRef<string | null>(null); // ★便 M-10: ?cast＝casts の読込後に追加モーダルのキャストへ
+  const [markOpen, setMarkOpen] = useState(false); // ★シフトの組み方の便: ○×の反映の段（② の中・URL は step=mark）
   const urlTabPending = useRef<ShiftTab | null>(null); // URL から読んだキーが state に反映されるまで URL に書かない（dev StrictMode の二重 effect で ?tab=today に戻る事故の防止）
   useEffect(() => {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
-    if (sp.get("tab")) { const t0 = tabFromSearch(window.location.search); urlTabPending.current = t0; setTab(t0); }
+    if (sp.get("tab")) { const mk = sp.get("tab") === "make" && sp.get("step") === "mark"; const t0 = mk ? "queue" : tabFromSearch(window.location.search); urlTabPending.current = t0; setTab(t0); if (mk) setMarkOpen(true); } // ★シフトの組み方の便: step=mark＝② の中の○×の反映
     // ★便 M-10（Agoora 確定 10/26 ⑧）: 勤怠／給与の「シフト無し出勤 → 当日追加配置」＝その日を今日タブで開き、追加モーダルを確定（confirmed）で開く（キャストは casts 読込後に選ぶ）
     const d0 = sp.get("date");
     if (d0 && /^\d{4}-\d{2}-\d{2}$/.test(d0)) { setTodayDate(d0); if (sp.get("add") === "1") { setAddDate(d0); setAddStatus("confirmed"); pendingAddCast.current = sp.get("cast"); setAddModal(true); } }
@@ -351,11 +354,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (typeof window === "undefined") return;
     if (urlTabPending.current && tab !== urlTabPending.current) return;
     urlTabPending.current = null;
-    const next = searchOfTab(window.location.search, tab);
+    let next = searchOfTab(window.location.search, tab);
+    { const q = new URLSearchParams(next.startsWith("?") ? next.slice(1) : next); if (markOpen && tab === "queue") q.set("step", "mark"); else { q.delete("from"); q.delete("to"); } const t1 = q.toString(); next = t1 ? `?${t1}` : ""; } // ★シフトの組み方の便: 反映の段は step=mark（期間 from／to は段の中だけ）
     if (next !== window.location.search) window.history.replaceState(null, "", `${window.location.pathname}${next}`);
-  }, [tab]);
+  }, [tab, markOpen]);
   // ★便 T-3（裁定281-4）: タブ切替で共有メッセージを消す（残留の解消＝1 箇所）
-  useEffect(() => { setMsg(null); }, [tab]);
+  useEffect(() => { setMsg(null); if (tab !== "queue") setMarkOpen(false); }, [tab]);
   const [month, setMonth] = useState(bizToday.slice(0, 7)); // 'YYYY-MM'
   const [selDate, setSelDate] = useState(bizToday);
   // B-5②: 営業時間マスタ（行なし=未設定・判定なし。cast 0行だが本画面は staff 以上のみ到達）
@@ -1876,9 +1880,16 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         </section>
       ); })()}
       {/* ★裁定406 配置の頭 ★裁定589・590 Q9（12/7 夜・R2a）: 期間の切替と「④ 公開シフトへ」は外した。代わりに「これから 14 日の不足日」（旧 ④ の不足日＝期間ごと）を置く。承認リストと月カレンダーは従来の queue／calendar パネル */}
-      {(tab === "queue" || tab === "calendar") && isManagerUp && (
+      {markOpen && tab === "queue" && isManagerUp && (/* ★シフトの組み方の便（相談役 12/17 13:31 の 3）: ○×の反映の段＝この段の間は ② の中身を出さない */
+        <MarkBoard storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} month={month} onBack={() => setMarkOpen(false)} onDone={() => void load()} />
+      )}
+      {(tab === "queue" || tab === "calendar") && isManagerUp && !markOpen && (
         <section className="nox-cardtop" style={card} data-shift-place-head="1">
           <h2 style={{ ...secTitle, margin: "0 0 4px" }}>{storeDecides ? "シフト配置" : "② シフト配置"}</h2>
+          <div className="nox-actions" style={{ justifyContent: "flex-start", margin: "0 0 10px" }} data-shift-mark-entry="1">{/* ★シフトの組み方の便: 多めに入れて紙で○×・画面で選んで確定／外す */}
+            <a href={(() => { const r = markRangeOf(month, bizToday); return markPrintHrefOf(r.from, r.to, true, true); })()} style={{ ...t.btnGhost, ...t.btnSm, textDecoration: "none" }} data-shift-mark-print="1">○×の紙を印刷</a>
+            <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setMarkOpen(true)} data-shift-mark-open="1">○×を反映</button>
+          </div>
           <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>上で希望を処理し（承認／調整＝送り返し（本人確認）か確定／見送り）、下のカレンダーで足りない日に人を置きます。確定した時に本人へ通知が届き、マイページに出ます。自動配置はありません。</p>
           <h3 style={{ fontSize: 13, margin: "4px 0 6px" }} data-shift-short-ahead-head="1">これから {SHORT_DAYS_AHEAD} 日の不足日 <span className="num" style={{ color: shortAhead.length ? "var(--bad)" : "var(--sub)" }}>{shortAhead.length} 日</span></h3>
           <div style={{ display: "grid", gap: 6 }} data-shift-short-days="1">
@@ -1890,7 +1901,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           </div>
         </section>
       )}
-      {tab === "queue" && (
+      {tab === "queue" && !markOpen && (
       <section className="nox-cardtop" style={card}>
         {(() => {
           const planned = waitShifts.filter((x) => x.status === "planned"); // ★下書き 12/8（食い違い 195）: 日を区切らず読んだ確認待ち
@@ -2108,7 +2119,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             配置ルールの「優先順位」seg（shift_rules は max_consec_days・min_month_min の2列のみ）／
             「AI最適化」の語（実体は説明可能な貪欲法＝裁定④の2鍵）。 */}
       {/* ★裁定589-b・590 Q8（12/7 夜・R2a）: ④ 公開シフト（期間の切替・キャストに公開する・赤の「まだ公開していません」・作成中に戻す・締切を延ばす＝裁定574・不足日）は外した＝公開の段が無い。不足日は配置の頭の「これから 14 日」へ */}
-      {(tab === "calendar" || tab === "queue") && (
+      {(tab === "calendar" || tab === "queue") && !markOpen && (
         <div>
           <section className="nox-cardtop" style={card} data-shift-place-cal="1">
             {/* ★便 SH-UI-c2 C2-18 ⑤: 「配置を組む」（月カレンダー ⇄ スタッフ別・＋ キャスト別にまとめて追加）は ① から ③ へ */}

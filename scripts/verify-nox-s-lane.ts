@@ -191,7 +191,7 @@ console.log("s4(DB) transport.mode／set_store_okuri_mode の 4 値／RPC の 'o
     sb.includes('const offOnly = (id: string) => resolveWishMode(casts.find((c) => c.id === id)?.shift_request_mode, storeMode) === "off_only";') && sb.includes("not: ids.filter((id) => !by.has(id) && !offOnly(id))") && sb.includes("noOff: ids.filter((id) => !by.has(id) && offOnly(id))")
     && sb.includes('data-shift-no-off-wish="1"') && sb.includes(">休みの希望なし</h3>") && sb.includes('data-shift-not-submitted="1"'));
   check("shb(5) ② シフト配置＝配置の頭（期間の切替と「④ 公開シフトへ」は無い）・承認リスト（queue）と月カレンダー（旧 calendar）は ② の中・④ 公開シフト（キャストに公開する）は無い・不足日＝これから 14 日（required>assigned・「この日に配置する」）",
-    sb.includes('data-shift-place-head="1"') && !sb.includes('data-shift-go-publish="1"') && sb.includes('(tab === "calendar" || tab === "queue") && (') && !sb.includes('data-shift-publish-btn="1"')
+    sb.includes('data-shift-place-head="1"') && !sb.includes('data-shift-go-publish="1"') && sb.includes('(tab === "calendar" || tab === "queue") && !markOpen && (') /* ★シフトの組み方の便（12/17） */ && !sb.includes('data-shift-publish-btn="1"')
     && !sb.includes('{pub ? "公開済み" : "キャストに公開する"}') && sb.includes('data-shift-short-days="1"') && sb.includes("const shortAhead = shortDaysAheadOf(bizToday, dayStat);") && src("lib/nox/shift/cal-cell.ts").includes("st.required > 0 && st.assigned < st.required") && sb.includes(">この日に配置する</button>"));
   // ★下書き 12/10（食い違い 197・相談役 12/10 の決め (B)）: 月の集計の不足日の札は 1 本の定数（字は 1 字も変えない）・描く所は NoteParts（分け方の決まり_1210 の 3 節の本文）
   const cc197 = src("lib/nox/shift/cal-cell.ts");
