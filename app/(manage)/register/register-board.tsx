@@ -4390,17 +4390,15 @@ export default function RegisterBoard({
             const recent = recentProductIdsOf(lines).map((id) => products.find((p) => p.id === id)).filter((p): p is Product => !!p);
             if (recent.length === 0) return null;
             return (
-              <div style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--sub)", margin: "0 0 6px" }}>最近使った</div>
-                <div className="nox-tilegrid">
+              <div className="nox-again" data-order-again="1">{/* ★見やすさ 1（★見-10・紙の勧め）: 分類の並びから外し、点線の枠の帯「↻ もう一度」に横 1 列の丸い札。中身と押した時の動きは今のまま（この伝票の注文の新しい順・8 つまで） */}
+                <div className="nox-again-h">↻ もう一度<small>（この伝票で頼んだ物）</small></div>
+                <div className="nox-again-row">
                   {recent.map((p) => {
                     const n = tb.badgeOf(p.id);
                     return (
-                      <button key={`recent-${p.id}`} type="button" className="nox-tile"
+                      <button key={`recent-${p.id}`} type="button" className="nox-again-chip"
                         onClick={() => { /* ★下書き 12/8（食い違い 310）: noteRecent を外した */ if (p.back_exempt_from_split === true && drinkCountBackOn(storeSj) && !castSelf) setDrinkPick({ mode: "product", product: p }); else tb.tap(p.id); }}>{/* ★便 ON-2（CANON ⑨）: ドリンクバック OFF の店は「誰のドリンクか」を聞かない */}
-                        {n > 0 && <span className="nox-tile-badge">+{n}</span>}
-                        <span className="nox-tile-name">{p.name}</span>
-                        <span className="nox-tile-price">{yen(p.price)}{taxMk && <small className="nox-taxmark">{exclTax ? "税抜" : "税込"}</small>}</span>
+                        <span className="plus">＋</span><span className="nm">{p.name}</span><span className="pr num">{yen(p.price)}</span>{n > 0 && <span className="nox-tile-badge">+{n}</span>}
                       </button>
                     );
                   })}

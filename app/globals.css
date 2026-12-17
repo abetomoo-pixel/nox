@@ -3782,3 +3782,16 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-stbadge.open { border: 1.5px solid #c62828; color: #fff; background: #c62828; }
   .nox-stbadge.closed { background: #1f7a45; color: #fff; }
 }
+
+/* ═══ 見やすさ 1：伝票の「もう一度」の帯（★見-10・紙の勧め）＝点線の枠・横 1 列の丸い札（はみ出す分は横に流す） ═══ */
+@media screen {
+  .nox-again { border: 1.5px dashed var(--nox-card-bd); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .nox-again-h { font-size: 16px; font-weight: 800; color: var(--ink); margin: 0 0 8px; }
+  .nox-again-h small { font-size: 14px; font-weight: 700; color: var(--sub); margin-left: 4px; }
+  .nox-again-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+  .nox-again-chip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 16px; border-radius: 999px; background: var(--card2); border: 1.5px solid var(--primary); color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .nox-again-chip .plus { color: var(--primary-hover); font-size: 18px; font-weight: 900; }
+  .nox-again-chip .nm { font-size: 16px; font-weight: 800; }
+  .nox-again-chip .pr { font-size: 16px; font-weight: 800; color: var(--sub); }
+  .nox-again-chip .nox-tile-badge { position: static; }
+}
