@@ -45,8 +45,8 @@ type Preview = {
   staffDirect?: number;    // ★追補 2（裁定421 候補）: 割引（スタッフ即時）＝approvals.staff_direct の合計（フラグ true のときだけ）
   castPaid?: number;       // ★追補 2（裁定420）: キャスト入金＝payments.by_membership が cast の合計（締めで店長が確認する印）
   hon: number;             // #2 本指名（nom_type='hon' の組数）
-  newCust: number;         // #2 新規（前の closed の伝票に居ないお客様の人数）★門 18a: 組→人・伝票のお客様の全員
-  repeatCust: number;      // #2 リピート（前の closed の伝票に居たお客様の人数）★門 18a: 組→人
+  newCust: number | null;  // ★便 8: null＝関数に断られた（「—」） #2 新規（前の closed の伝票に居ないお客様の人数）★門 18a: 組→人・伝票のお客様の全員
+  repeatCust: number | null; // ★便 8: null＝関数に断られた（「—」） #2 リピート（前の closed の伝票に居たお客様の人数）★門 18a: 組→人
   noCustGroups: number;    // ★門 18a（13-3）: お客様を登録していない組（人に入れない）
   avgStayMin: number | null; // #2 平均滞在（closed の closed_at−started_at 平均・分）
   bottlesOpened: number;   // #2 ボトル開栓（bottle_keeps.opened_at が営業日範囲）★裁定543-5 の 3: 本数だけを返す関数 daily_report_bottles_opened で読む
@@ -281,15 +281,24 @@ export default function ReportBoard({
     const ccToday = ids.length ? ((await supabase.from("check_customers").select("check_id, customer_id").in("check_id", ids)).data ?? []) as { check_id: string; customer_id: string }[] : [];
     const dayChecks = closed.map((c) => ({ customerId: (c.customer_id as string | null) ?? null, members: ccToday.filter((x) => x.check_id === c.id).map((x) => x.customer_id) }));
     const custIds = [...new Set(dayChecks.flatMap((d) => checkMembersOf(d.customerId, d.members)))];
+    // ★便 8（相談役 12/16 の 4・6・12/17 08:32 の 3）: 前の来店は関数 daily_report_repeat_ids 1 本で読む（mig 0350・その店の closed の伝票だけ・1 行で返す＝1,000 で切れない・役割で数が変わらない）。
+    //   今の直読みに戻るのは「関数が無い時」だけ（PGRST202／42883＝mig の前）。forbidden やほかのエラーの時は戻らず、新規・リピートの数を出さない（「—」）＝穴が黙って古い読みに戻らない。
     const repeatSet = new Set<string>();
+    let repeatFailed = false;
     if (custIds.length) {
-      const { data: prevChecks } = await supabase.from("checks").select("customer_id")
-        .in("customer_id", custIds).eq("status", "closed").lt("started_at", startIso).limit(1000);
-      const { data: prevCc } = await supabase.from("check_customers").select("customer_id, checks!inner(status, started_at)")
-        .in("customer_id", custIds).eq("checks.status", "closed").lt("checks.started_at", startIso).limit(1000);
-      for (const r of [...(prevChecks ?? []), ...(prevCc ?? [])] as { customer_id: string | null }[]) if (r.customer_id) repeatSet.add(r.customer_id);
+      const { data: rep, error: repErr } = await supabase.rpc("daily_report_repeat_ids", { p_store_id: storeId, p_before: startIso, p_customer_ids: custIds });
+      if (!repErr) { for (const id of (rep ?? []) as string[]) repeatSet.add(id); }
+      else if (repErr.code === "PGRST202" || repErr.code === "42883") {
+        const { data: prevChecks } = await supabase.from("checks").select("customer_id")
+          .in("customer_id", custIds).eq("status", "closed").lt("started_at", startIso).limit(1000);
+        const { data: prevCc } = await supabase.from("check_customers").select("customer_id, checks!inner(status, started_at)")
+          .in("customer_id", custIds).eq("checks.status", "closed").lt("checks.started_at", startIso).limit(1000);
+        for (const r of [...(prevChecks ?? []), ...(prevCc ?? [])] as { customer_id: string | null }[]) if (r.customer_id) repeatSet.add(r.customer_id);
+      } else { repeatFailed = true; console.error("daily_report_repeat_ids", repErr.code, repErr.message); }
     }
-    const { newCust, repeatCust, noCustGroups } = reportNewRepeatOf(dayChecks, repeatSet);
+    const nr = reportNewRepeatOf(dayChecks, repeatSet);
+    const { noCustGroups } = nr;
+    const newCust = repeatFailed ? null : nr.newCust, repeatCust = repeatFailed ? null : nr.repeatCust;
     const stays = closed
       .filter((c) => c.closed_at)
       .map((c) => (new Date(c.closed_at as string).getTime() - new Date(c.started_at as string).getTime()) / 60000)
@@ -1311,8 +1320,8 @@ export default function ReportBoard({
         {preview && (
           <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "6px 14px" }}>
             {([
-              ["新規", `${preview.newCust}人`],
-              ["リピート", `${preview.repeatCust}人`],
+              ["新規", preview.newCust === null ? "—" : `${preview.newCust}人`],
+              ["リピート", preview.repeatCust === null ? "—" : `${preview.repeatCust}人`],
               ...(preview.noCustGroups > 0 ? [["お客様なし", `${preview.noCustGroups}組`]] as [string, string][] : []),
               ["本指名", `${preview.hon}組`],
               ["同伴", `${preview.dohan}組`],
@@ -1382,8 +1391,8 @@ export default function ReportBoard({
           <h3>営業サマリー</h3>
           <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "-4px 0 10px" }}>店舗運営とキャスト実績（{bizDate}・締め前のライブ集計）</p>
           <div className="nox-repsum" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
-            <div className="nox-rs"><div className="l">新規客</div><div className="v num">{preview.newCust}<small>人</small></div></div>
-            <div className="nox-rs"><div className="l">リピート客</div><div className="v num">{preview.repeatCust}<small>人</small></div></div>
+            <div className="nox-rs"><div className="l">新規客</div><div className="v num">{preview.newCust === null ? "—" : <>{preview.newCust}<small>人</small></>}</div></div>
+            <div className="nox-rs"><div className="l">リピート客</div><div className="v num">{preview.repeatCust === null ? "—" : <>{preview.repeatCust}<small>人</small></>}</div></div>
             <div className="nox-rs"><div className="l">本指名</div><div className="v num">{preview.hon}<small>組</small></div></div>
             <div className="nox-rs"><div className="l">同伴</div><div className="v num">{preview.dohan}<small>組</small></div></div>
             <div className="nox-rs"><div className="l">ボトル開栓</div><div className="v num">{preview.bottlesOpened}<small>本</small></div></div>

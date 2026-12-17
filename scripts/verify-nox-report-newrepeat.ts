@@ -42,13 +42,23 @@ check("nr(7b) 当日 0 件 → 0／0／0", J(reportNewRepeatOf([], new Set())) =
 
 const rb = src("app/(manage)/report/report-board.tsx");
 check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は checks と check_customers の両方を closed で絞る（487）・当日は check_customers も読む・字は「人」",
-  rb.includes("reportNewRepeatOf(dayChecks, repeatSet)")
+  rb.includes("const nr = reportNewRepeatOf(dayChecks, repeatSet);") /* ★便 8: 断られた時の null のため nr に受ける */
   && rb.includes('.in("customer_id", custIds).eq("status", "closed").lt("started_at", startIso)')
   && rb.includes('.select("customer_id, checks!inner(status, started_at)")') && rb.includes('.eq("checks.status", "closed").lt("checks.started_at", startIso)')
   && rb.includes('from("check_customers").select("check_id, customer_id").in("check_id", ids)')
-  && rb.includes('["新規", `${preview.newCust}人`]') && rb.includes('["リピート", `${preview.repeatCust}人`]') && rb.includes("{preview.newCust}<small>人</small>")
+  && rb.includes('["新規", preview.newCust === null ? "—" : `${preview.newCust}人`]') && rb.includes('["リピート", preview.repeatCust === null ? "—" : `${preview.repeatCust}人`]') && rb.includes("{preview.newCust}<small>人</small>") /* ★便 8: 断られた時は「—」 */
   && !rb.includes("const newCust = closed.length - repeatCust"));
 
+// ★便 8（相談役 12/16 の 6・12/17 08:32 の 3）: 前の来店は関数 daily_report_repeat_ids 1 本・直読みに戻るのは関数が無い時（PGRST202／42883）だけ・ほかのエラーは戻らず「—」
+{ const i = rb.indexOf('supabase.rpc("daily_report_repeat_ids", { p_store_id: storeId, p_before: startIso, p_customer_ids: custIds })');
+  const j = rb.indexOf('else if (repErr.code === "PGRST202" || repErr.code === "42883") {', i);
+  const k = rb.indexOf('} else { repeatFailed = true; console.error("daily_report_repeat_ids"', j);
+  const seg = j > 0 && k > j ? rb.slice(j, k) : "";
+  check("nr(8b) 前の来店は daily_report_repeat_ids 1 本・直読み（limit 1000 の 2 本）は関数が無い時の道の中だけ・ほかのエラーは repeatFailed で新規・リピートを null（「—」）",
+    i > 0 && j > i && k > j && seg.split(".limit(1000)").length === 3 && rb.split(".limit(1000)").length === seg.split(".limit(1000)").length + (rb.slice(0, j).split(".limit(1000)").length - 1) + (rb.slice(k).split(".limit(1000)").length - 1)
+    && !rb.slice(0, i).includes('.in("customer_id", custIds).eq("status", "closed")') && !rb.slice(k).includes('.in("customer_id", custIds).eq("status", "closed")')
+    && rb.includes("const newCust = repeatFailed ? null : nr.newCust, repeatCust = repeatFailed ? null : nr.repeatCust;"));
+}
 check("nr(9) 0330 の旗＝true（便 3・12/15 に当てた後）・札は旗で切り替わる・顧客の詳細と一覧の窓は同じ関数",
   MIG_0330_APPLIED === true && mig0330On() && totalSpendLabelOf() === "累計利用額（人数で等分）"
   && (__set0330ForTest(false), totalSpendLabelOf() === "累計利用額（伝票の最初のお客様に全額）") && (__set0330ForTest(null), mig0330On())

@@ -866,6 +866,12 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 331+6＝**337**・全数 578→**584**）
 
+### B(bj). 便 8（mig の便）の新設の除外（1本・0350・当てる前に書いた＝当てるまでは本番に無いので名簿の数に入らない）
+
+- 日報の新規・リピートの「前の来店」を数える（日報の画面に入れる人と同じ判定・読むだけ・書かない）: daily_report_repeat_ids
+
+（当てた後：除外 337+1＝**338**。0352 で owner_transfer（A の 0175 v2）が消えるので、対象は −1・全数は 584 −1 +1＝**584**）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /
