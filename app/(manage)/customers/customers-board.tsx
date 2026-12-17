@@ -27,6 +27,7 @@ import KeepList from "@/components/nox/keep-list"; // ★連続便 3 追補 P-9�
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
+import { CUST_PERIODS, custPeriodFromSearch, custPeriodShortOf, custPeriodSort, custStatLabelsOf, type CustPeriod } from "@/lib/nox/customers/period"; // ★便 11 紙 B（12/17）: 期間の切り替え
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 type Store = { id: string; name: string };
 type Cast = { id: string; name: string; store_id: string; is_active: boolean };
@@ -35,6 +36,7 @@ type Row = {
   is_active: boolean; visits: number; last_visit: string | null; total_spend: number;
   active_bottles: number; open_receivable: number; days_since: number | null;
   churn_tier: "none" | "mid" | "high";
+  period_visits: number; period_spend: number; // ★便 11 紙 B（mig 0354）: 選んだ期間の回数と金額（全期間の列は上のまま）
 };
 // 段U2: セグメントに「新規/リピート」を追加。churn は RPC 側の判定（churn_tier）をそのまま使い、
 //   new/repeat は既存 visits の閾値だけで出し分ける（★新しい離反判定は作らない・相談役メモ①の「新規 visits≤1」）。
@@ -95,6 +97,9 @@ export default function CustomersBoard({
   const [q, setQ] = useState("");
   const [incDormant, setIncDormant] = useState(false);  // B-3: 休眠込み（既定 OFF=従来・画面ローカル）
   const [sortOldest, setSortOldest] = useState(false);  // B-3: 掘り起こし順（休眠込み時のみ有効）
+  // ★便 11 紙 B（決め 5）: 頁を開いた時は直近 3 か月・同じ頁の中では URL の ?period= で持つ
+  const [period, setPeriodRaw] = useState<CustPeriod>(() => (typeof window === "undefined" ? "3m" : custPeriodFromSearch(window.location.search)));
+  const setPeriod = (p: CustPeriod) => { setPeriodRaw(p); const u = new URL(window.location.href); u.searchParams.set("period", p); window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash); };
   const [anonCands, setAnonCands] = useState<AnonCand[] | null>(null); // ★0155（裁定309-4）: 保持期限到来（owner のみ取得・null＝未取得）
   // ── 段U2: 右詳細ペイン（正本 nox-customers-redesign-mock-v1.html）──
   //   ★編集・担当割当は現行どおり /customers/[id] のまま＝ここは読取と導線だけ（機能/RPC 不変）。
@@ -147,7 +152,7 @@ export default function CustomersBoard({
     // ★便 M5b M-60: API の 1 回の上限（既定 1,000 行）で黙って切れないよう 1,000 行ずつ読み足す（RPC は不変＝range）。表示は 50 件ずつ（useLoadMore）
     const all: Row[] = []; let error: { message: string } | null = null;
     for (let from = 0; ; from += 1000) {
-      const r = await supabase.rpc("customer_list_summary", { p_store_id: storeSel || null, p_include_dormant: incDormant }).range(from, from + 999);
+      const r = await supabase.rpc("customer_list_summary", { p_store_id: storeSel || null, p_include_dormant: incDormant, p_period: period }).range(from, from + 999);
       if (r.error) { error = r.error; break; }
       const chunk = (r.data ?? []) as Row[]; all.push(...chunk);
       if (chunk.length < 1000) break;
@@ -163,7 +168,7 @@ export default function CustomersBoard({
       const { data: ac } = await supabase.rpc("customer_anonymize_candidates", { p_store_id: storeSel || null });
       setAnonCands((ac ?? []) as AnonCand[]);
     }
-  }, [storeSel, incDormant, isOwner]);
+  }, [storeSel, incDormant, isOwner, period]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -322,12 +327,12 @@ export default function CustomersBoard({
   // 掘り起こし順（休眠込み時のみ）: 最終来店が古い順・来店なし（null）は末尾＝掘り起こし対象外に近い扱い。
   // OFF 時は RPC の既定順（last_visit desc nulls last）をそのまま維持＝再ソートしない。
   const display = useMemo(() => {
-    if (!(incDormant && sortOldest)) return filtered;
+    if (!(incDormant && sortOldest)) return custPeriodSort(filtered); // ★便 11 紙 B（決め 1）: 期間の金額の多い順・同じ時は最終来店の新しい順
     const visited = filtered.filter((r) => r.last_visit !== null)
       .sort((a, b) => new Date(a.last_visit!).getTime() - new Date(b.last_visit!).getTime());
     return [...visited, ...filtered.filter((r) => r.last_visit === null)];
   }, [filtered, incDormant, sortOldest]);
-  const pageCust = useLoadMore(display, 50, `${tier}|${q}|${castFilter}|${incDormant}|${sortOldest}|${storeSel}`); // ★便 M5b M-60: 絞り込みを変えたら最初の 50 件に戻す
+  const pageCust = useLoadMore(display, 50, `${tier}|${q}|${castFilter}|${incDormant}|${sortOldest}|${storeSel}|${period}`); // ★便 M5b M-60: 絞り込みを変えたら最初の 50 件に戻す
 
   const highCount = rows.filter((r) => r.churn_tier === "high").length;
   const midCount = rows.filter((r) => r.churn_tier === "mid").length;
@@ -460,6 +465,10 @@ export default function CustomersBoard({
           aria-label="名前・ふりがなで検索"
           style={{ ...input, width: 220 }}
         />
+        {/* ★便 11 紙 B（決め 4）: 期間は絞り込みの上の別の行 */}
+        <div className="nox-seg" role="group" aria-label="期間" style={{ flexBasis: "100%" }} data-cust-period={period}>
+          {CUST_PERIODS.map(([k, label]) => <button key={k} type="button" className={period === k ? "on" : ""} aria-pressed={period === k} onClick={() => setPeriod(k)} data-cust-period-btn={k}>{label}</button>)}
+        </div>
         {/* 段U2: すべて/離反リスク/新規/リピート（モック .seg）。
             ★離反の判定は RPC の churn_tier をそのまま使う＝アプリ側で再判定しない（現行方針）。 */}
         <div className="nox-seg">
@@ -615,9 +624,9 @@ export default function CustomersBoard({
                 </div>
                 <div className="stats">
                   {/* 累計金額＝読む情報ゆえ白（金3役の原則・可視性は RPC の返却仕様のまま） */}
-                  <div className="spend num">{yen(r.total_spend)}</div>
+                  <div className="spend num" data-cust-spend={period}>{custPeriodShortOf(period)} {yen(r.period_spend)}</div>{/* ★便 11 紙 B: 選んだ期間の金額 */}
                   <div className="visits num">
-                    来店{r.visits}回{r.last_visit ? `・最終 ${fmtLastVisit(r.last_visit)}` : "・来店なし"}
+                    {r.period_visits > 0 ? `来店${r.period_visits}回` : "来店なし"}{r.last_visit ? `・最終 ${fmtLastVisit(r.last_visit)}` : ""}
                   </div>
                 </div>
               </button>
@@ -660,12 +669,13 @@ export default function CustomersBoard({
 
               {dtab === "info" && (<>
               <div className="nox-dstats">
-                <div className="nox-dstat"><div className="l">来店</div><div className="v num">{selRow.visits}回</div></div>
-                <div className="nox-dstat"><div className="l">{totalSpendLabelOf()}</div><div className="v num">{yen(selRow.total_spend)}</div></div>{/* ★下書き 12/8（食い違い 227 案 B）: 前「累計」＝数え方（伝票の最初の 1 人に全額）を札に出す */}
+                {/* ★便 11 紙 B: 窓の 3 つの数は選んだ期間（見出しに期間）・累計の時は今の字 */}
+                <div className="nox-dstat"><div className="l">{custStatLabelsOf(period, totalSpendLabelOf()).visits}</div><div className="v num">{selRow.period_visits}回</div></div>
+                <div className="nox-dstat"><div className="l">{custStatLabelsOf(period, totalSpendLabelOf()).spend}</div><div className="v num">{yen(selRow.period_spend)}</div></div>{/* ★下書き 12/8（食い違い 227 案 B）: 前「累計」＝数え方（伝票の最初の 1 人に全額）を札に出す */}
                 {/* E8-3 #9: 平均会計＝total_spend / visits（RPC 集計値の再形のみ） */}
                 <div className="nox-dstat">
-                  <div className="l">平均会計</div>
-                  <div className="v num">{selRow.visits > 0 ? yen(Math.round(selRow.total_spend / selRow.visits)) : "—"}</div>
+                  <div className="l">{custStatLabelsOf(period, totalSpendLabelOf()).avg}</div>
+                  <div className="v num">{selRow.period_visits > 0 ? yen(Math.round(selRow.period_spend / selRow.period_visits)) : "—"}</div>
                 </div>
               </div>
               {/* E8-3 #5: PROFILE グリッド（電話・誕生日・担当・来店傾向）。来店傾向は T4 従属＝E8-6 で実装 */}
