@@ -2239,7 +2239,7 @@ body {
      ★末尾空白ページの実犯＝.nox-mainarea の padding-bottom 28px（実測 mainarea.bottom 1932 −
      最終スリップ 1904 ＝ 28px。最終スリップより下に高さを持つ要素はゼロ）。 */
   .nox-tb, .nox-side { display: none !important; }
-  .nox-layout { min-height: 0 !important; }
+  .nox-layout { min-height: 0 !important; grid-template-columns: minmax(0, 1fr) !important; } /* ★シフトの組み方の便（12/17）: 横の帯を消した後も 238px の列が残り、900px を超える紙（A4 横）で本文が 238px に潰れていた＝印刷は 1 列 */
   .nox-mainarea { padding: 0 !important; }
 
   /* 隔離：印刷ページ内は .nox-print 以外を落とす（通常フロー維持＝正しい改ページ・空白ページ無し） */
@@ -3638,3 +3638,14 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 /* ★門 8（相談役 12/12 19:10・19:20 の 4）: 種類の字（本指名・場内・着卓）は小さな札・名前とは間を空ける */
 .nox-headcasts-kind { display: inline-block; font-size: 10.5px; font-weight: 700; line-height: 1.5; padding: 0 7px; margin-right: 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--sub); vertical-align: 1px; }
 .nox-headcasts-names { vertical-align: baseline; }
+
+/* ★シフトの組み方の便（相談役 12/17 15:09 の 2 の小さい直し）: 選ぶ欄（select）が webkit で白地に薄い字になる（ネイティブの絵が背景の色を使わない）。
+   見た目の既定を外し、地と字は各所の指定（多くは t.input＝var(--bg)／var(--ink)）のまま・右の ▾ だけをここで描く。
+   inline の background（短縮形）は背景の画像を消すため、画像と並べ方は !important（色は inline のまま）。複数選ぶ欄・size 付きは触らない。/ops（.nox-ops）は触らない（押さない物）。 */
+.nox-dark:not(.nox-ops) select:not([multiple]):not([size]), .nox-setup-wrap select:not([multiple]):not([size]) {
+  -webkit-appearance: none; appearance: none; color-scheme: dark;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a8a49a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 10px 6px !important;
+  padding-right: 28px !important;
+}
+.nox-dark:not(.nox-ops) select:not([multiple]):not([size]) option { background: var(--card, #11110f); color: var(--ink); }

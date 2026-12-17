@@ -54,7 +54,7 @@ export default function MarkGrid({ mode, weeks, casts, items, marks, onToggle, n
                           {list.map((it) => {
                             const m = marks?.[it.key] ?? "";
                             const can = markableOf(it.kind);
-                            const text = <><b>{MARK_KIND_LABEL[it.kind]}</b> <span className="num">{it.kind === "off" ? "休み希望" : `${hm(it.startHm)}-${hm(it.endHm)}`}</span></>;
+                            const text = <><b>{MARK_KIND_LABEL[it.kind]}</b> {it.kind === "off" ? null : <span className="num">{`${hm(it.startHm)}-${hm(it.endHm)}`}</span>}</>;
                             if (print) return (
                               <div key={it.key} style={{ display: "flex", alignItems: "center", gap: 4, lineHeight: 1.5, color: it.kind === "wish" ? "#666" : "#000" }} data-mark-item={it.kind}>
                                 <span style={{ flex: 1 }}>{text}</span>

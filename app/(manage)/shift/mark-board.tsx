@@ -80,7 +80,7 @@ export default function MarkBoard({ storeId, cutoff, casts, canEdit, month, onBa
     const r = which === "o" ? await runO() : await runX();
     await reload();
     onDone();
-    setMarks((m) => { const n = { ...m }; for (const k of Object.keys(n)) if (n[k] === which) delete n[k]; return n; });
+    if (!r.stop) setMarks((m) => { const n = { ...m }; for (const k of Object.keys(n)) if (n[k] === which) delete n[k]; return n; }); // 途中で止まった時は印を残す（済んだ物は読み直しで押せないマスか消えた行になる＝重ねて押されない）
     setBusy(false); setAsk(null);
     setMsg(r.stop ? markStoppedTextOf(r.total, r.done) : which === "o" ? `○ ${r.done} 件を確定しました` : `× ${r.done} 件を外しました`);
   }
