@@ -95,12 +95,12 @@ export const brand: CSSProperties = { fontFamily: font.brand, fontWeight: 700, f
 export const rolePill: CSSProperties = {
   // ★E3: 旧 --bg のベタ書き #0B0B0F → モック .btn.primary の文字色へ。
   // ★E4-0: そのリテラルを **--on-gold / --gold3** としてトークン化した（正本は globals.css）。
-  fontSize: 10.5, fontWeight: 800, letterSpacing: 1, color: "var(--on-gold)",
+  fontSize: 14, fontWeight: 800, letterSpacing: 1, color: "var(--on-gold)",
   background: "linear-gradient(135deg,var(--gold2),var(--gold3))", padding: "4px 9px", borderRadius: radius.pill,
 };
 // ── ページ見出し ─────────────────────────────────────────────────
-export const pheadH1: CSSProperties = { fontSize: 19, fontWeight: 900, margin: 0 };
-export const pheadP: CSSProperties = { margin: "4px 0 0", fontSize: 12, color: "var(--sub)" };
+export const pheadH1: CSSProperties = { fontSize: 28, fontWeight: 900, margin: 0, color: "var(--champ)" }; // ★見やすさ 1（相談役 12/18 04:15）: ページの題は金で大きく（旧 19・白）
+export const pheadP: CSSProperties = { margin: "4px 0 0", fontSize: 14, color: "var(--sub)" };
 
 // ── カード ───────────────────────────────────────────────────────
 // className="nox-cardtop" を併用すると上端に gold の細線（::before）が付く。
@@ -120,7 +120,7 @@ export const card: CSSProperties = {
 // 実態収束 D-1 2026-07-17・正本は描画実態: 画面側 35 箇所（27 ファイル）のリテラルへ合わせた
 //   （旧値は color 欠落＋flex 3 プロパティ有りで実態と乖離し、使用は primitives.tsx の 1 箇所のみだった）。
 //   flex 系は「アイコン併置」用途の画面が個別に足す（既存リテラルは素の見出し＝flex なし）。D-2 で 35 箇所を本定数へ置換する。
-export const cardTitle: CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", margin: "0 0 11px" };
+export const cardTitle: CSSProperties = { fontSize: 18, fontWeight: 800, color: "var(--champ)", margin: "0 0 11px" };
 
 // ── ボタン ───────────────────────────────────────────────────────
 // ★E3: モック `.btn` 輪郭へ（9枚/4種の多数派）:
@@ -131,7 +131,7 @@ export const cardTitle: CSSProperties = { fontSize: 13.5, fontWeight: 800, color
 //     （height を入れると既存の inline 上書き〔width/padding〕と衝突しうるため）。
 //   ★font-weight 800→650（モック値）。gap 7・radius は radius.btn(=7) を参照。
 const btnBase: CSSProperties = {
-  fontFamily: "inherit", fontWeight: 650, fontSize: 13, borderRadius: radius.btn, padding: "10px 15px",
+  fontFamily: "inherit", fontWeight: 800, fontSize: 16, borderRadius: radius.btn, padding: "10px 15px", // ★見やすさ 1: ボタンの字は 16px・太く（旧 13・650）
   cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7,
 };
 // モック `.btn.primary`: linear-gradient(135deg,#e2bd6b,#b48634); border-color:#d2a952;
@@ -158,16 +158,16 @@ export const btnGhost: CSSProperties = { ...btnBase, border: "1px solid var(--pr
 // ★裁定238（2026-09-10）: リンク（別画面へ遷移するもの全部）＝青文字＋下線・枠なし・塗りなし。globals.css の .nox-link と同値（inline style 派生用）。
 export const link: CSSProperties = { color: "var(--primary)", textDecoration: "underline", textUnderlineOffset: 2, background: "none", border: "none", padding: 0, cursor: "pointer" };
 // モック `.btn.small`: height:30px; padding:0 10px（radius は .btn を継ぐ）
-export const btnSm: CSSProperties = { padding: "6px 10px", fontSize: 12, borderRadius: radius.btnSm, minHeight: "var(--nox-btnsm-h, auto)" }; // ★便 GV-D #6: 600px 以下は 40px（globals.css の --nox-btnsm-h）＝タップの目安
+export const btnSm: CSSProperties = { padding: "6px 10px", fontSize: 16, borderRadius: radius.btnSm, minHeight: "var(--nox-btnsm-h, auto)" }; // ★便 GV-D #6: 600px 以下は 40px（globals.css の --nox-btnsm-h）＝タップの目安
 // ★レーン④c: フォームモーダル用の大きめ寸法（④b-3 で products-board のローカル定数として作ったもの）。
 //   カテゴリ側でも同じ形を使うため、複製せずここへ引き上げた（2画面で同じ「指で押せる寸法」を
 //   別々に持つと必ず片方だけ動いて食い違うため）。inputLg は input の宣言より後に置く（TDZ 回避）。
-export const btnPrimaryLg: CSSProperties = { ...btnGold, width: "100%", padding: "14px", fontSize: 14 };
-export const btnGhostLg: CSSProperties = { ...btnGhost, width: "100%", padding: "12px", fontSize: 13 };
+export const btnPrimaryLg: CSSProperties = { ...btnGold, width: "100%", padding: "14px", fontSize: 16 };
+export const btnGhostLg: CSSProperties = { ...btnGhost, width: "100%", padding: "12px", fontSize: 16 };
 // ★裁定369（GV-20・便 GV-A）: ボタン基準＝主ボタン 高さ 56px・幅 100%・中央／副ボタン 高さ 48px・横並び中央／行内操作（削除・キープ・お客様）は btnSm の枠ボタンのまま。
 //   適用＝レジ（お客様モーダル）・開卓モーダル・退勤ダイアログ・場内→本指名の切替確認。
 export const btnPrimary56: CSSProperties = { ...btnGold, width: "100%", minHeight: 56, fontSize: 16, fontWeight: 800 };
-export const btnSecondary48: CSSProperties = { ...btnGhost, minHeight: 48, padding: "0 18px", fontSize: 14, fontWeight: 700 };
+export const btnSecondary48: CSSProperties = { ...btnGhost, minHeight: 48, padding: "0 18px", fontSize: 16, fontWeight: 800 };
 export const btnRow48: CSSProperties = { display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 10, flexWrap: "wrap" };
 // ★裁定240／244（2026-09-11）: ボタン行の共通ラッパ（inline style 派生用・globals.css .nox-actions と同値）。並び順＝Danger 左端・補助・実行右端／ダイアログはキャンセル左・確定右。
 export const actionsRow: CSSProperties = { display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "wrap" };
@@ -183,13 +183,13 @@ export const actionsRow: CSSProperties = { display: "flex", justifyContent: "cen
 //   ★height ではなく padding で高さを作る（btnBase と同じ理由＝inline 上書きとの衝突回避）。
 export const input: CSSProperties = {
   background: "var(--bg)", border: "1px solid var(--line2)", borderRadius: radius.input,
-  padding: "9px 9px", color: "var(--ink)", fontFamily: "inherit", fontSize: 13, width: "100%",
+  padding: "9px 9px", color: "var(--ink)", fontFamily: "inherit", fontSize: 16, width: "100%",
 };
 // ★レーン④c: フォームモーダルの入力（min-height 46px＝指で押せる最低ライン）。btnPrimaryLg と対。
-export const inputLg: CSSProperties = { ...input, padding: "12px 13px", fontSize: 14, minHeight: 46 };
+export const inputLg: CSSProperties = { ...input, padding: "12px 13px", fontSize: 16, minHeight: 46 };
 // 実態収束 D-1 2026-07-17・正本は描画実態: fontSize 11 を維持（変更しない）。
 //   64 箇所中 59 箇所が上書きなし＝11px が実態。12px 上書きは report-board の 5 箇所のみ（例外側）。
-export const fieldLabel: CSSProperties = { fontSize: 11, color: "var(--sub)", fontWeight: 700 };
+export const fieldLabel: CSSProperties = { fontSize: 14, color: "var(--sub)", fontWeight: 700 };
 
 // ── KPI ──────────────────────────────────────────────────────────
 // 実態収束 D-1 2026-07-17・正本は描画実態: 判定 a（現行値を維持）。
@@ -199,8 +199,8 @@ export const fieldLabel: CSSProperties = { fontSize: 11, color: "var(--sub)", fo
 //   フォールバック＝従来値の逐語＝≤899 は 2列のまま不変。
 export const kpiGrid: CSSProperties = { display: "grid", gridTemplateColumns: "var(--kpi-cols, 1fr 1fr)", gap: 11, marginBottom: 13 };
 export const kpi: CSSProperties = { background: "linear-gradient(180deg,var(--card2),var(--card))", border: "1px solid var(--line)", borderRadius: radius.kpi, padding: 14 };
-export const kpiLabel: CSSProperties = { fontSize: 11, color: "var(--sub)", display: "flex", alignItems: "center", gap: 6 };
-export const kpiVal: CSSProperties = { fontFamily: font.num, fontSize: 24, fontWeight: 700, marginTop: 5, fontVariantNumeric: "tabular-nums" };
+export const kpiLabel: CSSProperties = { fontSize: 15, fontWeight: 700, color: "var(--ink)", display: "flex", alignItems: "center", gap: 6 };
+export const kpiVal: CSSProperties = { fontFamily: font.num, fontSize: 26, fontWeight: 900, marginTop: 5, fontVariantNumeric: "tabular-nums" };
 export const kpiValGold: CSSProperties = { ...kpiVal, color: "var(--champ)" };
 
 // ── 数値・テキスト ─────────────────────────────────────────────────
@@ -208,23 +208,23 @@ export const num: CSSProperties = { fontFamily: font.num, fontVariantNumeric: "t
 // 実態収束 D-1 2026-07-17・正本は描画実態: fontSize 11 を維持（変更しない）。
 //   調査時の「実装実態 12/13px」は画面側のローカル const（noneP/noteP/lbl 等）＝本定数を参照しない別語彙で、
 //   t.sub 自体は 23 箇所が上書きなしで 11px のまま描画中＝12/13 へ動かすとその 23 箇所の視覚が変わる。
-export const sub: CSSProperties = { fontSize: 11, color: "var(--sub)" };
+export const sub: CSSProperties = { fontSize: 14, color: "var(--sub)" };
 
 // ── 行リスト ─────────────────────────────────────────────────────
 export const row: CSSProperties = { display: "flex", alignItems: "center", gap: 11, padding: "11px 0", borderTop: "1px solid var(--line)" };
-export const rowName: CSSProperties = { fontWeight: 700, fontSize: 14 };
+export const rowName: CSSProperties = { fontWeight: 800, fontSize: 18 };
 
 // ── 明細（減算=bad / 合計=champ）────────────────────────────────────
-export const bdRow: CSSProperties = { display: "flex", justifyContent: "space-between", fontSize: 12.5, padding: "6px 0" };
+export const bdRow: CSSProperties = { display: "flex", justifyContent: "space-between", fontSize: 16, padding: "6px 0" };
 export const bdKey: CSSProperties = { color: "var(--sub)" };
 export const bdVal: CSSProperties = { fontFamily: font.num, fontWeight: 600 };
 export const bdValMinus: CSSProperties = { ...bdVal, color: "var(--bad)" };
-export const bdTotal: CSSProperties = { borderTop: "1px solid var(--line2)", marginTop: 6, paddingTop: 10, fontSize: 14 };
-export const bdTotalVal: CSSProperties = { fontFamily: font.num, color: "var(--champ)", fontWeight: 800, fontSize: 16 };
+export const bdTotal: CSSProperties = { borderTop: "1px solid var(--line2)", marginTop: 6, paddingTop: 10, fontSize: 16 };
+export const bdTotalVal: CSSProperties = { fontFamily: font.num, color: "var(--champ)", fontWeight: 800, fontSize: 18 };
 
 // ── テーブル ─────────────────────────────────────────────────────
-export const th: CSSProperties = { textAlign: "left", padding: "6px 10px", borderBottom: "1px solid var(--line2)", fontSize: 11, color: "var(--sub)", fontWeight: 700 };
-export const td: CSSProperties = { padding: "6px 10px", borderBottom: "1px solid var(--line)", fontSize: 13 };
+export const th: CSSProperties = { textAlign: "left", padding: "6px 10px", borderBottom: "1px solid var(--line2)", fontSize: 15, color: "var(--ink)", fontWeight: 800, background: "var(--card2)" };
+export const td: CSSProperties = { padding: "6px 10px", borderBottom: "1px solid var(--line2)", fontSize: 16 };
 // 実態収束 D-1 2026-07-17: 数値列（右寄せ＋sans tabular・★DP2 T1 で旧 Outfit）。同値の複製が 2 箇所にあったため正本化＝
 //   analytics-board.tsx:120-121 / mine/ranking/page.tsx:29-30（どちらも `{...t.th, textAlign:"right"}` の派生）。D-2 で置換。
 export const thNum: CSSProperties = { ...th, textAlign: "right" };
@@ -234,7 +234,7 @@ export const tdNum: CSSProperties = { ...td, textAlign: "right", fontFamily: fon
 // 実態収束 D-1: 基底のみ正本化。色は用途別＝呼び出し側が color/background/borderColor を重ねる。
 //   画面側の独自バッジ関数（churnPill/dormantPill/pill/rolePillMini 等）は D-1 では触らない（置換は D-2 の判断）。
 export const tag: CSSProperties = {
-  fontSize: 10.5, fontWeight: 800, padding: "3px 9px", borderRadius: radius.pill,
+  fontSize: 14, fontWeight: 800, padding: "3px 9px", borderRadius: radius.pill,
   whiteSpace: "nowrap", border: "1px solid transparent",
 };
 
@@ -245,7 +245,7 @@ export const bad: CSSProperties = { color: "var(--bad)" };
 //   値は従来リテラルと同一＝見た目不変。印刷経路（.nox-print 配下）に alert は不在＝print 側の配慮不要。
 export const alert: CSSProperties = {
   background: "var(--bad-bg)", border: "1px solid var(--bad-bd)", color: "var(--bad-ink)", borderRadius: 13,
-  padding: "12px 13px", fontSize: 12.5, fontWeight: 700, display: "flex", alignItems: "center", gap: 9, marginBottom: 13,
+  padding: "12px 13px", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", gap: 9, marginBottom: 13,
 };
 
 // ── ログインカード ─────────────────────────────────────────────────
