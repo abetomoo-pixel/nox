@@ -85,6 +85,25 @@ check("ti(3-4b) 置き場（高さあり）: 下に開いて入らない時は�
   && JSON.stringify(timePopPlaceOf({ left: 20, top: 400, bottom: 440 }, 160, 375, 470, true, 280)) === JSON.stringify({ left: 20, top: 116 })
   && JSON.stringify(timePopPlaceOf({ left: 20, top: 100, bottom: 140 }, 160, 375, 200, false, 280)) === JSON.stringify({ left: 20, top: 8 })
   && ti.includes("window.innerWidth, window.innerHeight, up, pop.current?.offsetHeight || undefined)"));
+// ★便 8（相談役 12/17 09:58）: 日付の小窓も時刻の小窓と同じ形（画面に固定・高さつきの置き場・後ろ止め）・前の「親を送る」直しは外した
+{ const dp = src("components/ui/date-picker.tsx");
+  check("ti(3-6) 日付の小窓：.nox-dark の直下へ portal・is-fixed・timePopPlaceOf に高さを渡す・開いている間は lockPageScroll・外を押した判定は小窓も含める・親を送る直しは無い",
+    dp.includes("createPortal(") && dp.includes('className="nox-time-pop is-fixed" role="dialog"') && dp.includes("timePopPlaceOf(r, pop.current?.offsetWidth ?? 252, window.innerWidth, window.innerHeight,") && dp.includes("h || undefined));")
+    && dp.includes("const unlock = lockPageScroll();") && dp.includes("!(pop.current && pop.current.contains(tg))") && !dp.includes("el.scrollTop += Math.ceil(over)"));
+}
+// ★便 8: 後ろ止めが 2 重の時、閉じる順が逆でも元へ戻る（数で数える）・戻しを 2 度呼んでも 1 つしか減らない
+{ const g = globalThis as unknown as { document?: unknown }; const had = g.document;
+  const body = { style: { overflow: "" } }, html = { style: { overflow: "auto" } };
+  g.document = { body, documentElement: html };
+  const { lockPageScroll, pageLockCountOf } = require("../lib/nox/ui/page-lock") as typeof import("../lib/nox/ui/page-lock");
+  const outer = lockPageScroll(); const inner = lockPageScroll();
+  const mid = body.style.overflow + "/" + html.style.overflow + "/" + pageLockCountOf();
+  outer(); const afterOuter = body.style.overflow + "/" + html.style.overflow + "/" + pageLockCountOf();
+  outer(); const twice = pageLockCountOf();
+  inner(); const end = body.style.overflow + "/" + html.style.overflow + "/" + pageLockCountOf();
+  g.document = had;
+  check("ti(3-7) 後ろ止めの入れ子：2 つ止めて外側を先に戻しても hidden のまま・2 度呼んでも数は減らない・最後の戻しで元（空／auto）へ", mid === "hidden/hidden/2" && afterOuter === "hidden/hidden/1" && twice === 1 && end === "/auto/0", JSON.stringify({ mid, afterOuter, twice, end }));
+}
 check("ti(3-5) 受けられない値の文は共通の Message（赤）・欄は aria-invalid・旧 normalizeHHMM(typed) の黙った return は無い",
   ti.includes('{typedErr && <Message kind="error"') && ti.includes("aria-invalid={typedErr ? true : undefined}") && !ti.includes("normalizeHHMM(typed") && ti.includes("const r = typedTimeOf(typed, maxHour);"));
 
