@@ -232,12 +232,12 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
   ) : null;
   const wishLine = (c: PlanCell) => (c.wish ? <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)", marginBottom: 4 }} data-plan-wish={c.wish.kind}>{wishTextOf(c.wish)}</span> : <span style={{ display: "block", minHeight: 18, marginBottom: 4 }} />);
   const headOf = (d: string) => {
-    const k = countOf(d); const s = planShortOf(k.have, k.need);
+    const k = countOf(d); const { text: shortLabel, tone: shortTone } = planShortOf(k.have, k.need); // ★f0（19:43）の ms(2-1): s.text の形がメッセージの素の描画に当たった＝名を替えただけ（中身は「あと N 人」の短い字）
     return (
       <>
         <span style={{ display: "block", fontSize: 16, fontWeight: 800 }}>{planDayLabelOf(d)}</span>
         <span className="num" style={{ display: "block", fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>{planHaveTextOf(k.have, k.need, k.closed)}</span>
-        {!k.closed && s.text && <span style={{ display: "block", fontSize: 15, fontWeight: 800, color: s.tone === "bad" ? "var(--bad)" : "var(--ok)" }}>{s.text}</span>}
+        {!k.closed && shortLabel && <span style={{ display: "block", fontSize: 15, fontWeight: 800, color: shortTone === "bad" ? "var(--bad)" : "var(--ok)" }}>{shortLabel}</span>}
       </>
     );
   };
