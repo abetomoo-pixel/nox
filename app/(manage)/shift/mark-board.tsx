@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, addDays } from "@/lib/nox/biz-date";
 import { chunkOf } from "@/lib/nox/shift/gap";
 import { notifyConfirmed } from "@/lib/nox/people/notify";
-import { MARK_KIND_NOTE, markCastsOf, markConfirmTitleOf, markCountTextOf, markItemsOf, markPlanOf, markPrintHrefOf, markRangeFromSearch, markStoppedTextOf, nextMarkOf, weeksOf, type Mark } from "@/lib/nox/shift/mark";
+import { MARK_STEP_TITLE, markCastsOf, markConfirmTitleOf, markCountTextOf, markItemsOf, markPlanOf, markPrintHrefOf, markRangeFromSearch, markStoppedTextOf, nextMarkOf, weeksOf, type Mark } from "@/lib/nox/shift/mark";
 import { useMarkData } from "./mark-data";
 import MarkGrid from "./mark-grid";
 
@@ -89,7 +89,7 @@ export default function MarkBoard({ storeId, cutoff, casts, canEdit, month, onBa
   return (
     <div data-mark-board="1">
       <style>{`.nox-mark-bar { bottom: 0; } @media (max-width: 899px) { .nox-mark-bar { bottom: var(--nox-bnav-h, 0px); } }`}</style>
-      <h2 style={{ fontSize: 17, margin: "0 0 4px" }}>○×を反映</h2>
+      <h2 style={{ fontSize: 17, margin: "0 0 4px" }} data-mark-title="1">{MARK_STEP_TITLE}</h2>
       <p style={{ fontSize: 14, color: "var(--ink)", margin: "0 0 10px" }} data-mark-lead="1">紙の○×を、表のマスを押して写します<HelpQ spot="shift.mark">マスを押すたびに ○ → × → 印なし の順に変わります。○は確定、×は外します。確定と休み希望のマスは押せません。</HelpQ></p>{/* ★15:33 c: 1 行に短く・細目は［？］ */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }} data-mark-range="1">
         <span style={{ fontSize: 13, color: "var(--ink)", fontWeight: 700 }}>期間</span>
@@ -102,7 +102,7 @@ export default function MarkBoard({ storeId, cutoff, casts, canEdit, month, onBa
         <a href={markPrintHrefOf(range.from, range.to, true, true)} style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box", width: "100%" }} data-mark-print="1">この期間の紙を印刷</a>
         <button type="button" onClick={onBack} style={{ ...t.btnSecondary48, width: "100%" }} data-mark-back="1">シフト配置へ戻る</button>
       </div>
-      <p style={{ fontSize: 14, color: "var(--ink)", fontWeight: 600, margin: "0 0 10px" }} data-mark-legend="1">{MARK_KIND_NOTE}</p>{/* ★15:33 c: 凡例は濃く読める大きさ */}
+      {/* ★便 11（17:49 の 1）: 凡例の行は消した（マスに言葉を出す） */}
       {err && <p style={{ color: "var(--danger)" }}>読めませんでした（{err}）</p>}
       {msg && <Message kind={msg.kind} style={{ marginBottom: 10 }} className="nox-mark-msg">{msg.text}</Message>}{/* ★ms(2-1): メッセージは共通部品 */}
       {data && rows.length === 0 && <p style={{ color: "var(--sub)" }}>この期間に下書き・確認待ち・確定・希望がありません。</p>}

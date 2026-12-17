@@ -13,10 +13,14 @@ export type MarkKind = "draft" | "ask" | "fixed" | "wish" | "off";
 export type MarkItem = { key: string; kind: MarkKind; id: string; castId: string; date: string; startHm: string; endHm: string; wishId: string | null };
 export type Mark = "" | "o" | "x";
 
-/** 紙とマスの印の字 */
-export const MARK_KIND_LABEL: Readonly<Record<MarkKind, string>> = { draft: "下", ask: "本", fixed: "確", wish: "希", off: "休" };
-/** 印の意味（紙の頭と画面の凡例） */
-export const MARK_KIND_NOTE = "下＝下書き・本＝本人の確認待ち・確＝確定・希＝希望・休＝休み希望";
+/** マスの言葉（紙も画面も同じ） */
+// ★便 11（相談役 12/17 17:49 の 1）: 略した字をやめ、マスの上に言葉（凡例の行は消す・紙も同じ言葉）
+export const MARK_KIND_WORD: Readonly<Record<MarkKind, string>> = { draft: "下書き", ask: "確認待ち", fixed: "確定", wish: "希望", off: "休み希望" };
+// ★便 11（相談役 12/17 17:50 の 2）: 段の名は「紙の○×を入力」（URL・関数・鍵の名前は変えない）
+export const MARK_STEP_TITLE = "紙の○×を入力";
+export const MARK_PRINT_TITLE = "○×の紙を印刷";
+/** ★便 11（相談役 12/17 17:47 の 1）: 印刷の頁の題名＝保存のファイル名（店の名前_シフト_12-17〜12-31・ファイル名に使えない字は抜く） */
+export const markPrintDocTitleOf = (storeName: string, from: string, to: string): string => `${(storeName || "店").replace(/[\\/:*?"<>|]/g, "").trim() || "店"}_シフト_${from.slice(5)}〜${to.slice(5)}`;
 
 /** ○×を付けられるか（確と休み希望は付けない） */
 export const markableOf = (kind: MarkKind): boolean => kind === "draft" || kind === "ask" || kind === "wish";
