@@ -77,6 +77,14 @@ check("ti(3-4) 置き場: 下に開く＝欄の下 +4・上に開く＝欄の上
   JSON.stringify(timePopPlaceOf({ left: 300, top: 500, bottom: 540 }, 160, 1280, 800, false)) === JSON.stringify({ left: 300, top: 544 })
   && JSON.stringify(timePopPlaceOf({ left: 300, top: 500, bottom: 540 }, 160, 1280, 800, true)) === JSON.stringify({ left: 300, bottom: 304 })
   && timePopPlaceOf({ left: 300, top: 0, bottom: 40 }, 160, 390, 844, false).left === 222 && timePopPlaceOf({ left: -20, top: 0, bottom: 40 }, 160, 390, 844, false).left === 8);
+// ★便 8（相談役 12/17 08:32 の 4）: 高さ h を渡すと、上下どちらに開いても画面の中（上下 8px）に収める＝小さい画面で［決定］が外へ出ない
+check("ti(3-4b) 置き場（高さあり）: 下に開いて入らない時は上へずらす・上に開いて上が足りない時は 8px・画面より高い時は上 8px・部品は offsetHeight を渡す",
+  JSON.stringify(timePopPlaceOf({ left: 20, top: 395, bottom: 435 }, 160, 390, 660, false, 280)) === JSON.stringify({ left: 20, top: 372 })
+  && JSON.stringify(timePopPlaceOf({ left: 20, top: 100, bottom: 140 }, 160, 390, 660, false, 280)) === JSON.stringify({ left: 20, top: 144 })
+  && JSON.stringify(timePopPlaceOf({ left: 20, top: 200, bottom: 240 }, 160, 375, 470, true, 280)) === JSON.stringify({ left: 20, top: 8 })
+  && JSON.stringify(timePopPlaceOf({ left: 20, top: 400, bottom: 440 }, 160, 375, 470, true, 280)) === JSON.stringify({ left: 20, top: 116 })
+  && JSON.stringify(timePopPlaceOf({ left: 20, top: 100, bottom: 140 }, 160, 375, 200, false, 280)) === JSON.stringify({ left: 20, top: 8 })
+  && ti.includes("window.innerWidth, window.innerHeight, up, pop.current?.offsetHeight || undefined)"));
 check("ti(3-5) 受けられない値の文は共通の Message（赤）・欄は aria-invalid・旧 normalizeHHMM(typed) の黙った return は無い",
   ti.includes('{typedErr && <Message kind="error"') && ti.includes("aria-invalid={typedErr ? true : undefined}") && !ti.includes("normalizeHHMM(typed") && ti.includes("const r = typedTimeOf(typed, maxHour);"));
 

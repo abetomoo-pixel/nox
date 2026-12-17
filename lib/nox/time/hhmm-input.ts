@@ -49,7 +49,11 @@ export function timeEdgeOf(o: { edge?: "start" | "end"; hasAfter: boolean; ariaL
  * 小窓の置き場（画面に固定＝カードの overflow に切られない）。r＝欄の箱（画面の座標）・w／h＝小窓の大きさ・vw／vh＝画面の大きさ。
  *   up＝上に開く（下に入らず上の方が広いとき＝今の規則）。左は画面の中に収める（8px の余白）。
  */
-export function timePopPlaceOf(r: { left: number; top: number; bottom: number }, w: number, vw: number, vh: number, up: boolean): { left: number; top?: number; bottom?: number } {
+export function timePopPlaceOf(r: { left: number; top: number; bottom: number }, w: number, vw: number, vh: number, up: boolean, h?: number): { left: number; top?: number; bottom?: number } {
   const left = Math.max(8, Math.min(r.left, vw - w - 8));
-  return up ? { left, bottom: Math.max(8, vh - r.top + 4) } : { left, top: r.bottom + 4 };
+  if (!h) return up ? { left, bottom: Math.max(8, vh - r.top + 4) } : { left, top: r.bottom + 4 };
+  // ★便 8（相談役 12/17 08:32 の 4・便 7 の貼る前の 5 節の ③）: 小窓の高さ h が分かる時は、上下どちらに開いても画面の中（上下 8px）に収める＝小さい画面で［決定］が画面の外へ出ない。
+  //   収まらないほど低い画面（h > vh − 16）は上を 8px に付ける。
+  const want = up ? r.top - 4 - h : r.bottom + 4;
+  return { left, top: Math.max(8, Math.min(want, vh - h - 8)) };
 }

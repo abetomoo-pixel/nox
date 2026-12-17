@@ -85,7 +85,7 @@ export default function TimeInput(props: TimeInputProps) {
     if (!open) { setPos(null); return; }
     const place = () => {
       const r = box.current?.getBoundingClientRect(); if (!r) return;
-      setPos(timePopPlaceOf(r, pop.current?.offsetWidth ?? 160, window.innerWidth, window.innerHeight, up));
+      setPos(timePopPlaceOf(r, pop.current?.offsetWidth ?? 160, window.innerWidth, window.innerHeight, up, pop.current?.offsetHeight || undefined)); // ★便 8: 高さも渡して画面の中に収める（［決定］が外へ出ない）
     };
     place();
     const onScroll = (e: Event) => { if (pop.current && e.target instanceof Node && pop.current.contains(e.target)) return; place(); };
