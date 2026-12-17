@@ -23,7 +23,7 @@ export function helpWinNextOf(s: HelpWinState, a: HelpWinAct): HelpWinState {
 }
 /** 段の見出し（menu＝メニューの名前・pick＝選んだ字）。★夜便 2 A-3: 答えの段の見出しは選んだ字（無い時だけ「質問の答え」） */
 export function helpWinTitleOf(step: HelpWinStep, menu: string, pick: string | null = null): string {
-  return step === "list" ? `${menu}で分からない時` : step === "answer" ? (pick || "質問の答え") : step === "inquiry" ? "問い合わせる" : "解決しました";
+  return step === "list" ? `${menu}の使い方・よくある質問` /* ★夜便の足し 3 の 4（相談役 12/17 18:22）: 前は「◯◯で分からない時」 */ : step === "answer" ? (pick || "質問の答え") : step === "inquiry" ? "問い合わせる" : "解決しました";
 }
 export const HELP_WIN_SOLVED = "解決した";
 export const HELP_WIN_NOT_SOLVED = "解決しないので問い合わせる";

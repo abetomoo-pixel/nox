@@ -35,14 +35,16 @@ export default function HelpScreenBtn({ variant = "inline" }: { variant?: "inlin
   const ref = useRef<HTMLSpanElement>(null);
   const [st, setSt] = useState<{ label: string; menu: string; picks: HelpPick[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [hash, setHash] = useState(""); // ★夜便の足し 3 の 1（相談役 12/17 18:22）: /master/system は # で名前が変わる（#secrets＝権限・情報管理）
+  useEffect(() => { const on = () => setHash(window.location.hash); on(); window.addEventListener("hashchange", on); window.addEventListener("nox-help-hash", on); return () => { window.removeEventListener("hashchange", on); window.removeEventListener("nox-help-hash", on); }; }, [path]);
   useEffect(() => {
     let alive = true;
     const from = fromNow(path);
-    const name = helpScreenNameOf(from);
+    const name = helpScreenNameOf(from, hash);
     if (!from || !name || kioskNow(ref.current)) { setSt(null); return; }
     fetchHelpScreenQa().then((m) => { if (!alive) return; const picks = helpScreenPicksOf(m, from); setSt(picks.length > 0 ? { label: helpScreenBtnLabelOf(name.menu, from), menu: name.menu, picks } : null); });
     return () => { alive = false; };
-  }, [path]);
+  }, [path, hash]);
   return (
     <span ref={ref} className={"nox-help-screen-slot" + (variant === "block" ? " block" : "")} data-help-screen-slot={variant}>
       <style dangerouslySetInnerHTML={{ __html: HELP_SCREEN_BTN_CSS }} />

@@ -4,6 +4,7 @@
 //   引けない道（/kiosk など、メニューに無い画面）は null＝ボタンを出さない。★段 2（12/15）: /setup と /login は名前を持つ（入口を置く）。
 import { resolveMasterNav } from "@/lib/nox/master/nav";
 import { SHIFT_VIEWS, viewOfTab, tabFromSearch } from "@/lib/nox/shift/tabs";
+import { SUPPORT_TAB_KEY } from "@/lib/nox/support/grant-entry";
 
 /** メニューの名前（道は完全一致）。(manage) のナビ＋キャストのマイページのナビ（同じ字） */
 export const HELP_MENU_NAME: Readonly<Record<string, string>> = {
@@ -23,7 +24,7 @@ export const HELP_MENU_NAME: Readonly<Record<string, string>> = {
   "/notices": "お知らせ",
   "/audit": "監査",
   "/billing": "ご契約",
-  "/mine": "ホーム",
+  "/mine": "マイページ", // ★夜便の足し 3 の 5（相談役 12/17 18:22）: /help の頭の名前＝記事 19 問の呼び名（前は「ホーム」・ボタンには名前を出さない＝今のまま）
   "/mine/ranking": "ランキング",
   "/mine/notices": "お知らせ",
   "/setup": "初期設定", // ★ヘルプの窓 段 2（相談役 12/15）: 見出しの無い画面にも入口（段の題の行の右）
@@ -39,8 +40,9 @@ function payrollTabOf(sp: URLSearchParams): string | null {
 }
 
 export type HelpScreenName = { menu: string; full: string };
-/** from＝道（＋?tab= など）。名前を引けない時は null */
-export function helpScreenNameOf(from: string | null | undefined): HelpScreenName | null {
+/** from＝道（＋?tab= など）。名前を引けない時は null。
+ *  ★夜便の足し 3 の 1（相談役 12/17 18:22）: hash＝今の #（店の端末の頁 /master/system は #secrets＝権限・情報管理・?tab=support＝サポート許可・#pins とそのほか＝店の端末）。名前はナビ（MASTER_NAV）の字 */
+export function helpScreenNameOf(from: string | null | undefined, hash = ""): HelpScreenName | null {
   if (!from || !from.startsWith("/")) return null;
   const [path0, q = ""] = from.split("#")[0].split("?");
   const path = path0.replace(/\/+$/, "") || "/";
@@ -56,7 +58,8 @@ export function helpScreenNameOf(from: string | null | undefined): HelpScreenNam
   if (menu) return { menu, full: menu };
   if (path.startsWith("/master/")) {
     if (MASTER_EXTRA[path]) return { menu: MASTER_EXTRA[path], full: `マスタ › ${MASTER_EXTRA[path]}` };
-    const hit = resolveMasterNav(path, q ? `?${q}` : "");
+    if (path === "/master/system" && (sp.get("tab") === SUPPORT_TAB_KEY || hash.replace(/^#/, "") === SUPPORT_TAB_KEY)) return { menu: "サポート許可", full: "マスタ › 店の端末 › サポート許可" }; // ★足し 3 の 1: 画面のタブの字（system/page.tsx:180「◇ サポート許可」）
+    const hit = resolveMasterNav(path, q ? `?${q}` : "", hash.replace(/^#/, ""));
     if (!hit) return null;
     const tab = hit.tab && hit.tab.label !== hit.page.label ? ` › ${hit.tab.label}` : "";
     return { menu: hit.page.label, full: `マスタ › ${hit.page.label}${tab}` }; // ★便 9 c（Agoora 12/17）: マスタの下はボタンの字と窓の見出しを頁の名前に（例「報酬設定で分からない時はこちら」・タブの名前は使わない・/master は「マスタ」のまま）
@@ -78,5 +81,6 @@ export const HELP_MINE_BTN_LABEL = "使い方・よくある質問"; // ★紙 A
 /** ログインの前の画面（記録を書かない・問い合わせはログインなしの形） */
 export const helpScreenAnonOf = (from: string | null): boolean => ((from ?? "").split("?")[0].replace(/\/+$/, "") === "/login");
 /** /help の頭の見出しと「すべて見る」の字 */
-export const helpScreenQaTitleOf = (full: string): string => `${full} の質問`;
-export const helpScreenQaAllLabelOf = (full: string, n: number): string => `${full} の質問をすべて見る（${n} 問）`;
+// ★夜便の足し 3 の 3（相談役 12/17 18:22）: 前は「◯◯ の質問」「◯◯ の質問をすべて見る（N 問）」＝ボタンの字と揃えた
+export const helpScreenQaTitleOf = (full: string): string => `${full}の使い方・よくある質問`;
+export const helpScreenQaAllLabelOf = (full: string, n: number): string => `${full}のよくある質問をすべて見る（${n} 問）`;

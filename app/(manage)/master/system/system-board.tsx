@@ -60,7 +60,7 @@ export default function SystemBoard({ tabs, initialKey = null }: { tabs: SystemT
       {tabs.length > 1 && (
         <div role="tablist" aria-label="スタッフ・システム" data-system-tabs="1" style={{ display: "flex", gap: 8, margin: "0 0 12px", flexWrap: "wrap" }}>{/* ★便 M3 M-28 ①: 給与の上段タブ（キャスト／スタッフ／勤怠）と同じ型＝44px・選択中は塗り・390px は折返し */}
           {tabs.map((t) => (
-            <button key={t.key} type="button" role="tab" aria-selected={t.key === active.key} aria-current={t.key === active.key ? "page" : undefined} onClick={() => setCur(t.key)} data-system-tab={t.key}
+            <button key={t.key} type="button" role="tab" aria-selected={t.key === active.key} aria-current={t.key === active.key ? "page" : undefined} onClick={() => { setCur(t.key); if (window.location.hash !== `#${t.key}`) { window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${t.key}`); window.dispatchEvent(new Event("nox-help-hash")); } }} /* ★夜便の足し 3 の 1（相談役 12/17 18:22）: 押したタブを # に写す＝ヘルプのボタンの名前が開いている所の名前に変わる（飛ばない replaceState・hashchange は送らない＝板まで飛ばない・ボタンだけが聞く知らせ） */ data-system-tab={t.key}
               style={{ ...(t.key === active.key ? th.btnGold : th.btnGhost), ...th.btnSm, minHeight: 44, flex: "1 1 calc(50% - 8px)", maxWidth: 260, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
               {t.label}
             </button>

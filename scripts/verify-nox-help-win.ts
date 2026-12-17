@@ -34,7 +34,7 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
   const f = run([{ t: "inquiry" }]);
   check("w(1c) list から直に inquiry（pick は null）→ 戻る → list", helpWinStepOf(f) === "inquiry" && f.pick === null && helpWinStepOf(run([{ t: "back" }], f)) === "list");
   check("w(1d) 形の違う番号は選べない・list で「解決した」は効かない・list で戻るは list", helpWinStepOf(run([{ t: "pick", no: "x" }])) === "list" && helpWinStepOf(run([{ t: "solved" }])) === "list" && helpWinStepOf(run([{ t: "back" }])) === "list");
-  check("w(1e) 段の見出し", helpWinTitleOf("list", "シフト") === "シフトで分からない時" && helpWinTitleOf("answer", "シフト") === "質問の答え" && helpWinTitleOf("answer", "シフト", "人が足りない日がある") === "人が足りない日がある" && helpWinTitleOf("list", "シフト", "x") === "シフトで分からない時" && helpWinTitleOf("inquiry", "シフト") === "問い合わせる" && helpWinTitleOf("done", "シフト") === "解決しました");
+  check("w(1e) 段の見出し", helpWinTitleOf("list", "シフト") === "シフトの使い方・よくある質問" /* ★夜便の足し 3 の 4（相談役 12/17 18:22）: 前は「シフトで分からない時」 */ && helpWinTitleOf("answer", "シフト") === "質問の答え" && helpWinTitleOf("answer", "シフト", "人が足りない日がある") === "人が足りない日がある" && helpWinTitleOf("list", "シフト", "x") === "シフトで分からない時" && helpWinTitleOf("inquiry", "シフト") === "問い合わせる" && helpWinTitleOf("done", "シフト") === "解決しました");
 }
 // w(2)
 {
@@ -65,7 +65,7 @@ check("w(4) 画面の名前とボタンの字", helpScreenNameOf("/shift")?.menu
   && helpScreenNameOf("/login")?.menu === "ログイン" /* ★段 2 の決め 2 */ && helpScreenNameOf("/kiosk") === null && helpScreenNameOf(null) === null);
 // ★便 9 c（Agoora 12/17）: マスタの下はボタンの字を頁の名前に（タブの名前は使わない・/master は「マスタ」のまま）
 check("w(4b) マスタの下の名前＝頁の名前（報酬設定・店の端末・運営への問い合わせ・商品管理）・/master と /master/stock は今のまま", helpScreenNameOf("/master/cast-comp/plan?tab=backs")?.menu === "報酬設定" && helpScreenBtnLabelOf(helpScreenNameOf("/master/cast-comp/plan")!.menu) === "報酬設定の使い方・よくある質問"
-  && helpScreenNameOf("/master/system")?.menu === "店の端末" && helpScreenNameOf("/master/inquiry")?.menu === "運営への問い合わせ" && helpScreenNameOf("/master/categories")?.menu === "商品管理" && helpScreenNameOf("/master")?.menu === "マスタ" && helpScreenNameOf("/master/stock")?.menu === "在庫",
+  && helpScreenNameOf("/master/system")?.menu === "店の端末" /* ★夜便の足し 3 の 1: # と ?tab で名前が変わる */ && helpScreenNameOf("/master/system", "#secrets")?.menu === "権限・情報管理" && helpScreenNameOf("/master/system", "#pins")?.menu === "店の端末" && helpScreenNameOf("/master/system?tab=support")?.menu === "サポート許可" && helpScreenNameOf("/mine")?.full === "マイページ" && helpScreenNameOf("/master/inquiry")?.menu === "運営への問い合わせ" && helpScreenNameOf("/master/categories")?.menu === "商品管理" && helpScreenNameOf("/master")?.menu === "マスタ" && helpScreenNameOf("/master/stock")?.menu === "在庫",
   JSON.stringify(["/master/cast-comp/plan", "/master/system", "/master/inquiry", "/master/categories", "/master", "/master/stock"].map((p) => helpScreenNameOf(p)?.menu)));
 // w(5)
 {
