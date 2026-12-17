@@ -836,7 +836,7 @@ export default function ReportBoard({
             <strong>今日の送り（記録済み {okuriIssued.n} 件・合計 ¥{okuriIssued.sum.toLocaleString()}／未記録 {okuriRows.length} 件）</strong>
             <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={() => !okuriBusy && setOkuriRows(null)}>×</button>
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "4px 0 10px", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "4px 0 10px", lineHeight: 1.7 }}>
             記録済みの送りは {okuriIssued.n} 件・合計 ¥{okuriIssued.sum.toLocaleString()} です（退勤時に記録した分を含みます）。
             {!okuriCanRecord && okuriRows.length > 0
               ? <><br /><span data-okuri-norecord="1" style={{ color: "var(--ink)", fontWeight: 700 }}>{okuriNoRecordLineOf(okuriRows.length)}</span></>
@@ -846,8 +846,8 @@ export default function ReportBoard({
           </p>
           <div style={{ display: "grid", gap: 8 }}>
             {okuriCanRecord && okuriRows.map((r) => (
-              <label key={r.punch_id} style={{ display: "grid", gridTemplateColumns: "1fr 140px", gap: 8, alignItems: "center", fontSize: 13 }}>
-                <span>{r.cast_name}<span style={{ marginLeft: 8, fontSize: 11.5, color: "var(--sub)" }}>{new Date(r.punched_at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })} 退勤</span></span>
+              <label key={r.punch_id} style={{ display: "grid", gridTemplateColumns: "1fr 140px", gap: 8, alignItems: "center", fontSize: 14 }}>
+                <span>{r.cast_name}<span style={{ marginLeft: 8, fontSize: 14.5, color: "var(--sub)" }}>{new Date(r.punched_at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })} 退勤</span></span>
                 <MoneyInput value={okuriAmt[r.punch_id] ?? ""} disabled={okuriBusy} width="100%"
                   onChange={(v) => setOkuriAmt((m) => ({ ...m, [r.punch_id]: v }))} placeholder={r.base_amount == null ? "金額（必須）" : "金額"} ariaLabel={`${r.cast_name} の送り金額`} />
               </label>
@@ -872,7 +872,7 @@ export default function ReportBoard({
             <strong>今日の送り</strong>
             <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={() => setOkuriNoRead(false)}>×</button>
           </div>
-          <p data-okuri-noread="1" style={{ fontSize: 13, margin: "4px 0 10px", lineHeight: 1.7 }}>{OKURI_NO_READ_LINE}</p>
+          <p data-okuri-noread="1" style={{ fontSize: 14, margin: "4px 0 10px", lineHeight: 1.7 }}>{OKURI_NO_READ_LINE}</p>
           <div className="nox-formmodal-foot">
             <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setOkuriNoRead(false)}>戻る</button>
             <button type="button" data-okuri-noread-close="1" style={{ ...t.btnGold }} onClick={() => { setOkuriNoRead(false); void closeDayNow(force); }}>このまま締める</button>
@@ -888,7 +888,7 @@ export default function ReportBoard({
           <Modal onClose={close}>
             <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>{isRe ? "締めを解除します" : "実査差異を承認します"}</h3>
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>営業日</span><span className="num">{r.biz_date}（{DOW[dowOf(r.biz_date)]}）</span>
               </div>
               {!isRe && (
@@ -900,7 +900,7 @@ export default function ReportBoard({
                 </div>
               )}
             </div>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
               {isRe
                 ? "解除中はこの営業日の伝票を訂正できます。訂正が終わったら「再締め」で再集計して確定します（解除・再締めは監査に記録されます）。"
                 : "差異の理由を記録して承認します。再締めで差異の値が変わると承認は無効になり、再承認が必要です。"}
@@ -995,24 +995,24 @@ export default function ReportBoard({
                 // E5c: 区切り線flex行の手組みを .nox-listrow（G5 部品）へ。wrap/gap8/padding9 はローカル上書き。
                 return (
                   <div key={r.id} className="nox-listrow" style={{ flexWrap: "wrap", gap: 8, padding: "9px 0" }}>
-                    <span style={{ fontSize: 13, color: "var(--ink)", flex: "1 1 260px" }}>
+                    <span style={{ fontSize: 14, color: "var(--ink)", flex: "1 1 260px" }}>
                       {dt}
                       {r.checks?.seats?.name ? ` ・ ${r.checks.seats.name}` : ""}
                       {" ・ "}{r.customers?.name ?? "フリー"}
                       {r.casts?.name ? ` ・ 指名 ${r.casts.name}` : ""}
                       <span style={{ ...t.num, color: "var(--champ)", marginLeft: 8 }}>{yen(remaining)}</span>
                       {r.collected_amount > 0 && (
-                        <span style={{ ...t.sub, fontSize: 11, marginLeft: 6 }}>（一部回収済 {yen(r.collected_amount)}）</span>
+                        <span style={{ ...t.sub, fontSize: 14, marginLeft: 6 }}>（一部回収済 {yen(r.collected_amount)}）</span>
                       )}
                       {/* ★B2-b（D42）: 前回回収＝入金日・方法・金額（ar_collections の最新 1 件・表示のみ） */}
                       {lastCol[r.id] && (
-                        <span style={{ ...t.sub, fontSize: 11, marginLeft: 6 }}>
+                        <span style={{ ...t.sub, fontSize: 14, marginLeft: 6 }}>
                           前回回収 {lastCol[r.id].biz_date}・{METHOD_LABEL[lastCol[r.id].method] ?? lastCol[r.id].method}・{yen(lastCol[r.id].amount)}
                         </span>
                       )}
                       {/* E8-2 #12: 期日バッジ（超過は bad 色・タップで設定/変更モーダル） */}
                       <button type="button" style={{
-                        ...btnLight, marginLeft: 8, padding: "2px 10px", fontSize: 11.5,
+                        ...btnLight, marginLeft: 8, padding: "2px 10px", fontSize: 14.5,
                         ...(isOver ? { border: "1px solid var(--bad-bd)", color: "var(--bad)", background: "var(--bad-bg)" } : {}), /* ★#80 */
                       }}
                         onClick={() => { setDuePick(r); setDueVal(r.due ?? ""); }}>
@@ -1021,7 +1021,7 @@ export default function ReportBoard({
                     </span>
                     {r.deduct_from_cast && mig0298On() ? (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }} data-ar-marked="1">
-                        <span style={{ ...t.sub, fontSize: 12 }}>{arDeductLabelOf(r.deduct_period)}</span>{/* ★売掛の束（238）: 引く月 */}
+                        <span style={{ ...t.sub, fontSize: 14 }}>{arDeductLabelOf(r.deduct_period)}</span>{/* ★売掛の束（238）: 引く月 */}
                         <button style={btnLight} data-ar-unmark="1" onClick={() => unmarkDeductRecv(r)}>印を外す</button>
                         {/* ★売掛の束（Q4＝A）: 印のある売掛にも回収を入れられる（入れた分だけ天引きが減る） */}
                         <button style={btnLight} onClick={() => { setCollectPick(r); setCollectAmt(""); setCollectMethod("cash"); }}>
@@ -1029,11 +1029,11 @@ export default function ReportBoard({
                         </button>
                       </div>
                     ) : r.deduct_from_cast ? (
-                      <span style={{ ...t.sub, fontSize: 12 }}>次回給与で天引き予定</span>
+                      <span style={{ ...t.sub, fontSize: 14 }}>次回給与で天引き予定</span>
                     ) : (
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         {r.cast_id && castLiabilityOk && (
-                          <label style={{ ...t.fieldLabel, fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
+                          <label style={{ ...t.fieldLabel, fontSize: 14, display: "flex", alignItems: "center", gap: 4 }}>
                             <input type="checkbox" checked={!!consent[r.id]}
                               onChange={(e) => setConsent((s) => ({ ...s, [r.id]: e.target.checked }))} />
                             本人同意
@@ -1056,7 +1056,7 @@ export default function ReportBoard({
               })}
             </div>
           )}
-          <p style={{ ...t.sub, fontSize: 12, marginTop: 8 }}>
+          <p style={{ ...t.sub, fontSize: 14, marginTop: 8 }}>
             掛売は当日現金に計上せず売掛として分離。回収で現金へ振替えます（一部だけの回収も可）。
           </p>
         </section>
@@ -1069,7 +1069,7 @@ export default function ReportBoard({
             <p style={{ ...t.sub, margin: 0 }}>当月の回収はまだありません。</p>
           ) : (
             <div className="nox-tablewrap plain">{/* ★裁定251（M1）: 横スクロール容器（plain＝panel 内なので枠なし） */}
-            <table className="nox-table cardrows" style={{ borderCollapse: "collapse", width: "100%", fontSize: 12 }}>{/* ★X-13-17（便 X-13d-1）: ≤899 はカード化（data-label） */}
+            <table className="nox-table cardrows" style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>{/* ★X-13-17（便 X-13d-1）: ≤899 はカード化（data-label） */}
               <thead>
                 <tr>{["入金日", "方法", "金額", "顧客", "担当", "登録者"].map((h) => <th key={h} style={t.th}>{h}</th>)}</tr>
               </thead>
@@ -1088,7 +1088,7 @@ export default function ReportBoard({
             </table>
             </div>
           )}
-          <p style={{ ...t.sub, fontSize: 11, marginTop: 8 }}>
+          <p style={{ ...t.sub, fontSize: 14, marginTop: 8 }}>
             表示は当月（営業日）・最新 30 件。それ以前は売掛タブの各行「前回回収」と、締め済み日報の「回収現金」で確認できます。
           </p>
         </section>
@@ -1099,16 +1099,16 @@ export default function ReportBoard({
       {collectPick && (
         <Modal onClose={() => setCollectPick(null)}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>売掛の回収</h3>
-          <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 10px" }}>
+          <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 10px" }}>
             {collectPick.customers?.name ?? "フリー"} ・ 残額 <b className="num" style={{ color: "var(--champ)" }}>{yen(remainOf(collectPick))}</b>
           </p>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <label style={{ ...t.fieldLabel, fontSize: 12 }}>回収額{" "}
+            <label style={{ ...t.fieldLabel, fontSize: 14 }}>回収額{" "}
               <MoneyInput value={collectAmt} onChange={(d) => setCollectAmt(d)} placeholder={`空欄＝全額（${remainOf(collectPick).toLocaleString()}）`}
                 width={200} ariaLabel="回収額" />{/* ★M-155 ①: 金額は MoneyInput（上限は RPC と保存前の判定のまま） */}
             </label>
             {/* ★D45（mig0143）: 回収方法（receivable_collect の p_method＝既存引数・既定 cash）。card／other は理論在高に入らない */}
-            <label style={{ ...t.fieldLabel, fontSize: 12 }}>回収方法{" "}
+            <label style={{ ...t.fieldLabel, fontSize: 14 }}>回収方法{" "}
               <SegSelect value={collectMethod} onChange={(v) => setCollectMethod(v as "cash" | "card" | "other")} options={[["cash", "現金"], ["card", "カード"], ["other", "その他"]] as const} ariaLabel="回収方法" />{/* ★M-82 */}
             </label>
             <button style={btnDark} onClick={() => void submitCollect()}>
@@ -1116,10 +1116,10 @@ export default function ReportBoard({
             </button>
             <button style={btnLight} onClick={() => setCollectPick(null)}>キャンセル</button>
           </div>
-          <p style={{ ...t.sub, fontSize: 11, margin: "8px 0 0" }}>
+          <p style={{ ...t.sub, fontSize: 14, margin: "8px 0 0" }}>
             一部回収では売掛は未回収のまま残り、残額が減ります。全額に達すると回収済みになります。
           </p>
-          <p style={{ ...t.sub, fontSize: 11, margin: "4px 0 0" }}>
+          <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0" }}>
             カード・その他での回収は現金在高（ドロワー）に含まれません
           </p>
         </Modal>
@@ -1129,7 +1129,7 @@ export default function ReportBoard({
       {duePick && (
         <Modal onClose={() => setDuePick(null)}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>支払期日の設定</h3>
-          <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 10px" }}>
+          <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 10px" }}>
             {duePick.customers?.name ?? "フリー"} ・ 残額 {yen(remainOf(duePick))}
           </p>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -1155,14 +1155,14 @@ export default function ReportBoard({
             {closedReport ? (reopenFlag && isReopened(closedReport) ? "解除中" : "締め済み") : "営業中・未締め"}
           </span>
           {reopenFlag && closedReport && isReopened(closedReport) && (
-            <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>
+            <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>
               解除理由: {closedReport.reopen_reason ?? "—"}
               {closedReport.reopened_by ? `（${memberNames[closedReport.reopened_by] ?? "—"}）` : ""}
             </span>
           )}
           {/* ★B2-a（D8）: 「現在 HH:MM → 営業日」＝bizDateOf（純関数・cutoff は settings_json の値）の表示のみ */}
           {nowIso && (/* ★r3 418（12/9）: 時刻が入るまで（載る前）は時計の字を描かない */
-          <span className="num" style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>
+          <span className="num" style={{ fontSize: 14.5, color: "var(--v2-muted)" }}>
             現在 {new Date(nowIso).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })}
             {" → "}{bizDateOf(nowIso, cutoff).slice(5).replace("-", "/")} 営業日
           </span>
@@ -1173,7 +1173,7 @@ export default function ReportBoard({
             </span>
           )}
           {closedReport && closedReport.reclosed_count > 0 && (
-            <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>再締め {closedReport.reclosed_count}回</span>
+            <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>再締め {closedReport.reclosed_count}回</span>
           )}
         </div>
         {/* ★裁定252（244 追補）: 最も重い実行ボタンは見出し行の左右分割から外し、独立した .nox-actions の行で中央に置く。
@@ -1290,7 +1290,7 @@ export default function ReportBoard({
                       strokeDasharray={`${s.pct} ${100 - s.pct}`} strokeDashoffset={25 - s.offset} />
                   ))}
                 </svg>
-                <div style={{ fontSize: 11.5, display: "grid", gap: 2 }}>
+                <div style={{ fontSize: 14.5, display: "grid", gap: 2 }}>
                   {segs.map((s) => (
                     <span key={s.label} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                       <i style={{ width: 8, height: 8, borderRadius: 2, background: s.color, display: "inline-block" }} />
@@ -1303,14 +1303,14 @@ export default function ReportBoard({
               <div style={{ flex: "1 1 260px", minWidth: 240 }}>
                 {cats.map(([label, v]) => (
                   <div key={label} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: 11, color: "var(--sub)", width: 86 }}>{label}</span>
+                    <span style={{ fontSize: 14, color: "var(--sub)", width: 86 }}>{label}</span>
                     <div style={{ flex: 1, height: 10, background: "var(--card2)", borderRadius: 5, overflow: "hidden" }}>
                       <div style={{ width: `${Math.round((v / catMax) * 100)}%`, height: "100%", background: "var(--gold)" }} />
                     </div>
-                    <span className="num" style={{ fontSize: 11.5, width: 84, textAlign: "right", color: "var(--ink)" }}>{yen(v)}</span>
+                    <span className="num" style={{ fontSize: 14.5, width: 84, textAlign: "right", color: "var(--ink)" }}>{yen(v)}</span>
                   </div>
                 ))}
-                <p style={{ ...t.sub, fontSize: 10.5, margin: "2px 0 0" }}>カテゴリ別は明細（サ料前）・決済構成は入金額の比率です。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サ料前ではありません）。` : ""}</p>
+                <p style={{ ...t.sub, fontSize: 14.5, margin: "2px 0 0" }}>カテゴリ別は明細（サ料前）・決済構成は入金額の比率です。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サ料前ではありません）。` : ""}</p>
               </div>
             </div>
           );
@@ -1331,12 +1331,12 @@ export default function ReportBoard({
               ["値引き", preview.discount > 0 ? `−${yen(preview.discount)}` : "—"],
               ...(rules0175On() ? [["割引（スタッフ即時）", (preview.staffDirect ?? 0) > 0 ? `−${yen(preview.staffDirect ?? 0)}` : "—"], ["キャスト入金", (preview.castPaid ?? 0) > 0 ? `${yen(preview.castPaid ?? 0)}（締めで確認）` : "—"]] as const : []), // ★追補 2（裁定420／421 候補）: フラグ true のときだけ出る内訳行
             ] as const).map(([l, v]) => (
-              <span key={l} style={{ fontSize: 12 }}>
-                <span style={{ color: "var(--sub)", fontSize: 11 }}>{l}</span><br />
-                <b className="num" style={{ color: "var(--ink)", fontSize: 13 }}>{v}</b>
+              <span key={l} style={{ fontSize: 14 }}>
+                <span style={{ color: "var(--sub)", fontSize: 14 }}>{l}</span><br />
+                <b className="num" style={{ color: "var(--ink)", fontSize: 14 }}>{v}</b>
               </span>
             ))}
-            <p style={{ ...t.sub, fontSize: 10.5, gridColumn: "1 / -1", margin: 0 }} data-report-nr-q="1"><HelpQ spot="report.new_repeat" /></p>{/* ★便 4（相談役 12/16 D）: 門 18a の後に古くなった注（組で数える）を消し［？］NX-0538 へ */}
+            <p style={{ ...t.sub, fontSize: 14.5, gridColumn: "1 / -1", margin: 0 }} data-report-nr-q="1"><HelpQ spot="report.new_repeat" /></p>{/* ★便 4（相談役 12/16 D）: 門 18a の後に古くなった注（組で数える）を消し［？］NX-0538 へ */}
           </div>
         )}
 
@@ -1344,16 +1344,16 @@ export default function ReportBoard({
           プレビュー（いまの見込み）{/* ★便 4（相談役 12/16 3）: 「確定値は締めのときに計算し直します」を消した（新規・リピート等は締めで数え直す作りが無い＝開くたびに数える） */}
         </h3>
         <div className="nox-rep-prevhead" style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }} data-report-prevhead="1">{/* ★M-112（2026-11-06・便 F）: 375 幅はラベル（nowrap）＋ピッカー／営業日切替／営業時間を縦積み 3 行に（globals.css） */}
-          <span className="lbl" style={{ fontSize: 13, color: "var(--v2-text)", whiteSpace: "nowrap" }}>営業日</span>
+          <span className="lbl" style={{ fontSize: 14, color: "var(--v2-text)", whiteSpace: "nowrap" }}>営業日</span>
           <DatePicker value={bizDate} onChange={(d) => void pickBizDate(d)} ariaLabel="営業日" />{/* ★297 (b) */}{/* ★M-82 */}
           {/* ★裁定150（v2.1 D7）: 「区切り」→モック語「営業日切替 翌HH:MM」（値は settings_json.biz_cutoff_hm のまま） */}
-          <span className="sw" style={{ ...t.sub, fontSize: 12 }}>営業日切替 翌{cutoff}（範囲: 当日{cutoff}〜翌日{cutoff}）</span>
+          <span className="sw" style={{ ...t.sub, fontSize: 14 }}>営業日切替 翌{cutoff}（範囲: 当日{cutoff}〜翌日{cutoff}）</span>
           {/* ★B2-a（裁定205・D6）: 表示中営業日の曜日の営業時間（store_business_hours・行が無い店は非表示） */}
           {(() => {
             const bh = bizHours.find((h) => h.dow === dowOf(bizDate));
             if (!bh) return null;
             return (
-              <span className="bh" style={{ ...t.sub, fontSize: 12 }}>
+              <span className="bh" style={{ ...t.sub, fontSize: 14 }}>
                 {bh.is_closed || !bh.open_hm || !bh.close_hm
                   ? "定休日"
                   : `営業時間 ${hmLabelOf(bh.open_hm)}〜${fmtCloseHm(bh.open_hm, bh.close_hm)}`}
@@ -1376,7 +1376,7 @@ export default function ReportBoard({
           </dl>
           </div>
         )}
-        {preview && <p style={{ ...t.sub, fontSize: 11, margin: "6px 0 0" }}>カード決済手数料（店負担）は店舗設定の率で算出した経費の見込み。手数料（お客様負担）は入金時に伝票へ立てた行の合計（キャスト売上には含めません）。</p>}{/* ★裁定252（M9）: 短縮したラベルの注記 */}
+        {preview && <div style={{ margin: "6px 0 0", display: "flex", justifyContent: "flex-end" }} data-report-note-tip="1"><HelpQ label="手数料の説明">カード決済手数料（店負担）は店舗設定の率で算出した経費の見込み。手数料（お客様負担）は入金時に伝票へ立てた行の合計（キャスト売上には含めません）。</HelpQ></div>}{/* ★見やすさ 1（相談役 12/18 04:15 の 5）: 表の下の小さい注は［？］へ（字は同じ） */}{/* ★裁定252（M9）: 短縮したラベルの注記 */}
       </section>
 
       {/* 締めは manager 以上のみ（RPC 側も owner/manager 強制＝二重）・★便 P173（裁定389）: ON のキャストも通常の締め */}
@@ -1389,7 +1389,7 @@ export default function ReportBoard({
         {preview && (
         <section className="nox-panel">
           <h3>営業サマリー</h3>
-          <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "-4px 0 10px" }}>店舗運営とキャスト実績（{bizDate}・締め前のライブ集計）</p>
+          <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "-4px 0 10px" }}>店舗運営とキャスト実績（{bizDate}・締め前のライブ集計）</p>
           <div className="nox-repsum" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
             <div className="nox-rs"><div className="l">新規客</div><div className="v num">{preview.newCust === null ? "—" : <>{preview.newCust}<small>人</small></>}</div></div>
             <div className="nox-rs"><div className="l">リピート客</div><div className="v num">{preview.repeatCust === null ? "—" : <>{preview.repeatCust}<small>人</small></>}</div></div>
@@ -1406,7 +1406,7 @@ export default function ReportBoard({
               <div className="v num" style={preview.discount > 0 ? { color: "var(--bad)" } : undefined}>{yen(preview.discount)}</div>
             </div>
           </div>
-          <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }} data-report-nr-q="2"><HelpQ spot="report.new_repeat" /></p>{/* ★便 4（相談役 12/16 D）: 門 18a の後に古くなった注（組で数える・締めで計算し直す＝その作りは無い）を消し［？］NX-0538 へ */}
+          <p style={{ fontSize: 14.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }} data-report-nr-q="2"><HelpQ spot="report.new_repeat" /></p>{/* ★便 4（相談役 12/16 D）: 門 18a の後に古くなった注（組で数える・締めで計算し直す＝その作りは無い）を消し［？］NX-0538 へ */}
         </section>
         )}
 
@@ -1415,7 +1415,7 @@ export default function ReportBoard({
         {preview && (
         <section className="nox-panel">
           <h3>現金照合</h3>
-          <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "-4px 0 10px" }}>レジ内の現金と帳簿残高を照合（金額は下の「締め」の入力に連動します）</p>
+          <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "-4px 0 10px" }}>レジ内の現金と帳簿残高を照合（金額は下の「締め」の入力に連動します）</p>
           {(() => {
             const expected = cashFloat + preview.cash + preview.arCollectedToday - expense - payout - preview.refCashToday; // ★0235（#29）: 締めの関数と同じ式
             const diffLive = counted === "" ? null : Number(counted) - expected;
@@ -1457,7 +1457,7 @@ export default function ReportBoard({
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <h3 style={{ margin: 0 }}>売上ランキング（キャスト別）</h3>
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.8 }}>
+          <p style={{ fontSize: 14.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.8 }}>
             この画面ではキャスト別の売上を集計していません。
             <a href="/analytics" className="nox-link">分析</a>の「売上貢献ランキング」でご確認ください。
           </p>
@@ -1483,10 +1483,10 @@ export default function ReportBoard({
             return (
               <div style={{ display: "grid", gap: 4, marginBottom: 10 }}>
                 {items.map(([ok, label], i) => (
-                  <span key={i} style={{ fontSize: 12.5, display: "inline-flex", alignItems: "center", gap: 7 }}>
+                  <span key={i} style={{ fontSize: 14.5, display: "inline-flex", alignItems: "center", gap: 7 }}>
                     <span style={{
                       width: 16, height: 16, borderRadius: 8, display: "inline-flex", alignItems: "center", justifyContent: "center",
-                      fontSize: 10.5, fontWeight: 800,
+                      fontSize: 14.5, fontWeight: 800,
                       background: ok === null ? "var(--card2)" : ok ? "rgba(119,186,131,.18)" : "var(--bad-bg)",
                       color: ok === null ? "var(--sub)" : ok ? "var(--ok)" : "var(--bad)",
                     }}>{ok === null ? "—" : ok ? "✓" : "!"}</span>
@@ -1495,7 +1495,7 @@ export default function ReportBoard({
                 ))}
                 {/* ★裁定196（D49）: 不可メッセージ＝未会計が残り「強行」オフのときだけ（判定は close RPC 側と同じ open 件数） */}
                 {preview.open > 0 && !closedReport && (
-                  <span style={{ fontSize: 12, color: "var(--bad)" }}>
+                  <span style={{ fontSize: 14, color: "var(--bad)" }}>
                     未会計が残っているため締められません{isManagerUp ? "（店長・オーナーは「締め確定」の窓から未会計のまま締められます）" : ""}
                   </span>
                 )}
@@ -1508,12 +1508,12 @@ export default function ReportBoard({
           <h3>{recloseTarget ? "再締め" : "締め"}（{bizDate}）</h3>
           {/* ★#70: 解除中（flag on）／締め済み（flag off）の日は「再締め」＝締め欄の値で daily_report_reclose。値は選択時に日報から写してある */}
           {recloseTarget && (
-            <p style={{ fontSize: 12, color: "var(--v2-muted)", margin: "0 0 8px" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "0 0 8px" }}>
               {reopenFlag ? "解除中の日報です。" : "締め済みの日報です。"}下の値で再締め（再集計）します。値は現在の日報から写しています。
             </p>
           )}
           {closedReport && reopenFlag && !recloseTarget && (
-            <p style={{ fontSize: 12, color: "var(--v2-muted)", margin: "0 0 8px" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "0 0 8px" }}>
               この営業日は締め済みです。訂正するには下の表の「解除」で締めを解除してください（解除中のみ再締めできます）。
             </p>
           )}
@@ -1523,7 +1523,7 @@ export default function ReportBoard({
             const diffLive = counted === "" ? null : Number(counted) - expected;
             return (
               <div className="nox-inset" data-close-expected="1" style={{ padding: "12px 16px", marginBottom: 12, fontSize: 14 }}>{/* ★便 GV-C C-11（GV-54）: 予定額は見出し級・式は 1 段大きく・差額 ¥± は予定額の横 */}
-                <span style={{ fontSize: 13, color: "var(--sub)" }}>レジ内 現金予定額（ライブ）</span>
+                <span style={{ fontSize: 14, color: "var(--sub)" }}>レジ内 現金予定額（ライブ）</span>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "baseline", marginTop: 4 }}>
                   <b className="num" style={{ fontSize: 28, color: "var(--ink)" }}>{yen(expected)}</b>
                   {diffLive != null && (
@@ -1533,7 +1533,7 @@ export default function ReportBoard({
                   )}
                 </div>
                 <div style={{ marginTop: 4 }}>
-                  <span style={{ color: "var(--sub)", fontSize: 13.5 }}>
+                  <span style={{ color: "var(--sub)", fontSize: 14.5 }}>
                     ＝ 釣銭 {yen(cashFloat)} ＋ 現金売上 {yen(preview.cash)} ＋ 回収現金 {yen(preview.arCollectedToday)}
                     − 諸経費 {yen(expense)} − 現金支払 {yen(payout)}{preview.refCashToday > 0 && <> − 紹介料（現金払い） {yen(preview.refCashToday)}</>}
                   </span>
@@ -1558,7 +1558,7 @@ export default function ReportBoard({
           </div>
           {/* ★裁定414（S-4 ②）: 諸経費の内訳＝「送迎費（店負担）」（mode='store' の当日分・W-24 と同じ型・値が無ければ行を出さない）。諸経費の欄が内訳より小さければ 1 行で知らせる（締めは止めない） */}
           {okuriStoreSum > 0 && (
-            <div className="nox-inset nox-payoutbd" data-expense-bd="1" style={{ padding: "8px 12px", marginTop: 8, fontSize: 13 }}>
+            <div className="nox-inset nox-payoutbd" data-expense-bd="1" style={{ padding: "8px 12px", marginTop: 8, fontSize: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", color: "var(--sub)", marginBottom: 4 }}>
                 <span style={{ fontWeight: 800, color: "var(--champ)" }}>諸経費の内訳（{bizDate}）</span>
                 <span>送迎費 <b className="num" data-expense-okuri="1" style={{ color: "var(--v2-text)" }}>¥{okuriStoreSum.toLocaleString()}</b></span>
@@ -1568,7 +1568,7 @@ export default function ReportBoard({
                 <span className="num amt">¥{okuriStoreSum.toLocaleString()}</span>
                 <span className="nox-payoutrow-sp" />
               </div>
-              {expense < okuriStoreSum && <div data-expense-diff="1" style={{ marginTop: 4, fontSize: 12, color: "var(--gold2)", fontWeight: 700 }}>諸経費 ¥{expense.toLocaleString()} に送迎費（店負担）¥{okuriStoreSum.toLocaleString()} が含まれていません</div>}
+              {expense < okuriStoreSum && <div data-expense-diff="1" style={{ marginTop: 4, fontSize: 14, color: "var(--gold2)", fontWeight: 700 }}>諸経費 ¥{expense.toLocaleString()} に送迎費（店負担）¥{okuriStoreSum.toLocaleString()} が含まれていません</div>}
             </div>
           )}
           {/* ★裁定311-④（便 Y-4）→★便 X13-G W-24: 現金支払の内訳＝送り実費／前借り／日払い／給与支払（現金）＋その他の現金支払（唯一の手入力）。
@@ -1581,7 +1581,7 @@ export default function ReportBoard({
             const okuriRecOk = okuriCanRecordOf({ isManagerUp, staffCanShift: !isCast && staffPerm.shift, mig0201uOn: mig0201uOn() });
             const issueOf = (k: keyof CashPayoutParts): PayoutIssueKind | null => (k === "daily" ? (isManagerUp ? "daily" : null) : k === "advance" ? (isManagerUp ? "advance" : null) : k === "okuri" && okuriActualStore && okuriRecOk ? "okuri" : null);
             return (
-              <div className="nox-inset nox-payoutbd" data-payout-bd="1" style={{ padding: "8px 12px", marginTop: 8, fontSize: 13 }}>
+              <div className="nox-inset nox-payoutbd" data-payout-bd="1" style={{ padding: "8px 12px", marginTop: 8, fontSize: 14 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", color: "var(--sub)", marginBottom: 4 }}>
                   <span style={{ fontWeight: 800, color: "var(--champ)" }}>現金支払の内訳（{bizDate}）</span>
                   <span>合計 <b className="num" data-payout-total="1" style={{ color: "var(--v2-text)" }}>¥{total.toLocaleString()}</b></span>
@@ -1603,14 +1603,14 @@ export default function ReportBoard({
                     placeholder={otherPay > 0 ? "メモ（必須）例: 備品の立替" : "メモ"} aria-label="その他の現金支払のメモ" data-payout-other-memo="1"
                     style={otherPayoutMemoMissing(otherPay, otherMemo) ? { borderColor: "var(--bad)" } : undefined} />
                 </div>
-                {diffLine && <div data-payout-diff="1" style={{ marginTop: 4, fontSize: 12, color: "var(--gold2)", fontWeight: 700 }}>{diffLine}（内訳の合計で締めます）</div>}
-                {locked && <div style={{ marginTop: 4, fontSize: 11.5, color: "var(--sub)" }}>締め確定済みのため、発行と入力はできません{reopenFlag ? "（表の「解除」で解除すると再締めの前に直せます）" : ""}。</div>}
+                {diffLine && <div data-payout-diff="1" style={{ marginTop: 4, fontSize: 14, color: "var(--gold2)", fontWeight: 700 }}>{diffLine}（内訳の合計で締めます）</div>}
+                {locked && <div style={{ marginTop: 4, fontSize: 14.5, color: "var(--sub)" }}>締め確定済みのため、発行と入力はできません{reopenFlag ? "（表の「解除」で解除すると再締めの前に直せます）" : ""}。</div>}
               </div>
             );
           })()}
           {/* ★裁定252（244 追補）: 締め確定／再締め＝入力行から外して独立した .nox-actions の行で中央（入力欄・強行チェックの位置は不変） */}
           {preview && preview.open > 0 && !(closedReport && !recloseTarget) && (/* ★2026-11-18 夜 2（相談役 ①）: 押す前から理由を 1 行 */
-            <p data-close-reason="open" style={{ margin: "10px 0 0", textAlign: "center", fontSize: 12.5, fontWeight: 700, color: "var(--bad)" }}>{closeBlockedLineOf(preview.open)}</p>
+            <p data-close-reason="open" style={{ margin: "10px 0 0", textAlign: "center", fontSize: 14.5, fontWeight: 700, color: "var(--bad)" }}>{closeBlockedLineOf(preview.open)}</p>
           )}
           <div className="nox-actions" style={{ marginTop: 10 }}>
             {recloseTarget
@@ -1629,7 +1629,7 @@ export default function ReportBoard({
         <Modal onClose={() => setCloseGuard(null)} maxWidth={440} variant="dialog">
           <div className="nox-modalhead"><h3 style={{ margin: 0, fontSize: 16 }} data-close-guard-title="1">{closeGuardTitleOf(closeGuard, isManagerUp)}</h3></div>
           <div className="nox-modalbody" data-close-guard={closeGuard.openN > 0 ? "open" : "counted"}>
-            <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6, fontSize: 13.5 }}>
+            <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6, fontSize: 14.5 }}>
               {closeGuardReasonsOf(closeGuard).map((r) => <li key={r} data-close-guard-reason="1">{r}</li>)}
             </ul>
           </div>
@@ -1637,7 +1637,7 @@ export default function ReportBoard({
             {/* ★2026-11-20 夕（相談役 ⑧B）: 主のボタン（青）＝未会計の伝票を見る・「未会計のまま締める」は目立たない形（文字のボタン）＋確かめ 1 回 */}
             {closeGuard.openN > 0 && <a href="/register" style={{ ...btnDark, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-close-guard-see="1">未会計の伝票を見る</a>}
             {closeGuard.openN > 0 && isManagerUp && (
-              <button type="button" style={{ ...t.link, fontSize: 12.5, color: "var(--sub)", minHeight: 40 }} data-close-guard-force="1" onClick={() => { const g = closeGuard; if (!window.confirm(closeGuardForceConfirmOf(g.openN))) return; setCloseGuard(null); if (g.mode === "reclose" && g.reportId) void recloseFromForm(g.reportId, true); else void closeDay({ forced: true, countedOk: true }); }}>未会計のまま締める</button>
+              <button type="button" style={{ ...t.link, fontSize: 14.5, color: "var(--sub)", minHeight: 40 }} data-close-guard-force="1" onClick={() => { const g = closeGuard; if (!window.confirm(closeGuardForceConfirmOf(g.openN))) return; setCloseGuard(null); if (g.mode === "reclose" && g.reportId) void recloseFromForm(g.reportId, true); else void closeDay({ forced: true, countedOk: true }); }}>未会計のまま締める</button>
             )}
             {closeGuard.openN === 0 && closeGuard.countedMissing && (
               <button style={btnDark} data-close-guard-counted="1" onClick={() => { setCloseGuard(null); void closeDay({ forced: false, countedOk: true }); }}>このまま締める</button>
@@ -1659,7 +1659,7 @@ export default function ReportBoard({
             <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={() => setPayoutDetail(null)}>×</button>
           </div>
           {payoutRows[payoutDetail].length === 0
-            ? <p style={{ fontSize: 13, color: "var(--sub)" }}>この日の記録はありません。</p>
+            ? <p style={{ fontSize: 14, color: "var(--sub)" }}>この日の記録はありません。</p>
             : payoutRows[payoutDetail].map((r, i) => (
               <div key={i} className="nox-listrow"><span style={{ flex: 1 }}>{(r.cast_id && payoutNames[r.cast_id]) || "（キャスト不明）"}</span><b className="num">¥{r.amount.toLocaleString()}</b></div>
             ))}
@@ -1691,7 +1691,7 @@ export default function ReportBoard({
               })}
             </div>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 12 }}>
-              <span style={{ fontSize: 12, color: "var(--sub)" }}>合計</span>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>合計</span>
               <b className="num" style={{ fontSize: 20, color: "var(--champ)" }}>{yen(total)}</b>
             </div>
             <div className="nox-actions" style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -1714,7 +1714,7 @@ export default function ReportBoard({
             title="クリックでこの営業日を表示"
             onClick={() => { void pickBizDate(r.biz_date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{/* ★297 (b) */}
             <span className="d num">{r.biz_date.slice(5).replace("-", "/")}（{DOW[dowOf(r.biz_date)]}）</span>
-            <span style={{ color: "var(--v2-muted)", fontSize: 12 }}>
+            <span style={{ color: "var(--v2-muted)", fontSize: 14 }}>
               {r.slips}組・現金 {yen(r.cash)} / カード {yen(r.card_gross)}
               {r.uri > 0 ? ` / 売掛 ${yen(r.uri)}` : ""}
               {r.closed_by && closerNames[r.closed_by] ? ` ・ 締め ${closerNames[r.closed_by]}` : ""}
@@ -1722,7 +1722,7 @@ export default function ReportBoard({
             <span className="a num">{yen(r.cash + r.card_gross + r.uri + r.other)}</span>
           </div>
         ))}
-        <p style={{ ...t.sub, fontSize: 11, margin: "10px 0 6px" }}>全列（実査差異・再締め等）は下の表で確認できます。</p>
+        <p style={{ ...t.sub, fontSize: 14, margin: "10px 0 6px" }}>全列（実査差異・再締め等）は下の表で確認できます。</p>
         <div className="nox-tablewrap plain">{/* ★裁定251（M1）: 横スクロール容器（plain＝panel 内なので枠なし） */}
         <table className="nox-table cardrows" data-close-rows="1" style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 /* ★便 GV-C C-11（GV-54）: 締め済み日報の行も締め欄と同じ文字基準（本文 14） */ }}>{/* ★X-13-17（便 X-13d-1）: ≤899 は 1 日 1 カード（19 列を data-label 付きで縦に）・PC は裁定251 の横スクロールのまま */}
           <thead>
@@ -1775,7 +1775,7 @@ export default function ReportBoard({
                   ))}
                   {reopenFlag && !isReopened(r) && r.counted_cash != null && (r.diff ?? 0) !== 0 && (
                     r.diff_approved_at ? (
-                      <span style={{ fontSize: 11, color: "var(--v2-muted)", marginLeft: 6 }}>
+                      <span style={{ fontSize: 14, color: "var(--v2-muted)", marginLeft: 6 }}>
                         承認済み「{r.diff_reason ?? "—"}」
                         {r.diff_approved_by ? ` ${memberNames[r.diff_approved_by] ?? "—"}` : ""}
                         ・{new Date(r.diff_approved_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
@@ -1790,7 +1790,7 @@ export default function ReportBoard({
           </tbody>
         </table>
         </div>
-        <p style={{ ...t.sub, fontSize: 11, marginTop: 8 }}>
+        <p style={{ ...t.sub, fontSize: 14, marginTop: 8 }}>
           実査差異 = 実査 −（釣銭準備金 + 現金売上 + 回収現金 − 諸経費 − 現金支払）。現金売上と回収現金は別掲（混ぜない）。カード回収・その他回収は現金在高に含めません。
         </p>
       </section>

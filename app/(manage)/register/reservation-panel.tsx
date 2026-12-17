@@ -760,7 +760,7 @@ export default function ReservationPanel({
                     </>
                   )}
                   {vCatGuide && vCatGuide.rid === r.id && vCatGuide.label && (/* ★322 の 2（Agoora 11/29）: 付く区分の案内（段階 1 の開卓の窓の案内と同じ作り＝13px・var(--sub)）。区分の無い店・初回料金の区分しか無い店・読めなかったときは出さない */
-                    <p data-rsv-cat-guide="1" style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>{vCatGuide.label}</p>
+                    <p data-rsv-cat-guide="1" style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{vCatGuide.label}</p>
                   )}
                   {rsvSp && rsvSp.id === r.id ? (/* ★裁定500-3: 開卓のモーダルと同じ文（相談役の固定）＝臨時営業にするか → 料金の曜日 */
                     <div className="nox-inset" data-rsv-special-open-ask={rsvSp.step} style={{ padding: "12px 14px", fontSize: 14, lineHeight: 1.7 }}>

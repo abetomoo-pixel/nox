@@ -422,6 +422,7 @@ export default function RegisterBoard({
   const [refMemo, setRefMemo] = useState("");
   // 段R2: 席タイルの会計金額・着卓キャスト・低在庫（いずれも既存テーブルの読取＝presentation）
   const [openTotal, setOpenTotal] = useState<Record<string, number>>({});
+  const [openPaid, setOpenPaid] = useState<Record<string, number>>({}); // ★見やすさ 1（4・一部入金）: checkId → 入金の和（読めない時は空＝今の合計のまま）
   const [openNoms, setOpenNoms] = useState<Record<string, string[]>>({});
   const [openCusts, setOpenCusts] = useState<Record<string, string[]>>({}); // ★便 S（S-5）: checkId → お客様名[]（position 順・卓タイルの 1 行）
   const [nomConflict, setNomConflict] = useState<string | null>(null); // ★裁定415（S-7）: 他卓に着卓中のキャストをタップ→ダイアログ（cast id）
@@ -901,6 +902,13 @@ export default function RegisterBoard({
         (nm[k] ??= []).push(r.cast_id as string);
       }
     }
+    // ★見やすさ 1（4・一部入金）: 開いた伝票の入金の和（payments の RLS は伝票の詳細の読みと同じ役・読めない時は札を出さない）
+    const pd: Record<string, number> = {};
+    if (openIds.length > 0) {
+      const { data: pays2, error: payErr2 } = await supabase.from("payments").select("check_id, amount").in("check_id", openIds);
+      if (!payErr2) for (const p of (pays2 ?? []) as { check_id: string; amount: number }[]) pd[p.check_id] = (pd[p.check_id] ?? 0) + (p.amount ?? 0);
+    }
+    setOpenPaid(pd);
     setOpenTotal(tt); setOpenNoms({ ...(kioskNoms ?? {}), ...nm }); // ★便 E: 端末は kiosk_register_state の指名を下敷きに（本店の RLS の行があればそちら）
     // ★便 S（S-5）: 卓タイルのお客様＝open 伝票の check_customers（RLS owner／manager／register の staff・cast 0 行）＋customers.name の埋め込み（1 クエリ・N+1 なし）。
     //   名前が読めない行（customers の RLS で null）は飛ばす＝出さない
@@ -2138,6 +2146,9 @@ export default function RegisterBoard({
   const sumBx = groupInfo.reduce((a, gi) => a + gi.bx, 0);
   const sumDisc = groupInfo.reduce((a, gi) => a + gi.disc, 0);
   const sumDue = groupInfo.reduce((a, gi) => a + gi.due, 0);
+  // ★見やすさ 1（4・一部入金・Agoora OK 案 a）: 頭・会計のタブ・注文のタブで出す「入金済み」と「残り」＝groupInfo と同じ値（計算は変えない・出す所を足すだけ）
+  const headPaid = groupInfo.reduce((a, gi) => a + gi.paid, 0);
+  const headRem = groupInfo.reduce((a, gi) => a + Math.max(0, gi.remaining), 0);
   // 割引申請フォームの上限＝選択 group の割引前小計（既存 discount を除いた bx）
   const apGroupBx = groupInfo.find((gi) => gi.g === apGroup)?.bx ?? 0;
 
@@ -2159,14 +2170,14 @@ export default function RegisterBoard({
         <span className="nox-seg" style={{ display: "inline-flex" }}>
           {groupChoices.map((g) => (
             <button key={g} type="button" className={value === g ? "on" : ""}
-              style={{ fontWeight: 800, fontSize: 12, padding: "6px 12px" }}
+              style={{ fontWeight: 800, fontSize: 14, padding: "6px 12px" }}
               onClick={() => onChange(g)}>
               会計{g}
             </button>
           ))}
         </span>
       )}
-      <button type="button" style={{ ...btnLight, fontSize: 11.5 }}
+      <button type="button" style={{ ...btnLight, fontSize: 14.5 }}
         disabled={groupChoices.length >= 6}
         title={groupChoices.length >= 6 ? "会計分けは最大6つ（A〜F）です" : ""}
         onClick={() => addSplitGroup(onChange)}>
@@ -2226,7 +2237,7 @@ export default function RegisterBoard({
 
   // タブセグメント（E5a: inline 再発明 segBtn を共通部品 .nox-seg へ。POS のタップ標的維持で
   // flex:1 / fontSize 13 / padding 9px 10px のみローカル上書き＝旧リテラル #1F1B12/#14120C を廃止）
-  const segLocal: React.CSSProperties = { flex: 1, fontWeight: 800, fontSize: 13, padding: "9px 10px" };
+  const segLocal: React.CSSProperties = { flex: 1, fontWeight: 800, fontSize: 14, padding: "9px 10px" };
   // ★席種のタブ（Agoora 12/1 19:21）: タブ（席種が 1 つの店は []）・今のタブ（無い席種は「すべて」）・床に並べる席（並びは今のまま）
   const seatTabs = seatTabsOf(seats, openMap);
   const seatTabNow = seatTabRestoreOf(seatTab, seatTabs);
@@ -2235,6 +2246,8 @@ export default function RegisterBoard({
   return (
     // E8-1b F6: nox-printpage＝簡易領収書の印刷隔離（.nox-print 以外は印刷時に落ちる・E5b 機構の流用）
     <div className="nox-printpage nox-mv1">
+      {/* ★見やすさ 1（相談役 12/18 04:15 の 1・見-5）: レジの題「レジ・卓席管理」（予約のタブの時も同じ題）。横にヘルプのボタン（便 11 の形・前は卓の段の右の末に置いていた物を題の横へ） */}
+      <div className="nox-pagehead" data-register-title="1"><div><div className="nox-pagehead-titlerow"><h1>レジ・卓席管理</h1><span data-help-floor="1"><HelpScreenBtn /></span></div></div></div>
       {showReserve && (
         <div className="nox-cardtop" style={{ ...card, padding: 11 }}>
           <div className="nox-seg" style={{ width: "100%", maxWidth: 480 }}>
@@ -2283,7 +2296,7 @@ export default function RegisterBoard({
           {/* ★116-UI（D2・設計ロック §2）: 料金区分セレクタ。active 1件以上の店のみ表示・既定=sort 最小・
               「指定なし」なし。区分は開栓時に凍結（mig0128）＝あとから変更不可。 */}
           {openCats.length >= 1 && orderOnly && (/* ★0231（相談役 11/27 12:10）（12:35 の 2）: 段階 1 は選ばせない＝サーバがレジの初めの区分（defaultOpenCategoryOf と同じ）を選ぶ・案内だけ */
-            <p data-order-only-cat="1" style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: {openCats.find((c) => c.id === defaultOpenCategoryOf(openCats))?.name ?? "区分なし（ふつうの料金）"}</p>
+            <p data-order-only-cat="1" style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: {openCats.find((c) => c.id === defaultOpenCategoryOf(openCats))?.name ?? "区分なし（ふつうの料金）"}</p>
           )}
           {openCats.length >= 1 && !orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 の子に料金区分を選ばせない */
             <label style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 20 }}>
@@ -2297,7 +2310,7 @@ export default function RegisterBoard({
               </select>
               {mig0210On() && (() => { // ★0210: 来店の記録がある客で初回＝注意 1 行（止めない）
                 const note = visitNoteOf({ categoryFirstVisit: !!openCats.find((c) => c.id === openCatSel)?.first_visit, lastVisitAt: openCustLastVisit });
-                return note ? <span data-first-visit-note="1" title={note} style={{ fontSize: 13, color: "var(--ink)", fontWeight: 800, display: "block", marginTop: 6 }}>{OPEN_VISITED_STATE}</span> : null; /* ★字の便 2（#4）: 注意の文を状態「来店の記録あり」に縮める（濃く） */
+                return note ? <span data-first-visit-note="1" title={note} style={{ fontSize: 14, color: "var(--ink)", fontWeight: 800, display: "block", marginTop: 6 }}>{OPEN_VISITED_STATE}</span> : null; /* ★字の便 2（#4）: 注意の文を状態「来店の記録あり」に縮める（濃く） */
               })()}
             </label>
           )}
@@ -2327,7 +2340,7 @@ export default function RegisterBoard({
                 <button type="button" style={btnLight} disabled={openBusy} data-open-nom-change="1" onClick={() => { setOpenCustAddMode(false); setOpenNomAt({ id: openCust.id, name: openCust.name, castIds: openCustTantou }); setOpenCustPick(true); }}>変更</button>
               </div>
             )}
-            {openCust && openNominateShownOf({ orderOnly, hasCustomer: true }) && openHonSplitNoteShownOf(openSeatNoms) && <p data-open-hon-split="1" style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0", lineHeight: 1.6 }}>{OPEN_HON_SPLIT_NOTE}</p>}
+            {openCust && openNominateShownOf({ orderOnly, hasCustomer: true }) && openHonSplitNoteShownOf(openSeatNoms) && <p data-open-hon-split="1" style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0", lineHeight: 1.6 }}>{OPEN_HON_SPLIT_NOTE}</p>}
           </div>
           {/* R2-a（mig0098 R2-5）: 開卓時ルール選択（owner/manager・有効 set ルール2件以上の店のみ表示＝0〜1件は非表示）。選び直しは不可（void→再開卓）＝RPC 側の裁定どおり。
               ★裁定352 改訂: プルダウン廃止→横並びのセグメント（自動／各ルール名・選択中は金塗り・既定は自動） */}
@@ -2389,7 +2402,7 @@ export default function RegisterBoard({
                     {spDows.map((d) => <button key={d} type="button" style={{ ...t.btnGhost, minWidth: 56 }} disabled={openBusy} onClick={() => void confirmSpecialOpen(d)} data-special-open-dow={d}>{DOW_JA[d]}曜</button>)}
                   </div>
                   {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（マスタ › 営業時間・定休日 を確かめてください）</div>}
-                  <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 13, cursor: "pointer", color: "var(--sub)", marginTop: 8 }} disabled={openBusy} onClick={() => setSpAsk({ ...spAsk, step: "ask" })}>もどる</button>
+                  <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer", color: "var(--sub)", marginTop: 8 }} disabled={openBusy} onClick={() => setSpAsk({ ...spAsk, step: "ask" })}>もどる</button>
                 </>
               )}
             </div>
@@ -2401,7 +2414,7 @@ export default function RegisterBoard({
           <div className="nox-actions" style={{ display: "flex", gap: 18, justifyContent: "center", alignItems: "center", marginTop: 12 }}>
             {/* E8-1 ⑥: 卓起点予約＝この卓をプリフィルして予約タブへ（reserve タブが出せるロールのみ） */}
             {showReserve && (
-              <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 13, cursor: "pointer" }} disabled={openBusy}
+              <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer" }} disabled={openBusy}
                 onClick={() => {
                   setReservePrefillSeat(openSeatTarget.id);
                   setOpenSeatTarget(null);
@@ -2410,7 +2423,7 @@ export default function RegisterBoard({
                 予約を入れる
               </button>
             )}
-            <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 13, cursor: "pointer", color: "var(--sub)" }} disabled={openBusy}
+            <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer", color: "var(--sub)" }} disabled={openBusy}
               onClick={() => setOpenSeatTarget(null)} data-open-cancel="1">やめる</button>
           </div>
           </div>
@@ -2449,7 +2462,7 @@ export default function RegisterBoard({
           <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>
             {drinkPick.mode === "product" ? `${drinkPick.product.name} を付けるキャスト` : "この明細を付けるキャスト"}
           </h3>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
             キャストドリンクの帰属先を選びます（バック額は行の凍結値からサーバが計算）。
           </p>
           {/* ★B3 裁定209〜212（#64・R34 帰属モーダル）: 出勤中／接客中／打刻・ランク名＋［出勤中］［担当中］チップ（絞込のみ・名前順固定） */}
@@ -2492,7 +2505,7 @@ export default function RegisterBoard({
           <Modal onClose={() => { if (!clearBusy) setClearModal(false); }}>
             <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>商品をクリアします</h3>
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>対象</span><span className="num">{targets.length}行</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -2500,7 +2513,7 @@ export default function RegisterBoard({
                 <span style={{ ...t.num, fontSize: 20, fontWeight: 900, color: "var(--bad)" }}>−{yen(sum)}</span>
               </div>
             </div>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
               消えるのは<b style={{ color: "var(--v2-text)" }}>商品の行だけ</b>です。
               セット料金・延長・承認済みの割引は残ります。1行ずつ削除するため、途中で失敗した場合は
               そこで止まります（消えた分だけが反映されます）。
@@ -2524,7 +2537,7 @@ export default function RegisterBoard({
           <Modal onClose={() => { if (!mergeBusy) setMergeModal(false); }}>
             <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>伝票を合算します</h3>
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>この伝票（移す側）</span><span>{seats.find((x) => x.id === check.seat_id)?.name ?? "—"}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -2532,7 +2545,7 @@ export default function RegisterBoard({
                 <span style={{ ...t.num, fontSize: 20, fontWeight: 900 }}>{yen(check.total)}</span>
               </div>
             </div>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
               この伝票の明細・指名・席を、選んだ伝票へ移します。この伝票は「合算済み」になり一覧から消えます（元に戻せません）。
               入金・売掛のある伝票、同じキャストの指名が両方にある伝票、会計グループ A 以外の明細がある伝票は合算できません。
               この伝票に紹介が付いているときは、先に紹介を外してください。{/* ★169（12/8）: check_merge の 'referral on from' */}
@@ -2545,7 +2558,7 @@ export default function RegisterBoard({
               </select>
             </label>
             {cands.length === 0 && (
-              <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" }}>同じ店に他の open 伝票がありません。</p>
+              <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 10px" }}>同じ店に他の open 伝票がありません。</p>
             )}
             <label style={{ ...t.fieldLabel, display: "block", marginBottom: 12 }}>
               理由（必須・200 字まで）
@@ -2568,7 +2581,7 @@ export default function RegisterBoard({
         <Modal onClose={() => setVoidModal(false)}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 6px", color: "var(--danger)" }}>伝票を取消します</h3>
           <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}>
               <span>卓</span><span>{seats.find((x) => x.id === check.seat_id)?.name ?? "—"}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -2615,7 +2628,7 @@ export default function RegisterBoard({
           <Modal onClose={() => { if (!extAct.busy) setExtAct(null); }} maxWidth={440}>
             <div data-ext-act-modal={extAct.kind}>
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>延長 #{extAct.ext.seq} を{extAct.kind === "cancel" ? "取り消す" : "訂正する"}{extAct.kind === "correct" && <HelpQ spot="ext.correct" />}</h3>{/* ★字の便 2（延長の窓）: 訂正の説明は［？］NX-0446 へ */}
-              {extAct.kind === "cancel" && <p style={{ fontSize: 12.5, color: "var(--sub)" }}>この回の延長料金と、この回の延長指名料・VIP 料金（延長）をまとめて消します。次の回の始まりは動きません。</p>}
+              {extAct.kind === "cancel" && <p style={{ fontSize: 14.5, color: "var(--sub)" }}>この回の延長料金と、この回の延長指名料・VIP 料金（延長）をまとめて消します。次の回の始まりは動きません。</p>}
               {extAct.kind === "correct" && (
                 <select value={extAct.ruleId} onChange={(e) => setExtAct({ ...extAct, ruleId: e.target.value, msg: null })} data-ext-correct-rule="1" style={{ width: "100%", marginBottom: 8 }}>
                   <option value="">パターンを選ぶ</option>
@@ -2651,7 +2664,7 @@ export default function RegisterBoard({
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{STARTED_AT_FIX_TITLE}<HelpQ spot="ext.started_fix" /></h3>{/* ★字の便 2: 説明は［？］NX-0447 へ */}
               <TimeInput value={startFix.time} onChange={(v) => setStartFix({ ...startFix, time: v, msg: null })} maxHour={23} nextDayMark={false} disabled={startFix.busy} ariaLabel="着席の時刻" />
               {r.err && <div data-started-fix-bad="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{r.err}</Message></div>}
-              {b0 != null && b1 != null && <p data-started-fix-blocks={`${b0}-${b1}`} style={{ fontSize: 13 }}>延長 {b0}回 → {b1}回</p>}
+              {b0 != null && b1 != null && <p data-started-fix-blocks={`${b0}-${b1}`} style={{ fontSize: 14 }}>延長 {b0}回 → {b1}回</p>}
               {startFix.msg && <div data-started-fix-msg="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{startFix.msg}</Message></div>}
               <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12 }}>
                 <button type="button" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={startFix.busy || r.ms == null} onClick={() => void save()} data-started-fix-save="1">保存</button>
@@ -2676,7 +2689,7 @@ export default function RegisterBoard({
           <Modal onClose={() => { if (!peopleBusy) setJoinAsk(null); }} maxWidth={420}>
             <div data-join-ask="1">
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{JOIN_ASK_TITLE}</h3>
-              <p style={{ fontSize: 13 }}>{joinAsk}名 増えます。セット（{check.set_min}分 {yen(check.set_fee)}／人）を足しますか。</p>
+              <p style={{ fontSize: 14 }}>{joinAsk}名 増えます。セット（{check.set_min}分 {yen(check.set_fee)}／人）を足しますか。</p>
               <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
                 <button type="button" data-join-add="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 16px" }} disabled={peopleBusy} onClick={() => void run(true)}>{JOIN_ASK_ADD}（{yen(check.set_fee * joinAsk)}）</button>
                 <button type="button" data-join-only="1" style={{ ...t.btnSecondary48 }} disabled={peopleBusy} onClick={() => void run(false)}>{JOIN_ASK_ONLY}</button>
@@ -2698,7 +2711,7 @@ export default function RegisterBoard({
           <Modal onClose={() => { if (!qtyFix.busy) setQtyFix(null); }} maxWidth={400}>
             <div data-line-qty-modal="1">
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{LINE_QTY_LABEL}</h3>
-              <p style={{ fontSize: 13 }}>{qtyFix.name}（この行だけ直します）</p>
+              <p style={{ fontSize: 14 }}>{qtyFix.name}（この行だけ直します）</p>
               <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10 }}>
                 <button type="button" style={{ ...btnLight, padding: "6px 16px", fontWeight: 800 }} disabled={qtyFix.busy || qtyFix.qty <= 1} onClick={() => setQtyFix({ ...qtyFix, qty: qtyFix.qty - 1 })} aria-label="減らす">−</button>
                 <span className="num" data-line-qty-n={qtyFix.qty} style={{ fontSize: 20, fontWeight: 800 }}>{qtyFix.qty}名</span>
@@ -2730,8 +2743,8 @@ export default function RegisterBoard({
             <div data-end-modal="1">
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>何時までの分を先払いしますか<HelpQ spot="ext.prepay_end" /></h3>{/* ★字の便 2: 括弧と手動の店の注は［？］NX-0448 へ */}{/* ★12/9（Agoora「先払いでいい」）: ボタンの名前を「先払い」に・窓の題も同じ向き */}
               <TimeInput value={endEdit.time} onChange={(v) => setEndEdit({ ...endEdit, time: v, msg: null })} maxHour={23} nextDayMark={false} disabled={endEdit.busy} ariaLabel="終わりの時刻" />
-              {!ok0 && <p data-end-bad="1" style={{ fontSize: 12, color: "var(--bad)" }}>今より先の時刻にしてください</p>}
-              {b != null && <p data-end-blocks={b} style={{ fontSize: 13 }}>延長 {b}回分をいただきます</p>}
+              {!ok0 && <p data-end-bad="1" style={{ fontSize: 14, color: "var(--bad)" }}>今より先の時刻にしてください</p>}
+              {b != null && <p data-end-blocks={b} style={{ fontSize: 14 }}>延長 {b}回分をいただきます</p>}
               {endEdit.msg && <div data-end-msg="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{endEdit.msg}</Message></div>}
               <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
                 <button type="button" data-end-save="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={endEdit.busy || !ok0} onClick={() => void save(false)}>保存</button>
@@ -2773,11 +2786,11 @@ export default function RegisterBoard({
             <div data-stay-modal="1">
               <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{OVERSTAY_STAYED}（{stay.hm} の後）</h3>
               {viaEnd
-                ? <p data-stay-unpaid="1" style={{ fontSize: 13, color: "var(--ink)", fontWeight: 800 }}>{STAY_UNPAID_STATE}<HelpQ spot="ext.stay" /></p>/* ★P 版 2（相談役の答え 3）: 手動の店は推奨の 1 本 */
-                : <p style={{ fontSize: 12.5, color: "var(--sub)" }}>何時までの分をいただきますか。<HelpQ spot="ext.stay" /></p>}{/* ★字の便 2: 説明は［？］NX-0449 へ */}
+                ? <p data-stay-unpaid="1" style={{ fontSize: 14, color: "var(--ink)", fontWeight: 800 }}>{STAY_UNPAID_STATE}<HelpQ spot="ext.stay" /></p>/* ★P 版 2（相談役の答え 3）: 手動の店は推奨の 1 本 */
+                : <p style={{ fontSize: 14.5, color: "var(--sub)" }}>何時までの分をいただきますか。<HelpQ spot="ext.stay" /></p>}{/* ★字の便 2: 説明は［？］NX-0449 へ */}
               <TimeInput value={stay.until} onChange={(v) => setStay({ ...stay, until: v, msg: null })} maxHour={23} nextDayMark={false} disabled={stay.busy} ariaLabel="何時まで" />
-              {viaEnd && lt.ms != null && stayEndAtOf(lt.ms, nowMs0) == null && <p data-stay-drop="1" style={{ fontSize: 12.5, color: "var(--warn, #e0b341)", fontWeight: 700, margin: "8px 0 0" }}>{timeMode === "auto" ? STAY_UNPAID_DROP : STAY_UNPAID_DROP_MANUAL}</p>}
-              {viaEnd && lt.ms == null && <p data-stay-need-time="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "8px 0 0" }}>{STAY_UNPAID_NEED_TIME}</p>}{/* ★P 版 3: 時刻が空（か読めない）の間は「時刻を保存」は押せない（disabled は lt.ms == null のまま） */}{/* ★P 版 2（相談役の答え 2・3）: 何時までが今の時刻か前＝先払いの時刻を外す道は残し、保存の前に 1 行を出す（手動の店の 1 行は窓の字の 1 本にまとめた） */}
+              {viaEnd && lt.ms != null && stayEndAtOf(lt.ms, nowMs0) == null && <p data-stay-drop="1" style={{ fontSize: 14.5, color: "var(--warn, #e0b341)", fontWeight: 700, margin: "8px 0 0" }}>{timeMode === "auto" ? STAY_UNPAID_DROP : STAY_UNPAID_DROP_MANUAL}</p>}
+              {viaEnd && lt.ms == null && <p data-stay-need-time="1" style={{ fontSize: 14.5, color: "var(--sub)", margin: "8px 0 0" }}>{STAY_UNPAID_NEED_TIME}</p>}{/* ★P 版 3: 時刻が空（か読めない）の間は「時刻を保存」は押せない（disabled は lt.ms == null のまま） */}{/* ★P 版 2（相談役の答え 2・3）: 何時までが今の時刻か前＝先払いの時刻を外す道は残し、保存の前に 1 行を出す（手動の店の 1 行は窓の字の 1 本にまとめた） */}
               {!viaEnd && <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginTop: 8 }}>
                 <button type="button" style={{ ...btnLight, padding: "6px 16px", fontWeight: 800 }} disabled={stay.busy || stay.n <= 1} onClick={() => setStay({ ...stay, n: stay.n - 1 })} aria-label="人数を減らす">−</button>
                 <span className="num" data-stay-n={stay.n} style={{ fontSize: 18, fontWeight: 800 }}>{stay.n}名</span>
@@ -2847,21 +2860,21 @@ export default function RegisterBoard({
                   <span className="num" data-leave-n={leaveN} style={{ fontSize: 22, fontWeight: 800, minWidth: 56, ...nowrap }}>{leaveN}名</span>
                   <button type="button" aria-label="帰る人数を増やす" data-leave-plus="1" style={{ ...btnLight, padding: "6px 16px", fontWeight: 800, fontSize: 18 }} disabled={leaveBusy || leaveN >= ppl - 1} onClick={() => setLeaveN((x) => Math.min(ppl - 1, x + 1))}>＋</button>
                 </div>
-                <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0", ...nowrap }}>今 {ppl}名 → 残る方 {ppl - leaveN}名</p>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0", ...nowrap }}>今 {ppl}名 → 残る方 {ppl - leaveN}名</p>
               </div>
               <label style={{ display: "block", marginBottom: 16 }}>
                 <span style={{ ...t.fieldLabel, display: "block", marginBottom: 8 }}>帰る時刻</span>
                 <span data-leave-time={leaveTime} style={{ display: "inline-block" }}><TimeInput value={leaveTime} onChange={setLeaveTime} maxHour={23} nextDayMark={false} disabled={leaveBusy} ariaLabel="帰る時刻" /></span>{/* ★束 E: 時刻の欄は共通部品 TimeInput（m5b） */}
-                {!timeOk && <span style={{ display: "block", fontSize: 12, color: "var(--bad)", marginTop: 6 }} data-leave-time-bad="1">{mig0285On() ? `入店（${hhmmOf(startMs)}）より後の時刻にしてください` : `入店（${hhmmOf(startMs)}）から今までの時刻にしてください`}</span>}
-                {lt?.clamped && <span style={{ display: "block", fontSize: 12, color: "var(--sub)", marginTop: 6 }} data-leave-time-clamp="1">{leaveClampNoteOf(hhmmOf(startMs))}</span>}{/* ★束 E-2（0284・17:45 の件の案 A） */}
-                {timeOk && mig0285On() && leftMs! > nowMs0 + 60_000 && !lt?.clamped && <span style={{ display: "block", fontSize: 12, color: "var(--sub)", marginTop: 6 }} data-leave-time-future="1">{leaveFutureNoteOf(hhmmOf(leftMs!))}</span>}{/* ★束 E-2（0285・S2） */}
+                {!timeOk && <span style={{ display: "block", fontSize: 14, color: "var(--bad)", marginTop: 6 }} data-leave-time-bad="1">{mig0285On() ? `入店（${hhmmOf(startMs)}）より後の時刻にしてください` : `入店（${hhmmOf(startMs)}）から今までの時刻にしてください`}</span>}
+                {lt?.clamped && <span style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 6 }} data-leave-time-clamp="1">{leaveClampNoteOf(hhmmOf(startMs))}</span>}{/* ★束 E-2（0284・17:45 の件の案 A） */}
+                {timeOk && mig0285On() && leftMs! > nowMs0 + 60_000 && !lt?.clamped && <span style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 6 }} data-leave-time-future="1">{leaveFutureNoteOf(hhmmOf(leftMs!))}</span>}{/* ★束 E-2（0285・S2） */}
               </label>
               <div className="nox-inset" style={{ padding: "12px 14px", marginBottom: 12 }} data-leave-estimate={estShown ?? ""} data-leave-y={yOn ? "1" : undefined}>
-                <div style={{ fontSize: 13, color: "var(--sub)", ...nowrap }}>{yOn && groups.some((x) => x !== "A") ? LEAVE_Y_EST_LABEL_A : "この方の分の目安"}</div>
+                <div style={{ fontSize: 14, color: "var(--sub)", ...nowrap }}>{yOn && groups.some((x) => x !== "A") ? LEAVE_Y_EST_LABEL_A : "この方の分の目安"}</div>
                 <div className="num" style={{ fontSize: 26, fontWeight: 800, ...nowrap }}>{estShown != null ? yen(estShown) : "—"}</div>
-                <div style={{ fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>{yOn ? LEAVE_Y_EXCLUDE_NOTE : LEAVE_EXCLUDE_NOTE}</div>
+                <div style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.6 }}>{yOn ? LEAVE_Y_EXCLUDE_NOTE : LEAVE_EXCLUDE_NOTE}</div>
               </div>
-              <p style={{ fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6, margin: "0 0 12px" }}>{yOn ? LEAVE_Y_RECORD_NOTE : LEAVE_RECORD_NOTE}</p>
+              <p style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.6, margin: "0 0 12px" }}>{yOn ? LEAVE_Y_RECORD_NOTE : LEAVE_RECORD_NOTE}</p>
               {leaveMsg && <div data-leave-msg="1"><Message kind="error" style={{ margin: "0 0 10px" }}>{leaveMsg}</Message></div>}
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
                 <button type="button" style={{ ...t.btnGold, minHeight: 48, padding: "0 18px", fontWeight: 800, ...nowrap }} data-leave-share="1" disabled={leaveBusy || !timeOk || (!yOn && !g)} title={!yOn && !g ? "会計分けは F までです" : ""} onClick={() => void run("share")}>{LEAVE_SHARE_LABEL}</button>
@@ -2915,15 +2928,15 @@ export default function RegisterBoard({
         return (
           <Modal onClose={() => { setPayModal(false); setPrepay(null); }} scroll>
             <h3 style={{ ...t.cardTitle, margin: "0 0 10px" }}>入金{splitOn ? `（会計${g}）` : ""}</h3>
-            {yPre && <p data-pay-leave-line="1" data-pay-prepay="1" style={{ fontSize: 13.5, color: "var(--ink)", fontWeight: 800, margin: "-4px 0 10px" }}>{leaveYStateOf(yPre.n, yPre.leftAt, yPre.future)}<HelpQ spot="pay.prepay" /></p>}{/* ★字の便 2（入金の窓）: 先払いの案内を状態に縮め、残りの説明は［？］NX-0450 へ */}{/* ★案 Y（12/9） */}
-            {!yPre && mig0281On() && (() => { const lv = leaves.find((x) => x.mode === "share" && x.pay_group === g); return lv ? <p data-pay-leave-line="1" style={{ fontSize: 12.5, color: "var(--sub)", margin: "-4px 0 10px" }}>{leavePayLineOf(lv.n, lv.left_at)}{mig0285On() && lv.prepaid && lv.paid_until ? (hhmmOf(new Date(lv.paid_until).getTime()) === hhmmOf(new Date(lv.left_at).getTime()) ? "（先払い）" : `（先払い ${hhmmOf(new Date(lv.paid_until).getTime())}まで）`) : ""}</p> : null; })()}{/* ★束 E（裁定583・0281）: 入金の窓の 1 行 ★12/9 頼み 1 の c: 先払いの時刻が帰る時刻と同じ分なら時刻を重ねて出さない */}
+            {yPre && <p data-pay-leave-line="1" data-pay-prepay="1" style={{ fontSize: 14.5, color: "var(--ink)", fontWeight: 800, margin: "-4px 0 10px" }}>{leaveYStateOf(yPre.n, yPre.leftAt, yPre.future)}<HelpQ spot="pay.prepay" /></p>}{/* ★字の便 2（入金の窓）: 先払いの案内を状態に縮め、残りの説明は［？］NX-0450 へ */}{/* ★案 Y（12/9） */}
+            {!yPre && mig0281On() && (() => { const lv = leaves.find((x) => x.mode === "share" && x.pay_group === g); return lv ? <p data-pay-leave-line="1" style={{ fontSize: 14.5, color: "var(--sub)", margin: "-4px 0 10px" }}>{leavePayLineOf(lv.n, lv.left_at)}{mig0285On() && lv.prepaid && lv.paid_until ? (hhmmOf(new Date(lv.paid_until).getTime()) === hhmmOf(new Date(lv.left_at).getTime()) ? "（先払い）" : `（先払い ${hhmmOf(new Date(lv.paid_until).getTime())}まで）`) : ""}</p> : null; })()}{/* ★束 E（裁定583・0281）: 入金の窓の 1 行 ★12/9 頼み 1 の c: 先払いの時刻が帰る時刻と同じ分なら時刻を重ねて出さない */}
             {/* 合計／既入金／残額 */}
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>請求（税込）</span><span style={t.num}>{yen(due)}</span>
               </div>
               {(() => { const bd = breakdownOfGroup(g); if (!bd) return null; const rows = payBreakdownRowsOf(bd, check.service_rate ?? 0); return bd.excluded ? (
-                <div data-pay-breakdown="1" data-pay-bd-sum={rows.reduce((a, r) => a + r.amount, 0)} style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 5px", padding: "1px 0 1px 10px", borderLeft: "2px solid var(--line)" }}>
+                <div data-pay-breakdown="1" data-pay-bd-sum={rows.reduce((a, r) => a + r.amount, 0)} style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 5px", padding: "1px 0 1px 10px", borderLeft: "2px solid var(--line)" }}>
                   {rows.map((r, i) => (
                     <div key={r.key} data-pay-bd={r.key} style={{ display: "flex", justifyContent: "space-between", gap: 8, lineHeight: 1.7 }}>
                       <span>{i === 0 ? "" : r.amount < 0 ? "− " : "＋ "}{r.label}{r.key === "net" && bd.payFee > 0 ? `（うちカード手数料 ${yen(bd.payFee)}）` : ""}</span><span className="num">{yen(Math.abs(r.amount))}</span>
@@ -2931,11 +2944,11 @@ export default function RegisterBoard({
                   ))}
                 </div>
               ) : (
-                <div data-pay-breakdown="1" style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, color: "var(--sub)", marginBottom: 3, flexWrap: "wrap" }}>
+                <div data-pay-breakdown="1" style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 14, color: "var(--sub)", marginBottom: 3, flexWrap: "wrap" }}>
                   <span className="num">うち消費税 {yen(bd.tax)}（内税）</span>
                 </div>
               ); })()}{/* ★便 X13-G W-15 ②: 請求の内訳 ★12/9 頼み 1 の a・b: 外税は明細の集計と同じ段（小計・サ料・消費税・端数調整・込みの料金・合計からの割引）を縦に並べ、足すと上の「請求（税込）」＝請求は 1 回だけ */}
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>既入金</span><span style={t.num}>{yen(paid)}</span>
               </div>
               {(() => { /* ★M-17 追補 ②④（Agoora 2026-10-29）: 方法を選んだら集計に「カード手数料 ¥b（n%）」／「割引 ¥c（n%・合計から）」の行＝残額はその分を足し引き（なし＝行を消して元の残額へ）。率の入力・±にその場で追随 */
@@ -2943,8 +2956,8 @@ export default function RegisterBoard({
                 const feeRow = rules0175On() && feeK && payFeeRates[feeK] > 0 ? { amt: grossMode ? grossDefault - balance : (feeNote?.fee ?? 0), text: feeMode0 === "auto" ? `${payFeeRates[feeK]}%` : feeMode0 === "rate" ? `指定 ${feeRateTextOf(feeRateEff)}%` : feeMode0 === "none" ? "なし" : "指定" } : null;
                 const discRow = discPrev ? { amt: discPrev.disc, text: `${discMode0 === "manual" ? "指定" : discMode0 === "none" ? "なし" : `${discountRateTextOf(discPrev.rate)}%`}・${PAY_DISCOUNT_BASE_SHORT[payDiscountBase]}` } : null;
                 return (<>
-                  {feeRow && <div data-pay-summary-fee="1" style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}><span>{payFeeLabelJa(feeK!)}（{feeRow.text}）</span><span className="num" style={t.num}>{yen(feeRow.amt)}</span></div>}
-                  {discRow && <div data-pay-summary-disc="1" style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--sub)", marginBottom: 3 }}><span>割引（{discRow.text}）</span><span className="num" style={t.num}>−{yen(discRow.amt)}</span></div>}
+                  {feeRow && <div data-pay-summary-fee="1" style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}><span>{payFeeLabelJa(feeK!)}（{feeRow.text}）</span><span className="num" style={t.num}>{yen(feeRow.amt)}</span></div>}
+                  {discRow && <div data-pay-summary-disc="1" style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}><span>割引（{discRow.text}）</span><span className="num" style={t.num}>−{yen(discRow.amt)}</span></div>}
                 </>); })()}
               {(() => { /* ★M-17（Agoora 確定 10/27＋補遺）: 大きな赤字＝選んだ方法で受け取る額（カード＝残額＋手数料／現金＝残額−現金割引／その他＝残額）・ラベルは方法ごと・下に小さく内訳（手数料・割引の欄に即時追随・丸め直しの差も出す）。従来の「残額」行・旧の手数料の内訳・長い説明行はここに統合（1,280／390 とも 1 つの枠） */
                 const fm = feeNote ? noteModeOf(feeNote) : "auto";
@@ -2959,7 +2972,7 @@ export default function RegisterBoard({
                       <span style={{ fontWeight: 800 }}>{oneOf !== null ? "1 人分（手数料込み）" : rc.label}</span>
                       <span className="num" style={{ ...t.num, fontSize: 26, fontWeight: 900, color: rc.amount > 0 ? "var(--bad)" : "var(--ok)" }}>{yen(oneOf ?? (yPre ? (amtValid ? effAmount + (feeNote ? feeNote.fee : 0) : 0) : rc.amount))}</span>
                     </div>
-                    {rc.note && !yPre && <div data-pay-receive-note="1" className="num" style={{ fontSize: 11.5, color: "var(--sub)", textAlign: "right", overflowWrap: "anywhere", lineHeight: 1.5 }}>{rc.note}</div>}
+                    {rc.note && !yPre && <div data-pay-receive-note="1" className="num" style={{ fontSize: 14.5, color: "var(--sub)", textAlign: "right", overflowWrap: "anywhere", lineHeight: 1.5 }}>{rc.note}</div>}
                   </div>
                 ); })()}
             </div>
@@ -2983,11 +2996,11 @@ export default function RegisterBoard({
                   カード手数料を追加（{surchargeRate}%・{yen(Math.round((due * surchargeRate) / 100))}）
                 </button>
                 {hasSurchargeIn(g) && (
-                  <span style={{ fontSize: 10.5, color: "var(--sub)", marginLeft: 8 }}>追加済み</span>
+                  <span style={{ fontSize: 14.5, color: "var(--sub)", marginLeft: 8 }}>追加済み</span>
                 )}
               </div>
             )}
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)", marginBottom: 6, display: "flex", gap: 8, alignItems: "center" }}>支払方法{!yPre && <HelpQ spot="pay.mix" />}{/* ★字の便 2: 併用の説明は［？］NX-0115 へ */}
+            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sub)", marginBottom: 6, display: "flex", gap: 8, alignItems: "center" }}>支払方法{!yPre && <HelpQ spot="pay.mix" />}{/* ★字の便 2: 併用の説明は［？］NX-0115 へ */}
               {/* ★0164（便 W5-2b）: 内税表示の店＝金額表記の印（計算・行の凍結値は不変） */}
               {taxInclusive && <><span className="nox-stpill">金額表記: 内税</span><HelpQ spot="pay.tax_view" /></>}
             </div>
@@ -3007,7 +3020,7 @@ export default function RegisterBoard({
               {rules0175On() && payFeeKeyOf(payMethod) && payFeeRates[payFeeKeyOf(payMethod)!] > 0 && (() => { /* ★連続便 3 追補 P-8（裁定393 追補4）: 残額の下に手数料の行＋3 択（店の率／なし／額を指定）。既定＝店の率。「なし」「指定」は店長・オーナーのみ */
                 const k = payFeeKeyOf(payMethod)!; const rate = payFeeRates[k]; const autoFee = payFeeOf(amtValid ? effAmount : 0, rate);
                 return (
-                  <div className="nox-inset" data-pay-fee-mode={feeMode0} data-pay-fee-under-card="1" style={{ padding: "8px 12px", marginTop: 0, marginBottom: 10, fontSize: 12.5, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <div className="nox-inset" data-pay-fee-mode={feeMode0} data-pay-fee-under-card="1" style={{ padding: "8px 12px", marginTop: 0, marginBottom: 10, fontSize: 14.5, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                     <span className="num" style={{ flex: "1 1 150px", fontWeight: 700 }}>{feeNote ? payFeeRowTextOf({ fee: feeNote.fee, rate: feeNote.rate, mode: noteModeOf(feeNote) }) : `手数料 ¥${autoFee.toLocaleString()}（${rate}%）`}</span>
                     <span role="radiogroup" aria-label="手数料の方式" style={{ display: "inline-flex", gap: 4 }}>
                       {(rules0175On() ? feeModesForRoleOf(roleKey, staffDiscountLevelOf(storeSj)) : payFeeModesFor(isManagerUp)).map((m) => (/* ★追補 2（裁定421 候補）: スタッフは「上限内は即時」のときだけ なし／指定（上限は RPC） */
@@ -3026,7 +3039,7 @@ export default function RegisterBoard({
                 ); })()}
             {discOn && discPrev && (() => { /* ★0187（便 CASH・Agoora 確定 10/27 補遺）: 「現金」など割引の率がある方法を選んだ直下に割引欄＝M-6 のカード手数料と同じ部品（店の率／率を指定／額を指定／なし）。なし・指定は店長以上（事後承認 ④）。権威は RPC（check_pay の p_disc_rate／p_disc_amount） */
               return (
-                <div className="nox-inset" data-pay-disc-mode={discMode0} data-pay-disc-row="1" style={{ padding: "8px 12px", marginTop: 0, marginBottom: 10, fontSize: 12.5, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <div className="nox-inset" data-pay-disc-mode={discMode0} data-pay-disc-row="1" style={{ padding: "8px 12px", marginTop: 0, marginBottom: 10, fontSize: 14.5, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <span className="num" style={{ flex: "1 1 150px", fontWeight: 700 }}>{payDiscountRowTextOf(discPrev)}</span>
                   <span role="radiogroup" aria-label="割引の方式" style={{ display: "inline-flex", gap: 4 }}>
                     {payDiscountModesFor(isManagerUp).map((m) => (
@@ -3036,7 +3049,7 @@ export default function RegisterBoard({
                   </span>
                   {discMode0 === "rate" && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><input inputMode="decimal" value={discRateIn} onChange={(e) => setDiscRateIn(e.target.value.replace(/[^0-9.]/g, "").slice(0, 5))} aria-label="割引の率" placeholder={String(discRate0)} data-disc-rate-input="1" style={{ ...t.input, width: 80 }} />%</span>}
                   {discMode0 === "manual" && <span data-disc-manual-input="1" style={{ display: "inline-flex" }}><MoneyInput value={discManual} onChange={(d) => setDiscManual(d.slice(0, 7))} ariaLabel="割引の額" placeholder={`上限 ${balance0.toLocaleString()}`} width={140} /></span>}{/* ★M-155 ①: 金額は MoneyInput */}
-                  <span data-pay-disc-notes="1" style={{ fontSize: 12, color: "var(--ink)" }}>割引対象：{PAY_DISCOUNT_BASE_SHORT[payDiscountBase]}<HelpQ spot="pay.fee_discount" /></span>{/* ★字の便 2: 説明は［？］NX-0124 へ・割引対象は状態で残す */}
+                  <span data-pay-disc-notes="1" style={{ fontSize: 14, color: "var(--ink)" }}>割引対象：{PAY_DISCOUNT_BASE_SHORT[payDiscountBase]}<HelpQ spot="pay.fee_discount" /></span>{/* ★字の便 2: 説明は［？］NX-0124 へ・割引対象は状態で残す */}
                 </div>
               ); })()}
             {/* ★DP1 P2 b#39: 併用の導線（表示のみ・新しい state も RPC も無い）。 */}
@@ -3044,7 +3057,7 @@ export default function RegisterBoard({
             {/* 均等割り（案イ）: 押すと入金額に ceil(残額÷N) をセットするだけ。先払いが ceil 額・
                 最後の人は残額既定で少なく払う＝Σpayments ≥ due を必ず満たす（切り上げで不足しない） */}
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-              <span style={{ fontSize: 12, color: "var(--sub)", fontWeight: 700 }}>均等割り<HelpQ spot="pay.split" /></span>
+              <span style={{ fontSize: 14, color: "var(--sub)", fontWeight: 700 }}>均等割り<HelpQ spot="pay.split" /></span>
               {[2, 3, 4, 5, 6].map((n) => (
                 <button key={n} type="button" style={{ ...btnLight }} disabled={balance <= 0}
                   onClick={() => { setEntered(Math.ceil((grossMode ? grossDefault : balance) / n)); setPaySplitN(n); }}>
@@ -3075,7 +3088,7 @@ export default function RegisterBoard({
               )}
               {/* ★M-17: 従来の長い説明行（入金額は残額まで自動…・既定は残額＋カード手数料…）は上の「受け取る額」の内訳に統合して撤去 */}
               {grossSplit && (
-                <span data-pay-gross-split="1" className="num" style={{ fontSize: 13, fontWeight: 700, marginTop: 4, display: "block" }}>
+                <span data-pay-gross-split="1" className="num" style={{ fontSize: 14, fontWeight: 700, marginTop: 4, display: "block" }}>
                   うち 残額への充当 {yen(grossSplit.applied)}／カード手数料 {yen(grossSplit.fee)}
                 </span>
               )}
@@ -3084,7 +3097,7 @@ export default function RegisterBoard({
             </label>
             {isCash && (
               <div className="nox-inset" data-pay-change="1" style={{ padding: "12px 14px", marginBottom: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 13 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 14 }}>
                   <span style={{ color: "var(--sub)" }}>入金額</span><span className="num" style={{ fontWeight: 800 }}>{yen(effAmount)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 4 }}>
@@ -3103,7 +3116,7 @@ export default function RegisterBoard({
             {msg?.to === MSG_PAY && (
               <Message kind={msg.kind === "ok" ? "success" : "error"} style={{ margin: "0 0 10px" }}>{msg.text}</Message>
             )}{/* ★裁定281（便 AB）: routed msg も共通部品（kind は既存の ok／bad に従う） */}
-            {yPre && <div data-pay-prepay-notes="1" style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.6 }}>
+            {yPre && <div data-pay-prepay-notes="1" style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.6 }}>
               {effAmount <= 0 && <div data-pay-prepay-zero="1" style={{ color: "var(--bad)" }}>{LEAVE_Y_ZERO_NOTE}</div>}
               {effAmount > capY && <div data-pay-prepay-over="1" style={{ color: "var(--bad)" }}>{leaveYOverNoteOf(capY)}</div>}
               <div style={{ color: "var(--ink)", fontWeight: 700 }}>{LEAVE_Y_FIXED_SHORT}</div>{/* ★字の便 2: 「違った時は…」は［？］NX-0450 へ */}
@@ -3125,7 +3138,7 @@ export default function RegisterBoard({
             <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>
               {seatPick === "add" ? "相席にする卓を選択（同一会計）" : "移動先の卓を選択"}
             </h3>
-            <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>空いている卓だけ表示しています。</p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>空いている卓だけ表示しています。</p>
             <div className="nox-seatgrid">
               {emptySeats.map((s) => (
                 <button key={s.id} type="button" className={isVipSeatOf(s.kind) ? "nox-seat vip" : "nox-seat"}
@@ -3138,7 +3151,7 @@ export default function RegisterBoard({
                   <div className="empty">空席</div>
                 </button>
               ))}
-              {emptySeats.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)" }}>空席がありません</p>}
+              {emptySeats.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)" }}>空席がありません</p>}
             </div>
             <div className="nox-actions" style={{ display: "flex", marginTop: 12 }}>
               <button style={btnLight} onClick={() => setSeatPick(null)}>閉じる</button>
@@ -3155,7 +3168,7 @@ export default function RegisterBoard({
       {groupPick && check && (
         <Modal onClose={() => setGroupPick(null)}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>この明細をどの会計へ？</h3>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
             {lines.find((l) => l.id === groupPick)?.name_snapshot ?? ""}
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -3167,7 +3180,7 @@ export default function RegisterBoard({
                 会計{g}
               </button>
             ))}
-            <button type="button" style={{ ...btnLight, fontSize: 11.5 }}
+            <button type="button" style={{ ...btnLight, fontSize: 14.5 }}
               disabled={groupChoices.length >= 6}
               onClick={() => addSplitGroup((g) => { const id = groupPick; setGroupPick(null); void setLineGroup(id, g); })}>
               ＋会計を分けてそこへ
@@ -3189,7 +3202,7 @@ export default function RegisterBoard({
             </div>
             {closeInfo.change != null && (
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 4 }}>
-                <span style={{ fontSize: 13, color: "var(--sub)" }}>お釣り（最後の現金入金）</span>
+                <span style={{ fontSize: 14, color: "var(--sub)" }}>お釣り（最後の現金入金）</span>
                 <span style={{ ...t.num, fontSize: 18, fontWeight: 800, color: "var(--ok)" }}>{yen(closeInfo.change)}</span>
               </div>
             )}
@@ -3201,7 +3214,7 @@ export default function RegisterBoard({
                   <button style={btnDark} onClick={() => void enqueuePrint(closeInfo.checkId, g)}>
                     {closeInfo.groups.length > 1 ? `会計${g} のレシート印刷` : "レシート印刷"}
                   </button>
-                  {printMsg[g] && <span style={{ fontSize: 11, color: "var(--sub)" }}>{printMsg[g]}</span>}
+                  {printMsg[g] && <span style={{ fontSize: 14, color: "var(--sub)" }}>{printMsg[g]}</span>}
                 </span>
               ))}
             </div>
@@ -3276,23 +3289,23 @@ export default function RegisterBoard({
             return (
               <Fold name="close-receipt" defaultOpen={rcptIssued.length > 0} title="領収書を発行する" summary="必要なときだけ（台帳に記録・発行番号つき）">{/* ★M-136: 領収書は完了画面の任意の操作＝押したときだけ開く */}
               <div className="nox-inset" style={{ padding: "12px 14px", marginBottom: 12 }}>
-                <p style={{ fontSize: 12.5, fontWeight: 800, margin: "0 0 4px", color: "var(--champ)" }}>領収書発行（台帳記録・発行番号つき）</p>
-                <p style={{ fontSize: 11, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.6 }}>
+                <p style={{ fontSize: 14.5, fontWeight: 800, margin: "0 0 4px", color: "var(--champ)" }}>領収書発行（台帳記録・発行番号つき）</p>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.6 }}>
                   発行ごとに台帳へ記録され、発行番号と確認用 QR がつきます（残額 <span style={{ ...t.num, fontWeight: 700 }}>{yen(remain)}</span>）。{/* ★裁定376: 説明は 1 文 */}
                 </p>
                 {/* ★裁定320（便 X-10-2）: 分割して発行＝行（金額・宛名・但し書き）・最後の行は自動残額・「行を追加」・合計＝残額で「n 枚を発行」 */}
                 {remain > 0 && split.open && (
                   <div className="nox-inset" style={{ padding: "10px 12px", marginBottom: 8 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
-                      <b style={{ fontSize: 12.5 }}>分割して発行（{split.rows.length} 枚）</b>
-                      <span style={{ fontSize: 11.5, color: "var(--sub)" }}>合計 <span className="num" style={{ fontWeight: 700, color: splitOk ? "var(--ok)" : "var(--bad)" }}>{yen(splitOk ? remain : splitHeadAmts.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0))}</span>／残額 <span className="num">{yen(remain)}</span></span>
+                      <b style={{ fontSize: 14.5 }}>分割して発行（{split.rows.length} 枚）</b>
+                      <span style={{ fontSize: 14.5, color: "var(--sub)" }}>合計 <span className="num" style={{ fontWeight: 700, color: splitOk ? "var(--ok)" : "var(--bad)" }}>{yen(splitOk ? remain : splitHeadAmts.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0))}</span>／残額 <span className="num">{yen(remain)}</span></span>
                     </div>
                     <div style={{ display: "grid", gap: 6 }}>
                       {split.rows.map((r, i) => {
                         const last = i === split.rows.length - 1;
                         return (
                           <div key={i} className="nox-splitrow">
-                            <span className="num" style={{ fontSize: 11, color: "var(--sub)", width: 18 }}>{i + 1}</span>
+                            <span className="num" style={{ fontSize: 14, color: "var(--sub)", width: 18 }}>{i + 1}</span>
                             {last ? (
                               <span className="num amt" aria-label={`${i + 1} 枚目の金額（自動残額）`} title="残額から自動で入ります"
                                 style={{ ...t.input, textAlign: "right", color: splitAuto > 0 ? "var(--ink)" : "var(--bad)", display: "inline-flex", alignItems: "center", justifyContent: "flex-end" }}>
@@ -3315,7 +3328,7 @@ export default function RegisterBoard({
                       })}
                     </div>
                     {!splitOk && splitHeadOk && splitAuto <= 0 && (
-                      <p style={{ fontSize: 11.5, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }}>金額の合計が残額（{yen(remain)}）以上です。最後の 1 枚に残る額がありません</p>
+                      <p style={{ fontSize: 14.5, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }}>金額の合計が残額（{yen(remain)}）以上です。最後の 1 枚に残る額がありません</p>
                     )}
                     <div className="nox-actions" style={{ marginTop: 8, justifyContent: "space-between" }}>
                       <button type="button" style={btnLight} disabled={split.busy}
@@ -3354,7 +3367,7 @@ export default function RegisterBoard({
                       <div className="nox-rcpt-h">
                         <span className="num" style={{ fontWeight: 800 }}>R-{String(r.serial).padStart(6, "0")}</span>
                         <span className="num">{yen(r.amount)}</span>
-                        <span style={{ fontSize: 12, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name || "上様"}</span>
+                        <span style={{ fontSize: 14, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name || "上様"}</span>
                       </div>
                       {/* QR＝公開 URL（/r/{token}）。印刷面にも同じ QR が載る */}
                       <button type="button" className="nox-rcpt-qr" aria-label="QR を全画面で表示" title="タップで全画面表示"
@@ -3368,7 +3381,7 @@ export default function RegisterBoard({
                   );
                 })}
                 {rcptIssued.length > 0 && (
-                  <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0 0" }}>
+                  <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "8px 0 0" }}>
                     発行済み {rcptIssued.length}枚・計 {yen(issuedSum)}<span data-receipt-void-q="1"><HelpQ spot="check.receipt_void" /></span>{/* ★12/15（マニュアル用 CC の気づき 2）: 括弧は［？］NX-0451 へ */}
                   </p>
                 )}
@@ -3382,8 +3395,8 @@ export default function RegisterBoard({
                       </div>
                     ) : (
                       <div className="nox-inset" style={{ padding: "10px 12px" }}>
-                        <p style={{ fontSize: 12.5, fontWeight: 800, margin: "0 0 4px" }}>発行済み {rcptIssued.length}枚（計 {yen(issuedSum)}）を取り消して、分け直しますか？</p>
-                        <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }}>取り消した領収書は台帳に「取消」として残り、番号は再利用されません。お渡し済みの領収書は回収してください。</p>
+                        <p style={{ fontSize: 14.5, fontWeight: 800, margin: "0 0 4px" }}>発行済み {rcptIssued.length}枚（計 {yen(issuedSum)}）を取り消して、分け直しますか？</p>
+                        <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }}>取り消した領収書は台帳に「取消」として残り、番号は再利用されません。お渡し済みの領収書は回収してください。</p>
                         <input value={resplit.reason} maxLength={200} placeholder="理由（任意）" disabled={resplit.busy}
                           onChange={(e) => setResplit((v) => ({ ...v, reason: e.target.value }))} style={{ ...t.input, width: "100%" }} />
                         <div className="nox-actions" style={{ marginTop: 8 }}>
@@ -3498,8 +3511,10 @@ export default function RegisterBoard({
             </span>
           )}
           {/* ★便 P173（裁定389）: 操作者（開卓した membership）＝キャストのレジ運用の記録 */}
-          {openedBy && <span style={{ fontSize: 11, color: "var(--sub)" }} data-opened-by="1">開卓: {openedBy.name}{openedBy.role === "cast" ? "（キャスト）" : ""}</span>}
-          <span className="total num"><small>合計</small>{yen(check.total)}</span>
+          {openedBy && <span style={{ fontSize: 14, color: "var(--sub)" }} data-opened-by="1">開卓: {openedBy.name}{openedBy.role === "cast" ? "（キャスト）" : ""}</span>}
+          {headPaid > 0 && !payRefreshing
+            ? <span className="total num rest" data-head-rest={headRem}><small>残り</small>{yen(headRem)}<em className="sub">合計 {yen(sumDue)}・入金済み {yen(headPaid)}</em></span>
+            : <span className="total num"><small>合計</small>{yen(check.total)}</span>}{/* ★見やすさ 1（4）: 入金がある伝票は「残り」を特大（赤）・下に合計と入金済み（先払いの時も「残り」＝見-12）。入金 0 は今のまま合計 */}
         </div>
         {/* 段R2: 3タブ（planA .dtabs）。★キー・ラベル・切替ハンドラは不変＝収容先だけを変えた。
             ★裁定360（GV-8・便 GV-A）: 3 分割セグメント（等幅・高さ 1.5 倍・アイコン・選択中 金塗り・会計は右端で主ボタン色）＝伝票上部に sticky（裁定367 の器） */}
@@ -3520,15 +3535,12 @@ export default function RegisterBoard({
             <button key={k} type="button" className={`${dtab === k ? "on" : ""}${k === "pay" ? " pay" : ""}`} onClick={() => setDtab(k)}>{DTAB_ICON[k]}{label}</button>
           ))}
         </div>
-        {dtab === "pay" && (() => { const paidSum = groupInfo.reduce((a, gi) => a + gi.paid, 0); const remSum = groupInfo.reduce((a, gi) => a + Math.max(0, gi.remaining), 0); return (
-          <div className="nox-paysticky num" data-pay-sticky="1">{/* ★M-136: 会計中は卓名（上の段）・請求額・入金済み・残額を上に固定 */}
-            <span>請求 <b>{yen(sumDue)}</b></span><span>入金済み <b data-pay-refreshing={payRefreshing ? "1" : undefined}>{payRefreshing ? PAY_REFRESHING_JA : yen(paidSum)}</b></span><span>残額 <b style={{ color: payRefreshing ? "var(--sub)" : remSum > 0 ? "var(--bad)" : "var(--ok)" }}>{payRefreshing ? PAY_REFRESHING_JA : yen(remSum)}</b></span>
-          </div>); })()}
+        {/* ★見やすさ 1（4・見-11 案 a＝Agoora 12/17「無くしていいよ」）: 会計のタブの上に貼りついていた「請求／入金済み／残額」の 1 行は無くした（同じ数は伝票の頭の 2 行で見る） */}
         </div>{/* /nox-regsticky */}
         <div className="nox-backbar nox-backbar--ops">{/* ★tabs_1209 案 A: タブの下＝人数・時間の札・先払いの帯・延長・その他の操作（流れる・字と条件は前のまま） */}
           {/* E8-1 #9（mig0090）: 人数±カウンタ。入金後はサーバ拒否＝ボタンも無効化して意図を明示 */}
           {check.status === "open" && orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 は人数を見せるだけ */
-            <span className="num" data-order-only-people="1" style={{ fontSize: 13, fontWeight: 700 }}>{check.people != null ? `${check.people}名` : "—名"}</span>
+            <span className="num" data-order-only-people="1" style={{ fontSize: 14, fontWeight: 700 }}>{check.people != null ? `${check.people}名` : "—名"}</span>
           )}
           {check.status === "open" && !orderOnly && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -3536,7 +3548,7 @@ export default function RegisterBoard({
                 disabled={peopleBusy || aGate || (check.people ?? 0) <= 1}
                 onClick={() => void setPeopleN(Math.max(1, (check.people ?? 1) - 1))}
                 aria-label="人数を減らす">−</button>
-              <span className="num" style={{ fontSize: 13, fontWeight: 700, minWidth: 34, textAlign: "center" }}>
+              <span className="num" style={{ fontSize: 14, fontWeight: 700, minWidth: 34, textAlign: "center" }}>
                 {check.people != null ? `${check.people}名` : "—名"}
               </span>
               <button type="button" style={{ ...btnLight, padding: "2px 9px", fontWeight: 800 }}
@@ -3546,7 +3558,7 @@ export default function RegisterBoard({
             </span>
           )}
           {peoplePaidNoteShownOf({ open: check.status === "open", orderOnly, aGate }) && (/* ★門 8（相談役 12/12 19:20 の 1）: 入金の後で「＋」「−」が押せない時だけ、訳を小さく */
-            <span data-people-paid-note="1" style={{ flexBasis: "100%", fontSize: 11, color: "var(--sub)", lineHeight: 1.5 }}>{PEOPLE_PAID_NOTE}</span>
+            <span data-people-paid-note="1" style={{ flexBasis: "100%", fontSize: 14, color: "var(--sub)", lineHeight: 1.5 }}>{PEOPLE_PAID_NOTE}</span>
           )}
           {mig0285On() && check.status === "open" && (() => { /* ★束 E-2（0285・S4）: 時刻を過ぎた先払いの帯（記録ごと・卓の全員） */
             const od = overstayDueOf(leaves, check.end_at, check.end_settled_at, nowMs);
@@ -3559,7 +3571,7 @@ export default function RegisterBoard({
                 {rows.map((r) => (
                   <div key={r.key} className="nox-inset" style={{ padding: "8px 10px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", borderColor: "var(--warn)" }}>
                     <span style={{ fontWeight: 800 }}>{overstayBannerOf(r.hm)}</span>
-                    {rows.length >= 2 && <span data-overstay-who={r.key} style={{ fontSize: 12, color: "var(--sub)" }}>{overstayWhoOf(r)}</span>}{/* ★束 E-2 版 2 の d */}
+                    {rows.length >= 2 && <span data-overstay-who={r.key} style={{ fontSize: 14, color: "var(--sub)" }}>{overstayWhoOf(r)}</span>}{/* ★束 E-2 版 2 の d */}
                     <button type="button" data-overstay-left={r.key} style={{ ...btnLight, padding: "2px 10px" }} onClick={async () => {
                       const { error } = await supabase.rpc("check_overstay_settle", { p_check_id: check.id, p_leave_id: r.leaveId });
                       if (error) { setMsg({ to: MSG_DETAIL, kind: "bad", text: e2ErrJa(error.message) ?? rpcErrJaCommon(error.message) }); return; }
@@ -3586,7 +3598,7 @@ export default function RegisterBoard({
               <span className="stay" data-first-visit-badge={fvb.tone} style={fvToneStyle(fvb.tone)}>
                 {fvb.label}
                 {canSwitchToExtendOf(check.time_end, isManagerUp) && (
-                  <button type="button" style={{ ...btnLight, marginLeft: 8, fontSize: 12.5 }} data-first-visit-switch="1" onClick={() => void switchToExtend()}>延長に切り替える</button>
+                  <button type="button" style={{ ...btnLight, marginLeft: 8, fontSize: 14.5 }} data-first-visit-switch="1" onClick={() => void switchToExtend()}>延長に切り替える</button>
                 )}
               </span>
             );
@@ -3620,7 +3632,7 @@ export default function RegisterBoard({
                     background: "var(--card)", border: "1px solid var(--line2)", borderRadius: 9, boxShadow: "0 10px 30px rgba(0,0,0,.4)", minWidth: 220, ...EXT_PICKER_BOX_STYLE }} data-ext-picker="auto">
                     {extPickerRowsOf(menu as ExtPickItem[], bizClockOf(new Date(nowMs), cutoffHm).min, cur?.rule_id ?? null).map((row) => (
                       <Fragment key={row.item.rule_id}>
-                        {row.heading && <span style={{ fontSize: 11, color: "var(--sub)", padding: "4px 6px 0" }} data-ext-group={row.group}>{row.heading}</span>}
+                        {row.heading && <span style={{ fontSize: 14, color: "var(--sub)", padding: "4px 6px 0" }} data-ext-group={row.group}>{row.heading}</span>}
                         <button type="button" style={{ ...btnLight, justifyContent: "flex-start", whiteSpace: "nowrap", fontWeight: row.current ? 900 : 600, opacity: row.group === "other" ? 0.7 : 1 }}
                           disabled={extRuleBusy || row.current}
                           onClick={() => { setExtAutoMenu(false); void setExtRule(row.item.rule_id); }}>
@@ -3677,7 +3689,7 @@ export default function RegisterBoard({
                         boxShadow: "0 10px 30px rgba(0,0,0,.4)", minWidth: 200, ...EXT_PICKER_BOX_STYLE }} data-ext-picker="bar">
                         {extPickerRowsOf(menu as ExtPickItem[], bizClockOf(new Date(nowMs), cutoffHm).min, curExt?.rule_id ?? null).map((row) => (
                           <Fragment key={row.item.rule_id}>
-                            {row.heading && <span style={{ fontSize: 11, color: "var(--sub)", padding: "4px 6px 0" }} data-ext-group={row.group}>{row.heading}</span>}
+                            {row.heading && <span style={{ fontSize: 14, color: "var(--sub)", padding: "4px 6px 0" }} data-ext-group={row.group}>{row.heading}</span>}
                             <button type="button" style={{ ...btnLight, justifyContent: "flex-start", whiteSpace: "nowrap", opacity: row.group === "other" ? 0.7 : 1 }}
                               onClick={() => { setExtBarMenu(false); void addExtension(row.item.rule_id, "bar"); }}>
                               {row.item.label}{row.bandText ? `（${row.bandText}）` : ""}{row.item.is_default ? "（既定）" : ""}
@@ -3768,8 +3780,14 @@ export default function RegisterBoard({
           const remSum = groupInfo.reduce((a, gi) => a + Math.max(0, gi.remaining), 0);
           return (
           <div className="nox-cardtop nox-payhead" style={card} data-pay-head="1">
+            {paidSum > 0 && !payRefreshing ? (<>{/* ★見やすさ 1（4）: 入金がある時＝上の 2 行が請求額と入金済み・いちばん大きい数は「残り」（赤）。会計を分けた伝票は頭の数が和・ボタンは選んでいる会計の残り */}
+              <div className="nox-payhead-amt part"><span className="l">請求額</span><span className="num v" data-pay-head-due={sumDue}>{yen(sumDue)}</span></div>
+              <div className="nox-payhead-amt part"><span className="l">入金済み</span><span className="num v" data-pay-head-paid={paidSum}>{yen(paidSum)}</span></div>
+              <div className={`nox-payhead-amt rest${remSum > 0 ? "" : " zero"}`}><span className="l">残り</span><span className="num v" data-pay-head-rest={remSum}>{yen(remSum)}</span></div>
+            </>) : (
             <div className="nox-payhead-amt"><span className="l">請求額</span><span className="num v" data-pay-head-due={sumDue}>{yen(sumDue)}</span></div>
-            <div className="nox-payhead-sub num">入金済み {payRefreshing ? PAY_REFRESHING_JA : yen(paidSum)}<span aria-hidden="true">・</span>残額 <b style={{ color: payRefreshing ? "var(--sub)" : remSum > 0 ? "var(--bad)" : "var(--ok)" }} data-pay-head-rem={remSum}>{payRefreshing ? PAY_REFRESHING_JA : yen(remSum)}</b></div>
+            )}
+            {!(paidSum > 0 && !payRefreshing) && <div className="nox-payhead-sub num">入金済み {payRefreshing ? PAY_REFRESHING_JA : yen(paidSum)}<span aria-hidden="true">・</span>残額 <b style={{ color: payRefreshing ? "var(--sub)" : remSum > 0 ? "var(--bad)" : "var(--ok)" }} data-pay-head-rem={remSum}>{payRefreshing ? PAY_REFRESHING_JA : yen(remSum)}</b></div>}{/* ★見やすさ 1（4）: 入金がある時は上の 3 行で出す＝同じ数を 2 回出さない */}
           {!allCovered && (
             <div data-pay-step="1" style={{ display: "grid", gap: 8, margin: "10px 0 8px" }}>
               {splitOn && <div>{groupSeg(payGroup || "A", setPayGroup)}</div>}
@@ -3779,7 +3797,7 @@ export default function RegisterBoard({
                 return (
                   <button type="button" style={t.btnPrimary56} data-pay-next="1" disabled={check.status !== "open" || remaining <= 0}
                     onClick={() => { setPrepay(null); setPayAmount(remaining); setPayCardGross(null); setPaySplitN(null); setPayTendered(""); setPayDetail(""); payIdemRef.current = null; /* ★#173: 窓を開くたびに新しいキー */ setPayModal(true); }}>
-                    入金へ進む{splitOn ? `（会計${payGroup || "A"}）` : ""}
+                    {(gi?.paid ?? 0) > 0 ? `残り ${yen(remaining)} を入金` : "入金へ進む"}{splitOn ? `（会計${payGroup || "A"}）` : ""}{/* ★見やすさ 1（4）: 入金がある会計は「残り ¥ を入金」 */}
                   </button>
                 );
               })()}
@@ -3829,14 +3847,14 @@ export default function RegisterBoard({
             }}
           />
           {nomPaidGate && check.status === "open" && (/* ★0315（門 10）: 先払いだけの時は出さない */
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "8px 0 0" }}>
               入金後は指名料・同伴料の変更はできません（％の調整のみ可能です）。
             </p>
           )}
           {/* R-1a: 描画点＝指名カード。to の一致だけで描画（旧: feeMsg を無条件描画していたため
               同伴料の文言までここに出ていた＝二重表示の片側） */}
           {feeMsg?.to === FEE_SHIMEI && (
-            <p style={{ fontSize: 12, fontWeight: 700, margin: "8px 0 0", lineHeight: 1.7,
+            <p style={{ fontSize: 14, fontWeight: 700, margin: "8px 0 0", lineHeight: 1.7,
               color: feeMsg.kind === "ok" ? "var(--ok)" : "var(--danger-ink)" }}>
               {feeMsg.text}
             </p>
@@ -3864,7 +3882,7 @@ export default function RegisterBoard({
                 合計{nomTotalW}%
               </span>}
             </div>
-            {nomSelected.length === 1 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }} data-nom-fixed="1">100%（固定）</p>}
+            {nomSelected.length === 1 && <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 8px" }} data-nom-fixed="1">100%（固定）</p>}
             {/* ★0121（裁定107）: 旧「free は weight=1 固定」は RPC ごと撤去＝全行に％入力（種別と％は独立）。 */}
             {nomSelected.map((ca) => {
               // ★R-2b: 種別・同伴はキャスト行の属性（裁定100・同時成立可＝裁定86-④）。
@@ -3898,7 +3916,7 @@ export default function RegisterBoard({
                   <span className="nox-seg gold" style={{ display: "inline-flex" }}>
                     {([["hon", "本"], ["jonai", "場内"], ["free", "フリー"]] as const).map(([v, l]) => (
                       <button key={v} type="button" className={kind === v ? "on" : ""} disabled={lockDerive}
-                        style={{ fontWeight: 700, fontSize: 11, padding: "5px 9px" }}
+                        style={{ fontWeight: 700, fontSize: 14, padding: "5px 9px" }}
                         onClick={() => {
                           if (v === kind) return;
                           // ★0124（裁定111-1）: 本/場内→フリーは課金行の取消を伴う＝確認してから保存
@@ -3940,7 +3958,7 @@ export default function RegisterBoard({
                     同伴{dohan && dohanLine ? <span className="num" style={{ marginLeft: 3, color: "var(--ok)" }}>{yen(dohanLine.line_total)}</span> : null}
                   </label>
                   {dohan && (
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 11.5 }}>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 14.5 }}>
                       <input
                         type="number" min={1} max={30} value={nomDohanN[ca.id] ?? 1} disabled={lockDerive}
                         aria-label={`${ca.name} の同伴人数`}
@@ -3956,10 +3974,10 @@ export default function RegisterBoard({
                         }}
                         className="num" style={{ ...input, width: 48, padding: "4px 6px", textAlign: "right" }}
                       />
-                      <span style={{ fontSize: 11, color: "var(--sub)" }}>名</span>
+                      <span style={{ fontSize: 14, color: "var(--sub)" }}>名</span>
                     </label>
                   )}
-                  {nomSelected.length === 1 ? (<b className="num" style={{ fontSize: 13 }}>100%</b>) : (
+                  {nomSelected.length === 1 ? (<b className="num" style={{ fontSize: 14 }}>100%</b>) : (
                   <label style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                     <input
                       type="number" min={0} max={100} value={nomWeights[ca.id] ?? 0} aria-label={`${ca.name} の分配率`}
@@ -3976,7 +3994,7 @@ export default function RegisterBoard({
                       }}
                       className="num" style={{ ...input, width: 60, padding: "4px 6px", textAlign: "right" }}
                     />
-                    <span style={{ fontSize: 12, color: "var(--sub)" }}>%</span>
+                    <span style={{ fontSize: 14, color: "var(--sub)" }}>%</span>
                   </label>
                   )}
                   {/* ★裁定462（M-121）: ✕ は着卓中でも押せる（確認 1 回で離卓＋除外）。不可＝締め済みの伝票（day closed 含む）だけ＝灰＋理由 1 行。タップ領域 44px 以上 */}
@@ -3990,12 +4008,12 @@ export default function RegisterBoard({
                   </button>
                 </div>
                 {(check.status !== "open" || dayClosed) && (
-                  <p className="rateapply" data-nom-x-reason={ca.id} style={{ fontSize: 10.5, color: "var(--sub)", margin: 0 }}>{check.status !== "open" ? NOM_X_CLOSED_REASON : NOM_X_DAY_CLOSED_REASON}</p>
+                  <p className="rateapply" data-nom-x-reason={ca.id} style={{ fontSize: 14.5, color: "var(--sub)", margin: 0 }}>{check.status !== "open" ? NOM_X_CLOSED_REASON : NOM_X_DAY_CLOSED_REASON}</p>
                 )}
                 {/* ★裁定341（0169・便 P169＝X-13-29）: 場内→本指名の切替は非遡及が既定（切替前に出たドリンクは場内の率のまま）。切替記録がある本指名キャスト（店長以上）には既出ドリンクの率を本指名にするチェック。
                     ★裁定359: 切替確認は行内のまま・見出しは「<名前> → 本指名」・ボタンは副 48px 横並び（裁定369） */}
                 {kind === "hon" && nomRow?.kind_changed_at && isManagerUp && check.status === "open" ? (
-                  <label className="rateapply" style={{ display: "block", fontSize: 10.5, color: "var(--v2-muted)" }}>{/* ★字の便 2: title の説明は［？］NX-0456 へ */}
+                  <label className="rateapply" style={{ display: "block", fontSize: 14.5, color: "var(--v2-muted)" }}>{/* ★字の便 2: title の説明は［？］NX-0456 へ */}
                     <input type="checkbox" checked={false} disabled={rateBusy || feeBusy} aria-label="この伝票の既出ドリンクも本指名の率にする"
                       onChange={(e) => { if (e.target.checked) void rateApply(ca.id, ca.name); }} />
                     {" "}この伝票の既出ドリンクも本指名の率にする（切替前の {preN} 行は場内の率）<HelpQ spot="check.nom_rate_switch" />
@@ -4003,9 +4021,9 @@ export default function RegisterBoard({
                 ) : null}
                 {rateDlg && rateDlg.castId === ca.id && (
                   <div className="nox-inset" role="dialog" aria-label="場内から本指名への切替" style={{ padding: "9px 12px", margin: "4px 0 0" }}>
-                    <b style={{ fontSize: 13 }}>{ca.name} → 本指名</b>
-                    <p style={{ fontSize: 11, color: "var(--ink)", fontWeight: 700, margin: "4px 0 6px" }}>切替前のドリンク：場内の率<HelpQ spot="check.nom_rate_switch" /></p>
-                    <label style={{ display: "block", fontSize: 11.5, margin: "0 0 8px" }}>
+                    <b style={{ fontSize: 14 }}>{ca.name} → 本指名</b>
+                    <p style={{ fontSize: 14, color: "var(--ink)", fontWeight: 700, margin: "4px 0 6px" }}>切替前のドリンク：場内の率<HelpQ spot="check.nom_rate_switch" /></p>
+                    <label style={{ display: "block", fontSize: 14.5, margin: "0 0 8px" }}>
                       <input type="checkbox" checked={rateDlg.apply} aria-label="この伝票の既出ドリンクも本指名の率にする"
                         onChange={(e) => setRateDlg({ ...rateDlg, apply: e.target.checked })} />
                       {" "}この伝票の既出ドリンクも本指名の率にする
@@ -4033,7 +4051,7 @@ export default function RegisterBoard({
                   {r.active && (
                   <span className="nox-seg gold" style={{ display: "inline-flex" }}>
                     {([["hon", "本"], ["jonai", "場内"], ["free", "フリー"]] as const).map(([v, l]) => (
-                      <button key={v} type="button" className={v === "free" ? "on" : ""} disabled={lockSeat || v === "free"} style={{ fontWeight: 700, fontSize: 11, padding: "5px 9px" }}
+                      <button key={v} type="button" className={v === "free" ? "on" : ""} disabled={lockSeat || v === "free"} style={{ fontWeight: 700, fontSize: 14, padding: "5px 9px" }}
                         onClick={() => { const kinds = { ...nomKinds, [r.castId]: v }; const weights = defaultWeights(Object.keys(nomWeights), weightKindsOf(kinds, nomDohan, storeSj)); setNomKinds(kinds); setNomWeights(weights); void autoSaveNoms(weights, kinds, nomDohan, nomDohanN); }}>
                         {l}
                       </button>
@@ -4042,7 +4060,7 @@ export default function RegisterBoard({
                   )}
                 </div>
                 <div className="right">
-                  <span className="num" data-seat-time="1" style={{ fontSize: 12, color: r.active ? "var(--ink)" : "var(--sub)", whiteSpace: "nowrap" }}>{seatTimeTextOf(r)}</span>
+                  <span className="num" data-seat-time="1" style={{ fontSize: 14, color: r.active ? "var(--ink)" : "var(--sub)", whiteSpace: "nowrap" }}>{seatTimeTextOf(r)}</span>
                   {r.active
                     ? <button type="button" style={{ ...btnLight, minHeight: 44, padding: "0 12px" }} disabled={feeBusy || check.status !== "open"} data-seat-leave="1" onClick={() => void setSeatEnded(r.castId, true)}>離席</button>
                     : <button type="button" style={{ ...btnLight, minHeight: 44, padding: "0 12px" }} disabled={feeBusy || check.status !== "open"} data-seat-reseat="1" onClick={() => void setSeatEnded(r.castId, false)}>再着席</button>}
@@ -4054,7 +4072,7 @@ export default function RegisterBoard({
             {/* ★X-13-1（便 X-13a）: キャスト 1 人のときは分配率を 1 行（名前・100%）に畳む＝合計バー・均等は出さない */}
             {nomSelected.length > 1 && (<>
             <div style={{ marginTop: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 11.5 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 14.5 }}>
                 <span style={{ color: "var(--sub)" }}>分配率の合計</span>
                 <b className="num" style={{ color: nomTotalW === 100 ? "var(--ok)" : "var(--bad)" }}>{nomTotalW}%</b>
               </div>
@@ -4092,17 +4110,17 @@ export default function RegisterBoard({
           <div className="nox-cardtop" style={card}>
             <h3 style={t.cardTitle}>紹介</h3>
             {referral ? (
-              <div style={{ fontSize: 13, lineHeight: 1.8 }}>
+              <div style={{ fontSize: 14, lineHeight: 1.8 }}>
                 <div>
                   <b>{referrers.find((r) => r.id === referral.referrer_id)?.name ?? "（紹介者）"}</b>
-                  <span style={{ marginLeft: 8, color: "var(--sub)", fontSize: 11.5 }}>
+                  <span style={{ marginLeft: 8, color: "var(--sub)", fontSize: 14.5 }}>
                     {refMethodLabel(referral.method)}・{refValueLabel(referral.method, referral.value)}・{referral.burden === "customer" ? "客負担（お会計に含む）" : "店負担"}
                   </span>
                 </div>
                 <div>紹介料 <span className="num">{yen(referral.amount)}</span>
-                  {referral.frozen_at && <span style={{ marginLeft: 8, color: "var(--sub)", fontSize: 11.5 }}>確定済み</span>}
+                  {referral.frozen_at && <span style={{ marginLeft: 8, color: "var(--sub)", fontSize: 14.5 }}>確定済み</span>}
                 </div>
-                {referral.memo && <div style={{ color: "var(--sub)", fontSize: 11.5 }}>{referral.memo}</div>}
+                {referral.memo && <div style={{ color: "var(--sub)", fontSize: 14.5 }}>{referral.memo}</div>}
                 {check.status === "open" && !referral.frozen_at && !nomPaidGate && (/* ★0315（門 10）: 先払いの後も紹介を付ける・外す */
                   <div className="nox-actions" style={{ marginTop: 6 }}>
                     <button type="button" onClick={() => void removeReferral()}
@@ -4113,16 +4131,16 @@ export default function RegisterBoard({
             ) : check.status === "open" ? (
               <div style={{ display: "grid", gap: 8 }}>
                 {referrers.length === 0 && (
-                  <p style={{ fontSize: 11.5, color: "var(--sub)", margin: 0 }}>紹介者が未登録です（マスタ「紹介者」で登録してください）</p>
+                  <p style={{ fontSize: 14.5, color: "var(--sub)", margin: 0 }}>紹介者が未登録です（マスタ「紹介者」で登録してください）</p>
                 )}
                 <Picker dense items={referrers.map((r) => ({ id: r.id, label: r.kind === "staff" ? `${r.name}（スタッフ）` : r.name }))} value={refPick}
                   onPick={setRefPick} onClear={() => setRefPick(null)} placeholder="紹介者を検索" />
                 <SegSelect value={refMethod} onChange={setRefMethod} options={REF_METHODS} ariaLabel="紹介料の計算方法" wrap />
-                <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                <label style={{ fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
                   {isRateMethod(refMethod) ? "率" : "金額"}
                   <input value={refValue} inputMode="decimal" placeholder={isRateMethod(refMethod) ? "例: 10" : "例: 3000"} onChange={(e) => setRefValue(e.target.value)}
                     style={{ ...t.input, width: 120, padding: "6px 8px" }} />
-                  <span style={{ fontSize: 11, color: "var(--sub)" }}>{isRateMethod(refMethod) ? "%" : "円"}</span>
+                  <span style={{ fontSize: 14, color: "var(--sub)" }}>{isRateMethod(refMethod) ? "%" : "円"}</span>
                 </label>
                 <SegSelect value={refBurden} onChange={setRefBurden} options={REF_BURDENS} ariaLabel="紹介料の負担" />
                 <input value={refMemo} placeholder="メモ（任意・200 字まで）" onChange={(e) => setRefMemo(e.target.value)} style={{ ...t.input, padding: "6px 8px" }} />
@@ -4131,7 +4149,7 @@ export default function RegisterBoard({
                 </div>
               </div>
             ) : (
-              <p style={{ fontSize: 11.5, color: "var(--sub)", margin: 0 }}>紹介なし</p>
+              <p style={{ fontSize: 14.5, color: "var(--sub)", margin: 0 }}>紹介なし</p>
             )}
             {feeMsg?.to === FEE_REFERRAL && (
               <Message kind={feeMsg.kind === "ok" ? "success" : "error"} onDismiss={() => setFeeMsg(null)}>{feeMsg.text}</Message>
@@ -4149,16 +4167,16 @@ export default function RegisterBoard({
             <div className="nox-cardtop" style={card}>
               <h3 style={t.cardTitle}>席</h3>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontSize: 12, color: "var(--sub)" }}>現在</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: "var(--v2-text)" }}>
+                <span style={{ fontSize: 14, color: "var(--sub)" }}>現在</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--v2-text)" }}>
                   {seats.find((s) => s.id === check.seat_id)?.name ?? "—"}
-                  <span style={{ fontSize: 11, color: "var(--sub)", fontWeight: 400 }}> （主席）</span>
+                  <span style={{ fontSize: 14, color: "var(--sub)", fontWeight: 400 }}> （主席）</span>
                 </span>
                 {checkSeats.map((cs) => (
-                  <span key={cs.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--ink)" }}>
+                  <span key={cs.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 14, color: "var(--ink)" }}>
                     ＋{seats.find((s) => s.id === cs.seat_id)?.name ?? "他卓"}（同一会計）
                     <button onClick={() => removeSeat(cs.seat_id)} title="相席を解除"
-                      style={{ ...btnLight, padding: "1px 7px", fontSize: 12, color: "var(--danger)", border: "1px solid var(--danger-bd)" }}>×</button>
+                      style={{ ...btnLight, padding: "1px 7px", fontSize: 14, color: "var(--danger)", border: "1px solid var(--danger-bd)" }}>×</button>
                   </span>
                 ))}
               </div>
@@ -4171,7 +4189,7 @@ export default function RegisterBoard({
                 <button style={btnDark} disabled={emptySeats.length === 0} onClick={() => setSeatPick("add")}>
                   相席を追加（同一会計）
                 </button>
-                {emptySeats.length === 0 && <span style={{ fontSize: 11.5, color: "var(--sub)" }}>空席がありません</span>}
+                {emptySeats.length === 0 && <span style={{ fontSize: 14.5, color: "var(--sub)" }}>空席がありません</span>}
               </div>
               {seatMsg && <Toast msg={seatMsg} style={{ margin: "8px 0 0" }} />}
             </div>
@@ -4186,7 +4204,7 @@ export default function RegisterBoard({
         {dtab === "pay" && check.ext_rule_ver === 2 && exts.length > 0 && (/* ★束 E-3（U1・裁定525-9・568-9）: 新しい版の伝票の延長の回＝取消（③）と訂正（同じ長さのパターン＝N9）。延長の行の「削除」は 'use ext cancel' で断られる＝ここから */
           <div className="nox-cardtop" style={card} data-ext-rounds="1">
             <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>延長の回<HelpQ spot="check.ext_rounds" /></h3>{/* ★字の便 2: 説明は［？］NX-0151 へ */}
-            <table style={{ width: "100%", fontSize: 13 }}><tbody>
+            <table style={{ width: "100%", fontSize: 14 }}><tbody>
               {exts.map((e) => (
                 <tr key={e.id} data-ext-round={e.seq} data-ext-status={e.status}>
                   <td>#{e.seq}{e.mode === "auto" ? "（自動）" : ""}</td>
@@ -4194,8 +4212,8 @@ export default function RegisterBoard({
                   <td className="num" style={{ textAlign: "right" }}>{yen(e.unit_price)}／人</td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                     {e.status === "cancelled" ? <span style={{ color: "var(--sub)" }}>取消済み</span> : check.status === "open" && !orderOnly ? (<>
-                      <button type="button" data-ext-cancel={e.seq} style={{ ...btnLight, padding: "2px 8px", fontSize: 12 }} onClick={() => setExtAct({ ext: e, kind: "cancel", reason: "", ruleId: "", busy: false, msg: null })}>取り消す</button>
-                      {(check.ext_menu_snap ?? []).some((m) => m.duration_min === e.ext_min && m.rule_id !== e.rule_id) && <button type="button" data-ext-correct={e.seq} style={{ ...btnLight, padding: "2px 8px", fontSize: 12, marginLeft: 4 }} onClick={() => setExtAct({ ext: e, kind: "correct", reason: "", ruleId: "", busy: false, msg: null })}>訂正</button>}
+                      <button type="button" data-ext-cancel={e.seq} style={{ ...btnLight, padding: "2px 8px", fontSize: 14 }} onClick={() => setExtAct({ ext: e, kind: "cancel", reason: "", ruleId: "", busy: false, msg: null })}>取り消す</button>
+                      {(check.ext_menu_snap ?? []).some((m) => m.duration_min === e.ext_min && m.rule_id !== e.rule_id) && <button type="button" data-ext-correct={e.seq} style={{ ...btnLight, padding: "2px 8px", fontSize: 14, marginLeft: 4 }} onClick={() => setExtAct({ ext: e, kind: "correct", reason: "", ruleId: "", busy: false, msg: null })}>訂正</button>}
                     </>) : null}
                   </td>
                 </tr>
@@ -4208,17 +4226,17 @@ export default function RegisterBoard({
           <div className="nox-cardtop" style={card}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <h3 style={{ ...t.cardTitle, margin: 0 }}>時間料金（自動）</h3>
-              <span style={{ fontSize: 12, color: "var(--sub)" }}>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>
                 経過 <span style={t.num}>{Math.max(0, Math.floor((nowMs - new Date(check.started_at).getTime()) / 60000))}</span> 分
                 （着席 {new Date(check.started_at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })}）
 
                 {mig0283On() && isManagerUp && !kioskNoms && payments.length === 0 && (
-                  <button type="button" data-started-fix="1" style={{ ...btnLight, padding: "0 6px", fontSize: 11, marginLeft: 4 }} onClick={() => setStartFix({ time: hhmmOf(new Date(check.started_at).getTime()), busy: false, msg: null })}>{STARTED_AT_FIX_LABEL}</button>
+                  <button type="button" data-started-fix="1" style={{ ...btnLight, padding: "0 6px", fontSize: 14, marginLeft: 4 }} onClick={() => setStartFix({ time: hhmmOf(new Date(check.started_at).getTime()), busy: false, msg: null })}>{STARTED_AT_FIX_LABEL}</button>
                 )}{/* ★束 E-2（0283・S1）: 店長以上・入金が 1 件も無い時だけ（端末の腕は出さない＝E2-Q7） */}
-                {mig0283On() && isManagerUp && !kioskNoms && prepayOnly && <span data-started-fix-prepay="1" style={{ fontSize: 11, color: "var(--sub)", marginLeft: 4 }}>{STARTED_AT_PREPAY_NOTE}</span>}{/* ★門 10（1-a・相談役 12/12 23:40）: 開始の時刻の直しは先払いの後も止めたまま（DB check_set_started_at も先払いを数える）＝断りの字だけ出す */}
+                {mig0283On() && isManagerUp && !kioskNoms && prepayOnly && <span data-started-fix-prepay="1" style={{ fontSize: 14, color: "var(--sub)", marginLeft: 4 }}>{STARTED_AT_PREPAY_NOTE}</span>}{/* ★門 10（1-a・相談役 12/12 23:40）: 開始の時刻の直しは先払いの後も止めたまま（DB check_set_started_at も先払いを数える）＝断りの字だけ出す */}
               </span>
             </div>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "8px 0", lineHeight: 1.7 }}>
               セット <span style={t.num}>{yen(check.set_fee)}</span> / {check.set_min}分・
               延長 <span style={t.num}>{yen(check.ext_fee)}</span> / {check.ext_min}分・
               単位 {check.time_per === "person" ? "名（人数倍）" : "卓"}
@@ -4230,7 +4248,7 @@ export default function RegisterBoard({
               </span>
             </p>
             {timeCalc && (
-              <p style={{ fontSize: 12, color: "var(--ink)", margin: "10px 0 0" }}>
+              <p style={{ fontSize: 14, color: "var(--ink)", margin: "10px 0 0" }}>
                 経過 <span style={t.num}>{timeCalc.elapsed_min}</span> 分・単位 <span style={t.num}>{timeCalc.units}</span>・
                 延長 <span style={t.num}>{timeCalc.blocks}</span> 回 → セット <span style={t.num}>{yen(timeCalc.set_c)}</span>＋
                 延長 <span style={t.num}>{yen(timeCalc.ext_c)}</span> ＝ 合計 <span style={{ ...t.num, fontWeight: 700, color: "var(--v2-text)" }}>{yen(timeCalc.total)}</span>
@@ -4238,7 +4256,7 @@ export default function RegisterBoard({
             )}
             {!extBtn.extend && (/* ★起票166: 時間で終わり・時間無制限の卓＝延長のボタンは出さない・店長以上は時間で終わりの卓に「延長に切り替える」だけ */
               <div className="nox-actions" data-ext-none="auto" style={{ flexDirection: "column", alignItems: "center", gap: 6, marginTop: 8 }}>
-                <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{timeEndOf(check.time_end) === "unlimited" ? "初回料金（時間無制限）の卓です＝延長はありません" : "初回料金（時間で終わり）の卓です＝延長しません"}</p>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{timeEndOf(check.time_end) === "unlimited" ? "初回料金（時間無制限）の卓です＝延長はありません" : "初回料金（時間で終わり）の卓です＝延長しません"}</p>
                 {extBtn.switchToExtend && <button type="button" style={btnDark} data-first-visit-switch="auto" onClick={() => void switchToExtend()}>延長に切り替える</button>}
               </div>
             )}
@@ -4257,14 +4275,14 @@ export default function RegisterBoard({
           <div className="nox-cardtop" style={card}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <h3 style={{ ...t.cardTitle, margin: 0 }}>時間料金（手動）</h3>
-              <span style={{ fontSize: 12, color: "var(--sub)" }}>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>
                 経過 <span style={t.num}>{Math.max(0, Math.floor((nowMs - new Date(check.started_at).getTime()) / 60000))}</span> 分
                 （着席 {new Date(check.started_at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })}）
 
                 {mig0283On() && isManagerUp && !kioskNoms && payments.length === 0 && (
-                  <button type="button" data-started-fix="1" style={{ ...btnLight, padding: "0 6px", fontSize: 11, marginLeft: 4 }} onClick={() => setStartFix({ time: hhmmOf(new Date(check.started_at).getTime()), busy: false, msg: null })}>{STARTED_AT_FIX_LABEL}</button>
+                  <button type="button" data-started-fix="1" style={{ ...btnLight, padding: "0 6px", fontSize: 14, marginLeft: 4 }} onClick={() => setStartFix({ time: hhmmOf(new Date(check.started_at).getTime()), busy: false, msg: null })}>{STARTED_AT_FIX_LABEL}</button>
                 )}{/* ★束 E-2（0283・S1）: 店長以上・入金が 1 件も無い時だけ（端末の腕は出さない＝E2-Q7） */}
-                {mig0283On() && isManagerUp && !kioskNoms && prepayOnly && <span data-started-fix-prepay="1" style={{ fontSize: 11, color: "var(--sub)", marginLeft: 4 }}>{STARTED_AT_PREPAY_NOTE}</span>}{/* ★門 10（1-a・相談役 12/12 23:40）: 開始の時刻の直しは先払いの後も止めたまま（DB check_set_started_at も先払いを数える）＝断りの字だけ出す */}
+                {mig0283On() && isManagerUp && !kioskNoms && prepayOnly && <span data-started-fix-prepay="1" style={{ fontSize: 14, color: "var(--sub)", marginLeft: 4 }}>{STARTED_AT_PREPAY_NOTE}</span>}{/* ★門 10（1-a・相談役 12/12 23:40）: 開始の時刻の直しは先払いの後も止めたまま（DB check_set_started_at も先払いを数える）＝断りの字だけ出す */}
               </span>
             </div>
             <p style={{ margin: "8px 0" }} data-time-manual-q="1"><HelpQ spot="check.time_manual" /></p>{/* ★字の便 2: 説明は［？］NX-0148 へ */}
@@ -4273,7 +4291,7 @@ export default function RegisterBoard({
                 units（person 制の人数倍）はサーバが掛ける＝表示も同倍で合わせる。 */}
             {!extBtn.extend ? (/* ★起票166: 時間で終わり・時間無制限の卓＝延長のボタンは出さない・店長以上は時間で終わりの卓に「延長に切り替える」だけ */
               <div className="nox-actions" data-ext-none="manual" style={{ flexDirection: "column", alignItems: "center", gap: 6, marginTop: 8 }}>
-                <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{timeEndOf(check.time_end) === "unlimited" ? "初回料金（時間無制限）の卓です＝延長はありません" : "初回料金（時間で終わり）の卓です＝延長しません"}</p>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{timeEndOf(check.time_end) === "unlimited" ? "初回料金（時間無制限）の卓です＝延長はありません" : "初回料金（時間で終わり）の卓です＝延長しません"}</p>
                 {extBtn.switchToExtend && <button type="button" style={btnDark} data-first-visit-switch="manual" onClick={() => void switchToExtend()}>延長に切り替える</button>}
               </div>
             ) : (check.ext_menu_snap?.length ?? 0) >= 2 && mig0224On() ? (/* ★0224（裁定508（提案））: 手動の店の延長パターンのボタン群＝今の時間帯→時間帯なし→ほかの時間帯の段に分けて折り返す（8〜12 本でも並びが読める） */
@@ -4284,7 +4302,7 @@ export default function RegisterBoard({
                   const groups = [...new Set(rows.map((r) => r.group))];
                   return groups.map((g) => (
                     <div key={g}>
-                      {rows.find((r) => r.group === g)?.heading && <p style={{ fontSize: 11, color: "var(--sub)", margin: "0 0 4px" }} data-ext-group={g}>{rows.find((r) => r.group === g)!.heading}</p>}
+                      {rows.find((r) => r.group === g)?.heading && <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 4px" }} data-ext-group={g}>{rows.find((r) => r.group === g)!.heading}</p>}
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {rows.filter((r) => r.group === g).map(({ item: m, bandText }) => (
                           <button key={m.rule_id} onClick={() => void addExtension(m.rule_id)} style={{ ...btnDark, opacity: g === "other" ? 0.75 : 1 }}
@@ -4373,7 +4391,7 @@ export default function RegisterBoard({
             if (recent.length === 0) return null;
             return (
               <div style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--sub)", margin: "0 0 6px" }}>最近使った</div>
+                <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--sub)", margin: "0 0 6px" }}>最近使った</div>
                 <div className="nox-tilegrid">
                   {recent.map((p) => {
                     const n = tb.badgeOf(p.id);
@@ -4394,7 +4412,7 @@ export default function RegisterBoard({
             const items = g.items;
             return (
               <div key={g.key} style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--sub)", margin: "0 0 6px" }}>{g.label}</div>
+                <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--sub)", margin: "0 0 6px" }}>{g.label}</div>
                 <div className="nox-tilegrid">
                   {items.map((p) => {
                     const n = tb.badgeOf(p.id);
@@ -4423,7 +4441,7 @@ export default function RegisterBoard({
               </div>
             );
           })}
-          {products.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>商品が未登録です（マスタで登録してください）。</p>}
+          {products.length === 0 && <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 8px" }}>商品が未登録です（マスタで登録してください）。</p>}
         </div>
         )}
 
@@ -4459,7 +4477,7 @@ export default function RegisterBoard({
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
             <SegSelect value={apType} onChange={(v) => setApType(v as "discount" | "free")}
             options={[["discount", "割引"], ["free", "無料"]] as const} />
-            <span style={{ fontSize: 12, color: "var(--sub)" }}>伝票</span>
+            <span style={{ fontSize: 14, color: "var(--sub)" }}>伝票</span>
             <select value={apGroup} onChange={(e) => setApGroup(e.target.value)} style={{ ...input, width: 60 }}>
               {(groups.length ? groups : ["A"]).map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
@@ -4473,7 +4491,7 @@ export default function RegisterBoard({
                     style={{ ...input, width: "100%" }}
                   />
                 </UnitBox>
-                <span style={{ fontSize: 11, color: "var(--sub)" }}>上限 {yen(apGroupBx)}</span>
+                <span style={{ fontSize: 14, color: "var(--sub)" }}>上限 {yen(apGroupBx)}</span>
               </>
             )}
             <input
@@ -4490,9 +4508,9 @@ export default function RegisterBoard({
           </div>
           {/* この伝票の申請一覧（pending は owner/manager が承認/却下・staff は閲覧のみ） */}
           {approvals.length === 0
-            ? <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>申請はありません。</p>
+            ? <p style={{ fontSize: 14.5, color: "var(--sub)", margin: 0 }}>申請はありません。</p>
             : approvals.map((a) => (
-                <div key={a.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 0", borderTop: "1px solid var(--line)", fontSize: 12.5 }}>
+                <div key={a.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 0", borderTop: "1px solid var(--line)", fontSize: 14.5 }}>
                   <span style={{ color: "var(--sub)" }}>[{a.pay_group}]</span>
                   <span style={{ color: "var(--ink)" }}>{a.type === "free" ? "無料" : "割引"} <span style={t.num}>{yen(a.amount)}</span></span>
                   {a.reason && <span style={{ color: "var(--sub)" }}>（{a.reason}）</span>}
@@ -4558,14 +4576,14 @@ export default function RegisterBoard({
             return (
               <div className="nox-inset" style={{ padding: 0, overflow: "hidden", marginBottom: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 12px", borderBottom: "1px solid var(--line)" }}>
-                  <b style={{ fontSize: 12 }}>セット料金（自動）</b>
-                  <span style={{ ...t.tag, fontSize: 10, color: "var(--sub)", borderColor: "var(--line2)" }}>削除不可</span>
+                  <b style={{ fontSize: 14 }}>セット料金（自動）</b>
+                  <span style={{ ...t.tag, fontSize: 14, color: "var(--sub)", borderColor: "var(--line2)" }}>削除不可</span>
                 </div>
                 {rows.map((r) => (
-                  <div key={r.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 9, padding: "7px 12px", borderBottom: "1px solid var(--line)", fontSize: 12.5 }}>
+                  <div key={r.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 9, padding: "7px 12px", borderBottom: "1px solid var(--line)", fontSize: 14.5 }}>
                     <span style={{ minWidth: 0 }}>
                       <b>{r.label}{check.time_per === "person" ? ` × ${r.qty}名` : ""}</b>
-                      <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>
+                      <span style={{ display: "block", fontSize: 14.5, color: "var(--sub)" }}>
                         {r.band ? `${r.band}・` : ""}{yen(r.unit)} / {r.dur}分
                       </span>
                     </span>
@@ -4575,7 +4593,7 @@ export default function RegisterBoard({
               </div>
             );
           })()}
-          <table className="nox-olines" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>{/* ★便 X-8-7 (b): ≤899px は 1 行を 2 段に（.nox-olines） */}
+          <table className="nox-olines" style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>{/* ★便 X-8-7 (b): ≤899px は 1 行を 2 段に（.nox-olines） */}
             <tbody>
               {groupLines(orderLines(lines)).map((grp) => { /* ★便 P173（裁定391）: セット→延長→指名群→手数料→商品（注文順）→割引・★便 GV-C C-4（370 追補1）: 同一商品の連続行は ×N（代表＝最後の行＝削除は 1 ずつ） */
                 const l = grp.rep;
@@ -4589,13 +4607,13 @@ export default function RegisterBoard({
                     <td className="g" style={{ padding: 6 }}>
                       {splitOn && (
                         l.time_auto || isDisc || lineGate(l.pay_group) || check?.status !== "open" || orderOnly ? ( /* ★0231（相談役 11/27 12:10）: 段階 1 は付け替えない（印だけ） */
-                          <span style={{ ...t.tag, fontSize: 10, color: "var(--sub)", borderColor: "var(--line2)" }}
+                          <span style={{ ...t.tag, fontSize: 14, color: "var(--sub)", borderColor: "var(--line2)" }}
                             title={l.time_auto ? "時間料金は会計Aから動かせません" : ""}>
                             会計{l.pay_group}
                           </span>
                         ) : (
                           <button type="button"
-                            style={{ ...t.tag, fontSize: 10, color: "var(--gold2)", borderColor: "rgba(201, 162, 74, .45)",
+                            style={{ ...t.tag, fontSize: 14, color: "var(--gold2)", borderColor: "rgba(201, 162, 74, .45)",
                               background: "transparent", cursor: "pointer", fontFamily: "inherit" }}
                             title="タップで会計を付け替え"
                             onClick={() => setGroupPick(l.id)}>
@@ -4607,13 +4625,13 @@ export default function RegisterBoard({
                     <td className="nm" style={{ padding: 6, color: isDisc ? "var(--bad)" : "var(--ink)" }}>
                       {l.fee_kind === "vip_charge" ? vipLineLabelOf(l.name_snapshot) : l.name_snapshot}
                       {mig0283On() && check.status === "open" && !orderOnly && !lineGate(l.pay_group) && lineQtyFixableOf(l, check as unknown as { set_unit?: string | null; ext_unit?: string | null; time_per: string; vip_charge_unit?: string | null; vip_ext_snap?: { unit?: string | null } | null }, mig0286On() /* ★0286: VIP の行も */) && (
-                        <button type="button" data-line-qty={l.id} style={{ ...btnLight, padding: "0 6px", fontSize: 11, marginLeft: 6 }} onClick={() => setQtyFix({ id: l.id, name: l.name_snapshot, qty: l.qty, busy: false, msg: null })}>{LINE_QTY_LABEL}</button>
+                        <button type="button" data-line-qty={l.id} style={{ ...btnLight, padding: "0 6px", fontSize: 14, marginLeft: 6 }} onClick={() => setQtyFix({ id: l.id, name: l.name_snapshot, qty: l.qty, busy: false, msg: null })}>{LINE_QTY_LABEL}</button>
                       )}{/* ★束 E-2（0283・12/8 の人数の決め）: セットの行と延長の行の「人数を直す」 */}{/* ★便 X13-G W-14 ④: 明細の語＝VIP 料金 ★332: 延長 1 回あたりの行は「VIP 料金（延長）」（自動延長は #n つき） */}
                       {/* R-2a-1: 指名料行は**対象キャスト名を併記**＝同じキャストに2行あるのか、
                           別々のキャストに1行ずつなのかを明細だけで判別できるようにする（表示のみ）。
                           ★同伴料行（fee_kind='dohan'）は cast_id=null で名前を出せない＝R-2b で紐づける。 */}
                       {isShimeiLine(l) && l.cast_id && (
-                        <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--champ)", marginLeft: 6 }}>
+                        <span style={{ fontSize: 14.5, fontWeight: 700, color: "var(--champ)", marginLeft: 6 }}>
                           {castName(l.cast_id)}
                         </span>
                       )}
@@ -4621,7 +4639,7 @@ export default function RegisterBoard({
                           「場内の率（切替前）」の印（check_close と同じ判定＝行の created_at < kind_changed_at）。率変更（apply）で記録が消えると印も消える。 */}
                       {l.product_id && (l.kind === "drink" || l.kind === "champ" || l.kind === "bottle") && !!l.created_at
                         && noms.filter((n) => n.nom_kind === "hon" && n.kind_changed_at && l.created_at! < n.kind_changed_at).map((n) => (
-                          <span key={n.cast_id} style={{ ...t.tag, fontSize: 10, padding: "1px 6px", marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)" }}
+                          <span key={n.cast_id} style={{ ...t.tag, fontSize: 14, padding: "1px 6px", marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)" }}
                             title="本指名への切替より前に出た行＝場内の率で計算（非遡及）">
                             {castName(n.cast_id)} {NOM_LABEL[n.prev_kind ?? "jonai"]}の率（切替前）
                           </span>
@@ -4629,16 +4647,16 @@ export default function RegisterBoard({
                       {/* ★mig0129（裁定119）: セット行に凍結の適用ルール名を併記（not null のときのみ・
                           区分バッジと同系の控えめ表示。name null ルール/フォールバック/旧伝票は非表示） */}
                       {l.time_auto && l.fee_kind === "set" && check?.set_rule_name && (
-                        <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>
+                        <span style={{ display: "block", fontSize: 14.5, color: "var(--sub)", marginTop: 2 }}>
                           適用: {check.set_rule_name}
                         </span>
                       )}
                       {/* ★便 P173（裁定386）: セット料金の行に「確定」（checks.set_frozen）・（裁定393）手数料行に「お客様負担」 */}
                       {l.fee_kind === "set" && check?.set_frozen && (
-                        <span style={{ display: "block", fontSize: 11, color: "var(--ink)", fontWeight: 700, marginTop: 2 }} data-set-frozen-line="1">確定<HelpQ spot="check.set_frozen" /></span>
+                        <span style={{ display: "block", fontSize: 14, color: "var(--ink)", fontWeight: 700, marginTop: 2 }} data-set-frozen-line="1">確定<HelpQ spot="check.set_frozen" /></span>
                       )}
                       {l.fee_kind === "pay_fee" && (
-                        <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>お客様負担<HelpQ spot="check.fee_line" /></span>
+                        <span style={{ display: "block", fontSize: 14.5, color: "var(--sub)", marginTop: 2 }}>お客様負担<HelpQ spot="check.fee_line" /></span>
                       )}
                     </td>
                     {/* E8-1b F1: person 制の時間行は「×N名」（qty=units=人数の意味を明示） */}
@@ -4666,14 +4684,14 @@ export default function RegisterBoard({
                       )}
                       {isExempt && (claim ? (
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-                          <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--champ)" }}>
+                          <span style={{ fontSize: 14.5, fontWeight: 700, color: "var(--champ)" }}>
                             {castName(claim.cast_id)}
                           </span>
-                          <span style={{ ...t.num, fontSize: 11, color: "var(--sub)" }}>{yen(claim.back_amount)}</span>
+                          <span style={{ ...t.num, fontSize: 14, color: "var(--sub)" }}>{yen(claim.back_amount)}</span>
                           {/* 取消は open のときだけ描画＝close 後は導線ごと消す（押せるのに弾かれる形にしない） */}
                           {check?.status === "open" && !castSelf && (/* ★0231（相談役 11/27 12:10）: キャスト本人には出さない（申告の取消はマイページ） */
                             <button onClick={() => void claimVoid(claim.id)} disabled={claimBusy}
-                              style={{ ...btnLight, padding: "1px 7px", fontSize: 11 }}>取消</button>
+                              style={{ ...btnLight, padding: "1px 7px", fontSize: 14 }}>取消</button>
                           )}
                         </span>
                       ) : check?.status === "open" && drinkCountBackOn(storeSj) ? ( /* ★便 ON-2（CANON ⑨）: OFF の店は行の「誰のドリンクか」ボタンを出さない */
@@ -4681,19 +4699,19 @@ export default function RegisterBoard({
                            選択自体は制限しない＝指名外のキャストが運んだケースも実務では起きるため。 */
                         castSelf ? null /* ★0231（相談役 11/27 12:10）: キャスト本人には「キャストに付ける」を出さない（申告はマイページ） */ : <button onClick={() => { setClaimMsg(null); setDrinkPick({ mode: "line", lineId: l.id }); }}
                           disabled={claimBusy}
-                          style={{ ...btnLight, padding: "2px 8px", fontSize: 11.5, whiteSpace: "nowrap" }}>
+                          style={{ ...btnLight, padding: "2px 8px", fontSize: 14.5, whiteSpace: "nowrap" }}>
                           キャストに付ける
                         </button>
                       ) : null)}
                     </td>
                     <td className="op" style={{ padding: 6 }}>
                       {isDisc ? (
-                        <span style={{ fontSize: 11, color: "var(--sub)" }}>承認割引</span>
+                        <span style={{ fontSize: 14, color: "var(--sub)" }}>承認割引</span>
                       ) : l.time_auto ? (
                         /* R-2a-2（モック autohead の locked）: 自動管理の時間行は削除ボタンを出さない。
                            判定は行の凍結 time_auto（auto 店の set/延長ブロック＋manual 店の開卓 set 行）。
                            他の行の削除条件は不変。 */
-                        <span style={{ ...t.tag, fontSize: 10, color: "var(--sub)", borderColor: "var(--line2)" }}
+                        <span style={{ ...t.tag, fontSize: 14, color: "var(--sub)", borderColor: "var(--line2)" }}
                           title="自動計算の時間料金行です（時間の訂正は会計タブ・伝票の訂正は取消から）">
                           削除不可
                         </span>
@@ -4704,7 +4722,7 @@ export default function RegisterBoard({
                           data-remove-ext-v2={(mig0283On() && (check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) || (check.ext_rule_ver === 2 && extLinkedOf(l, exts)) ? "1" : undefined}
                           data-remove-blocked={mig0283On() ? (removeBlockedByCopyOf(l, copies, paidGroupSet) ?? "") : undefined}
                           title={lineGate(l.pay_group) ? (mig0281On() ? LEAVE_REMOVE_PAID_JA : "入金後の訂正は取消（void）で") : mig0283On() ? ({ "group paid": LEAVE_REMOVE_COPY_PAID_JA, "time line": LEAVE_REMOVE_COPY_TIME_JA } as Record<string, string>)[removeBlockedByCopyOf(l, copies, paidGroupSet) ?? ""] ?? (((check as { ext_rule_ver?: number | null }).ext_rule_ver === 2 && extLineOfV2(l)) || (check.ext_rule_ver === 2 && extLinkedOf(l, exts)) ? EXT_V2_REMOVE_JA : "") : ""}
-                          style={{ ...btnLight, padding: "2px 8px", fontSize: 12 }}
+                          style={{ ...btnLight, padding: "2px 8px", fontSize: 14, color: "var(--danger)", border: "1.5px solid var(--danger)", fontWeight: 800 }} data-line-del="1" /* ★見やすさ 1（色の決まり）: 削除は赤い枠＋赤い字 */
                         >
                           削除
                         </button>
@@ -4747,10 +4765,14 @@ export default function RegisterBoard({
                 {sumBd.rounding !== 0 && <div className="nox-sumrow"><span>端数調整</span><span className="num">{sumBd.rounding > 0 ? "" : "−"}{yen(Math.abs(sumBd.rounding))}</span></div>}
                 {sumBd.allIn > 0 && <div className="nox-sumrow" data-sum-allin="1"><span>料金（税・サービス料込）</span><span className="num">{yen(sumBd.allIn)}</span></div> /* ★0210 v2: 込みの額（サ料・税・丸めを足さない）＝DB check_group_due と同じ段 */}
                 <div className="nox-sumrow total" data-sum-total="1"><span>合計（税込）</span><span className="num">{yen(sumDue)}</span></div>
+                {headPaid > 0 && (<>{/* ★見やすさ 1（4）: 入金がある時は「入金済み −¥」と「残り ¥」（赤・合計と同じ大きさ） */}
+                  <div className="nox-sumrow paid" data-sum-paid={headPaid}><span>入金済み</span><span className="num">−{yen(headPaid)}</span></div>
+                  <div className="nox-sumrow total rest" data-sum-rest={headRem}><span>残り</span><span className="num">{yen(headRem)}</span></div>
+                </>)}
                 {!exclTax && sumBd.tax > 0 && (
                 <div className="nox-sumrow" style={{ borderTop: 0 }}>
-                  <span style={{ color: "var(--sub)", fontSize: 11.5 }}>うち消費税（内税 10%）</span>
-                  <span className="num" style={{ color: "var(--sub)", fontSize: 11.5 }}>{yen(sumBd.tax)}</span>
+                  <span style={{ color: "var(--sub)", fontSize: 14.5 }}>うち消費税（内税 10%）</span>
+                  <span className="num" style={{ color: "var(--sub)", fontSize: 14.5 }}>{yen(sumBd.tax)}</span>
                 </div>
                 )}
               </>
@@ -4774,7 +4796,7 @@ export default function RegisterBoard({
                 {STEPS.map(([n, label]) => (
                   <div key={n} style={{
                     display: "flex", alignItems: "center", gap: 7, padding: "7px 10px",
-                    borderRadius: 7, fontSize: 12, fontWeight: 700,
+                    borderRadius: 7, fontSize: 14, fontWeight: 700,
                     border: `1px solid ${n === step ? "var(--gold)" : "var(--line)"}`,
                     background: n === step ? "var(--goldbg)" : "transparent",
                     color: n === step ? "var(--gold2)" : n < step ? "var(--v2-text)" : "var(--sub)",
@@ -4787,7 +4809,7 @@ export default function RegisterBoard({
           })()}
           <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>① 請求を確認（伝票グループ別）<HelpQ spot="check.groups" /></h3>{/* ★字の便 2: 説明は［？］NX-0160 へ */}
           <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
-          <table style={{ borderCollapse: "collapse", fontSize: 13, marginBottom: 10 }}>
+          <table style={{ borderCollapse: "collapse", fontSize: 14, marginBottom: 10 }}>
             <thead>
               <tr>
                 <th style={t.th}>伝票</th>
@@ -4816,7 +4838,7 @@ export default function RegisterBoard({
               日次集計は checks.status='closed' の join で自動除外・端末側の返金で端末日計も減るため突合は成立する。 */}
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             {payments.map((p) => (
-              <span key={p.id} style={{ ...t.num, fontSize: 12, color: "var(--sub)" }}>
+              <span key={p.id} style={{ ...t.num, fontSize: 14, color: "var(--sub)" }}>
                 [{p.pay_group}] {METHOD_LABEL[p.method]}{p.method_detail ? `（${p.method_detail}）` : ""}{isPrepayRow(p) ? "（途中でお帰りの方の先払い）" : ""} {yen(p.amount)}
                 {p.tendered != null ? `（預 ${yen(p.tendered)}・釣 ${yen(p.tendered - p.amount)}）` : ""}
               </span>
@@ -4824,7 +4846,7 @@ export default function RegisterBoard({
           </div>
           {/* B4 裁定(f): close フローの促し注記のみ（自動実行しない）。auto かつ open のときだけ表示。 */}
           {timeMode === "auto" && check.status === "open" && (
-            <p style={{ fontSize: 13, color: "var(--gold2)", fontWeight: 800, margin: "10px 0 0" }} data-time-stale="1">時間料金が古い<HelpQ spot="check.time_stale" /></p>
+            <p style={{ fontSize: 14, color: "var(--gold2)", fontWeight: 800, margin: "10px 0 0" }} data-time-stale="1">時間料金が古い<HelpQ spot="check.time_stale" /></p>
           )}
           {/* 動線改修v3: モック .payrow＝主ボタン＋戻るの2列（≤641 で下部 sticky・safe-area 対応）。
               ★会計完了はハンドラも充足判定による disabled も文言も1文字も変えていない。
@@ -4832,7 +4854,7 @@ export default function RegisterBoard({
           {allCovered && (/* ★裁定375: ③＝「会計を完了」主・「← フロア」副（残額があるうちは非表示＝①②で案内） */
           <div data-pay-step="3">
           <h3 style={{ ...t.cardTitle, margin: "14px 0 4px" }}>③ 会計を完了</h3>
-          <p style={{ margin: "0 0 8px", fontSize: 11.5, color: "var(--sub)", lineHeight: 1.6 }}>すべての伝票の残額が 0 になりました。完了すると伝票が締まります。</p>
+          <p style={{ margin: "0 0 8px", fontSize: 14.5, color: "var(--sub)", lineHeight: 1.6 }}>すべての伝票の残額が 0 になりました。完了すると伝票が締まります。</p>
           {closeOverstayBlock && <div data-pay-close-block="1"><Message kind="error" style={{ margin: "0 0 8px" }}>{CLOSE_BLOCK_OVERSTAY_JA}</Message></div>}{/* ★束 E-2 版 2 の e */}
           <button type="button" onClick={closeCheck} disabled={!allCovered || closeOverstayBlock} style={t.btnPrimary56} data-pay-close="1">会計を完了</button>
           <div style={t.btnRow48}><button type="button" style={t.btnSecondary48} onClick={() => void closeDetail()}>← フロア</button></div>
@@ -4856,7 +4878,7 @@ export default function RegisterBoard({
         <section className="nox-cardtop" style={{ ...card, width: "100%" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             {/* 段R2 可読性: 見出しは白（金は選択・主ボタン・バッジの3役のみ） */}
-            <h2 style={{ fontSize: 13.5, fontWeight: 800, color: "var(--v2-text)", margin: 0 }}>
+            <h2 style={{ fontSize: 14.5, fontWeight: 800, color: "var(--v2-text)", margin: 0 }}>
               レシート印刷（伝票 {printCard.checkId.replace(/-/g, "").slice(0, 8)}）
             </h2>
             {printCard.groups.map((g) => (
@@ -4866,7 +4888,7 @@ export default function RegisterBoard({
                 </button>
                 {printMsg[g] && (
                   <span style={{
-                    fontSize: 11, fontWeight: 700, borderRadius: 999, padding: "2px 9px",
+                    fontSize: 14, fontWeight: 700, borderRadius: 999, padding: "2px 9px",
                     color: printMsg[g].startsWith("失敗") || printMsg[g].includes("無効") ? "var(--danger-ink)" : "var(--gold)",
                     background: "var(--card2)", border: "1px solid var(--line2)", whiteSpace: "nowrap",
                   }}>{printMsg[g]}</span>
@@ -4887,17 +4909,16 @@ export default function RegisterBoard({
       <section className="nox-cardtop nox-regfloor" style={card}>
         <h2 style={{ ...t.cardTitle, display: "flex", alignItems: "center", gap: 8 }}>
           卓
-          <span style={{ fontSize: 11.5, fontWeight: 400, color: "var(--v2-muted)" }}>
-            使用中 <span className="num" style={{ color: "var(--v2-text)" }}>{Object.keys(openMap).length}</span> / {seats.length}卓
+          <span style={{ fontSize: 16, fontWeight: 700, color: "var(--v2-muted)" }}>
+            使用中 <span className="num" data-floor-used="1" style={{ color: "var(--v2-text)", fontSize: 22, fontWeight: 900 }}>{seats.filter((x) => !!openMap[x.id]).length}</span> / {seats.length}卓{/* ★見やすさ 1: 数は 22px の白い太字。数えるのは今の店の卓だけ（前は Object.keys(openMap)＝オーナーが 2 号店を見ると他店の開いた伝票も数えた・12/18 の写しで 6 / 6 と出た） */}
           </span>
-          <span style={{ marginLeft: "auto" }} data-help-floor="1"><HelpScreenBtn /></span>{/* ★ヘルプの窓 段 2（相談役 12/15）: レジの床は上の段の右の末（卓を開いた窓の中は箇所の［？］） */}
         </h2>
         {mig0210On() && (() => { // ★0210（起票140）: 時間の卓（時間で終わりの初回の卓で時間を過ぎた卓）＝押すとその卓
           const od = overdueTablesOf(seats.filter((s) => openStarted[s.id] && openTime[s.id]).map((s) => ({ seat: s, firstVisit: openTime[s.id].firstVisit, timeEnd: openTime[s.id].timeEnd, startedAtMs: new Date(openStarted[s.id]).getTime(), setMin: openTime[s.id].setMin })), nowMs);
           return od.length > 0 ? (
-            <div data-first-visit-overdue="1" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, margin: "0 0 10px", color: "var(--bad)", fontWeight: 700, fontSize: 13.5 }}>
+            <div data-first-visit-overdue="1" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, margin: "0 0 10px", color: "var(--bad)", fontWeight: 700, fontSize: 14.5 }}>
               時間の卓 <span className="num">{od.length}</span>
-              {od.map((x) => <button key={x.seat.id} type="button" style={{ ...btnLight, fontSize: 12.5 }} onClick={() => void openSeat(x.seat)}>{x.seat.name}</button>)}
+              {od.map((x) => <button key={x.seat.id} type="button" style={{ ...btnLight, fontSize: 14.5 }} onClick={() => void openSeat(x.seat)}>{x.seat.name}</button>)}
             </div>
           ) : null;
         })()}
@@ -4921,9 +4942,9 @@ export default function RegisterBoard({
         {seatGroups.map((g, gi) => (
         <Fragment key={g.key}>
         {g.head && (
-          <div data-seat-group-head={g.key} style={{ display: "flex", alignItems: "baseline", gap: 8, margin: `${gi === 0 ? 0 : 14}px 0 6px`, fontSize: 12.5, fontWeight: 800, color: "var(--v2-text)" }}>
+          <div data-seat-group-head={g.key} style={{ display: "flex", alignItems: "baseline", gap: 8, margin: `${gi === 0 ? 0 : 14}px 0 6px`, fontSize: 14.5, fontWeight: 800, color: "var(--v2-text)" }}>
             {g.head.label}
-            <span style={{ fontSize: 11.5, fontWeight: 400, color: "var(--v2-muted)" }}>使用中 <span className="num" style={{ color: "var(--v2-text)" }}>{g.head.used}</span> / {g.head.total}</span>
+            <span style={{ fontSize: 14.5, fontWeight: 400, color: "var(--v2-muted)" }}>使用中 <span className="num" style={{ color: "var(--v2-text)" }}>{g.head.used}</span> / {g.head.total}</span>
           </div>
         )}
         <div className="nox-seatgrid floor" data-seat-group={g.key}>
@@ -4939,48 +4960,61 @@ export default function RegisterBoard({
                 onClick={() => openSeat(s)}
                 className={["nox-seat", busy ? "busy" : "", isVipSeatOf(s.kind) ? "vip" : ""].filter(Boolean).join(" ")}
               >
-                <div className="nm">{s.name}</div>
+                {/* ★見やすさ 1（相談役 12/18 04:15 の 2・紙 当てる形_見やすさ_1217.md 3 節の卓のカード）: 今ある物は全部残し、強弱だけ付けた。
+                    頭の行＝卓の名前（24px）と席種の札・右に金額（24px）。一部入金の伝票は「残り ¥」（赤）と「入金済み ¥」（14px）・全額入金は緑の札「入金済み」（4 の案 a・見-12）。
+                    「残り」は checks.total − 入金の和＝伝票の中の残り（会計ごとの max(0, 請求 − 入金) の和）と同じ（verify:nox-seat-remaining の 6 場面で確かめた）。入金が読めない時は今の合計のまま。 */}
+                <div className="top">
+                  <div className="nmrow"><span className="nm">{s.name}</span><span className="kind"><SeatKindTag kind={s.kind} /></span></div>
+                  {cid && (() => {
+                    const total = openTotal[cid] ?? 0; const paid = openPaid[cid] ?? 0;
+                    if (paid > 0 && total - paid <= 0) return <div className="amtbox"><div className="amt num">{yen(total)}</div><span className="okpill" data-seat-paid="all">入金済み</span></div>;
+                    if (paid > 0) return <div className="amtbox"><div className="amt rest num" data-seat-rest="1">残り {yen(Math.max(0, total - paid))}</div><div className="paidnote num">入金済み {yen(paid)}</div></div>;
+                    return <div className="amtbox"><div className="amt num">{yen(total)}</div></div>;
+                  })()}
+                </div>
                 {/* ★便 S（S-5）: 伝票の最初のお客様を 1 行（長い名前は省略記号・未登録は出さない） */}
                 {cid && (openCusts[cid]?.length ?? 0) > 0 && <div className="cust" data-seat-cust="1">{checkCustHeadOf(openCusts[cid])}</div>}
-                <div className="kind"><SeatKindTag kind={s.kind} /></div>{/* ★v2（Agoora 12/1 19:26）: 薄い字 → 枠つきの席種の札 */}
                 {cid ? (
                   <>
-                    {/* E8-1 #10: 人数（モック occupants・people は loadOpenMap で取得済み） */}
+                    {/* E8-1 #10: 人数（モック occupants・people は loadOpenMap で取得済み）。★見やすさ 1: 数は 18px 太・「名」「滞在」「分」は 14px の添え書き */}
                     <div className="stay num">
-                      {/* ★裁定183（v12.1 R5）: 表記をモック「2名　滞在92分」形式へ（席種は上の .kind 行・値は不変） */}
-                      {openTime[s.id]?.people != null ? `${openTime[s.id].people}名　` : ""}
-                      {openStarted[s.id] ? `滞在${elapsedMin(openStarted[s.id], nowMs)}分` : "使用中"}
+                      {openTime[s.id]?.people != null ? <><b>{openTime[s.id].people}</b>名　</> : ""}
+                      {openStarted[s.id] ? <>滞在 <b>{elapsedMin(openStarted[s.id], nowMs)}</b> 分</> : "使用中"}
                     </div>
-                    {/* R-A4（0089）: 常時カウントダウン（両モード共通・凍結スナップのクライアント計算＝表示専用）。
-                        セット内=「あとN分で延長」／超過=「延長N回目・次まであとN分」（--bad）。 */}
+                    {/* R-A4（0089）: 常時カウントダウン。★見やすさ 1: もうすぐ（10 分より少ない）＝赤い地の札「あと N 分」＋「で延長」・延長中＝白い枠の札「延長 N 回目」＋「次まで N 分」・
+                        過ぎた（初回の時間切れ・居続け）＝赤い地に ⚠ と白い枠。字は今のまま（初回・先払いの札の字は lib の関数のまま）。黄の札は使わない。 */}
                     {openStarted[s.id] && openTime[s.id] && (() => {
                       const fvb = mig0210On() ? firstVisitBadgeOf({ firstVisit: openTime[s.id].firstVisit, timeEnd: openTime[s.id].timeEnd, startedAtMs: new Date(openStarted[s.id]).getTime(), nowMs, setMin: openTime[s.id].setMin }) : null;
-                      if (fvb) return <div className="stay num" data-first-visit-badge={fvb.tone} style={fvToneStyle(fvb.tone)}>{fvb.label}</div>; // ★0210（起票140）: 初回の卓の札（10 分前に黄色・0 分で赤・無制限は数えない）
+                      if (fvb) return <div className="tline num"><span data-first-visit-badge={fvb.tone} className={fvb.tone === "bad" ? "rpill over" : fvb.tone === "warn" ? "rpill" : "tword"}>{fvb.tone === "bad" ? "⚠ " : ""}{fvb.label}</span></div>; // ★0210（起票140）: 初回の卓の札
                       const pb = mig0285On() && openPrepay[s.id] ? prepayBadgeOf({ ...openPrepay[s.id], nowMs }) : null;
-                      if (pb) return <div className="stay num" data-prepay-badge={pb.kind} style={prepayToneStyle(pb.tone)}>{pb.label}</div>; // ★P（12/9・Agoora「先払い済み・◯時まで あと◯分」「居続け ◯分＝目立つ色」）: 先払いの卓（end_at のある卓）は延長の回数の字の代わりに先払いの札
+                      if (pb) return <div className="tline num"><span data-prepay-badge={pb.kind} className={pb.tone === "bad" ? "rpill over" : "tword"}>{pb.tone === "bad" ? "⚠ " : ""}{pb.label}</span></div>; // ★P（12/9）: 先払いの卓
                       const ts = timeStatusOf(new Date(openStarted[s.id]).getTime(), nowMs, openTime[s.id].setMin, openTime[s.id].extMin);
                       const toNext = Math.max(0, Math.ceil((ts.nextAtMs - nowMs) / 60_000));
                       return ts.inSet ? (
-                        <div className="stay num">あと {ts.remainMin} 分で延長</div>
+                        ts.remainMin < 10
+                          ? <div className="tline num" data-seat-time="soon"><span className="rpill">あと {ts.remainMin} 分</span><span className="tword">で延長</span></div>
+                          : <div className="tline num" data-seat-time="in"><span className="tword">あと <b>{ts.remainMin}</b> 分で延長</span></div>
                       ) : (
-                        <div className="stay num" style={{ color: "var(--bad)", fontWeight: 700 }}>延長 {ts.blocks} 回目・次まであと {toNext} 分</div>
+                        <div className="tline num" data-seat-time="ext"><span className="wpill">延長 {ts.blocks} 回目</span><span className="tword">次まで <b>{toNext}</b> 分</span></div>
                       );
                     })()}
                     {heads.length > 0 && (
                       <div className="heads">
                         {heads.slice(0, 4).map((cid2) => (
-                          <CastAvatar key={cid2} name={castName(cid2)} url={photoUrls.get(cid2)} variant="flat" size={22} />
+                          <CastAvatar key={cid2} name={castName(cid2)} url={photoUrls.get(cid2)} variant="flat" size={30} />
                         ))}
                       </div>
                     )}
-                    <div className="amt num">{yen(openTotal[cid] ?? 0)}</div>
                   </>
                 ) : addMap[s.id] ? (
-                  <div className="stay">
+                  <div className="same">
                     {seats.find((h) => h.id === primaryOf[addMap[s.id]])?.name ?? "他卓"} と同一会計
                   </div>
                 ) : (
-                  <div className="empty">空席</div>
+                  <>
+                    <div><span className="empty">空席</span></div>
+                    <span className="enter" aria-hidden="true">入店を登録</span>{/* ★見やすさ 1（相談役 18:53 の 3）: カード全体が押せるのは今のまま・押せる事をボタンの形でも見せる（button の中なので span） */}
+                  </>
                 )}
               </button>
             );
@@ -4994,7 +5028,7 @@ export default function RegisterBoard({
           <Message kind={msg.kind === "ok" ? "success" : "error"} style={{ margin: "10px 0 0" }}>{msg.text}</Message>
         )}{/* ★裁定281（便 AB） */}
       </section>
-      <p style={{ fontSize: 13, color: "var(--sub)", padding: 16 }}>卓を選択してください。</p>
+      <p style={{ fontSize: 14, color: "var(--sub)", padding: 16 }}>卓を選択してください。</p>
       {/* ★裁定514-2（#63／#39）: 今日の営業日の会計済みの伝票＝領収書を後から出す（窓を開き直す）・取消（店長以上・関数は今のまま・★裁定526＝締めた日も画面では止めず文で知らせる・★裁定527＝領収書を先に取り消してから伝票）。キャスト本人のレジには出さない */}
       {castLevel === null && (
         <ClosedChecksPanel storeId={storeId} seats={seats} casts={casts} isManagerUp={isManagerUp} /* ★過去の伝票: キャストで絞る・指名の名前（casts は今の読みのまま＝在籍中の人だけ） */

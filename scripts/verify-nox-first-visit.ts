@@ -296,10 +296,10 @@ const rp322 = fs.readFileSync("app/(manage)/register/reservation-panel.tsx", "ut
     iRpc > 0 && rp322.split('"register_open_categories"').length - 1 === 1 && /if \(!r \|\| !migResvCharge322On\(\)\) return;/.test(rp322.slice(Math.max(0, iRpc - 200), iRpc))
     && rp322.slice(iRpc, iRpc + 400).includes("if (error || seq !== vCatSeq.current) return;") && rp322.includes("reservationCategoryGuideOf((data ?? []) as OpenCategory[])")
     && !/from\("pricing_categories"\)/.test(rp322), [iRpc, rp322.split('"register_open_categories"').length - 1]);
-  ok("(12-5) 配線：案内は来店の窓の中（卓・指名種別・キャストの後・「伝票を開く」の前）に 1 か所・その予約の読みで文があるときだけ・色と字の大きさは段階 1 の開卓の窓の案内と同じ（13px・var(--sub)）",
+  ok("(12-5) 配線：案内は来店の窓の中（卓・指名種別・キャストの後・「伝票を開く」の前）に 1 か所・その予約の読みで文があるときだけ・色と字の大きさは段階 1 の開卓の窓の案内と同じ（14px・var(--sub)・★見やすさ 1（12/18）で 13→14 に張り替え＝添え書きの下限 14）",
     iWin > 0 && iGuide > iWin && iOpen > iGuide && rp322.split('data-rsv-cat-guide="1"').length - 1 === 1
-    && rp322.includes('{vCatGuide && vCatGuide.rid === r.id && vCatGuide.label && (') && rp322.includes('<p data-rsv-cat-guide="1" style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>{vCatGuide.label}</p>')
-    && board.includes('<p data-order-only-cat="1" style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: '), [iWin, iGuide, iOpen]);
+    && rp322.includes('{vCatGuide && vCatGuide.rid === r.id && vCatGuide.label && (') && rp322.includes('<p data-rsv-cat-guide="1" style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{vCatGuide.label}</p>')
+    && board.includes('<p data-order-only-cat="1" style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: '), [iWin, iGuide, iOpen]);
 }
 __setResvCharge322ForTest(true); const on322 = migResvCharge322On(); __setResvCharge322ForTest(false); const off322 = migResvCharge322On(); __setResvCharge322ForTest(null);
 ok("(12-6) 旗 MIG_RESV_CHARGE_322_APPLIED の読み口は差し替えられる・外すと定数に戻る（値は見ない＝mig を当てた後の便で true）", on322 === true && off322 === false && migResvCharge322On() === (MIG_RESV_CHARGE_322_APPLIED as boolean));
