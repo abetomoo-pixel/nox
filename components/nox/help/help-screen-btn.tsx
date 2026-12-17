@@ -5,6 +5,7 @@
 //   ★段 2（相談役 12/15）: 問のある 35 画面と /login に置く（PageHead の helpBtn・MasterPageHead・給与の見出し・レジの床・/mine・報酬設定・初期設定・ログイン）。
 //   variant＝"block" は 1 行の幅（/mine の名前のカードの下・/login のフォームの下）。/login は記録を書かない（helpScreenAnonOf）。
 //   見た目：濃い（金の地に黒の字・太字）・小さくしない（高さ 40px・14px）。頭に［？］の印。
+//   ★紙 A（相談役 12/17 15:33 の 2・決め 1）: 金の枠・金の字・頭に本の絵・終わりに ›（高さ 40・14px は前のまま）。
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { helpEntryHrefOf, helpScreenPicksOf, type HelpPick } from "@/lib/nox/help/entry";
@@ -13,11 +14,12 @@ import { fetchHelpScreenQa } from "@/components/nox/help/help-session";
 import HelpScreenWin from "@/components/nox/help/help-screen-win";
 
 export const HELP_SCREEN_BTN_CSS = `
-.nox-help-screen-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 10px; border-radius: 999px;
-  background: var(--gold, #e7c574); color: #15120c; font-size: 14px; font-weight: 800; text-decoration: none; white-space: nowrap; border: 0; cursor: pointer; font-family: inherit; }
-.nox-help-screen-btn:hover { filter: brightness(1.06); }
+.nox-help-screen-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 12px; border-radius: 999px;
+  background: transparent; color: var(--gold, #e7c574); font-size: 14px; font-weight: 800; text-decoration: none; white-space: nowrap; border: 1.5px solid var(--gold, #e7c574); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.nox-help-screen-btn:hover { background: rgba(231, 197, 116, .08); }
 .nox-help-screen-btn:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 2px; }
-.nox-help-screen-btn .q { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #15120c; color: var(--gold, #e7c574); font-weight: 900; font-size: 14px; }
+.nox-help-screen-btn .bk { width: 18px; height: 18px; flex-shrink: 0; }
+.nox-help-screen-btn .gt { font-weight: 900; margin-left: -2px; }
 .nox-help-screen-slot { display: inline-flex; }
 .nox-help-screen-slot.block { display: flex; width: 100%; }
 .nox-help-screen-slot.block:has(button) { margin: 0 0 12px; }
@@ -46,7 +48,7 @@ export default function HelpScreenBtn({ variant = "inline" }: { variant?: "inlin
       <style dangerouslySetInnerHTML={{ __html: HELP_SCREEN_BTN_CSS }} />
       {st && (
         <button type="button" className="nox-help-screen-btn" aria-haspopup="dialog" onClick={() => setOpen(fromNow(path) ?? path)} data-help-screen-btn={path}>
-          <span className="q" aria-hidden="true">?</span>{st.label}
+          <svg className="bk" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 3.5c2.2-.6 4.4-.4 6.5.9v10.2c-2.1-1.3-4.3-1.5-6.5-.9z M15.5 3.5c-2.2-.6-4.4-.4-6.5.9v10.2c2.1-1.3 4.3-1.5 6.5-.9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>{st.label}<span className="gt" aria-hidden="true">›</span>
         </button>
       )}
       {st && open && <HelpScreenWin menu={st.menu} from={open} picks={st.picks} anon={helpScreenAnonOf(open)} onClose={() => setOpen(null)} />}

@@ -3649,3 +3649,10 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   padding-right: 28px !important;
 }
 .nox-dark:not(.nox-ops) select:not([multiple]):not([size]) option { background: var(--card, #11110f); color: var(--ink); }
+/* ★紙 A（ヘルプのボタンの形・相談役 12/17 15:33 の 2・決め 2 の案 a）: 登録名の札は 641px 以下で丸い頭文字だけ（名前と役は押した後の窓）。上の帯に金の「？ ヘルプ」の字を入れる幅を作る */
+.nox-userchip .ini { display: none; }
+@media (max-width: 641px) {
+  .nox-tb .acts .nox-userchip { padding: 0; width: 34px; height: 34px; justify-content: center; max-width: none; }
+  .nox-tb .acts .nox-userchip .full { display: none; }
+  .nox-tb .acts .nox-userchip .ini { display: inline; font-size: 14px; font-weight: 800; }
+}

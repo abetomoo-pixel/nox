@@ -11,11 +11,16 @@ import HelpInquiryBody from "@/components/nox/help/help-inquiry";
 import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
 import { helpFromParamOf, helpOpenLabelOf, helpOpenPlanOf, helpSamePathOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
 import { helpSpotNxOf } from "@/lib/nox/help/spots";
+import { helpSpotWordOf } from "@/lib/nox/help/spot-words";
+import HelpIcon from "@/components/nox/help/help-icon"; // ★紙 A（相談役 12/17 15:33 の 2）: 項目のヘルプ＝金の「ⓘ＋言葉」
 import { HELP_ENTRY_ALL, HELP_NEWTAB_PROPS } from "@/lib/nox/help/entry";
 
 export const HELP_Q_LABEL = "この項目の質問を開く";
 export const HELP_Q_CSS = `
-.nox-helpq { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-size: 14px; font-weight: 900; line-height: 1; cursor: pointer; padding: 0; flex-shrink: 0; position: relative; }
+.nox-helpq { display: inline-flex; align-items: center; gap: 4px; min-width: 26px; height: 26px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--gold, #e7c574); background: transparent; color: var(--gold, #e7c574); font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 9px 0 5px; flex-shrink: 0; position: relative; white-space: nowrap; box-sizing: border-box; }
+.nox-helpq.only { width: 26px; padding: 0; justify-content: center; }
+.nox-helpq svg { width: 15px; height: 15px; flex-shrink: 0; }
+.nox-helpq:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .nox-helpq::after { content: ""; position: absolute; inset: -4px; }
 .nox-helpq-q { margin: 0 0 12px; font-size: 17px; font-weight: 900; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .nox-helpq-a { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -77,7 +82,8 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIf
     fetchHelpQaList().then(async (list) => { const x = list?.find((q) => q.番号 === no) ?? null; const a = x ? await fetchHelpAnswer(x) : null; if (alive && x && a) setReady(true); });
     return () => { alive = false; };
   }, [onlyIfReady, no]);
-  if (!no) return children ? <InfoTip>{children}</InfoTip> : null;
+  const word = helpSpotWordOf(spot);
+  if (!no) return children ? <><style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS }} /><InfoTip gold word={word}>{children}</InfoTip></> : null;
   if (!ready) return null;
   const start = (el: Element) => {
     setKiosk(helpKioskOf(el)); setView("answer"); setOpen(true); setGot("loading"); loadSession();
@@ -94,7 +100,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIf
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS }} />
-      <button type="button" className="nox-helpq" aria-label={label} title={label} aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); e.stopPropagation(); start(e.currentTarget); }} data-help-q={no}>?</button>
+      <button type="button" className={word ? "nox-helpq" : "nox-helpq only"} aria-label={label} title={label} aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); e.stopPropagation(); start(e.currentTarget); }} data-help-q={no} data-help-word={word ?? ""}><HelpIcon />{word}</button>
       {open && (
         <HelpWin kind={view === "answer" ? "q-answer" : "q-inquiry"} title={view === "answer" ? "質問の答え" : "問い合わせる"} onClose={close} onBack={view === "inquiry" ? () => setView("answer") : null}>
           {view === "inquiry" ? (

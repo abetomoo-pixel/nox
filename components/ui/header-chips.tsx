@@ -113,7 +113,8 @@ export function UserChip({ name, email, roleJa, storeLabel, storeInLabel = false
   const label = userChipLabelOf({ name, email, roleJa, storeLabel: storeInLabel ? storeLabel : null }); // ★M-86
   return (
     <>
-      <button ref={chipRef} type="button" className="nox-hdrbtn nox-userchip" title="自分の情報" onClick={() => setOpen(true)}>{label}</button>
+      {/* ★紙 A（相談役 12/17 15:33 の 2・決め 2 の案 a）: 641px 以下は丸い頭文字だけ（.ini）＝上の帯に「？ ヘルプ」の字を入れる幅を作る。名前と役は押した後の窓に出る */}
+      <button ref={chipRef} type="button" className="nox-hdrbtn nox-userchip" title="自分の情報" aria-label={`自分の情報 ${label}`} onClick={() => setOpen(true)}><span className="full">{label}</span><span className="ini" aria-hidden="true">{Array.from(((name ?? "").trim() || (email ?? "").trim() || "?"))[0]}</span></button>
       {open && createPortal((/* ★便 GV-C live（X-13-2）: body へ出す＝ヘッダー .nox-tb の backdrop-filter が fixed の基準になり、≤900 の下シートが画面外（上）へ出ていた */
         <Modal onClose={() => setOpen(false)} maxWidth={430} variant="top">{/* ★起票94（便 X-12-3）: 名前・メール行とログアウトが常に viewport 内・★便 GV-C C-14h（X-13-2）: ≥901＝ヘッダー直下の右寄せ（デモ帯の文言に重ねない）／≤900＝下からのシート（中身は同じ） */}
           <div className="nox-navsheet">

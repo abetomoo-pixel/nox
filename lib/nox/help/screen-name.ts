@@ -64,16 +64,17 @@ export function helpScreenNameOf(from: string | null | undefined): HelpScreenNam
   return null;
 }
 
-/** ボタンの字（Agoora 12/14・頭に［？］の印・字は「◯◯で分からない時はこちら」） */
+/** ボタンの字（Agoora 12/14・頭に［？］の印・字は「◯◯で分からない時はこちら」）
+ *  ★紙 A（相談役 12/17 15:33 の 2・決め 1）: 字は「◯◯の使い方・よくある質問」（頭は本の絵・終わりに ›＝help-screen-btn.tsx が描く）。/login の字は前のまま。 */
 export const helpScreenBtnLabelOf = (menu: string, from: string | null = null): string => {
   const p = (from ?? "").split("?")[0].replace(/\/+$/, "");
   if (p === "/login") return HELP_LOGIN_BTN_LABEL; // ★段 2 の決め 2
   if (p === "/mine") return HELP_MINE_BTN_LABEL; // ★段 2 の決め 1（名前のカードの下・1 行の幅）
-  return `${menu}で分からない時はこちら`;
+  return `${menu}の使い方・よくある質問`;
 };
 /** ★ヘルプの窓 段 2（相談役 12/15 の決め 1・2）: /login と /mine のボタンの字 */
 export const HELP_LOGIN_BTN_LABEL = "ログインできない時はこちら";
-export const HELP_MINE_BTN_LABEL = "分からない時はこちら";
+export const HELP_MINE_BTN_LABEL = "使い方・よくある質問"; // ★紙 A（12/17）: 前は「分からない時はこちら」
 /** ログインの前の画面（記録を書かない・問い合わせはログインなしの形） */
 export const helpScreenAnonOf = (from: string | null): boolean => ((from ?? "").split("?")[0].replace(/\/+$/, "") === "/login");
 /** /help の頭の見出しと「すべて見る」の字 */
