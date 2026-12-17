@@ -83,7 +83,7 @@ check("n2(2-1) 61 料金の解決は無効のランクの行を外す（1 行）
   check("n2(3-9) 177 打刻の設定：店舗設定の 3 択（保存済み）を読み、判定方法の今の値と食い違う時に赤の 1 行・字は両方とも「本人のスマホからは打刻できません」と直し方",
     pr7.includes("punch_require_shift, punch_methods, settings_json\").eq(\"id\", storeSel).single();") && pr7.includes("punchChoiceConflictOf({ punchMode: choiceSaved.punchMode, selfOn: choiceSaved.selfOn, restrictMode: form.mode })")
     && pr7.includes('<p data-punch-conflict="punch-rules" style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_PUNCH_RULES}</p>')
-    && PUNCH_CONFLICT_TEXT_STORE_PROFILE.includes("本人のスマホからは打刻できません") && PUNCH_CONFLICT_TEXT_PUNCH_RULES.includes("本人のスマホからは打刻できません") && PUNCH_CONFLICT_TEXT_PUNCH_RULES.includes("「店の端末（キオスク）だけ」"));
+    && PUNCH_CONFLICT_TEXT_STORE_PROFILE.includes("本人のスマホからは打刻できません") && PUNCH_CONFLICT_TEXT_PUNCH_RULES.includes("本人のスマホからは打刻できません") && PUNCH_CONFLICT_TEXT_PUNCH_RULES.includes("「店の端末だけ」"));
 }
 
 // 4 280

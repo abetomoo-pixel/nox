@@ -466,6 +466,6 @@ export function nextActionsOf(stockCount: number, isOwner: boolean): Array<{ tit
     { title: "シフトを作って確定する", sub: "給与は確定シフトの時間で計算します", href: "/shift" },
   ];
   if (stockCount > 0) out.push({ title: "在庫の数を入れる", sub: `在庫管理の商品 ${stockCount} 品`, href: "/master/stock" });
-  out.push({ title: "レジ端末でログインする", sub: isOwner ? "キオスク端末の登録もここから" : "iPad・PC どちらでも使えます", href: isOwner ? "/master/system#devices" : "/register" });
+  out.push({ title: "レジ端末でログインする", sub: isOwner ? "店の端末（タブレット）の登録もここから" : "iPad・PC どちらでも使えます", href: isOwner ? "/master/system#devices" : "/register" });
   return out;
 }

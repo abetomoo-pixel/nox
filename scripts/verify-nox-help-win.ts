@@ -63,6 +63,10 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
 // w(4)
 check("w(4) 画面の名前とボタンの字", helpScreenNameOf("/shift")?.menu === "シフト" && helpScreenBtnLabelOf("シフト") === "シフトで分からない時はこちら" && helpScreenNameOf("/payroll?tab=attendance&who=staff")?.full === "給与 › 勤怠（スタッフ）"
   && helpScreenNameOf("/login")?.menu === "ログイン" /* ★段 2 の決め 2 */ && helpScreenNameOf("/kiosk") === null && helpScreenNameOf(null) === null);
+// ★便 9 c（Agoora 12/17）: マスタの下はボタンの字を頁の名前に（タブの名前は使わない・/master は「マスタ」のまま）
+check("w(4b) マスタの下の名前＝頁の名前（報酬設定・店の端末・運営への問い合わせ・商品管理）・/master と /master/stock は今のまま", helpScreenNameOf("/master/cast-comp/plan?tab=backs")?.menu === "報酬設定" && helpScreenBtnLabelOf(helpScreenNameOf("/master/cast-comp/plan")!.menu) === "報酬設定で分からない時はこちら"
+  && helpScreenNameOf("/master/system")?.menu === "店の端末" && helpScreenNameOf("/master/inquiry")?.menu === "運営への問い合わせ" && helpScreenNameOf("/master/categories")?.menu === "商品管理" && helpScreenNameOf("/master")?.menu === "マスタ" && helpScreenNameOf("/master/stock")?.menu === "在庫",
+  JSON.stringify(["/master/cast-comp/plan", "/master/system", "/master/inquiry", "/master/categories", "/master", "/master/stock"].map((p) => helpScreenNameOf(p)?.menu)));
 // w(5)
 {
   const btn = src("components/nox/help/help-screen-btn.tsx");
@@ -151,6 +155,9 @@ check("w(7) 760 以下は下からのシート（高さ 90vh の後ろに 90dvh�
   const gone = [["app/(manage)/analytics/analytics-board.tsx","確定した営業データを比較し、"],["app/(manage)/analytics/analytics-board.tsx","確定した営業データを比較し、"],["app/(manage)/audit/audit-board.tsx","会計・権限・機微情報へのアク"],["app/(manage)/billing/billing-board.tsx","ご利用プランと支払方法、請求"],["app/(manage)/casts/casts-board.tsx","在籍・待遇・実績・アカウント"],["app/(manage)/customers/customers-board.tsx","店の全キープボトル。タグ名・"],["app/(manage)/customers/customers-board.tsx","来店履歴、担当キャスト、ボト"],["app/(manage)/dashboard/dashboard-board.tsx","本日の出勤・同伴、今月の売上"],["app/(manage)/master/categories/categories-board.tsx","レジ・キオスクの商品タイルの"],["app/(manage)/master/inquiry/inquiry-board.tsx","要望・不具合・質問・店舗の追"],["app/(manage)/master/master-board.tsx","店舗の料金・席・営業・報酬・"],["app/(manage)/master/products/products-board.tsx","販売価格・原価・在庫・有効状"],["app/(manage)/master/seats/seats-board.tsx","卓／カウンター／VIP の登"],["app/(manage)/master/stock/stock-board.tsx","棚卸しは実数を入力すると差分"],["app/(manage)/master/system/page.tsx","店舗端末、操作権限、印刷、機"],["app/(manage)/notices/notices-board.tsx","店舗の連絡をスタッフ・キャス"],["app/(manage)/payroll/payroll-list.tsx","店舗×期間ごとの確定状況・支"],["app/(manage)/receipts/receipts-board.tsx","発行台帳（正式領収書＝レジの"],["app/(manage)/report/report-board.tsx","営業日の締め、月次集計、売掛"],["app/(manage)/staff/staff-board.tsx","スタッフ・店長の権限と在籍を"]] as [string, string][];
   check("w(9i) 見出しの下の説明の字 21 か所を消した（段 1 のシフトと合わせて 22）", gone.length === 20 && gone.every(([f, t]) => !src(f).includes(t)) && !src(M + "shift/shift-board.tsx").includes("申請、承認、出勤状況と人員充足をまとめて管理します。")
     && src(M + "report/report-board.tsx").includes('desc={canClose ? undefined : "締めは店長が行います。"}') /* 断りの 1 文は残す */, gone.filter(([f, t]) => src(f).includes(t)));
+  // ★便 9 d・e（Agoora 12/17・相談役 13:31）: 店の端末の頁の頭に「店の端末（タブレット）」を 1 回（濃い字・14px）・勤怠（キャスト）の注は店の人の言葉
+  check("w(9j) 店の端末の頁の頭の説明（data-device-lead・14px・var(--ink)・「店の端末（タブレット）」1 回）・勤怠（キャスト）の注に「同じ関数・同じ値」が無く「同じ額です」", (() => { const s = src(M + "master/system/page.tsx"); const p = s.slice(s.indexOf("data-device-lead"), s.indexOf("</p>", s.indexOf("data-device-lead"))); return p.includes("fontSize: 14, color: \"var(--ink)\"") && p.split("店の端末（タブレット）").length === 2; })()
+    && !src(M + "payroll/attendance-board.tsx").includes("同じ関数・同じ値") && src(M + "payroll/attendance-board.tsx").includes("差引支給は、給与画面の一覧の差引支給額と同じ額です（{payNote}）。"));
 }
 if (fails.length) { console.error(`verify:nox-help-win NG (${fails.length}/${pass + fails.length})`); for (const f of fails) console.error("  ✗ " + f); process.exit(1); }
 console.log(`verify:nox-help-win OK (${pass} checks)`);

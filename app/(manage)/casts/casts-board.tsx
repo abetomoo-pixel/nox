@@ -610,7 +610,7 @@ export default function CastsBoard({
   async function castLeaveRejoin(c: CastLogin, kind: "leave" | "rejoin") {
     const label = kind === "leave" ? "退店" : "復活";
     if (!confirm(kind === "leave"
-      ? `${c.name} を退店にします。よろしいですか？（本人のログイン・LINE の連携・キオスク打刻ができなくなります）`
+      ? `${c.name} を退店にします。よろしいですか？（本人のログイン・LINE の連携・店の端末での打刻ができなくなります）`
       : `${c.name} を復活（在籍に戻す）します。よろしいですか？`)) return;
     setBusy(true); setMsg(null);
     const { error } = await supabase.rpc(kind === "leave" ? "cast_leave" : "cast_rejoin",
@@ -1680,12 +1680,12 @@ export default function CastsBoard({
                 </span>
               </div>
               <div className="nox-frow">
-                <span className="k">キオスク PIN</span>{/* ★便 M5 M-45: 名称＝操作担当 PIN（スタッフ）と並ぶ「キオスク PIN」（キャスト＝打刻・レジの本人確認） */}
+                <span className="k">店の端末の PIN</span>{/* ★便 M5 M-45: 名称＝操作担当 PIN（スタッフ）と並ぶ「キオスク PIN」（キャスト＝打刻・レジの本人確認） */}
                 <span className="v">
                   {/* F4a: 打刻 PIN（ログイン結線と独立＝招待していない子も打刻できる） */}
                   <button style={btnGhost} disabled={busy} data-cast-kiosk-pin="set"
                     onClick={() => { setPinTarget(selCast); setPinVal(""); setPinConfirm(""); setPinErr(null); setPinDone(false); }}>
-                    キオスク PIN を設定
+                    店の端末の PIN を設定
                   </button>
                   <span style={{ display: "block", fontSize: 11.5, color: "var(--v2-muted)", marginTop: 4 }}>設定済み／失敗回数は マスタ › システム › PIN の一覧で見られます</span>
                 </span>
@@ -1701,7 +1701,7 @@ export default function CastsBoard({
               <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
                 <strong style={{ color: "var(--v2-text)" }}>本人レコード</strong>（源氏名・所属・待遇・写真など店舗で管理する人物情報）と
                 <strong style={{ color: "var(--v2-text)" }}>NOXログインアカウント</strong>（本人がマイページで出勤・報酬を確認するためのログイン）は別管理です。
-                ログインは必要な人だけ発行します。招待するとマイページが使えます。PIN はキオスク端末での打刻に使い、画面にも記録にも残りません。
+                ログインは必要な人だけ発行します。招待するとマイページが使えます。PIN は店の端末（タブレット）での打刻に使い、画面にも記録にも残りません。
               </p>
             </div>
           )}
@@ -1820,9 +1820,9 @@ export default function CastsBoard({
         <Modal onClose={() => !busy && setPinTarget(null)}>
             {!pinDone ? (
               <>
-                <h2 style={secTitle}>{pinTarget.name} のキオスク PIN</h2>{/* ★便 M5 M-45 */}
+                <h2 style={secTitle}>{pinTarget.name} の店の端末の PIN</h2>{/* ★便 M5 M-45 */}
                 <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 10px" }}>
-                  キオスク端末（タブレット）で打刻するときの数字（{PIN_DIGITS_LABEL}）です。{/* ★M-179 */}
+                  店の端末（タブレット）で打刻するときの数字（{PIN_DIGITS_LABEL}）です。{/* ★M-179 */}
                   設定し直すと失敗カウント・ロックもリセットされます。
                 </p>
                 <label style={{ display: "grid", gap: 4 }}>

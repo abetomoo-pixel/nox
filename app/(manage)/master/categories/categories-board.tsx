@@ -213,7 +213,7 @@ export default function CategoriesBoard({ storeId, isManagerUp, initial }: {
             <span className="lab">カテゴリ名<span className="req">*</span></span>
             <input placeholder="例 焼酎" value={cCatName} maxLength={40}
               onChange={(e) => setCCatName(e.target.value)} style={inputLg} />
-            <span className="hint">レジ・キオスクのタイル見出しになります（40字以内）。並び順は一覧の ∧∨ で変更します。</span>
+            <span className="hint">レジ・店の端末のタイル見出しになります（40字以内）。並び順は一覧の ∧∨ で変更します。</span>
           </div>
 
           <div className="nox-field">
@@ -224,7 +224,7 @@ export default function CategoriesBoard({ storeId, isManagerUp, initial }: {
                 className={cActive ? "nox-switch on" : "nox-switch"} onClick={() => setCActive((v) => !v)}><i /></button>
               有効
             </label>
-            <span className="hint">無効にすると、レジ・キオスクのタイル見出しから外れます（割り当て済みの商品は未分類として残ります）。</span>
+            <span className="hint">無効にすると、レジ・店の端末のタイル見出しから外れます（割り当て済みの商品は未分類として残ります）。</span>
           </div>
 
           {mig0201cOn() && (/* ★0201c（M-146）: このカテゴリに新しく足す商品の既定 */

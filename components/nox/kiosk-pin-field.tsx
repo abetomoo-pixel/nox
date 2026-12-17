@@ -51,7 +51,7 @@ export default function KioskPinField({ membershipId, name, status, disabled = f
     <div style={{ display: "grid", gap: 6, minWidth: 0 }} data-staff-pin-field={status?.has_pin ? (st.locked ? "locked" : "set") : "none"}>
       <span style={{ fontSize: 12.5, color: status?.has_pin ? (st.locked ? "var(--bad)" : "var(--ok)") : "var(--sub)" }}>{st.label}<HelpQ spot="staff.kiosk_pin" /></span>{/* ★字の便 3（12/15）: 下の説明の字は消して［？］（NX-0107） */}
       {canSet && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <input type="password" inputMode="numeric" autoComplete="new-password" aria-label={`${name} のキオスク PIN`} placeholder="0000"
+        <input type="password" inputMode="numeric" autoComplete="new-password" aria-label={`${name} の店の端末の PIN`} placeholder="0000"
           value={val} onChange={(e) => setVal(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))} disabled={disabled || busy}
           style={{ ...t.input, width: 130, letterSpacing: 6, fontSize: 18, textAlign: "center" }} data-staff-pin-input="1" />
         <span style={{ ...t.sub, fontSize: 11.5 }}>{PIN_RULE_TEXT}</span>

@@ -264,7 +264,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
     const next = !p.is_active;
     if (!next) {
       const willVanish = !showInactive;
-      const msg = `「${p.name}」を無効にします。レジ・キオスクの商品タイルから外れ、会計に出せなくなります。`
+      const msg = `「${p.name}」を無効にします。レジ・店の端末の商品タイルから外れ、会計に出せなくなります。`
         + (willVanish ? "\n（「無効も表示」が OFF のため、この行は一覧から消えます）" : "");
       if (!window.confirm(msg)) return;
     }
@@ -522,7 +522,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
               「今この並びがレジに出る」という結果だけを伝える）。 */}
           {reorderMode && (
             <span style={{ fontSize: 11.5, color: "var(--gold2)" }}>
-              この並び順がレジ・キオスクのタイル順になります（∧∨ で変更）
+              この並び順がレジ・店の端末のタイル順になります（∧∨ で変更）
             </span>
           )}
           <label style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, cursor: "pointer", marginLeft: "auto" }}>

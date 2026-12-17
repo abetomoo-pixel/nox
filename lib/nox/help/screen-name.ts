@@ -55,11 +55,11 @@ export function helpScreenNameOf(from: string | null | undefined): HelpScreenNam
   }
   if (menu) return { menu, full: menu };
   if (path.startsWith("/master/")) {
-    if (MASTER_EXTRA[path]) return { menu: "マスタ", full: `マスタ › ${MASTER_EXTRA[path]}` };
+    if (MASTER_EXTRA[path]) return { menu: MASTER_EXTRA[path], full: `マスタ › ${MASTER_EXTRA[path]}` };
     const hit = resolveMasterNav(path, q ? `?${q}` : "");
     if (!hit) return null;
     const tab = hit.tab && hit.tab.label !== hit.page.label ? ` › ${hit.tab.label}` : "";
-    return { menu: "マスタ", full: `マスタ › ${hit.page.label}${tab}` };
+    return { menu: hit.page.label, full: `マスタ › ${hit.page.label}${tab}` }; // ★便 9 c（Agoora 12/17）: マスタの下はボタンの字と窓の見出しを頁の名前に（例「報酬設定で分からない時はこちら」・タブの名前は使わない・/master は「マスタ」のまま）
   }
   return null;
 }

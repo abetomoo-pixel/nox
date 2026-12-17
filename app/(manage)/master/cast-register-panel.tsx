@@ -101,7 +101,7 @@ export default function CastRegisterPanel({
           {(["store_device", "own_phone"] as const).map((v) => (
             <label key={v} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, minHeight: 32 }}>
               <input type="radio" name="cast-register-device" checked={device === v} disabled={!isOwner || lvBusy || !enabled} onChange={() => void patchStore({ cast_register_device: v }, `操作端末を「${CAST_REGISTER_DEVICE_LABEL[v]}」`)} />
-              <span><b>{CAST_REGISTER_DEVICE_LABEL[v]}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>{v === "store_device" ? "店の端末（キオスクの PIN）からだけ。キャスト本人のスマホからは開けません" : "キャスト本人のログイン（スマホ）からもレジを開けます（出勤中だけ）"}</span></span>
+              <span><b>{CAST_REGISTER_DEVICE_LABEL[v]}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>{v === "store_device" ? "店の端末（タブレット）の PIN からだけ。キャスト本人のスマホからは開けません" : "キャスト本人のログイン（スマホ）からもレジを開けます（出勤中だけ）"}</span></span>
             </label>
           ))}
         </div>

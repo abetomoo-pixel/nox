@@ -57,15 +57,15 @@ export function kioskIdleMsOf(unlockMethod: string | null | undefined, storeIdle
 
 /** スマホ側の結果→文言（kiosk_qr_claim の reason） */
 export function kioskQrClaimMessageOf(r: { ok: boolean; reason?: string; store_name?: string | null; name?: string | null }): { kind: "success" | "error" | "warn"; text: string } {
-  if (r.ok) return { kind: "success", text: `キオスクを開きました（${r.store_name ?? "店"}・${r.name ?? "あなた"}）。キオスクの画面で操作してください。3 分操作がないと戻ります` };
+  if (r.ok) return { kind: "success", text: `店の端末を開きました（${r.store_name ?? "店"}・${r.name ?? "あなた"}）。店の端末の画面で操作してください。3 分操作がないと戻ります` };
   switch (r.reason) {
-    case "used": return { kind: "warn", text: "この QR は使用済みです。キオスクに出ている新しい QR を読んでください" };
-    case "wrong_token": return { kind: "error", text: "QR の期限が切れたか、この店のキオスクではありません。キオスクに出ている新しい QR を読んでください" };
-    case "bad_token": return { kind: "error", text: "この QR はキオスク用ではありません" };
+    case "used": return { kind: "warn", text: "この QR は使用済みです。店の端末に出ている新しい QR を読んでください" };
+    case "wrong_token": return { kind: "error", text: "QR の期限が切れたか、この店の端末ではありません。店の端末に出ている新しい QR を読んでください" };
+    case "bad_token": return { kind: "error", text: "この QR は店の端末用ではありません" };
     case "locked": return { kind: "error", text: "失敗が続いたため 10 分ロックしています。しばらくしてから読んでください" };
     case "punch_only": return { kind: "warn", text: "この店ではキャストのレジ操作が OFF です。打刻は出退勤の端末（PIN）かスマホの打刻で" };
     case "no_permission": return { kind: "error", text: "レジを操作する権限がありません（店長に確認してください）" };
-    case "other_store": return { kind: "error", text: "別の店のキオスクです（所属の店のキオスクで読んでください）" };
-    default: return { kind: "error", text: "キオスクを開けませんでした（店に確認してください）" };
+    case "other_store": return { kind: "error", text: "別の店の端末です（所属の店の端末で読んでください）" };
+    default: return { kind: "error", text: "店の端末を開けませんでした（店に確認してください）" };
   }
 }

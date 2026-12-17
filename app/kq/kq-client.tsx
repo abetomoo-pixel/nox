@@ -36,7 +36,7 @@ export default function KqClient() {
     setBusy(true); setMsg(null);
     const { data, error } = await createClient().rpc("kiosk_qr_claim", { p_token: tok });
     setBusy(false);
-    if (error || !data) { setMsg({ kind: "error", text: error && isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */ : "キオスクを開けませんでした（ログインし直すか店に確認してください）" }); return; }
+    if (error || !data) { setMsg({ kind: "error", text: error && isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */ : "店の端末を開けませんでした（ログインし直すか店に確認してください）" }); return; }
     const r = data as { ok: boolean; reason?: string; store_name?: string; name?: string };
     setMsg(kioskQrClaimMessageOf(r));
     if (r.ok) setPhase("done");
@@ -77,25 +77,25 @@ export default function KqClient() {
 
   return (
     <div style={{ ...t.wrap, padding: "24px 16px" }} data-kq="1" data-kq-phase={phase}>
-      <h1 style={t.pheadH1}>キオスクを開く</h1>
-      <p style={t.pheadP}>キオスクに出ている QR を読むと、そのキオスクがあなたの権限で開きます</p>
+      <h1 style={t.pheadH1}>店の端末を開く</h1>
+      <p style={t.pheadP}>店の端末（タブレット）に出ている QR を読むと、その端末があなたの権限で開きます</p>
       <div style={{ ...t.card, marginTop: 14 }}>
         {phase === "loading" && <p style={t.sub}>確認しています…</p>}
         {phase === "login" && (
           <>
-            <p style={{ margin: "0 0 10px", fontSize: 13 }}>ログインしてから、もう一度キオスクの QR を読んでください。</p>
+            <p style={{ margin: "0 0 10px", fontSize: 13 }}>ログインしてから、もう一度店の端末の QR を読んでください。</p>
             <Link href="/login" style={{ ...t.btnPrimaryLg, display: "block", textAlign: "center", textDecoration: "none" }}>ログインへ</Link>
           </>
         )}
         {phase === "scan" && (
           <div style={{ textAlign: "center" }}>
-            <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 800 }}>キオスクの QR にカメラを向けてください</p>
+            <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 800 }}>店の端末の QR にカメラを向けてください</p>
             <video ref={videoRef} muted playsInline style={{ width: "100%", maxWidth: 360, borderRadius: 12, background: "#000" }} />
           </div>
         )}
         {phase === "ready" && token && (
           <>
-            <p style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 800 }}>このキオスクを開きますか？</p>
+            <p style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 800 }}>この店の端末を開きますか？</p>
             <button type="button" data-kq-go="1" disabled={busy} onClick={() => void claim(token)} style={{ ...t.btnPrimary56, opacity: busy ? 0.7 : 1 }}>開く</button>
             <button type="button" onClick={() => { setToken(null); setMsg(null); setPhase("scan"); }} style={{ ...t.btnGhostLg, marginTop: 10 }}>読み直す</button>
           </>

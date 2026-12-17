@@ -88,7 +88,7 @@ __set0200ForTest(false); const off = mig0200On(); __set0200ForTest(null); check(
 {
   const sb = src("app/(manage)/staff/staff-board.tsx"), pf = src("components/nox/kiosk-pin-field.tsx");
   check("c200(6-1) 純関数＝4〜6 桁・未設定／設定済み／ロック中", pinValidOf("1234") && pinValidOf("123456") && !pinValidOf("123") && !pinValidOf("1234567") && !pinValidOf("12a4") && staffPinStateTextOf(null, 0).label === "PIN 未設定" && staffPinStateTextOf({ has_pin: true, fail_count: 0, locked_until: null }, 0).label === "設定済み" && staffPinStateTextOf({ has_pin: true, fail_count: 5, locked_until: "2099-01-01T00:00:00Z" }, 0).locked === true);
-  check("c200(6-2) 編集モーダル＝LINE 連携の下に PIN 欄（在籍・owner か自店）・一覧に「PIN 未設定」のチップ・状態は staff_pin_status", sb.indexOf('label="LINE 連携"') < sb.indexOf('label="キオスクの PIN"') && sb.includes("<KioskPinField membershipId={sel.id}") && sb.includes('data-staff-pin-chip="none">PIN 未設定</span>') && sb.includes('supabase.rpc("staff_pin_status", { p_store_id: st.id })'));
+  check("c200(6-2) 編集モーダル＝LINE 連携の下に PIN 欄（在籍・owner か自店）・一覧に「PIN 未設定」のチップ・状態は staff_pin_status", sb.indexOf('label="LINE 連携"') < sb.indexOf('label="店の端末の PIN"') && sb.includes("<KioskPinField membershipId={sel.id}") && sb.includes('data-staff-pin-chip="none">PIN 未設定</span>') && sb.includes('supabase.rpc("staff_pin_status", { p_store_id: st.id })'));
   check("c200(6-3) 部品＝set_staff_pin／staff_pin_unlock・入力は password（値は送信後に空）・ボタンは .nox-actions（中央）", pf.includes('createClient().rpc("set_staff_pin", { p_membership_id: membershipId, p_pin: val })') && pf.includes('createClient().rpc("staff_pin_unlock", { p_membership_id: membershipId })') && pf.includes('type="password"') && pf.includes('setBusy(false); setVal(""); // PIN の値は残さない') && pf.includes('className="nox-actions"'));
 }
 // (7) gen-demo

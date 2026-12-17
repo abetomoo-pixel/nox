@@ -24,5 +24,5 @@ export const kioskPersonAllowedOf = (role: string | null | undefined): boolean =
 /** 無操作が N 分を超えたか */
 export const idleExpiredOf = (lastActiveMs: number, nowMs: number, minutes: number): boolean => nowMs - lastActiveMs >= minutes * 60_000;
 export const KIOSK_PERSON_LINK = "本人でログイン（店長以上）";
-export const kioskPersonNoteOf = (minutes: number): string => `キオスクから本人でログイン中。無操作 ${minutes} 分でログアウトしてキオスク画面へ戻ります`;
-export const KIOSK_PERSON_DENY = "本人でログインできるのは店長以上です（キオスク画面へ戻ります）";
+export const kioskPersonNoteOf = (minutes: number): string => `店の端末から本人でログイン中。無操作 ${minutes} 分でログアウトして店の端末へ戻ります`;
+export const KIOSK_PERSON_DENY = "本人でログインできるのは店長以上です（店の端末へ戻ります）";

@@ -128,7 +128,7 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
   const tabs: SystemTab[] = [];
   if (canDevices) {
     tabs.push({
-      key: "devices", label: "▣ キオスク端末",
+      key: "devices", label: "▣ 店の端末",
       node: (
         <>
           <KioskDevicePanel stores={(isOwner ? (allStores ?? []) : (allStores ?? []).filter((s2) => s2.id === storeId)) as { id: string; name: string }[]} />{/* ★0194: 店長は自店だけ（route と RPC も自店で照合） */}
@@ -191,13 +191,14 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
         title="スタッフ・システム"
        
       />
+      <p data-device-lead="1" style={{ fontSize: 14, color: "var(--ink)", lineHeight: 1.6, margin: "-4px 0 12px" }}>店の端末（タブレット）は、店に置く共用の端末です。打刻と、PIN を入れた人の権限でレジ・シフト・在庫・日報を使います。ここで端末の登録・操作担当 PIN・レシートとプリンタを設定します。</p>{/* ★便 9 d（Agoora 12/17・相談役 13:31）: 頁の頭の説明に「店の端末（タブレット）」を 1 回・読める濃さと大きさ */}
       {/* ★裁定330（便 MC2）: 機能の公開（feature_flags）は「店舗設定 ＞ 利用機能」へ移した＝旧 URL（#features）で来た人への案内行 */}
       <p style={{ fontSize: 12, color: "var(--sub)", margin: "-6px 0 12px" }}>機能の公開（スタッフシフト・締め解除フロー）は <Link href="/master/store-profile?tab=shift" style={{ color: "var(--primary)", fontWeight: 700 }}>店舗設定 › シフトと打刻</Link> へ移りました。</p>
       <div className="nox-kpirow">
         <div className="nox-kpi2">
           <div className="nox-kpi2-l">登録端末</div>
           <div className="nox-kpi2-v num">{deviceTotal === null ? "—" : <>{deviceTotal}<small>台</small></>}</div>
-          <div className="nox-kpi2-s">{deviceTotal === null ? "「キオスク端末」タブで確認"
+          <div className="nox-kpi2-s">{deviceTotal === null ? "「店の端末」タブで確認"
             : orgDemo?.is_demo === true ? "デモ環境では端末を発行できません" : `${deviceTotal} 台登録・有効 ${deviceTotal - deviceInactive}`}</div>{/* ★便 M3 M-29 ⑥: 有効台数／登録台数 */}
         </div>
         <div className="nox-kpi2">

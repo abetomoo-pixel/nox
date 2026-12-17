@@ -1,7 +1,7 @@
 /*
  * verify:nox-m2 — 便 M2（2026-10-27・Agoora 確定 10/27＝M-15／M-16（翌表記を除く）／M-18／M-19＋事後承認 A 15-③）。DB 不触（純関数＋逐語 grep）。
  *  M-15 390 の月カレンダー＝進行のバッジは上端の色帯・日付は左上・CSV／印刷は横並び
- *  M-16 必要人数の時間帯は 30 分刻みの選択式（00:00〜24:00・翌表記は 0189 の後）・期間作成の日付欄は全幅・「時間帯を設定する」中央・端末・印刷→キオスク端末（タブ 1 行）
+ *  M-16 必要人数の時間帯は 30 分刻みの選択式（00:00〜24:00・翌表記は 0189 の後）・期間作成の日付欄は全幅・「時間帯を設定する」中央・端末・印刷→店の端末（タブ 1 行）
  *  M-18 キャストの状態 5 つ＝待機中（緑）→着卓中（金）→出勤予定（青）→遅刻（赤）→退勤／休み（グレー）・並びも同じ・予約は日付が今日のときだけ今の着卓・打刻・遅刻
  *  M-19 確定シフトの日モーダルの「＋キャストを追加」＝その日専用（DayAddPanel）・月全体のまとめて追加は開かない
  *  A 15-③ オーナーの譲渡＝確認ダイアログ（相手の名前・「譲渡する」・主ボタン中央・DB 変更なし）
@@ -47,9 +47,9 @@ check("m2(16-2) 期間作成の日付欄は ≤899 で全幅（ラベルの下�
   && sb.includes('<div className="nox-actions" style={{ marginTop: 8 }}><button style={btnLight} onClick={gotoNeeds}>時間帯を設定する</button></div>'));
 const nav = src("lib/nox/master/nav.ts"), sub = src("app/(manage)/master/master-subnav.tsx");
 const sys = resolveMasterNav("/master/system", "", "");
-check("m2(16-3) 端末・印刷→「キオスク端末」・ページ自身のタブ 1 行だけ（ownTabs＝サブナビはタブ行を出さない）・パンくずと hash の解決は従来どおり",
-  !nav.includes('label: "端末・印刷"') && nav.includes('{ label: "キオスク端末", href: "/master/system", desc: "打刻・レジ端末、操作担当PIN、レシート・プリンタ", ownerOnly: true, ownTabs: true,')
-  && sub.includes("const tabs = cur?.page.ownTabs ? [] : cur?.page.tabs ?? [];") && sys?.page.label === "キオスク端末" && sys?.page.ownTabs === true
+check("m2(16-3) 端末・印刷→「店の端末」・ページ自身のタブ 1 行だけ（ownTabs＝サブナビはタブ行を出さない）・パンくずと hash の解決は従来どおり",
+  !nav.includes('label: "端末・印刷"') && nav.includes('{ label: "店の端末", href: "/master/system", desc: "打刻・レジ端末、操作担当PIN、レシート・プリンタ", ownerOnly: true, ownTabs: true,')
+  && sub.includes("const tabs = cur?.page.ownTabs ? [] : cur?.page.tabs ?? [];") && sys?.page.label === "店の端末" && sys?.page.ownTabs === true
   && !src("app/(manage)/master/mine-settings-panel.tsx").includes("端末・印刷"), sys?.page.label);
 
 // ── M-18 ──

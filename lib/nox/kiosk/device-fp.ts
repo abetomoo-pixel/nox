@@ -46,10 +46,10 @@ export function browserDeviceFp(): string | null {
 /** kiosk_device_bind の結果→画面の分岐 */
 export type BindResult = { ok: true; bound: boolean; device_id: string };
 /** ★下書き 12/10（食い違い 348 版 2・相談役 12/10 12:00）: 固定の解除の道筋（下の 'device bound' の字の中と同じ字）＝画面は途中で折らない 1 かたまりで描く（幅が足りない時だけ「› 」の後で折れる） */
-export const KIOSK_UNBIND_PATH = "マスタ › スタッフ・システム › キオスク端末";
+export const KIOSK_UNBIND_PATH = "マスタ › スタッフ・システム › 店の端末";
 export function bindErrJa(msg: string | undefined): string {
   const m = msg ?? "";
-  if (m.includes("device bound")) return "この端末アカウントは別の端末に固定されています。オーナーか店長が マスタ › スタッフ・システム › キオスク端末 の「固定を解除」をしてから、もう一度ログインしてください";
+  if (m.includes("device bound")) return "この端末アカウントは別の端末に固定されています。オーナーか店長が マスタ › スタッフ・システム › 店の端末 の「固定を解除」をしてから、もう一度ログインしてください";
   if (m.includes("bad device_fp")) return "端末の識別子を作れませんでした（ブラウザの保存領域が使えません）";
   if (m.includes("forbidden")) return "このアカウントは端末アカウントではないか、無効化されています";
   return `端末の確認に失敗しました（${m || "不明"}）`;

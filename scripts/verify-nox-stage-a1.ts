@@ -1,7 +1,7 @@
 /*
  * verify:nox-stage-a1 — 相談役 11/26 22:10 夜便 N 改・段ア（画面だけの直し）の係留（純関数＋逐語 grep・DB 不触・env 不要）。
  *  a(1) 起票175・342（裁定511-3）: 店の端末の画面に端末ごとのログアウトを出さない（/kiosk の右上の「端末ログアウト」を消した）・
- *       本人（PIN）の間の「自分の情報」はログアウトの代わりに「キオスクへ戻る」の案内（UserChip kioskPerson）
+ *       本人（PIN）の間の「自分の情報」はログアウトの代わりに「店の端末へ戻る」の案内（UserChip kioskPerson）
  *  a(2) 起票60: 会計前の伝票がある席の「有効」を外す保存を席の窓で止める（赤い理由＝Message）・set_seat の引数は不変
  *  a(3) 起票281: 管理者（role owner）にした人をオーナーが見る一覧に残す（在籍中・自分以外）・管理者の行は関数が受けない欄を出さない
  *  a(4) 起票65: 「時給・最低保証」OFF の店でも描かれている最初の節で新しいプランを作れる（お金の式・set_comp_plan の引数は不変）
@@ -29,7 +29,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
   check("a(1-1) KIOSK_HIDDEN の logout を読む＝店の端末の画面に端末ごとのログアウトは出さない", (KIOSK_HIDDEN as readonly string[]).includes("logout") && KIOSK_DEVICE_LOGOUT_ON_SCREEN === false);
   check("a(1-2) /kiosk に「端末ログアウト」のボタンが無い（denied の「ログアウト」＝端末でないアカウントの出口は残す）",
     !kp.includes(">\n        端末ログアウト\n") && !/>\s*端末ログアウト\s*</.test(kp) && !kp.includes("const clock = (") && kp.includes('<button onClick={async () => { await supabase.auth.signOut(); setPhase("login"); }}'));
-  check("a(1-3) UserChip: kioskPerson のときはログアウトの form を出さず案内 1 行（帯の「キオスクへ戻る」）・layout は kioskPerson={kioskPersonOn}",
+  check("a(1-3) UserChip: kioskPerson のときはログアウトの form を出さず案内 1 行（帯の「店の端末へ戻る」）・layout は kioskPerson={kioskPersonOn}",
     hc.includes("kioskPerson = false }: {") && hc.includes('{kioskPerson ? (<p data-kiosk-person-no-logout="1"') && hc.includes('<form action="/auth/signout" method="post"') && lay.includes("kioskPerson={kioskPersonOn} isDemo={isDemo} />")
     && KIOSK_PERSON_NO_LOGOUT_NOTE.includes(`「${KIOSK_PERSON_LEAVE}」`));
 }

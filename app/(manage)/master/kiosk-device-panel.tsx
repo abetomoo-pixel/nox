@@ -134,7 +134,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   const [banRetry, setBanRetry] = useState<Device | null>(null); // ★食い違い 124（束 L）: 無効化は通ったがログインを止められなかった端末（やり直しのボタン）
   async function deactivate(d: Device, redo = false) {
     if (busy) return;
-    if (!redo && !confirm(`${storeName(d.store_id)} のキオスク端末${mig0192On() ? "" : `（${PURPOSE_LABEL[d.purpose] ?? d.purpose}）`}を無効化しますか？（この端末では利用できなくなります）`)) return;
+    if (!redo && !confirm(`${storeName(d.store_id)} の店の端末${mig0192On() ? "" : `（${PURPOSE_LABEL[d.purpose] ?? d.purpose}）`}を無効化しますか？（この端末では利用できなくなります）`)) return;
     setBusy(true); setMsg("");
     try {
       const res = await fetch("/api/kiosk/provision", {
@@ -157,7 +157,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   // ★便 M3 M-29 ②: 認証情報を再発行（旧い PW は即時無効・新しい ID／PASS を発行時と同じモーダルで 1 回だけ）
   async function reissue(d: Device) {
     if (busy) return;
-    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）の認証情報を再発行しますか？（今のパスワードはすぐ使えなくなり、ログイン中の端末は読み込み直すとログインの画面に戻ります。開いたままの画面では、最大 24 時間ほど打刻が通ることがあります。無くした・盗まれた端末は先に「無効化」してください）`)) return;
+    if (!confirm(`${storeName(d.store_id)} の店の端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）の認証情報を再発行しますか？（今のパスワードはすぐ使えなくなり、ログイン中の端末は読み込み直すとログインの画面に戻ります。開いたままの画面では、最大 24 時間ほど打刻が通ることがあります。無くした・盗まれた端末は先に「無効化」してください）`)) return;
     setBusy(true); setMsg("");
     try {
       const res = await fetch("/api/kiosk/provision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reissue", deviceId: d.id }) });
@@ -173,7 +173,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   //   route を介さず owner セッションで RPC を直接呼ぶ（admin 権限は要らない＝RPC の org／owner 照合が本体）。
   async function unbind(d: Device) {
     if (busy) return;
-    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）の固定を解除しますか？（次にログインした端末に固定し直されます）`)) return;
+    if (!confirm(`${storeName(d.store_id)} の店の端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）の固定を解除しますか？（次にログインした端末に固定し直されます）`)) return;
     setBusy(true); setMsg("");
     try {
       const { error } = await supabase.rpc("kiosk_device_unbind", { p_device_id: d.id });
@@ -186,7 +186,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   // ★0190 M-29 ⑤: 無効化した端末を「再発行して有効化」＝route action reactivate（kiosk_reactivate→unban＋新 PW）。結果は reissue と同じモーダル（PW は 1 回だけ）
   async function reactivate(d: Device) {
     if (busy) return;
-    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）を再発行して有効化しますか？（新しいパスワードを 1 回だけ表示します・上限は店舗ごとに ${kioskDeviceLimit()} 台・無効の端末は数えません）`)) return;
+    if (!confirm(`${storeName(d.store_id)} の店の端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）を再発行して有効化しますか？（新しいパスワードを 1 回だけ表示します・上限は店舗ごとに ${kioskDeviceLimit()} 台・無効の端末は数えません）`)) return;
     setBusy(true); setMsg("");
     try {
       const res = await fetch("/api/kiosk/provision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reactivate", deviceId: d.id }) });
@@ -201,7 +201,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
   // ★0190 M-29 ⑤: 無効化済みの端末を削除＝route action delete（kiosk_delete→auth deleteUser）。履歴は audit_logs（'kiosk_delete'・before_json に行）に残る
   async function deleteDevice(d: Device) {
     if (busy) return;
-    if (!confirm(`${storeName(d.store_id)} のキオスク端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）を削除しますか？（端末アカウントも消えます・履歴は監査ログに残ります）`)) return;
+    if (!confirm(`${storeName(d.store_id)} の店の端末（${d.label ?? PURPOSE_LABEL[d.purpose] ?? d.purpose}）を削除しますか？（端末アカウントも消えます・履歴は監査ログに残ります）`)) return;
     setBusy(true); setMsg("");
     try {
       const res = await fetch("/api/kiosk/provision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete", deviceId: d.id }) });
@@ -359,7 +359,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                 </label>
                 {mig0192On() ? (
                   <span style={{ fontSize: 10.5, color: "var(--sub)", alignSelf: "end" }} data-kiosk-no-purpose="1">
-                    1 台で 5 タイル（打刻・レジ・シフト・在庫・日報）。解除は人を選ぶ→PIN（キャスト＝キオスク PIN／スタッフ＝操作担当 PIN）。{/* ★便 M5 M-47（裁定435 追補）: 用途選択を外す（送る purpose は 'punch' 固定＝0192 の RPC は読まない） */}
+                    1 台で 5 タイル（打刻・レジ・シフト・在庫・日報）。解除は人を選ぶ→PIN（キャスト＝店の端末の PIN／スタッフ＝操作担当 PIN）。{/* ★便 M5 M-47（裁定435 追補）: 用途選択を外す（送る purpose は 'punch' 固定＝0192 の RPC は読まない） */}
                   </span>
                 ) : (
                 <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>用途</span>
@@ -406,7 +406,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
       {/* 発行結果モーダル（PW は一度だけ表示＝cast 招待と同パターン） */}
       {issued && (
         <Modal onClose={closeIssued} dismissible={false} portal>{/* ★12/02 相談役 13: 外・Esc では閉じない／body へ出す（表の下までスクロールした所から押しても画面の中に出る） */}
-            <h3 style={h3}>{issued.reactivated ? "端末を再発行して有効化しました" : issued.reissued ? "認証情報を再発行しました" : "キオスク端末を発行しました"}</h3>{/* ★0190: reactivate も同じモーダル */}
+            <h3 style={h3}>{issued.reactivated ? "端末を再発行して有効化しました" : issued.reissued ? "認証情報を再発行しました" : "店の端末（タブレット）を発行しました"}</h3>{/* ★0190: reactivate も同じモーダル */}
             <div style={{ display: "grid", gap: 6, marginBottom: 10 }}>
               <div style={t.bdRow}><span style={t.bdKey}>ログインID</span><span style={{ ...t.bdVal, wordBreak: "break-all" }}>{issued.login_email}</span></div>
               <div style={t.bdRow}><span style={t.bdKey}>初期パスワード</span><span style={{ ...t.bdVal, color: "var(--champ)", letterSpacing: 1 }}>{issued.initial_password}</span></div>
@@ -448,7 +448,7 @@ export function KioskFeaturesCard({ stores }: { stores: { id: string; name: stri
   return (
     <section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-kiosk-features-card="1">
       <h3 style={h3}>この端末で使う機能</h3>
-      <p style={sub}>店の端末（キオスク）のホームに出すタイルです。店ごとの設定で、その店のすべての端末に効きます。出退勤は「打刻方法」で店の端末を ON にしているときだけ出ます。</p>
+      <p style={sub}>店の端末（タブレット）のホームに出すタイルです。店ごとの設定で、その店のすべての端末に効きます。出退勤は「打刻方法」で店の端末を ON にしているときだけ出ます。</p>
       {stores.length > 1 && (
         <label style={{ display: "grid", gap: 3, maxWidth: 320, marginBottom: 10 }}><span style={t.fieldLabel}>店舗</span>
           <select value={storeId} onChange={(e) => pickStore(e.target.value)} style={inp}>

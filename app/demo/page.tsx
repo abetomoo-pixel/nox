@@ -20,7 +20,7 @@ export const dynamic = "force-static";
 
 const STORES: DemoBiz[] = demoStoresShownOf(DEMO_STORES, parseDemoUsers(process.env.DEMO_USERS)).map((s) => ({ key: s, label: DEMO_STORE_LABEL[s].name, sub: DEMO_STORE_LABEL[s].biz, desc: DEMO_STORE_LABEL[s].desc }));
 const ROLES: DemoRole[] = DEMO_ROLES.map((r) => ({ key: r, label: DEMO_ROLE_LABEL[r].label, desc: DEMO_ROLE_LABEL[r].desc }));
-const KIOSK: DemoRole = { key: DEMO_KIOSK_KEY, label: "端末（キオスク）", desc: "店に置く打刻端末の画面（固定の端末ユーザー）" };
+const KIOSK: DemoRole = { key: DEMO_KIOSK_KEY, label: "店の端末", desc: "店に置く打刻端末の画面（固定の端末ユーザー）" };
 
 export default function DemoPage() {
   return (
@@ -38,7 +38,7 @@ export default function DemoPage() {
         {/* ★裁定344: DemoEntry は ?store=&role=（LP「この店で試す」）を useSearchParams で読む＝Suspense で包む（page は force-static のまま） */}
         <Suspense fallback={null}><DemoEntry biz={STORES} roles={ROLES} kiosk={KIOSK} /></Suspense>
         <p style={{ fontSize: 11, color: "var(--v2-muted)", marginTop: 10, lineHeight: 1.7 }}>
-          デモ環境では、ご契約（お支払い）・招待・スタッフ作成・メール／パスワードの変更・組織の削除・写真のアップロード・キオスク発行・印刷・外部への送信（LINE／メール）はできません。
+          デモ環境では、ご契約（お支払い）・招待・スタッフ作成・メール／パスワードの変更・組織の削除・写真のアップロード・店の端末の発行・印刷・外部への送信（LINE／メール）はできません。
         </p>
         <footer style={{ marginTop: 22, paddingTop: 12, borderTop: "1px solid var(--line)", fontSize: 11.5, color: "var(--v2-muted)", display: "flex", gap: 14, flexWrap: "wrap" }} data-demo-footer="1"><Link href={TOKUSHOHO_HREF} className="nox-footlink">{TOKUSHOHO_TITLE}</Link><Link href="/lp" className="nox-footlink">NOX のご紹介</Link><span>© 2026 {COMPANY_NAME}</span></footer>
       </div>

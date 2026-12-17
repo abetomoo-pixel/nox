@@ -10,7 +10,7 @@ export const isArrivedStatus = (status: string | null | undefined): boolean => s
 export function outButtonOf(input: { canRecord: boolean; attStatus: string | null | undefined; hasIn: boolean; hasOut: boolean }): { show: boolean; enabled: boolean; title: string } {
   if (!input.canRecord || !isArrivedStatus(input.attStatus)) return { show: false, enabled: false, title: "" };
   if (input.hasOut) return { show: true, enabled: false, title: "退勤は記録済みです（訂正・削除はできません）" };
-  if (!input.hasIn) return { show: true, enabled: false, title: "出勤（in）の打刻がありません（キオスクまたは本人の打刻が必要です）" };
+  if (!input.hasIn) return { show: true, enabled: false, title: "出勤（in）の打刻がありません（店の端末か本人のスマホの打刻が必要です）" };
   return { show: true, enabled: true, title: "退勤を代理で打刻します（訂正・削除はできません）" };
 }
 

@@ -69,7 +69,7 @@ export default function TimeInput(props: TimeInputProps) {
   useEffect(() => {
     if (!open) return;
     const off = (e: MouseEvent) => { const tg = e.target as Node; if (box.current && !box.current.contains(tg) && !(pop.current && pop.current.contains(tg))) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }; // ★便 9 b（Agoora 12/17）: 小窓の Esc で窓まで閉じない（窓・下の窓・メニューは window で聞く＝document で止める）
     document.addEventListener("mousedown", off); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
   }, [open]);

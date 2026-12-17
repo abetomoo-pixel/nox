@@ -223,7 +223,7 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
                 <td className="opt num" style={{ ...t.td, textAlign: "right" }}>{yenCellOf(total.pay.wage)}</td><td className="opt num" style={{ ...t.td, textAlign: "right" }}>{yenCellOf(total.pay.backs)}</td><td className="opt num" style={{ ...t.td, textAlign: "right" }}>{yenCellOf(total.pay.fine, { neg: true })}</td><td className="num" style={{ ...t.td, textAlign: "right", fontWeight: 800 }} data-kintai-sum-net-total={total.pay.net}>{yenCellOf(total.pay.net)}</td></tr></tfoot>
             </table>
           </div>
-          <p className="nox-noprint" style={{ ...t.sub, marginTop: 8 }}>CSV と印刷用は 1 人の表を開いてから。差引支給＝給与画面の一覧の差引支給額と同じ関数・同じ値（{payNote}）。</p>
+          <p className="nox-noprint" style={{ ...t.sub, marginTop: 8 }}>CSV と印刷用は 1 人の表を開いてから。差引支給は、給与画面の一覧の差引支給額と同じ額です（{payNote}）。</p>{/* ★便 9 e（Agoora 12/17）: 作る側の言葉（関数と値の話）を店の人の言葉に */}
         </section>
       )}
 

@@ -1678,7 +1678,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                   <div className="nox-attpre" data-att-seg="1">
                                     {(() => { const on = att?.status === "shukkin"; return (
                                       <button type="button" className={`nox-attpre-main${on ? " on" : ""}`} aria-pressed={on} data-att-main="1"
-                                        title={on ? "記録済み（キオスクの打刻待ち）" : "出勤として記録"} onClick={() => { if (!on) void setAtt(s.cast_id, "shukkin"); }}>出勤</button>
+                                        title={on ? "記録済み（店の端末の打刻待ち）" : "出勤として記録"} onClick={() => { if (!on) void setAtt(s.cast_id, "shukkin"); }}>出勤</button>
                                     ); })()}
                                     <div className="nox-attpre-sub">
                                       {ATT_OPTIONS.filter(([v]) => v !== "shukkin").map(([v, l]) => {

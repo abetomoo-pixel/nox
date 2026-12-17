@@ -10,9 +10,9 @@ import { castPunchMethodsOf, castPunchOffOf, type PunchMethods } from "@/lib/nox
 
 export type PunchMode = "punch" | "store";
 export type PunchChoice = "device" | "any" | "store";
-export const PUNCH_CHOICE_OPTIONS: ReadonlyArray<readonly [PunchChoice, string]> = [["device", "店の端末（キオスク）だけ"], ["any", "本人のスマホからも"], ["store", "打刻しない（店が勤怠を付ける）"]];
+export const PUNCH_CHOICE_OPTIONS: ReadonlyArray<readonly [PunchChoice, string]> = [["device", "店の端末だけ"], ["any", "本人のスマホからも"], ["store", "打刻しない（店が勤怠を付ける）"]];
 export const PUNCH_CHOICE_NOTE: Record<PunchChoice, string> = {
-  device: "出勤・退勤は店の端末（キオスク）で打刻します。",
+  device: "出勤・退勤は店の端末（タブレット）で打刻します。",
   any: "店の端末のほか、本人のスマホのマイページからも打刻できます。",
   store: "キャストもスタッフも打刻しません。実働は確定シフトの時間になり、遅刻・当欠・時刻の違いは店が勤怠で直します。スマホのレジは確定シフトの時間内（前後の窓）か「今日だけ許可」で開けます。",
 };
@@ -91,7 +91,7 @@ export function storeModeFinalOf(attStatus: string | null | undefined, hasShift:
 //   保存する値（settings_json.punch_mode と stores.punch_methods）と RPC（set_store_profile）は今のまま＝写し方だけ。初期設定の 3 択（PUNCH_CHOICE_OPTIONS）は変えない。
 //   4 つ目「キャストだけ打刻しない」＝今の「キャストの打刻：使わない」（punch_mode 'punch'＋本人のスマホと端末のキャストの打刻を OFF・代行 ON）。記録の無い日は 0 時間（確定シフトの時間にはならない）。
 export type PunchChoice4 = PunchChoice | "cast_off";
-export const PUNCH_CHOICE4_OPTIONS: ReadonlyArray<readonly [PunchChoice4, string]> = [["device", "店の端末（キオスク）だけ"], ["any", "本人のスマホからも"], ["store", "打刻しない（確定シフトの時間）"], ["cast_off", "キャストだけ打刻しない（店が時刻を記録）"]];
+export const PUNCH_CHOICE4_OPTIONS: ReadonlyArray<readonly [PunchChoice4, string]> = [["device", "店の端末だけ"], ["any", "本人のスマホからも"], ["store", "打刻しない（確定シフトの時間）"], ["cast_off", "キャストだけ打刻しない（店が時刻を記録）"]];
 export const PUNCH_CHOICE4_NOTE: Record<PunchChoice4, string> = {
   device: PUNCH_CHOICE_NOTE.device,
   any: PUNCH_CHOICE_NOTE.any,

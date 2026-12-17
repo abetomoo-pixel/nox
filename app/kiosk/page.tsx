@@ -290,7 +290,7 @@ export default function KioskPage() {
 
         {phase === "login" && (
           <form onSubmit={doLogin} className="nox-lcardtop" style={{ ...t.lcard, maxWidth: 430, margin: "0 auto" }}>
-            <h1 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 10px" }} data-kiosk-login-head="1">キオスク端末ログイン<HelpQ spot="kiosk.login" /></h1>{/* ★字の便 3（12/15）: 説明の字は消して［？］（NX-0097） */}
+            <h1 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 10px" }} data-kiosk-login-head="1">店の端末ログイン<HelpQ spot="kiosk.login" /></h1>{/* ★字の便 3（12/15）: 説明の字は消して［？］（NX-0097） */}
             <label style={t.fieldLabel}>ログインID</label>
             <input value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required autoComplete="username"
               style={{ ...t.input, marginTop: 5, marginBottom: 12 }} />
@@ -306,7 +306,7 @@ export default function KioskPage() {
 
         {phase === "denied" && (
           <div className="nox-cardtop" style={{ ...t.card, textAlign: "center" }}>
-            <p style={{ fontSize: 15, fontWeight: 700, margin: "0 0 6px" }}>{bindMsg && bindMsg.includes("固定されています") ? "この端末では使えません" : "このアカウントはキオスク端末ではありません"}</p>
+            <p style={{ fontSize: 15, fontWeight: 700, margin: "0 0 6px" }}>{bindMsg && bindMsg.includes("固定されています") ? "この端末では使えません" : "このアカウントは店の端末ではありません"}</p>
             <p style={{ ...t.sub, margin: 0 }} data-kiosk-bind-msg={bindMsg ? "1" : "0"}>{bindMsg ? <NoteKeep text={bindMsg} keep={KIOSK_UNBIND_PATH} /> : "端末アカウント（管理者がマスタ管理で発行）でログインし直してください。"}</p>{/* ★下書き 12/10（食い違い 348 版 2）: 断りの字は区切りで折れる形（道筋は 1 かたまり） */}{/* ★0190: 'device bound' の案内 */}
             <button onClick={async () => { await supabase.auth.signOut(); setPhase("login"); }}
               style={{ ...t.btnGhost, marginTop: 14 }}>ログアウト</button>

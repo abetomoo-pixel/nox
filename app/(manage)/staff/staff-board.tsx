@@ -621,7 +621,7 @@ export default function StaffBoard({
             </FieldStack>
             {/* ★M-133（2026-11-10）: キオスクの PIN（LINE 連携の下）＝set_staff_pin／staff_pin_unlock（owner／自店の店長）・店長の行も対象・値は画面と記録に残さない */}
             {sel.is_active && (isOwner || sel.store_id === myStoreId) && (
-              <FieldStack label="キオスクの PIN" htmlFor="staff-edit-pin">
+              <FieldStack label="店の端末の PIN" htmlFor="staff-edit-pin">
                 <KioskPinField membershipId={sel.id} name={users[sel.user_id]?.name ?? ""} status={pinStatus[sel.id]} onChanged={() => load()} canSet={isOwner || sel.role === "staff"} />{/* ★0246（決め a）: 店長は自店のスタッフの PIN だけ決められる（ほかの店長・管理者・自分の行はオーナーと管理者だけ）＝関数（set_staff_pin）と同じ幅 */}
               </FieldStack>
             )}

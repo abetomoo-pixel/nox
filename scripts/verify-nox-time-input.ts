@@ -103,6 +103,8 @@ check("ti(3-4b) 置き場（高さあり）: 下に開いて入らない時は�
   inner(); const end = body.style.overflow + "/" + html.style.overflow + "/" + pageLockCountOf();
   g.document = had;
   check("ti(3-7) 後ろ止めの入れ子：2 つ止めて外側を先に戻しても hidden のまま・2 度呼んでも数は減らない・最後の戻しで元（空／auto）へ", mid === "hidden/hidden/2" && afterOuter === "hidden/hidden/1" && twice === 1 && end === "/auto/0", JSON.stringify({ mid, afterOuter, twice, end }));
+  // ★便 9 b（Agoora 12/17）: 小窓の Esc は document で止める＝窓（window で聞く）まで閉じない
+  check("ti(3-8) 小窓の Esc は stopPropagation してから閉じる（日付・時刻の 2 つ）・窓・下の窓・メニューは window で聞く", ["components/ui/date-picker.tsx", "components/ui/time-input.tsx"].every((p) => src(p).includes("if (e.key === \"Escape\") { e.stopPropagation(); setOpen(false); }") && src(p).includes("document.addEventListener(\"keydown\", esc)")) && ["components/ui/modal.tsx", "components/ui/bottom-sheet.tsx", "components/ui/nav.tsx"].every((p) => src(p).includes("window.addEventListener(\"keydown\", onKey)")));
 }
 check("ti(3-5) 受けられない値の文は共通の Message（赤）・欄は aria-invalid・旧 normalizeHHMM(typed) の黙った return は無い",
   ti.includes('{typedErr && <Message kind="error"') && ti.includes("aria-invalid={typedErr ? true : undefined}") && !ti.includes("normalizeHHMM(typed") && ti.includes("const r = typedTimeOf(typed, maxHour);"));

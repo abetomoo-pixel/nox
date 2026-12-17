@@ -42,14 +42,14 @@ export function kioskNavOf(role: KioskPersonRole, perms: { crm: boolean; shift: 
 export const kioskPersonMustLeaveOf = (role: string | null | undefined): boolean => !kioskPersonSessionAllowedOf(role);
 
 export const KIOSK_PERSON_PIN_LINK = "スタッフでログイン（PIN）";
-export const KIOSK_PERSON_PIN_NOTE = "店長・スタッフ（レジを任されたキャストも）が PIN でこの端末から本人の権限で操作します（管理者は通常のログイン）。無操作で自動的にキオスクへ戻ります。"; // ★0199（裁定466・M-125）: cast＝会計まで（店のレジ使用 2）のキャスト ★0231（裁定511-11）: 注文のみ（1）のキャストも＝「会計を任された」→「レジを任された」
+export const KIOSK_PERSON_PIN_NOTE = "店長・スタッフ（レジを任されたキャストも）が PIN でこの端末から本人の権限で操作します（管理者は通常のログイン）。無操作で自動的に店の端末へ戻ります。"; // ★0199（裁定466・M-125）: cast＝会計まで（店のレジ使用 2）のキャスト ★0231（裁定511-11）: 注文のみ（1）のキャストも＝「会計を任された」→「レジを任された」
 export const KIOSK_PERSON_DENY_ADMIN = "管理者は通常のログインをお使いください（この端末の PIN の入口は店長・スタッフ用です）";
 /** ★食い違い #44（相談役 11/26 22:10 の段イ）: route の forbidden はキャストにも返る（レジの許可が無い・店がキャストのレジを使わない）＝管理者向けの文だけでは意味が通らない。役を問わない 1 行 */
 export const KIOSK_PERSON_DENY = "この人は端末で本人の画面を開けません（管理者は通常のログイン・キャストはレジの許可が要ります）";
 /** ★#51（12/8）: (manage)/layout が本人セッションの役で通さなかった時の行き先 /kiosk?person=deny を /kiosk が読む（純関数・URL の検索部分だけを見る） */
 export const kioskPersonDeniedOf = (search: string): boolean => new URLSearchParams(search).get("person") === "deny";
-export const kioskPersonBandTextOf = (name: string | null, minutes: number): string => `端末で${name ? ` ${name} さんとして` : ""}操作中・無操作 ${minutes} 分でキオスクへ戻ります`;
-export const KIOSK_PERSON_LEAVE = "キオスクへ戻る";
+export const kioskPersonBandTextOf = (name: string | null, minutes: number): string => `端末で${name ? ` ${name} さんとして` : ""}操作中・無操作 ${minutes} 分で店の端末へ戻ります`;
+export const KIOSK_PERSON_LEAVE = "店の端末へ戻る";
 /** ★起票342（段ア・2026-11-26）: 店の端末で本人として入っている間の「自分の情報」＝ログアウトの代わりの 1 行（ログアウトは端末をログインの画面で止めた） */
 export const KIOSK_PERSON_NO_LOGOUT_NOTE = `店の端末で入っている間は、ここからログアウトしません。終わるときは画面の上の帯の「${KIOSK_PERSON_LEAVE}」を押してください。`;
 // ★M-119（2026-11-06・裁定460）: 帯＝本店のレイアウトの上に固定（名前・無操作の残り・ロック／交代＝端末へ戻る）
