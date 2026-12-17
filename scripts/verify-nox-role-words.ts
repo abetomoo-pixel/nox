@@ -5,7 +5,7 @@
  *   赤 1（書く字）：memberships に書く文（update … set role = '…'／insert into memberships …）の役割の字が CHECK の中に在る事。
  *   赤 2（受ける字）：p_new_role を絞る字（p_new_role in (…)）が CHECK の中に在る事。
  *   黄（読むだけの字）：role を比べる字で CHECK の外の物＝死んだ行の候補として名と数を出す（赤にしない・片づけは次の mig の便）。
- *   知っている赤（KNOWN_RED）：owner_transfer＝画面から外した（便 5・Agoora 12/16 の案 1）。関数の片づけは次の mig の便。
+ *   知っている赤（KNOWN_RED）：今は無い。前の owner_transfer は便 5 で画面から外し、便 8 の 0352（12/17 10:00:14）で関数を消した＝rw(4) で「無い」を見る。
  *     知っている赤は「画面に呼ぶ道が無い（app・components・lib に rpc(…"owner_transfer") が 0）」時だけ通す。名の無い赤は落とす。
  *     知っている赤が消えたら（mig で直した後）その旨を出す＝KNOWN_RED から外す合図。
  *   CHECK の役割は pg_constraint から読む（字で固めない＝CHECK が変われば柵も付いてくる）。
@@ -15,7 +15,7 @@ import fs from "node:fs";
 import { loadEnvOrExit } from "./fixtures-f0";
 
 const env = loadEnvOrExit(["SUPABASE_DB_URL"]);
-const KNOWN_RED = new Set(["owner_transfer"]);
+const KNOWN_RED = new Set<string>([]); // ★便 8（0352・12/17 10:00:14）: owner_transfer を消したので空にした＝名の無い赤は全部落とす
 const ROLE_WORDS = ["owner", "admin", "manager", "staff", "cast"];
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(label + (detail ? ": " + detail : "")); };
@@ -26,6 +26,7 @@ await c.connect();
 await c.query("begin read only");
 const def: string = (await c.query("select pg_get_constraintdef(oid) d from pg_constraint where conname = 'memberships_role_check'")).rows[0]?.d ?? "";
 const fns: { n: string; s: string }[] = (await c.query("select p.proname n, replace(p.prosrc, chr(13), '') s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prolang in (select oid from pg_language where lanname in ('plpgsql', 'sql'))")).rows;
+const otGone = Number((await c.query("select count(*)::int n from pg_proc where pronamespace = 'public'::regnamespace and proname = 'owner_transfer'")).rows[0].n) === 0; // ★便 8: 0352 の後＝関数が無い
 await c.query("rollback"); await c.end();
 
 const allowed = new Set([...def.matchAll(/'(\w+)'::text/g)].map((m) => m[1]));
@@ -44,6 +45,7 @@ for (const { n, s } of fns) {
   }
 }
 const unknown = [...red.keys()].filter((n) => !KNOWN_RED.has(n));
+check("rw(4) owner_transfer が無い（0352 で消した・前の知っている赤）", otGone);
 check("rw(2) 名の無い赤が 0（関数の本文が CHECK の外の役割を書く・受ける）", unknown.length === 0, unknown.map((n) => `${n}（${red.get(n)!.join("・")}）`).join("、"));
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(d + "/" + e.name) : /\.(tsx?|mts)$/.test(e.name) ? [d + "/" + e.name] : []);
 for (const n of KNOWN_RED) {
