@@ -286,3 +286,9 @@ export const slipRowB: CSSProperties = { ...slipRow, fontWeight: 800, color: "va
 // ★裁定366（GV-14・便 GV-A）: 手取り帯＝金塗り＋黒文字を廃止→黒地・金 2px 枠・金文字 28px 太字・右寄せ（印刷・PDF も同じ＝globals.css @media print .ps-foot）
 export const slipFoot: CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 12, background: "transparent", color: "var(--ink)", borderTop: "2px solid var(--ink)", padding: "10px 2px 2px", fontWeight: 800 }; // ★M-132 追補（2026-11-10 Agoora）: 手取り＝黒背景をやめ白地・上に線・太字（印刷のインクを使わない・画面も同じ）
 export const slipFootVal: CSSProperties = { fontFamily: font.num, fontSize: 28, fontWeight: 800, fontVariantNumeric: "tabular-nums", textAlign: "right", marginLeft: "auto" }; // .slipfoot b（font.num・NOX num 規約で tabular 付与）
+
+/** ★S 会計の色（相談役 12/18 13:58）: 会計を分けた伝票だけに付ける（分けていない伝票は色なし）。赤・緑・青・金・黄は使わない（残り・済み・押せる・店の色と重ねない）。
+ *  A＝水色・B＝紫・C＝だいだい・D＝もも色（13:58 の決め）。会計は A〜F の 6 つまで（check_line_set_group の '^[A-F]$'）＝E＝ココア・F＝明るい灰は CC の案（決め待ち）。
+ *  黒い地での濃さの差（WCAG のコントラスト比・カードの地 #11110f）：A 9.44・B 7.10・C 10.92・D 8.47・E 8.48・F 14.32（紙 S2/見本_会計の色_1218/色の濃さ_1218.md）。 */
+export const PAY_GROUP_COLOR: Readonly<Record<string, string>> = { A: "#4fc3f7", B: "#b388ff", C: "#ffb74d", D: "#f48fb1", E: "#bcaaa4", F: "#e0e0e0" };
+export const payGroupColorOf = (g: string): string => PAY_GROUP_COLOR[g] ?? PAY_GROUP_COLOR.F;

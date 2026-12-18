@@ -4014,3 +4014,24 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-shift-row2 .nox-target-pick { flex: 1 1 100%; }
   .nox-shift-row2 .nox-target-pick select { width: 100%; text-align: left; }
 }
+/* ★U・S（相談役 12/18 13:48・13:58）: 会計を分けた伝票だけ＝会計タブの頭の会計ごとの行（左に会計の色の帯・選んでいる行は青い枠）・明細の行の左の色の線・切り替えの色の丸。色は theme.ts の PAY_GROUP_COLOR（--grp で渡す） */
+@media screen {
+  .nox-paygrp { position: relative; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px 10px 20px; border: 1.5px solid var(--line2); border-radius: 12px; background: var(--card2); cursor: pointer; overflow: hidden; }
+  .nox-paygrp::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--grp); }
+  .nox-paygrp.sel { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; background: rgba(31, 107, 214, .12); }
+  .nox-paygrp .nm { font-size: 18px; font-weight: 900; color: var(--ink); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .nox-paygrp .nm small { font-size: 14px; font-weight: 700; color: var(--sub); }
+  .nox-paygrp .st { font-size: 18px; font-weight: 900; white-space: nowrap; }
+  .nox-paygrp .st.rest { color: var(--bad); }
+  .nox-paygrp .st.ok { color: var(--ok); font-size: 16px; }
+  .nox-paygrp .st.none { color: var(--sub); font-size: 14px; font-weight: 700; }
+  .nox-paygrp-pay { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 900; white-space: nowrap; cursor: pointer; font-family: inherit; }
+  .nox-paygrp-pay:disabled { opacity: .45; cursor: default; }
+  .nox-paygrp-split { min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--line2); border-radius: 12px; background: transparent; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .nox-grpdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .55); }
+  .nox-grpline > td:first-child { box-shadow: inset 4px 0 0 var(--grp); padding-left: 10px !important; }
+}
+@media screen and (max-width: 600px) {
+  .nox-paygrp { grid-template-columns: 1fr; row-gap: 6px; }
+  .nox-paygrp .nox-paygrp-pay { width: 100%; }
+}

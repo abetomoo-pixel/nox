@@ -4,6 +4,7 @@
  *   npm run verify:nox-seat-remaining（env: SUPABASE_DB_URL）。NOX-VERIFY-A1 の中で BEGIN … ROLLBACK＝書く物は全部取引の中・commit は無い。
  *   伝票の中の残り＝register-board.tsx の groupInfo（会計は明細のある会計だけ・請求は groupDueFull＝DB の check_group_due の鏡）。
  *     ここでは DB の check_group_due で同じ式を組む（鏡が DB と同じ事は C4 §6-6 の決まり＝既存の検査が見る）。
+ *   ★U（12/18 13:58）：u1〜u6＝会計ごとの残りの合計＝伝票の残り（A 済み B 残り・両方残り・3 つ・全部済み・先払いの後・取り消しの後）。
  *   場面：a) 端数の入金 b) 会計を分けた伝票（B は全額・A は一部） c) 途中で帰る方の先払い d) 紹介料の客負担 e) 入金の後に別の会計の行を取り消し f) 全額入金（残り 0）
  *     それぞれ：一覧の残り＝伝票の中の残り・checks.total＝会計ごとの請求の和（合計が古くない）。g) 後に取引の外へ何も残らない。
  */
@@ -39,7 +40,7 @@ async function main(): Promise<void> {
     const total = Number(r.total), paid = Number(r.paid), slip = Number(r.slip), duesum = Number(r.duesum);
     return { total, paid, list: Math.max(0, total - paid), slip, duesum };
   };
-  const seats = (await c.query("select id from public.seats where store_id = $1 and is_active order by sort_order, name limit 6", [A1])).rows.map((r) => r.id as string);
+  const seats = (await c.query( /* ★U: u1〜u6 で 6 卓を足して使う（12 卓） */"select id from public.seats where store_id = $1 and is_active order by sort_order, name limit 12", [A1])).rows.map((r) => r.id as string);
   const prods = (await c.query("select id, price from public.products where store_id = $1 and is_active order by price desc", [A1])).rows as { id: string; price: number }[];
   const big = prods[0].id, small = prods[prods.length - 1].id;
   await c.query("begin");
@@ -73,7 +74,32 @@ async function main(): Promise<void> {
     { const id = await open(4); await add(id, big); await add(id, small, 2, "B"); await pay(id, 1000, "A");
       await c.query("reset role"); const lb = (await one("select id from public.check_lines where check_id = $1 and pay_group = 'B' limit 1", [id])).id as string; await asMgr();
       await one("select public.check_remove_line(p_line_id => $1) r", [lb]); await judge("e) A に 1,000 入れた後に B の行を取り消し", id, (b) => b.list > 0); }
-    // f) 全額
+    // ★U（相談役 12/18 13:48・13:58）: 会計ごとの行を出す前に「会計ごとの残りの合計＝伝票の残り」を場面ごとに見る（画面の数＝groupInfo の remaining の和・上の箱の「残り」と同じ）
+    const groupsOf = async (id: string) => { await c.query("reset role");
+      const rows = (await c.query("with g as (select distinct pay_group pg from public.check_lines where check_id = $1) select g.pg, public.check_group_due($1, g.pg) due, coalesce((select sum(p.amount) from public.payments p where p.check_id = $1 and p.pay_group = g.pg), 0) paid from g order by g.pg", [id])).rows.map((r) => ({ g: r.pg as string, due: Number(r.due), paid: Number(r.paid), rest: Math.max(0, Number(r.due) - Number(r.paid)) }));
+      await asMgr(); return rows; };
+    const judgeU = async (label: string, id: string, want: (gs: Awaited<ReturnType<typeof groupsOf>>) => boolean) => {
+      const gs = await groupsOf(id); const b = await both(id); const restSum = gs.reduce((a, x) => a + x.rest, 0);
+      console.log(`  ${label.slice(0, 3)} 会計 ${gs.map((x) => `${x.g}:${x.due}/${x.paid}/${x.rest}`).join(" ")}・残りの和 ${restSum}・伝票の残り ${b.list}`);
+      check(`U ${label}：会計ごとの残りの合計＝伝票の残り（一覧）＝伝票の中の残り`, restSum === b.list && restSum === b.slip && b.total === b.duesum && want(gs), JSON.stringify({ gs, b }));
+    };
+    // u1) A は全額・B は 0（Agoora の場面）
+    { const id = await open(6); await add(id, big); await add(id, small, 2, "B"); await pay(id, await due(id, "A"), "A"); await judgeU("u1) A 済み・B 残り", id, (gs) => gs.length === 2 && gs[0].rest === 0 && gs[1].rest > 0); }
+    // u2) 両方に残り
+    { const id = await open(7); await add(id, big); await add(id, small, 2, "B"); await pay(id, 3000, "A"); await judgeU("u2) 両方に残り", id, (gs) => gs.every((x) => x.rest > 0)); }
+    // u3) 3 つに分けた（A 全額・B 一部・C 0）
+    { const id = await open(8); await add(id, big); await add(id, small, 2, "B"); await add(id, small, 1, "C"); await pay(id, await due(id, "A"), "A"); await pay(id, 1000, "B"); await judgeU("u3) 3 つ（A 済み・B 一部・C 0）", id, (gs) => gs.length === 3 && gs[0].rest === 0 && gs[1].rest > 0 && gs[1].paid === 1000 && gs[2].paid === 0); }
+    // u4) 全部済み
+    { const id = await open(9); await add(id, small); await add(id, small, 1, "B"); await pay(id, await due(id, "A"), "A"); await pay(id, await due(id, "B"), "B"); await judgeU("u4) 全部済み", id, (gs) => gs.every((x) => x.rest === 0)); }
+    // u5) 先払い（途中で帰る）の後に会計を分けた
+    { const id = await open(10, 3); await add(id, big);
+      await one("select public.check_leave_record(p_check_id => $1, p_n => 1, p_left_at => now(), p_idem_key => gen_random_uuid()) r", [id]);
+      await c.query("reset role"); const lv = (await one("select id from public.check_leaves where check_id = $1 order by created_at desc limit 1", [id]))?.id as string | undefined; await asMgr();
+      if (!lv) check("u5) 途中で帰る方の記録ができた", false); else { await pay(id, 4000, "A", lv); await add(id, small, 2, "B"); await judgeU("u5) 先払いの後に B を分けた", id, (gs) => gs.length === 2 && gs[1].paid === 0); } }
+    // u6) 取り消しの後（A に入金・B の行を 1 つ取り消し・B にまだ行がある）
+    { const id = await open(11); await add(id, big); await add(id, small, 1, "B"); await add(id, small, 2, "B"); await pay(id, 2000, "A");
+      await c.query("reset role"); const lb = (await one("select id from public.check_lines where check_id = $1 and pay_group = 'B' order by created_at limit 1", [id])).id as string; await asMgr();
+      await one("select public.check_remove_line(p_line_id => $1) r", [lb]); await judgeU("u6) 取り消しの後", id, (gs) => gs.length === 2); }
     { const id = await open(5); await add(id, small); await pay(id, await due(id, "A")); const b = await both(id);
       check("f) 全額入金：一覧の残り 0＝伝票の中の残り 0", b.paid > 0 && b.list === 0 && b.slip === 0 && b.total === b.duesum, JSON.stringify(b)); }
   } catch (e) {

@@ -2188,6 +2188,7 @@ export default function RegisterBoard({
             <button key={g} type="button" className={value === g ? "on" : ""}
               style={{ fontWeight: 800, fontSize: 14, padding: "6px 12px" }}
               onClick={() => onChange(g)}>
+              <span className="nox-grpdot" aria-hidden="true" style={{ background: t.payGroupColorOf(g) }} />{/* ★S（12/18 13:58）: 会計の色の丸（分けた伝票だけ＝splitOn の時だけ描く切り替え） */}
               会計{g}
             </button>
           ))}
@@ -3823,20 +3824,40 @@ export default function RegisterBoard({
             {!(paidSum > 0 && !payRefreshing) && <div className="nox-payhead-sub num">入金済み {payRefreshing ? PAY_REFRESHING_JA : yen(paidSum)}<span aria-hidden="true">・</span>残額 <b style={{ color: payRefreshing ? "var(--sub)" : remSum > 0 ? "var(--bad)" : "var(--ok)" }} data-pay-head-rem={remSum}>{payRefreshing ? PAY_REFRESHING_JA : yen(remSum)}</b></div>}{/* ★見やすさ 1（4）: 入金がある時は上の 3 行で出す＝同じ数を 2 回出さない */}
           {!allCovered && (
             <div data-pay-step="1" style={{ display: "grid", gap: 8, margin: "10px 0 8px" }}>
-              {splitOn && <div>{groupSeg(payGroup || "A", setPayGroup)}</div>}
               {(() => {
-                const gi = groupInfo.find((x) => x.g === (payGroup || "A"));
+                /* ★U（相談役 12/18 13:48・13:58＝案ア）: 会計を分けた伝票は、会計ごとの行（左に会計の色・済み＝緑の字だけ・残り＝赤の 18 の太字と［残り ¥N を入金（会計X）］）。
+                   選ぶ会計＝今の payGroup に残りがあればそれ・無ければ残りがある会計の先頭（開いた時・1 つ入金し終えた時）。押せない「残り ¥0 を入金」は出さない。
+                   分けていない伝票は今のまま（1 つのボタン・入金が無ければ「入金へ進む」）。数は groupInfo の due・paid・remaining のまま（式は触らない） */
+                const curG = payGroup || "A";
+                const firstRestG = groupChoices.find((g) => (groupInfo.find((x) => x.g === g)?.remaining ?? 0) > 0) ?? null;
+                const selG = splitOn && (groupInfo.find((x) => x.g === curG)?.remaining ?? 0) <= 0 && firstRestG ? firstRestG : curG;
+                const rowsG = splitOn ? groupChoices : [selG];
+                return rowsG.map((g) => {
+                const gi = groupInfo.find((x) => x.g === g);
                 const remaining = gi?.remaining ?? 0;
-                return (
-                  <button type="button" style={t.btnPrimary56} data-pay-next="1" disabled={check.status !== "open" || remaining <= 0}
-                    onClick={() => { setPrepay(null); setPayAmount(remaining); setPayCardGross(null); setPaySplitN(null); setPayTendered(""); setPayDetail(""); payIdemRef.current = null; /* ★#173: 窓を開くたびに新しいキー */ setPayModal(true); }}>
-                    {(gi?.paid ?? 0) > 0 ? `残り ${yen(remaining)} を入金` : "入金へ進む"}{splitOn ? `（会計${payGroup || "A"}）` : ""}{/* ★見やすさ 1（4）: 入金がある会計は「残り ¥ を入金」 */}
+                const btn = (!splitOn || remaining > 0) && (
+                  <button type="button" style={splitOn ? undefined : t.btnPrimary56} className={splitOn ? "nox-paygrp-pay num" : undefined} data-pay-next="1" disabled={check.status !== "open" || remaining <= 0}
+                    onClick={() => { setPayGroup(g); setPrepay(null); setPayAmount(remaining); setPayCardGross(null); setPaySplitN(null); setPayTendered(""); setPayDetail(""); payIdemRef.current = null; /* ★#173: 窓を開くたびに新しいキー */ setPayModal(true); }}>
+                    {splitOn ? `残り ${yen(remaining)} を入金（会計${g}）` : (gi?.paid ?? 0) > 0 ? `残り ${yen(remaining)} を入金` : "入金へ進む"}{/* ★見やすさ 1（4）: 入金がある会計は「残り ¥ を入金」・★U: 分けた伝票はどの会計も「残り ¥N を入金（会計X）」 */}
                   </button>
                 );
+                if (!splitOn) return <Fragment key={g}>{btn}</Fragment>;
+                const lineless = !gi; // 「会計を分ける」で作った明細の無い会計
+                return (
+                  <div key={g} className={`nox-paygrp${g === selG ? " sel" : ""}`} data-pay-grp={g} data-pay-grp-rest={remaining} style={{ ["--grp" as string]: t.payGroupColorOf(g) }}
+                    role="button" tabIndex={0} aria-pressed={g === selG} onClick={(e) => { if ((e.target as HTMLElement).closest("button")) return; setPayGroup(g); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPayGroup(g); } }}>
+                    <span className="nm">会計{g}{gi && <small className="num">請求 {yen(gi.due)}{gi.paid > 0 && remaining > 0 ? `・入金済み ${yen(gi.paid)}` : ""}</small>}</span>
+                    {lineless ? <span className="st none">明細がまだありません</span>
+                      : remaining > 0 ? <span className="st rest num">残り {yen(remaining)}</span>
+                      : <span className="st ok num">{yen(gi.due)}　入金済み ✓</span>}
+                    {btn}
+                  </div>
+                );
+                });
               })()}
               <div style={t.btnRow48}>
-                <button type="button" style={t.btnSecondary48} data-pay-split="1" disabled={groupChoices.length >= 6}
-                  title={groupChoices.length >= 6 ? "会計分けは最大6つ（A〜F）です" : ""} onClick={() => addSplitGroup(setPayGroup)}>会計を分ける</button>
+                <button type="button" style={splitOn ? undefined : t.btnSecondary48} className={splitOn ? "nox-paygrp-split" : undefined} data-pay-split="1" disabled={groupChoices.length >= 6}
+                  title={groupChoices.length >= 6 ? "会計分けは最大6つ（A〜F）です" : ""} onClick={() => addSplitGroup(setPayGroup)}>{splitOn ? "＋ 会計を分ける" : "会計を分ける"}</button>{/* ★U（案ア）: 会計を分けるは 1 つ（前は上の切り替えの横にも「＋会計を分ける」があった） */}
               </div>
             </div>
           )}
@@ -4636,22 +4657,22 @@ export default function RegisterBoard({
                 const isExempt = l.back_snapshot?.back_exempt === true;
                 const claim = claims.find((c) => c.check_line_id === l.id);
                 return (
-                  <tr key={l.id} style={{ borderBottom: "1px solid var(--line)" }}>
+                  <tr key={l.id} className={splitOn ? "nox-grpline" : undefined} data-pay-group={splitOn ? l.pay_group : undefined} style={{ borderBottom: "1px solid var(--line)", ...(splitOn ? { ["--grp" as string]: t.payGroupColorOf(l.pay_group) } : {}) }}>{/* ★S（12/18 13:58）: 分けた伝票だけ、行の左の端に会計の色の線（CSS .nox-grpline） */}
                     {/* E8-1 ⑦ → E8-1b F5: バッジタップで付け替え（mig0091・time_auto/discount/入金後は非活性） */}
                     <td className="g" style={{ padding: 6 }}>
                       {splitOn && (
                         l.time_auto || isDisc || lineGate(l.pay_group) || check?.status !== "open" || orderOnly ? ( /* ★0231（相談役 11/27 12:10）: 段階 1 は付け替えない（印だけ） */
-                          <span style={{ ...t.tag, fontSize: 14, color: "var(--sub)", borderColor: "var(--line2)" }}
+                          <span className="nox-grptag" style={{ ...t.tag, fontSize: 14, color: "#0a0a0a", background: t.payGroupColorOf(l.pay_group), borderColor: t.payGroupColorOf(l.pay_group), fontWeight: 800 }}
                             title={l.time_auto ? "時間料金は会計Aから動かせません" : ""}>
-                            会計{l.pay_group}
+                            {l.pay_group}{/* ★S: 動かせない行は色の札に字だけ（▾ なし） */}
                           </span>
                         ) : (
-                          <button type="button"
-                            style={{ ...t.tag, fontSize: 14, color: "var(--gold2)", borderColor: "rgba(201, 162, 74, .45)",
-                              background: "transparent", cursor: "pointer", fontFamily: "inherit" }}
-                            title="タップで会計を付け替え"
+                          <button type="button" className="nox-grptag"
+                            style={{ ...t.tag, fontSize: 14, color: "#0a0a0a", background: t.payGroupColorOf(l.pay_group), borderColor: t.payGroupColorOf(l.pay_group), fontWeight: 800,
+                              cursor: "pointer", fontFamily: "inherit", minHeight: 32 }}
+                            title="タップで会計を付け替え" aria-label={`会計${l.pay_group}（押すと付け替え）`}
                             onClick={() => setGroupPick(l.id)}>
-                            会計{l.pay_group} ▾
+                            {l.pay_group} ▾{/* ★S（12/18 13:58）: 押せる事が分かる形「A ▾」・色の札（押した時の動きは今のまま） */}
                           </button>
                         )
                       )}
