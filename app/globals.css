@@ -4000,3 +4000,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-shift-row2 { flex-wrap: wrap; row-gap: 8px; }
   .nox-shift-row2 .nox-subnav { flex: 1 1 100%; }
 }
+/* ★見やすさ 2 の O（相談役 12/18 14:25）: 600 以下は「キャスト ▾」の行を幅いっぱい（高さは今のまま・字は左・▾ は右の端） */
+@media screen and (max-width: 600px) {
+  .nox-shift-row2 .nox-target-pick { flex: 1 1 100%; }
+  .nox-shift-row2 .nox-target-pick select { width: 100%; text-align: left; }
+}

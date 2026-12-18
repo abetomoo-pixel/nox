@@ -1119,7 +1119,7 @@ export default function CastsBoard({
                 <div>
                   <div className="cname">{c.name}</div>
                   <div className="csub">{c.is_active ? "在籍" : "退店"} / {c.user_id ? "招待済み" : "未招待"}{/* ★468（門 6・相談役 12/11 15:55）: user_id があるのは招待した事だけ＝「ログイン済み」ではない・アカウントの行と同じ「招待済み」 */}</div>
-                  {c.is_active && <div className="csub" data-today-state={todayStateOfCast(c.id).key} style={{ color: todayStateOfCast(c.id).key === "working" ? "var(--ok)" : todayStateOfCast(c.id).key === "absent" ? "var(--bad)" : undefined }}>今日: {todayStateOfCast(c.id).label}</div>}{/* ★裁定353: 今日の状態 1 行 */}
+                  {c.is_active && <div className="csub" data-today-state={todayStateOfCast(c.id).key} style={{ color: todayStateOfCast(c.id).key === "working" ? "var(--ok)" : todayStateOfCast(c.id).key === "absent" ? "var(--bad)" : undefined }}>今日: <TodayNw text={todayStateOfCast(c.id).label} /></div>}{/* ★裁定353: 今日の状態 1 行 */}
                   {/* E8-5 casts#3: 副次情報（ランク・プラン名）。LINE 連携は T3 後送り＝出さない */}
                   {/* ★裁定196'（B1・K16）: ランク名／プラン名をモックのバッジ形（nox-stpill）へ＝表示スタイルのみ・値は不変・意味名トークン */}
                   {(rankNameOf(c) || planNameOf(c.id) || guaBadgeOf(c.id) || isTrialCast(c)) && (
@@ -1983,3 +1983,10 @@ function NowrapArrow({ text }: { text: string }) {
 
 /** ★見やすさ 2 の T（相談役 12/18 13:33）: 絞り込みの札（プラン・ノルマ・時給の段・ランク）の選んでいる物＝青の塗り＋白の太字（前は金の枠・選んでいない物は今の青い枠のまま） */
 const CHIP_ON = { border: "1px solid var(--primary-fill)", color: "#fff", background: "var(--primary-fill)", fontWeight: 800 } as const; // ★M-139: 白い字の青い地は --primary-fill
+
+/** ★見やすさ 2 の T（相談役 12/18 14:25）: 「今日:」の行は、状態の語（出勤予定 など）の後の時刻と括弧（20:00〜25:00（確認待ち））を 1 かたまりにする＝入らない幅では状態の語の後で折る。字は変えない */
+function TodayNw({ text }: { text: string }) {
+  const i = text.indexOf(" ");
+  if (i < 0) return <>{text}</>;
+  return <>{text.slice(0, i)} <span className="nox-nw">{text.slice(i + 1)}</span></>;
+}
