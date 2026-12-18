@@ -5,8 +5,9 @@
 //   入口の 2 つ：休み希望以外を全部入れる（休み希望を出した人と、基本の働き方が入っている人）／希望した日を全部入れる（出勤の希望を出した人）。
 //   入れない日：定休日・休み希望の日・基本の働き方で「不可」の曜日・出勤不可の登録の日・もう行がある日（紙 A の 1-a・1-e）。
 //   時刻の順：その日の出勤の希望 → 基本の働き方のその曜日 → ランクの既定 → その日の営業時間（紙 A の 1-d＝initialSpanOf と同じ順）。
-import { closedEffOf, needDowOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
+import { closedEffOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
 import { initialSpanOf, type AvailTime } from "@/lib/nox/shift/half-hour";
+import { needMaxForDayOf, type NeedOverrideRow } from "@/lib/nox/shift/need-day"; // ★シフトの便 1
 
 export type PlanShiftRow = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; wish_id?: string | null };
 export type PlanWishRow = { id: string; cast_id: string; date: string; start_hm: string | null; end_hm: string | null; status: string; kind?: string | null };
@@ -81,13 +82,11 @@ export function planCellOf(castId: string, date: string, shifts: readonly PlanSh
 }
 
 /** その日の人数（下書き・相談・確認待ち・確定＝外した人は数えない）と必要（staffing_needs のその曜日の最大）と定休 */
-export function planDayCountOf(cells: readonly PlanCell[], date: string, needs: readonly { dow: number; required: number }[], closedDows: ReadonlySet<number>, specials: readonly ShiftSpecialDay[]): { have: number; need: number | null; closed: boolean } {
+export function planDayCountOf(cells: readonly PlanCell[], date: string, needs: readonly { dow: number; required: number }[], closedDows: ReadonlySet<number>, specials: readonly ShiftSpecialDay[], overrides: readonly NeedOverrideRow[] = [] /* ★シフトの便 1: 0351 の日ごとの上書き（無ければ今と同じ） */): { have: number; need: number | null; closed: boolean } {
   const have = new Set(cells.filter((c) => c.date === date && (c.state === "draft" || c.state === "ask" || c.state === "proposed" || c.state === "fixed")).map((c) => c.castId)).size;
   const closed = closedEffOf(date, closedDows, specials);
   if (closed) return { have, need: null, closed };
-  const dow = needDowOf(date, specials);
-  const rs = needs.filter((n) => n.dow === dow).map((n) => n.required);
-  return { have, need: rs.length ? Math.max(...rs) : null, closed };
+  return { have, need: needMaxForDayOf(date, needs, overrides, specials), closed }; // ★シフトの便 1: 曜日の行か日ごとの上書きか＝needRowsForDayOf
 }
 /** 日付の下の 2 行目：「あと N 人」（赤）／「充足」（緑）／必要を決めていない日は空 */
 export function planShortOf(have: number, need: number | null): { text: string; tone: "bad" | "ok" | "none" } {

@@ -55,7 +55,7 @@ import { shiftFlowStageOf, FLOW_LABEL } from "@/lib/nox/shift/flow"; // ★M-149
 import { unprocessedWishIdsOf, wishRowsOf } from "@/lib/nox/shift/period-cell"; // ★便 SH-UI-b2 B2-3: 提出一覧の行（★裁定589: 範囲は表示の月）
 import { CalCell, CalLegend } from "@/components/nox/shift-cal-cell"; // ★裁定589: 390 の進行の色帯の 1 行（CalLegendLine）は外した
 import ShiftSpecialDay from "@/components/nox/shift-special-day"; // ★2026-11-22（相談役 14:10 の 3）: 臨時営業・臨時休業を日のモーダルで
-import { bhRowsForDayOf, closedEffOf, needDowOf, type ShiftSpecialDay as ShiftSpecialDayRow } from "@/lib/nox/shift/special-day";
+import { bhRowsForDayOf, closedEffOf, type ShiftSpecialDay as ShiftSpecialDayRow } from "@/lib/nox/shift/special-day";
 import {} from "@/components/nox/shift-cal-cell"; // ★便 SH-UI-c2 C2-19: 日セルと凡例（③④・確定シフトタブで共通）
 import { queueHeadTextOf, queueTotalTextOf, shortDaysAheadOf, SHORT_DAYS_AHEAD, SHORT_DAYS_MONTH_LABEL } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-19: 日セルの地色（充足）・承認待ちの見出し ★裁定590 Q9: これから 14 日の不足日
 import { cellNamesOf } from "@/lib/nox/shift/cell-names";
@@ -97,6 +97,7 @@ import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（
 import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/10（食い違い 200・決め (A)）: 提出一覧の「未提出」は希望の方式で分ける
 import { attendedDayOf } from "@/lib/nox/payroll/attend-days"; // ★門 17（夜便 3 決め 5・214）
 import { daysInMonthOf, monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
+import { needRowsForDayOf, type NeedOverrideRow } from "@/lib/nox/shift/need-day"; // ★シフトの便 1
 type Cast = { id: string; name: string; photo_updated_at: string | null; employment?: string | null; shift_request_mode?: "shift" | "off_only" | null }; // ★0154 D1: employment（用語の出し分け）・★裁定337（0167）: 個別の方式（null＝店の既定）
 type Wish = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; kind?: string; created_at?: string }; // ★裁定406: 提出一覧＝種別（出勤／休み）と提出日
 // ★SD V2-2（mig0101）: status 3値（planned→proposed→confirmed）＋wish_id（原型対比）＋source/period_id（自動配置）
@@ -231,6 +232,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [needs, setNeeds] = useState<Need[]>([]);
+  const [needOverrides, setNeedOverrides] = useState<NeedOverrideRow[]>([]); // ★シフトの便 1: 0351（読めない時は空＝今と同じ）
   // ★便 ON-3（0176）: 連絡の履歴（attendance_contacts）。★裁定589・590（12/7 夜・R2a）: 期間ごとの必要人数・期間フォームの必要人数 7 欄・催促／一括お知らせは外した
   const [contacts, setContacts] = useState<(ContactLike & { cast_id: string; biz_date: string })[]>([]);
   // ★SD V2-2: 表示月の wishes 全 status（原型対比・4段フロー）／配置ルール
@@ -529,6 +531,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     setShifts((ss ?? []) as Shift[]);
     { const { data: prs } = await supabase.from("payroll_runs").select("period, period_start, period_end, status").eq("store_id", storeId).in("status", ["finalized", "paid"]); setPayLockWins(payLockWindowsOf((prs ?? []) as PayRunWindowRow[])); } // ★0321（案 2・Agoora 12/15）
     setNeeds((ns ?? []) as Need[]);
+    { const { data: ovs, error: ovErr } = await supabase.from("staffing_need_overrides").select("date, from_min, to_min, required").eq("store_id", storeId).gte("date", from).lte("date", to).limit(2000); setNeedOverrides(ovErr ? [] : ((ovs ?? []) as NeedOverrideRow[])); } // ★シフトの便 1
     setWishAll((wAll ?? []) as Wish[]);
     {
       // ★下書き 12/8（食い違い 195）: 承認待ちの確認待ち＝planned／proposed を日の範囲なしで別に読む（数と一覧と「この N 件を確定」を同じ範囲に）
@@ -943,7 +946,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (isClosedDay(ymd)) return []; // ★2026-11-22（相談役 14:10 の 3）: 休みの日（定休・臨時休業）は時間帯の帯を出さない（臨時休業の日に「0/3 不足」が残っていた）
     const list = shiftsOn(ymd);
     // ★裁定590 Q9（12/7 夜・R2a）: 期間だけの必要人数（shift_period_needs）の優先は外した＝店の曜日・時間帯（staffing_needs）と特別営業日だけ
-    return needs.filter((n) => n.dow === needDowOf(ymd, specialDays)).map((n) => { // ★2026-11-22（裁定478）: 臨時営業の日は選んだ曜日の必要人数
+    return needRowsForDayOf(ymd, needs, needOverrides, specialDays).map((n) => { // ★シフトの便 1: 0351 の日ごとの上書き（行が無い日は今と同じ曜日の行） // ★2026-11-22（裁定478）: 臨時営業の日は選んだ曜日の必要人数
       const assigned = list.filter((s) => hm2min(s.start_hm) < n.to_min && n.from_min < hm2min(s.end_hm)).length;
       return { ...n, assigned, fill: fillOf(assigned, n.required) };
     });

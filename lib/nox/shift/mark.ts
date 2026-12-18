@@ -4,8 +4,9 @@
 //   ○：下・本＝shift_confirm_bulk・希＝shift_wish_decide（採用）→shift_confirm_bulk（裁定380「採用＝即確定」のまま・相談役 13:31 の問 g-1）。
 //   ×：下・本＝shift_remove（採用から来た行は、消すと希望が pending に戻る＝続けて shift_wish_decide の見送り）・希＝shift_wish_decide の見送り（rejected で残す・問 g-2）。
 //   紙の○×は NOX に残さない（列を作らない）。mig なし。
-import { closedEffOf, needDowOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
+import { closedEffOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
 import { monthLastDayOf } from "@/lib/nox/month";
+import { needMaxForDayOf, type NeedOverrideRow } from "@/lib/nox/shift/need-day"; // ★シフトの便 1
 
 export type MarkShiftRow = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; wish_id?: string | null };
 export type MarkWishRow = { id: string; cast_id: string; date: string; start_hm: string | null; end_hm: string | null; status: string; kind?: string | null };
@@ -70,13 +71,11 @@ export function weekDaysOf(items: readonly MarkItem[], castId: string, days: rea
 }
 
 /** 日ごとの「確定＋下書き（本も含む）／要る人数」。要る人数＝その曜日の時間帯の一番多い数（0351 は当てない＝曜日の基本だけ）・定休は null */
-export function dayCountOf(items: readonly MarkItem[], date: string, needs: readonly { dow: number; required: number }[], closedDows: ReadonlySet<number>, specials: readonly ShiftSpecialDay[]): { have: number; need: number | null; closed: boolean } {
+export function dayCountOf(items: readonly MarkItem[], date: string, needs: readonly { dow: number; required: number }[], closedDows: ReadonlySet<number>, specials: readonly ShiftSpecialDay[], overrides: readonly NeedOverrideRow[] = [] /* ★シフトの便 1 */): { have: number; need: number | null; closed: boolean } {
   const closed = closedEffOf(date, closedDows, specials);
   const have = new Set(items.filter((x) => x.date === date && (x.kind === "fixed" || x.kind === "draft" || x.kind === "ask")).map((x) => x.castId)).size;
   if (closed) return { have, need: null, closed };
-  const dow = needDowOf(date, specials);
-  const rs = needs.filter((n) => n.dow === dow).map((n) => n.required);
-  return { have, need: rs.length ? Math.max(...rs) : null, closed };
+  return { have, need: needMaxForDayOf(date, needs, overrides, specials), closed }; // ★シフトの便 1: 曜日の行か日ごとの上書きか＝needRowsForDayOf
 }
 
 export type MarkPlan = {

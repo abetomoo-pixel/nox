@@ -136,5 +136,22 @@ check("sp(5-5) 確定の窓：［シフトから外す］は赤い枠・確か�
 check("sp(5-6) 確定のマスは灰の枠・薄くしない（opacity 1）・時刻を直したら本人に 1 通（shift_changed）", pb.includes('fixed: { bd: "#a8a49a"') && pb.includes('...(c.state === "fixed" ? { opacity: 1 } : {})') && pb.includes('kind: "shift_changed"'));
 check("sp(5-7) 確定シフトの［削除］も打刻の後の断りの字（has punch）", sb.includes('error.message.includes("has punch") ? "出勤の打刻があるので外せません。終わりの時刻は直せます。"'));
 
+// ★シフトの便 1（相談役 12/18 16:24 の 3）: 0351 の日ごとの上書きを読む純関数 1 本（needRowsForDayOf）を 3 か所に通す・上書きの行が無い日は今と同じ数
+{
+  const nd = src("lib/nox/shift/need-day.ts");
+  const { needRowsForDayOf, needMaxForDayOf } = require("../lib/nox/shift/need-day") as typeof import("../lib/nox/shift/need-day");
+  const { needDowOf } = require("../lib/nox/shift/special-day") as typeof import("../lib/nox/shift/special-day");
+  const needs = [0, 1, 2, 3, 4, 5, 6].flatMap((dw) => [{ id: `a${dw}`, dow: dw, required: dw + 1, from_min: 1200, to_min: 1320 }, { id: `b${dw}`, dow: dw, required: (dw * 3) % 5, from_min: 1320, to_min: 1560 }]).filter((n) => n.dow !== 2);
+  const specials = [{ day: "2026-12-24", kind: "open", price_dow: 5, open_hm: "19:00", close_hm: "26:00" }, { day: "2026-12-31", kind: "closed" }] as unknown as Parameters<typeof needDowOf>[1];
+  const days: string[] = []; for (let d = new Date("2026-01-01T00:00:00Z"); d < new Date("2027-01-01T00:00:00Z"); d = new Date(d.getTime() + 86400000)) days.push(d.toISOString().slice(0, 10));
+  const old = (ymd: string) => { const dw = needDowOf(ymd, specials); const rs = needs.filter((n) => n.dow === dw).map((n) => n.required); return rs.length ? Math.max(...rs) : null; };
+  check("sp(6-1) 上書きの行が無い日は今と同じ数（2026 年の 365 日・臨時営業の日と曜日の行が無い曜日を含む）", days.every((d) => needMaxForDayOf(d, needs, [], specials) === old(d)) && days.length === 365);
+  const ov = [{ date: "2026-12-19", from_min: 1260, to_min: 1500, required: 9 }, { date: "2026-12-19", from_min: 1200, to_min: 1260, required: 2 }];
+  check("sp(6-2) 上書きの行がある日はその行だけ（帯の順・一番多い数）・ほかの日は今と同じ", needMaxForDayOf("2026-12-19", needs, ov, specials) === 9 && JSON.stringify(needRowsForDayOf("2026-12-19", needs, ov, specials).map((n) => (n as unknown as { from_min: number }).from_min)) === "[1200,1260]"
+    && days.filter((d) => d !== "2026-12-19").every((d) => needMaxForDayOf(d, needs, ov, specials) === old(d)));
+  check("sp(6-3) 読む所 3 つが同じ 1 本を通す（plan.ts・mark.ts・shift-board の bandStatsOf）", src("lib/nox/shift/plan.ts").includes("need: needMaxForDayOf(date, needs, overrides, specials)") && src("lib/nox/shift/mark.ts").includes("need: needMaxForDayOf(date, needs, overrides, specials)")
+    && sb.includes("return needRowsForDayOf(ymd, needs, needOverrides, specialDays).map((n) => {") && nd.includes("if (ov.length === 0) return needs.filter((n) => n.dow === dow);"));
+}
+
 if (fails.length) { console.error(`✗ verify:nox-shift-plan 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-shift-plan OK (${pass} checks)`);
