@@ -3,6 +3,7 @@
 // キャスト管理ボード（F3d 体入採用 UI・モック「体入・採用管理」＋「新規キャスト登録」準拠）。
 // 操作は全て RPC 経由＝trial_register/trial_update/trial_hire/trial_reject／cast_create。
 // 真の防御は trials RLS（owner/manager 限定）＋各 RPC ゲート（UI は操作面）。
+import InfoTip from "@/components/ui/info-tip"; // ★見やすさ 1 の後半（10:38 の H）
 import { jstToday, jstThisMonth, bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）: 切替は月で選ぶ
 import { planMonthDefaultOf, planMonthFromOf, planMonthRangeOf, planMonthLabelOf } from "@/lib/nox/cast/plan-switch"; // ★0274 の画面（8／9）
@@ -429,6 +430,7 @@ export default function CastsBoard({
   const todayStateOfCast = (cid: string): TodayState => todayOf[cid] ?? { key: "none", label: "予定なし" };
   useEffect(() => { setGuaForm(null); setGuaMsg(null); }, [sel, dtab]); // 281-4: 選択・タブが変わったら節内のフォームと成否を消す
   // ★0155（裁定309-3・便 S-3）: マイナンバーの廃棄候補（cast_mynumber_discard_candidates＝owner のみ・★裁定576 で最後に報酬の支払いがあった年の翌年 2/1 から＋登録あり・全店）。owner 以外は取得も描画もしない（S-6）
+  const [discardOpen, setDiscardOpen] = useState(false); // ★見やすさ 1 の後半（10:38 の H）: 帯を押すと一覧が開く
   const [discardCands, setDiscardCands] = useState<{ cast_id: string; store_id: string; name: string; left_on: string | null; due_on: string; in_service?: boolean; last_tax_year?: number | null; registered_on?: string | null; retention_years?: number }[] | null>(null); // ★0201f（裁定483）: フラグ true で在籍中の印・最後に報酬の支払いがあった年・登録日・年数
   useEffect(() => {
     if (!isOwner) return;
@@ -899,36 +901,37 @@ export default function CastsBoard({
       </div>
 
       {/* ★0155（裁定309-3・便 S-3）: 廃棄候補（owner のみ描画）。行の「詳細」で既存の詳細モーダルを開く。廃棄の操作はマスタ ▸ システム（機密・税務情報）で行う */}
-      {isOwner && (
-        <section className="nox-cardtop" style={{ ...card, marginBottom: 12 }}>
-          <h3 style={{ ...secTitle, margin: "0 0 4px" }}>マイナンバーの廃棄候補</h3>
-          <p style={{ ...t.sub, margin: "0 0 8px", lineHeight: 1.7 }}>
-            {/* ★裁定483（2026-11-11）: 「法定保存期間満了」「7 年を過ぎ」の言い切りを外す（年数は店の運用の目安・判断はオーナー） */}
-            {mig0201fOn()
-              ? MYNUMBER_DISCARD_NOTE_0201F /* ★0201f（裁定483・499-3）: 言葉は「最後に報酬の支払いがあった年」 */
-              : "退店日の翌年 1 月 1 日から一定の年数（いまは 7 年＝お店の運用の目安）が過ぎ、マイナンバーの登録が残っているキャスト。廃棄するかはオーナーが判断します。"}廃棄は
-            <Link href="/master/system#secrets" className="nox-link" data-cast-link-secrets-discard="1">権限・情報管理 › 機密情報</Link>{/* ★便 12（相談役 12/17 23:06 の 3）: 字はナビの呼び名・行き先は機密情報のタブ（#secrets） */}
-            でキャストを選んで行います（理由必須・元に戻せません）。
-          </p>
-          {discardCands === null ? (
-            <Loading />
-          ) : discardCands.length === 0 ? (
-            <p style={{ ...t.sub, margin: 0 }}>該当するキャストはいません。</p>
-          ) : (
-            <div style={{ display: "grid", gap: 6 }}>
-              {discardCands.map((c) => (
-                <div key={c.cast_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
-                  <span style={{ fontWeight: 700 }}>{c.name}</span>
-                  <span style={lbl}>{storeName(c.store_id)}</span>
-                  {mig0201fOn() && c.in_service && <span style={{ ...lbl, color: "var(--warning)" }} data-discard-in-service="1">{MYNUMBER_IN_SERVICE_LABEL}</span>}
-                  {mig0201fOn() ? (c.last_tax_year != null ? <span style={lbl}>{MYNUMBER_LAST_PAY_YEAR_LABEL} <span className="num">{c.last_tax_year}</span></span> : c.registered_on ? <span style={lbl}>登録 <span className="num">{c.registered_on}</span></span> : null) : null}
-                  {(!mig0201fOn() || !c.in_service) && c.left_on && <span style={lbl}>退店日 <span className="num">{c.left_on}</span></span>}
-                  <span style={lbl} data-discard-due="1">{MYNUMBER_DUE_LABEL} <span className="num">{c.due_on}</span></span>{/* ★裁定576: 「期限」の赤をやめ「目安」の字に（色は他の項目と同じ） */}
-                  <button type="button" style={{ ...btnGhost, marginLeft: "auto" }}
-                    onClick={() => { setSel({ kind: "cast", id: c.cast_id }); setDtab("basic"); }}>詳細</button>
-                </div>
-              ))}
-            </div>
+      {/* ★見やすさ 1 の後半（相談役 12/18 10:38 の H）: 該当 0 人なら箱ごと出さない。1 人以上の時だけ赤い 1 行の帯「⚠ マイナンバーの廃棄候補 N 人 ›」（押すと今の一覧）＋「ⓘ 説明」（長い文は 1 字も変えずに中へ・機密情報へのリンクも中に残す）。出る人の条件・見える役（owner）・読み（今の 1 本）は変えない */}
+      {isOwner && discardCands !== null && discardCands.length > 0 && (
+        <section className="nox-alertband" style={{ marginBottom: 12 }} data-discard-band={discardCands.length}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button type="button" className="nox-alertband-btn" aria-expanded={discardOpen} onClick={() => setDiscardOpen((v) => !v)} data-discard-open="1">⚠ マイナンバーの廃棄候補 <span className="num">{discardCands.length}</span> 人 {discardOpen ? "▾" : "›"}</button>
+            <InfoTip gold word="説明" label="マイナンバーの廃棄候補の説明">
+            <span style={{ display: "block", lineHeight: 1.7 }}>
+              {/* ★裁定483（2026-11-11）: 「法定保存期間満了」「7 年を過ぎ」の言い切りを外す（年数は店の運用の目安・判断はオーナー） */}
+              {mig0201fOn()
+                ? MYNUMBER_DISCARD_NOTE_0201F /* ★0201f（裁定483・499-3）: 言葉は「最後に報酬の支払いがあった年」 */
+                : "退店日の翌年 1 月 1 日から一定の年数（いまは 7 年＝お店の運用の目安）が過ぎ、マイナンバーの登録が残っているキャスト。廃棄するかはオーナーが判断します。"}廃棄は
+              <Link href="/master/system#secrets" className="nox-link" data-cast-link-secrets-discard="1">権限・情報管理 › 機密情報</Link>{/* ★便 12（相談役 12/17 23:06 の 3）: 字はナビの呼び名・行き先は機密情報のタブ（#secrets） */}
+              でキャストを選んで行います（理由必須・元に戻せません）。
+            </span>
+            </InfoTip>
+          </div>
+          {discardOpen && (
+              <div style={{ display: "grid", gap: 6 }}>
+                {discardCands.map((c) => (
+                  <div key={c.cast_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
+                    <span style={{ fontWeight: 700 }}>{c.name}</span>
+                    <span style={lbl}>{storeName(c.store_id)}</span>
+                    {mig0201fOn() && c.in_service && <span style={{ ...lbl, color: "var(--warning)" }} data-discard-in-service="1">{MYNUMBER_IN_SERVICE_LABEL}</span>}
+                    {mig0201fOn() ? (c.last_tax_year != null ? <span style={lbl}>{MYNUMBER_LAST_PAY_YEAR_LABEL} <span className="num">{c.last_tax_year}</span></span> : c.registered_on ? <span style={lbl}>登録 <span className="num">{c.registered_on}</span></span> : null) : null}
+                    {(!mig0201fOn() || !c.in_service) && c.left_on && <span style={lbl}>退店日 <span className="num">{c.left_on}</span></span>}
+                    <span style={lbl} data-discard-due="1">{MYNUMBER_DUE_LABEL} <span className="num">{c.due_on}</span></span>{/* ★裁定576: 「期限」の赤をやめ「目安」の字に（色は他の項目と同じ） */}
+                    <button type="button" style={{ ...btnGhost, marginLeft: "auto" }}
+                      onClick={() => { setSel({ kind: "cast", id: c.cast_id }); setDtab("basic"); }}>詳細</button>
+                  </div>
+                ))}
+              </div>
           )}
         </section>
       )}

@@ -25,13 +25,13 @@ function PatternTable({ p, startedAtMs, units }: { p: ExtEstimatePattern; starte
   const perPerson = rows.some((r) => r.perPerson !== null);
   return (
     <div data-ext-estimate-pattern={p.key} data-ext-estimate-current={p.current ? "1" : "0"} style={{ display: "grid", gap: 4 }}>
-      <p style={{ margin: 0, fontSize: 12.5, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+      <p style={{ margin: 0, fontSize: 14, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
         <b>{p.label}</b>
         {p.current && <span className="nox-stpill ok" data-ext-estimate-pill="current">適用中</span>}{!p.current && p.isDefault && <span className="nox-stpill" data-ext-estimate-pill="default">既定</span>}
         <span style={t.sub}>延長 <span className="num">{yen(p.extAmount * Math.max(1, units))}</span> / {p.extMin}分{units > 1 ? `（${yen(p.extAmount)}×${units}名）` : ""}</span>
         <span style={t.sub} className="num" data-ext-estimate-per30={extPer30Of(p.extAmount, p.extMin)}>{extPer30TextOf(p.extAmount, p.extMin, units > 1 || perPerson)}</span>{/* ★M-83（裁定454 の 4）: 単位が違うパターンを同じ尺で */}
       </p>
-      <table className="nox-table" style={{ width: "100%" }}>
+      <table className="nox-table nox-extest-table" style={{ width: "100%" }}>
         <thead><tr><th>延長回数</th><th>終了時刻</th><th className="num" style={{ textAlign: "right" }}>加算</th><th className="num" style={{ textAlign: "right" }}>合計（税サ込）</th>{perPerson && <th className="num" style={{ textAlign: "right" }}>1 人あたり</th>}</tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -45,6 +45,16 @@ function PatternTable({ p, startedAtMs, units }: { p: ExtEstimatePattern; starte
           ))}
         </tbody>
       </table>
+      {/* ★見やすさ 1 の後半（相談役 12/18 10:02 の A）: 390 では表をやめ、1 回ぶんを 1 段に積む（「2 回目 22:00 まで」「＋¥35,000」「合計 ¥…」・数と単位は折らない）。表と同じ行・同じ値（CSS で幅により片方だけ出す） */}
+      <ol className="nox-extest-list" data-ext-estimate-list={rows.length}>
+        {rows.map((r) => (
+          <li key={r.n} data-ext-estimate-srow={r.n}>
+            <span className="num w">{r.n} 回目 {extEstimateEndLabelOf(r.endAtMs, startedAtMs)} まで</span>
+            <span className="num a">＋{yen(r.add)}</span>
+            <span className="num t">合計 {yen(r.total)}{perPerson && r.perPerson !== null ? `（1 人 ${yen(r.perPerson)}）` : ""}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

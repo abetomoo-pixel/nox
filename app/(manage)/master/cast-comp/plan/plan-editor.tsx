@@ -1,4 +1,5 @@
 "use client";
+import InfoTip from "@/components/ui/info-tip"; // ★見やすさ 1 の後半（10:41 の L）
 import GroupedNumberInput from "@/components/ui/grouped-number-input"; // ★便 X13-G W-12 ④: 3 桁区切りの入力欄
 
 // U-2（裁定101 段2 ②〜⑤）: 待遇プランのセクション編集面。
@@ -406,13 +407,14 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           <h2 style={{ ...secTitle, margin: 0, fontSize: 16 }}>
             {title}<span style={{ fontSize: 14, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
           </h2>
+          {desc && [...desc].length > 40 && <InfoTip gold word="説明" label={`${title}の説明`}>{desc}</InfoTip>}{/* ★見やすさ 1 の後半（10:41 の L）: 全角 40 字を超える節の説明は「ⓘ 説明」の中へ（字は変えない） */}
           {draft.id !== null && (
             <span className="nox-stpill" style={{ borderColor: isDirty ? "var(--danger-bd)" : "rgba(119, 186, 131, .45)", color: isDirty ? "var(--danger-ink)" : "var(--ok)" }}>
               {isDirty ? "未保存" : "保存済み"}
             </span>
           )}
         </div>
-        {desc && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }}>{desc}</p>}
+        {desc && [...desc].length <= 40 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }}>{desc}</p>}
         {secErr[section] && <p style={{ fontSize: 14, color: "var(--bad)", margin: "4px 0 0" }}>{secErr[section]}</p>}
       </div>
     );
@@ -510,9 +512,9 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             </div>
           </div>
         </div>
-        <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }} data-l-info="pct">{/* ★10:41 の L: 長い注は「ⓘ 説明」へ */}<InfoTip gold word="説明" label="割合方式の説明">
           ※割合方式は、レジの「この卓のキャスト」で本指名・場内指名にした時に伝票に入る指名料の額が対象です（本数で数えるバックとは別です）。
-        </p>
+        </InfoTip></p>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
 
         </div>
@@ -542,13 +544,13 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
               </label>
             )}
           </div>
-          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px" }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px" }} data-l-info="pb">{/* ★10:41 の L */}<InfoTip gold word="説明" label="商品販売バックの説明">
             {draft.productBackMode === "product_rule"
               ? "※商品ごとの設定（下のプリセット／商品マスタのバック額）で会計時に計算します。"
               : draft.productBackMode === "plan_rate"
                 ? "※商品売上（按分後）× 割合を会計締め時に確定します。商品ごとのバック額は使いません（pt は別系統）。"
                 : "※販売数（按分後）× 固定額（杯・品とも同一）を会計締め時に確定します。商品ごとのバック額は使いません（pt は別系統）。"}
-          </p>
+          </InfoTip></p>
           {isOwner && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "6px 0 10px" }}>
               {PRESETS.map((n) => (
@@ -721,7 +723,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           <h2 style={{ ...secTitle, margin: 0, fontSize: 16 }}>
             達成ボーナス<span style={{ fontSize: 14, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
           </h2>
-          <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }}>目標＝売上ノルマ（キャスト別の売上目標・無ければプランの既定。0／未設定は不適用）。段は 1〜{BONUS_TIER_MAX} 段・届いた段のうち一番上の段の加算額を支給します。保存は行単位。</p>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }} data-l-info="bonus">{/* ★10:41 の L */}<InfoTip gold word="説明" label="達成ボーナスの説明">目標＝売上ノルマ（キャスト別の売上目標・無ければプランの既定。0／未設定は不適用）。段は 1〜{BONUS_TIER_MAX} 段・届いた段のうち一番上の段の加算額を支給します。保存は行単位。</InfoTip></p>
           {secErr["達成ボーナス"] && <p style={{ fontSize: 14, color: "var(--bad)", margin: "4px 0 0" }}>{secErr["達成ボーナス"]}</p>}
         </div>
         <BonusRows comps={comps} isOwner={isOwner} salesAxisOn={normAxesOf(settings).sales} onSave={saveBonus} onErr={(m) => setSecErr((e) => ({ ...e, 達成ボーナス: m }))} />

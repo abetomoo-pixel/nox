@@ -8,7 +8,7 @@ import SegSelect from "@/components/ui/seg-select";
 import { createClient } from "@/lib/supabase/client";
 import { opsProfileOf } from "@/lib/nox/store/ops-profile"; // ★0164（便 W5-2b）: 支払い方法の出し分け
 import { groupDueFull, timeStatusOf } from "@/lib/nox/check-calc";
-import { bizDateOf } from "@/lib/nox/biz-date"; // ★B3 裁定209: attendance の営業日判定（純関数）
+import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date"; // ★B3 裁定209: attendance の営業日判定（純関数）
 import { checkCustHeadOf } from "@/lib/nox/register/line-groups"; // ★便 X13-G W-3
 import { isVipSeatOf, seatGroupsOf, seatTabsOf, seatTabRestoreOf, seatTabStorageKeyOf, SEAT_TAB_ALL } from "@/lib/nox/register/seat-tabs"; // ★席種のタブ（Agoora 12/1 19:21・v2 19:26＝見出しの群・VIP の線）
 import SeatKindTag from "@/components/nox/seat-kind-tag"; // ★v2（Agoora 12/1 19:26）: 席種の札（床・席を選ぶ窓・伝票の上の帯で使い回す）
@@ -406,6 +406,11 @@ export default function RegisterBoard({
   const castSelf = castLevel !== null;
   // タブ（canonical の register セグメント。顧客・ボトルタブは顧客 UI 実装時に追加）
   const [tab, setTab] = useState<"tables" | "reserve">("tables");
+  // ★見やすさ 1 の後半（10:02 の C）: 題の横の［予約 N］＝今日の営業日の予約（予約・承認待ち）の数（読み 1 本・head の数だけ）。?tab=reserve（ホームの予約のリンク・端末のナビ）で予約を開く（前は読まれずに卓席が開いていた）
+  const [rsvToday, setRsvToday] = useState<number | null>(null);
+  useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "reserve") setTab("reserve");
+  }, []);
   const [openMap, setOpenMap] = useState<Record<string, string>>({});
   // 段R2: 伝票詳細の3タブ（注文／指名・席／会計）＝現行カード縦積みの収容先を切り替えるだけ。
   //   ★どのカードも中身・RPC・引数は1文字も変えていない（表示位置だけの再配置）。
@@ -597,6 +602,15 @@ export default function RegisterBoard({
   const [rankNames, setRankNames] = useState<Map<string, string>>(new Map());
   // 営業日切替（settings_json.biz_cutoff_hm・既存の stores 読取から拾う＝新規クエリ 0）
   const [cutoffHm, setCutoffHm] = useState("06:00");
+  useEffect(() => { // ★見やすさ 1 の後半（10:02 の C）: 今日の営業日の予約の数（予約・承認待ち）。読めない役は数を出さない（［予約］だけ）
+    if (!showReserve || !storeId) return;
+    let alive = true;
+    const r = bizDateRange(bizDateOf(new Date().toISOString(), cutoffHm), cutoffHm);
+    void supabase.from("reservations").select("id", { count: "exact", head: true }).eq("store_id", storeId).in("status", ["booked", "pending"])
+      .gte("reserved_at", r.startIso).lt("reserved_at", r.endIso)
+      .then(({ count, error }) => { if (alive) setRsvToday(error ? null : (count ?? 0)); });
+    return () => { alive = false; };
+  }, [showReserve, storeId, cutoffHm, tab]);
   // E8-1 #8/⑤: キャストドリンクの対象指定モーダル（product=タップ時・line=明細行の後付け）
   const [drinkPick, setDrinkPick] = useState<{ mode: "line"; lineId: string } | { mode: "product"; product: Product } | null>(null);
   // E8-1 ④: 入金モーダル（BANZEN register-table.tsx:360-483 写経・NOX 4値）
@@ -2248,16 +2262,12 @@ export default function RegisterBoard({
     // E8-1b F6: nox-printpage＝簡易領収書の印刷隔離（.nox-print 以外は印刷時に落ちる・E5b 機構の流用）
     <div className="nox-printpage nox-mv1">
       {/* ★見やすさ 1（相談役 12/18 04:15 の 1・見-5）: レジの題「レジ・卓席管理」（予約のタブの時も同じ題）。横にヘルプのボタン（便 11 の形・前は卓の段の右の末に置いていた物を題の横へ） */}
-      <div className="nox-pagehead" data-register-title="1"><div><div className="nox-pagehead-titlerow"><h1>レジ・卓席管理</h1><span data-help-floor="1"><HelpScreenBtn /></span></div></div></div>
-      {showReserve && (
-        <div className="nox-cardtop" style={{ ...card, padding: 11 }}>
-          <div className="nox-seg" style={{ width: "100%", maxWidth: 480 }}>
-            {/* 会計タブへ戻るとき openMap を再読込（予約タブの to_check で開いた伝票を反映） */}
-            <button className={tab === "tables" ? "on" : undefined} style={segLocal} onClick={() => { setTab("tables"); void loadOpenMap(); }}>卓席・会計</button>
-            <button className={tab === "reserve" ? "on" : undefined} style={segLocal} onClick={() => setTab("reserve")}>予約</button>
-          </div>
-        </div>
-      )}
+      <div className="nox-pagehead" data-register-title="1"><div><div className="nox-pagehead-titlerow"><h1>レジ・卓席管理</h1><span data-help-floor="1"><HelpScreenBtn /></span>{showReserve && (tab === "reserve" ? (
+        <button type="button" className="nox-rsvbtn" data-rsv-back="1" onClick={() => { setTab("tables"); setReservePrefillSeat(null); void loadOpenMap(); }}>‹ 卓席へ戻る</button>
+      ) : (
+        <button type="button" className="nox-rsvbtn" data-rsv-btn={rsvToday ?? 0} onClick={() => setTab("reserve")}>予約{rsvToday ? <span className="num"> {rsvToday}</span> : null}</button>
+      ))}</div></div></div>
+      {/* ★見やすさ 1 の後半（相談役 12/18 10:02 の C・10:05 の Agoora の決め）: 大きいタブ「卓席・会計｜予約」をやめ、題の横の小さい［予約］（今日の予約が N 件なら「予約 N」）。予約の中では［‹ 卓席へ戻る］（前のタブの「卓席・会計」と同じ動き＝openMap を読み直す）。出す役は今のタブと同じ showReserve */}
 
       {tab === "reserve" && showReserve ? (
         <ReservationPanel
@@ -2413,17 +2423,7 @@ export default function RegisterBoard({
           </button>
           )}
           <div className="nox-actions" style={{ display: "flex", gap: 18, justifyContent: "center", alignItems: "center", marginTop: 12 }}>
-            {/* E8-1 ⑥: 卓起点予約＝この卓をプリフィルして予約タブへ（reserve タブが出せるロールのみ） */}
-            {showReserve && (
-              <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer" }} disabled={openBusy}
-                onClick={() => {
-                  setReservePrefillSeat(openSeatTarget.id);
-                  setOpenSeatTarget(null);
-                  setTab("reserve");
-                }}>
-                予約を入れる
-              </button>
-            )}
+            {/* ★見やすさ 1 の後半（10:05 の決め）: 開卓の窓の「予約を入れる」は外した（予約は題の横の［予約］から） */}
             <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer", color: "var(--sub)" }} disabled={openBusy}
               onClick={() => setOpenSeatTarget(null)} data-open-cancel="1">やめる</button>
           </div>
@@ -3667,7 +3667,7 @@ export default function RegisterBoard({
             const menu = check.ext_menu_snap ?? [];
             const curExt = rules0175On() ? extCurrentOf(menu, (check as { ext_rule_id?: string | null }).ext_rule_id ?? null, check.ext_min, check.ext_fee) : null; // ★連続便 3 追補 P-10: パターン名の併記
             return (
-              <span style={{ position: "relative", display: "inline-flex" }}>
+              <span style={{ position: "relative", display: "inline-flex" }} data-ext-split="1">{/* ★見やすさ 1 の後半（10:36 の E）: 390 では ▾ の一覧を伝票の頭の幅いっぱいに（CSS） */}
                 <button type="button"
                   style={{ ...btnLight, opacity: extDisabled ? 0.45 : 1,
                     ...(menu.length >= 2 ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : {}) }}
@@ -3741,7 +3741,7 @@ export default function RegisterBoard({
           )}
           {/* void は manager 以上のみ表示（RPC 側でも owner/manager を強制＝二重） */}
           {isManagerUp && (
-            <button onClick={() => { setVoidReason(""); setVoidModal(true); }}
+            <button onClick={() => { setVoidReason(""); setVoidModal(true); }} data-void-open="1" /* ★見やすさ 1 の後半（10:37 の F）: いちばん下に少し離す・赤い枠（CSS） */
               style={{ ...btnLight, color: "var(--bad)", border: "1px solid var(--bad)" }}>
               伝票取消
             </button>

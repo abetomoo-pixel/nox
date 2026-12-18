@@ -1017,7 +1017,7 @@ body {
 .nox-repsum.three { grid-template-columns: repeat(3, 1fr); } /* ★便 GV-D #2: 店長の追加 KPI（3 列）＝インラインをやめて class */
 @media (max-width: 641px) { .nox-repsum { grid-template-columns: repeat(2, 1fr); } .nox-repsum.five { grid-template-columns: repeat(2, 1fr); } .nox-repsum.three { grid-template-columns: repeat(2, 1fr); } }
 /* ★便 M5b M-56: 5 枚の帯は狭い幅で 3＋2（2 列の 2＋2＋1 で 5 枚目だけ落ちる形をやめる） */
-@media (max-width: 641px) { .nox-repsum.five { grid-template-columns: repeat(6, 1fr); } .nox-repsum.five > :nth-child(-n+3) { grid-column: span 2; } .nox-repsum.five > :nth-child(n+4) { grid-column: span 3; } }
+@media (max-width: 641px) { .nox-repsum.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nox-repsum.five > :nth-child(5) { grid-column: 1 / -1; } } /* ★見やすさ 1 の後半（相談役 12/18 10:38 の K）: 3＋2 でばらつかせない＝同じ幅の 2 列（5 枚目は幅いっぱい＝右を空けない） */
 .nox-rs { background: var(--v2-panel2); border: 1px solid var(--v2-line); border-radius: 10px; padding: 10px; text-align: center; }
 .nox-rs .l { font-size: 10px; color: var(--v2-muted); }
 /* 金額は「読む情報」ゆえ白（金3役の原則） */
@@ -3840,4 +3840,52 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-fcard p { font-size: 14px; }
   /* 見-4：選んでいる卓の札は右上の枠の上に（空席のカードは下に［入店を登録］があるため） */
   .nox-seatgrid.floor .nox-seat.sel::after { top: -12px; bottom: auto; right: auto; left: 12px; }
+}
+
+/* ★見やすさ 1 の後半 その 2（相談役 12/18 10:02 の A・10:32・10:36 の E・10:37 の F）＝画面だけ（印刷は今のまま） */
+@media screen {
+  /* A：延長の提案の表。390 では表をやめ、1 回ぶんを 1 段に積む（数と単位は折らない）。広い幅は表のまま */
+  .nox-extest-list { display: none; list-style: none; margin: 0; padding: 0; }
+  /* E・F：その他の操作＝延長のボタンと同じ高さ 48・字 16。開いた中身はボタンの真下にボタンと同じ幅（左右に切れない）。伝票取消は赤い枠・いちばん下に少し離す */
+  .nox-moreops > summary { min-height: 48px; font-size: 16px; justify-content: center; padding: 0 16px; min-width: 220px; }
+  .nox-moreops-list { left: 0; right: 0; min-width: 0; max-width: none; }
+  .nox-moreops-list button { min-height: 48px; font-size: 16px; }
+  .nox-moreops-list [data-void-open] { margin-top: 10px; border: 1.5px solid var(--bad) !important; color: var(--bad) !important; }
+  /* 10:32：節の題と［開く］［閉じる］は同じ行（題は左・ボタンは右上）。題が長い時も折れるのは題だけ */
+  .nox-sechead-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }
+  .nox-sechead-row > :first-child { flex: 1 1 auto; min-width: 0; }
+  .nox-sechead-row > button { flex: none; }
+}
+@media screen and (max-width: 640px) {
+  .nox-extest-table { display: none; }
+  .nox-extest-list { display: grid; gap: 6px; }
+  .nox-extest-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; border: 1.5px solid var(--line2); border-radius: 10px; padding: 8px 12px; font-size: 16px; }
+  .nox-extest-list li span { white-space: nowrap; }
+  .nox-extest-list .w { font-weight: 800; }
+  .nox-extest-list .a { color: var(--sub); font-weight: 700; text-align: right; }
+  .nox-extest-list .t { grid-column: 1 / -1; font-weight: 900; text-align: right; font-size: 18px; }
+  /* E・F：390 では延長の行の下に 1 行で幅いっぱい。延長の ▾ の一覧も伝票の頭の幅いっぱいに開く（左右に切れない） */
+  .nox-moreops { flex: 1 1 100%; width: 100%; }
+  .nox-moreops > summary { width: 100%; min-width: 0; }
+  .nox-backbar-row2 { position: relative; }
+  .nox-backbar-row2 [data-ext-pattern], .nox-backbar-row2 [data-ext-split] { position: static !important; }
+  .nox-backbar-row2 [data-ext-picker] { left: 0 !important; right: 0 !important; min-width: 0 !important; }
+  /* 10:32：横に並ぶ欄は幅いっぱいに等しく（右に空きを作らない） */
+  .nox-eqgrid2 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .nox-eqgrid2 > * { width: 100% !important; max-width: none !important; min-width: 0 !important; }
+  .nox-eqgrid2 > .full { grid-column: 1 / -1; }
+  .nox-fullrow { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .nox-fullrow > * { width: 100% !important; max-width: none !important; }
+  .nox-check44 { min-height: 44px; display: flex !important; align-items: center; gap: 10px !important; }
+  .nox-check44 input { width: 22px; height: 22px; }
+}
+/* ★見やすさ 1 の後半（相談役 12/18 10:38 の H・I）: 該当がある時だけの赤い 1 行の帯（押すと一覧） */
+@media screen {
+  .nox-alertband { border: 1.5px solid var(--bad); border-radius: 12px; background: rgba(255, 111, 105, .08); padding: 6px 10px; }
+  .nox-alertband-btn { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; background: none; border: 0; color: var(--bad); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; padding: 0 4px; }
+}
+/* ★見やすさ 1 の後半（相談役 12/18 10:02 の C）: レジの題の横の小さい［予約 N］／［‹ 卓席へ戻る］ */
+@media screen {
+  .nox-rsvbtn { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line2); border-radius: 999px; background: var(--card2, #1b1b18); color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .nox-rsvbtn .num { color: var(--champ, #f0cf82); }
 }

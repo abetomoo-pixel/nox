@@ -20,6 +20,7 @@ import * as t from "@/lib/nox/ui/theme";
 import Modal from "@/components/ui/modal";
 import Loading from "@/components/ui/loading";
 import { Message } from "@/components/ui/toast";
+import InfoTip from "@/components/ui/info-tip"; // ★見やすさ 1 の後半（10:32）: 薄い文を「ⓘ 説明」へ
 import DatePicker from "@/components/ui/date-picker"; // ★食い違い 39: 営業日を選ぶ（教訓133＝日付は共通のピッカー）
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
 import { RECEIPT_VOID_NOTE, closedDayNoticeOf, closedListDayOf, closedListEmptyOf, closedListHintOf, closedListTitleOf, closedVoidPreflightOf, closedVoidTextOf, mdJa, receiptVoidNoticeOf, runClosedVoid, type ReceiptState } from "@/lib/nox/register/closed-void";
@@ -132,24 +133,23 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
 
   return (
     <section className="nox-cardtop" style={{ ...t.card, width: "100%", overflow: "visible" }} data-closed-checks="1">{/* ★食い違い 39: 日付の小窓がカードの外へ出られるように（t.card は overflow hidden） */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+      <div className="nox-sechead-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>{/* ★見やすさ 1 の後半（相談役 12/18 10:32）: 題は左・［開く］［閉じる］は右上（同じ行・CSS） */}
         <h3 style={{ ...t.cardTitle, margin: 0 }}>{closedListTitleOf(bizDate, todayBiz)}</h3>
         <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? "閉じる" : "開く"}</button>
       </div>
       {open && (
         <div style={{ marginTop: 8 }}>
           {/* ★食い違い 39: 営業日を選ぶ（今日の営業日より後は選べない）。前の営業日は領収書だけ */}
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "0 0 6px" }} data-closed-day="1">
+          <div className="nox-fullrow" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "0 0 6px" }} data-closed-day="1">{/* ★10:32: 390 では営業日の欄を幅いっぱいに */}
             <span style={{ fontSize: 14, color: "var(--sub)", whiteSpace: "nowrap" }}>営業日</span>
             <DatePicker value={bizDate} max={todayBiz || null} todayYmd={todayBiz || null} width={176} ariaLabel="営業日" testId="closed-checks-day"
               onChange={(v) => { setRows(null); setMsg(null); setPick(v); }} />
             {!isToday && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-closed-day-today="1" onClick={() => { setRows(null); setMsg(null); setPick(""); }}>今日の営業日に戻す</button>}
           </div>
-          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.6 }}>
-            {closedListHintOf(isToday, isManagerUp)}
-          </p>
+          {/* ★10:32: 薄い文は「ⓘ 説明」の中へ（字はそのまま） */}
+          <p style={{ margin: "0 0 6px" }} data-closed-hint="1"><InfoTip gold word="説明" label="説明">{closedListHintOf(isToday, isManagerUp)}</InfoTip></p>
           {/* ★過去の伝票: 期間・卓・キャスト・お客様で絞る（読んだ伝票の中で絞る）・取消済みも出す（店長以上＝案 A） */}
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", margin: "0 0 6px" }} data-past-filters="1">
+          <div className="nox-eqgrid2" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", margin: "0 0 6px" }} data-past-filters="1">{/* ★10:32: 390 では絞り込みの 4 つを 2 列 × 2 段の同じ幅に */}
             <select value={days} onChange={(e) => { setRows(null); setDays(Number(e.target.value) as PastRangeDays); }} style={{ ...t.input, width: "auto", minWidth: 0 }} aria-label="期間" data-past-range="1">
               {PAST_RANGE_DAYS.map((n) => <option key={n} value={n}>{pastRangeLabel(n)}</option>)}
             </select>
@@ -162,8 +162,8 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
             <select value={filter.customerId} onChange={(e) => setFilter((f) => ({ ...f, customerId: e.target.value }))} style={{ ...t.input, width: "auto", minWidth: 0, maxWidth: 160 }} aria-label="お客様で絞る" data-past-customer="1" disabled={opts.customers.length === 0}>
               <option value="">お客様：すべて</option>{opts.customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            {pastFilterActive(filter) && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setFilter(PAST_FILTER_NONE)}>絞りを外す</button>}
-            {voidVisible && <label style={{ fontSize: 14, display: "inline-flex", gap: 4, alignItems: "center", whiteSpace: "nowrap" }}><input type="checkbox" checked={showVoid} onChange={(e) => { setRows(null); setShowVoid(e.target.checked); }} data-past-void="1" />取消済みも出す</label>}
+            {pastFilterActive(filter) && <button type="button" className="full" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setFilter(PAST_FILTER_NONE)}>絞りを外す</button>}
+            {voidVisible && <label className="full nox-check44" style={{ fontSize: 14, display: "inline-flex", gap: 4, alignItems: "center", whiteSpace: "nowrap" }}><input type="checkbox" checked={showVoid} onChange={(e) => { setRows(null); setShowVoid(e.target.checked); }} data-past-void="1" />取消済みも出す</label>}
           </div>
           {rows !== null && rows.length > 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.6 }} data-past-note="1">
             {pastListNoteOf({ days, fromDay: pastRangeOf(bizDate, days, cut).fromDay, day: bizDate, shown: shown.length, read: rows.length, over, filtered: pastFilterActive(filter), hiddenCustomers: opts.hiddenCustomers, voidVisible: voidVisible && showVoid })}

@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const FLOOR_MAX = 1126; // ★12/18 見やすさ 1 の後半の後の数（前半の後 1,937 → 分析・顧客・キャスト・マスタ（在庫を含む）・日報の頁の 744 か所と出勤ボーナスの 6 か所＝相談役 09:53 の 6、レジの頁の下の窓 59 か所と契約の札・もっと見るの 2 か所＝09:53 の 2 を 14 に）・前半の前は 2,159
+const FLOOR_MAX = 1125; // ★12/18 見やすさ 1 の後半の後の数（前半の後 1,937 → 分析・顧客・キャスト・マスタ（在庫を含む）・日報の頁の 744 か所と出勤ボーナスの 6 か所＝相談役 09:53 の 6、レジの頁の下の窓 59 か所と契約の札・もっと見るの 2 か所＝09:53 の 2・延長の提案の見出し 1 か所＝10:02 の A を 14 に）・前半の前は 2,159
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(label + (detail ? "：" + detail : "")); };
 const small = (s: string) => (s.match(/fontSize:\s*(\d+(?:\.\d+)?)\b/g) ?? []).filter((m) => parseFloat(m.split(":")[1]) < 14).length;

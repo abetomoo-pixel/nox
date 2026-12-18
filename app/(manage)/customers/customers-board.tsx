@@ -8,6 +8,7 @@
 // 掘り起こし＝休眠込み時のみ「来店が古い順」ソート（クライアント側 sort・RPC の既定順は触らない。
 // 来店なし（last_visit null）は掘り起こし対象外に近いため末尾に置く）。可視スコープは RPC CTE が担保＝
 // cast は RPC 側で true でも休眠不可視（段23-3 実測）・UI でもトグルを出さない（canDormant 一次ガード）。
+import InfoTip from "@/components/ui/info-tip"; // ★見やすさ 1 の後半（10:38 の I）
 import { jstToday, jstThisMonth, jstTodayPlus } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more"; // ★便 M5b M-60
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
@@ -100,6 +101,7 @@ export default function CustomersBoard({
   // ★便 11 紙 B（決め 5）: 頁を開いた時は直近 3 か月・同じ頁の中では URL の ?period= で持つ
   const [period, setPeriodRaw] = useState<CustPeriod>(() => (typeof window === "undefined" ? "3m" : custPeriodFromSearch(window.location.search)));
   const setPeriod = (p: CustPeriod) => { setPeriodRaw(p); const u = new URL(window.location.href); u.searchParams.set("period", p); window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash); };
+  const [anonOpen, setAnonOpen] = useState(false); // ★見やすさ 1 の後半（10:38 の I）: 帯を押すと一覧が開く
   const [anonCands, setAnonCands] = useState<AnonCand[] | null>(null); // ★0155（裁定309-4）: 保持期限到来（owner のみ取得・null＝未取得）
   // ── 段U2: 右詳細ペイン（正本 nox-customers-redesign-mock-v1.html）──
   //   ★編集・担当割当は現行どおり /customers/[id] のまま＝ここは読取と導線だけ（機能/RPC 不変）。
@@ -428,28 +430,27 @@ export default function CustomersBoard({
       </div>
 
       {/* ★0155（裁定309-4・便 S-4）: 保持期限到来（owner のみ描画＝S-6）。行の「詳細」→ /customers/[id] の匿名化節へ。自動化なし */}
-      {isOwner && (
-        <section className="nox-cardtop" style={{ ...t.card, marginBottom: 12 }}>
-          <h3 style={{ ...t.cardTitle, margin: "0 0 4px" }}>保持期限到来（匿名化の候補）</h3>
-          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }}>
-            最終来店（来店が無ければ登録）から店設定の保持年数を過ぎた顧客。匿名化は各顧客の詳細で行います（理由必須・元に戻せません）。
-          </p>
-          {anonCands === null ? (
-            <Loading />
-          ) : anonCands.length === 0 ? (
-            <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>該当する顧客はいません。</p>
-          ) : (
-            <div style={{ display: "grid", gap: 6 }}>
-              {anonCands.map((c) => (
-                <div key={c.customer_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
-                  <span style={{ fontWeight: 700 }}>{c.name}</span>
-                  <span style={{ fontSize: 14, color: "var(--sub)" }}>{stores.find((s) => s.id === c.store_id)?.name ?? "—"}</span>
-                  <span style={{ fontSize: 14, color: "var(--sub)" }}>最終来店 <span className="num">{c.last_visit_at ? fmtLastVisit(c.last_visit_at) : "—"}</span></span>
-                  <span style={{ fontSize: 14, color: "var(--bad)" }}>保持期限 <span className="num">{c.retention_until}</span></span>
-                  <Link href={`/customers/${c.customer_id}`} className="nox-link" style={{ marginLeft: "auto", fontSize: 14 }}>詳細 ›</Link>
-                </div>
-              ))}
-            </div>
+      {/* ★見やすさ 1 の後半（相談役 12/18 10:38 の I）: 該当 0 人なら箱ごと出さない。1 人以上の時だけ赤い 1 行の帯「⚠ 保持期限到来（匿名化の候補） N 人 ›」（押すと今の一覧）＋「ⓘ 説明」（文は 1 字も変えずに中へ）。出る人の条件・見える役（owner）・読み（今の 1 本）は変えない */}
+      {isOwner && anonCands !== null && anonCands.length > 0 && (
+        <section className="nox-alertband" style={{ marginBottom: 12 }} data-anon-band={anonCands.length}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button type="button" className="nox-alertband-btn" aria-expanded={anonOpen} onClick={() => setAnonOpen((v) => !v)} data-anon-open="1">⚠ 保持期限到来（匿名化の候補） <span className="num">{anonCands.length}</span> 人 {anonOpen ? "▾" : "›"}</button>
+            <InfoTip gold word="説明" label="保持期限到来の説明">
+              最終来店（来店が無ければ登録）から店設定の保持年数を過ぎた顧客。匿名化は各顧客の詳細で行います（理由必須・元に戻せません）。
+            </InfoTip>
+          </div>
+          {anonOpen && (
+              <div style={{ display: "grid", gap: 6 }}>
+                {anonCands.map((c) => (
+                  <div key={c.customer_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
+                    <span style={{ fontWeight: 700 }}>{c.name}</span>
+                    <span style={{ fontSize: 14, color: "var(--sub)" }}>{stores.find((s) => s.id === c.store_id)?.name ?? "—"}</span>
+                    <span style={{ fontSize: 14, color: "var(--sub)" }}>最終来店 <span className="num">{c.last_visit_at ? fmtLastVisit(c.last_visit_at) : "—"}</span></span>
+                    <span style={{ fontSize: 14, color: "var(--bad)" }}>保持期限 <span className="num">{c.retention_until}</span></span>
+                    <Link href={`/customers/${c.customer_id}`} className="nox-link" style={{ marginLeft: "auto", fontSize: 14 }}>詳細 ›</Link>
+                  </div>
+                ))}
+              </div>
           )}
         </section>
       )}

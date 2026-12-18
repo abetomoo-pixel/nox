@@ -45,7 +45,7 @@ check("m5b(4-2) M-53 段は 1 行（.nox-tierrow）・しきい値の単位＝�
 check("m5b(4-3) M-57 キープ欄はボトルの表だけ・見出し「ボトルキープ可」＋「お客様の名前で預かれる」", wz.includes("isBottleCat(c) && <th") && wz.includes(">ボトルキープ可<small") && wz.includes("お客様の名前で預かれる"));
 const ab = src("components/ui/add-button.tsx");
 check("m5b(4-4) M-55 追加ボタン＝AddButton（中央・主ボタン大）を /casts・/staff・/customers・席で使う", ab.includes('className="nox-addbar"') && ["app/(manage)/casts/casts-board.tsx", "app/(manage)/staff/staff-board.tsx", "app/(manage)/customers/customers-board.tsx", "app/(manage)/master/seats/seats-board.tsx"].every((f) => src(f).includes("<AddButton ")));
-check("m5b(4-5) M-56 /casts の集計 5 枚＝.nox-repsum.five・狭い幅は 3＋2", src("app/(manage)/casts/casts-board.tsx").includes('<div className="nox-repsum five">') && css.includes(".nox-repsum.five > :nth-child(-n+3) { grid-column: span 2; }"));
+check("m5b(4-5) M-56 /casts の集計 5 枚＝.nox-repsum.five・狭い幅は同じ幅の 2 列（5 枚目は幅いっぱい＝見やすさ 1 の後半 K で 3＋2 から替えた）", src("app/(manage)/casts/casts-board.tsx").includes('<div className="nox-repsum five">') && css.includes(".nox-repsum.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nox-repsum.five > :nth-child(5) { grid-column: 1 / -1; }"));
 const sb = src("app/(manage)/shift/shift-board.tsx");
 check("m5b(4-6) M-58 当日追加配置＝DayAddPanel・見出し「M/D（曜）に追加配置」→ ★便 A M-75（2026-11-04）: 対象は選択中の日（todayDate）", sb.includes('data-today-add="1" onClick={() => setTodayAdd(true)') && sb.includes("<DayAddPanel date={todayDate}") && sb.includes("に追加配置</h3>"));
 check("m5b(4-7) M-59 注目ポイント＝.nox-hlrow（768 以下は縦積み・名前／金額／構成比）", src("app/(manage)/analytics/analytics-board.tsx").includes('<div className="nox-listrow nox-hlrow" data-hl="top">') && css.includes("@media (max-width: 768px) {\n  .nox-hlrow { flex-direction: column;"));
