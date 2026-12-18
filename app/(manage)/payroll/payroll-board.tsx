@@ -1181,7 +1181,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                     {adjEditable && (
                       <div style={{ borderTop: "1px solid var(--line2)", paddingTop: 8, marginTop: 4, display: "grid", gap: 6 }}>
                         <LegalPayCutNotice employment={(rows ?? []).find((x) => x.castId === detailCast)?.taxMode ?? null} style={{ margin: 0 }} />
-                        <div className="nox-seg" role="group" aria-label="調整の種類" style={{ width: "fit-content" }}>
+                        <div className="nox-seg nox-adjkind" role="group" aria-label="調整の種類" style={{ width: "fit-content" }}>{/* ★小さい便 b（相談役 12/18 20:55）: 390 は幅いっぱい＝globals.css の .nox-adjkind */}
                           {([["fixed", "定額"], ["rate", "率（%）"], ["add", "加算（支給に足す）"]] as const).map(([v, l]) => ( /* ★0239（裁定511-8b・#245）: 払い漏れを足す */
                             <button key={v} type="button" className={adjForm.kind === v ? "on" : ""} aria-pressed={adjForm.kind === v}
                               onClick={() => setAdjForm((f) => ({ ...f, kind: v }))}>{l}</button>

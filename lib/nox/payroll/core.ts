@@ -139,7 +139,7 @@ export function sanctionWarningsOf(
   if (!sanction || sanction.original <= 0) return out;
   if (c.employment === "雇用" && sanction.applied < sanction.original) {
     out.push({ castId: c.castId, castName: c.castName, kind: "sanction_capped",
-      detail: `制裁控除 ${sanction.original}円 → ${sanction.applied}円（労基法91条: 1回≤平均賃金の半日分 ${sanction.capEach}円・総額≤賃金総額の1/10 ${sanction.capTotal}円）` });
+      detail: `制裁控除 ${sanction.original}円 → ${sanction.applied}円（労基法91条: 1 回は平均賃金の 1 日分の半額まで ${sanction.capEach}円・総額≤賃金総額の1/10 ${sanction.capTotal}円）` });
   }
   if (c.employment === "委託") {
     out.push({ castId: c.castId, castName: c.castName, kind: "sanction_contractor",

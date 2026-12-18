@@ -240,7 +240,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
         <h3 style={{ margin: 0 }}>{scope === "me" ? "自分の勤怠・報酬" : "勤怠・報酬"}</h3>
         <span className="nox-seg" style={{ display: "inline-flex", marginLeft: "auto" }} data-staff-month="1">{/* ★便 M3 M-22: 他の画面と同じ月の切替（手入力をやめる） */}
           <button type="button" onClick={() => setMonth(monthShift(month, -1))} aria-label="前の月">‹</button>
-          <button type="button" className="on num" style={{ minWidth: 110 }} aria-label="対象月">{month.slice(0, 4)}年{Number(month.slice(5, 7))}月</button>
+          <button type="button" className="on num" style={{ minWidth: 110, whiteSpace: "nowrap" }} aria-label="対象月">{month.slice(0, 4)}年{Number(month.slice(5, 7))}月</button>
           <button type="button" onClick={() => setMonth(monthShift(month, 1))} aria-label="次の月">›</button>
         </span>
       </div>

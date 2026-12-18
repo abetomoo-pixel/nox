@@ -78,7 +78,9 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
   const load = useCallback(async () => {
     if (!storeId || !period) return;
     setBusy(true); setErr(null);
-    const res = await fetch("/api/attendance/sheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId, period }) });
+    let res: Response; // ★小さい便 d（相談役 12/18 20:55）: 読取が落ちた時（通信の誤り）も誤りの字を出し、「読み込み中...」を残さない（Next の Issue にしない）
+    try { res = await fetch("/api/attendance/sheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId, period }) }); }
+    catch { setBusy(false); setErr("勤怠を読み込めませんでした（通信を確かめて、もう一度開いてください）"); setSheet(null); return; }
     const j = (await res.json().catch(() => ({}))) as Sheet & { error?: string };
     setBusy(false);
     if (!res.ok) { setErr(j.error ?? `読み込めませんでした（${res.status}）`); setSheet(null); return; }

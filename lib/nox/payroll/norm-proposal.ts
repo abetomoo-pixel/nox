@@ -59,7 +59,7 @@ export function normProposalOf(input: {
   const capLeft = Math.max(0, Math.floor((input.gross ?? 0) / 10) - (input.sanctionSoFar ?? 0));
   const cap = Math.min(capEach, capLeft);
   const capped = total > cap;
-  return { employment: "雇用", items, total, proposed: capped ? cap : total, capped, cap, status: "ok", note: capped ? `上限で ${yen(cap)} に制限（1 回＝平均賃金の半額 ${yen(capEach)}・当期合計＝賃金総額の 1/10 の残り ${yen(capLeft)}）` : null };
+  return { employment: "雇用", items, total, proposed: capped ? cap : total, capped, cap, status: "ok", note: capped ? `上限で ${yen(cap)} に制限（1 回は平均賃金の 1 日分の半額まで ${yen(capEach)}・当期合計＝賃金総額の 1/10 の残り ${yen(capLeft)}）` : null };
 }
 
 /** 適用の金額検査（増額不可・0 以上の整数） */

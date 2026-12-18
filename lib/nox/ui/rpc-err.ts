@@ -102,7 +102,7 @@ const MAP: Array<[RegExp, string]> = [
   [/^bad source for employment$/, "この調整は契約区分（雇用／委託）では登録できません"],
   [/^shift not found$/, "対象のシフトが見つかりません"],
   [/^no basis for average wage$/, "確定済みの給与が無いため平均賃金を計算できません（懲戒減給は登録できません）"],
-  [/^sanction cap$/, "上限を超えています（1 件は平均賃金の半額・当期合計は賃金総額の 1/10 まで）"],
+  [/^sanction cap$/, "上限を超えています（1 回は平均賃金の 1 日分の半額まで・当期の合計は賃金総額の 1/10 まで）"],
   [/^bad employment$/, "契約区分は「委託」か「雇用」です"],
   [/^bad calc period$/, BAD_CALC_PERIOD_NOTE], // ★起票183 の続き（相談役 2026-11-29 14:10）: 確定の route が出す和文（lib/nox/payroll/finalize-guard）と同じ 1 文にそろえる（旧＝「計算期間が給与の期間の範囲外です」）
   [/^work before joined$/, BAD_CALC_PERIOD_NOTE], // ★起票255（決め ウ）: 確定の関数の柵（入店日より前の出勤がある月）＝確定の route と同じ 1 文

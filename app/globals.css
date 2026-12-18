@@ -4047,3 +4047,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 @media (max-width: 899px) {
   .nox-segtabs.nox-segtabs--grid2 { overflow: hidden; }
 }
+/* ★小さい便 b（相談役 12/18 20:55）: 給与の明細の調整の窓の 定額／率／加算 の切り替え＝390 は幅いっぱい（字は縮めない・右を空けない） */
+@media screen and (max-width: 600px) {
+  .nox-seg.nox-adjkind { width: 100% !important; display: flex; }
+  .nox-seg.nox-adjkind > button { flex: 1 1 auto; }
+}
