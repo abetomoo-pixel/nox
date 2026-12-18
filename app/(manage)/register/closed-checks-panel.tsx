@@ -133,7 +133,7 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
 
   return (
     <section className="nox-cardtop" style={{ ...t.card, width: "100%", overflow: "visible" }} data-closed-checks="1">{/* ★食い違い 39: 日付の小窓がカードの外へ出られるように（t.card は overflow hidden） */}
-      <div className="nox-sechead-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>{/* ★見やすさ 1 の後半（相談役 12/18 10:32）: 題は左・［開く］［閉じる］は右上（同じ行・CSS） */}
+      <div className="nox-sechead-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "nowrap" }}>{/* ★見やすさ 1 の後半（相談役 12/18 10:32）: 題は左・［開く］［閉じる］は右上（同じ行・CSS） */}
         <h3 style={{ ...t.cardTitle, margin: 0 }}>{closedListTitleOf(bizDate, todayBiz)}</h3>
         <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? "閉じる" : "開く"}</button>
       </div>
