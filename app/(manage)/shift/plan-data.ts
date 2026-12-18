@@ -9,6 +9,8 @@ import { shiftWindowRowsOf, type BusinessHourRow } from "@/lib/nox/business-hour
 import { bhRowsForDayOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
 import type { AvailTime } from "@/lib/nox/shift/half-hour";
 import type { PlanAvail, PlanMarkRow, PlanShiftRow, PlanWishRow } from "@/lib/nox/shift/plan";
+import { normAxesOf, normTargetsOf, resolveNormTargetsOf } from "@/lib/nox/store/norm-axes";
+import { monthLastOf, planIdForMonthOf, type PlanPeriodRow } from "@/lib/nox/shift/plan-v6";
 
 export type PlanData = {
   shifts: PlanShiftRow[];
@@ -22,6 +24,11 @@ export type PlanData = {
   availTimeByCast: Record<string, Partial<Record<number, AvailTime>>>;
   rankTimeByCast: Record<string, AvailTime>;
   unavailByCast: Record<string, Set<string>>;
+  /** ★シフトの便 2（v6）: 募集の期間（shift_periods・読むだけ）と、その中の取り下げでない希望の日（未提出の赤） */
+  periods: PlanPeriodRow[];
+  wishDates: { cast_id: string; date: string }[];
+  /** ★シフトの便 2（v6 の G）: 人ごとのその月の出勤ノルマ（日）。読めない時（店長未満）は null＝右端の列を出さない */
+  normDays: Record<string, number | null> | null;
 };
 
 /** その日の営業時間（[開店, 閉店]＝閉店が開店以下なら 24 時を超える形）。day-add-panel の hoursOf と同じ式＋特別日 */
@@ -37,7 +44,7 @@ export function planHoursOf(date: string, bhRows: readonly BusinessHourRow[], sp
   return [o, `${String(Math.floor(cm / 60)).padStart(2, "0")}:${String(cm % 60).padStart(2, "0")}`];
 }
 
-export function usePlanData(storeId: string, castIds: readonly string[], from: string, to: string): { data: PlanData | null; err: string | null; reload: () => Promise<void> } {
+export function usePlanData(storeId: string, castIds: readonly string[], from: string, to: string, normMonth: string | null = null /* ★シフトの便 2: 右端のノルマの月（owner／manager の時だけ渡す） */, bizToday = ""): { data: PlanData | null; err: string | null; reload: () => Promise<void> } {
   const [data, setData] = useState<PlanData | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const castKey = castIds.join(",");
@@ -79,6 +86,39 @@ export function usePlanData(storeId: string, castIds: readonly string[], from: s
     const ids = castKey ? castKey.split(",") : [];
     const us = await Promise.all(ids.map((id) => supabase.rpc("cast_unavailable_list", { p_cast_id: id, p_from: from, p_to: to })));
     us.forEach((r, i) => { const rows = (r.error ? [] : (r.data ?? [])) as { date: string }[]; if (rows.length) unavailByCast[ids[i]] = new Set(rows.map((x) => String(x.date).slice(0, 10))); });
+    // ★シフトの便 2（v6）: 募集の期間（表示の範囲に重なる物）と、その中の希望の日（取り下げを除く）
+    const { data: pr } = await supabase.from("shift_periods").select("start_date, end_date, status").eq("store_id", storeId).lte("start_date", to).gte("end_date", from).order("start_date").limit(50);
+    const periods = ((pr ?? []) as PlanPeriodRow[]);
+    let wishDates: PlanData["wishDates"] = [];
+    if (periods.length) {
+      const pa = periods.reduce((m, p) => (p.start_date < m ? p.start_date : m), periods[0].start_date), pb = periods.reduce((m, p) => (p.end_date > m ? p.end_date : m), periods[0].end_date);
+      const { data: wd } = await supabase.from("shift_wishes").select("cast_id, date").eq("store_id", storeId).gte("date", pa).lte("date", pb).neq("status", "withdrawn").limit(5000);
+      wishDates = ((wd ?? []) as { cast_id: string; date: string }[]).map((w) => ({ cast_id: w.cast_id, date: String(w.date).slice(0, 10) }));
+    }
+    // ★シフトの便 2（v6 の G）: 出勤ノルマ（日）＝/api/mine/norm-progress と同じ解決（cast_norms の当月の非 0 ＞ プランの既定）・店が出勤日数の軸を採っていなければ全員 null。owner／manager の RLS で読む（route も mig も使わない）
+    let normDays: PlanData["normDays"] = null;
+    if (normMonth) {
+      const [st, cp, pl, cn] = await Promise.all([
+        supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle(),
+        supabase.from("cast_plan").select("cast_id, plan_id, valid_from, valid_to").eq("store_id", storeId).limit(3000),
+        supabase.from("comp_plans").select("id, norm_days_target").eq("store_id", storeId).limit(500),
+        supabase.from("cast_norms").select("cast_id, days_target").eq("store_id", storeId).eq("period", normMonth).limit(3000),
+      ]);
+      if (!st.error && !cp.error && !pl.error && !cn.error) {
+        const axes = normAxesOf((st.data as { settings_json?: unknown } | null)?.settings_json);
+        const at = bizToday && bizToday.startsWith(normMonth) ? bizToday : monthLastOf(`${normMonth}-01`);
+        const planRows = (cp.data ?? []) as { cast_id: string; plan_id: string; valid_from: string | null; valid_to: string | null }[];
+        const planById = new Map(((pl.data ?? []) as { id: string; norm_days_target: number | null }[]).map((p) => [p.id, p]));
+        const normByCast = new Map(((cn.data ?? []) as { cast_id: string; days_target: number | null }[]).map((n) => [n.cast_id, n.days_target]));
+        normDays = {};
+        for (const id of (castKey ? castKey.split(",") : [])) {
+          if (!axes.days) { normDays[id] = null; continue; }
+          const pid = planIdForMonthOf(planRows, id, at);
+          const v = resolveNormTargetsOf(normTargetsOf(pid ? planById.get(pid) ?? null : null), { days: normByCast.get(id) ?? 0 }, axes).value.days;
+          normDays[id] = typeof v === "number" && v > 0 ? v : null;
+        }
+      }
+    }
     const bhRaw = (bh.data ?? []) as unknown as BusinessHourRow[];
     setErr(null);
     setData({
@@ -89,9 +129,9 @@ export function usePlanData(storeId: string, castIds: readonly string[], from: s
       closedDows: new Set(bhRaw.filter((r) => r.is_closed).map((r) => r.dow)),
       specials: (sd.error ? [] : (sd.data ?? [])) as unknown as ShiftSpecialDay[],
       bhRows: mig0293On() ? shiftWindowRowsOf(bhRaw) : bhRaw,
-      availByCast, availTimeByCast, rankTimeByCast, unavailByCast,
+      availByCast, availTimeByCast, rankTimeByCast, unavailByCast, periods, wishDates, normDays,
     });
-  }, [storeId, from, to, castKey]);
+  }, [storeId, from, to, castKey, normMonth, bizToday]);
   useEffect(() => { void reload(); }, [reload]);
   return { data, err, reload };
 }

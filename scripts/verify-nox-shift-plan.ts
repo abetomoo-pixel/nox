@@ -106,12 +106,12 @@ const rpcs = [...new Set([...pb.matchAll(/supabase\.rpc\("([a-z_]+)"/g)].map((m)
 check("sp(3-3) 使う RPC＝今ある 4 本と 0355 の 2 本だけ", JSON.stringify(rpcs) === JSON.stringify(["shift_bulk_set_daily", "shift_plan_confirm", "shift_plan_marks_set", "shift_remove", "shift_set", "shift_wish_decide"]), rpcs);
 check("sp(3-4) 外す＝印を先に書いてから下書きを消す（消せない時は印を戻す）", /shift_plan_marks_set[^\n]*mark: "excluded"[\s\S]{0,200}shift_remove/.test(pb) && pb.includes("下書きが消せなかった＝印を元に戻す"));
 check("sp(3-5) 確定＝62 件ずつ・本人に知らせ・外した日の希望は見送り", pb.includes("chunkOf(ids, 62)") && pb.includes("notifyConfirmed(") && pb.includes('rpc("shift_wish_decide", { p_wish_id: wid, p_accept: false })'));
-check("sp(3-6) 下の帯＝数・主のボタン 1 つ（btnPrimary56）・sticky・知らせの 1 行は確かめの窓だけ（★B-6）", pb.includes("planDraftCountTextOf(confirmIds.length)") && pb.includes("...t.btnPrimary56, opacity: confirmIds.length === 0") && (pb.match(/\{PLAN_CONFIRM_NOTE\}/g) ?? []).length === 1 && pb.includes('fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 14px" }}>{PLAN_CONFIRM_NOTE}') && pb.includes('position: "sticky"'));
-check("sp(3-14) ★B（相談役 12/17 20:36）: 中の番号の段が無い・前後の週は折らない・本人希望の段は同じ高さ・細い字と薄い字が無い", !pb.includes("data-plan-steps") && !pb.includes("PLAN_STEPS") && (pb.match(/data-plan-(prev|next)="1"/g) ?? []).length === 2 && /‹ 前の週/.test(pb) && pb.includes(".nox-plan-wlabel { grid-column: 1 / -1") && (pb.match(/minHeight: 40, marginBottom: 4/g) ?? []).length === 2 && !/fontWeight: [1-5]00\b/.test(pb) && !pb.includes('color: "var(--sub)"'), (pb.match(/color: "var\(--sub\)"/g) ?? []).length);
+check("sp(3-6) 下の帯＝［下書き N 枠を確認・確定］の主のボタン 1 つ（btnPrimary56）・sticky・知らせの 1 行は確かめの窓だけ（★B-6）・★シフトの便 2（v6）: 数は期間ぜんぶ（planConfirmOpenOf）", pb.includes("{planConfirmOpenOf(confirmIds.length)}") && pb.includes("...t.btnPrimary56, opacity: confirmIds.length === 0") && (pb.match(/\{PLAN_CONFIRM_NOTE\}/g) ?? []).length === 1 && pb.includes('fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 14px" }}>{PLAN_CONFIRM_NOTE}') && pb.includes('position: "sticky"'));
+check("sp(3-14) ★B（相談役 12/17 20:36）: 中の番号の段が無い・前後の週は折らない・細い字と薄い字が無い・★シフトの便 2（v6）: 週の頭＝‹ 週の範囲 ›・今週・時刻を直す", !pb.includes("data-plan-steps") && !pb.includes("PLAN_STEPS") && (pb.match(/data-plan-(prev|next)="1"/g) ?? []).length === 2 && pb.includes('aria-label="前の週"') && pb.includes('aria-label="次の週"') && pb.includes("{planWeekRangeTextOf(days)}") && pb.includes('data-plan-thisweek="1">今週') && !/fontWeight: [1-5]00\b/.test(pb) && !pb.includes('color: "var(--sub)"'), (pb.match(/color: "var\(--sub\)"/g) ?? []).length);
 check("sp(3-7) ［直す］の窓＝時刻・相談は［出勤にする］（ask_in）", pb.includes('data-plan-edit-in="1">出勤にする') && pb.includes('mark: "ask_in"'));
-check("sp(3-8) 390＝7 日のチップとカード・1280＝表（同じ列の幅 108／118）", pb.includes("data-plan-chip") && pb.includes("data-plan-card") && pb.includes("width: 108 + 118 * 7") && pb.includes("@media (max-width: 899px)"));
+check("sp(3-8) ★シフトの便 2（v6）: 1280 も 390 も同じ表（名前の列は固定 sticky）・1280＝箱の幅に合わせる（名前 120・右端 110・日は残りを 7 等分・横送りなし）・390＝名前 82・日 92（3 日ぶん見える・今日の位置へ送るのは 390 だけ）・マスの高さ 66・前の 390 のチップとカードは無い", pb.includes("table-layout: fixed; width: 100%; min-width: ${120 + 96 * 7 + 110}px;") && pb.includes("if (!el || window.innerWidth >= 900) return;") && pb.includes(".nox-p6 .nox-p6-name { position: sticky; left: 0;") && pb.includes(".nox-p6 .nox-p6-name { width: 82px; min-width: 82px; max-width: 82px;") && pb.includes(".nox-p6 .nox-p6-day { width: 92px; min-width: 92px; }") && pb.includes("minHeight: 66") && pb.includes("@media (max-width: 899px)") && !pb.includes("data-plan-chip") && !pb.includes("data-plan-card"));
 check("sp(3-9) 印刷は小さい［この週を印刷］1 つ（紙の頁は残す）", (pb.match(/data-plan-print/g) ?? []).length === 1 && pb.includes("markPrintHrefOf(days[0], days[6], true, true)"));
-check("sp(3-10) 入口の 2 つは主のボタンの色（btnGold＝--primary-fill）・人の一覧（全員にチェック）", pb.includes("data-plan-entry={k}") && pb.includes("...t.btnGold, fontSize: 16") && pb.includes('type="checkbox" checked={!entryOff.has(p.id)}'));
+check("sp(3-10) 入口の 2 つは主のボタンの色（btnGold＝--primary-fill）・★シフトの便 2（v6 の E）: 人の一覧は最初は未選択・全員選択・「N 人選択・追加 N 枠」・除く物の 1 行", pb.includes("data-plan-entry={k}") && pb.includes("...t.btnGold, fontSize: 16, fontWeight: 800, minHeight: 48") && pb.includes("setEntry(k); setEntrySel(new Set());") && pb.includes("checked={on}") && pb.includes('data-plan-entry-all="1"') && pb.includes("{entryPicked.length} 人選択・追加 {entryN} 枠") && pb.includes("過去日・休業日・配置済み・× の枠は除いています。") && !pb.includes("entryOff"));
 check("sp(3-11) 字は下限以上（14px より小さい字が無い）", !/fontSize: (1[0-3](\.\d)?|[0-9])\b/.test(pb), (pb.match(/fontSize: \d+(\.\d)?/g) ?? []).filter((x) => Number(x.split(": ")[1]) < 14));
 check("sp(3-12) 読むのは店の行だけ（store_id）・印は shift_plan_marks・出勤不可は cast_unavailable_list", (pd.match(/\.eq\("store_id", storeId\)/g) ?? []).length >= 9 && pd.includes('from("shift_plan_marks")') && pd.includes('rpc("cast_unavailable_list"'));
 check("sp(3-13) 純関数は DB を知らない（import は special-day と half-hour と need-day（★シフトの便 1・12/18＝これも DB を知らない純関数）だけ）", (pl.match(/^import /gm) ?? []).length === 3 && pl.includes('from "@/lib/nox/shift/need-day"') && !/from "@\/lib\/supabase/.test(src("lib/nox/shift/need-day.ts")) && pl.includes('from "@/lib/nox/shift/special-day"') && pl.includes('from "@/lib/nox/shift/half-hour"'));
@@ -123,8 +123,8 @@ check("sp(3-15) 便 12（相談役 12/17 23:06）: 確定シフトの帯は開�
   && src("app/(manage)/master/system/page.tsx").includes("label: \"▰ 機密情報\""));
 
 // ★V（相談役 12/18 15:16・15:22）: 週の表の確定のマスの［直す］と［シフトから外す］
-check("sp(5-1) 確定の［直す］は今日（営業日）から先だけ・過ぎた日は出さない", placeFixedEditableOf("2026-12-19", "2026-12-19") && placeFixedEditableOf("2026-12-20", "2026-12-19") && !placeFixedEditableOf("2026-12-18", "2026-12-19")
-  && pb.includes('(c.state === "fixed" && placeFixedEditableOf(c.date, bizToday))'));
+check("sp(5-1) 確定の［直す］は今日（営業日）から先だけ・過ぎた日は出さない・★シフトの便 2: 確定のマスは押すと V の窓（今日から先だけ）", placeFixedEditableOf("2026-12-19", "2026-12-19") && placeFixedEditableOf("2026-12-20", "2026-12-19") && !placeFixedEditableOf("2026-12-18", "2026-12-19")
+  && pb.includes('if (c.state === "fixed") { if (placeFixedEditableOf(c.date, bizToday)) void openEdit(c); return; }') && pb.includes('c.state === "fixed" ? placeFixedEditableOf(c.date, bizToday)'));
 check("sp(5-2) 保存で確定が下書きに落ちない（確定は confirmed のまま時刻だけ）", planEditStatusOf("fixed") === "confirmed" && planEditStatusOf("proposed") === "proposed" && planEditStatusOf("draft") === "planned" && planEditStatusOf("ask") === "planned"
   && pb.includes("const status = planEditStatusOf(edit.state);") && !pb.includes('const status = edit.state === "proposed" ? "proposed" : "planned";'));
 { const rm = /async function removeFixed\(\) \{([\s\S]*?)\n  \}/.exec(pb)?.[1] ?? "";
@@ -133,7 +133,7 @@ check("sp(5-4) 勤怠の記録がある日・出勤の打刻がある日は［�
   && FIXED_NO_REMOVE_ATT === "勤怠の記録（遅刻・欠勤の連絡など）があるので外せません。" && FIXED_NO_REMOVE_PUNCH === "出勤の打刻があるので外せません。終わりの時刻は直せます。"
   && pb.includes('data-plan-fixed-block="1"') && pb.includes('fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: 0 }} data-plan-fixed-block'));
 check("sp(5-5) 確定の窓：［シフトから外す］は赤い枠・確かめの窓（○○ さんの M/D のシフトを外します。本人に知らせます。）", pb.includes('border: "2px solid var(--bad)", color: "var(--bad)" }} data-plan-fixed-remove="1">シフトから外す') && pl.includes("のシフトを外します。本人に知らせます。") && pb.includes("data-plan-fixed-ask"));
-check("sp(5-6) 確定のマスは灰の枠・薄くしない（opacity 1）・時刻を直したら本人に 1 通（shift_changed）", pb.includes('fixed: { bd: "#a8a49a"') && pb.includes('...(c.state === "fixed" ? { opacity: 1 } : {})') && pb.includes('kind: "shift_changed"'));
+check("sp(5-6) 確定のマスは薄くしない（opacity 1）・時刻を直したら本人に 1 通（shift_changed）・★シフトの便 2（v6）: 確定は緑の「● 確定」", pb.includes("textAlign: \"center\", lineHeight: 1.35, opacity: 1 }}") && pb.includes('final: { bg: "var(--success-soft)", fg: "var(--ok)" }') && !/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(pb) && pb.includes('kind: "shift_changed"'));
 check("sp(5-7) 確定シフトの［削除］も打刻の後の断りの字（has punch）", sb.includes('error.message.includes("has punch") ? "出勤の打刻があるので外せません。終わりの時刻は直せます。"'));
 
 // ★シフトの便 1（相談役 12/18 16:24 の 3）: 0351 の日ごとの上書きを読む純関数 1 本（needRowsForDayOf）を 3 か所に通す・上書きの行が無い日は今と同じ数
@@ -151,6 +151,68 @@ check("sp(5-7) 確定シフトの［削除］も打刻の後の断りの字（ha
     && days.filter((d) => d !== "2026-12-19").every((d) => needMaxForDayOf(d, needs, ov, specials) === old(d)));
   check("sp(6-3) 読む所 3 つが同じ 1 本を通す（plan.ts・mark.ts・shift-board の bandStatsOf）", src("lib/nox/shift/plan.ts").includes("need: needMaxForDayOf(date, needs, overrides, specials)") && src("lib/nox/shift/mark.ts").includes("need: needMaxForDayOf(date, needs, overrides, specials)")
     && sb.includes("return needRowsForDayOf(ymd, needs, needOverrides, specialDays).map((n) => {") && nd.includes("if (ov.length === 0) return needs.filter((n) => n.dow === dow);"));
+}
+
+// ★シフトの便 2（相談役 12/18 20:55 の 2・形の正＝v6・夜に作る順 A〜G）: 純関数（lib/nox/shift/plan-v6.ts）と画面の形
+{
+  const v6 = require("../lib/nox/shift/plan-v6") as typeof import("../lib/nox/shift/plan-v6");
+  const P = (from: string, to: string) => ({ from, to });
+  // A 期間の日数・月またぎ・週の分け方
+  check("sp(7-1) 期間の既定＝今月・来月・今日から 2 週間・前半・後半（月の末日 28〜31 日）", JSON.stringify(v6.planDefaultPeriodOf("2026-12-18")) === JSON.stringify(P("2026-12-01", "2026-12-31")) && JSON.stringify(v6.planPresetOf("next_month", "2026-12-18")) === JSON.stringify(P("2027-01-01", "2027-01-31"))
+    && JSON.stringify(v6.planPresetOf("next_month", "2027-01-31")) === JSON.stringify(P("2027-02-01", "2027-02-28")) && JSON.stringify(v6.planPresetOf("two_weeks", "2026-12-25")) === JSON.stringify(P("2026-12-25", "2027-01-07"))
+    && JSON.stringify(v6.planHalfOf(0, "2028-02-10")) === JSON.stringify(P("2028-02-01", "2028-02-15")) && JSON.stringify(v6.planHalfOf(1, "2028-02-10")) === JSON.stringify(P("2028-02-16", "2028-02-29")) && JSON.stringify(v6.planHalfOf(1, "2026-04-03")) === JSON.stringify(P("2026-04-16", "2026-04-30")));
+  check("sp(7-2) 期間の日数（両端を含む・月またぎ・うるう年）と確かめ（逆順・93 日より長い・字の形）", v6.planDaysOf("2026-12-25", "2027-01-07").length === 14 && v6.planDaysOf("2028-02-01", "2028-03-01").length === 30 && v6.planDaysOf("2026-12-01", "2026-12-31").length === 31
+    && v6.planPeriodErrOf(P("2026-12-10", "2026-12-01")) === "終了日を開始日より後にしてください。" && v6.planPeriodErrOf(P("2026-01-01", "2026-04-30")) === "期間は 93 日までにしてください。" && v6.planPeriodErrOf(P("2026-01-01", "2026-04-03")) === null && v6.planPeriodErrOf({ from: "", to: "2026-12-01" }) === "開始日と終了日を入れてください。");
+  const pm = P("2026-12-01", "2026-12-31");
+  const weeks: string[] = []; { let a = v6.planAnchorOf(pm, "2026-12-01"); for (let i = 0; i < 8; i++) { weeks.push(v6.mondayOf(a)); if (!v6.planCanStepOf(a, 1, pm)) break; a = v6.planStepOf(a, 1, pm, "2026-12-18"); } }
+  check("sp(7-3) 週の分け方＝月曜はじまりの 7 日・12 月は 5 週（11/30〜1/3）・前へ／次へは期間の外へ出ない・今週＝今日を含む週（今日が期間の外なら動かない）・開いた時は今日を含む週", JSON.stringify(weeks) === JSON.stringify(["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"])
+    && !v6.planCanStepOf("2026-12-01", -1, pm) && v6.planCanStepOf("2026-12-07", -1, pm) && !v6.planCanStepOf("2026-12-31", 1, pm) && v6.planStepOf("2026-12-03", -1, pm, "2026-12-18") === "2026-12-01"
+    && v6.planStepOf("2026-12-29", 1, pm, "2026-12-18") === "2026-12-31" && v6.planStepOf("2026-12-02", 0, pm, "2026-12-18") === "2026-12-18" && v6.planStepOf("2026-12-02", 0, pm, "2027-01-05") === "2026-12-02"
+    && v6.planAnchorOf(pm, "2026-12-18") === "2026-12-18" && v6.planAnchorOf(P("2027-01-01", "2027-01-31"), "2026-12-18") === "2027-01-01");
+  check("sp(7-4) 読む範囲＝期間の週の頭〜週の終わりと表示の月の和・URL の鍵（?pf=&pt=）・字", JSON.stringify(v6.planLoadRangeOf(pm, "2026-12-18")) === JSON.stringify(P("2026-11-30", "2027-01-03")) && JSON.stringify(v6.planLoadRangeOf(P("2026-12-25", "2027-01-07"), "2027-01-02")) === JSON.stringify(P("2026-12-21", "2027-01-31"))
+    && JSON.stringify(v6.planPeriodFromSearchOf("?tab=queue&pf=2026-12-01&pt=2026-12-31")) === JSON.stringify(pm) && v6.planPeriodFromSearchOf("?pf=2026-12-31&pt=2026-12-01") === null && v6.planPeriodFromSearchOf("?from=2026-12-01") === null
+    && v6.planPeriodTextOf(pm) === "2026年 12/1 〜 12/31" && v6.planWeekRangeTextOf(planWeekOf("2026-12-18")) === "12/14 〜 12/20");
+  // B 字と色
+  const cOf = (state: string, wish: unknown = null) => ({ castId: "c", date: "2026-12-20", state, wish, start: "20:00", end: "25:00", shiftId: "s", mark: null }) as unknown as Parameters<typeof v6.planToneOf>[0];
+  check("sp(7-5) 表の字（本人の確認待ちも「○ 下書き」＝DB は触らない）・色の組（金は使わない）・空きのマスの字・上段の 2 行目（赤「あと N」・緑「足りる」）", v6.PLACE_WORD6.proposed === "○ 下書き" && v6.PLACE_WORD6.draft === "○ 下書き" && v6.PLACE_WORD6.fixed === "● 確定" && v6.PLACE_WORD6.excluded === "× 外した"
+    && v6.planToneOf(cOf("proposed")) === "planned" && v6.planToneOf(cOf("fixed")) === "final" && v6.planToneOf(cOf("excluded")) === "cut" && v6.planToneOf(cOf("empty", { kind: "off", id: "w" })) === "rest" && v6.planToneOf(cOf("empty", { kind: "work", id: "w", start: "20:00", end: "25:00" })) === "asked"
+    && v6.planEmptyWordOf(cOf("empty")) === "＋" && v6.planEmptyWordOf(cOf("empty", { kind: "off", id: "w" })) === "休" && v6.planEmptyWordOf(cOf("empty", { kind: "work", id: "w", start: "20:00", end: "25:00" })) === "希望"
+    && JSON.stringify(v6.planCountSubOf(2, 4)) === JSON.stringify({ text: "あと 2", tone: "bad" }) && JSON.stringify(v6.planCountSubOf(4, 4)) === JSON.stringify({ text: "足りる", tone: "ok" }) && v6.planCountSubOf(1, null).tone === "none"
+    && v6.planCountTextOf(3, 4, false) === "3 / 4" && v6.planCountTextOf(3, null, false) === "3" && v6.planCountTextOf(0, null, true) === "休業" && !/#c9a|#d4af|#b8963/i.test(pb));
+  // C 戻す帯の対象
+  check("sp(7-6) 押すとすぐ × と 5 秒の戻す帯は下書き（相談・本人の確認待ちを含む）だけ・確定と空きと × は出さない・時刻を直すモードで窓を開けるマス", v6.planUndoableOf("draft") && v6.planUndoableOf("ask") && v6.planUndoableOf("proposed") && !v6.planUndoableOf("fixed") && !v6.planUndoableOf("empty") && !v6.planUndoableOf("excluded") && v6.PLAN_UNDO_MS === 5000
+    && v6.planEditableInModeOf("draft", "2026-12-01", "2026-12-18") && v6.planEditableInModeOf("fixed", "2026-12-18", "2026-12-18") && !v6.planEditableInModeOf("fixed", "2026-12-17", "2026-12-18") && !v6.planEditableInModeOf("empty", "2026-12-20", "2026-12-18") && !v6.planEditableInModeOf("excluded", "2026-12-20", "2026-12-18")
+    && v6.planUndoTextOf("ゆい", "2026-12-20") === "ゆい さんの 12/20 を外しました");
+  // F 数・足りない日
+  const cells = [
+    { castId: "a", date: "2026-11-30", state: "draft" }, { castId: "a", date: "2026-12-01", state: "draft", shiftId: "s1" }, { castId: "a", date: "2026-12-02", state: "fixed", shiftId: "s2" }, { castId: "b", date: "2026-12-02", state: "proposed", shiftId: "s3" },
+    { castId: "b", date: "2026-12-03", state: "excluded" }, { castId: "b", date: "2026-12-04", state: "ask", shiftId: "s4" }, { castId: "a", date: "2027-01-01", state: "draft", shiftId: "s5" }, { castId: "b", date: "2026-12-05", state: "empty" },
+  ] as unknown as Parameters<typeof v6.planPlacedCountOf>[0];
+  const need: Record<string, { have: number; need: number | null; closed: boolean }> = { "2026-12-17": { have: 1, need: 3, closed: false }, "2026-12-18": { have: 1, need: 3, closed: false }, "2026-12-19": { have: 3, need: 3, closed: false }, "2026-12-20": { have: 0, need: null, closed: true }, "2026-12-21": { have: 0, need: null, closed: false }, "2026-12-22": { have: 2, need: 4, closed: false } };
+  const short = v6.planShortDaysOf(P("2026-12-15", "2026-12-22"), "2026-12-18", (d) => need[d] ?? { have: 0, need: null, closed: false });
+  check("sp(7-7) 入れた数＝期間の中の下書き・相談・確認待ち・確定（× と空きと期間の外は数えない）・足りない日は今日から（休業と必要を決めていない日は数えない）・確定の窓の日ごとの下書き", v6.planPlacedCountOf(cells, pm) === 4
+    && JSON.stringify(short) === JSON.stringify([{ date: "2026-12-18", left: 2 }, { date: "2026-12-22", left: 2 }])
+    && JSON.stringify(v6.planDraftsByDayOf(cells, pm, new Set(["s1", "s3", "s5"]))) === JSON.stringify([{ date: "2026-12-01", castIds: ["a"] }, { date: "2026-12-02", castIds: ["b"] }]) && v6.planConfirmOpenOf(63) === "下書き 63 枠を確認・確定");
+  // G 右端
+  check("sp(7-8) 右端＝その月の出勤の日数（同じ日は 1 日・× と空きは数えない）とノルマ（あと N 日は赤・達成は緑・ノルマなし）・その月に効いているプランの行", v6.planMonthDaysOf("a", cells, "2026-12") === 2 && v6.planMonthDaysOf("b", cells, "2026-12") === 2
+    && JSON.stringify(v6.planNormTextOf(12, 16)) === JSON.stringify({ days: "12 日", norm: "ノルマ 16 日", sub: "あと 4 日", tone: "bad" }) && v6.planNormTextOf(16, 16).sub === "達成" && v6.planNormTextOf(3, null).norm === "ノルマなし" && v6.planNormTextOf(3, 0).tone === "none"
+    && v6.planIdForMonthOf([{ cast_id: "a", plan_id: "p1", valid_from: "2026-01-01", valid_to: "2026-11-30" }, { cast_id: "a", plan_id: "p2", valid_from: "2026-12-01", valid_to: null }, { cast_id: "b", plan_id: "p3", valid_from: null, valid_to: null }], "a", "2026-12-18") === "p2"
+    && v6.planIdForMonthOf([{ cast_id: "a", plan_id: "p1", valid_from: "2026-01-01", valid_to: "2026-11-30" }], "a", "2026-12-18") === null);
+  // 未提出
+  const periods = [{ start_date: "2026-12-01", end_date: "2026-12-15" }, { start_date: "2026-12-16", end_date: "2026-12-31" }];
+  const wd = [{ cast_id: "a", date: "2026-12-20" }, { cast_id: "b", date: "2026-12-03" }];
+  const wp = v6.planWishPeriodOf(periods, planWeekOf("2026-12-18"));
+  check("sp(7-9) 未提出は出している週を含む募集の期間で数える（週の頭を含む期間が先）・期間が無い週は出さない・休み希望だけの人は「休みのみ」", wp?.start_date === "2026-12-01" && v6.planWishPeriodOf(periods, planWeekOf("2027-01-12")) === null && v6.planWishPeriodOf(periods, planWeekOf("2026-11-30"))?.start_date === "2026-12-01" && v6.planWishPeriodOf(periods, planWeekOf("2026-11-25")) === null
+    && v6.planSubmitOf("a", wp, wd, false) === "not" && v6.planSubmitOf("b", wp, wd, false) === "submitted" && v6.planSubmitOf("a", wp, wd, true) === "off_only" && v6.planSubmitOf("a", null, wd, false) === null && v6.planSubmitOf("a", periods[1], wd, false) === "submitted");
+  check("sp(7-10) 純関数（plan-v6.ts）は DB を知らない（import は plan.ts の型と lib/nox/month の末日だけ・month.ts も DB を知らない）", (src("lib/nox/shift/plan-v6.ts").match(/^import /gm) ?? []).length === 2 && src("lib/nox/shift/plan-v6.ts").includes('import type { PlaceState, PlanCell } from "@/lib/nox/shift/plan";') && src("lib/nox/shift/plan-v6.ts").includes('import { monthLastDayOf } from "@/lib/nox/month";') && !/from "@\/lib\/supabase/.test(src("lib/nox/month.ts")));
+  // 画面の形
+  check("sp(7-11) A 期間の窓（今月・来月・今日から 2 週間・開始日・終了日・前半・後半・この期間で開く）・URL に ?pf=&pt=（shift-board が消す from／to と別の鍵）", pb.includes('data-plan-period-win="1"') && pb.includes("data-plan-preset={k}") && pb.includes('data-plan-pfrom="1"') && pb.includes('data-plan-pto="1"') && pb.includes('data-plan-half="0">前半 1〜15 日') && pb.includes('data-plan-half="1">後半 16 日〜末日') && pb.includes('data-plan-period-open="1">この期間で開く')
+    && pb.includes('q.set("pf", p.from); q.set("pt", p.to);') && !sb.includes('q.delete("pf")'));
+  check("sp(7-12) C 押す動き＝下書きは押すとすぐ ×（press の道は前のまま）と 5 秒の戻す帯（↶ 戻す）・確定は V の窓だけ・D 時刻を直す ⇄ 直すのを終わる", pb.includes("setTimeout(() => setUndo(null), PLAN_UNDO_MS)") && pb.includes('data-plan-undo-run="1">↶ 戻す') && pb.includes('{editMode ? "直すのを終わる" : "時刻を直す"}') && pb.includes("if (editMode) { if (planEditableInModeOf(c.state, c.date, bizToday)) void openEdit(c); return; }") && pb.includes('if (c && c.state === "excluded") { const ok = await press(c);'));
+  check("sp(7-13) F 下の数（入れた数・予想人件費は owner／manager だけで今ある forecastDay を読むだけ・足りない日の一覧）・確定は期間ぜんぶ（62 件ずつ・確かめの窓に日ごとの下書きと本日以降の不足日）", pb.includes('data-plan-placed="1">入れた数（期間ぜんぶ）') && pb.includes("if (!canSeeLabor || !data) return null;") && pb.includes("const f = forecastDay(list, comps);") && pb.includes('data-plan-short-win="1"') && pb.includes("const periodCells = useMemo(() => cells.filter((c) => c.date >= period.from && c.date <= period.to), [cells, period]);")
+    && pb.includes("const confirmIds = useMemo(() => planConfirmIdsOf(periodCells), [periodCells]);") && pb.includes("本日以降の不足日") && pb.includes('data-plan-run="1">{busy ? "処理中…" : "この期間の下書きを確定"}') && sb.includes("comps={comps} canSeeLabor={canSeeLabor}"));
+  check("sp(7-14) G 右端は読めた時だけ（normDays が null なら列ごと出さない）・ノルマの解決は resolveNormTargetsOf（cast_norms の当月＞プランの既定）・出勤日数の軸が OFF なら全員なし・未提出の赤は募集の期間（shift_periods を読むだけ）", pb.includes("const showNorm = !!data?.normDays;") && pd.includes("resolveNormTargetsOf(normTargetsOf(") && pd.includes("if (!axes.days) { normDays[id] = null; continue; }") && pd.includes('.from("shift_periods").select("start_date, end_date, status").eq("store_id", storeId)')
+    && pd.includes('.from("cast_norms").select("cast_id, days_target").eq("store_id", storeId).eq("period", normMonth)') && pb.includes("canSeeLabor ? month : null"));
 }
 
 if (fails.length) { console.error(`✗ verify:nox-shift-plan 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
