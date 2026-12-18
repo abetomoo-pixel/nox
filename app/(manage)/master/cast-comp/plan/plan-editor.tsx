@@ -1,4 +1,5 @@
 "use client";
+import { Message } from "@/components/ui/toast"; // ★見やすさ 2 の M: 保存の帯の赤い字
 import HelpQ from "@/components/nox/help/help-q"; // ★見やすさ 1 の後半: 長い説明は「ⓘ 説明」（番号なしの HelpQ＝店の画面で InfoTip を直に使わない e(7c)）
 import GroupedNumberInput from "@/components/ui/grouped-number-input"; // ★便 X13-G W-12 ④: 3 桁区切りの入力欄
 
@@ -766,7 +767,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
       {dockOn && (<>
         <div className="nox-plandock-sp" aria-hidden="true" />
         <div className="nox-plandock" data-plan-dock={dockDirty.length}>
-          <p>{draft.id === null ? "新しいプラン（まだ保存していません）" : `未保存 ${dockDirty.length} 節（${dockDirty.map((x) => x.sec).join("・")}）`}{dockErr && <span className="err" data-plan-dock-err="1">{dockErr}</span>}</p>
+          <div className="msg">{draft.id === null ? "新しいプラン（まだ保存していません）" : `未保存 ${dockDirty.length} 節（${dockDirty.map((x) => x.sec).join("・")}）`}{dockErr && <Message kind="error" className="err" style={{ marginTop: 4 }}>{dockErr}</Message>}{/* ★裁定281: 赤い字は共通の Message（f0 1 周目の messages の赤の直し） */}</div>
           <button type="button" style={{ ...t.btnGold }} data-plan-dock-save="1" onClick={() => void savePlan(dockSec!)}>このプランを保存</button>
         </div>
       </>)}

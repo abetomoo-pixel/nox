@@ -1982,4 +1982,4 @@ function NowrapArrow({ text }: { text: string }) {
 }
 
 /** ★見やすさ 2 の T（相談役 12/18 13:33）: 絞り込みの札（プラン・ノルマ・時給の段・ランク）の選んでいる物＝青の塗り＋白の太字（前は金の枠・選んでいない物は今の青い枠のまま） */
-const CHIP_ON = { border: "1px solid var(--primary)", color: "#fff", background: "var(--primary)", fontWeight: 800 } as const;
+const CHIP_ON = { border: "1px solid var(--primary-fill)", color: "#fff", background: "var(--primary-fill)", fontWeight: 800 } as const; // ★M-139: 白い字の青い地は --primary-fill

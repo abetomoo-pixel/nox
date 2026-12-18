@@ -3894,7 +3894,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 @media screen {
   .nox-tab-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #c62828; font-size: 14px; font-weight: 800; }
   .nox-tabcnt { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #c62828; color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; }
-  .nox-tile-badge { min-width: 24px; height: 24px; background: var(--primary, #1f6bd6); color: #fff; font-size: 14px; }
+  .nox-tile-badge { min-width: 24px; height: 24px; background: var(--primary-fill, #1f6bd6); color: #fff; font-size: 14px; }
   [data-pending-bell-count] { min-width: 20px !important; height: 20px !important; background: #c62828 !important; font-size: 14px !important; line-height: 20px !important; }
 }
 /* ★見やすさ 2 の R（相談役 12/18 13:26）: 「↻ もう一度」を折りたたみに（横に流さない・右で切れない）。押した時の動きとお金は触らない */
@@ -3961,11 +3961,11 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-nw { white-space: nowrap; }
 }
 /* ★見やすさ 2 の T の 3: 札（.nox-chip）の選んでいる物は、どの頁も青の塗り＋白の太字（シフトの「報告だけ」・本人の頁の「着く時刻」の札も同じ） */
-@media screen { .nox-chip.on { border-color: var(--primary); background: var(--primary); color: #fff; font-weight: 800; } }
+@media screen { .nox-chip.on { border-color: var(--primary-fill); background: var(--primary-fill); color: #fff; font-weight: 800; } } /* ★M-139: 白い字の青い地は --primary-fill（f0 1 周目の m139(2-2) の赤の直し） */
 /* ★見やすさ 2 の M（相談役 12/18 13:32）: 待遇プランの保存の帯（未保存がある時だけ・下に固定・.nox-paydone-bar と同じ置き方） */
 .nox-plandock { position: fixed; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 29; padding: 10px 12px; background: rgba(13, 13, 18, .96); border-top: 1.5px solid var(--line2); display: flex; align-items: center; gap: 12px; }
-.nox-plandock p { margin: 0; flex: 1; min-width: 0; font-size: 15px; font-weight: 800; color: var(--bad); }
-.nox-plandock p .err { display: block; font-size: 14px; font-weight: 700; margin-top: 2px; }
+.nox-plandock .msg { margin: 0; flex: 1; min-width: 0; font-size: 15px; font-weight: 800; color: var(--bad); }
+.nox-plandock .msg .err { display: block; font-size: 14px; font-weight: 700; margin-top: 2px; }
 .nox-plandock button { flex: 0 0 auto; min-height: 48px; font-size: 16px; font-weight: 800; }
 .nox-plandock-sp { height: 96px; }
 @media (min-width: 900px) { .nox-plandock { padding-left: calc(var(--nox-side-w, 240px) + 24px); } }
