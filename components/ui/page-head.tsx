@@ -29,11 +29,14 @@ export default function PageHead({
   desc?: string;
   right?: ReactNode;
 }) {
+  // ★見やすさ 2 の O（相談役 12/18 13:32 の案ア）: 「店舗設定 › シフトと打刻」のような道の字の頭は、題の上の小さい行（14px 以上）へ出し、題は最後の名前だけ
+  const cut = title.lastIndexOf(" › "); const crumb = cut > 0 ? title.slice(0, cut) : ""; const h1 = cut > 0 ? title.slice(cut + 3) : title;
   return (
     <div className="nox-pagehead">
       <div>
         <div className="eyebrow" aria-hidden="true">{eyebrow}</div>{/* ★裁定382（GV-B W-1）: 英字の飾りチップは廃止＝CSS で非表示（prop は互換） */}
-        <div className="nox-pagehead-titlerow"><h1>{title}</h1>{helpBtn && <HelpScreenBtn />}</div>
+        {crumb && <div className="nox-pagehead-crumb" data-head-crumb="1">{crumb} ›</div>}
+        <div className="nox-pagehead-titlerow" data-title-long={[...h1].length > 5 ? "1" : "0"}><h1>{h1}</h1>{helpBtn && <HelpScreenBtn />}</div>
         {desc && <p>{desc}</p>}
       </div>
       {right}

@@ -957,15 +957,15 @@ export default function CastsBoard({
           <SegSelect value={sortKey} onChange={(v) => setSortKey(v as "name" | "wage" | "rate")} options={[["name", "名前"], ["wage", "時給"], ["rate", "達成率"]] as const} ariaLabel="並び替え" />
           {planNames.length > 0 && (
             <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
-              {["", ...planNames].map((n) => <button key={n || "all"} type="button" className={`nox-chip${planFilter === n ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(planFilter === n ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface)" } : {}) }} onClick={() => setPlanFilter(n)}>{n || "全プラン"}</button>)}
+              {["", ...planNames].map((n) => <button key={n || "all"} type="button" className={`nox-chip${planFilter === n ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(planFilter === n ? CHIP_ON : {}) }} onClick={() => setPlanFilter(n)}>{n || "全プラン"}</button>)}
             </span>
           )}
           <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
-            {([["", "ノルマ: 全員"], ["done", "達成"], ["progress", "進行中"], ["behind", "未達"]] as const).map(([k, l]) => <button key={k || "all"} type="button" className={`nox-chip${normFilter === k ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(normFilter === k ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface)" } : {}) }} onClick={() => setNormFilter(k)}>{l}</button>)}
+            {([["", "ノルマ: 全員"], ["done", "達成"], ["progress", "進行中"], ["behind", "未達"]] as const).map(([k, l]) => <button key={k || "all"} type="button" className={`nox-chip${normFilter === k ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(normFilter === k ? CHIP_ON : {}) }} onClick={() => setNormFilter(k)}>{l}</button>)}
           </span>
           {wageTiers.length > 1 && (
             <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
-              {["", ...wageTiers.map(String)].map((w) => <button key={w || "all"} type="button" className={`nox-chip${wageFilter === w ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(wageFilter === w ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface)" } : {}) }} onClick={() => setWageFilter(w)}>{w ? `¥${Number(w).toLocaleString()}` : "時給: 全段"}</button>)}
+              {["", ...wageTiers.map(String)].map((w) => <button key={w || "all"} type="button" className={`nox-chip${wageFilter === w ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(wageFilter === w ? CHIP_ON : {}) }} onClick={() => setWageFilter(w)}>{w ? `¥${Number(w).toLocaleString()}` : "時給: 全段"}</button>)}
             </span>
           )}
         </div>
@@ -979,7 +979,7 @@ export default function CastsBoard({
               className="nox-chip"
               style={{
                 ...btnGhost, padding: "4px 12px", fontSize: 14,
-                ...(rankFilter === v ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface)" } : {}), /* ★#80 */
+                ...(rankFilter === v ? CHIP_ON : {}), /* ★#80 */
               }}
               onClick={() => setRankFilter(v as string)}>
               {label}
@@ -1137,11 +1137,11 @@ export default function CastsBoard({
                 <div className="cstat"><div className="l">今月指名</div><div className="v num">{nomTotal(c.id)}件</div></div>
                 <div className="cstat"><div className="l">今月出勤</div><div className="v num">{attDaysOf[c.id] ?? 0}日</div></div>
                 {(() => { const w = wageOf(c); return w ? (/* ★裁定374（GV-B W-4）: 今期の時給＝給与プレビューと同じ純関数・判定期間併記・保証中／体験入店の印 */
-                  <div className="cstat" data-w4-wage={w.hourly}><div className="l">今期の時給</div><div className="v num">¥{w.hourly.toLocaleString()}<small style={{ fontWeight: 400, fontSize: 14, marginLeft: 3 }}>{w.basis}</small></div>
+                  <div className="cstat wide" data-w4-wage={w.hourly}><div className="l">今期の時給</div><div className="v num">¥{w.hourly.toLocaleString()}<small style={{ fontWeight: 400, fontSize: 14, marginLeft: 3 }}>{w.basis}</small></div>
                     <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.periodLabel}{w.guarantee && !w.now ? <span className="nox-stpill warn" style={{ marginLeft: 4 }}>保証中</span> : null}{w.trial ? <span className="nox-stpill" style={{ marginLeft: 4 }}>体験入店</span> : null}</div>
-                    {w.forecast ? <div data-wage-forecast="1" style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}>{w.forecast.main}</b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{w.forecast.next}</span>}</div>
+                    {w.forecast ? <div data-wage-forecast="1" style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}><NowrapArrow text={w.forecast.main} /></b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1"><span className="nox-nw">{w.forecast.next}</span></span>}</div>
                       : w.basisLine && <div data-wage-basis="1" style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.basisLine}</div>}{/* ★便 X13-H H-8: 根拠 1 行・★裁定501-7: 見込みがあれば額を主に */}</div>
-                ) : (w4StoreId && c.store_id !== w4StoreId ? <div className="cstat" data-w4-other-store="1"><div className="l">今期の時給</div><div style={{ fontSize: 14, color: "var(--v2-muted)" }}>時給・ノルマは店を選ぶと出ます</div></div> : null); })()}{/* ★門 16（328）: 読んだ店と違う店のキャストは黙って空にしない */}
+                ) : (w4StoreId && c.store_id !== w4StoreId ? <div className="cstat wide" data-w4-other-store="1"><div className="l">今期の時給</div><div style={{ fontSize: 14, color: "var(--v2-muted)" }}>時給・ノルマは店を選ぶと出ます</div></div> : null); })()}{/* ★門 16（328）: 読んだ店と違う店のキャストは黙って空にしない */}
               </div>
               {(() => { const axes = normAxesOfCast(c); return axes.length > 0 ? (/* ★裁定374: ノルマ達成状況＝採用軸ごとの 実績／目標＋進捗バー（/mine と同値） */
                 <div className="nox-w4norm" data-w4-norm={normStatusOf(c)} style={{ marginTop: 8, display: "grid", gap: 4 }}>
@@ -1303,7 +1303,7 @@ export default function CastsBoard({
                   <div className="nox-frow" data-w4-detail="wage">
                     <span className="k">今期の時給</span>
                     <span className="v"><b className="num">¥{w.hourly.toLocaleString()}</b> <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.basis}・{w.periodLabel}</span>{w.guarantee && !w.now ? <span className="nox-stpill warn" style={{ marginLeft: 6 }}>保証中</span> : null}{w.trial ? <span className="nox-stpill" style={{ marginLeft: 6 }}>体験入店</span> : null}
-                      {w.forecast ? <span data-wage-forecast="1" style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}>{w.forecast.main}</b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{w.forecast.next}</span>}</span>
+                      {w.forecast ? <span data-wage-forecast="1" style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}><NowrapArrow text={w.forecast.main} /></b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1"><span className="nox-nw">{w.forecast.next}</span></span>}</span>
                         : w.basisLine && <span data-wage-basis="1" style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>{w.basisLine}</span>}{/* ★裁定501-7 */}{/* ★便 X13-H H-8: 根拠 1 行 */}</span>
                   </div>
                 )}
@@ -1974,3 +1974,12 @@ function RegisterForm({
     </div>
   );
 }
+
+/** ★見やすさ 2 の T（相談役 12/18 13:33）: 見込みの字「売上 ¥… → 時給 ¥…（N 段）」を、言葉と金額の途中で折らない（かたまりごとに nowrap・折るのは「→」の前だけ）。字は 1 字も変えない */
+function NowrapArrow({ text }: { text: string }) {
+  const parts = text.split(" → ");
+  return <>{parts.map((p, i) => <span key={i}>{i > 0 && " "}<span className="nox-nw">{i > 0 ? "→ " : ""}{p}</span></span>)}</>;
+}
+
+/** ★見やすさ 2 の T（相談役 12/18 13:33）: 絞り込みの札（プラン・ノルマ・時給の段・ランク）の選んでいる物＝青の塗り＋白の太字（前は金の枠・選んでいない物は今の青い枠のまま） */
+const CHIP_ON = { border: "1px solid var(--primary)", color: "#fff", background: "var(--primary)", fontWeight: 800 } as const;

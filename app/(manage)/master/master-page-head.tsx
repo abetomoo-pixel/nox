@@ -22,12 +22,15 @@ export default function MasterPageHead({ eyebrow, title, count, unit = "件", de
   /** 主アクション（例「＋ 商品を追加」）。★便 BTN（裁定242）: 見出しの下の中央の行（旧＝右端）。無いページは省略する。 */
   action?: React.ReactNode;
 }) {
+  // ★見やすさ 2 の O（相談役 12/18 13:32 の案ア）: 「店舗設定 › シフトと打刻」の道の字は題の上の小さい行へ・題は最後の名前だけ
+  const cut = title.lastIndexOf(" › "); const crumb = cut > 0 ? title.slice(0, cut) : ""; const h2 = cut > 0 ? title.slice(cut + 3) : title;
   return (
     <div className="nox-pthead">
       <div className="nox-pthead-main">
         {eyebrow && <div className="nox-pth-eye">{eyebrow}</div>}
-        <div className="title">
-          <h2>{title}</h2>
+        {crumb && <div className="nox-pagehead-crumb" data-head-crumb="1">{crumb} ›</div>}
+        <div className="title" data-title-long={[...h2].length > 5 ? "1" : "0"}>
+          <h2>{h2}</h2>
           {count !== undefined && <span className="nox-countbadge" style={t.num}>{count}{unit}</span>}
           <HelpScreenBtn />
         </div>

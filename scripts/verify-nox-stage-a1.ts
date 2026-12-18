@@ -68,7 +68,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
     planCreateSectionOf({ base: true, backs: true, slides: true }) === "基本給・保証" && planCreateSectionOf({ base: false, backs: true, slides: true }) === "各種バック"
     && planCreateSectionOf({ base: false, backs: false, slides: true }) === "スライド" && planCreateSectionOf({ base: false, backs: false, slides: false }) === null);
   check("a(4-2) 文言: 誘導は節の名前で・作る前の保存は同じ節を名指し",
-    planCreateGuideOf("各種バック").includes("「各種バックを保存」") && planCreateGuideOf("基本給・保証").includes("「基本給・保証を保存」") && planSaveFirstOf("各種バック").includes("各種バックの保存"));
+    planCreateGuideOf("各種バック").includes("「このプランを保存」") && planCreateGuideOf("各種バック").includes("各種バックの欄と一緒に") && planCreateGuideOf("基本給・保証").includes("基本給・保証の欄と一緒に") && planSaveFirstOf("各種バック").includes("各種バックの欄と一緒") /* ★見やすさ 2 の M（12/18）: 節の保存は下の帯［このプランを保存］1 つ＝字を張り替えた */);
   check("a(4-3) plan-editor: creatable＝createSection・各種バック／スライドの節に新規のときだけプラン名の欄・set_comp_plan の引数は不変（p_base: draft.base）",
     (pe.match(/const creatable = section === createSection;/g) ?? []).length === 2 && pe.includes('data-plan-create-name="各種バック"') && pe.includes('data-plan-create-name="スライド"')
     && pe.includes("p_id: draft.id, p_store_id: storeId, p_name: draft.name, p_base: draft.base,") && pe.includes("{planCreateGuideOf(createSection)}"));

@@ -12,8 +12,8 @@ export function planCreateSectionOf(on: { base: boolean; backs: boolean; slides:
 
 /** 新規プランの誘導の 1 文 */
 export const planCreateGuideOf = (sec: PlanCreateSection | null): string =>
-  sec ? `プラン名を入力して「${sec}を保存」を押すとプランが作成されます（他の節はその後に保存できます）。` : "この店の報酬制度では、ここから新しいプランを作れません（店舗設定 › 給与 の報酬制度を確かめてください）。";
+  sec ? `プラン名を入力して、下の「このプランを保存」を押すとプランが作成されます（${sec}の欄と一緒に保存します）。` /* ★見やすさ 2 の M（12/18 13:32）: 節の保存は下の帯 1 つ */ : "この店の報酬制度では、ここから新しいプランを作れません（店舗設定 › 給与 の報酬制度を確かめてください）。";
 
 /** 作る前にほかの節を保存しようとしたときの文 */
 export const planSaveFirstOf = (sec: PlanCreateSection | null): string =>
-  `先にプランを保存してください（${sec ?? "基本給・保証"}の保存でプランが作成されます）`;
+  `先にプランを保存してください（下の「このプランを保存」でプランが作成されます・${sec ?? "基本給・保証"}の欄と一緒）`;

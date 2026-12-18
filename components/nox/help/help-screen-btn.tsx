@@ -24,6 +24,17 @@ export const HELP_SCREEN_BTN_CSS = `
 .nox-help-screen-slot.block { display: flex; width: 100%; }
 .nox-help-screen-slot.block:has(button) { margin: 0 0 12px; }
 .nox-help-screen-slot.block .nox-help-screen-btn { width: 100%; justify-content: center; min-height: 48px; font-size: 15px; }
+.nox-help-screen-btn .hl, .nox-help-screen-btn .hs { display: none; }
+/* ★見やすさ 2 の O（相談役 12/18 12:04・13:32）: 頁の頭（PageHead・MasterPageHead・レジ）の題の行では、題の右の端に枠の無い金の字「（本の印）使い方・よくある質問 ›」・押せる高さ 44。
+   390 で題が 6 字以上（data-title-long）の時は「使い方 ›」に短くする。字の中身（画面の名前の入った字）は aria-label に残す */
+.nox-pagehead-titlerow .nox-help-screen-slot, .nox-pthead .title .nox-help-screen-slot { margin-left: auto; flex: 0 0 auto; }
+.nox-pagehead-titlerow .nox-help-screen-btn, .nox-pthead .title .nox-help-screen-btn { border-color: transparent; min-height: 44px; padding: 0 2px 0 6px; }
+.nox-pagehead-titlerow .nox-help-screen-btn .lb, .nox-pthead .title .nox-help-screen-btn .lb { display: none; }
+.nox-pagehead-titlerow .nox-help-screen-btn .hl, .nox-pthead .title .nox-help-screen-btn .hl { display: inline; }
+@media (max-width: 600px) {
+  [data-title-long="1"] .nox-help-screen-btn .hl { display: none !important; }
+  [data-title-long="1"] .nox-help-screen-btn .hs { display: inline !important; }
+}
 `;
 
 const kioskNow = (el: Element | null) => window.location.pathname.startsWith("/kiosk") || !!el?.closest('[data-kiosk-person="1"]');
@@ -49,8 +60,8 @@ export default function HelpScreenBtn({ variant = "inline" }: { variant?: "inlin
     <span ref={ref} className={"nox-help-screen-slot" + (variant === "block" ? " block" : "")} data-help-screen-slot={variant}>
       <style dangerouslySetInnerHTML={{ __html: HELP_SCREEN_BTN_CSS }} />
       {st && (
-        <button type="button" className="nox-help-screen-btn" aria-haspopup="dialog" onClick={() => setOpen(fromNow(path) ?? path)} data-help-screen-btn={path}>
-          <svg className="bk" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 3.5c2.2-.6 4.4-.4 6.5.9v10.2c-2.1-1.3-4.3-1.5-6.5-.9z M15.5 3.5c-2.2-.6-4.4-.4-6.5.9v10.2c2.1-1.3 4.3-1.5 6.5-.9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>{st.label}<span className="gt" aria-hidden="true">›</span>
+        <button type="button" className="nox-help-screen-btn" aria-haspopup="dialog" aria-label={st.label} onClick={() => setOpen(fromNow(path) ?? path)} data-help-screen-btn={path}>
+          <svg className="bk" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 3.5c2.2-.6 4.4-.4 6.5.9v10.2c-2.1-1.3-4.3-1.5-6.5-.9z M15.5 3.5c-2.2-.6-4.4-.4-6.5.9v10.2c2.1-1.3 4.3-1.5 6.5-.9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg><span className="lb">{st.label}</span><span className="hl" aria-hidden="true">使い方・よくある質問</span><span className="hs" aria-hidden="true">使い方</span><span className="gt" aria-hidden="true">›</span>
         </button>
       )}
       {st && open && <HelpScreenWin menu={st.menu} from={open} picks={st.picks} anon={helpScreenAnonOf(open)} onClose={() => setOpen(null)} />}

@@ -1375,31 +1375,40 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           ★「カレンダー」→「仮シフト」に改名（充足管理の面という位置づけを名前で示す）。
             内部識別子 "calendar" は据え置き。 */}
       {/* ★C層② H3: 対象切替（モック v4.1 73-79 行「確定シフト｜スタッフ」）。flag off では描かない。 */}
-      {staffFlag && (
-        <div className="nox-seg" style={{ display: "inline-flex", marginBottom: 8 }}>
-          {([["cast", "キャスト"], ["staff", "スタッフ"]] as const).map(([k, label]) => (
-            <button key={k} type="button" className={target === k ? "on" : ""} onClick={() => { setDayModal(""); setTarget(k); }}>{label}</button>
-          ))}
-        </div>
-      )}
       {staffFlag && target === "staff" ? (
-        <StaffShiftBoard storeId={storeId} role={role} cutoff={cutoff} />
+        <><div className="nox-headrow2" data-head-row2="1">{staffFlag && (/* ★見やすさ 2 の O（相談役 12/18 12:04・13:01）: 対象の切り替え（キャスト／スタッフ）はタブの行の左の「キャスト ▾」（前は上の 2 つの切り替え）。選んだ時の動きは同じ（setDayModal("")・setTarget） */
+        <label className="nox-target-pick" data-shift-target={target}><span className="sr">対象</span>
+          <select value={target} aria-label="対象（キャスト／スタッフ）" onChange={(e) => { setDayModal(""); setTarget(e.target.value as "cast" | "staff"); }}>
+            {([["cast", "キャスト"], ["staff", "スタッフ"]] as const).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </label>
+      )}</div>
+        <StaffShiftBoard storeId={storeId} role={role} cutoff={cutoff} /></>
       ) : (<>
       {/* ★裁定274（R15・2026-09-18）: 5 タブ→3 タブ（今日／作る＝[作成|仮シフト]／確定＝[承認待ち|確定シフト]）。
           旧 5 キー（today／queue／build／calendar／roster）は state・setTab・各パネルの分岐とも据え置き＝lib/nox/shift/tabs.ts で写像
           （他所からの setTab("queue") 等の深リンクは不変）。語は 3 語固定（公開／承認／確定）。 */}
+      <div className="nox-headrow2 nox-shift-row2" data-head-row2="1">
+      {staffFlag && (/* ★見やすさ 2 の O（相談役 12/18 12:04・13:01）: 対象の切り替え（キャスト／スタッフ）はタブの行の左の「キャスト ▾」（前は上の 2 つの切り替え）。選んだ時の動きは同じ（setDayModal("")・setTarget） */
+        <label className="nox-target-pick" data-shift-target={target}><span className="sr">対象</span>
+          <select value={target} aria-label="対象（キャスト／スタッフ）" onChange={(e) => { setDayModal(""); setTarget(e.target.value as "cast" | "staff"); }}>
+            {([["cast", "キャスト"], ["staff", "スタッフ"]] as const).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </label>
+      )}
       <nav className="nox-subnav">
         {SHIFT_VIEWS.map(([v, label]) => (
           <button key={v} className={viewOfTab(tab) === v ? "on" : ""} onClick={() => { setDayModal(""); setTab(tabOfView(v, tab)); }}>
             {/* ★SC-8 ⑦: today だけラベルを選択日に追従させる（key は "today" のまま＝裁定44）。 */}
             {v === "today" ? tdLabel : label}
-            {/* ★v4.1 H2: 件数は丸数字（①〜⑳・モック「承認待ち ④」逐語）。21 件以上は素の数字にフォールバック。承認待ちは「確定」タブの中＝バッジはそこに */}
+            {/* ★見やすさ 2 の Q（12/18 12:06）: 丸数字をやめ、ふつうの数字を赤い丸に（元＝★v4.1 H2 の丸数字）。承認待ちは「確定」タブの中＝バッジはそこに */}
             {v === "make" && wishes.length > 0 && (
-              <span className="nox-tabcnt num">{wishes.length <= 20 ? String.fromCodePoint(0x2460 + wishes.length - 1) : wishes.length}</span>
+              <span className="nox-tabcnt num">{wishes.length}</span>
             )}
           </button>
         ))}
       </nav>
+      </div>
       {/* ★裁定589-g（12/7 夜・R2a）: 束 H の赤い帯（全タブの上）と、確定の時に聞く窓は外した＝公開の段が無い */}
       {/* ★裁定406（便 SH-UI-b）→★裁定589（12/7 夜・R2a）: 「シフト作成」＝手順 2 段（①提出一覧 ②シフト配置）。旧 calendar（仮シフト）は ② の中。今日・確定シフトは手順を出さない。店が決める店は ② だけ＝手順の列を出さない */}
       {viewOfTab(tab) === "make" && makeStepsOf(storeDecides).length > 1 && (

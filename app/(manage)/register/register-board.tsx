@@ -415,6 +415,7 @@ export default function RegisterBoard({
   // 段R2: 伝票詳細の3タブ（注文／指名・席／会計）＝現行カード縦積みの収容先を切り替えるだけ。
   //   ★どのカードも中身・RPC・引数は1文字も変えていない（表示位置だけの再配置）。
   const [dtab, setDtab] = useState<"order" | "nom" | "pay">("order");
+  const [againOpenId, setAgainOpenId] = useState<string | null>(null); // ★見やすさ 2 の R（相談役 12/18 13:26）: 「↻ もう一度」を開いている伝票の id（始めは閉じる・別の伝票や頁を移ると閉じる）
   const [headVw, setHeadVw] = useState(1280); // ★門 7: 頭のキャストの行の幅（1 行に入らない時は「ほか N」）
   useEffect(() => { const f = () => setHeadVw(window.innerWidth); f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   // ★0152（裁定298／299）: 紹介の入口（紹介者 picker・method・率／額・負担・メモ）。p_idem_key は client で uuid を生成（規約 9 と同列）
@@ -2262,11 +2263,29 @@ export default function RegisterBoard({
     // E8-1b F6: nox-printpage＝簡易領収書の印刷隔離（.nox-print 以外は印刷時に落ちる・E5b 機構の流用）
     <div className="nox-printpage nox-mv1">
       {/* ★見やすさ 1（相談役 12/18 04:15 の 1・見-5）: レジの題「レジ・卓席管理」（予約のタブの時も同じ題）。横にヘルプのボタン（便 11 の形・前は卓の段の右の末に置いていた物を題の横へ） */}
-      <div className="nox-pagehead" data-register-title="1"><div><div className="nox-pagehead-titlerow"><h1>レジ・卓席管理</h1><span data-help-floor="1"><HelpScreenBtn /></span>{showReserve && (tab === "reserve" ? (
+      <div className="nox-pagehead" data-register-title="1"><div><div className="nox-pagehead-titlerow" data-title-long="1"><h1>レジ・卓席管理</h1><span data-help-floor="1"><HelpScreenBtn /></span></div></div></div>
+      {/* ★見やすさ 2 の O（相談役 12/18 13:32）: 2 行目＝席種のタブ（左）と［予約 N］／［‹ 卓席へ戻る］（右の端）。席種のタブは前は卓の段の中（中央）にあった＝頭の 2 行目へ上げた（押した時の動きは同じ） */}
+      {((tab !== "reserve" && seatTabs.length > 0) || showReserve) && (
+        <div className="nox-headrow2" data-head-row2="1">
+          {tab !== "reserve" && seatTabs.length > 0 && (
+            <div className="nox-seg nox-seattabs" role="tablist" aria-label="席種" data-seat-tabs="1"
+              style={{ width: "fit-content", maxWidth: "100%", margin: 0, overflowX: "auto", overflowY: "hidden" }}>
+              {seatTabs.map((tb) => (
+                <button key={tb.key} type="button" role="tab" aria-selected={seatTabNow === tb.key} data-seat-tab={tb.key}
+                  className={seatTabNow === tb.key ? "on" : undefined}
+                  onClick={() => pickSeatTab(tb.key)}>{/* ★12/2（相談役 17:03）: 字と余白は globals.css の .nox-seattabs（幅 480 以下は詰める） */}
+                  {tb.label} <span className="num">{tb.used} / {tb.total}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <span className="nox-headrow2-r">{showReserve && (tab === "reserve" ? (
         <button type="button" className="nox-rsvbtn" data-rsv-back="1" onClick={() => { setTab("tables"); setReservePrefillSeat(null); void loadOpenMap(); }}>‹ 卓席へ戻る</button>
       ) : (
         <button type="button" className="nox-rsvbtn" data-rsv-btn={rsvToday ?? 0} onClick={() => setTab("reserve")}>予約{rsvToday ? <span className="num"> {rsvToday}</span> : null}</button>
-      ))}</div></div></div>
+      ))}</span>
+        </div>
+      )}
       {/* ★見やすさ 1 の後半（相談役 12/18 10:02 の C・10:05 の Agoora の決め）: 大きいタブ「卓席・会計｜予約」をやめ、題の横の小さい［予約］（今日の予約が N 件なら「予約 N」）。予約の中では［‹ 卓席へ戻る］（前のタブの「卓席・会計」と同じ動き＝openMap を読み直す）。出す役は今のタブと同じ showReserve */}
 
       {tab === "reserve" && showReserve ? (
@@ -2304,27 +2323,6 @@ export default function RegisterBoard({
             </div>
           </div>
           ); })()}
-          {/* ★116-UI（D2・設計ロック §2）: 料金区分セレクタ。active 1件以上の店のみ表示・既定=sort 最小・
-              「指定なし」なし。区分は開栓時に凍結（mig0128）＝あとから変更不可。 */}
-          {openCats.length >= 1 && orderOnly && (/* ★0231（相談役 11/27 12:10）（12:35 の 2）: 段階 1 は選ばせない＝サーバがレジの初めの区分（defaultOpenCategoryOf と同じ）を選ぶ・案内だけ */
-            <p data-order-only-cat="1" style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: {openCats.find((c) => c.id === defaultOpenCategoryOf(openCats))?.name ?? "区分なし（ふつうの料金）"}</p>
-          )}
-          {openCats.length >= 1 && !orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 の子に料金区分を選ばせない */
-            <label style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 20 }}>
-              料金区分<HelpQ spot="open.category" />{/* ★字の便 2（#4）: NX-0422 */}
-              <select
-                value={openCatSel} onChange={(e) => setOpenCatSel(e.target.value)}
-                style={{ ...t.input, fontSize: 15, width: "100%", maxWidth: 360, display: "block", marginTop: 8 }}
-              >
-                {mig0210On() && openCats.some((c) => c.first_visit) && !openCats.some((c) => !c.first_visit) && <option value="">区分なし（ふつうの料金）</option>}
-                {openCats.map((c) => <option key={c.id} value={c.id}>{c.name}{mig0210On() && c.first_visit ? "（初回料金）" : ""}</option>)}
-              </select>
-              {mig0210On() && (() => { // ★0210: 来店の記録がある客で初回＝注意 1 行（止めない）
-                const note = visitNoteOf({ categoryFirstVisit: !!openCats.find((c) => c.id === openCatSel)?.first_visit, lastVisitAt: openCustLastVisit });
-                return note ? <span data-first-visit-note="1" title={note} style={{ fontSize: 14, color: "var(--ink)", fontWeight: 800, display: "block", marginTop: 6 }}>{OPEN_VISITED_STATE}</span> : null; /* ★字の便 2（#4）: 注意の文を状態「来店の記録あり」に縮める（濃く） */
-              })()}
-            </label>
-          )}
           {/* ★便 GV-C C-2（352 追補1）: お客様（任意）＝既存客優先・新規登録可・検索（377 の共通モーダル）。352 の既定（人数ステッパー・ルールの横並び・中央の開卓ボタン）は不変 */}
           <div style={{ marginBottom: 20 }} data-open-cust="1">
             <span style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 10 }}>お客様{orderOnly && <HelpQ spot="open.nom_stage1" />}</span>{/* ★字の便 2（#6・#7）: （任意）を消す・段階 1 の指名の案内は［？］（NX-0424） */}
@@ -2332,27 +2330,59 @@ export default function RegisterBoard({
               {openCust ? (
                 <>
                   {openCustList.map((c, i) => ( /* ★お客様 2 人以上（12/12 20:25）: 札で並べ 1 人ずつ外す・1 人目を外すと 2 人目が繰り上がる */
-                    <span key={c.id} data-open-cust-chip={i + 1} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                      <span className="nox-custchip on" style={{ fontSize: 14 }}>{c.name}</span>
-                      {i === 0 && <button type="button" style={btnLight} disabled={openBusy} onClick={() => { setOpenCustAddMode(false); setOpenCustPick(true); }}>変更</button>}
-                      <button type="button" style={btnLight} disabled={openBusy} data-open-cust-remove={i + 1} onClick={() => { const next = removeOpenCustOf(openCustList, c.id); setOpenCustList(next); if (next.length === 0) { setOpenSeatNoms([]); setOpenCustTantou([]); } }}>{OPEN_CUST_REMOVE_LABEL}</button>
+                    <span key={c.id} data-open-cust-chip={i + 1} className="nox-ochip">{/* ★見やすさ 2 の B（12/18）: 札＝名前と ✕（外す）を 1 つの枠に・1 人目の「変更」は札の中の小さい字 */}
+                      <span className="nm">{c.name}</span>
+                      {i === 0 && <button type="button" className="nox-ochip-chg" disabled={openBusy} onClick={() => { setOpenCustAddMode(false); setOpenCustPick(true); }}>変更</button>}
+                      <button type="button" className="nox-ochip-x" aria-label={`${c.name} を${OPEN_CUST_REMOVE_LABEL}`} disabled={openBusy} data-open-cust-remove={i + 1} onClick={() => { const next = removeOpenCustOf(openCustList, c.id); setOpenCustList(next); if (next.length === 0) { setOpenSeatNoms([]); setOpenCustTantou([]); } }}>{OPEN_CUST_REMOVE_LABEL}</button>
                     </span>
                   ))}
-                  <button type="button" style={btnLight} disabled={openBusy} data-open-cust-add="1" onClick={() => { setOpenCustAddMode(true); setOpenNomAt(null); setOpenCustPick(true); }}>{OPEN_CUST_ADD_LABEL}</button>
+                  <button type="button" className="nox-ochip-add" disabled={openBusy} data-open-cust-add="1" onClick={() => { setOpenCustAddMode(true); setOpenNomAt(null); setOpenCustPick(true); }}>{OPEN_CUST_ADD_LABEL}</button>
                 </>
               ) : (
-                <button type="button" style={{ ...btnLight, minHeight: 44, padding: "8px 16px", fontSize: 15 }} disabled={openBusy} onClick={() => { setOpenCustAddMode(false); setOpenCustPick(true); }}>お客様を選ぶ</button>
+                <button type="button" className="nox-ochip-add" disabled={openBusy} onClick={() => { setOpenCustAddMode(false); setOpenCustPick(true); }}>＋ お客様を選ぶ</button>
               )}
             </div>
             {/* ★裁定591（N-3）: お客様の下に「指名：あかり（本指名）」と「変更」（2 段目へ戻る）。段階 1（注文のみ）は 2 段目を出さず案内の 1 行（Q5） */}
             {openCust && openNominateShownOf({ orderOnly, hasCustomer: true }) && (
-              <div data-open-nom-summary={openSeatNoms.length} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8, fontSize: 14 }}>
+              <div data-open-nom-summary={openSeatNoms.length} className="nox-opennom">{/* ★見やすさ 2 の B（12/18）: 指名はお客様と別の段（見出し「指名キャスト」）・選ぶのは今の 2 段目（お客様が居る時だけ＝動きは今のまま） */}
+                <span className="lb">指名キャスト</span>
                 <span>指名：<b style={{ color: openSeatNoms.length ? "var(--champ)" : "var(--sub)" }}>{openSeatNoms.length ? openNomSummaryOf(openSeatNoms, (id) => casts.find((c) => c.id === id)?.name) : "なし"}</b></span>
-                <button type="button" style={btnLight} disabled={openBusy} data-open-nom-change="1" onClick={() => { setOpenCustAddMode(false); setOpenNomAt({ id: openCust.id, name: openCust.name, castIds: openCustTantou }); setOpenCustPick(true); }}>変更</button>
+                <button type="button" disabled={openBusy} data-open-nom-change="1" className="nox-ochip-chg" onClick={() => { setOpenCustAddMode(false); setOpenNomAt({ id: openCust.id, name: openCust.name, castIds: openCustTantou }); setOpenCustPick(true); }}>変更</button>
               </div>
             )}
             {openCust && openNominateShownOf({ orderOnly, hasCustomer: true }) && openHonSplitNoteShownOf(openSeatNoms) && <p data-open-hon-split="1" style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0", lineHeight: 1.6 }}>{OPEN_HON_SPLIT_NOTE}</p>}
           </div>
+          {/* ★見やすさ 2 の B（12/18）: 区分の段はお客様・指名の後（見本の ④）へ移した・中身と出す条件は同じ */}
+          {/* ★116-UI（D2・設計ロック §2）: 料金区分セレクタ。active 1件以上の店のみ表示・既定=sort 最小・
+              「指定なし」なし。区分は開栓時に凍結（mig0128）＝あとから変更不可。 */}
+          {openCats.length >= 1 && orderOnly && (/* ★0231（相談役 11/27 12:10）（12:35 の 2）: 段階 1 は選ばせない＝サーバがレジの初めの区分（defaultOpenCategoryOf と同じ）を選ぶ・案内だけ */
+            <p data-order-only-cat="1" style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 20px" }}>料金区分: {openCats.find((c) => c.id === defaultOpenCategoryOf(openCats))?.name ?? "区分なし（ふつうの料金）"}</p>
+          )}
+          {openCats.length >= 1 && !orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 の子に料金区分を選ばせない */
+            <div style={{ ...t.fieldLabel, fontSize: 15, display: "block", marginBottom: 20 }} data-open-cat="1">
+              料金区分<HelpQ spot="open.category" />{/* ★字の便 2（#4）: NX-0422 */}
+              {(() => { /* ★見やすさ 2 の B（相談役 12/18 13:32・見本_構成_1218 §3 ④）: 区分が 4 つまでは横並びの札（選んでいる物は青の地）・5 つ以上は今のプルダウン。選べる物と送る値（openCatSel）は同じ */
+                const opts = [...(mig0210On() && openCats.some((c) => c.first_visit) && !openCats.some((c) => !c.first_visit) ? [{ id: "", label: "区分なし（ふつうの料金）" }] : []), ...openCats.map((c) => ({ id: c.id, label: `${c.name}${mig0210On() && c.first_visit ? "（初回料金）" : ""}` }))];
+                return opts.length <= 4 ? (
+                  <span className="nox-seg nox-opencat-seg" role="radiogroup" aria-label="料金区分" data-open-cat-seg={opts.length}>
+                    {opts.map((o) => <button key={o.id || "none"} type="button" role="radio" aria-checked={openCatSel === o.id} className={openCatSel === o.id ? "on" : undefined} disabled={openBusy} onClick={() => setOpenCatSel(o.id)}>{o.label}</button>)}
+                  </span>
+                ) : (
+                <select
+                  value={openCatSel} onChange={(e) => setOpenCatSel(e.target.value)}
+                  style={{ ...t.input, fontSize: 15, width: "100%", maxWidth: 360, display: "block", marginTop: 8 }}
+                >
+                  {mig0210On() && openCats.some((c) => c.first_visit) && !openCats.some((c) => !c.first_visit) && <option value="">区分なし（ふつうの料金）</option>}
+                  {openCats.map((c) => <option key={c.id} value={c.id}>{c.name}{mig0210On() && c.first_visit ? "（初回料金）" : ""}</option>)}
+                </select>
+                );
+              })()}
+              {mig0210On() && (() => { // ★0210: 来店の記録がある客で初回＝注意 1 行（止めない）
+                const note = visitNoteOf({ categoryFirstVisit: !!openCats.find((c) => c.id === openCatSel)?.first_visit, lastVisitAt: openCustLastVisit });
+                return note ? <span data-first-visit-note="1" title={note} style={{ fontSize: 14, color: "var(--ink)", fontWeight: 800, display: "block", marginTop: 6 }}>{OPEN_VISITED_STATE}</span> : null; /* ★字の便 2（#4）: 注意の文を状態「来店の記録あり」に縮める（濃く） */
+              })()}
+            </div>
+          )}
           {/* R2-a（mig0098 R2-5）: 開卓時ルール選択（owner/manager・有効 set ルール2件以上の店のみ表示＝0〜1件は非表示）。選び直しは不可（void→再開卓）＝RPC 側の裁定どおり。
               ★裁定352 改訂: プルダウン廃止→横並びのセグメント（自動／各ルール名・選択中は金塗り・既定は自動） */}
           {isManagerUp && setRules.length >= 2 && (
@@ -2394,6 +2424,7 @@ export default function RegisterBoard({
             );
           })()}
           {/* ★裁定352 改訂: 主ボタン「開卓（セット開始）」を中央に大きく 1 つ（幅 100%・高さ 56px）。「予約を入れる」「やめる」はその下に小さく横並び（相席・予約の導線は不変） */}
+          <div className="nox-openfoot" data-open-foot="1">{/* ★見やすさ 2 の B（12/18・見本 ⑥）: 開卓のボタンとやめるは窓の下に固定（中を送っても見える） */}
           {spNote && <div className="nox-inset" role="alert" data-special-open-note="1" style={{ padding: "10px 14px", marginBottom: 12, fontSize: 14, fontWeight: 700, color: "var(--bad, #e55)" }}>{spNote}</div>}
           {spAsk ? (/* ★0201d（裁定478・文は相談役の固定）: 店長以上の問い＝臨時営業にするか → 料金の曜日 */
             <div className="nox-inset" data-special-open-ask={spAsk.step} style={{ padding: "12px 14px", marginBottom: 12, fontSize: 14, lineHeight: 1.7 }}>
@@ -2426,6 +2457,7 @@ export default function RegisterBoard({
             {/* ★見やすさ 1 の後半（10:05 の決め）: 開卓の窓の「予約を入れる」は外した（予約は題の横の［予約］から） */}
             <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer", color: "var(--sub)" }} disabled={openBusy}
               onClick={() => setOpenSeatTarget(null)} data-open-cancel="1">やめる</button>
+          </div>
           </div>
           </div>
         </Modal>
@@ -3667,22 +3699,22 @@ export default function RegisterBoard({
             const menu = check.ext_menu_snap ?? [];
             const curExt = rules0175On() ? extCurrentOf(menu, (check as { ext_rule_id?: string | null }).ext_rule_id ?? null, check.ext_min, check.ext_fee) : null; // ★連続便 3 追補 P-10: パターン名の併記
             return (
-              <span style={{ position: "relative", display: "inline-flex" }} data-ext-split="1">{/* ★見やすさ 1 の後半（10:36 の E）: 390 では ▾ の一覧を伝票の頭の幅いっぱいに（CSS） */}
-                <button type="button"
-                  style={{ ...btnLight, opacity: extDisabled ? 0.45 : 1,
-                    ...(menu.length >= 2 ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : {}) }}
+              <span className={`nox-extsplit${menu.length >= 2 ? " two" : ""}`} style={{ position: "relative" }} data-ext-split="1">{/* ★見やすさ 1 の後半（10:36 の E）: 390 では ▾ の一覧を伝票の頭の幅いっぱいに（CSS）
+                  ★見やすさ 2 の G（相談役 12/18 10:36・13:32＝見本_延長と保存_1218 の 延長_案）: 左＝1 行「延長 N 分 ¥…」＋下に小さく区分の名前（14）・右＝幅 64 の「変更 ▾」。押した時の動き（addExtension）と額の式は同じ */}
+                <button type="button" className="nox-extsplit-main"
+                  style={{ opacity: extDisabled ? 0.45 : 1 }}
                   disabled={extDisabled}
                   title={extDisabled ? "入金後は追加できません" : "延長料金を1回ぶん追加します"}
                   onClick={() => { setExtBarMenu(false); void addExtension(undefined, "bar"); }}>
-                  延長（{yen(check.ext_fee * (check.time_per === "person" ? (check.people ?? 1) : 1))} / {check.ext_min}分{curExt && menu.length >= 2 ? `・${curExt.label}` : ""}）
+                  <b className="num">延長 {check.ext_min} 分 {yen(check.ext_fee * (check.time_per === "person" ? (check.people ?? 1) : 1))}</b>
+                  {curExt && menu.length >= 2 && <small>{curExt.label}</small>}
                 </button>
                 {menu.length >= 2 && (
                   <>
-                    <button type="button" aria-label="延長メニューから選ぶ" aria-expanded={extBarMenu}
-                      style={{ ...btnLight, padding: "2px 8px", marginLeft: -1,
-                        borderTopLeftRadius: 0, borderBottomLeftRadius: 0, opacity: extDisabled ? 0.45 : 1 }}
+                    <button type="button" className="nox-extsplit-chg" aria-label="延長メニューから選ぶ" aria-expanded={extBarMenu}
+                      style={{ opacity: extDisabled ? 0.45 : 1 }}
                       disabled={extDisabled}
-                      onClick={() => setExtBarMenu((v) => !v)}>▾</button>
+                      onClick={() => setExtBarMenu((v) => !v)}>変更<span aria-hidden="true">▾</span></button>
                     {extBarMenu && mig0224On() && (/* ★0224（裁定508（提案））: 手動の店の ▾ も同じ並び（今の時間帯→時間帯なし→ほか）・見出し・時間帯・スクロール */
                       <span style={{ position: "absolute", top: "100%", right: 0, marginTop: 4, zIndex: 30,
                         display: "flex", flexDirection: "column", gap: 2, padding: 6,
@@ -4390,10 +4422,13 @@ export default function RegisterBoard({
             // ★便 GV-C C-6（GV-44）: この伝票の注文履歴（新しい順・重複除去・最大 8・セット等の料金行を除く・0 件なら節を出さない）。端末ローカルの履歴（recentIds）は使わない
             const recent = recentProductIdsOf(lines).map((id) => products.find((p) => p.id === id)).filter((p): p is Product => !!p);
             if (recent.length === 0) return null;
+            const againOpen = !!check && againOpenId === check.id;
             return (
-              <div className="nox-again" data-order-again="1">{/* ★見やすさ 1（★見-10・紙の勧め）: 分類の並びから外し、点線の枠の帯「↻ もう一度」に横 1 列の丸い札。中身と押した時の動きは今のまま（この伝票の注文の新しい順・8 つまで） */}
-                <div className="nox-again-h">↻ もう一度<small>（この伝票で頼んだ物）</small></div>
-                <div className="nox-again-row">
+              <div className="nox-again" data-order-again="1" data-again-open={againOpen ? "1" : "0"}>{/* ★見やすさ 1（★見-10・紙の勧め）: 分類の並びから外し、点線の枠の帯「↻ もう一度」。中身と押した時の動きは今のまま（この伝票の注文の新しい順・8 つまで）
+                  ★見やすさ 2 の R（相談役 12/18 13:26）: 折りたたみ＝閉じた時は 1 行（左に「↻ もう一度」と灰の丸の品の数・右の端に［開く］）・開くと品を折り返して全部出す（390 は 2 列の同じ幅・品名の下に額）・始めは閉じる */}
+                <div className="nox-again-h"><span className="t">↻ もう一度<span className="nox-again-n num" data-again-n={recent.length}>{recent.length}</span>{againOpen && <small>（この伝票で頼んだ物）</small>}</span>
+                  <button type="button" className="nox-again-tg" aria-expanded={againOpen} data-again-toggle="1" onClick={() => setAgainOpenId(againOpen ? null : (check?.id ?? null))}>{againOpen ? "閉じる" : "開く"}</button></div>
+                {againOpen && <div className="nox-again-row">
                   {recent.map((p) => {
                     const n = tb.badgeOf(p.id);
                     return (
@@ -4403,7 +4438,7 @@ export default function RegisterBoard({
                       </button>
                     );
                   })}
-                </div>
+                </div>}
               </div>
             );
           })()}
@@ -4924,18 +4959,7 @@ export default function RegisterBoard({
         {/* ★DP1 P2 b#9: フロアの卓グリッドはモック `.tables` の列数規約（8/4/2）へ＝`.floor` 修飾子。
             席選択モーダル（:1259）は素の .nox-seatgrid のまま＝狭い器に 8列を出さない。 */}
         {/* ★席種のタブ（Agoora 12/1 19:21）: 「すべて」＋その店にある席種・各タブに 使用中／全部（見出しと同じ数え方）。中央・「卓席・会計｜予約」と同じ .nox-seg・幅が足りなければ横に送る */}
-        {seatTabs.length > 0 && (
-          <div className="nox-seg nox-seattabs" role="tablist" aria-label="席種" data-seat-tabs="1"
-            style={{ width: "fit-content", maxWidth: "100%", margin: "0 auto 10px", overflowX: "auto", overflowY: "hidden" }}>
-            {seatTabs.map((tb) => (
-              <button key={tb.key} type="button" role="tab" aria-selected={seatTabNow === tb.key} data-seat-tab={tb.key}
-                className={seatTabNow === tb.key ? "on" : undefined}
-                onClick={() => pickSeatTab(tb.key)}>{/* ★12/2（相談役 17:03）: 字と余白は globals.css の .nox-seattabs（幅 480 以下は詰める） */}
-                {tb.label} <span className="num">{tb.used} / {tb.total}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {/* ★見やすさ 2 の O: 席種のタブは頭の 2 行目へ移した（data-head-row2） */}
         {/* ★v2（Agoora 12/1 19:26）: 「すべて」のタブ＝席種ごとの見出し（席種の名前＋使用中 n / m）で区切る・無い席種の見出しは出さない・タブの無い店と席種のタブは見出し無しの 1 群（今のまま）。
             ★タイルの中身は字下げを変えずに残した（明日の束との当たりを小さくする） */}
         {seatGroups.map((g, gi) => (

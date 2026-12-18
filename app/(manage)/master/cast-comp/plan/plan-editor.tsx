@@ -432,6 +432,18 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
 
   const PRESETS = ["ドリンクバック", "シャンパンバック", "ボトルバック"] as const;
 
+  // ★見やすさ 2 の M（相談役 12/18 13:32・紙 S2/作る順_見やすさ2_1218.md の M の節）: 4 つの節の保存は同じ savePlan（set_comp_plan を 1 回）＝下に固定の帯 1 つにまとめた。
+  //   未保存の節がある時（新しいプランは名前を入れた時）だけ出す。失敗した時は何も入らず、赤い字を帯と節の見出しの下の両方に出す
+  const DOCK_SECS: { sec: string; keys: (keyof Draft)[] }[] = [
+    { sec: "基本給・保証", keys: ["name", "base", "active"] },
+    { sec: "各種バック", keys: ["honBack", "jonaiBack", "dohanBack", "honMode", "honRate", "jonaiMode", "jonaiRate", ...PB_KEYS] },
+    { sec: "スライド", keys: ["salesSlide", "pointSlide", "slidePeriod", "slideApply", "slideBasis", "slideRankIds"] /* ★268（12/8 の下書き）: 判定基準・対象ランクも */ },
+    { sec: "ノルマ", keys: NORM_KEYS },
+  ];
+  const dockDirty = DOCK_SECS.filter((x) => dirty(x.keys));
+  const dockSec = draft.id === null ? createSection : dockDirty[0]?.sec ?? null;
+  const dockOn = isOwner && !!draft.name.trim() && !!dockSec && (draft.id === null || dockDirty.length > 0);
+  const dockErr = dockSec ? secErr[dockSec] : "";
   return (
     <div>
       {/* ★U-2 是正1: 未選択（新規）時の誘導（編集系タブ表示時のみ） */}
@@ -468,7 +480,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           <p data-hourly-after-save="1" style={{ margin: "10px 0 0", fontSize: 14, color: "var(--sub)", lineHeight: 1.6 }}>{HOURLY_AFTER_SAVE_JA}</p>
         )}
         {/* ★GV-63（便 P173）: 準備中チップ 3 つ（日給制・保証対象時間帯・保証判定単位）は撤去（押せないものを置かない＝教訓25） */}
-        <SecSave title="基本・保証" keys={["name", "base", "active"]} section="基本給・保証" />
+        {/* ★見やすさ 2 の M（相談役 12/18 13:32）: 節の［基本給・保証を保存］は外し、下に固定の帯［このプランを保存］へ（同じ savePlan を 1 回） */}
       </section>)}
 
       {/* ── ③ 歩合・バック ── */}
@@ -576,7 +588,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             return <CommissionTiersEditor planId={draft.id} tiers={pl?.commission_tiers} onErr={(m) => setSecErr((e) => ({ ...e, "各種バック": m }))} onSaved={async (m) => { setSecErr((e) => ({ ...e, "各種バック": "" })); setMsg(m); await reload(); }} />;
           })()}
         </div>
-        <SecSave title="歩合・バック" keys={["honBack", "jonaiBack", "dohanBack", "honMode", "honRate", "jonaiMode", "jonaiRate", ...PB_KEYS]} section="各種バック" />
+        {/* ★見やすさ 2 の M（相談役 12/18 13:32）: 節の［各種バックを保存］は外し、下に固定の帯［このプランを保存］へ（同じ savePlan を 1 回） */}
       </section>)}
 
       {/* ── ④ スライド・ポイント ── */}
@@ -714,7 +726,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
 
         </div>
-        <SecSave title="スライド・ポイント" keys={["salesSlide", "pointSlide", "slidePeriod", "slideApply", "slideBasis", "slideRankIds"] /* ★268（12/8 の下書き）: 判定基準・対象ランクも */} section="スライド" />
+        {/* ★見やすさ 2 の M（相談役 12/18 13:32）: 節の［スライドを保存］は外し、下に固定の帯［このプランを保存］へ（同じ savePlan を 1 回） */}
       </section>)}
 
       {/* ── ⑤ 達成ボーナス ── */}
@@ -749,8 +761,15 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
         {NORM_AXES.filter((k) => !normAxesOf(settings)[k]).length > 0 && (
           <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>採用していない軸（{NORM_AXES.filter((k) => !normAxesOf(settings)[k]).map((k) => NORM_AXIS_LABEL[k]).join("・")}）は「ノルマ設定（店）」で ON にすると入力できます。</p>
         )}
-        <SecSave title="ノルマ（プラン既定の目標）" keys={NORM_KEYS} section="ノルマ" />{/* ★67: この節にも保存（旧＝ボタンなし・「基本」の節が描かれない店では「基本」の保存の口が無かった） */}
+        {/* ★見やすさ 2 の M（相談役 12/18 13:32）: 節の［ノルマを保存］は外し、下に固定の帯［このプランを保存］へ（同じ savePlan を 1 回） */}{/* ★67: この節にも保存（旧＝ボタンなし・「基本」の節が描かれない店では「基本」の保存の口が無かった） */}
       </section>)}
+      {dockOn && (<>
+        <div className="nox-plandock-sp" aria-hidden="true" />
+        <div className="nox-plandock" data-plan-dock={dockDirty.length}>
+          <p>{draft.id === null ? "新しいプラン（まだ保存していません）" : `未保存 ${dockDirty.length} 節（${dockDirty.map((x) => x.sec).join("・")}）`}{dockErr && <span className="err" data-plan-dock-err="1">{dockErr}</span>}</p>
+          <button type="button" style={{ ...t.btnGold }} data-plan-dock-save="1" onClick={() => void savePlan(dockSec!)}>このプランを保存</button>
+        </div>
+      </>)}
     </div>
   );
 }
