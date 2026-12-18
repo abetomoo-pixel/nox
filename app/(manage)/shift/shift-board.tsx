@@ -696,7 +696,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const { error } = await supabase.rpc("shift_remove", { p_id: s.id });
     if (!error && s.status === "confirmed") void notifyCast(supabase, { castId: s.cast_id, kind: "shift_removed", body: shiftRemovedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); // ★便 ON-3（0176 ★5 (d)）: 確定シフトの外し＝本人へ通知 ★裁定590 Q6: いつも
     setMsg(error
-      ? (error.message.includes("has attendance") ? "出勤・当欠・遅刻の記録がある日のシフトは外せません" /* ★r3 351（12/8 の決め）: 本人が当欠・遅刻を連絡した日も勤怠の行ができて断られる＝字を今の動きに */ : `削除に失敗: ${rpcErrJa(error.message)}`)
+      ? (error.message.includes("has punch") ? "出勤の打刻があるので外せません。終わりの時刻は直せます。" /* ★V（相談役 12/18 15:22 の 1）: 0356 の断り＝打刻の後は外せない */ : error.message.includes("has attendance") ? "出勤・当欠・遅刻の記録がある日のシフトは外せません" /* ★r3 351（12/8 の決め）: 本人が当欠・遅刻を連絡した日も勤怠の行ができて断られる＝字を今の動きに */ : `削除に失敗: ${rpcErrJa(error.message)}`)
       : s.wish_id ? "シフトを削除し、希望をキャスト希望へ戻しました" : "シフトを削除しました");
     await load();
   }

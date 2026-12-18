@@ -18,7 +18,8 @@ import * as t from "@/lib/nox/ui/theme";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf } from "@/lib/nox/biz-date";
 import { chunkOf } from "@/lib/nox/shift/gap";
-import { notifyConfirmed } from "@/lib/nox/people/notify";
+import { notifyCast, notifyConfirmed } from "@/lib/nox/people/notify";
+import { notifRefOf, shiftChangedBody, shiftRemovedBody } from "@/lib/nox/people/notify-text"; // ★V: 確定を直す・外す時の知らせ（確定シフトの［時間を調整］［削除］と同じ字）
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err";
 import { HM_FORMAT_ERR, normalizeHHMM } from "@/lib/nox/time/hhmm";
 import { markPrintHrefOf } from "@/lib/nox/shift/mark";
@@ -28,6 +29,7 @@ import {
   planDayCountOf, planDayLabelOf, planDraftCountTextOf, planEntryCastIdsOf, planEntryItemsOf, planHaveTextOf, planRejectWishIdsOf, planShortOf, 
   planStoppedTextOf, planTimeOf, planWeekLabelOf, planWeekOf, planWeekShiftOf, wishTextOf,
   type PlaceState, type PlanCell, type PlanEntry, type PlanEntryCtx, type PlanOrigin,
+  placeFixedEditableOf, planEditStatusOf, fixedRemoveBlockOf, fixedRemoveConfirmOf,
 } from "@/lib/nox/shift/plan";
 import { planHoursOf, usePlanData } from "./plan-data";
 
@@ -35,7 +37,7 @@ const FALLBACK: readonly [string, string] = ["20:00", "26:00"];
 /** 状態ごとの色（足し3 の 3 節・足し5 の 2-1＝相談は橙・下書きの青は主のボタンより明るく） */
 const STATE_BOX: Readonly<Record<PlaceState, { bd: string; bg: string; fg: string; dash?: boolean }>> = {
   draft: { bd: "#4f8fe8", bg: "rgba(79,143,232,.16)", fg: "var(--ink)" },
-  fixed: { bd: "#4dc37d", bg: "rgba(77,195,125,.16)", fg: "var(--ink)" },
+  fixed: { bd: "#a8a49a", bg: "rgba(168,164,154,.18)", fg: "var(--ink)" }, // ★V（相談役 12/18 15:22）: 確定は灰の枠のまま・押せない物の薄さ（opacity .45）はやめて字は読める濃さに
   excluded: { bd: "#8a867c", bg: "rgba(138,134,124,.14)", fg: "var(--sub)" },
   ask: { bd: "#f0883e", bg: "rgba(240,136,62,.16)", fg: "var(--ink)" },
   proposed: { bd: "#a77bf0", bg: "rgba(167,123,240,.16)", fg: "var(--ink)" },
@@ -49,6 +51,8 @@ function errJa(msg: string | undefined): string {
   if (m.includes("confirmed day")) return "確定した日は外せません";
   if (m.includes("marked rows")) return "相談のままの行があります。相談の行は［直す］から［出勤にする］か、外してください";
   if (m.includes("cast pay")) return "給与を締めた期間の日です";
+  if (m.includes("has punch")) return "出勤の打刻があるので外せません。終わりの時刻は直せます。"; // ★V（0356 の断り）
+  if (m.includes("has attendance")) return "勤怠の記録（遅刻・欠勤の連絡など）があるので外せません。"; // ★V
   if (m.includes("duplicate")) return "その日はもう入っています";
   return rpcErrJaCommon(m);
 }
@@ -69,6 +73,8 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
   const [edit, setEdit] = useState<PlanCell | null>(null);
   const [eStart, setEStart] = useState("");
   const [eEnd, setEEnd] = useState("");
+  const [fixInfo, setFixInfo] = useState<{ block: string | null; loading: boolean } | null>(null); // ★V: 確定の窓＝勤怠の記録と出勤の打刻を開いた時に読む（読むだけ）
+  const [rmAsk, setRmAsk] = useState(false);
   const [ask, setAsk] = useState(false);
   const tableRef = useRef<HTMLDivElement | null>(null);
   const entryRef = useRef<HTMLDivElement | null>(null);
@@ -127,12 +133,13 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
     if (!st || !en) { setMsg({ kind: "warn", text: HM_FORMAT_ERR }); return; }
     const supabase = createClient();
     setBusy(true); setMsg(null);
-    const status = edit.state === "proposed" ? "proposed" : "planned";
+    const status = planEditStatusOf(edit.state); // ★V: 確定は確定のまま（前＝proposed か planned＝確定が下書きに落ちた）
     let e: string | null = null;
     if (st !== edit.start || en !== edit.end) {
       const { error } = await supabase.rpc("shift_set", { p_id: edit.shiftId, p_cast_id: edit.castId, p_date: edit.date, p_start_hm: st, p_end_hm: en, p_status: status });
       if (error) e = errJa(error.message);
     }
+    if (!e && edit.state === "fixed" && edit.shiftId && (st !== edit.start || en !== edit.end)) void notifyCast(supabase, { castId: edit.castId, kind: "shift_changed", body: shiftChangedBody(edit.date, { start: edit.start ?? "", end: edit.end ?? "" }, { start: st, end: en }), ref: notifRefOf("shifts", edit.shiftId) }); // ★V: 確定の時刻を直した＝本人に 1 通
     if (!e && toIn && edit.mark) {
       const { error } = await supabase.rpc("shift_plan_marks_set", { p_cast_id: edit.castId, p_items: [{ date: edit.date, mark: "ask_in", origin: edit.mark.origin, start_hm: st, end_hm: en }] });
       if (error) e = errJa(error.message);
@@ -140,6 +147,33 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
     setBusy(false);
     if (!e) setEdit(null);
     await after(e ? `保存できませんでした：${e}` : toIn ? "出勤にしました（確定に入ります）" : "時刻を直しました", !!e);
+  }
+
+  /** ★V: ［直す］の窓を開く。確定のマスは、その日の勤怠の記録と出勤の打刻を読んで［シフトから外す］を出すか決める（読むだけ） */
+  async function openEdit(c: PlanCell) {
+    setEdit(c); setEStart(c.start ?? ""); setEEnd(c.end ?? ""); setRmAsk(false); setFixInfo(null);
+    if (c.state !== "fixed") return;
+    setFixInfo({ block: null, loading: true });
+    const supabase = createClient();
+    const d0 = new Date(`${c.date}T00:00:00+09:00`).getTime();
+    const [att, pu] = await Promise.all([
+      supabase.from("attendance").select("id").eq("cast_id", c.castId).eq("date", c.date).limit(1),
+      supabase.from("punches").select("punched_at").eq("cast_id", c.castId).eq("type", "in").gte("punched_at", new Date(d0 - 86400000).toISOString()).lt("punched_at", new Date(d0 + 2 * 86400000).toISOString()),
+    ]);
+    const hasAtt = (att.data ?? []).length > 0;
+    const hasIn = ((pu.data ?? []) as { punched_at: string }[]).some((p) => bizDateOf(p.punched_at, cutoff) === c.date);
+    setFixInfo({ block: att.error || pu.error ? "勤怠と打刻を読めませんでした。閉じてからもう一度開いてください。" : fixedRemoveBlockOf(hasAtt, hasIn), loading: false });
+  }
+  /** ★V: 確定を外す＝今の確定シフトの［削除］と同じ道（shift_remove だけ・外した印は書かない＝'confirmed day' に当たらない）・本人に 1 通・当欠には入れない（勤怠は書かない） */
+  async function removeFixed() {
+    if (!edit?.shiftId || edit.state !== "fixed") return;
+    const supabase = createClient();
+    setBusy(true); setMsg(null);
+    const { error } = await supabase.rpc("shift_remove", { p_id: edit.shiftId });
+    if (!error) void notifyCast(supabase, { castId: edit.castId, kind: "shift_removed", body: shiftRemovedBody(edit.date, edit.start ?? "", edit.end ?? ""), ref: notifRefOf("shifts", edit.shiftId) });
+    setBusy(false); setRmAsk(false);
+    if (!error) setEdit(null);
+    await after(error ? `外せませんでした：${errJa(error.message)}` : `${castName(edit.castId)} さんの ${planDayLabelOf(edit.date)} のシフトを外しました（本人に通知）`, !!error);
   }
 
   /** 入口の 2 つ：チェックの付いた人に、この週の下書きを入れる */
@@ -200,7 +234,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
     return (
       <button type="button" disabled={!pressable || busy} onClick={() => void press(c)} data-plan-cell={c.state}
         aria-label={`${castName(c.castId)} ${planDayLabelOf(c.date)} ${c.state === "empty" ? "下書きを入れる" : `${word}${time ? ` ${time}` : ""}`}`}
-        style={{ width: "100%", minHeight: big ? 56 : 76, border: `${b.dash ? "1px dashed" : "2px solid"} ${b.bd}`, background: b.bg, color: b.fg, borderRadius: 8, padding: "4px 6px", cursor: pressable ? "pointer" : "default", textAlign: "center", lineHeight: 1.3 }}>
+        style={{ ...(c.state === "fixed" ? { opacity: 1 } : {}), width: "100%", minHeight: big ? 56 : 76, border: `${b.dash ? "1px dashed" : "2px solid"} ${b.bd}`, background: b.bg, color: b.fg, borderRadius: 8, padding: "4px 6px", cursor: pressable ? "pointer" : "default", textAlign: "center", lineHeight: 1.3 }}>
         <span style={{ display: "block", fontSize: c.state === "empty" ? 22 : 16, fontWeight: 800, color: c.state === "empty" ? undefined : "#fff", whiteSpace: "nowrap" }}>{word}</span>
         {time && <span className="num" style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#fff" }}>{time}</span>}
       </button>
@@ -225,8 +259,8 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
       </>
     );
   };
-  const editBtn = (c: PlanCell) => canEdit && placeEditableOf(c.state) && !closedOf(c.date) ? (
-    <button type="button" disabled={busy} onClick={() => { setEdit(c); setEStart(c.start ?? ""); setEEnd(c.end ?? ""); }} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, padding: "2px 10px", minHeight: 36 }} data-plan-edit="1">直す</button>
+  const editBtn = (c: PlanCell) => canEdit && (placeEditableOf(c.state) || (c.state === "fixed" && placeFixedEditableOf(c.date, bizToday))) && !closedOf(c.date) ? ( /* ★V: 今日から先の確定にも［直す］ */
+    <button type="button" disabled={busy} onClick={() => void openEdit(c)} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, padding: "2px 10px", minHeight: 36 }} data-plan-edit="1">直す</button>
   ) : null;
   /* ★B-5（相談役 12/17 20:36）: 本人希望の段は、無い日も同じ高さ（2 行分）を空ける＝同じ人の行で箱の頭がそろう */
   const wishLine = (c: PlanCell) => (c.wish ? <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)", lineHeight: 1.4, minHeight: 40, marginBottom: 4 }} data-plan-wish={c.wish.kind}>{wishTextOf(c.wish)}</span> : <span style={{ display: "block", minHeight: 40, marginBottom: 4 }} />);
@@ -377,6 +411,25 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
               {edit.state === "ask" && <button type="button" disabled={busy} onClick={() => void saveEdit(true)} style={{ ...t.btnPrimary56, width: "100%" }} data-plan-edit-in="1">出勤にする</button>}
               <button type="button" disabled={busy} onClick={() => void saveEdit(false)} style={edit.state === "ask" ? t.btnSecondary48 : { ...t.btnPrimary56, width: "100%" }} data-plan-edit-save="1">時刻を保存</button>
               <button type="button" disabled={busy} onClick={() => setEdit(null)} style={t.btnSecondary48}>やめる</button>
+            </div>
+            {edit.state === "fixed" && (/* ★V（相談役 12/18 15:16・15:22）: 確定を外す。勤怠の記録・出勤の打刻がある日は出さずに訳を 1 行 */
+              <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--line2)" }} data-plan-fixed-rm={fixInfo?.loading ? "loading" : fixInfo?.block ? "blocked" : "ok"}>
+                {fixInfo?.loading ? <p style={{ fontSize: 16, color: "var(--sub)", margin: 0 }}>勤怠と打刻を確かめています…</p>
+                  : fixInfo?.block ? <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: 0 }} data-plan-fixed-block="1">{fixInfo.block}</p>
+                  : <button type="button" disabled={busy} onClick={() => setRmAsk(true)} style={{ ...t.btnSecondary48, width: "100%", border: "2px solid var(--bad)", color: "var(--bad)" }} data-plan-fixed-remove="1">シフトから外す</button>}
+              </div>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {edit && rmAsk && (
+        <Modal onClose={() => !busy && setRmAsk(false)} variant="dialog" maxWidth={400} opaque>
+          <div style={{ padding: 18, textAlign: "center" }} data-plan-fixed-ask="1">
+            <p style={{ fontSize: 18, fontWeight: 800, color: "var(--ink)", margin: "4px 0 14px", lineHeight: 1.6 }}>{fixedRemoveConfirmOf(castName(edit.castId), edit.date)}</p>
+            <div className="nox-actions">
+              <button type="button" disabled={busy} onClick={() => void removeFixed()} style={{ ...t.btnSecondary48, width: "100%", border: "2px solid var(--bad)", color: "var(--bad)" }} data-plan-fixed-run="1">{busy ? "処理中…" : "外す"}</button>
+              <button type="button" disabled={busy} onClick={() => setRmAsk(false)} style={t.btnSecondary48}>やめる</button>
             </div>
           </div>
         </Modal>

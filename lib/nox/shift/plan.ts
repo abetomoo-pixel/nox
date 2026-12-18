@@ -30,6 +30,18 @@ export const PLACE_WORD: Readonly<Record<PlaceState, string>> = {
 export const placePressableOf = (s: PlaceState): boolean => s !== "fixed";
 /** ［直す］を出すか（下書き・相談・確認待ち） */
 export const placeEditableOf = (s: PlaceState): boolean => s === "draft" || s === "ask" || s === "proposed";
+/** ★V（相談役 12/18 15:16・15:22）: 確定のマスにも［直す］を出すか＝今日（営業日）から先だけ（過ぎた日は今のまま出さない） */
+export const placeFixedEditableOf = (date: string, bizToday: string): boolean => date >= bizToday;
+/** ★V: ［直す］の窓の保存で送る状態＝今の状態のまま（確定は確定のまま時刻だけ変わる・下書きに落とさない） */
+export const planEditStatusOf = (s: PlaceState): "planned" | "proposed" | "confirmed" => (s === "fixed" ? "confirmed" : s === "proposed" ? "proposed" : "planned");
+/** ★V（15:22 の決め 2）: 勤怠の記録がある日は［シフトから外す］を出さず、この 1 行を出す */
+export const FIXED_NO_REMOVE_ATT = "勤怠の記録（遅刻・欠勤の連絡など）があるので外せません。";
+/** ★V（15:22 の決め 1）: 出勤の打刻がある日（0356 の 'has punch' と同じ字） */
+export const FIXED_NO_REMOVE_PUNCH = "出勤の打刻があるので外せません。終わりの時刻は直せます。";
+/** ★V: 確定の窓で［シフトから外す］を出せない訳（null＝出す）。勤怠の記録が先 */
+export const fixedRemoveBlockOf = (hasAttendance: boolean, hasPunchIn: boolean): string | null => (hasAttendance ? FIXED_NO_REMOVE_ATT : hasPunchIn ? FIXED_NO_REMOVE_PUNCH : null);
+/** ★V: 外す時の確かめの字 */
+export const fixedRemoveConfirmOf = (name: string, ymd: string): string => `${name} さんの ${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))} のシフトを外します。本人に知らせます。`;
 
 export type PlanCell = {
   castId: string;

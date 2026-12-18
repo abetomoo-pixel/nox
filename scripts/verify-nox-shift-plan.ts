@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  PLACE_WORD, placeEditableOf, placePressableOf, planAddSpanOf, planCellOf, planConfirmButtonOf, planConfirmIdsOf, planDayCountOf, planDraftCountTextOf, planEntryCastIdsOf,
+  PLACE_WORD, placeEditableOf, placePressableOf, placeFixedEditableOf, planEditStatusOf, fixedRemoveBlockOf, FIXED_NO_REMOVE_ATT, FIXED_NO_REMOVE_PUNCH, planAddSpanOf, planCellOf, planConfirmButtonOf, planConfirmIdsOf, planDayCountOf, planDraftCountTextOf, planEntryCastIdsOf,
   planEntryItemsOf, planHaveTextOf, planRejectWishIdsOf, planShortOf, planStepNowOf, planWeekLabelOf, planWeekOf, planWeekShiftOf, wishTextOf, PLAN_CONFIRM_NOTE,
   type PlanEntryCtx, type PlanMarkRow, type PlanShiftRow, type PlanWishRow,
 } from "../lib/nox/shift/plan";
@@ -121,6 +121,20 @@ check("sp(3-15) 便 12（相談役 12/17 23:06）: 確定シフトの帯は開�
   && src("app/(manage)/shift/print/print-board.tsx").includes("data-print-title=\"1\">シフトの表（") && !src("app/(manage)/shift/print/print-board.tsx").includes("data-print-to-mark") && !src("app/(manage)/shift/print/print-board.tsx").includes("markBoardHrefOf")
   && (src("app/(manage)/casts/casts-board.tsx").match(/href="\/master\/system#secrets"/g) ?? []).length === 2 && !src("app/(manage)/casts/casts-board.tsx").includes("href=\"/master/system\"")
   && src("app/(manage)/master/system/page.tsx").includes("label: \"▰ 機密情報\""));
+
+// ★V（相談役 12/18 15:16・15:22）: 週の表の確定のマスの［直す］と［シフトから外す］
+check("sp(5-1) 確定の［直す］は今日（営業日）から先だけ・過ぎた日は出さない", placeFixedEditableOf("2026-12-19", "2026-12-19") && placeFixedEditableOf("2026-12-20", "2026-12-19") && !placeFixedEditableOf("2026-12-18", "2026-12-19")
+  && pb.includes('(c.state === "fixed" && placeFixedEditableOf(c.date, bizToday))'));
+check("sp(5-2) 保存で確定が下書きに落ちない（確定は confirmed のまま時刻だけ）", planEditStatusOf("fixed") === "confirmed" && planEditStatusOf("proposed") === "proposed" && planEditStatusOf("draft") === "planned" && planEditStatusOf("ask") === "planned"
+  && pb.includes("const status = planEditStatusOf(edit.state);") && !pb.includes('const status = edit.state === "proposed" ? "proposed" : "planned";'));
+{ const rm = /async function removeFixed\(\) \{([\s\S]*?)\n  \}/.exec(pb)?.[1] ?? "";
+  check("sp(5-3) 確定を外す道＝shift_remove だけ（外した印を書かない＝'confirmed day' に当たらない）・本人に 1 通・勤怠は書かない", rm.includes('rpc("shift_remove"') && !rm.includes("shift_plan_marks_set") && !rm.includes("attendance") && rm.includes('kind: "shift_removed"')); }
+check("sp(5-4) 勤怠の記録がある日・出勤の打刻がある日は［シフトから外す］を出さず訳を 1 行（16px）", fixedRemoveBlockOf(true, false) === FIXED_NO_REMOVE_ATT && fixedRemoveBlockOf(true, true) === FIXED_NO_REMOVE_ATT && fixedRemoveBlockOf(false, true) === FIXED_NO_REMOVE_PUNCH && fixedRemoveBlockOf(false, false) === null
+  && FIXED_NO_REMOVE_ATT === "勤怠の記録（遅刻・欠勤の連絡など）があるので外せません。" && FIXED_NO_REMOVE_PUNCH === "出勤の打刻があるので外せません。終わりの時刻は直せます。"
+  && pb.includes('data-plan-fixed-block="1"') && pb.includes('fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: 0 }} data-plan-fixed-block'));
+check("sp(5-5) 確定の窓：［シフトから外す］は赤い枠・確かめの窓（○○ さんの M/D のシフトを外します。本人に知らせます。）", pb.includes('border: "2px solid var(--bad)", color: "var(--bad)" }} data-plan-fixed-remove="1">シフトから外す') && pl.includes("のシフトを外します。本人に知らせます。") && pb.includes("data-plan-fixed-ask"));
+check("sp(5-6) 確定のマスは灰の枠・薄くしない（opacity 1）・時刻を直したら本人に 1 通（shift_changed）", pb.includes('fixed: { bd: "#a8a49a"') && pb.includes('...(c.state === "fixed" ? { opacity: 1 } : {})') && pb.includes('kind: "shift_changed"'));
+check("sp(5-7) 確定シフトの［削除］も打刻の後の断りの字（has punch）", sb.includes('error.message.includes("has punch") ? "出勤の打刻があるので外せません。終わりの時刻は直せます。"'));
 
 if (fails.length) { console.error(`✗ verify:nox-shift-plan 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-shift-plan OK (${pass} checks)`);
