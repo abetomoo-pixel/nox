@@ -14,13 +14,13 @@
 // ★過去の伝票を見る（相談役 12/3 13:44・Agoora の承認・束 N1 の次）: 期間（この日だけ／7日／31日）・卓／キャスト／お客様で絞る・「中身」で明細・入金・指名・領収書の窓（past-check-detail.tsx）。
 //   取り消した伝票は店長以上に「取消済み」で出す（案 A・pastVoidVisibleOf）。読みは今の RLS のまま（mig なし）＝絞りと字は lib/nox/register/past-checks.ts。
 //   伝票の取消のボタンは今のまま「今日の営業日の会計済みの伝票」だけ（期間を広げても前の日の行には出さない＝pastVoidableOf）。
+import HelpQ from "@/components/nox/help/help-q"; // ★見やすさ 1 の後半: 長い説明は「ⓘ 説明」（番号なしの HelpQ＝店の画面で InfoTip を直に使わない e(7c)）
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Modal from "@/components/ui/modal";
 import Loading from "@/components/ui/loading";
 import { Message } from "@/components/ui/toast";
-import InfoTip from "@/components/ui/info-tip"; // ★見やすさ 1 の後半（10:32）: 薄い文を「ⓘ 説明」へ
 import DatePicker from "@/components/ui/date-picker"; // ★食い違い 39: 営業日を選ぶ（教訓133＝日付は共通のピッカー）
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
 import { RECEIPT_VOID_NOTE, closedDayNoticeOf, closedListDayOf, closedListEmptyOf, closedListHintOf, closedListTitleOf, closedVoidPreflightOf, closedVoidTextOf, mdJa, receiptVoidNoticeOf, runClosedVoid, type ReceiptState } from "@/lib/nox/register/closed-void";
@@ -147,7 +147,7 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
             {!isToday && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-closed-day-today="1" onClick={() => { setRows(null); setMsg(null); setPick(""); }}>今日の営業日に戻す</button>}
           </div>
           {/* ★10:32: 薄い文は「ⓘ 説明」の中へ（字はそのまま） */}
-          <p style={{ margin: "0 0 6px" }} data-closed-hint="1"><InfoTip gold word="説明" label="説明">{closedListHintOf(isToday, isManagerUp)}</InfoTip></p>
+          <p style={{ margin: "0 0 6px" }} data-closed-hint="1"><HelpQ word="説明">{closedListHintOf(isToday, isManagerUp)}</HelpQ></p>
           {/* ★過去の伝票: 期間・卓・キャスト・お客様で絞る（読んだ伝票の中で絞る）・取消済みも出す（店長以上＝案 A） */}
           <div className="nox-eqgrid2" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", margin: "0 0 6px" }} data-past-filters="1">{/* ★10:32: 390 では絞り込みの 4 つを 2 列 × 2 段の同じ幅に */}
             <select value={days} onChange={(e) => { setRows(null); setDays(Number(e.target.value) as PastRangeDays); }} style={{ ...t.input, width: "auto", minWidth: 0 }} aria-label="期間" data-past-range="1">

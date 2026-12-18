@@ -66,7 +66,7 @@ export function helpKioskOf(el: Element | null): boolean {
   return window.location.pathname.startsWith("/kiosk") || !!el?.closest('[data-kiosk-person="1"]');
 }
 
-export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIfReady = false }: { nx?: string; spot?: string; children?: ReactNode; label?: string; onlyIfReady?: boolean }) {
+export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIfReady = false, word: wordIn = null }: { nx?: string; spot?: string; children?: ReactNode; label?: string; onlyIfReady?: boolean; word?: string | null }) { // ★見やすさ 1 の後半（e(7c)）: word＝番号が無い時の ⓘ の横の字（「説明」など）
   const no = nx ?? helpSpotNxOf(spot);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"answer" | "inquiry">("answer");
@@ -82,7 +82,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIf
     fetchHelpQaList().then(async (list) => { const x = list?.find((q) => q.番号 === no) ?? null; const a = x ? await fetchHelpAnswer(x) : null; if (alive && x && a) setReady(true); });
     return () => { alive = false; };
   }, [onlyIfReady, no]);
-  const word = helpSpotWordOf(spot);
+  const word = wordIn ?? helpSpotWordOf(spot);
   if (!no) return children ? <><style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS }} /><InfoTip gold word={word}>{children}</InfoTip></> : null;
   if (!ready) return null;
   const start = (el: Element) => {

@@ -8,7 +8,7 @@
 // 掘り起こし＝休眠込み時のみ「来店が古い順」ソート（クライアント側 sort・RPC の既定順は触らない。
 // 来店なし（last_visit null）は掘り起こし対象外に近いため末尾に置く）。可視スコープは RPC CTE が担保＝
 // cast は RPC 側で true でも休眠不可視（段23-3 実測）・UI でもトグルを出さない（canDormant 一次ガード）。
-import InfoTip from "@/components/ui/info-tip"; // ★見やすさ 1 の後半（10:38 の I）
+import HelpQ from "@/components/nox/help/help-q"; // ★見やすさ 1 の後半: 長い説明は「ⓘ 説明」（番号なしの HelpQ＝店の画面で InfoTip を直に使わない e(7c)）
 import { jstToday, jstThisMonth, jstTodayPlus } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more"; // ★便 M5b M-60
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
@@ -435,9 +435,9 @@ export default function CustomersBoard({
         <section className="nox-alertband" style={{ marginBottom: 12 }} data-anon-band={anonCands.length}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button type="button" className="nox-alertband-btn" aria-expanded={anonOpen} onClick={() => setAnonOpen((v) => !v)} data-anon-open="1">⚠ 保持期限到来（匿名化の候補） <span className="num">{anonCands.length}</span> 人 {anonOpen ? "▾" : "›"}</button>
-            <InfoTip gold word="説明" label="保持期限到来の説明">
+            <HelpQ word="説明">
               最終来店（来店が無ければ登録）から店設定の保持年数を過ぎた顧客。匿名化は各顧客の詳細で行います（理由必須・元に戻せません）。
-            </InfoTip>
+            </HelpQ>
           </div>
           {anonOpen && (
               <div style={{ display: "grid", gap: 6 }}>

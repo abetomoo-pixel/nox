@@ -3,7 +3,7 @@
 // キャスト管理ボード（F3d 体入採用 UI・モック「体入・採用管理」＋「新規キャスト登録」準拠）。
 // 操作は全て RPC 経由＝trial_register/trial_update/trial_hire/trial_reject／cast_create。
 // 真の防御は trials RLS（owner/manager 限定）＋各 RPC ゲート（UI は操作面）。
-import InfoTip from "@/components/ui/info-tip"; // ★見やすさ 1 の後半（10:38 の H）
+import HelpQ from "@/components/nox/help/help-q"; // ★見やすさ 1 の後半: 長い説明は「ⓘ 説明」（番号なしの HelpQ＝店の画面で InfoTip を直に使わない e(7c)）
 import { jstToday, jstThisMonth, bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）: 切替は月で選ぶ
 import { planMonthDefaultOf, planMonthFromOf, planMonthRangeOf, planMonthLabelOf } from "@/lib/nox/cast/plan-switch"; // ★0274 の画面（8／9）
@@ -906,7 +906,7 @@ export default function CastsBoard({
         <section className="nox-alertband" style={{ marginBottom: 12 }} data-discard-band={discardCands.length}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button type="button" className="nox-alertband-btn" aria-expanded={discardOpen} onClick={() => setDiscardOpen((v) => !v)} data-discard-open="1">⚠ マイナンバーの廃棄候補 <span className="num">{discardCands.length}</span> 人 {discardOpen ? "▾" : "›"}</button>
-            <InfoTip gold word="説明" label="マイナンバーの廃棄候補の説明">
+            <HelpQ word="説明">
             <span style={{ display: "block", lineHeight: 1.7 }}>
               {/* ★裁定483（2026-11-11）: 「法定保存期間満了」「7 年を過ぎ」の言い切りを外す（年数は店の運用の目安・判断はオーナー） */}
               {mig0201fOn()
@@ -915,7 +915,7 @@ export default function CastsBoard({
               <Link href="/master/system#secrets" className="nox-link" data-cast-link-secrets-discard="1">権限・情報管理 › 機密情報</Link>{/* ★便 12（相談役 12/17 23:06 の 3）: 字はナビの呼び名・行き先は機密情報のタブ（#secrets） */}
               でキャストを選んで行います（理由必須・元に戻せません）。
             </span>
-            </InfoTip>
+            </HelpQ>
           </div>
           {discardOpen && (
               <div style={{ display: "grid", gap: 6 }}>
