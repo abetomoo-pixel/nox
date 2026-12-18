@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import * as t from "@/lib/nox/ui/theme";
 import { TARGET_LABEL, presetsOf, settlementArgsOf, type SettlementPreset, type SettlementTarget } from "@/lib/nox/payroll/settlement";
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 export default function SettlementModal({ storeId, castId, castName, biz, shiftId, target, runId, onClose, onDone }: {
   storeId: string; castId: string; castName: string;
@@ -75,6 +76,7 @@ export default function SettlementModal({ storeId, castId, castName, biz, shiftI
         <button type="button" className="nox-formmodal-x" aria-label="閉じる" disabled={busy} onClick={onClose}>×</button>
       </div>
       <p style={{ fontSize: 12.5, margin: "0 0 10px" }}>{castName}{biz ? `・${biz}` : ""}（委託・契約根拠つきの減額）</p>
+      <LegalNotice k="c" />
       {presets === null || run === undefined ? <Loading /> : (
         <>
           <label style={{ ...t.fieldLabel, display: "block", marginBottom: 6 }}>ひな形

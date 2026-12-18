@@ -12,6 +12,7 @@ import * as t from "@/lib/nox/ui/theme";
 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 type Row = {
   castId: string; castName: string;
   mode: string | null; invoice: string | null; regNo: string | null;
@@ -126,6 +127,7 @@ export default function InvoicePanel({ storeId, period, isOwner }: { storeId: st
               （対象: {noMynumber.map((r) => r.castName).join("、")}）。
             </p>
           )}
+          <LegalNotice k="d" />
           <div className="nox-tablewrap plain nox-invwrap">{/* ★便 PR-1 R-5 ②: 1,024px 以上は表（横スクロールは器の中・本体は動かない）・390px はカード型（.nox-invtable） */}
             <table className="nox-invtable" style={{ borderCollapse: "collapse", width: "100%", fontSize: 12.5 }}>
               <thead>

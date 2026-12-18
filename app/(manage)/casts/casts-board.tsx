@@ -72,6 +72,7 @@ import { mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0205 v2 // ★裁�
 import { quotaMonthOptionsOf, type Quota, cardAxesOf, cardFmt, type CardAxis } from "@/lib/nox/mine/quota"; // ★0160（裁定326-3・便 M2-2）: 今月のノルマ・★裁定511-9a: 入力口（set_cast_quota）は外した＝月の選択と一覧の達成状況だけ
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { loadAttendedDatesByCast } from "@/lib/nox/payroll/attend-days-load"; // ★門 17（484）: 出勤日数＝給与と同じ数え方
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 type Store = { id: string; name: string; settings_json?: Record<string, unknown> | null }; // ★裁定300-2: 送り方式（okuri_mode）・ベース額（okuri_base_amount）
 
@@ -1552,6 +1553,7 @@ export default function CastsBoard({
                       </div>
                     )}
                     {empMsg && <Message kind={empMsg.kind} onDismiss={() => setEmpMsg(null)}>{empMsg.text}</Message>}
+                    <LegalNotice k="d" style={{ margin: "6px 0 0" }} />
                     <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>
                       {NOTE_EMPLOYMENT} 区分の変更は給与期の初日からのみ・確定済みの期には遡りません。
                       {laborNoteNeeded(emp, cur.rule, false) && <><br />{NOTE_LABOR}</>}

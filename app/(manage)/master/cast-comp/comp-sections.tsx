@@ -44,6 +44,7 @@ import { SLIDE_ROWS_MAX, slideAddRow, slideErrOf, slideRemoveRow, slideRowsOf, s
 import { Message } from "@/components/ui/toast"; // ★便 P174 T-1: 段の検査・警告
 import { daysInMonthOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 import { errJa, requiredNoteOf } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 export { PRODUCT_BACK_OPTIONS, type ProductBackMode };
 export type Plan = {
   slide_period?: string | null; // ★裁定338（0168）: 判定期間（monthly／half／daily・旧行は daily）
@@ -1050,7 +1051,7 @@ export function DeductionTab({ deductions, isManagerUp, storeId, setMsg, reload,
             <span style={note}>{id ? "編集中" : "新規"}</span>
             <span style={{ display: "inline-grid", gap: 4 }}><input placeholder="例: 送り代" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: 150 }} aria-label="控除の名称" />{requiredNoteOf(name, "名称") && <span data-ded-name-required="1" style={{ fontSize: 14, color: "var(--bad)" }}>{requiredNoteOf(name, "名称")}</span>}</span>{/* ★裁定467（M-126）: 入力不足は RPC の前に止める */}
             {mig0195On() ? (/* ★0195 M-73 ②④: 種別＝実費／その他の 2 択（ボタン群）・既存行の従来の種別は「（従来）」の 1 つを足して値を保つ */
-              <label style={{ fontSize: 14 }}>種別<br />
+              <label style={{ fontSize: 14 }}><LegalPayCutNotice />種別<br />
                 <SegSelect value={kind} onChange={(v) => setKind(v)} ariaLabel="種別" wrap
                   options={[...DED_KIND_CAST_OPTS, ...(kind !== "agreed_cost" && kind !== "other" ? [[kind, `${DED_KIND_JA[kind] ?? kind}（従来）`] as const] : [])]} />
               </label>

@@ -14,6 +14,7 @@ import { normApplyErrOf, normReasonOf, type NormProposal } from "@/lib/nox/payro
 import { useEffect } from "react";
 import { mig0183On } from "@/lib/nox/rules-0175/flag"; // ★便 M-7（0183）: 意思の保存
 import { normIntentBadgeOf, normIntentChangedOf, type NormIntent } from "@/lib/nox/payroll/norm-intent";
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 export type NormProposalRow = { castId: string; castName: string; normProposal: NormProposal & { applied?: number } };
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
@@ -31,6 +32,7 @@ export default function NormProposals({ rows, runId, period, storeId, onDone }: 
     <div data-norm-proposals="1" style={{ marginTop: 10, display: "grid", gap: 10 }}>
       {contractor.length > 0 && (
         <div>
+          <LegalNotice k="c" />
           <strong style={{ color: "var(--champ)" }} data-norm-summary="1">ノルマ未達 {contractor.length} 名・提案額 合計 {yen(sum(contractor))}</strong>
           <span style={{ ...t.sub, marginLeft: 8 }}>委託キャストのみ。適用した分だけ精算調整の行になります（確定前の提案）。</span>
           <div style={{ display: "grid", gap: 6, marginTop: 6 }}>{contractor.map((r) => <ProposalRow key={r.castId} r={r} runId={runId} period={period} storeId={storeId} onDone={onDone} intent={intents.get(r.castId) ?? null} onIntent={reloadIntents} />)}</div>
@@ -38,6 +40,7 @@ export default function NormProposals({ rows, runId, period, storeId, onDone }: 
       )}
       {employee.length > 0 && (
         <div>
+          <LegalNotice k="b" />
           <strong style={{ color: "var(--champ)" }}>ノルマ未達の懲戒減給（雇用・労基法 91 条の上限内）</strong>
           <div style={{ display: "grid", gap: 6, marginTop: 6 }}>{employee.map((r) => <ProposalRow key={r.castId} r={r} runId={runId} period={period} storeId={storeId} onDone={onDone} intent={intents.get(r.castId) ?? null} onIntent={reloadIntents} />)}</div>
         </div>

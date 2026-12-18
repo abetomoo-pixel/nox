@@ -55,6 +55,7 @@ import { PAY_TIME_BASIS_SHORT, payTimeBasisOf, type PayTimeBasis } from "@/lib/n
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★0156（便 V-3）: 控除上書き RPC の raise 語（run not draft／bad deduction／bad enabled）の日本語化
 import LoanRepayList from "./loan-repay-list"; // ★裁定512-18b（#137）: 未回収の貸付を現金で返してもらう（cast_loan_repay・貸倒の画面は作らない）
 import { monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
+import { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 type Store = { id: string; name: string };
 // D3: payslips.breakdown_json（finalize が凍結）の CSV が使う部分。back 内訳の生値は CSV に出さず合算のみ。
@@ -1179,6 +1180,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                     ))}
                     {adjEditable && (
                       <div style={{ borderTop: "1px solid var(--line2)", paddingTop: 8, marginTop: 4, display: "grid", gap: 6 }}>
+                        <LegalPayCutNotice employment={(rows ?? []).find((x) => x.castId === detailCast)?.taxMode ?? null} style={{ margin: 0 }} />
                         <div className="nox-seg" role="group" aria-label="調整の種類" style={{ width: "fit-content" }}>
                           {([["fixed", "定額"], ["rate", "率（%）"], ["add", "加算（支給に足す）"]] as const).map(([v, l]) => ( /* ★0239（裁定511-8b・#245）: 払い漏れを足す */
                             <button key={v} type="button" className={adjForm.kind === v ? "on" : ""} aria-pressed={adjForm.kind === v}

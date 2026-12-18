@@ -14,6 +14,7 @@ import DeductionPanel from "../../deduction-panel";
 import { DeductionTab, useCompData, secTitle } from "../comp-sections"; // ★便 NR-1 → ★束 T（276）: 検知（猶予）は 店舗設定 › シフトと打刻 へ（grace-panel）
 import { isSectionOn, type StoreSettings } from "@/lib/nox/store-systems"; // ★裁定269: 使う制度の出し分け
 import { advanceHiddenForStoreOf } from "@/lib/nox/payroll/advance-okuri"; // ★税の束 0270（#135【重大】）: 1 人の窓と同じ判定（settlement_cycle＝'daily'）
+import { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 const card: React.CSSProperties = t.card;
 
@@ -30,6 +31,7 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
   return (
     <div>
       <Toast msg={msg} />
+      <LegalPayCutNotice />
 
       {/* ① 固定控除の種別（deductions・per=day/month/rate） */}
       {isSectionOn(settings, "compDeductionTab") && (<section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>{/* ★裁定269-4: compDeductionTab */}

@@ -9,6 +9,7 @@ import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import * as t from "@/lib/nox/ui/theme";
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-12-1（起票90）: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import { DEFAULT_SETTLEMENT_PRESETS, SELECTABLE_TARGETS, TARGET_LABEL, presetsOf, validatePresets, type SettlementPreset, type SettlementTarget } from "@/lib/nox/payroll/settlement";
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 export default function SettlementPresetsEditor({ storeId, settings, readOnly, onSaved }: {
   storeId: string; settings: Record<string, unknown>; readOnly?: boolean; onSaved?: (list: SettlementPreset[]) => void;
@@ -33,6 +34,7 @@ export default function SettlementPresetsEditor({ storeId, settings, readOnly, o
 
   return (
     <div>
+      <LegalNotice k="c" />
       <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>
         委託キャストの遅刻・当欠に対する減額のひな形です（契約に根拠がある場合のみ・額の既定は 0＝店が決めます）。
         雇用キャストには使いません（懲戒減給は給与画面・労基法 91 条の上限つき）。

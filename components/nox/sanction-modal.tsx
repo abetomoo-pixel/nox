@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import * as t from "@/lib/nox/ui/theme";
 import { NOTE_ESTIMATED, NOTE_SANCTION_CAP, NOTE_SANCTION_LEGAL, sanctionArgsOf, sanctionErrJa } from "@/lib/nox/payroll/sanction";
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 export default function SanctionModal({ runId, castId, castName, onClose, onDone }: {
   runId: string; castId: string; castName: string; onClose: () => void; onDone: (text: string) => void;
@@ -57,6 +58,7 @@ export default function SanctionModal({ runId, castId, castName, onClose, onDone
         <button type="button" className="nox-formmodal-x" aria-label="閉じる" disabled={busy} onClick={onClose}>×</button>
       </div>
       <p style={{ fontSize: 12.5, margin: "0 0 8px" }}>{castName}{estimated === true ? <span style={{ marginLeft: 6, color: "var(--gold)" }}>{NOTE_ESTIMATED}＝当期の給与が未確定のため上限は平均賃金×暦日数で推計します</span> : null}</p>
+      <LegalNotice k="b" />
       <Message kind="warn">{NOTE_SANCTION_LEGAL}</Message>
       <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 8px" }}>{NOTE_SANCTION_CAP}</p>
       <label style={{ display: "block", fontSize: 12.5, marginBottom: 6 }}>

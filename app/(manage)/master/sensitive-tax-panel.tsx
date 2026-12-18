@@ -28,6 +28,7 @@ import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★0155: 'no mynumber'／'ba
 import { mig0183On, mig0188On, mig0193On } from "@/lib/nox/rules-0175/flag"; // ★裁定432 ★F193-4
 import { WITHHOLDING_ADVICE_NOTE, WITHHOLDING_KIND_LABEL, WITHHOLDING_KIND_SELECT_NOTE, WITHHOLDING_KIND_SHORT, PAYMENT_REPORT_NOTE, withholdingKindChoices, withholdingKindOf, defaultWithholdingKindOf } from "@/lib/nox/payroll/withholding-kind"; // ★裁定432 ★0188（裁定434）: 4 区分＋注記
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 type Cast = { id: string; name: string };
 type Store = { id: string; name: string };
 
@@ -406,6 +407,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
           {/* 税務設定（manager+） */}
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
             <p style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>税務設定</p>
+            <LegalNotice k="d" />
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
               <label style={label}>雇用区分<br />
                 <SegSelect value={mode} onChange={(v) => setMode(v)}

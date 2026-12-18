@@ -42,6 +42,7 @@ import { STORE_COPY_LABEL, STORE_COPY_NEVER, STORE_COPY_PARTS, storeCopyErrJa, t
 import { applyCopyToPlan, copiedPlanIdsOf, copyPartsOf, stripOrgLevelKeys, type CopiedReceipt } from "@/lib/nox/setup/copy-plan";
 import StoreSwitcher from "@/components/nox/store-switcher"; // ★2026-11-26（食い違い 283）
 import { TRIAL_BACK_OPTIONS } from "@/lib/nox/cast/trial-terms"; // ★c12: 体入中のバック（店舗設定「体験入店の条件」と同じ 2 択と注）
+import LegalNotice, { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 const DRAFT_KEY = (storeId: string) => `nox.setup.v5.draft.${storeId}`;
 const card: React.CSSProperties = t.card;
@@ -673,6 +674,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           </>)}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}><h3 style={{ ...h3, margin: 0 }}>ノルマ</h3><OnOff on={p.norma} onChange={(v) => up((s) => { s.pay.norma = v; })} label="ノルマ" /></div>
           {p.norma && (<>
+            <LegalPayCutNotice />
             <p style={lead}>使う軸だけ ON にして、目標と未達のときの減額（罰金）を入れます。目標は店の既定です（プランやキャストごとに変えられます）。</p>
             {axes.map(([k, nm, perL, perU, goalU]) => { const on = S.normaAxes[k]; const pn = S.normaPen[k]; return (
               <Opt key={k} title={nm} dimmed={!on} sub={on ? <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}><span>目標</span><Money value={S.normaGoal[k]} unit={goalU} pre={k === "sales"} onChange={(n) => up((s) => { s.normaGoal[k] = n; })} /><span>未達のとき</span>
@@ -763,6 +765,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           {S.punch.how === "store" && <p style={note} data-setup-punch-store="1">{PUNCH_CHOICE_NOTE.store}</p>}</div>
           {S.punch.how === "any" && <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>条件に合わないとき</span><SegSelect value={S.punch.judge} onChange={(v) => up((s) => { s.punch.judge = v as "soft" | "hard"; })} options={[["hard", "打刻させない"], ["soft", "打刻して記録だけ残す"]] as const} ariaLabel="条件に合わないとき" />{S.punch.judge === "hard" && <p style={note} data-setup-punch-hard="1">「打刻させない」は、店の位置か Wi-Fi を 店舗設定 › シフトと打刻 › 打刻の設定 で登録してから切り替えます（初期設定では「記録だけ残す」で始めます）</p>}</div>}
           {/* ★M-143（2026-11-10）: 「出勤していない人はレジを使えない」（duty_gate）は撤去＝裁定472 で例外が廃止（レジは常に出勤中だけ） */}
+          <LegalNotice k="a" style={{ margin: "8px 0 0" }} />
           <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>勤務時間の丸め</span><SegSelect value={String(S.punch.round)} onChange={(v) => up((s) => { s.punch.round = Number(v) as V5State["punch"]["round"]; s.punch.consent = false; })} options={PUNCH_ROUND_UNIT_OPTIONS} ariaLabel="勤務時間の丸め" wrap /></div>{/* ★0213（相談役 11/25 の D4）: 店舗設定と同じ選び方（1／5／10／15／30 分・既定は丸めない） */}
           {S.punch.round > 1 && <div style={{ marginTop: 8 }} data-setup-round-mode="1"><span style={t.fieldLabel}>丸めの向き</span><SegSelect value={S.punch.roundMode ?? "nearest"} onChange={(v) => up((s) => { s.punch.roundMode = v as PunchRoundMode; s.punch.consent = false; })} options={PUNCH_ROUND_MODE_OPTIONS} ariaLabel="丸めの向き" wrap /><p style={note}>{PUNCH_ROUND_MODE_NOTE[S.punch.roundMode ?? "nearest"]}。遅刻の判定は丸める前の時刻のままです。</p></div>}
           {S.punch.round > 1 && (/* ★2026-11-24（相談役の便【1】）: 丸め（1 分より大きい）は同意が必須＝set_store_profile が版の無い変更を断る（BANZEN と同じ文・版 v1） */
@@ -871,7 +874,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
                 <Field label="源氏名（必須）"><Text value={f.g} onChange={(v) => up((s) => { s.castForm.g = v; })} placeholder="例：ひなの" width="100%" ariaLabel="源氏名" /></Field>
                 <Field label="本名"><Text value={f.n} onChange={(v) => up((s) => { s.castForm.n = v; })} placeholder="支払調書・源泉に使います" width="100%" ariaLabel="本名" /></Field>
                 <Field label="生年月日（18 歳の確認）"><DatePicker value={f.birthday} onChange={(v) => up((s) => { s.castForm.birthday = v; })} ariaLabel="生年月日" /></Field>{/* ★M-82 */}
-                <div><span style={t.fieldLabel}>契約区分</span><br /><SegSelect value={f.kind} onChange={(v) => up((s) => { s.castForm.kind = v; })} options={[["業務委託", "業務委託"], ["雇用", "雇用"]] as const} ariaLabel="契約区分" /></div>
+                <div><LegalNotice k="d" /><span style={t.fieldLabel}>契約区分</span><br /><SegSelect value={f.kind} onChange={(v) => up((s) => { s.castForm.kind = v; })} options={[["業務委託", "業務委託"], ["雇用", "雇用"]] as const} ariaLabel="契約区分" /></div>
                 <Field label="電話"><Text value={f.tel} onChange={(v) => up((s) => { s.castForm.tel = v; })} width="100%" ariaLabel="電話" /></Field>
                 <Field label="メール（スマホのログイン ID に使います）"><Text value={f.mail} onChange={(v) => up((s) => { s.castForm.mail = v; })} width="100%" ariaLabel="メール" /></Field>
                 <Field label="PIN（店の端末で本人を選んだ後に入れる・4〜6 桁）"><Text value={f.pin} onChange={(v) => up((s) => { s.castForm.pin = v.replace(/\D/g, "").slice(0, 6); })} placeholder="空なら自動で振ります" width="100%" ariaLabel="PIN" /></Field>

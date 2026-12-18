@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import * as t from "@/lib/nox/ui/theme";
 import { presetsOf, penaltyArgsOf, penaltyAmountErrOf, settlementReasonOf, type SettlementPreset } from "@/lib/nox/payroll/settlement";
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 export type PenaltyTarget = "late" | "absent";
 export const PENALTY_TITLE: Record<PenaltyTarget, string> = { late: "遅刻の罰金", absent: "当欠の罰金" };
@@ -98,6 +99,7 @@ export default function PenaltyDialog({ storeId, castId, castName, biz, shiftId,
               <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={100} disabled={busy} style={{ ...t.input, width: "100%", marginTop: 4 }} data-penalty-reason="1" placeholder="例: 事前連絡があったため減額" />
             </label>
           )}
+          <LegalNotice k="c" />
           <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 6px" }}>根拠（明細に載ります）: {preset.basis || "（未設定）"}・時給の減少とは別の行です。</p>
           {amountErr && <Message kind="error">{amountErr}</Message>}
           {runNg && <Message kind="warn">{runNg}</Message>}

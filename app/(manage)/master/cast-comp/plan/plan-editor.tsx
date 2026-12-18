@@ -37,6 +37,7 @@ import {
   SlideInput, compErrJa, secTitle, BackTab, PRODUCT_BACK_OPTIONS, productBackArgsOf, productBackErrOf,
   type Plan, type Slide, type BackModeRow, type CompRow, type BackDef, type ProductBackMode,
 } from "../comp-sections";
+import { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 type Draft = {
   id: string | null; name: string; base: number; active: boolean;
@@ -427,6 +428,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
   const secCard: React.CSSProperties = { ...t.card, padding: 18, marginBottom: 20 };
   // ★139（12/8 の下書き）: 前借り（貸付）の同意の印＝描かれている最初の節に出す（planCreateSectionOf と同じ置き方）。旧＝「基本・保証」の節の中だけ＝その節を使わない店では出なかった
   const advLoanEl = (<>
+          {mig0198On() && <LegalPayCutNotice style={{ flexBasis: "100%" }} />}
           {mig0198On() && (<label data-advance-loan-agreed style={{ ...lbl, flexDirection: "row", alignItems: "center", paddingBottom: 9 }}>{/* ★0198 ★1（裁定458 ②・夜便レーン 3）: 同意の有無は貸付の audit に残るだけ（拒否しない＝仮置き 5） */}
             <input type="checkbox" checked={draft.advanceLoanAgreed} onChange={(e) => d({ advanceLoanAgreed: e.target.checked })} disabled={!isOwner} /> 前借り（貸付）の取扱いに同意</label>)}
   </>);

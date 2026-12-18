@@ -13,6 +13,7 @@ import { PUNCH_ROUND_MODE_NOTE, PUNCH_ROUND_MODE_OPTIONS, PUNCH_ROUND_UNIT_OPTIO
 import { mig0213On } from "@/lib/nox/rules-0175/flag"; // ★0213: 旗 true＝set_punch_round（変えた営業日から効く・履歴）
 import { payTimeBasisOf } from "@/lib/nox/payroll/time-basis";
 import { punchModeOf } from "@/lib/nox/shift/punch-mode";
+import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 type Store = { id: string; name: string };
 const EMPTY: PunchRoundForm = { unit: 1, mode: "nearest" };
@@ -62,6 +63,7 @@ export default function PunchRoundPanel({ stores, isOwner = false }: { stores: S
   return (
     <section className="nox-panel" data-punch-round-panel="1" style={{ marginBottom: 12 }}>
       <h3>勤務時間の丸め</h3>
+      <LegalNotice k="a" />
       <p style={{ ...t.sub, margin: "0 0 8px", lineHeight: 1.6 }}>打刻の時刻を何分単位で数えるか。遅刻の判定は丸める前の時刻のままです。今の設定：<b data-punch-round-now="1">{loaded ? punchRoundLineOf(cur) : "…"}</b></p>
       {stores.length > 1 && (
         <label style={{ display: "grid", gap: 4, marginBottom: 8 }}><span style={t.fieldLabel}>店舗</span>
