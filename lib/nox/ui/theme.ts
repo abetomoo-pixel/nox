@@ -288,7 +288,14 @@ export const slipFoot: CSSProperties = { display: "flex", justifyContent: "space
 export const slipFootVal: CSSProperties = { fontFamily: font.num, fontSize: 28, fontWeight: 800, fontVariantNumeric: "tabular-nums", textAlign: "right", marginLeft: "auto" }; // .slipfoot b（font.num・NOX num 規約で tabular 付与）
 
 /** ★S 会計の色（相談役 12/18 13:58）: 会計を分けた伝票だけに付ける（分けていない伝票は色なし）。赤・緑・青・金・黄は使わない（残り・済み・押せる・店の色と重ねない）。
- *  A＝水色・B＝紫・C＝だいだい・D＝もも色（13:58 の決め）。会計は A〜F の 6 つまで（check_line_set_group の '^[A-F]$'）＝E＝ココア・F＝明るい灰は CC の案（決め待ち）。
+ *  A＝水色・B＝紫・C＝だいだい・D＝もも色（13:58 の決め）・E＝ココア・F＝白い枠＋白い字（14:07 の決め＝灰は「押せない物・ただの数」の色なので使わない）。会計は A〜F の 6 つまで（check_line_set_group の '^[A-F]
+ *  黒い地での濃さの差（WCAG のコントラスト比・カードの地 #11110f）：A 9.44・B 7.10・C 10.92・D 8.47・E 8.48・F（白）18.90（紙 S2/見本_会計の色_1218/色の濃さ_1218.md）。 */
+export const PAY_GROUP_COLOR: Readonly<Record<string, string>> = { A: "#4fc3f7", B: "#b388ff", C: "#ffb74d", D: "#f48fb1", E: "#bcaaa4", F: "#ffffff" };
+export const payGroupColorOf = (g: string): string => PAY_GROUP_COLOR[g] ?? PAY_GROUP_COLOR.F;
+/** 明細の札の形：A〜E＝色の地に黒い字・F＝地なしの白い枠に白い字（14:07） */
+export const payGroupTagStyleOf = (g: string): { background: string; color: string; borderColor: string } =>
+  g === "F" ? { background: "transparent", color: "#ffffff", borderColor: "#ffffff" } : { background: payGroupColorOf(g), color: "#0a0a0a", borderColor: payGroupColorOf(g) };
+）。
  *  黒い地での濃さの差（WCAG のコントラスト比・カードの地 #11110f）：A 9.44・B 7.10・C 10.92・D 8.47・E 8.48・F 14.32（紙 S2/見本_会計の色_1218/色の濃さ_1218.md）。 */
 export const PAY_GROUP_COLOR: Readonly<Record<string, string>> = { A: "#4fc3f7", B: "#b388ff", C: "#ffb74d", D: "#f48fb1", E: "#bcaaa4", F: "#e0e0e0" };
 export const payGroupColorOf = (g: string): string => PAY_GROUP_COLOR[g] ?? PAY_GROUP_COLOR.F;

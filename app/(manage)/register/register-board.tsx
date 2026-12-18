@@ -4662,13 +4662,13 @@ export default function RegisterBoard({
                     <td className="g" style={{ padding: 6 }}>
                       {splitOn && (
                         l.time_auto || isDisc || lineGate(l.pay_group) || check?.status !== "open" || orderOnly ? ( /* ★0231（相談役 11/27 12:10）: 段階 1 は付け替えない（印だけ） */
-                          <span className="nox-grptag" style={{ ...t.tag, fontSize: 14, color: "#0a0a0a", background: t.payGroupColorOf(l.pay_group), borderColor: t.payGroupColorOf(l.pay_group), fontWeight: 800 }}
+                          <span className="nox-grptag" style={{ ...t.tag, fontSize: 14, ...t.payGroupTagStyleOf(l.pay_group), fontWeight: 800 }}
                             title={l.time_auto ? "時間料金は会計Aから動かせません" : ""}>
                             {l.pay_group}{/* ★S: 動かせない行は色の札に字だけ（▾ なし） */}
                           </span>
                         ) : (
                           <button type="button" className="nox-grptag"
-                            style={{ ...t.tag, fontSize: 14, color: "#0a0a0a", background: t.payGroupColorOf(l.pay_group), borderColor: t.payGroupColorOf(l.pay_group), fontWeight: 800,
+                            style={{ ...t.tag, fontSize: 14, ...t.payGroupTagStyleOf(l.pay_group), fontWeight: 800,
                               cursor: "pointer", fontFamily: "inherit", minHeight: 32 }}
                             title="タップで会計を付け替え" aria-label={`会計${l.pay_group}（押すと付け替え）`}
                             onClick={() => setGroupPick(l.id)}>
