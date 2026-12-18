@@ -414,7 +414,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone }: {
             </div>
             {edit.state === "fixed" && (/* ★V（相談役 12/18 15:16・15:22）: 確定を外す。勤怠の記録・出勤の打刻がある日は出さずに訳を 1 行 */
               <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--line2)" }} data-plan-fixed-rm={fixInfo?.loading ? "loading" : fixInfo?.block ? "blocked" : "ok"}>
-                {fixInfo?.loading ? <p style={{ fontSize: 16, color: "var(--sub)", margin: 0 }}>勤怠と打刻を確かめています…</p>
+                {fixInfo?.loading ? <p style={{ fontSize: 16, color: "var(--ink)", margin: 0 }}>勤怠と打刻を確かめています…</p>
                   : fixInfo?.block ? <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: 0 }} data-plan-fixed-block="1">{fixInfo.block}</p>
                   : <button type="button" disabled={busy} onClick={() => setRmAsk(true)} style={{ ...t.btnSecondary48, width: "100%", border: "2px solid var(--bad)", color: "var(--bad)" }} data-plan-fixed-remove="1">シフトから外す</button>}
               </div>

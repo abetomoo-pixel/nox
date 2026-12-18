@@ -67,7 +67,7 @@ check("sm(2-14) マスは 2 行＝上に言葉（下書き／確認待ち／確�
 check("sm(2-15) どの週も同じ幅・同じ列の幅（colgroup・tableLayout fixed・日の無い列も同じ幅）・画面の字は 14px＝便 11（17:49 の 2）", mg.includes("const COL_NAME = 108, COL_DAY = 118, COL_SUM = 64;") && mg.includes('tableLayout: "fixed", width: "100%"') && mg.includes("minWidth: COL_NAME + COL_DAY * 7 + COL_SUM") && mg.includes("{days.map((_, i) => <col key={i} style={{ width: COL_DAY }} />)}") && mg.includes('fontSize: print ? 12 : 14,'));
 check("sm(2-11) 390 の表は横に送れる・名前の列は左に固定（画面だけ・紙は固定しない）", mg.includes('style={print ? {} : { overflowX: "auto", WebkitOverflowScrolling: "touch" }} data-mark-scroll="1"') && mg.includes('...(print ? {} : { position: "sticky", left: 0, zIndex: 1'));
 check("sm(2-12) 読むのは shifts／shift_wishes／staffing_needs／store_business_hours／store_special_days だけ（書く物 0・自店だけ）", (md.match(/\.from\("/g) ?? []).length === 5 && (md.match(/\.eq\("store_id", storeId\)/g) ?? []).length === 5 && !/\.(insert|update|upsert|delete)\(/.test(md) && !md.includes(".rpc("));
-check("sm(2-13) 純関数は DB を知らない（import は special-day と month だけ）", (mk.match(/^import /gm) ?? []).length === 2 && mk.includes('from "@/lib/nox/shift/special-day"') && mk.includes('from "@/lib/nox/month"') && !mk.includes("supabase"));
+check("sm(2-13) 純関数は DB を知らない（import は special-day と month と need-day（★シフトの便 1・12/18＝これも DB を知らない純関数）だけ）", (mk.match(/^import /gm) ?? []).length === 3 && mk.includes('from "@/lib/nox/shift/need-day"') && mk.includes('from "@/lib/nox/shift/special-day"') && mk.includes('from "@/lib/nox/month"') && !mk.includes("supabase"));
 
 // ── (3) 印刷の頁 ──
 const pp = src("app/(manage)/shift/print/page.tsx");

@@ -114,7 +114,7 @@ check("sp(3-9) 印刷は小さい［この週を印刷］1 つ（紙の頁は残
 check("sp(3-10) 入口の 2 つは主のボタンの色（btnGold＝--primary-fill）・人の一覧（全員にチェック）", pb.includes("data-plan-entry={k}") && pb.includes("...t.btnGold, fontSize: 16") && pb.includes('type="checkbox" checked={!entryOff.has(p.id)}'));
 check("sp(3-11) 字は下限以上（14px より小さい字が無い）", !/fontSize: (1[0-3](\.\d)?|[0-9])\b/.test(pb), (pb.match(/fontSize: \d+(\.\d)?/g) ?? []).filter((x) => Number(x.split(": ")[1]) < 14));
 check("sp(3-12) 読むのは店の行だけ（store_id）・印は shift_plan_marks・出勤不可は cast_unavailable_list", (pd.match(/\.eq\("store_id", storeId\)/g) ?? []).length >= 9 && pd.includes('from("shift_plan_marks")') && pd.includes('rpc("cast_unavailable_list"'));
-check("sp(3-13) 純関数は DB を知らない（import は special-day と half-hour だけ）", (pl.match(/^import /gm) ?? []).length === 2 && pl.includes('from "@/lib/nox/shift/special-day"') && pl.includes('from "@/lib/nox/shift/half-hour"'));
+check("sp(3-13) 純関数は DB を知らない（import は special-day と half-hour と need-day（★シフトの便 1・12/18＝これも DB を知らない純関数）だけ）", (pl.match(/^import /gm) ?? []).length === 3 && pl.includes('from "@/lib/nox/shift/need-day"') && !/from "@\/lib\/supabase/.test(src("lib/nox/shift/need-day.ts")) && pl.includes('from "@/lib/nox/shift/special-day"') && pl.includes('from "@/lib/nox/shift/half-hour"'));
 check("sp(3-15) 便 12（相談役 12/17 23:06）: 確定シフトの帯は開いて始まる・?at=wait／short で承認待ち／不足日の段へ送る（送った後は URL から外す）・ホームの未処理は at=wait・印刷の頁の見出しは「シフトの表（期間）」で「○×を画面に写す」は無い・機密情報への道は #secrets と「権限・情報管理 › 機密情報」",
   sb.includes("const [fixOpen, setFixOpen] = useState(true);") && sb.includes("data-shift-wait=\"1\"") && sb.includes("q.delete(\"at\")") && sb.includes("pendingAt.current = at0; setFixOpen(true);")
   && src("lib/nox/home/pending.ts").includes("&step=2&ym=${key}&at=wait")
