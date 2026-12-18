@@ -74,6 +74,13 @@ export default function MasterSubnav() {
         )}
       </nav>
 
+      {/* ★O の残り（相談役 12/18 16:24 の 3・見やすさ 2 の O と同じ形）: 報酬設定（cast-comp）の下の頁は、1 行目＝金の題（入口の名前）と右の「使い方・よくある質問 ›」・2 行目＝タブ。前はタブの行の右の端に入口 */}
+      {(pathname ?? "").startsWith("/master/cast-comp") && cur && (
+        <div className="nox-pthead" data-cc-head="1"><div className="nox-pthead-main">
+          <div className="title" data-title-long={[...cur.page.label].length > 5 ? "1" : "0"} data-help-cast-comp="1"><h2>{cur.page.label}</h2><HelpScreenBtn /></div>
+        </div></div>
+      )}
+
       {/* 入口内タブ＝タブが2つ以上あるときだけ出す（1件のタブ行は情報量ゼロ）。既存の page／?tab=／#hash をそのまま Link で持つ */}
       {tabs.length > 1 && (
         <div className="nox-ctoolbar nox-subnav-tabs" style={{ flexWrap: (pathname ?? "").startsWith("/master/cast-comp") ? "wrap" : "nowrap", rowGap: 8 }}>{/* ★2026-11-16（Agoora 17:20・スマホの店舗設定）: スマホは横にすべらせず 2 列（900px 未満）・900 以上は従来の 1 段 */}
@@ -87,7 +94,7 @@ export default function MasterSubnav() {
               );
             })}
           </div>
-          {(pathname ?? "").startsWith("/master/cast-comp") && <span style={{ flex: "0 0 auto", marginLeft: "auto", paddingLeft: 8, display: "inline-flex", alignItems: "center" }} data-help-cast-comp="1">{/* ★段 2（12/15 の手元の絵）: 390 幅でタブに重なった＝報酬設定だけ行を折り返し、狭い時は入口をタブの下の右へ */}<HelpScreenBtn /></span>}
+          {/* ★O の残り: 入口は題の行へ移した（前はここ＝タブの行の右の端） */}
         </div>
       )}
     </>
