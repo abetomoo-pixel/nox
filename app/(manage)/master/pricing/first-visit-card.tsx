@@ -80,19 +80,19 @@ export default function FirstVisitCard({ storeId, isOwner, version, setMin, onCh
   return (
     <section className="nox-cardtop" data-first-visit-card="1" style={{ marginBottom: 14, padding: 14, border: "1px solid var(--line)", borderRadius: 12 }}>
       <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>初回料金</h3>
-      <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
         初回の来店にだけ当てる料金です。区分の 1 つに印を付け、その区分のセットの行で「額の持ち方」と「時間の終わり方」を選びます。開卓のときにスタッフ・キャスト・端末も選べます。来店の記録があるお客様には注意が出ます（止めません）。決めた内容は開卓した時点で伝票に固定されます。
       </p>
       <div style={{ display: "grid", gap: 6, marginBottom: 10 }}>
         {cats.filter((c) => c.is_active).map((c) => (
-          <label key={c.id} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13.5 }}>
+          <label key={c.id} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}>
             <input type="checkbox" checked={c.first_visit} disabled={busy || (!!fc && fc.id !== c.id)} onChange={(e) => void setFirst(c, e.target.checked)} />
             {c.name}{c.first_visit ? "（初回料金）" : ""}
           </label>
         ))}
       </div>
       {fc && (fr.length === 0 ? (
-        <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>「{fc.name}」のセットの行がまだありません。料金の表で区分「{fc.name}」のセット料金を作ってください。</p>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>「{fc.name}」のセットの行がまだありません。料金の表で区分「{fc.name}」のセット料金を作ってください。</p>
       ) : (
         <div style={{ display: "grid", gap: 10, marginBottom: 8 }}>
           {fr.map((r) => {
@@ -101,23 +101,23 @@ export default function FirstVisitCard({ storeId, isOwner, version, setMin, onCh
             const behind = shadowed.has(r.id);
             return (
               <div key={r.id} style={{ display: "grid", gap: 6, padding: 10, border: "1px solid var(--line)", borderRadius: 10 }}>
-                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{min}分 ¥{r.amount.toLocaleString()}{r.is_active ? "" : "（停止中）"}</div>
-                <label style={{ fontSize: 13 }}>額の持ち方{" "}
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{min}分 ¥{r.amount.toLocaleString()}{r.is_active ? "" : "（停止中）"}</div>
+                <label style={{ fontSize: 14 }}>額の持ち方{" "}
                   <select value={v.pm} disabled={busy} onChange={(e) => setVals((p) => ({ ...p, [r.id]: { ...v, pm: e.target.value as PriceMode } }))}>
                     {PRICE_MODES.map((m) => <option key={m} value={m} disabled={m === "all_in" && !firstVisitReceiptR1On() && priceModeOf(r.price_mode) !== "all_in"}>{PRICE_MODE_LABEL[m]}{m === "all_in" && !firstVisitReceiptR1On() ? "（税理士の確認待ち）" : ""}</option>)}
                   </select>
                 </label>
-                <label style={{ fontSize: 13 }}>時間の終わり方{" "}
+                <label style={{ fontSize: 14 }}>時間の終わり方{" "}
                   <select value={v.te} disabled={busy} onChange={(e) => setVals((p) => ({ ...p, [r.id]: { ...v, te: e.target.value as TimeEnd } }))}>
                     {TIME_ENDS.map((m) => <option key={m} value={m}>{TIME_END_LABEL[m]}</option>)}
                   </select>
                 </label>
-                <div style={{ fontSize: 12, color: "var(--sub)" }} data-first-visit-preview="1">
+                <div style={{ fontSize: 14, color: "var(--sub)" }} data-first-visit-preview="1">
                   伝票の行：「{setLineNameOf(min, v.pm)}」{v.pm === "all_in" ? `・1 名 ¥${r.amount.toLocaleString()} ちょうど（サービス料・消費税・端数の丸めを足さない）` : "・サービス料と税を足して丸める（今と同じ）"}
                   {v.te === "end" ? "・時間で終わり（延長しない・10 分前に黄色・店長以上が延長に切り替えられる）" : v.te === "unlimited" ? "・時間無制限（延長しない・終わらない）" : "・時間を過ぎると延長に移る"}
                 </div>
-                {!behind && partial.has(r.id) && <div style={{ fontSize: 12, color: "var(--sub)" }} data-first-visit-partial="1">{FIRST_VISIT_PARTIAL_NOTE_JA}</div>}
-                {behind && <div style={{ fontSize: 12, color: "var(--warn, #e0b341)", fontWeight: 700 }}>この行は区分なしのセット料金より下に並んでいて、開卓で当たりません。料金の表で上に移すまで、額の持ち方と時間の終わり方は保存できません。</div>}
+                {!behind && partial.has(r.id) && <div style={{ fontSize: 14, color: "var(--sub)" }} data-first-visit-partial="1">{FIRST_VISIT_PARTIAL_NOTE_JA}</div>}
+                {behind && <div style={{ fontSize: 14, color: "var(--warn, #e0b341)", fontWeight: 700 }}>この行は区分なしのセット料金より下に並んでいて、開卓で当たりません。料金の表で上に移すまで、額の持ち方と時間の終わり方は保存できません。</div>}
                 <div><button type="button" disabled={busy} onClick={() => void saveRule(r)} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)", fontWeight: 700 }}>保存</button></div>
               </div>
             );
@@ -125,12 +125,12 @@ export default function FirstVisitCard({ storeId, isOwner, version, setMin, onCh
         </div>
       ))}
       {isOwner && (
-        <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }} data-first-visit-in-sales="1">
+        <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }} data-first-visit-in-sales="1">
           <input type="checkbox" checked={inSales} disabled={busy} onChange={(e) => void saveInSales(e.target.checked)} />
           税・サ込みの額をホストの報酬の売上に数える（既定は数える）
         </label>
       )}
-      {msg && <Message kind={msg.bad ? "error" : "success"} style={{ margin: "8px 0 0", fontSize: 12 }}>{msg.text}</Message>}
+      {msg && <Message kind={msg.bad ? "error" : "success"} style={{ margin: "8px 0 0", fontSize: 14 }}>{msg.text}</Message>}
     </section>
   );
 }

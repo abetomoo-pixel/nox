@@ -50,10 +50,10 @@ type Visit = {
 
 const yen = (n: number) => "¥" + n.toLocaleString();
 const secTitle: React.CSSProperties = t.cardTitle;
-const input: React.CSSProperties = { ...t.input, padding: "8px 10px", fontSize: 13 };
-const noneP: React.CSSProperties = { fontSize: 13, color: "var(--sub)" };
+const input: React.CSSProperties = { ...t.input, padding: "8px 10px", fontSize: 14 };
+const noneP: React.CSSProperties = { fontSize: 14, color: "var(--sub)" };
 const dormantPill: React.CSSProperties = {
-  fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "2px 9px",
+  fontSize: 14, fontWeight: 800, borderRadius: 999, padding: "2px 9px",
   color: "var(--sub)", background: "var(--card2)", border: "1px solid var(--line2)", whiteSpace: "nowrap",
 };
 
@@ -291,7 +291,7 @@ export default function CustomerDetail({
     return (
       <div>
         <Message kind="error" style={{ marginTop: 8 }}>{err}</Message>
-        <Link href="/customers" className="nox-link" style={{ fontSize: 13 }}>← 顧客一覧へ戻る</Link>
+        <Link href="/customers" className="nox-link" style={{ fontSize: 14 }}>← 顧客一覧へ戻る</Link>
       </div>
     );
   }
@@ -302,7 +302,7 @@ export default function CustomerDetail({
   return (
     <div>
       <div style={{ margin: "2px 0 14px" }}>
-        <Link href="/customers" className="nox-link" style={{ fontSize: 12 }}>← 顧客一覧</Link>
+        <Link href="/customers" className="nox-link" style={{ fontSize: 14 }}>← 顧客一覧</Link>
         <h1 style={{ ...t.pheadH1, marginTop: 4, display: "flex", alignItems: "center", gap: 9 }}>
           {cust.name}
           {!cust.is_active && !cust.anonymized_at && <span style={dormantPill}>休眠</span>}
@@ -347,7 +347,7 @@ export default function CustomerDetail({
         <div style={t.kpiGrid}>
           <div style={t.kpi}>
             <div style={t.kpiLabel}>来店回数</div>
-            <div style={t.kpiVal}>{summary?.visits ?? "—"}<span style={{ fontSize: 12, color: "var(--sub)" }}> 回</span></div>
+            <div style={t.kpiVal}>{summary?.visits ?? "—"}<span style={{ fontSize: 14, color: "var(--sub)" }}> 回</span></div>
           </div>
           <div style={t.kpi}>
             <div style={t.kpiLabel}>{totalSpendLabelOf()}</div>{/* ★下書き 12/8（食い違い 227 案 B）: 数え方を札に出す（下の顧客別売上とは分け方が違う） */}
@@ -356,13 +356,13 @@ export default function CustomerDetail({
           <div style={t.kpi}>
             <div style={t.kpiLabel}>最終来店</div>
             <div style={{ ...t.kpiVal, fontSize: 17 }}>
-              {last ? <>{fmtWhen(last)}{(() => { const rel = lastVisitRelOf(last, new Date().toISOString()); return rel ? <span style={{ fontSize: 12, color: "var(--sub)" }}>（{rel}）</span> : null; })()}</> : "来店なし"}
+              {last ? <>{fmtWhen(last)}{(() => { const rel = lastVisitRelOf(last, new Date().toISOString()); return rel ? <span style={{ fontSize: 14, color: "var(--sub)" }}>（{rel}）</span> : null; })()}</> : "来店なし"}
             </div>
           </div>
           <div style={t.kpi}>
             <div style={t.kpiLabel}>キープ / 売掛</div>
             <div style={{ ...t.kpiVal, fontSize: 17 }}>
-              {(summary?.active_bottles ?? 0) + (summary?.pending_bottles ?? 0)}本{(summary?.pending_bottles ?? 0) > 0 && <span style={{ fontSize: 11, color: "var(--sub)" }}>（うち会計前 {summary?.pending_bottles}）</span>}{/* ★便 P173（裁定392）: 会計前も含め、会計前は注記 */}
+              {(summary?.active_bottles ?? 0) + (summary?.pending_bottles ?? 0)}本{(summary?.pending_bottles ?? 0) > 0 && <span style={{ fontSize: 14, color: "var(--sub)" }}>（うち会計前 {summary?.pending_bottles}）</span>}{/* ★便 P173（裁定392）: 会計前も含め、会計前は注記 */}
               {summary && summary.open_receivable > 0 && (
                 <span style={{ color: "var(--bad)", fontSize: 14 }}>・{yen(summary.open_receivable)}</span>
               )}
@@ -370,7 +370,7 @@ export default function CustomerDetail({
           </div>
         </div>
         {(cust.prefs || cust.memo) && (
-          <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>
             {cust.prefs ? `好み: ${cust.prefs}` : ""}{cust.prefs && cust.memo ? "・" : ""}{cust.memo ?? ""}
           </p>
         )}
@@ -407,8 +407,8 @@ export default function CustomerDetail({
       <section className="nox-cardtop" style={t.card}>
         <h2 style={secTitle}>顧客別売上（注文者ごと・無い分は等分）</h2>{/* ★下書き 12/8（食い違い 227 案 B）: 前「顧客別売上」＝数え方を札に出す */}
         <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 8 }}>
-          <label style={{ fontSize: 12, color: "var(--sub)" }}><span style={{ display: "block", marginBottom: 6 }}>開始</span><input type="date" value={salesFrom} onChange={(e) => setSalesFrom(e.target.value)} style={input} /></label>
-          <label style={{ fontSize: 12, color: "var(--sub)" }}><span style={{ display: "block", marginBottom: 6 }}>終了</span><input type="date" value={salesTo} onChange={(e) => setSalesTo(e.target.value)} style={input} /></label>
+          <label style={{ fontSize: 14, color: "var(--sub)" }}><span style={{ display: "block", marginBottom: 6 }}>開始</span><input type="date" value={salesFrom} onChange={(e) => setSalesFrom(e.target.value)} style={input} /></label>
+          <label style={{ fontSize: 14, color: "var(--sub)" }}><span style={{ display: "block", marginBottom: 6 }}>終了</span><input type="date" value={salesTo} onChange={(e) => setSalesTo(e.target.value)} style={input} /></label>
         </div>
         {salesErr && <Message kind="error" onDismiss={() => setSalesErr(null)}>{salesErr}</Message>}{/* 裁定281 */}
         {!salesErr && sales === undefined && <p style={noneP}>—</p>}
@@ -416,10 +416,10 @@ export default function CustomerDetail({
         {!salesErr && sales && (
           <div style={t.kpiGrid}>
             <div style={t.kpi}><div style={t.kpiLabel}>売上（均等割り込み）</div><div style={t.kpiValGold}>{yen(Number(sales.amount))}</div></div>
-            <div style={t.kpi}><div style={t.kpiLabel}>伝票数</div><div style={t.kpiVal}>{sales.check_count}<span style={{ fontSize: 12, color: "var(--sub)" }}> 枚</span></div></div>
+            <div style={t.kpi}><div style={t.kpiLabel}>伝票数</div><div style={t.kpiVal}>{sales.check_count}<span style={{ fontSize: 14, color: "var(--sub)" }}> 枚</span></div></div>
           </div>
         )}
-        <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>注文者を付けた行はその顧客に、付けていない行は伝票の顧客の人数で均等に割ります（端数は最初の顧客）。</p>
+        <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>注文者を付けた行はその顧客に、付けていない行は伝票の顧客の人数で均等に割ります（端数は最初の顧客）。</p>
       </section>
 
       <section className="nox-cardtop" style={t.card}>
@@ -427,12 +427,12 @@ export default function CustomerDetail({
         {visits.length === 0 && <p style={noneP}>来店履歴なし</p>}
         {visits.map((v) => (
           <div key={v.check_id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14 }}>
               <span style={{ ...t.num, fontWeight: 700 }}>{fmtWhen(v.visited_at)}</span>
-              {v.seat_name && <span style={{ color: "var(--sub)", fontSize: 12 }}>{v.seat_name}</span>}
+              {v.seat_name && <span style={{ color: "var(--sub)", fontSize: 14 }}>{v.seat_name}</span>}
               <span style={{ ...t.num, marginLeft: "auto", color: "var(--champ)", fontWeight: 700 }}>{yen(v.total)}</span>
             </div>
-            <div style={{ fontSize: 12, color: "var(--sub)", marginTop: 2 }}>
+            <div style={{ fontSize: 14, color: "var(--sub)", marginTop: 2 }}>
               {v.nom_casts?.length ? `指名 ${v.nom_casts.join("、")}` : "指名なし"}
             </div>
           </div>
@@ -455,12 +455,12 @@ export default function CustomerDetail({
         )}
         {notes.length === 0 && <p style={noneP}>メモはありません</p>}
         {notes.map((n) => (
-          <div key={n.id} style={{ borderBottom: "1px solid var(--line)", padding: "6px 0", fontSize: 12.5 }}>
+          <div key={n.id} style={{ borderBottom: "1px solid var(--line)", padding: "6px 0", fontSize: 14 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-              <span style={{ ...t.num, fontSize: 11, color: "var(--sub)" }}>{fmtWhen(n.created_at)}</span>
-              <span style={{ fontSize: 11, color: "var(--sub)" }}>{n.author_user_id ? noteAuthors[n.author_user_id] ?? "—" : "—"}</span>
+              <span style={{ ...t.num, fontSize: 14, color: "var(--sub)" }}>{fmtWhen(n.created_at)}</span>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>{n.author_user_id ? noteAuthors[n.author_user_id] ?? "—" : "—"}</span>
               {canAssign && (
-                <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 10.5, marginLeft: "auto", color: "var(--bad)", whiteSpace: "nowrap" }}
+                <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 14, marginLeft: "auto", color: "var(--bad)", whiteSpace: "nowrap" }}
                   disabled={noteBusy} onClick={() => void noteRemove(n.id)}>削除</button>
               )}
             </div>
@@ -478,11 +478,11 @@ export default function CustomerDetail({
               <button style={{ ...t.btnGhost, ...t.btnSm, marginLeft: "auto", color: "var(--bad)" }} onClick={() => { setAnonReason(""); setAnonMsg(null); setAnonOpen(true); }}>匿名化</button>
             )}
           </div>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0", lineHeight: 1.7 }}>
             名前を「削除済み顧客」に置き換え、ふりがな・電話・誕生日・好み・備考とメモ履歴を消去します。キープのタグ名・メモ、予約の呼び名・メモ、変更履歴に残った名前・電話・メモの値も伏せます。来店履歴・売掛の記録は残ります。元に戻せません。
           </p>
           {cust.anonymized_at && (
-            <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "8px 0 0" }}>匿名化済み <span className="num">{new Date(cust.anonymized_at).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })}</span></p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>匿名化済み <span className="num">{new Date(cust.anonymized_at).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })}</span></p>
           )}
           {anonMsg && <Toast msg={anonMsg} style={{ margin: "8px 0 0" }} />}
           {anonOpen && (
@@ -547,12 +547,12 @@ export default function CustomerDetail({
               <label style={t.fieldLabel}>備考</label>
               <input value={eMemo} onChange={(e) => setEMemo(e.target.value)} style={{ ...input, width: "100%", marginTop: 4 }} />
             </div>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, cursor: "pointer" }}>
               <input type="checkbox" checked={!eActive} onChange={(e) => setEActive(!e.target.checked)} />
               休眠にする
             </label>
             {!eActive && (
-              <p style={{ fontSize: 11.5, color: "var(--sub)", margin: 0 }}>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>
                 ※休眠にすると顧客一覧には表示されなくなります（このページからいつでも戻せます）。
               </p>
             )}

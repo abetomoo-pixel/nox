@@ -140,12 +140,12 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
         <div style={{ marginTop: 8 }}>
           {/* ★食い違い 39: 営業日を選ぶ（今日の営業日より後は選べない）。前の営業日は領収書だけ */}
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "0 0 6px" }} data-closed-day="1">
-            <span style={{ fontSize: 12, color: "var(--sub)", whiteSpace: "nowrap" }}>営業日</span>
+            <span style={{ fontSize: 14, color: "var(--sub)", whiteSpace: "nowrap" }}>営業日</span>
             <DatePicker value={bizDate} max={todayBiz || null} todayYmd={todayBiz || null} width={176} ariaLabel="営業日" testId="closed-checks-day"
               onChange={(v) => { setRows(null); setMsg(null); setPick(v); }} />
             {!isToday && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-closed-day-today="1" onClick={() => { setRows(null); setMsg(null); setPick(""); }}>今日の営業日に戻す</button>}
           </div>
-          <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.6 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.6 }}>
             {closedListHintOf(isToday, isManagerUp)}
           </p>
           {/* ★過去の伝票: 期間・卓・キャスト・お客様で絞る（読んだ伝票の中で絞る）・取消済みも出す（店長以上＝案 A） */}
@@ -163,32 +163,32 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
               <option value="">お客様：すべて</option>{opts.customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             {pastFilterActive(filter) && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setFilter(PAST_FILTER_NONE)}>絞りを外す</button>}
-            {voidVisible && <label style={{ fontSize: 12, display: "inline-flex", gap: 4, alignItems: "center", whiteSpace: "nowrap" }}><input type="checkbox" checked={showVoid} onChange={(e) => { setRows(null); setShowVoid(e.target.checked); }} data-past-void="1" />取消済みも出す</label>}
+            {voidVisible && <label style={{ fontSize: 14, display: "inline-flex", gap: 4, alignItems: "center", whiteSpace: "nowrap" }}><input type="checkbox" checked={showVoid} onChange={(e) => { setRows(null); setShowVoid(e.target.checked); }} data-past-void="1" />取消済みも出す</label>}
           </div>
-          {rows !== null && rows.length > 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.6 }} data-past-note="1">
+          {rows !== null && rows.length > 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px", lineHeight: 1.6 }} data-past-note="1">
             {pastListNoteOf({ days, fromDay: pastRangeOf(bizDate, days, cut).fromDay, day: bizDate, shown: shown.length, read: rows.length, over, filtered: pastFilterActive(filter), hiddenCustomers: opts.hiddenCustomers, voidVisible: voidVisible && showVoid })}
           </p>}
           {over && rows !== null && rows.length > 0 && <Message kind="error" style={{ margin: "0 0 6px" }}><span data-past-over="1">{pastOverTextOf(rows[rows.length - 1], cut)}</span></Message>}{/* ★決め 2: 切れている事が分かる字・★14:07 の 1: 警告は赤（Message の error・部品の色は変えない） */}
           {dayClosed && <Message kind="warn" style={{ margin: "0 0 6px" }}>{closedDayNoticeOf(bizDate, isManagerUp)}</Message>}
           {rows === null ? <Loading />
-            : rows.length === 0 ? <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{closedListEmptyOf(bizDate, todayBiz)}</p>
-            : shown.length === 0 ? <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }} data-past-none="1">絞りに合う伝票はありません。</p>
+            : rows.length === 0 ? <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{closedListEmptyOf(bizDate, todayBiz)}</p>
+            : shown.length === 0 ? <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }} data-past-none="1">絞りに合う伝票はありません。</p>
             : (
               <div style={{ display: "grid", gap: 4 }}>
                 {shown.map((r) => {
                   const rd = pastRowDayOf(r, cut); const isVoid = r.status === "void"; // ★過去の伝票: 行の営業日（期間を広げた時の日付・領収書の窓の見出し・取消の可否）
                   const who = [...r.custs.flatMap((c) => (c.name ? [c.name] : [])), ...r.castIds.map(castName)];
                   return (
-                  <div key={r.id} data-closed-check={r.id} data-past-row-status={r.status} style={{ display: "grid", gap: 4, fontSize: 13, borderBottom: "1px solid var(--line)", padding: "4px 0", opacity: isVoid ? 0.75 : 1 }}>
+                  <div key={r.id} data-closed-check={r.id} data-past-row-status={r.status} style={{ display: "grid", gap: 4, fontSize: 14, borderBottom: "1px solid var(--line)", padding: "4px 0", opacity: isVoid ? 0.75 : 1 }}>
                     {/* ★14:07 の 2: 1 行目＝日付・卓・時刻・合計・名前（折り返してよい）／2 行目＝ボタン（中身・領収書・取消）を右にそろえて 1 行・字は折らない */}
                     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", minWidth: 0 }} data-past-info="1">
-                    {days > 1 && <span className="num" style={{ color: "var(--sub)", fontSize: 12, minWidth: 44 }}>{mdJa(rd)}</span>}
+                    {days > 1 && <span className="num" style={{ color: "var(--sub)", fontSize: 14, minWidth: 44 }}>{mdJa(rd)}</span>}
                     <span style={{ fontWeight: 700, minWidth: 64 }}>{seatName(r.seat_id)}</span>
                     <span className="num" style={{ color: "var(--sub)" }}>{hm(r.started_at)}〜{hm(r.closed_at)}</span>
                     <span className="num" style={{ fontWeight: 800, textDecoration: isVoid ? "line-through" : undefined }}>{yen(r.total)}</span>
-                    {isVoid && <span style={{ fontSize: 11, fontWeight: 800, color: "var(--bad)" }}>{pastStatusJa(r.status)}</span>}
-                    {who.length > 0 && <span style={{ fontSize: 11.5, color: "var(--sub)", minWidth: 0, overflowWrap: "anywhere" }} data-past-who="1">{who.slice(0, 3).join("・")}{who.length > 3 ? "…" : ""}</span>}
-                    {!isVoid && (issued[r.id] ?? 0) > 0 && <span style={{ fontSize: 11, color: "var(--sub)" }}>領収書 {yen(issued[r.id])}</span>}
+                    {isVoid && <span style={{ fontSize: 14, fontWeight: 800, color: "var(--bad)" }}>{pastStatusJa(r.status)}</span>}
+                    {who.length > 0 && <span style={{ fontSize: 14, color: "var(--sub)", minWidth: 0, overflowWrap: "anywhere" }} data-past-who="1">{who.slice(0, 3).join("・")}{who.length > 3 ? "…" : ""}</span>}
+                    {!isVoid && (issued[r.id] ?? 0) > 0 && <span style={{ fontSize: 14, color: "var(--sub)" }}>領収書 {yen(issued[r.id])}</span>}
                     </div>
                     <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "nowrap" }} data-past-btns="1">
                     <button type="button" style={{ ...t.btnGhost, ...t.btnSm, whiteSpace: "nowrap" }} onClick={() => setDetail(r)} data-past-open={r.id}>中身</button>
@@ -211,7 +211,7 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
       {target && (
         <Modal onClose={() => { if (!busy) setTarget(null); }}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>会計済みの伝票を取り消す</h3>
-          <p style={{ fontSize: 13, margin: "0 0 8px", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, margin: "0 0 8px", lineHeight: 1.7 }}>
             {seatName(target.seat_id)}・{hm(target.started_at)}〜{hm(target.closed_at)}・<b className="num">{yen(target.total)}</b><br />
             売上・入金・キャストのバックから外れます（日報の数からも外れます）。{(issuedCount[target.id] ?? 0) > 0 ? <b data-void-receipts={issuedCount[target.id]}>{receiptVoidNoticeOf(issuedCount[target.id])}。</b> : null}お客様へのお金の返し方はお店で決めてください。
           </p>

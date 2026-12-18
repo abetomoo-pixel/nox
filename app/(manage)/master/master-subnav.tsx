@@ -12,10 +12,10 @@ import { MASTER_NAV, resolveMasterNav } from "@/lib/nox/master/nav";
 import * as t from "@/lib/nox/ui/theme";
 import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2（相談役 12/15）: 報酬設定（見出しの無い画面）はタブの行の右の端
 
-const crumbRoot: React.CSSProperties = { fontSize: 13, color: "var(--sub)" };
-const crumbSep: React.CSSProperties = { fontSize: 13, color: "var(--sub)" };
+const crumbRoot: React.CSSProperties = { fontSize: 14, color: "var(--sub)" };
+const crumbSep: React.CSSProperties = { fontSize: 14, color: "var(--sub)" };
 const crumbSelect: React.CSSProperties = {
-  ...t.input, width: "auto", padding: "5px 9px", fontSize: 13, fontWeight: 700,
+  ...t.input, width: "auto", padding: "5px 9px", fontSize: 14, fontWeight: 700,
   flex: "0 0 auto", minWidth: 96, maxWidth: "100%", // ★便 X13-G W-13 ④: 390px でパンくずの末尾の選択が潰れて空に見えた＝縮めない（折り返しは nox-secbar）
 };
 
@@ -68,7 +68,7 @@ export default function MasterSubnav() {
                 ))}
               </select>
             ) : (
-              <span style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>{cur.page.label}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{cur.page.label}</span>
             )}
           </>
         )}

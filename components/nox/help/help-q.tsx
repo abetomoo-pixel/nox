@@ -17,7 +17,7 @@ import { HELP_ENTRY_ALL, HELP_NEWTAB_PROPS } from "@/lib/nox/help/entry";
 
 export const HELP_Q_LABEL = "この項目の質問を開く";
 export const HELP_Q_CSS = `
-.nox-helpq { display: inline-flex; align-items: center; gap: 4px; min-width: 26px; height: 26px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--gold, #e7c574); background: transparent; color: var(--gold, #e7c574); font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 9px 0 5px; flex-shrink: 0; position: relative; white-space: nowrap; box-sizing: border-box; }
+.nox-helpq { display: inline-flex; align-items: center; gap: 4px; min-width: 26px; height: 26px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--gold, #e7c574); background: transparent; color: var(--gold, #e7c574); font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 9px 0 5px; flex-shrink: 0; position: relative; white-space: nowrap; box-sizing: border-box; }
 .nox-helpq.only { width: 26px; padding: 0; justify-content: center; }
 .nox-helpq svg { width: 15px; height: 15px; flex-shrink: 0; }
 .nox-helpq:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

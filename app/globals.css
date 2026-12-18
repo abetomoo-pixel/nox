@@ -3795,3 +3795,49 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-again-chip .pr { font-size: 16px; font-weight: 800; color: var(--sub); }
   .nox-again-chip .nox-tile-badge { position: static; }
 }
+
+/* ═══ 見やすさ 1 の後半（相談役 12/18 09:53）＝共通の決まりを日報の数字のカード・伝票の頭・出勤ボーナス・5 画面の部品に効かせる ═══
+   ・@media screen の中だけ（/ops と帳票は外）。字の下限 14px（共通の決まりの 1）・カードの枠は --nox-card-bd。 */
+@media screen {
+  /* 共通の部品の字の下限（タブ・切り替え・小さなボタン・欄の単位） */
+  .nox-seg button, .nox-seg a, .nox-seg.nox-seg--wrap > * { font-size: 14px; }
+  .nox-subnav button, .nox-dtabs button { font-size: 14px; }
+  .nox-rowbtn, .nox-linkbtn, .nox-unit em, .nox-yenfield .l { font-size: 14px; }
+  .nox-helpq { font-size: max(14px, 1em); }
+  .nox-link { font-size: max(14px, 1em); }
+  /* 日報・月報・売掛の数字のカード（.nox-rs＝独自の作り）：見出し 14 の太字・数字 24 の太字・カードの枠 */
+  .nox-rs { border: 1.5px solid var(--nox-card-bd); padding: 12px 10px; }
+  .nox-rs .l { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .nox-rs .v { font-size: 24px; font-weight: 900; }
+  .nox-mv1 .nox-panel > h3, .nox-mv1.nox-mv1-sm .nox-panel > h3 { font-size: 18px; font-weight: 800; }
+  .nox-mv1.nox-mv1-sm .nox-cardtop > h2 { font-size: 18px; font-weight: 800; }
+  .nox-repdetail-h { font-size: 14px; }
+  .nox-repdetail-list dt { font-size: 14px; }
+  .nox-listrow { font-size: max(14px, 1em); }
+  /* 締めの札の下の赤い字（未会計の伝票 N 件）：札の行の下に 1 行・16px の太字（説明は［？］へ） */
+  .nox-repwarn { flex-basis: 100%; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+  /* キャスト */
+  .nox-ccard .csub, .nox-ccard .cstat .l { font-size: 14px; }
+  /* マスタ・在庫 */
+  .nox-stat2 small, .nox-stat2 em, .nox-sechead p { font-size: 14px; }
+  .nox-fcard .count, .nox-fcard .status, .nox-fcard .link, .nox-carddesc { font-size: 14px; }
+  .nox-pth-eye { font-size: 14px; }
+  .nox-stocktake .nox-st-group th, .nox-stocktake .nox-st-cur, .nox-stocktake .nox-sttable td, .nox-stocktake .nox-sttable td span { font-size: max(14px, 1em); }
+  /* シフトの今日の出勤ボーナス：配り方の切り替えを幅に合わせて折り返す（字を切らない） */
+  [data-bonus-mode] { flex: 1 1 100%; min-width: 0; }
+  [data-bonus-mode] .nox-seg { flex-wrap: wrap; overflow: visible; width: 100%; }
+  [data-bonus-mode] .nox-seg > button { flex: 1 1 220px; white-space: normal; min-height: 44px; text-align: center; }
+  /* 伝票の上に貼りつく頭とタブ：タブの下の余白も貼りつく地の中に入れる（中身が隙間から見えない） */
+  .nox-regsticky { padding-bottom: 8px; }
+  .nox-regsticky .nox-dtabs.nox-dtabs--seg { margin-bottom: 0; }
+  /* 伝票の残りの小さい字（戻るのボタン・その他の操作・指名のカードの札・お客様の札・税込の印・頭のキャストの行・小さいボタン）＝14px */
+  .nox-backbtn, .nox-moreops > summary, .nox-taxmark, .nox-custchip, .nox-headcasts-row, .nox-headcasts-kind { font-size: 14px; }
+  .nox-nomcard .nm .rk, .nox-nomcard .kind .fee, .nox-nomcard .chip { font-size: 14px; }
+  .nox-checkview .nox-btn.small { font-size: 14px; }
+  .nox-backbar .nox-seatkind { font-size: 14px; padding: 0 8px; }
+  .nox-fold > summary .s { font-size: 14px; }
+  .nox-stocktake .nox-sttable th { font-size: 14px; }
+  .nox-fcard p { font-size: 14px; }
+  /* 見-4：選んでいる卓の札は右上の枠の上に（空席のカードは下に［入店を登録］があるため） */
+  .nox-seatgrid.floor .nox-seat.sel::after { top: -12px; bottom: auto; right: auto; left: 12px; }
+}

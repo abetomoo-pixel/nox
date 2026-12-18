@@ -42,16 +42,16 @@ export default function ExtShimeiCard({ storeId, isOwner, initialOn, initialAmou
       {on && (
         <div data-ext-shimei-amount="1" style={{ marginTop: 10 }}>
           {saved == null && (
-            <p data-ext-shimei-unset="1" style={{ margin: "0 0 8px", fontSize: 12.5, fontWeight: 700, color: "var(--bad)" }}>{EXT_SHIMEI_UNSET_JA}</p>
+            <p data-ext-shimei-unset="1" style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "var(--bad)" }}>{EXT_SHIMEI_UNSET_JA}</p>
           )}
           <label style={{ display: "grid", gap: 4 }}>
             <span style={t.fieldLabel}>延長指名料（延長 1 回ごと・本指名 1 人につき）</span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <MoneyInput value={val} onChange={setVal} placeholder="例 1000" ariaLabel="延長指名料" width={140} disabled={busy} />
-              <span style={{ fontSize: 13 }}>円</span>
+              <span style={{ fontSize: 14 }}>円</span>
             </span>
           </label>
-          {autoMode && !mig0218On() /* ★0218（起票 355）: 当てた後は自動延長の店でも足す＝この 1 行は出さない */ && <p data-ext-shimei-auto="1" style={{ margin: "6px 0 0", fontSize: 11.5, color: "var(--sub)" }}>{EXT_SHIMEI_AUTO_NOTE}</p>}
+          {autoMode && !mig0218On() /* ★0218（起票 355）: 当てた後は自動延長の店でも足す＝この 1 行は出さない */ && <p data-ext-shimei-auto="1" style={{ margin: "6px 0 0", fontSize: 14, color: "var(--sub)" }}>{EXT_SHIMEI_AUTO_NOTE}</p>}
           <Toast msg={msg?.text ?? null} kind={msg ? (msg.bad ? "error" : "success") : undefined} style={{ margin: "8px 0 0" }} />
           <div className="nox-actions" style={{ marginTop: 12 }}>{/* ★裁定244: フォーム直下の保存＝中央 */}
             <button style={{ ...t.btnGold, ...t.btnSm }} disabled={busy} onClick={() => void save()}>延長指名料を保存</button>

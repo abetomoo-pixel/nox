@@ -463,6 +463,7 @@ export default function RegisterBoard({
   const [openPrepay, setOpenPrepay] = useState<Record<string, { endAt: string; endSettledAt: string | null; paidA: boolean }>>({}); // ★P（12/9）: 主席 seat_id→先払い（end_at があって入金の読めた卓だけ・旗 0285 の後ろ）
   // レジ時間UX R1: 開卓モーダル（フリー卓タップ→即 open を廃止・人数は任意＝空欄なら null 送信）
   const [openSeatTarget, setOpenSeatTarget] = useState<Seat | null>(null);
+  const [pickSeatId, setPickSeatId] = useState<string | null>(null); // ★見やすさ 1 の後半（見-4・相談役 12/18 09:53 の 4）: 卓を押して伝票を読み込む間だけ、その卓に「選んでいる」の印（開卓の窓の間は openSeatTarget で見る）
   const [openPeople, setOpenPeople] = useState("");
   // ★便 GV-C C-2（352 追補1）: 開卓時のお客様（任意）＝377 の共通顧客選択（select＝選ぶだけ）→開卓直後に check_customer_add で来店名義へ
   // ★お客様 2 人以上（相談役 12/12 20:25・案 A）: 並び＝[1 人目（来店の名義）, 2 人目, …]・openCust＝1 人目（指名と見込みは今のまま 1 人目に付く）
@@ -1261,7 +1262,7 @@ export default function RegisterBoard({
     setSeatMsg(null); // B1/B2: 席操作メッセージのクリアは席切替のここでのみ（loadCheck では消さない）
     // B1/B2: 主席 ∪ 追加席の占有ならその伝票を開く（追加席は union consult でホスト伝票＝addMap で直接解決）
     const existing = openMap[seat.id] ?? addMap[seat.id];
-    if (existing) { await loadCheck(existing); return; }
+    if (existing) { setPickSeatId(seat.id); try { await loadCheck(existing); } finally { setPickSeatId(null); } return; }
     // レジ時間UX R1（裁定29）: フリー卓は即 open せず開卓モーダルへ（誤タップ開栓の防止・
     //   「何が始まるか」の明示）。nom_type は従来どおり 'free'＝指名は開栓後の指名タブで。
     setOpenPeople("");
@@ -4956,7 +4957,7 @@ export default function RegisterBoard({
               <button
                 key={s.id}
                 onClick={() => openSeat(s)}
-                className={["nox-seat", busy ? "busy" : "", isVipSeatOf(s.kind) ? "vip" : ""].filter(Boolean).join(" ")}
+                className={["nox-seat", busy ? "busy" : "", isVipSeatOf(s.kind) ? "vip" : "", openSeatTarget?.id === s.id || pickSeatId === s.id ? "sel" : ""].filter(Boolean).join(" ")} data-seat-sel={openSeatTarget?.id === s.id || pickSeatId === s.id ? "1" : undefined}
               >
                 {/* ★見やすさ 1（相談役 12/18 04:15 の 2・紙 当てる形_見やすさ_1217.md 3 節の卓のカード）: 今ある物は全部残し、強弱だけ付けた。
                     頭の行＝卓の名前（24px）と席種の札・右に金額（24px）。一部入金の伝票は「残り ¥」（赤）と「入金済み ¥」（14px）・全額入金は緑の札「入金済み」（4 の案 a・見-12）。

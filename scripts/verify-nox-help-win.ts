@@ -170,7 +170,7 @@ check("w(7) 760 以下は下からのシート（高さ 90vh の後ろに 90dvh�
     keys.length > 0 && keys.every((k) => four.includes(words.get(k) ?? "")) && [...words.values()].every((w) => four.includes(w))
     && sw.includes('export const HELP_SPOT_ICON_ONLY: ReadonlySet<string> = new Set(["check.nom_rate_switch", "pay.tax_view"]);'), `鍵 ${keys.length}・言葉 ${words.size}`);
   check("w(10b) 項目のヘルプ＝金の枠と字（13px・800）・ⓘ の絵＋言葉・言葉の無い所は丸だけ（only）・字の補足（InfoTip）も同じ形（gold）",
-    /\.nox-helpq \{[^}]*border: 1\.5px solid var\(--gold, #e7c574\)[^}]*color: var\(--gold, #e7c574\)[^}]*font-size: 13px; font-weight: 800/.test(q)
+    /\.nox-helpq \{[^}]*border: 1\.5px solid var\(--gold, #e7c574\)[^}]*color: var\(--gold, #e7c574\)[^}]*font-size: 14px; font-weight: 800/.test(q)
     && q.includes("<HelpIcon />{word}</button>") && q.includes('className={word ? "nox-helpq" : "nox-helpq only"}') && q.includes("<InfoTip gold word={word}>") && it.includes("<HelpIcon />{word}</button>"));
   check("w(10c) 頁のボタン＝金の枠（地は透明）・本の絵・終わりに ›・高さ 40・14px",
     /\.nox-help-screen-btn \{[^}]*min-height: 40px[^}]*background: transparent; color: var\(--gold, #e7c574\); font-size: 14px; font-weight: 800[^}]*border: 1\.5px solid var\(--gold, #e7c574\)/.test(btn)

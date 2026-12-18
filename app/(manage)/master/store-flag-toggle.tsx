@@ -61,8 +61,8 @@ export default function StoreFlagToggle({
   return (
     <div data-onoff-row="1" data-off={on ? "0" : "1"} style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
       <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-        <div className="nox-onoff-head" style={{ fontSize: 13, fontWeight: 800 }}>{label}</div>
-        {desc && <p className="nox-onoff-body" style={{ fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>{desc}</p>}
+        <div className="nox-onoff-head" style={{ fontSize: 14, fontWeight: 800 }}>{label}</div>
+        {desc && <p className="nox-onoff-body" style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>{desc}</p>}
         {msg && <Toast msg={msg} style={{ margin: "6px 0 0" }} />}
       </div>
       {isOwner ? (

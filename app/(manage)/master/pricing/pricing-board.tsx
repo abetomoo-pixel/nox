@@ -58,7 +58,7 @@ import { maskBitOfBizDow, maskOfDays, openDaysOf } from "@/lib/nox/pricing/close
 import { bandWarningsOf, bandShadowFixOrderOf, BAND_SHADOW_HEAD_JA, BAND_SHADOW_BTN_JA, BAND_SHADOW_DONE_JA, BAND_DEFAULT_EXT_HEAD_JA, BAND_DEFAULT_EXT_JA, BAND_DEFAULT_EXT_WHERE_JA, type BandCond, type BandShadow } from "@/lib/nox/pricing/band-shadow"; // ★裁定515-3（11/27 Agoora）: 当たらない下の行を上へ動かすボタン（並べ替えは今の pricing_rule_reorder）
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const { inputLg, btnPrimaryLg, btnGhostLg } = t;
@@ -1005,9 +1005,9 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     return (
       <span style={t.num}>
         {yen(r.amount)}
-        {withMin && r.duration_min != null && <span style={{ color: "var(--sub)", fontSize: 10.5 }}> /{r.duration_min}分</span>}
+        {withMin && r.duration_min != null && <span style={{ color: "var(--sub)", fontSize: 14 }}> /{r.duration_min}分</span>}
         {/* ★mig0130: 課金単位の表示（null＝無表示＝店既定） */}
-        {r.billing_unit && <span style={{ color: "var(--sub)", fontSize: 10.5 }}> {UNIT_LABEL[r.billing_unit]}</span>}
+        {r.billing_unit && <span style={{ color: "var(--sub)", fontSize: 14 }}> {UNIT_LABEL[r.billing_unit]}</span>}
       </span>
     );
   };
@@ -1022,7 +1022,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
         desc="時間帯・席種・曜日ごとの料金ルールと、基本料金・会計ルールを設定します。料率は伝票オープン時に確定します。"
       />
       {/* E8-5 pricing#4: 報酬設定への分離バナー（料金＝お客様への請求／報酬＝キャストへの支払いの混同防止） */}
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 14px", lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 14px", lineHeight: 1.7 }}>
         ここで設定するのは<strong style={{ color: "var(--v2-text)" }}>お客様への請求額</strong>です。
         キャストに支払う指名バック・時給は
         <Link href="/master/cast-comp/plan" className="nox-link">待遇プラン・報酬シミュレーター</Link>
@@ -1049,22 +1049,22 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             return (
               <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }} data-ext-patterns="1">
                 <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>延長パターン <span className={`nox-stpill${extCount.over ? " bad" : ""}`} style={{ marginLeft: 6 }} data-ext-count={exts.length}>{extCountLabel}</span></h3>{/* ★連続便 3 追補 P-10 ④: 「4/3」→実数＋上限 ★0224: 件数だけ */}
-                {extCount.over && <p style={{ fontSize: 12, color: "var(--bad)", margin: "0 0 6px" }} data-ext-over="1">延長パターンは 3 件までです。超えている分は停止するか編集してください（4 件目以降は追加できません）。</p>}
-                <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }} data-ext-note={mig0224On() ? "uncap" : "cap3"}>
+                {extCount.over && <p style={{ fontSize: 14, color: "var(--bad)", margin: "0 0 6px" }} data-ext-over="1">延長パターンは 3 件までです。超えている分は停止するか編集してください（4 件目以降は追加できません）。</p>}
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }} data-ext-note={mig0224On() ? "uncap" : "cap3"}>
                   {mig0224On() ? (
                     <>延長は料金ルールの「延長料金」の行（数の上限なし・平日／週末・時間帯・30 分／60 分などを分けて並べられます）。自動延長の店は<b>既定</b>を自動で当て、手動延長の店はレジで選びます（今の時間帯に合うものが上）。自動延長後の切替はレジの「延長パターン ▾」（確定済みの延長は新しい単価で引き直し）。</>
                   ) : (
                     <>延長は 1 店 3 パターンまで（料金ルールの「延長料金」の行）。自動延長の店は<b>既定</b>を自動で当て、手動延長の店はレジで選びます。自動延長後の切替はレジの「延長パターン ▾」（確定済みの延長は新しい単価で引き直し）。</>
                   )}
                 </p>
-                {exts.length === 0 ? <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>有効な延長パターンがありません（下の料金適用ルールで「延長料金」を入れると並びます）。</p> : (
+                {exts.length === 0 ? <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>有効な延長パターンがありません（下の料金適用ルールで「延長料金」を入れると並びます）。</p> : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {exts.map((r) => (
-                      <label key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5 }}>
+                      <label key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14 }}>
                         <input type="radio" name="ext-default" checked={r.is_default_ext === true} disabled={busy} onChange={() => void setDefault(r)} aria-label={`既定: ${r.name ?? r.id}`} />
                         <span style={{ fontWeight: 800 }}>{r.name ?? "（名前なし）"}</span>
                         <span className="num">{r.duration_min ?? "—"}分 ¥{r.amount.toLocaleString()}</span>
-                        <span style={{ fontSize: 11, color: "var(--sub)" }}>{r.seat_kind ?? "全席種"}・{r.time_from_min == null ? "終日" : `${minToHm(r.time_from_min)}–${minToHm(r.time_to_min ?? 0)}`}</span>
+                        <span style={{ fontSize: 14, color: "var(--sub)" }}>{r.seat_kind ?? "全席種"}・{r.time_from_min == null ? "終日" : `${minToHm(r.time_from_min)}–${minToHm(r.time_to_min ?? 0)}`}</span>
                         {r.is_default_ext && <span className="nox-stpill ok">既定</span>}
                       </label>
                     ))}
@@ -1076,10 +1076,10 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           {/* E8-5 pricing⑥: 今開卓したら適用されるルール（現在時刻・卓既定・pricing_resolve 直呼びの表示専用） */}
           {liveNow && (
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 14, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-              <span style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>
+              <span style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)" }}>
                 いま開卓したら（{liveNow.at}・卓）
               </span>
-              <span style={{ fontSize: 12.5 }}>
+              <span style={{ fontSize: 14 }}>
                 セット <b className="num">{yen(liveNow.set.amount)}</b>
                 <small style={{ color: "var(--sub)" }}> /{liveNow.set.min}分・{liveNow.set.src === "rule" ? "ルール適用" : "基本料金"}</small>
                 {/* ★R9（裁定119 と同規則）: 適用ルール名＝name null は非表示 */}
@@ -1092,11 +1092,11 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                   ) : null;
                 })()}
               </span>
-              <span style={{ fontSize: 12.5 }}>
+              <span style={{ fontSize: 14 }}>
                 延長 <b className="num">{yen(liveNow.ext.amount)}</b>
                 <small style={{ color: "var(--sub)" }}> /{liveNow.ext.min}分・{liveNow.ext.src === "rule" ? "ルール適用" : "基本料金"}</small>
               </span>
-              <span style={{ fontSize: 12.5 }}>
+              <span style={{ fontSize: 14 }}>
                 同伴 <b className="num">{yen(liveNow.dohan.amount)}</b>
                 <small style={{ color: "var(--sub)" }}> ・{liveNow.dohan.src === "rule" ? "ルール適用" : "基本料金"}</small>
               </span>
@@ -1104,7 +1104,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             </div>
           )}
           {/* ★R10（§4-a 確定）: 時間だけのルール禁止の lead（v3 逐語） */}
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
             「いつ・誰に・何分・いくらの料金を当てるか」を決める表です。
             <strong style={{ color: "var(--v2-text)" }}>時間だけのルールは作れません</strong>
             ——各行が時間帯・条件・金額・基準時間をひとまとめに持ちます。
@@ -1116,12 +1116,12 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
               <h3 style={{ margin: 0, fontSize: 14 }}>料金区分</h3>
             </div>
             <div className="nox-actions" style={{ margin: "0 0 8px" }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={btnDark} onClick={openNewCat}>＋ 区分を追加</button></div>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
               「通常」「初来店」など、開卓時に選ぶ料金の区分です。一番上が開卓時の既定になります（∧∨で並び替え）。
               区分を1つも作らない場合、開卓は区分なしで動きます。
             </p>
             {cats.length === 0 ? (
-              <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>
                 料金区分は未設定です（開卓時に区分は選びません）。
               </p>
             ) : (
@@ -1165,7 +1165,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 </table>
               </ResponsiveTable>
             )}
-            <p style={{ fontSize: 11, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
               区分は削除せず「停止」で運用します（過去の伝票が区分を参照しているため）。
             </p>
           </section>
@@ -1177,7 +1177,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             </div>
             <div className="nox-actions" style={{ margin: "0 0 10px" }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={btnDark} onClick={openNewBand}>＋ 時間帯を追加</button></div>
             {bands.length === 0 ? (
-              <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>
                 時間帯料金は未設定です。すべての伝票に「基本料金」（会計設定タブの、どのルールにも当たらないときの値）が適用されています。
               </p>
             ) : (
@@ -1223,7 +1223,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                               {cats.find((c) => c.id === b.category_id)?.name ?? "不明な区分"}
                             </span>
                           ) : (
-                            <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>—</span>
+                            <span style={{ color: "var(--v2-muted)", fontSize: 14 }}>—</span>
                           )}
                         </td>
                         <td data-label="時間帯"><span style={t.num}>{bandTimeLabel(b)}</span></td>
@@ -1242,7 +1242,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                         <td className="col-act" data-label="操作">
                           <button type="button" style={btnLight} onClick={() => openEditBand(b)}>編集</button>
                           {b.extraCount > 0 && (
-                            <span style={{ fontSize: 10.5, color: "var(--gold2)", display: "block" }}>
+                            <span style={{ fontSize: 14, color: "var(--gold2)", display: "block" }}>
                               +{b.extraCount}件の重複ルール
                             </span>
                           )}
@@ -1256,27 +1256,27 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             {/* ★裁定515-3（コーディネーター 11/27 の直し）: 既定の延長の印で使われない延長の行＝並びを変えても当たり方が変わらない＝ボタンは出さず赤い警告を残す（警告だけ消えて開卓の額が変わらない食い違いを隠さない） */}
             {bandDefaultBlocks.length > 0 && (
               <div data-band-default-ext="1" style={{ marginTop: 10, padding: "8px 12px", borderRadius: 9, border: "1px solid var(--bad-bd)", background: "var(--bad-bg)" }}>
-                <p style={{ fontSize: 12, fontWeight: 800, color: "var(--bad)", margin: 0 }}>{BAND_DEFAULT_EXT_HEAD_JA(bandDefaultBlocks.length)}</p>
+                <p style={{ fontSize: 14, fontWeight: 800, color: "var(--bad)", margin: 0 }}>{BAND_DEFAULT_EXT_HEAD_JA(bandDefaultBlocks.length)}</p>
                 {bandDefaultBlocks.map((x) => {
                   const lo = bands[x.lower], by = bands[x.by];
                   return (
-                    <p key={x.lowerKey} style={{ fontSize: 11, color: "var(--sub)", margin: "5px 0 0" }}>
+                    <p key={x.lowerKey} style={{ fontSize: 14, color: "var(--sub)", margin: "5px 0 0" }}>
                       ・{lo.name ? `「${lo.name}」` : ""}{bandLabel(lo)}の延長：{BAND_DEFAULT_EXT_JA(defaultExtNameOf(by))}
                     </p>
                   );
                 })}
-                <p style={{ fontSize: 11, color: "var(--sub)", margin: "5px 0 0" }}>{BAND_DEFAULT_EXT_WHERE_JA}</p>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "5px 0 0" }}>{BAND_DEFAULT_EXT_WHERE_JA}</p>
               </div>
             )}
             {/* ★裁定515-3（11/27 Agoora）: 上の広い行に覆われて当たらない下の行＝「この行を上へ動かす」（覆う一番上の行のすぐ上へ・pricing_rule_reorder・成功で読み直す＝警告が消える） */}
             {bandShadows.length > 0 && (
               <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 9, border: "1px solid var(--bad-bd)", background: "var(--bad-bg)" }}>
-                <p style={{ fontSize: 12, fontWeight: 800, color: "var(--bad)", margin: 0 }}>{BAND_SHADOW_HEAD_JA(bandShadows.length)}</p>
+                <p style={{ fontSize: 14, fontWeight: 800, color: "var(--bad)", margin: 0 }}>{BAND_SHADOW_HEAD_JA(bandShadows.length)}</p>
                 {bandShadows.map((s) => {
                   const lo = bands[s.lower], up = bands[s.upper];
                   return (
                     <div key={s.lowerKey} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "5px 0 0" }}>
-                      <p style={{ fontSize: 11, color: "var(--sub)", margin: 0, flex: "1 1 240px" }}>
+                      <p style={{ fontSize: 14, color: "var(--sub)", margin: 0, flex: "1 1 240px" }}>
                         ・{lo.name ? `「${lo.name}」` : ""}{bandLabel(lo)}は、上の{up.name ? `「${up.name}」` : ""}{bandLabel(up)}が先に当たるため当たりません
                       </p>
                       <button type="button" style={btnLight} disabled={busy} onClick={() => void fixShadow(s)}>{BAND_SHADOW_BTN_JA}</button>
@@ -1288,18 +1288,18 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             {/* E8-5 pricing⑥: 重複帯の警告（表示のみ・解決は現行どおり priority）。 */}
             {bandOverlaps.length > 0 && (
               <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 9, border: "1px solid var(--bad-bd)", background: "var(--bad-bg)" }}>
-                <p style={{ fontSize: 12, fontWeight: 800, color: "var(--bad)", margin: 0 }}>
+                <p style={{ fontSize: 14, fontWeight: 800, color: "var(--bad)", margin: 0 }}>
                   条件が重複している時間帯があります（{bandOverlaps.length}組・上の行が適用されます）
                 </p>
                 {bandOverlaps.slice(0, 3).map((s, i) => (
-                  <p key={i} style={{ fontSize: 11, color: "var(--sub)", margin: "3px 0 0" }}>・{s}</p>
+                  <p key={i} style={{ fontSize: 14, color: "var(--sub)", margin: "3px 0 0" }}>・{s}</p>
                 ))}
-                {bandOverlaps.length > 3 && <p style={{ fontSize: 11, color: "var(--sub)", margin: "3px 0 0" }}>…ほか {bandOverlaps.length - 3} 組</p>}
+                {bandOverlaps.length > 3 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "3px 0 0" }}>…ほか {bandOverlaps.length - 3} 組</p>}
               </div>
             )}
             {/* 修正d: モックの「重複禁止」注記は撤回（裁定D）＝priority 表示＋この文言に置換。
                 E8-5 pricing⑥: 「狭い条件を上に」のガイドを追記。 */}
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
               条件が重なったときは<strong style={{ color: "var(--v2-text)" }}>上のルールが優先されます</strong>（∧∨で並び替え・一番上の有効な行が既定）。未設定の時間帯・席種は「基本料金」が適用されます。<br />
               ★<strong style={{ color: "var(--v2-text)" }}>狭い条件ほど上に</strong>置いてください（例:
               「金土のVIP」は「毎日・全席種」より上）。広い条件が上にあると、下の狭い条件には永久に届きません。<br />
@@ -1316,21 +1316,21 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <section className="nox-cardtop" style={card}>
             <h3 style={{ margin: "0 0 10px", fontSize: 14 }}>料金プレビュー</h3>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <label style={{ fontSize: 12 }}>入店日時{" "}
+              <label style={{ fontSize: 14 }}>入店日時{" "}
                 <input type="datetime-local" value={pvAt} onChange={(e) => setPvAt(e.target.value)} style={input} />
               </label>
-              <label style={{ fontSize: 12 }}>席種{" "}
+              <label style={{ fontSize: 14 }}>席種{" "}
                 <SegSelect value={pvSeat} onChange={(v) => setPvSeat(v)}
             options={[["", "卓（既定）"], ["卓", "卓"], ["カウンター", "カウンター"], ["VIP", "VIP"]] as const} />
               </label>
-              <label style={{ fontSize: 12 }}>人数{" "}
+              <label style={{ fontSize: 14 }}>人数{" "}
                 <input type="number" min={1} max={30} value={pvGuests}
                   onChange={(e) => setPvGuests(Math.max(1, Number(e.target.value)))} style={{ ...input, width: 64 }} />
               </label>
               {/* ★裁定127/128（P12/P14）: 区分・指名キャストのランク。選択肢7以下はセグ・超えたらプルダウン（教訓27） */}
               {(() => {
                 const pick = (label: string, value: string, onChange: (v: string) => void, opts: ReadonlyArray<readonly [string, string]>) => (
-                  <label style={{ fontSize: 12 }}>{label}{" "}
+                  <label style={{ fontSize: 14 }}>{label}{" "}
                     {opts.length <= 7
                       ? <SegSelect value={value} onChange={onChange} options={opts} />
                       : <select value={value} onChange={(e) => onChange(e.target.value)} style={input}>
@@ -1347,12 +1347,12 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                   </>
                 );
               })()}
-              <label style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <label style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <button type="button" role="switch" aria-checked={pvDohan}
                   className={pvDohan ? "nox-switch on" : "nox-switch"} onClick={() => setPvDohan((v) => !v)}><i /></button>
                 同伴あり
               </label>
-              <label style={{ fontSize: 12 }}>支払方法{" "}
+              <label style={{ fontSize: 14 }}>支払方法{" "}
                 <SegSelect value={pvPay} onChange={(v) => setPvPay(v as "cash" | "card")}
             options={[["cash", "現金"], ["card", "カード"]] as const} />
               </label>
@@ -1360,7 +1360,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             <div className="nox-actions" style={{ marginTop: 10 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={btnDark} onClick={() => void runPreview()}>この条件で計算</button></div>
             {pvErr && <Message kind="error" style={{ margin: "10px 0 0" }}>{pvErr}</Message>}
             {pvOut && (
-              <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 2 }}>
+              <div style={{ marginTop: 12, fontSize: 14, lineHeight: 2 }}>
                 {/* ★裁定127（P15）: 適用ルール＝セットの解決行の表示名（R9: name null は「表示名なし」・base は「なし」） */}
                 <div>
                   適用ルール：
@@ -1430,11 +1430,11 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 )}
                 {/* ★裁定127（P20）: 解決順の注記2行。「キャスト個別」は器が無いため書かない（対応表 P20 備考）。
                     ※文言は裁定127 本文の台帳収載待ち＝仮置き（目視で確認） */}
-                <div style={{ marginTop: 6, fontSize: 11, color: "var(--v2-muted)", lineHeight: 1.8 }}>
+                <div style={{ marginTop: 6, fontSize: 14, color: "var(--v2-muted)", lineHeight: 1.8 }}>
                   <div>指名料金の解決順：ランク ＞ 料金ルール ＞ 店舗基本</div>
                   <div>時間料金の解決順：料金ルール ＞ 基本料金</div>
                 </div>
-                <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0" }}>
+                <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>
                   初回セット概算はセット・同伴のみの簡易計算です（商品・指名料・延長・VIPチャージは含みません）。同伴人数は入店人数と同じとみなしています。
                 </p>
               </div>
@@ -1447,7 +1447,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
       {/* ═══ 料金マスタ（T1 新設＝v3 タブ1・M1/M2/M3） ═══ */}
       {tab === "master" && (
         <>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
             お客様に「いくら請求するか」を決める表です。どの時間帯・席種・区分に当たるかは「料金適用ルール」タブで決めます。
             {/* ★裁定129（v8.1 P39）: VIP 2方式の説明文はここから「VIP料金方式」カードへ移動（消さず吸収） */}
           </p>
@@ -1455,7 +1455,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           {/* ★M1（対応表・移設）: 指名・同伴料金＝PricingPanel の指名3値区画（stores 基本値・RPC 不変） */}
           <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>
             <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>指名・同伴料金</h3>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
               請求単価のみを管理します。{/* ★束 E-3（食い違い 7・32・12/8 の決め＝字を今の動きに合わせる）: 指名料・同伴料は付けた時の額（0282 の頭）・延長指名料は開いている伝票にも次の延長から */}指名料・同伴料は、伝票で付けた時の額で入ります（同伴の帯に当たった伝票は開卓の時の額）。延長指名料の額と ON／OFF は、開いている伝票にも次の延長から効きます。
               ここで設定するのはお客様への請求額です。待遇プランの指名バックが割合方式の時は、伝票に入った指名料の額に割合を掛けてバックを出します（指名料を変えるとバックも変わります）。定額方式のバックは指名料と連動しません。{/* ★336（12/8 小さい物）: 割合方式は伝票の指名料の行（line_total）に掛かる＝collect.ts loadShimeiAmounts */}
             </p>
@@ -1480,7 +1480,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           {/* ★M2（対応表・移設）: 指名料金（ランク別）＝実体不変・配置替えのみ */}
           <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>
             <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>指名料金（ランク別）</h3>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
               ランクごとの指名料です。空欄のランクは「既定」→「基本料金の指名料」の順で適用されます。
               キャストへのランク割当はキャスト管理側で行います（未割当キャストは既定が適用）。
             </p>
@@ -1518,7 +1518,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                         <td data-label="ランク">
                           <span className="nox-pt-name">{row.label}</span>
                           {isDefault && (
-                            <small style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>
+                            <small style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 2 }}>
                               ランク行が優先されます
                             </small>
                           )}
@@ -1528,14 +1528,14 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                             placeholder={isDefault ? (store.hon_fee ?? 0).toLocaleString("ja-JP") : "既定"} /* ★起票156（2026-11-24）: 欄の中の薄い文字は数字だけ（「基本 ¥3,000」が欄からはみ出していた）＝説明は欄の外 */
                             onChange={(v) => setRankVals((p) => ({ ...p, [row.key]: { ...vals, hon: v } }))}
                             style={{ ...input, textAlign: "right" }} width={110} ariaLabel="本指名料" />
-                          {isDefault && vals.hon === "" && <small style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }} data-rank-default-note="1">基本の額を使います</small>}
+                          {isDefault && vals.hon === "" && <small style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 2 }} data-rank-default-note="1">基本の額を使います</small>}
                         </td>
                         <td data-label="場内指名料" style={{ textAlign: "right" }}>
                           <MoneyInput value={vals.jonai}
                             placeholder={isDefault ? (store.jonai_fee ?? 0).toLocaleString("ja-JP") : "既定"} /* ★起票156（2026-11-24）: 欄の中の薄い文字は数字だけ（「基本 ¥3,000」が欄からはみ出していた）＝説明は欄の外 */
                             onChange={(v) => setRankVals((p) => ({ ...p, [row.key]: { ...vals, jonai: v } }))} ariaLabel="場内指名料"
                             style={{ ...input, width: 110, textAlign: "right" }} />
-                          {isDefault && vals.jonai === "" && <small style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }} data-rank-default-note="1">基本の額を使います</small>}
+                          {isDefault && vals.jonai === "" && <small style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 2 }} data-rank-default-note="1">基本の額を使います</small>}
                         </td>
                         <td className="col-state" data-label="状態">
                           {rank ? (
@@ -1544,7 +1544,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                               title={rank.is_active ? "クリックで無効にする" : "クリックで有効にする"}
                               onClick={() => void toggleRank(rank)}><i />{rank.is_active ? "有効" : "無効"}</button>
                           ) : (
-                            <span style={{ fontSize: 11, color: "var(--sub)" }}>常時</span>
+                            <span style={{ fontSize: 14, color: "var(--sub)" }}>常時</span>
                           )}
                         </td>
                         <td className="col-act" data-label="操作">
@@ -1562,7 +1562,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                                     style={{ ...btnLight, color: inUse ? "var(--sub)" : "var(--bad)" }}
                                     onClick={() => void deleteRank(rank)}>削除</button>
                                   {inUse && (
-                                    <span style={{ fontSize: 10.5, color: "var(--sub)", display: "block" }}>
+                                    <span style={{ fontSize: 14, color: "var(--sub)", display: "block" }}>
                                       割当{castRefs}・ルール{ruleRefs}
                                     </span>
                                   )}
@@ -1602,7 +1602,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             return (
               <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>
                 <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>VIP料金方式</h3>
-                <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
                   VIP席の課金方法です。VIP 料金は2通り: <strong style={{ color: "var(--v2-text)" }}>席種「VIP」のセットルール</strong>（VIP 専用の基本料金＝方式A）か、
                   <strong style={{ color: "var(--v2-text)" }}>「VIPチャージ」</strong>（基本セットに追加で自動加算＝方式B）。
                   どちらも「料金適用ルール」タブで作ります（時間帯などの条件もルール側で管理）。
@@ -1610,7 +1610,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 <div className="nox-listrow nox-setrow">
                   <span style={{ flex: 1, minWidth: 0 }}>
                     VIP専用料金
-                    <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>
                       通常席とは別のセット・延長料金を使う方式（席種「VIP」のルール）。
                       {vipSet.length > 0 && <>　現在: セット {vipSetN} 件・延長 {vipExtN} 件</>}
                     </span>
@@ -1620,7 +1620,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 <div className="nox-listrow nox-setrow">
                   <span style={{ flex: 1, minWidth: 0 }}>
                     VIPチャージ
-                    <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>
                       通常料金にVIPチャージを加算する方式（VIP 席の開卓で自動加算）。
                       {vipCharge.length > 0 && (
                         <>　現在: {vipCharge.slice(0, 3).map((r, i) => (
@@ -1633,7 +1633,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 </div>
                 {vipAllSeatN > 0 && <div data-vip-all-seat={vipAllSeatN}><Message kind="error">{vipAllSeatRulesText(vipAllSeatN)}</Message></div>}{/* ★#333 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
-                  <span style={{ fontSize: 11, color: "var(--v2-muted)", flex: 1, minWidth: 0 }}>
+                  <span style={{ fontSize: 14, color: "var(--v2-muted)", flex: 1, minWidth: 0 }}>
                     VIP専用料金とVIPチャージの両方を使う店舗にも対応できます。実際の適用条件は料金適用ルール側で管理します。
                   </span>
                   <button type="button" style={btnLight} onClick={() => router.push("/master/pricing?tab=rules")}>ルールで設定</button>{/* ★MC2: タブは URL（?tab）で切替＝外側タブと同期 */}
@@ -1645,7 +1645,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           {/* ★M3（対応表・新設）: 名前付き料金（表示グループ）＝rules を name で束ねた読み取り専用ビュー */}
           <section className="nox-cardtop" style={card}>
             <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>名前付き料金（表示グループ）</h3>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
               料金適用ルールの行を名前でまとめた一覧表示です。編集は「料金適用ルール」タブで行います。
             </p>
             {(() => {
@@ -1658,7 +1658,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
               }
               if (named.size === 0) {
                 return (
-                  <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>
+                  <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>
                     名前付きの料金ルールはまだありません（帯の「表示名」を付けるとここに並びます）。
                   </p>
                 );
@@ -1683,7 +1683,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                           <tr key={nm}>
                             <td data-label="名前">
                               <span className="nox-pt-name">{nm}</span>
-                              <small style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>
+                              <small style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 2 }}>
                                 ルール{rs.length}行がこの名前を使用
                               </small>
                             </td>
@@ -1701,7 +1701,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                 </div>
               );
             })()}
-            <p style={{ fontSize: 11, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
               この表は別のマスタではありません。同じ名前を持つ料金ルールをまとめて見せているだけです。
               どの時間帯・席種・区分に当たるかは「料金適用ルール」タブで決めます。
             </p>
@@ -1730,13 +1730,13 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 14 }}>営業日・時間計算</h3>
-              <p style={{ fontSize: 11, color: "var(--sub)", margin: "2px 0 0" }}>伝票の日付と時間料金の基準</p>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0" }}>伝票の日付と時間料金の基準</p>
             </div>
           </div>
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               営業日の切替時刻
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>この時刻までは前日の売上として集計します。</span>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>この時刻までは前日の売上として集計します。</span>
             </span>
             <b className="num">{bizCutoffHm}</b>
             <a href="/master/business-hours" className="nox-link">営業時間で編集</a>
@@ -1744,7 +1744,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               時間課金の確定
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>
                 料率は伝票を開いた時刻の時間帯ルールで確定し、以後の設定変更・席移動・日付跨ぎでは変わりません
                 （延長も開卓時の料率で加算）。指名料のランクだけは、指名行を追加した時点のランクで決まります。
               </span>
@@ -1755,14 +1755,14 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               自動延長
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>
                 セット時間を過ぎたぶんの延長料金を自動で足すかどうかです。
                 （セット {store.set_min}分 {yen(store.set_fee)} ／ 延長 {store.ext_min}分 {yen(store.ext_fee)}・
                 単位は{store.time_per === "person" ? "1名ごと" : "1卓ごと"}）
               </span>
             </span>
             <b>{store.time_mode === "auto" ? "自動で足す" : "手動で足す"}</b>
-            <span style={{ fontSize: 11, color: "var(--sub)" }}>下の「基本料金」で編集</span>
+            <span style={{ fontSize: 14, color: "var(--sub)" }}>下の「基本料金」で編集</span>
           </div>
         </section>
 
@@ -1771,7 +1771,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 14 }}>基本料金（どのルールにも当たらないとき）</h3>
-              <p style={{ fontSize: 11, color: "var(--sub)", margin: "2px 0 0" }}>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0" }}>
                 ルールが1件も一致しないときに使われます（店で 1 つの値・席種ごとの値はありません）。
               </p>
             </div>
@@ -1794,7 +1794,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 14 }}>税・サービス料</h3>
-              <p style={{ fontSize: 11, color: "var(--sub)", margin: "2px 0 0" }}>伝票に加算する料率と計算順</p>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0" }}>伝票に加算する料率と計算順</p>
             </div>
             <span className="nox-stpill" data-tax-mode={taxBase.pd === "tax_excluded" ? "excluded" : "included"} style={{ marginLeft: "auto" }}>{taxBase.pd === "tax_excluded" ? (taxBase.bts === "exempt" ? "この店は外税・免税事業者（消費税は加えません＝内税に直してください）" : "この店は外税（表示価格は税抜・会計で消費税を加算）") : "この店は内税（表示価格は税込）"}</span>{/* ★便 X13-G W-15 ⑤ ★裁定512-23（#296）: 免税×外税の店（今は 0 店）は会計で消費税を足さない＝札を実際に合わせる */}
           </div>
@@ -1813,17 +1813,17 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               価格表示
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>料金を税込で持つか・税抜で持って会計時に消費税を加えるか。</span>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>料金を税込で持つか・税抜で持って会計時に消費税を加えるか。</span>
             </span>
             <SegSelect value={tPd} onChange={(v) => setTPd(v)}
               options={tBts === "exempt" ? [["tax_included", "内税"]] as const : [["tax_included", "内税"], ["tax_excluded", "外税"]] as const} />{/* ★裁定512-23（#296）: 免税事業者は外税を出さない */}
-            {priceDisplaySwitchNoteOf(taxBase.pd, tPd) && !(tBts === "exempt" && tPd === "tax_excluded") && <span style={{ display: "block", width: "100%", fontSize: 11, color: "var(--sub)", lineHeight: 1.6 }} data-price-display-switch="1">{priceDisplaySwitchNoteOf(taxBase.pd, tPd)}</span>}{/* ★束 N1（12/3・312 案 A）: 切り替えを選んだ時だけの灰色の 1 行 */}
+            {priceDisplaySwitchNoteOf(taxBase.pd, tPd) && !(tBts === "exempt" && tPd === "tax_excluded") && <span style={{ display: "block", width: "100%", fontSize: 14, color: "var(--sub)", lineHeight: 1.6 }} data-price-display-switch="1">{priceDisplaySwitchNoteOf(taxBase.pd, tPd)}</span>}{/* ★束 N1（12/3・312 案 A）: 切り替えを選んだ時だけの灰色の 1 行 */}
             {tBts === "exempt" && tPd === "tax_excluded" && <span style={{ display: "block", width: "100%" }} data-field-err="exempt-excluded"><Message kind="error">{EXEMPT_EXCLUDED_ERR}</Message></span>}
           </div>
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               事業者区分
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>免税事業者は消費税の区分記載を行いません（適格簡易請求書は発行不可）。</span>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>免税事業者は消費税の区分記載を行いません（適格簡易請求書は発行不可）。</span>
             </span>
             <SegSelect value={tBts} onChange={(v) => { setTBts(v); if (v !== "taxable") { setTInv("unregistered"); setTPd("tax_included"); } }}
               options={[["taxable", "課税事業者"], ["exempt", "免税事業者"]] as const} />
@@ -1831,7 +1831,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               インボイス
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>適格請求書発行事業者の登録（課税事業者のみ）。</span>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>適格請求書発行事業者の登録（課税事業者のみ）。</span>
             </span>
             <SegSelect value={tInv} onChange={(v) => setTInv(v)} disabled={tBts !== "taxable"} ariaLabel="インボイス"
               options={[["unregistered", "未登録"], ["registered", "登録済み"]] as const} />{/* ★便 SH-UI-c2 C2-15 ④: 免税事業者＝「未登録」に固定（登録済みは無効） */}
@@ -1840,7 +1840,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             <div className="nox-listrow nox-setrow">
               <span style={{ flex: 1, minWidth: 0 }}>
                 登録番号
-                <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>T＋数字13桁（レシートの適格簡易請求書に印字されます）。</span>
+                <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>T＋数字13桁（レシートの適格簡易請求書に印字されます）。</span>
               </span>
               <input type="text" value={tReg} maxLength={14} placeholder="T1234567890123"
                 onChange={(e) => { setTReg(e.target.value); setRegErr(null); }} style={{ ...input, width: 180, ...(regErr ? { borderColor: "var(--bad)" } : {}) }} />
@@ -1850,7 +1850,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               税額の端数
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>一伝票につき税率ごとに1回だけ処理します（金額側の丸めとは別）。</span>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>一伝票につき税率ごとに1回だけ処理します（金額側の丸めとは別）。</span>
             </span>
             <SegSelect value={tRnd} onChange={(v) => setTRnd(v)}
               options={[["floor", "切り捨て"], ["round", "四捨五入"], ["ceil", "切り上げ"]] as const} />
@@ -1858,10 +1858,10 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           {/* ★便 SH-UI-c2 C2-15 ③（Agoora 10/23 目視「内税が保存されない」）: 保存ボタンはこのブロックの直下に 1 つ＝サービス料率・価格表示・事業者区分・インボイス・端数をまとめて保存。
               旧＝価格表示の切替はここ、保存ボタンは 2 枚下の別カード（カード手数料の下）＝サ料の「保存」を押しても価格表示は送られず「保存されない」に見えた。保存後は右上バッジが即時に変わる（taxBase）。 */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "10px 0 2px" }} data-tax-save-row="1">
-            <span style={{ fontSize: 11.5, color: "var(--sub)", flex: 1, minWidth: 0 }}>
+            <span style={{ fontSize: 14, color: "var(--sub)", flex: 1, minWidth: 0 }}>
               税設定の保存は、開卓済みの伝票に影響しません（開卓時の設定のまま）。{rules0175On() ? (mig0282On() ? "（丸め設定は、入金のまだ無い開卓済みの伝票に次の会計から適用。入金のあった伝票は最初の入金の時のまま）" : "（丸め設定は開卓済みの伝票にも次の会計から適用）") : ""}{/* ★便 SH-UI-c2 C2-16 ③（裁定424 候補）: 丸めは凍結しない＝フラグ true */}
             </span>
-            {taxSavedSur !== null && <span style={{ fontSize: 11.5, color: "var(--bad)", flex: "1 1 100%", minWidth: 0 }} data-old-surcharge="1">前のカード手数料の率（{taxSavedSur}%）が残っています。ここで保存すると消えます（今のカード手数料は下の「カード手数料」の率です）。</span>}{/* ★147（裁定573-8）: 旧い率が残る店だけ・消す道＝この保存 */}
+            {taxSavedSur !== null && <span style={{ fontSize: 14, color: "var(--bad)", flex: "1 1 100%", minWidth: 0 }} data-old-surcharge="1">前のカード手数料の率（{taxSavedSur}%）が残っています。ここで保存すると消えます（今のカード手数料は下の「カード手数料」の率です）。</span>}{/* ★147（裁定573-8）: 旧い率が残る店だけ・消す道＝この保存 */}
             {taxDirty && <span className="nox-stpill warn" data-unsaved="tax">未保存</span>}{/* ★便 X13-G W-17 ②: 未保存の印 */}
             {taxMsg && <Toast msg={taxMsg} />}
           </div>
@@ -1876,11 +1876,11 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 14 }}>カード手数料</h3>
-              <p style={{ fontSize: 11, color: "var(--sub)", margin: "2px 0 0" }}>店の負担（日報の集計用）と、お客様に請求する手数料（伝票に加算）は別の設定です。それぞれの保存ボタンで保存します。</p>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0" }}>店の負担（日報の集計用）と、お客様に請求する手数料（伝票に加算）は別の設定です。それぞれの保存ボタンで保存します。</p>
             </div>
           </div>
           <div style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-            <b style={{ fontSize: 13, display: "block", marginBottom: 4 }}>カード手数料（店の負担・日報の集計用）</b>{/* ★便 X13-G W-17 ③ */}
+            <b style={{ fontSize: 14, display: "block", marginBottom: 4 }}>カード手数料（店の負担・日報の集計用）</b>{/* ★便 X13-G W-17 ③ */}
             <PricingPanel storeId={storeId} fields="card_tax" initial={{
               hon_fee: store.hon_fee, jonai_fee: store.jonai_fee, dohan_fee: store.dohan_fee,
               service_rate: store.service_rate, card_tax_rate: store.card_tax_rate,
@@ -1890,8 +1890,8 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           {/* ★便 X13-G W-17 ②③: お客様に請求するカード手数料＝この節の保存ボタンだけで保存（インボイスなど無関係な欄のエラーで止めない） */}
           <div className="nox-listrow nox-setrow" data-card-fee="1">
             <span style={{ flex: 1, minWidth: 0 }}>
-              <b style={{ fontSize: 13 }}>カード手数料（お客様に請求・伝票に加算）</b>
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>カードで入金するとき、入金額に率を掛けた額を「カード手数料」の行として伝票に加えます。率は整数%（既定 10%）。</span>
+              <b style={{ fontSize: 14 }}>カード手数料（お客様に請求・伝票に加算）</b>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>カードで入金するとき、入金額に率を掛けた額を「カード手数料」の行として伝票に加えます。率は整数%（既定 10%）。</span>
             </span>
             <SegSelect value={feeOn ? "on" : "off"} onChange={(v) => setFeeOn(v === "on")} options={[["off", "無効"], ["on", "有効"]] as const} disabled={!isOwner} ariaLabel="お客様への加算" />{/* ★#146: 保存（set_store_profile）はオーナーだけ＝店長には押せない形で見せる */}
             {feeOn && (
@@ -1901,12 +1901,12 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             )}
           </div>
           {feeOn && (
-            <div style={{ fontSize: 11.5, color: "var(--warning)", margin: "6px 0 2px" }}>
+            <div style={{ fontSize: 14, color: "var(--warning)", margin: "6px 0 2px" }}>
               加盟店契約でカード手数料の転嫁が禁止・制限されている場合があります。契約上の可否を確認してください
             </div>
           )}{/* ★便 X13-G W-17: 有効のあいだは契約の注意を出す（文面は /mine の確認と同じ＝contract-ack.ts） */}
           {feeOn && feeSaved === 0 && !ackRecorded && (
-            <label style={{ display: "flex", alignItems: "center", gap: 6, margin: "6px 0", fontSize: 12, color: "var(--warning)" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, margin: "6px 0", fontSize: 14, color: "var(--warning)" }}>
               <input type="checkbox" checked={feeAck} onChange={(e) => setFeeAck(e.target.checked)} disabled={!isOwner} />
               加盟店契約でカード手数料の転嫁が禁止・制限されていないことを確認しました（保存すると記録が残ります）
             </label>
@@ -1916,12 +1916,12 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             {feeMsg && <span data-card-fee-msg="1"><Message kind={feeMsg.includes("保存しました") || feeMsg.includes("無効にしました") ? "success" : "error"}>{feeMsg}</Message></span>}
           </div>
           <div className="nox-actions" style={{ marginTop: 6 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={btnDark} disabled={feeBusy || !isOwner} onClick={() => void saveCardFee()} data-save-card-fee="1">お客様への加算を保存</button></div>
-          {!isOwner && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0", textAlign: "center" }} data-card-fee-owner-only="1">お客様に請求するカード手数料は、オーナーだけが変更できます。</p>}{/* ★#146: 前＝店長も押せて、押すと「権限がありません」で断られた */}
+          {!isOwner && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0", textAlign: "center" }} data-card-fee-owner-only="1">お客様に請求するカード手数料は、オーナーだけが変更できます。</p>}{/* ★#146: 前＝店長も押せて、押すと「権限がありません」で断られた */}
           {/* ★0160（起票96・T6・便 M4-4）: 加盟店契約の確認の記録＝店設定 contract_ack（owner／manager・set_store_mine_settings）。記録済みなら有効化時のチェックは出さない。改定時は店が OFF→ON で再確認（仮決め） */}
           <div className="nox-listrow nox-setrow" style={{ marginTop: 6 }}>
             <span style={{ flex: 1, minWidth: 0 }}>
               加盟店契約の確認（記録）
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>{ackRecorded ? "契約上の可否を確認済みとして記録しています。契約内容が改定されたら OFF にして再確認してください" : "未記録。カード手数料を有効化して保存すると記録されます（ここで直接 ON にもできます）"}</span>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>{ackRecorded ? "契約上の可否を確認済みとして記録しています。契約内容が改定されたら OFF にして再確認してください" : "未記録。カード手数料を有効化して保存すると記録されます（ここで直接 ON にもできます）"}</span>
             </span>
             <SegSelect value={ackRecorded ? "on" : "off"} onChange={(v) => void recordContractAck(v === "on")} options={[["off", "OFF"], ["on", "ON"]] as const} disabled={ackBusy} ariaLabel="加盟店契約の確認（記録）" />
           </div>
@@ -1933,7 +1933,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 14 }}>端数・精算</h3>
-              <p style={{ fontSize: 11, color: "var(--sub)", margin: "2px 0 0" }}>最終金額の丸めと割引処理</p>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0" }}>最終金額の丸めと割引処理</p>
             </div>
           </div>
           {/* ★A4（対応表・移設）: 丸め2値の read-only ミラー → 編集区画へ置換（最終合計の丸め・税端数とは別） */}
@@ -1951,13 +1951,13 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 14 }}>確認・権限</h3>
-              <p style={{ fontSize: 11, color: "var(--sub)", margin: "2px 0 0" }}>誤操作を防ぐ会計フロー</p>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0" }}>誤操作を防ぐ会計フロー</p>
             </div>
           </div>
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               会計確定前の確認
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>
                 レジの会計は「請求を確認 → 入金 → 会計を完了」の3段で、確認画面は常に表示されます（切替はありません）。
               </span>
             </span>
@@ -1967,7 +1967,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-listrow nox-setrow">
             <span style={{ flex: 1, minWidth: 0 }}>
               監査ログ
-              <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>
+              <span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>
                 料金・伝票の変更履歴は全件記録されます（削除していません）。履歴は「操作履歴」画面で確認できます。
               </span>
             </span>
@@ -1975,7 +1975,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           </div>
         </section>
 
-        <p style={{ fontSize: 11, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.8 }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.8 }}>
           {/* ★段②b: 「基本料金」タブは廃止＝編集はこのタブ内へ集約（D5）。読み取り専用の残りは営業日切替時刻のみ */}
           保存直後の値は、この画面を開き直すと反映されます。{/* ★束 E-3（食い違い 145）: 0282 の後の動き */}丸めとカード手数料は、入金のまだ無い伝票には次の会計から、入金のあった伝票には最初の入金の時の値のまま効きます。
         </p>
@@ -1996,7 +1996,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           </div>
           <div className="nox-field">
             <span className="lab">状態</span>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
               <button type="button" role="switch" aria-checked={cActive}
                 className={cActive ? "nox-switch on" : "nox-switch"} onClick={() => setCActive((v) => !v)}><i /></button>
               この区分を有効にする
@@ -2100,24 +2100,24 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-field">
             <span className="lab">料金（空欄＝その料金はこの帯では設定しない）</span>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <label style={{ fontSize: 12, color: "var(--sub)" }}>セット料金
+              <label style={{ fontSize: 14, color: "var(--sub)" }}>セット料金
                 <MoneyInput value={mSetFee} onChange={setMSetFee}
                   style={{ ...inputLg, marginTop: 4 }} width="100%" placeholder={`基本 ${yen(store.set_fee)}`} ariaLabel="セット料金" />
               </label>
-              <label style={{ fontSize: 12, color: "var(--sub)" }}>セット時間（分・空欄＝基本 {store.set_min}分）
+              <label style={{ fontSize: 14, color: "var(--sub)" }}>セット時間（分・空欄＝基本 {store.set_min}分）
                 <input type="number" min={1} value={mSetMin} onChange={(e) => setMSetMin(e.target.value)}
                   disabled={mSetFee === ""} style={{ ...inputLg, marginTop: 4 }} />
               </label>
-              <label style={{ fontSize: 12, color: "var(--sub)" }}>延長料金
+              <label style={{ fontSize: 14, color: "var(--sub)" }}>延長料金
                 <MoneyInput value={mExtFee} onChange={setMExtFee}
                   style={{ ...inputLg, marginTop: 4 }} width="100%" placeholder={`基本 ${yen(store.ext_fee)}`} ariaLabel="延長料金" />
               </label>
-              <label style={{ fontSize: 12, color: "var(--sub)" }}>延長単位（分・空欄＝基本 {store.ext_min}分）
+              <label style={{ fontSize: 14, color: "var(--sub)" }}>延長単位（分・空欄＝基本 {store.ext_min}分）
                 <input type="number" min={1} value={mExtMin} onChange={(e) => setMExtMin(e.target.value)}
                   disabled={mExtFee === ""} style={{ ...inputLg, marginTop: 4 }} />
               </label>
               {mig0279On() && (/* ★束 E-3（U9・裁定567-4・567-5）: 延長の行の割合（延長指名料・延長のバック）。空＝今の値のまま（新しい行は初期値の決まり＝店の延長の分より短い行は 50・ほか 100） */
-                <label style={{ fontSize: 12, color: "var(--sub)" }}>延長 1 回の延長指名料とバックの割合（指名料×割合）
+                <label style={{ fontSize: 14, color: "var(--sub)" }}>延長 1 回の延長指名料とバックの割合（指名料×割合）
                   <select value={mExtPct} onChange={(e) => setMExtPct(e.target.value)} disabled={mExtFee === ""} data-ext-pct="1" style={{ ...inputLg, marginTop: 4 }}>
                     <option value="">今の値のまま（新しい行は初期値）</option>
                     <option value="100/100">指名料 100%・バック 100%</option>
@@ -2126,15 +2126,15 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
                     <option value="50/100">指名料 50%・バック 100%</option>
                     <option value="0/0">延長指名料なし・バックなし</option>
                   </select>
-                  <span data-ext-nom-note="pricing" style={{ display: "block", fontSize: 11.5, marginTop: 4 }}>{EXT_NOM_EFFECT_NOTE}</span>{/* ★EXT2 版 2（V2・7 節の推奨イ・案） */}
+                  <span data-ext-nom-note="pricing" style={{ display: "block", fontSize: 14, marginTop: 4 }}>{EXT_NOM_EFFECT_NOTE}</span>{/* ★EXT2 版 2（V2・7 節の推奨イ・案） */}
                 </label>
               )}
-              <label style={{ fontSize: 12, color: "var(--sub)" }}>同伴料金（人数分加算）
+              <label style={{ fontSize: 14, color: "var(--sub)" }}>同伴料金（人数分加算）
                 <MoneyInput value={mDohan} onChange={setMDohan}
                   style={{ ...inputLg, marginTop: 4 }} width="100%" placeholder={`基本 ${yen(store.dohan_fee)}`} ariaLabel="同伴料金" />
               </label>
               {/* ★mig0130（裁定118）: VIPチャージ＝額のみ（分数なし・セット/延長とは独立の加算行） */}
-              <label style={{ fontSize: 12, color: "var(--sub)" }}>VIPチャージ（セットに加算）
+              <label style={{ fontSize: 14, color: "var(--sub)" }}>VIPチャージ（セットに加算）
                 <MoneyInput value={mVip} onChange={setMVip}
                   style={{ ...inputLg, marginTop: 4 }} width="100%" placeholder="例 3,000（空欄=なし）" ariaLabel="VIPチャージ" />
               </label>
@@ -2150,13 +2150,13 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             <div className="nox-field" data-vip-timing="1">
               <span className="lab">VIPチャージのかかり方</span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: 12, color: "var(--sub)" }}>かかるタイミング
+                <label style={{ fontSize: 14, color: "var(--sub)" }}>かかるタイミング
                   <select value={mVipTiming} onChange={(e) => setMVipTiming(e.target.value)} style={{ ...inputLg, width: "100%", marginTop: 4 }} aria-label="VIPチャージのかかるタイミング">
                     <option value="per_set">セットごと</option>
                     <option value="on_entry">入店時に 1 回だけ</option>
                   </select>
                 </label>
-                <label style={{ fontSize: 12, color: "var(--sub)" }}>延長 1 回あたり（空欄＝足さない）
+                <label style={{ fontSize: 14, color: "var(--sub)" }}>延長 1 回あたり（空欄＝足さない）
                   <MoneyInput value={mVipTiming === "on_entry" ? "" : mVipExt} onChange={setMVipExt} disabled={mVipTiming === "on_entry"}
                     style={{ ...inputLg, marginTop: 4 }} width="100%" placeholder="例 2,500" ariaLabel="VIPチャージ 延長 1 回あたり" />
                 </label>
@@ -2173,7 +2173,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             <span className="lab">課金単位（料金ごと・「店の設定に従う」＝{store.time_per === "person" ? "1名あたり" : "1卓あたり"}）</span>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
               {([["セット", mUnitSet, setMUnitSet], ["延長", mUnitExt, setMUnitExt], ["VIPチャージ", mUnitVip, setMUnitVip]] as const).map(([lab, v, set]) => (
-                <label key={lab} style={{ fontSize: 12, color: "var(--sub)" }}>{lab}
+                <label key={lab} style={{ fontSize: 14, color: "var(--sub)" }}>{lab}
                   <select value={v} onChange={(e) => set(e.target.value)} style={{ ...inputLg, width: "100%", marginTop: 4 }}>
                     <option value="">店の設定に従う</option>
                     <option value="person">1名あたり</option>
@@ -2187,7 +2187,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
 
           <div className="nox-field">
             <span className="lab">状態</span>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
               <button type="button" role="switch" aria-checked={mActive}
                 className={mActive ? "nox-switch on" : "nox-switch"} onClick={() => setMActive((v) => !v)}><i /></button>
               この時間帯を有効にする

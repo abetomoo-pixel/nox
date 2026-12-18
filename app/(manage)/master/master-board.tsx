@@ -165,7 +165,7 @@ export default function MasterBoard({ storeId = null, showSupport = false, showI
         );
       })}
       {MASTER_NAV.every((g) => g.pages.every((p) => !masterSearchHit(p, hubSearch))) && !(showInquiry && inquiryCardHitOf(hubSearch)) && !(showSupport && supportCardHitOf(hubSearch)) && (
-        <p style={{ fontSize: 12.5, color: "var(--sub)", marginTop: 16 }}>該当する設定がありません。「商品」「ノルマ」「店舗情報」など、別の設定名で検索してください。</p>
+        <p style={{ fontSize: 14, color: "var(--sub)", marginTop: 16 }}>該当する設定がありません。「商品」「ノルマ」「店舗情報」など、別の設定名で検索してください。</p>
       )}
     </div>
   );

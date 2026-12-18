@@ -33,7 +33,7 @@ import { stockUnitOf } from "@/lib/nox/inventory/unit";
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 // ★便 R（2026-09-18）: 棚卸し行の 4 コントロール（商品 picker・×・実数入力・実行ボタン）は同じ高さ＝theme.ts E3 の入力高さ 34px
 //   （モック `.field input` height:34px・btnSm のモック `.btn.small` height:30px より入力側に揃える）。padding ではなく height で固定し
@@ -172,25 +172,25 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
               ③画面下に固定バー「記録する（差分あり N 件）」④「無効の商品も表示（n 件）」⑤説明は 1 行＋「？」⑥在庫を持たない商品の注記は見出し下の 1 行。実数の既定値＝現在庫（差分 0・灰） */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", margin: "0 0 4px" }}>
             <h3 style={{ margin: 0, fontSize: 14 }}>棚卸し</h3>
-            <span style={{ fontSize: 11.5, color: "var(--sub)" }}>棚の実数を入れると差分を記録します</span>
+            <span style={{ fontSize: 14, color: "var(--sub)" }}>棚の実数を入れると差分を記録します</span>
             <span data-stocktake-help="1"><HelpQ spot="stock.count" label="棚卸しの説明">実数の既定値は現在庫（差分 0）。−／＋で 1 ずつ・長押しで連続・直接入力も可。差分のある行だけ記録します（差分 0 の行は送りません）。入荷・返品（数を足す／引く）は<Link href="/master/products" className="nox-link">商品ページ</Link>の行「入荷」から。売上による減算は注文した時点で自動で入ります。</HelpQ></span>{/* ★字の便 1（紙 2-39）: 手作りの「？」を箇所の［？］（NX-0217）へ */}
           </div>
-          {unmanaged > 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 8px" }} data-stocktake-unmanaged={unmanaged}>在庫を管理しない商品 <span className="num">{unmanaged}</span> 件は表示していません。</p>}{/* ★下書き 12/8（食い違い 151）: 記録の無い商品は 0 本で表に出す＝注記は管理しない商品だけ */}
+          {unmanaged > 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }} data-stocktake-unmanaged={unmanaged}>在庫を管理しない商品 <span className="num">{unmanaged}</span> 件は表示していません。</p>}{/* ★下書き 12/8（食い違い 151）: 記録の無い商品は 0 本で表に出す＝注記は管理しない商品だけ */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
             <input value={tq} onChange={(e) => setTq(e.target.value)} placeholder="商品名で絞り込み" aria-label="棚卸しの商品を絞り込み"
               style={{ ...ctlInput, width: "100%", maxWidth: 240 }} />
-            <label style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <label style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
               <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} data-stocktake-inactive="1" /> 無効の商品も表示（{inactiveCount} 件）
             </label>
             {(lowRowCount > 0 || lowOnly) && (/* ★2026-11-18 夜（相談役 ⑥ C-2）: 基準を下回っている商品だけ（基準を下回る行が無く、オフのときは出さない） */
-              <label style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", color: "var(--bad)" }}>
+              <label style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", color: "var(--bad)" }}>
                 <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} data-stocktake-low-only="1" /> 発注点を下回っている商品だけ（{lowRowCount} 件）{/* ★下書き 12/8（食い違い 151）: 前「基準を…」 */}
               </label>
             )}
-            <span style={{ fontSize: 11.5, color: "var(--sub)" }}><span className="num">{tRows.length}</span> 件</span>
+            <span style={{ fontSize: 14, color: "var(--sub)" }}><span className="num">{tRows.length}</span> 件</span>
           </div>
           {tRows.length === 0 ? (
-            <p style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>{tq.trim() || lowOnly ? "該当する商品がありません。" : "在庫を管理する商品がありません（在庫を管理しない設定の商品は出ません）。"}{/* ★下書き 12/8（食い違い 151）: 記録の無い管理ありの商品も出るので「入荷で登録すると出る」の字を外した */}</p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{tq.trim() || lowOnly ? "該当する商品がありません。" : "在庫を管理する商品がありません（在庫を管理しない設定の商品は出ません）。"}{/* ★下書き 12/8（食い違い 151）: 記録の無い管理ありの商品も出るので「入荷で登録すると出る」の字を外した */}</p>
           ) : (
             <div className="nox-ptwrap">
               <table className="nox-ptable nox-sttable">
@@ -214,8 +214,8 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
                       return (
                         <tr key={r.id} style={r.isActive ? undefined : { opacity: 0.75 } /* ★M-139 */} data-stocktake-row={r.id} data-stocktake-delta={d ?? ""}>
                           <td data-label="商品" className="col-name">
-                            <span className="nox-st-name">{r.name}{!r.isActive && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)" }}>無効</span>}
-                              {r.low && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: "var(--bad)", borderColor: "var(--bad)" }} data-stocktake-low={r.id}>● 発注点 {r.reorderPoint}{r.unit}</span>/* ★2026-11-18 夜（相談役 ⑥ C-2）: 基準を下回る行に赤い印と基準の本数 ★下書き 12/8（食い違い 151）: 呼び名「基準」→「発注点」 */}</span>
+                            <span className="nox-st-name">{r.name}{!r.isActive && <span style={{ ...t.tag, fontSize: 14, marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)" }}>無効</span>}
+                              {r.low && <span style={{ ...t.tag, fontSize: 14, marginLeft: 6, color: "var(--bad)", borderColor: "var(--bad)" }} data-stocktake-low={r.id}>● 発注点 {r.reorderPoint}{r.unit}</span>/* ★2026-11-18 夜（相談役 ⑥ C-2）: 基準を下回る行に赤い印と基準の本数 ★下書き 12/8（食い違い 151）: 呼び名「基準」→「発注点」 */}</span>
                             <span className="nox-st-cur num" style={{ color: r.low ? "var(--bad)" : "var(--sub)" }}>現在庫 {r.current}{r.unit}</span>
                           </td>
                           <td data-label="現在庫" className="col-cur" style={{ textAlign: "right" }}><span style={{ ...t.num, ...(r.low ? { color: "var(--bad)", fontWeight: 700 } : {}) }}>{r.current}{r.unit}</span></td>
@@ -227,7 +227,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
                                 className="nox-numfield" inputMode="numeric" onWheel={numWheelBlur} data-stocktake-actual={r.id}
                                 style={{ ...ctlInput, ...t.num, textAlign: "right", width: 64, padding: "0 6px", ...(bad ? { borderColor: "var(--bad)" } : {}) }} />
                               <StepBtn label="＋" onStep={() => step(1)} disabled={busy} testId={`${r.id}:+`} />
-                              <span data-unit style={{ fontSize: 12.5, color: "var(--sub)", marginLeft: 2 }}>{r.unit}</span>
+                              <span data-unit style={{ fontSize: 14, color: "var(--sub)", marginLeft: 2 }}>{r.unit}</span>
                             </span>
                           </td>
                           <td data-label="差分" className="col-delta" style={{ textAlign: "right" }}>
@@ -265,7 +265,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
           >{histOpen ? "履歴を隠す" : "履歴を表示"}</button>
           {histOpen && (
             <select value={prodFilter} onChange={(e) => { setPage(0); setProdFilter(e.target.value); }}
-              aria-label="商品で絞り込み" style={{ ...input, padding: "6px 9px", fontSize: 12, marginLeft: "auto" }}>
+              aria-label="商品で絞り込み" style={{ ...input, padding: "6px 9px", fontSize: 14, marginLeft: "auto" }}>
               <option value="">商品で絞り込み</option>
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
@@ -274,7 +274,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
 
         {histOpen && (
         <>
-        {logs.length === 0 && <p style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>履歴はありません。</p>}
+        {logs.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>履歴はありません。</p>}
         {logs.length > 0 && (
           <div className="nox-ptwrap">
             <table className="nox-ptable">
@@ -309,7 +309,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button style={{ ...t.btnGhost, ...t.btnSm }} disabled={page === 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}>← 新しい方</button>
-          <span style={{ fontSize: 12, color: "var(--sub)", alignSelf: "center" }}>ページ {page + 1}</span>
+          <span style={{ fontSize: 14, color: "var(--sub)", alignSelf: "center" }}>ページ {page + 1}</span>
           <button style={{ ...t.btnGhost, ...t.btnSm }} disabled={!hasMore}
             onClick={() => setPage((p) => p + 1)}>古い方 →</button>
         </div>

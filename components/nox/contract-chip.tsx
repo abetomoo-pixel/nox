@@ -6,7 +6,7 @@
 import type { CSSProperties, MouseEvent } from "react";
 
 export const CONTRACT_CHIP_STYLE: CSSProperties = {
-  display: "inline-block", fontSize: 10.5, fontWeight: 800, letterSpacing: 0.2, borderRadius: 999, padding: "2px 8px",
+  display: "inline-block", fontSize: 14, fontWeight: 800, letterSpacing: 0.2, borderRadius: 999, padding: "2px 8px",
   color: "var(--ink)", background: "transparent", border: "1px solid var(--line2)", whiteSpace: "nowrap", lineHeight: 1.5,
 };
 

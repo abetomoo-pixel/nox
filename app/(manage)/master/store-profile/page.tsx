@@ -92,10 +92,10 @@ export default async function MasterStoreProfilePage({ searchParams }: { searchP
   return (
     <div className="nox-mv1 nox-settings">{/* ★2026-11-16（B6）: 店舗設定の文字と欄の大きさを初期設定に揃える範囲 */}
       <MasterPageHead eyebrow={head.eyebrow} title={head.title} desc={STORE_PROFILE_KEEP_DESC.has(tab) ? head.desc : undefined} /* ★ヘルプの窓 段 2（相談役 12/15）: 問のあるタブ（店舗情報・データ管理・キャスト画面・給与・シフトと打刻）は説明の字を消し見出しの横の入口へ・問の無いタブ（レジ・税と請求・LINE 連携）は今のまま */ />
-      {targetNote && <p data-target-store="1" style={{ margin: "-4px 0 12px", fontSize: 13 }}>対象の店：<b>{targetNote}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>（店は左上で切り替えます）</span></p>}
+      {targetNote && <p data-target-store="1" style={{ margin: "-4px 0 12px", fontSize: 14 }}>対象の店：<b>{targetNote}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>（店は左上で切り替えます）</span></p>}
       {/* ★2026-11-16（相談役・Agoora 14:41 の確認）: タブの並びは 1 つだけ＝ページの上のマスタの共通のタブ（MASTER_NAV の店舗設定の tabs）。見出しの下に足していた同じ 7 つの並びは外した */}
       {/* ★2026-11-16（■8）: 各パネルは中身を変えていない（StoreProfilePanel は節の鍵を細かくしただけ）＝保存する値と RPC は不変。対応表＝docs/tmp/settings_map_1116.md */}
-      {!isOwner && (tab === "info" || tab === "register" || tab === "tax" || tab === "data") && <p data-owner-only-tab="1" style={{ ...t.sub, fontSize: 13, margin: "0 0 12px" }}>この画面の設定はオーナーだけが見て変更できます。{tab === "info" && "「住所・電話」のカードは、店長も自分の店の分を変更できます。"}</p>}{/* ★464（門 6・相談役 12/11 15:05）: 店舗情報のタブには店長にも住所・電話のカード（StoreContactPanel）が出て保存できる＝一言をそのカードと合わせる */}{/* ★#96: 店長にはこの 4 つのタブの枠が出ない（StoreProfilePanel の profile／data／regprof／opsReg／opsTax／ar はオーナーだけ）＝見出しの下が空にならないよう一言だけ出す（権限の判定は変えない） */}
+      {!isOwner && (tab === "info" || tab === "register" || tab === "tax" || tab === "data") && <p data-owner-only-tab="1" style={{ ...t.sub, fontSize: 14, margin: "0 0 12px" }}>この画面の設定はオーナーだけが見て変更できます。{tab === "info" && "「住所・電話」のカードは、店長も自分の店の分を変更できます。"}</p>}{/* ★464（門 6・相談役 12/11 15:05）: 店舗情報のタブには店長にも住所・電話のカード（StoreContactPanel）が出て保存できる＝一言をそのカードと合わせる */}{/* ★#96: 店長にはこの 4 つのタブの枠が出ない（StoreProfilePanel の profile／data／regprof／opsReg／opsTax／ar はオーナーだけ）＝見出しの下が空にならないよう一言だけ出す（権限の判定は変えない） */}
       {tab === "info" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["profile"]} />}
       {tab === "info" && <StoreContactPanel stores={stores} />}{/* ★束 T（裁定579・T-6＝店長にも出す＝関数が店長の自店を通す） */}
       {tab === "register" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsReg"]} />}

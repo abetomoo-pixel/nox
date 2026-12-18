@@ -24,7 +24,7 @@ import { swapAdjacent, reorderErrJa } from "@/lib/nox/ui/reorder"; // ★裁定2
 export type Seat = { id: string; name: string; kind: string | null; sort_order: number; is_active: boolean };
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const secTitle: React.CSSProperties = t.cardTitle;
@@ -123,7 +123,7 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
           <div>
             <h2 id="m-seat" style={{ ...secTitle, margin: 0 }}>席一覧</h2>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "2px 0 0" }}>行をクリックすると「席を編集」を開きます</p>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "2px 0 0" }}>行をクリックすると「席を編集」を開きます</p>
           </div>
         </div>
         {isManagerUp && (
@@ -158,7 +158,7 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
                       disabled={sortedSeats.findIndex((x) => x.id === s.id) === 0} onClick={() => void moveSeat(s, -1)}>∧</button>
                     <button type="button" style={{ ...btnLight, padding: "2px 8px", marginLeft: 4 }} aria-label="下へ" title="表示順を下へ"
                       disabled={sortedSeats.findIndex((x) => x.id === s.id) === sortedSeats.length - 1} onClick={() => void moveSeat(s, 1)}>∨</button>
-                    <span style={{ fontSize: 10.5, color: "var(--v2-muted)", marginLeft: 6 }} className="num">{s.sort_order}</span>
+                    <span style={{ fontSize: 14, color: "var(--v2-muted)", marginLeft: 6 }} className="num">{s.sort_order}</span>
                   </td>
                 )}
               </tr>
@@ -183,14 +183,14 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
             <input placeholder="席名" value={sName} onChange={(e) => setSName(e.target.value)} style={{ ...input, width: 140 }} />
             <SegSelect value={sKind} onChange={(v) => setSKind(v)}
             options={([["卓", "卓"], ["カウンター", "カウンター"], ["VIP", "VIP"]] as const).filter(([v]) => kindOn(v) || v === sKind)} />
-            <label style={{ fontSize: 12 }}>表示順 <input type="number" min={0} value={sSort} onChange={(e) => setSSort(Number(e.target.value))} style={{ ...input, width: 56 }} /></label>
+            <label style={{ fontSize: 14 }}>表示順 <input type="number" min={0} value={sSort} onChange={(e) => setSSort(Number(e.target.value))} style={{ ...input, width: 56 }} /></label>
             {/* 段G: 既存 boolean(is_active) のトグルを canonical スイッチ表示へ（状態・挙動は不変） */}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 14 }}>
               <button type="button" className={`nox-switch ${sActive ? "on" : ""}`} onClick={() => setSActive(!sActive)} aria-pressed={sActive} aria-label="有効"><i /></button>
               有効
             </span>
           </div>
-          <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
             表示順はレジのフロア表示に使われます。「有効」を外した席は開卓できなくなります（過去の伝票は残ります）。会計前の伝票がある席は外せません。
           </p>
           {seatErr && <Message kind="error" style={{ margin: "8px 0 0" }}>{seatErr}</Message>}{/* ★起票60（段ア） */}
@@ -207,10 +207,10 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
           <div>
             <h2 style={{ ...secTitle, margin: 0 }}>席種カテゴリ</h2>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "2px 0 0" }}>席の種類</p>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "2px 0 0" }}>席の種類</p>
           </div>
         </div>
-        <p style={{ fontSize: 12.5, color: "var(--v2-muted)", margin: 0, lineHeight: 1.8 }}>
+        <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0, lineHeight: 1.8 }}>
           席種は <b>卓 / カウンター / VIP</b> の3種で固定です。
           時間帯料金の席種条件もこの3種を使います。
         </p>

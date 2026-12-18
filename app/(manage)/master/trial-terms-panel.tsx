@@ -12,7 +12,7 @@ import { UnitBox } from "@/components/ui/unit-input";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { TRIAL_BACK_NEEDS_WAGE_NOTE, TRIAL_BACK_OPTIONS, trialStorePatchOf, trialStoreTermsOf, type TrialBack } from "@/lib/nox/cast/trial-terms";
 
-const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 14 };
 const label: React.CSSProperties = { ...t.fieldLabel, display: "block", marginBottom: 4 };
 
 export default function TrialTermsPanel({ stores, isOwner }: { stores: { id: string; name: string }[]; isOwner: boolean }) {
@@ -48,7 +48,7 @@ export default function TrialTermsPanel({ stores, isOwner }: { stores: { id: str
   return (
     <section className="nox-cardtop" style={{ ...t.card, marginTop: 14 }} data-trial-store-terms="1">
       <h3 style={t.cardTitle}>体験入店の条件</h3>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
         体入の方の既定です。キャストごとの変更は「キャスト管理」の詳細（体入の条件）から。本採用のときの待遇プランは店の既定プランです。{!isOwner && "（変更はオーナーが行います）"}
       </p>
       {stores.length > 1 && (

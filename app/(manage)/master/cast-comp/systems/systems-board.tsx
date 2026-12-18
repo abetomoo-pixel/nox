@@ -86,7 +86,7 @@ export default function SystemsBoard({ storeId, storeName, isOwner, initialSetti
       </div>
       <section className="nox-cardtop" style={card}>
         <h2 style={{ ...secTitle, margin: "0 0 4px" }}>使う制度{storeName ? `（${storeName}）` : ""}</h2>
-        <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
           未設定の制度は ON として扱います。キャスト個別の設定（上書き・ノルマ目標）がある制度は OFF にできません。
         </p>
         <StoreSystemsPanel settings={settings} onChange={onChange} onPatch={onPatch} usage={usage} readOnly={!isOwner} busyKey={busyKey as SystemKey | null} />
@@ -94,9 +94,9 @@ export default function SystemsBoard({ storeId, storeName, isOwner, initialSetti
         {(() => { const on = wageCutRuleOf(settings); const busy = busyKey === WAGE_CUT_RULE_KEY; const canEdit = isOwner && WAGE_CUT_RULE_APPLIED; return (
           <div data-onoff-row="1" data-wage-cut-rule={on ? "1" : "0"} style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)", marginTop: 6 }}>
             <div style={{ minWidth: 0, flex: "1 1 260px" }}>
-              <div className="nox-onoff-head" style={{ fontSize: 13, fontWeight: 800 }}>{WAGE_CUT_RULE_LABEL}</div>
-              <p className="nox-onoff-body" style={{ fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>{WAGE_CUT_RULE_DESC}</p>
-              {!WAGE_CUT_RULE_APPLIED && <p className="nox-onoff-body" style={{ fontSize: 11.5, margin: "4px 0 0", color: "var(--champ)" }}>{WAGE_CUT_RULE_PENDING_NOTE}</p>}
+              <div className="nox-onoff-head" style={{ fontSize: 14, fontWeight: 800 }}>{WAGE_CUT_RULE_LABEL}</div>
+              <p className="nox-onoff-body" style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>{WAGE_CUT_RULE_DESC}</p>
+              {!WAGE_CUT_RULE_APPLIED && <p className="nox-onoff-body" style={{ fontSize: 14, margin: "4px 0 0", color: "var(--champ)" }}>{WAGE_CUT_RULE_PENDING_NOTE}</p>}
             </div>
             {canEdit ? (
               <OnOffSeg value={on} ariaLabel={WAGE_CUT_RULE_LABEL} disabled={busy} onChange={(v) => void onWageCutRule(v === true)} />

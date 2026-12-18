@@ -41,17 +41,17 @@ export default function HourlyBandsEditor({ planId, onSaved, onErr }: { planId: 
   };
   return (
     <div id="hourly-bands" data-hourly-bands="1" style={{ margin: "8px 0", padding: "10px 12px", border: "1px solid var(--line2)", borderRadius: 8 }}>
-      <div style={{ fontWeight: 700, fontSize: 13, color: "var(--ink)" }}>時間帯の時給</div>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 8px", lineHeight: 1.7 }}>
+      <div style={{ fontWeight: 700, fontSize: 14, color: "var(--ink)" }}>時間帯の時給</div>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 8px", lineHeight: 1.7 }}>
         時間帯ごとに基本時給の代わりの額を決めます（スライドの段や保証が上回る時間は段や保証）。0 円の時間帯は、段や保証があっても時給なし。最初の帯より前の時間は基本時給、帯と帯の間の時間は直前の帯の時給（最後の帯より後もその帯の時給）。基本時給にしたい時間は、基本時給の額で帯を作ってください。翌 2 時は 26:00 と入れます。個別に時給を上書きしている人は、0 円の時間帯だけ時給なしになり、ほかの時間は上書きの時給（段や保証が上回れば段や保証）。
       </p>
-      {rows.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }} data-hourly-empty="1">時間帯がありません＝いつも基本時給。</p>}
+      {rows.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }} data-hourly-empty="1">時間帯がありません＝いつも基本時給。</p>}
       {rows.map((r, i) => (
         <div key={i} data-hourly-row={i} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", padding: "6px 0", borderTop: i ? "1px solid var(--line2)" : undefined }}>
           <input inputMode="numeric" value={r.from} onChange={(e) => set(i, "from", e.target.value)} aria-label={`${i + 1} 個目の始まり`} placeholder="20:00" style={{ ...t.input, width: 76 }} />
-          <span style={{ fontSize: 12, color: "var(--sub)" }}>〜</span>
+          <span style={{ fontSize: 14, color: "var(--sub)" }}>〜</span>
           <input inputMode="numeric" value={r.to} onChange={(e) => set(i, "to", e.target.value)} aria-label={`${i + 1} 個目の終わり`} placeholder="26:00" style={{ ...t.input, width: 76 }} />
-          <label style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 12 }}><span style={{ color: "var(--sub)" }}>時給 ¥</span><input inputMode="numeric" value={r.amount} onChange={(e) => set(i, "amount", e.target.value)} aria-label={`${i + 1} 個目の時給`} style={{ ...t.input, width: 92 }} /></label>
+          <label style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 14 }}><span style={{ color: "var(--sub)" }}>時給 ¥</span><input inputMode="numeric" value={r.amount} onChange={(e) => set(i, "amount", e.target.value)} aria-label={`${i + 1} 個目の時給`} style={{ ...t.input, width: 92 }} /></label>
           <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label={`${i + 1} 個目を消す`} disabled={busy}>消す</button>
         </div>
       ))}

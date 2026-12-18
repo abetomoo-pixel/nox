@@ -146,7 +146,7 @@ export default function CategoriesBoard({ storeId, isManagerUp, initial }: {
         />
 
         {categories.length === 0 ? (
-          <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>
             カテゴリ未登録です。登録するとレジの商品タイルがカテゴリ別に並びます（未登録なら会計区分＝ドリンク・シャンパン・ボトル・フード・その他の順で並びます）。
           </p>
         ) : (
@@ -218,7 +218,7 @@ export default function CategoriesBoard({ storeId, isManagerUp, initial }: {
 
           <div className="nox-field">
             <span className="lab">状態</span>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 13, cursor: "pointer" }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 14, cursor: "pointer" }}>
               {/* 有効トグル＝段G の canonical スイッチ（既存 boolean のみ） */}
               <button type="button" role="switch" aria-checked={cActive} aria-label="有効"
                 className={cActive ? "nox-switch on" : "nox-switch"} onClick={() => setCActive((v) => !v)}><i /></button>
@@ -232,10 +232,10 @@ export default function CategoriesBoard({ storeId, isManagerUp, initial }: {
               <span className="lab">新しく足す商品の既定</span>
               {cId ? (
                 <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>バック率
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>バック率
                     <UnitBox post="%" width={110}><input type="number" inputMode="numeric" min={0} max={100} value={cDefBack} placeholder="なし" onChange={(e) => setCDefBack(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))} style={inputLg} aria-label="新しい商品のバック率" /></UnitBox>
                   </label>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 13, cursor: "pointer" }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 14, cursor: "pointer" }}>
                     <button type="button" role="switch" aria-checked={cDefTrack} aria-label="在庫を管理する" className={cDefTrack ? "nox-switch on" : "nox-switch"} onClick={() => setCDefTrack((v) => !v)}><i /></button>
                     在庫を管理する
                   </label>

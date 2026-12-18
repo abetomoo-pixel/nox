@@ -31,11 +31,11 @@ type Job = {
 };
 
 const card: React.CSSProperties = t.card;
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
-const sub: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
+const sub: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "0 0 10px" };
 const btn: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const btnOn: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
-const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const STATUS_JA: Record<string, string> = {
   queued: "待機中", printing: "印刷中", printed: "印刷済", failed: "失敗", canceled: "取消",
 };
@@ -134,23 +134,23 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
               <span className="nox-stpill" style={{ marginLeft: "auto" }}>{enabled ? "有効" : "無効"}</span>
             </div>
             <p style={sub}>Server Direct Print 接続</p>
-            <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>
               プリンタが受信URLへ定期アクセスして印刷します。実機設定に受信URLを登録してください
               （URL の再発行は下のボタン・発行時に一度だけ表示されます）。
             </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-              <label style={{ fontSize: 13 }}>
+              <label style={{ fontSize: 14 }}>
                 <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} style={{ accentColor: "var(--gold)" }} />
                 {" "}印刷を有効にする
               </label>
-              <label style={{ fontSize: 12 }}>シリアル（任意・一致検証）{" "}
+              <label style={{ fontSize: 14 }}>シリアル（任意・一致検証）{" "}
                 <input value={serial} onChange={(e) => setSerial(e.target.value)} placeholder="例: TM-m30 のシリアル"
                   style={{ ...inp, width: 190 }} />
               </label>
               <button onClick={() => void saveCfg()} disabled={busy} style={btnOn}>保存</button>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
-              <span style={{ fontSize: 12, color: "var(--sub)" }}>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>
                 受信URL: <strong style={{ color: hasToken ? "var(--ok)" : "var(--sub)" }}>{hasToken ? "発行済み" : "未発行"}</strong>
               </span>
               <button onClick={() => void rotate()} disabled={busy} style={btn}>{hasToken ? "再発行" : "発行"}</button>
@@ -199,17 +199,17 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
           <div style={{ display: "grid", gap: 8 }}>
             <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>店舗名</span>
               <input value={storeName} readOnly disabled style={{ ...t.input, opacity: 0.7 }} />
-              <span style={{ fontSize: 10.5, color: "var(--sub)" }}>店舗名は店舗設定で変更します。</span></label>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>店舗名は店舗設定で変更します。</span></label>
             {/* ★束 T（裁定579）: 住所・電話は 店舗設定 › 店舗情報 が正本＝ここは見せるだけ（保存のときは読み込んだ値をそのまま送り返す＝フッタだけ変える） */}
             <label style={{ display: "grid", gap: 3 }} data-contact-readonly="address"><span style={t.fieldLabel}>住所</span>
               <input value={profile.address || "（未設定）"} readOnly disabled aria-label="住所" style={{ ...t.input, opacity: 0.7 }} /></label>
             <label style={{ display: "grid", gap: 3 }} data-contact-readonly="tel"><span style={t.fieldLabel}>電話番号</span>
               <input value={profile.tel || "（未設定）"} readOnly disabled aria-label="電話番号" style={{ ...t.input, width: 220, maxWidth: "100%", opacity: 0.7 }} />
-              <span style={{ fontSize: 10.5, color: "var(--sub)" }}>住所・電話は <Link href="/master/store-profile?tab=info" style={{ color: "var(--champ)" }} data-open-store-info="1">店舗設定 › 店舗情報</Link> で編集します（ここでは変えられません）。</span></label>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>住所・電話は <Link href="/master/store-profile?tab=info" style={{ color: "var(--champ)" }} data-open-store-info="1">店舗設定 › 店舗情報</Link> で編集します（ここでは変えられません）。</span></label>
             {/* ★裁定536（決め 11・食い違い 118）: 登録番号は読むだけの表示＝料金・会計の列（「登録済み」のときだけ）。ここからは保存しない */}
             <div style={{ display: "grid", gap: 3 }} data-regno-readonly="1"><span style={t.fieldLabel}>適格請求書発行事業者 登録番号</span>
               <input value={printRegNo || "未登録（登録番号は印字されません）"} readOnly disabled aria-label="適格請求書発行事業者 登録番号" style={{ ...t.input, width: 280, maxWidth: "100%", opacity: 0.7 }} />
-              <span style={{ fontSize: 10.5, color: "var(--sub)" }}>登録番号は <Link href="/master/pricing?tab=checkout" style={{ color: "var(--champ)" }}>料金・会計 › 会計設定</Link> の「インボイス」で設定します（ここでは変えられません）。「登録済み」の店だけ、レシートと領収書に印字されます。</span></div>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>登録番号は <Link href="/master/pricing?tab=checkout" style={{ color: "var(--champ)" }}>料金・会計 › 会計設定</Link> の「インボイス」で設定します（ここでは変えられません）。「登録済み」の店だけ、レシートと領収書に印字されます。</span></div>
             <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>フッタ（お礼文など）</span>
               <textarea value={profile.footer} onChange={(e) => setProfile({ ...profile, footer: e.target.value })} rows={2}
                 style={{ ...t.input, resize: "vertical", fontFamily: "inherit" }} maxLength={200} /></label>
@@ -220,12 +220,12 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
           {/* E8-5 staff#6: レシート実プレビュー＝入力中の profile state の再描画のみ（保存前でも反映・
               白地黒字の直値は帳票プレビュー専用＝画面パレット対象外）。 */}
           <div style={{ marginTop: 14 }}>
-            <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 6px" }}>プレビュー（入力内容がそのまま印字ヘッダ・フッタに載ります）</p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px" }}>プレビュー（入力内容がそのまま印字ヘッダ・フッタに載ります）</p>
             <div style={{
               background: "#fff", color: "#000", width: 240, padding: "14px 12px", borderRadius: 4,
-              fontSize: 11, lineHeight: 1.7, fontFamily: "monospace", border: "1px solid var(--line2)",
+              fontSize: 14, lineHeight: 1.7, fontFamily: "monospace", border: "1px solid var(--line2)",
             }}>
-              <div style={{ textAlign: "center", fontWeight: 700, fontSize: 12 }}>{storeName || "（店舗名）"}</div>
+              <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14 }}>{storeName || "（店舗名）"}</div>
               <div style={{ textAlign: "center" }}>{profile.address || "（住所 未設定）"}</div>
               <div style={{ textAlign: "center" }}>{profile.tel ? `TEL ${profile.tel}` : "（電話 未設定）"}</div>
               {printRegNo && <div style={{ textAlign: "center" }}>登録番号 {printRegNo}</div>}{/* ★裁定536（118）: 実際に印字される番号（料金・会計の列・「登録済み」のときだけ） */}
@@ -237,7 +237,7 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
               <div style={{ borderTop: "1px dashed #000", margin: "6px 0" }} />
               <div style={{ textAlign: "center" }}>{profile.footer || "（フッタ 未設定）"}</div>
             </div>
-            <p style={{ fontSize: 10.5, color: "var(--sub)", margin: "4px 0 0" }}>※金額はプレビュー用のサンプルです（実レシートは会計値）。</p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }}>※金額はプレビュー用のサンプルです（実レシートは会計値）。</p>
           </div>
         </section>
       </div>
@@ -246,7 +246,7 @@ export default function PrinterPanel({ storeId, storeName, initialProfile, print
       {issuedToken && (
         <Modal onClose={closeIssued} maxWidth={520} dismissible={false} portal>{/* ★12/02 夜便 C-9（13 と同じ形）: 外・Esc では閉じない／body へ出す */}
             <h3 style={h3}>受信URLを発行しました</h3>
-            <div style={{ display: "grid", gap: 6, marginBottom: 10, fontSize: 12 }}>
+            <div style={{ display: "grid", gap: 6, marginBottom: 10, fontSize: 14 }}>
               <div><span style={t.bdKey}>印刷リクエストURL</span><div style={{ ...t.num, wordBreak: "break-all" }}>{pollUrl(issuedToken)}</div></div>
               <div><span style={t.bdKey}>印刷結果URL</span><div style={{ ...t.num, wordBreak: "break-all" }}>{resultUrl(issuedToken)}</div></div>
             </div>

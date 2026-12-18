@@ -39,11 +39,11 @@ const PURPOSE_LABEL: Record<string, string> = { punch: "打刻", register: "レ�
 const ROLE_LABEL: Record<string, string> = { owner: "管理者", manager: "店長", staff: "スタッフ" };
 
 const card: React.CSSProperties = t.card;
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
-const sub: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
+const sub: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "0 0 10px" };
 const btn: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const btnOn: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
-const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 
 /** 相対時刻（N分前／N時間前／N日前／それ以前は M/D） */
 function relTime(iso: string): string {
@@ -270,7 +270,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
           </div>
           <p style={sub}>店舗で使用できる打刻・レジ端末</p>
           <div style={{ overflowX: "auto" }}>
-            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12 }}>
+            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
               <thead>
                 <tr style={{ textAlign: "left", borderBottom: "1px solid var(--line2)" }}>
                   {columns.map((h) => (
@@ -288,7 +288,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                         <span aria-hidden style={{
                           width: 24, height: 24, borderRadius: 6, display: "inline-grid", placeItems: "center",
-                          background: "var(--bg2)", border: "1px solid var(--line2)", color: "var(--champ)", fontWeight: 800, fontSize: 11,
+                          background: "var(--bg2)", border: "1px solid var(--line2)", color: "var(--champ)", fontWeight: 800, fontSize: 14,
                         }}>{d.purpose === "register" ? "R" : "T"}</span>
                         <span style={{ minWidth: "8.5em" }}>{/* ★12/02 写し 121s（幅 1280）: 端末の名前が 1 行 2〜3 字で 4 行に割れた＝名前の欄に最小の幅（長い名前だけ 2 行） */}
                           <b>{d.label ?? (PURPOSE_LABEL[d.purpose] ?? d.purpose)}</b>
@@ -346,7 +346,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
               <h3 style={h3}>端末アカウントを発行</h3>
             </div>
             <p style={sub}>認証情報は発行時に一度だけ表示されます（上限＝{mig0192On() ? "店舗ごとに" : "店舗×用途ごとに"} {kioskDeviceLimit()} 台・無効の端末は数えません）</p>{/* ★0190: 3 台（無効は数えない）・★便 M5 M-47: 0192 で店舗ごと・★0271: 5 台＝無効は数えないことを画面にも */}
-            <p style={{ ...t.alert, fontSize: 11.5, margin: "0 0 10px" }}>
+            <p style={{ ...t.alert, fontSize: 14, margin: "0 0 10px" }}>
               安全な運用：端末ごとに専用アカウントを発行し、共有しないでください。
             </p>
             <div style={{ display: "grid", gap: 8 }}>
@@ -358,14 +358,14 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                   </select>
                 </label>
                 {mig0192On() ? (
-                  <span style={{ fontSize: 10.5, color: "var(--sub)", alignSelf: "end" }} data-kiosk-no-purpose="1">
+                  <span style={{ fontSize: 14, color: "var(--sub)", alignSelf: "end" }} data-kiosk-no-purpose="1">
                     1 台で 5 タイル（打刻・レジ・シフト・在庫・日報）。解除は人を選ぶ→PIN（キャスト＝店の端末の PIN／スタッフ＝操作担当 PIN）。{/* ★便 M5 M-47（裁定435 追補）: 用途選択を外す（送る purpose は 'punch' 固定＝0192 の RPC は読まない） */}
                   </span>
                 ) : (
                 <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>用途</span>
                   <SegSelect value={purpose} onChange={(v) => setPurpose(v === "register" ? "register" : "punch")}
                     options={[["punch", "打刻（タイムレコーダー）"], ["register", "レジ（会計）"]] as const} />
-                  <span style={{ fontSize: 10.5, color: "var(--sub)" }}>
+                  <span style={{ fontSize: 14, color: "var(--sub)" }}>
                     打刻＝名前選択＋PIN（「キャスト管理」で設定）／レジ＝操作担当選択＋PIN（「操作担当PIN」タブで設定）。
                   </span>
                 </label>
@@ -387,7 +387,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
               <p style={sub}>端末設定の監査履歴（直近10件）</p>
               {kioskAudit.map((a) => (
                 <div key={a.id} title={a.target}
-                  style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 11.5, padding: "5px 0", borderBottom: "1px solid var(--line)" }}>
+                  style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 14, padding: "5px 0", borderBottom: "1px solid var(--line)" }}>
                   <span style={{ minWidth: 0 }}>
                     <b style={{ color: "var(--ink)" }}>{auditLabel(a)}</b>
                     {a.actor_user_id === null
@@ -397,7 +397,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
                   <span className="num" style={{ marginLeft: "auto", color: "var(--v2-muted)", whiteSpace: "nowrap" }}>{relTime(a.at)}</span>
                 </div>
               ))}
-              <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>すべての履歴は「操作履歴」ページ（オーナーだけ）で確認できます。</p>{/* ★下書き 12/8（食い違い 303）: 操作履歴（/audit）はオーナー以外を戻す＝行き先の字を今の動きに */}
+              <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>すべての履歴は「操作履歴」ページ（オーナーだけ）で確認できます。</p>{/* ★下書き 12/8（食い違い 303）: 操作履歴（/audit）はオーナー以外を戻す＝行き先の字を今の動きに */}
             </section>
           )}
         </div>
@@ -459,7 +459,7 @@ export function KioskFeaturesCard({ stores }: { stores: { id: string; name: stri
       <div style={{ display: "grid", gap: 8 }}>
         {KIOSK_FEATURES_ALL.map((k) => (
           <div key={k} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }} data-kiosk-feature={k}>
-            <span style={{ minWidth: "4.5em", fontWeight: 700, fontSize: 13 }}>{KIOSK_FEATURE_LABEL[k]}</span>
+            <span style={{ minWidth: "4.5em", fontWeight: 700, fontSize: 14 }}>{KIOSK_FEATURE_LABEL[k]}</span>
             <OnOffSeg value={state[k]} onChange={(v) => setState((s0) => ({ ...s0, [k]: v === true }))} disabled={busy} ariaLabel={KIOSK_FEATURE_LABEL[k]} />
           </div>
         ))}

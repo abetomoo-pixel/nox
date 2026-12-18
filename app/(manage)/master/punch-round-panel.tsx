@@ -80,8 +80,8 @@ export default function PunchRoundPanel({ stores, isOwner = false }: { stores: S
         )}
         {needConsent && (
           <div data-punch-round-consent="1" style={{ border: "1px solid var(--warn, var(--gold))", borderRadius: 10, padding: "10px 12px", display: "grid", gap: 8 }}>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7 }}>{PUNCH_ROUND_CONSENT_TEXT}</p>
-            <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13, fontWeight: 700 }}>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7 }}>{PUNCH_ROUND_CONSENT_TEXT}</p>
+            <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, fontWeight: 700 }}>
               <input type="checkbox" checked={consent} disabled={!isOwner} onChange={(e) => setConsent(e.target.checked)} style={{ width: 20, height: 20, flex: "0 0 auto" }} />
               <span>{PUNCH_ROUND_CONSENT_LABEL}</span>
             </label>

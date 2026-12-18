@@ -38,7 +38,7 @@ export default function RankShiftTimeCard({ storeId, version }: { storeId: strin
   return (
     <div data-rank-shift-time="1" style={{ marginTop: 16, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
       <div style={{ fontWeight: 700, fontSize: 14 }}>ランクの出勤の時刻</div>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 10px" }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 10px" }}>
         シフトを作るときの初めの時刻です（本人の希望や基本の働き方が無い日に使います）。作成済みのシフトは変わりません。空にすると営業時間から始まります。
       </p>
       <div style={{ display: "grid", gap: 8 }}>
@@ -53,7 +53,7 @@ export default function RankShiftTimeCard({ storeId, version }: { storeId: strin
               <TimeInput value={v.end} onChange={(x) => set("end", x)} ariaLabel={`${r.name}の出勤の終了`} width={110} after={v.start || undefined} />
               <button type="button" disabled={busy !== null} onClick={() => void save(r)} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)", fontWeight: 700 }}>保存</button>
               {(v.start || v.end) && <button type="button" disabled={busy !== null} onClick={() => setVals((p) => ({ ...p, [r.id]: { start: "", end: "" } }))} style={{ padding: "8px 10px", borderRadius: 8, border: "none", background: "transparent", color: "var(--sub)" }}>空にする</button>}
-              {msg?.id === r.id && <Message kind={msg.bad ? "error" : "success"} style={{ margin: 0, fontSize: 12 }}>{msg.text}</Message>}
+              {msg?.id === r.id && <Message kind={msg.bad ? "error" : "success"} style={{ margin: 0, fontSize: 14 }}>{msg.text}</Message>}
             </div>
           );
         })}

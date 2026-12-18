@@ -29,7 +29,7 @@ type Store = { id: string; name: string };
 type DowForm = { exists: boolean; closed: boolean; open: string; close: string; nextDay: boolean; dirty?: boolean; wasClosed?: boolean /* ★M-144 ③: 読み込んだ時点で定休日だったか */ };
 
 const secTitle: React.CSSProperties = t.cardTitle;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 
 const BULK_LABEL: Record<string, string> = { all: "全曜日", weekday: "平日（月〜金）", weekend: "週末（金・土）" };
 
@@ -259,11 +259,11 @@ export default function BusinessHoursPanel({
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
           <div>
             <h2 style={{ ...secTitle, margin: 0 }}>営業日の切替時刻</h2>
-            <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0" }}>
+            <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0" }}>
               この時刻より前の伝票・打刻は前日の営業日に含めます。締め済みの日報には影響しません。
             </p>
             {/* ★#84（相談役 11/26・R44）: 変えたときに数え直す物（0106 の注記＝伝票・打刻・給与の窓・予約の可否は新しい時刻で読み直す・日報と確定の明細は凍結・スタッフの打刻は押した時の営業日を保存）。動きは変えない＝文だけ */}
-            <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0" }} data-cutoff-recount-note="1">
+            <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0" }} data-cutoff-recount-note="1">
               変えると、締めていない日の伝票・キャストの打刻・給与の勤怠・予約の可否は新しい時刻で数え直されます（締めた日報と確定した給与は変わりません・スタッフの打刻は押した時の営業日のままです）。変えるのは日報を全部締めた後にしてください。
             </p>
           </div>
@@ -284,7 +284,7 @@ export default function BusinessHoursPanel({
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
           <div>
             <h2 style={{ ...secTitle, margin: 0 }}>週間営業時間</h2>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "2px 0 0" }}>曜日ごとに営業時間または定休日を設定します</p>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "2px 0 0" }}>曜日ごとに営業時間または定休日を設定します</p>
           </div>
         </div>
         {stores.length > 1 && (
@@ -299,15 +299,15 @@ export default function BusinessHoursPanel({
         {/* 一括設定（モック .bulk）＝入力欄に流し込むだけ・DB は触らない */}
         <div className="nox-inset" style={{ padding: "10px 12px", marginBottom: 10 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-            <b style={{ fontSize: 12.5 }}>一括設定</b>
-            <span style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>よく使う曜日へ同じ時間をまとめて適用（押しても保存はされません）</span>
+            <b style={{ fontSize: 14 }}>一括設定</b>
+            <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>よく使う曜日へ同じ時間をまとめて適用（押しても保存はされません）</span>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span style={t.fieldLabel}>開店</span>
             <TimeInput value={bulkOpen} onChange={(v) => setBulkOpen(v)} maxHour={23} width={112} />
             <span style={t.fieldLabel}>閉店</span>
             <TimeInput value={bulkClose} onChange={(v) => setBulkClose(v)} maxHour={23} after={bulkOpen} width={112} />
-            <label style={{ fontSize: 12.5, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
+            <label style={{ fontSize: 14, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
               <input type="checkbox" checked={bulkNext} onChange={(e) => setBulkNext(e.target.checked)} />翌日
             </label>
             <span style={t.fieldLabel}>適用先</span>
@@ -331,7 +331,7 @@ export default function BusinessHoursPanel({
                 <tr key={dow}>
                   <td style={{ fontWeight: 800 }}><DowMark label={DOW_LABELS[dow]} closed={f.closed} /></td>
                   <td data-label="営業状態" style={{ whiteSpace: "nowrap" }}>
-                    <label style={{ fontSize: 12.5, display: "inline-flex", gap: 5, alignItems: "center", cursor: "pointer" }}>
+                    <label style={{ fontSize: 14, display: "inline-flex", gap: 5, alignItems: "center", cursor: "pointer" }}>
                       <input type="checkbox" checked={f.closed} onChange={(e) => patch(dow, { closed: e.target.checked, dirty: true })} />
                       定休日
                     </label>
@@ -345,7 +345,7 @@ export default function BusinessHoursPanel({
                     {f.closed ? <span style={{ color: "var(--v2-muted)" }}>—</span> : (
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
                         <TimeInput value={f.close} onChange={(v) => patch(dow, { close: v, nextDay: nextDayOf(f.open, v, f.nextDay), dirty: true })} maxHour={23} after={f.open} width={112} />
-                        <label style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
+                        <label style={{ fontSize: 14, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
                           <input type="checkbox" checked={f.nextDay} onChange={(e) => patch(dow, { nextDay: e.target.checked, dirty: true })} />翌
                         </label>
                       </span>
@@ -366,7 +366,7 @@ export default function BusinessHoursPanel({
             </tbody>
           </table>
         </div>
-        <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.8 }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.8 }}>
           <b>深夜営業：</b>閉店が翌日になる場合は「翌」をオンにします（例 20:00〜翌1:00）。
           ※定休日は予約を受け付けません（深夜は前営業日扱い＝例: 日曜定休なら月曜早朝も不可）。
           営業時間外の予約は警告つきで登録できます。未設定の曜日は制限しません。

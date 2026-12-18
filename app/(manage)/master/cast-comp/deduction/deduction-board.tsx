@@ -41,7 +41,7 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
       {/* ★便 X13-G W-13（差し替え）①: 「精算調整・控除」が OFF の店はタブを空にせず案内＋利用機能へのボタン（出し分けは C-5 どおり） */}
       {!isSectionOn(settings, "compDeductionTab") && !isSectionOn(settings, "deductionPanel") && (
         <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }} data-systems-off-note="1">
-          <p style={{ fontSize: 13.5, margin: "0 0 10px", lineHeight: 1.8 }}>この店では精算調整・控除の制度を使っていません。利用機能で ON にできます。</p>
+          <p style={{ fontSize: 14, margin: "0 0 10px", lineHeight: 1.8 }}>この店では精算調整・控除の制度を使っていません。利用機能で ON にできます。</p>
           <a href="/master/store-profile?tab=pay" className="nox-rowbtn" data-open-features="1">店舗設定（給与）を開く</a>{/* ★2026-11-16（■8）: 報酬制度は店舗設定 › 給与 */}
         </section>
       )}
@@ -61,7 +61,7 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
       <section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-penalty-detect-moved="276">
         <h2 style={secTitle}>遅刻・当欠の検知（猶予）</h2>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12.5, color: "var(--sub)", flex: "1 1 240px" }}>遅刻・早退・残留の猶予は 店舗設定 › シフトと打刻 で設定します。遅刻・当欠の罰金（委託キャスト）の既定額は「報酬制度 → 精算調整のひな形（委託）」です。</span>
+          <span style={{ fontSize: 14, color: "var(--sub)", flex: "1 1 240px" }}>遅刻・早退・残留の猶予は 店舗設定 › シフトと打刻 で設定します。遅刻・当欠の罰金（委託キャスト）の既定額は「報酬制度 → 精算調整のひな形（委託）」です。</span>
           <Link href="/master/store-profile?tab=shift" style={{ ...t.btnSecondary48, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-open-grace="1">シフトと打刻を開く</Link>
         </div>
       </section>
@@ -69,7 +69,7 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
       {/* ③ 注意事項（モックの静的文言のみ・変更履歴セクションは作らない） */}
       <section className="nox-cardtop" style={{ ...card, marginTop: 14 }}>
         <h2 style={secTitle}>注意事項</h2>
-        <p style={{ fontSize: 12, color: "var(--sub)", margin: 0, lineHeight: 1.8 }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: 0, lineHeight: 1.8 }}>
           変更後は給与計算プレビューで内容を確認してください。控除・送りの変更は次回の給与計算から
           反映されます（確定済みの給与には遡及しません）。設定の変更操作は監査ログに記録されます。
         </p>

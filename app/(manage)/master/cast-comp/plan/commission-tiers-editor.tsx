@@ -48,17 +48,17 @@ export default function CommissionTiersEditor({ planId, tiers, onSaved, onErr }:
   };
   return (
     <div id="commission-tiers" data-commission-tiers="1" style={{ margin: "8px 0", padding: "10px 12px", border: "1px solid var(--line2)", borderRadius: 8 }}>
-      <div style={{ fontWeight: 700, fontSize: 13, color: "var(--ink)" }}>歩合の段の表</div>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 8px", lineHeight: 1.7 }}>
+      <div style={{ fontWeight: 700, fontSize: 14, color: "var(--ink)" }}>歩合の段の表</div>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 8px", lineHeight: 1.7 }}>
         期の売上が「下限」以上の段のうち、いちばん上の段の率を<b>売上の全額</b>に掛けます（丸めは 1 回）。表があるプランの人は、既定の売上歩合（3〜10%）を使いません。
         売上は店の「売上の基準」（請求額／小計）のままです。最大 {COMMISSION_TIER_MAX} 段。
       </p>
-      {rows.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }} data-commission-empty="1">段がありません＝既定の売上歩合のまま。</p>}
+      {rows.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }} data-commission-empty="1">段がありません＝既定の売上歩合のまま。</p>}
       {rows.map((r, i) => (
         <div key={i} data-commission-row={i} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", padding: "6px 0", borderTop: i ? "1px solid var(--line2)" : undefined }}>
-          <span style={{ fontSize: 12, fontWeight: 700, minWidth: 44, color: "var(--ink)" }}>{i + 1} 段目</span>
-          <label style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 12 }}><span style={{ color: "var(--sub)" }}>売上の下限</span><input inputMode="numeric" value={r.at} onChange={(e) => set(i, "at", e.target.value)} style={{ ...t.input, width: 110 }} aria-label={`${i + 1} 段目 売上の下限`} disabled={busy} /><span style={{ color: "var(--sub)" }}>円 以上</span></label>
-          <label style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 12 }}><span style={{ color: "var(--sub)" }}>率</span><input inputMode="numeric" value={r.rate} onChange={(e) => set(i, "rate", e.target.value)} style={{ ...t.input, width: 64 }} aria-label={`${i + 1} 段目 率`} disabled={busy} /><span style={{ color: "var(--sub)" }}>%</span></label>
+          <span style={{ fontSize: 14, fontWeight: 700, minWidth: 44, color: "var(--ink)" }}>{i + 1} 段目</span>
+          <label style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 14 }}><span style={{ color: "var(--sub)" }}>売上の下限</span><input inputMode="numeric" value={r.at} onChange={(e) => set(i, "at", e.target.value)} style={{ ...t.input, width: 110 }} aria-label={`${i + 1} 段目 売上の下限`} disabled={busy} /><span style={{ color: "var(--sub)" }}>円 以上</span></label>
+          <label style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 14 }}><span style={{ color: "var(--sub)" }}>率</span><input inputMode="numeric" value={r.rate} onChange={(e) => set(i, "rate", e.target.value)} style={{ ...t.input, width: 64 }} aria-label={`${i + 1} 段目 率`} disabled={busy} /><span style={{ color: "var(--sub)" }}>%</span></label>
           <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label={`${i + 1} 段目を消す`} disabled={busy}>消す</button>
         </div>
       ))}

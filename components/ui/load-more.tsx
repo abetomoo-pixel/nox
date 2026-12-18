@@ -17,7 +17,7 @@ export function LoadMoreBar({ count, total, hasMore, more, unit = "件", testId 
   if (total === 0) return null;
   return (
     <div className="nox-loadmore" data-load-more={testId ?? "1"} data-load-more-count={`${count}/${total}`}>
-      <span className="num" style={{ fontSize: 12, color: "var(--sub)" }}>{count} / {total} {unit}</span>
+      <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{count} / {total} {unit}</span>
       {hasMore && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={more}>さらに表示</button>}
     </div>
   );

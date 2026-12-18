@@ -20,7 +20,7 @@ type CastRow = { id: string; name: string; membershipId: string | null; canRegis
 
 const card: React.CSSProperties = t.card;
 const h2: React.CSSProperties = { ...t.pheadH1, fontSize: 16 };
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 8 };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 8 };
 export const CAST_REGISTER_SCOPE_PENDING_NOTE = "会計できる卓の選択は DB 更新（0200）の後に使えます。それまでは全卓です。"; // ★0200 のフラグが false の間だけ
 
 export default function CastRegisterPanel({
@@ -72,19 +72,19 @@ export default function CastRegisterPanel({
     }
     setBusy(false);
   }
-  const ownerNote = isOwner ? null : <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }}>※店の設定（段階・操作端末・会計できる卓）の変更は管理者（オーナー）だけです。</p>;
+  const ownerNote = isOwner ? null : <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>※店の設定（段階・操作端末・会計できる卓）の変更は管理者（オーナー）だけです。</p>;
 
   return (
     <div style={{ marginTop: 24 }} data-cast-register-panel="473">
       <h2 style={h2}>キャスト会計の許可</h2>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "-4px 0 10px" }}>キャストがレジを使う条件はここで決めます（段階 → 操作端末 → 会計できる卓 → キャスト別の許可）。段階が「使わない」以外で有効です。</p>{/* ★下書き 12/8（食い違い 49）: 段階の呼び名を初期設定にそろえた（前「OFF」） */}
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "-4px 0 10px" }}>キャストがレジを使う条件はここで決めます（段階 → 操作端末 → 会計できる卓 → キャスト別の許可）。段階が「使わない」以外で有効です。</p>{/* ★下書き 12/8（食い違い 49）: 段階の呼び名を初期設定にそろえた（前「OFF」） */}
 
       {rules0175On() && (/* ★追補 2（裁定420）: 3 段階＝OFF／注文のみ／会計まで（owner のみ） */
         <section className="nox-cardtop" style={card} data-cast-register-level={level}>
           <h3 style={h3}>1. キャストのレジ使用（段階）</h3>
           <div role="radiogroup" aria-label="キャストのレジ使用" style={{ display: "grid", gap: 6 }}>
             {([0, 1, 2] as CastRegisterLevel[]).map((lv) => (
-              <label key={lv} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, minHeight: 32 }}>
+              <label key={lv} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, minHeight: 32 }}>
                 <input type="radio" name="cast-register-level" checked={level === lv} disabled={!isOwner || lvBusy} onChange={() => void patchStore({ sys_cast_register: lv }, `キャストのレジ使用を「${CAST_REGISTER_LEVEL_LABEL[lv]}」`)} />
                 <span><b>{CAST_REGISTER_LEVEL_LABEL[lv]}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>{CAST_REGISTER_LEVEL_DESC[lv]}</span></span>
               </label>
@@ -99,7 +99,7 @@ export default function CastRegisterPanel({
         <h3 style={h3}>2. 操作端末</h3>
         <div role="radiogroup" aria-label="操作端末" style={{ display: "grid", gap: 6 }}>
           {(["store_device", "own_phone"] as const).map((v) => (
-            <label key={v} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, minHeight: 32 }}>
+            <label key={v} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, minHeight: 32 }}>
               <input type="radio" name="cast-register-device" checked={device === v} disabled={!isOwner || lvBusy || !enabled} onChange={() => void patchStore({ cast_register_device: v }, `操作端末を「${CAST_REGISTER_DEVICE_LABEL[v]}」`)} />
               <span><b>{CAST_REGISTER_DEVICE_LABEL[v]}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>{v === "store_device" ? "店の端末（タブレット）の PIN からだけ。キャスト本人のスマホからは開けません" : "キャスト本人のログイン（スマホ）からもレジを開けます（出勤中だけ）"}</span></span>
             </label>
@@ -114,14 +114,14 @@ export default function CastRegisterPanel({
         {mig0200On() ? (
           <div role="radiogroup" aria-label="会計できる卓" style={{ display: "grid", gap: 6 }}>
             {(["all", "own"] as const).map((v) => (
-              <label key={v} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, minHeight: 32 }}>
+              <label key={v} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, minHeight: 32 }}>
                 <input type="radio" name="cast-register-scope" checked={scope === v} disabled={!isOwner || lvBusy || !enabled} onChange={() => void patchStore({ cast_register_scope: v }, `会計できる卓を「${CAST_REGISTER_SCOPE_LABEL[v]}」`)} />
                 <span><b>{CAST_REGISTER_SCOPE_LABEL[v]}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>{CAST_REGISTER_SCOPE_DESC[v]}</span></span>
               </label>
             ))}
           </div>
-        ) : <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{CAST_REGISTER_SCOPE_PENDING_NOTE}</p>}
-        <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>{castRegisterScopeNoteOf(mig0200On() ? scope : "all")}</p>
+        ) : <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{CAST_REGISTER_SCOPE_PENDING_NOTE}</p>}
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>{castRegisterScopeNoteOf(mig0200On() ? scope : "all")}</p>
         {ownerNote}
       </section>
 
@@ -130,31 +130,31 @@ export default function CastRegisterPanel({
           <h3 style={h3}>スタッフの割引・手数料カット</h3>
           <div role="radiogroup" aria-label="スタッフの割引・手数料カット" style={{ display: "grid", gap: 6 }}>
             {([0, 1, 2] as StaffDiscountLevel[]).map((lv) => (
-              <label key={lv} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5 }}>
+              <label key={lv} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}>
                 <input type="radio" name="staff-discount-level" checked={staffDiscountLevelOf(sj) === lv} disabled={!isOwner || lvBusy} onChange={() => void patchStore({ sys_staff_discount: lv }, `スタッフの割引・手数料カットを「${STAFF_DISCOUNT_LABEL[lv]}」`)} />
                 <span>{STAFF_DISCOUNT_LABEL[lv]}</span>
               </label>
             ))}
           </div>
-          <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5, marginTop: 8 }}>上限（1 件あたり）
+          <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 14, marginTop: 8 }}>上限（1 件あたり）
             <MoneyInput value={capDraft ?? staffDiscountCapOf(sj)} disabled={!isOwner || lvBusy || staffDiscountLevelOf(sj) !== 1} ariaLabel="スタッフの即時適用の上限" width={140}
               onChange={(d) => setCapDraft(d)}
               onBlur={() => { if (capDraft === null) return; const v = Math.max(0, Math.trunc(Number(capDraft) || 0)); setCapDraft(null); if (v !== staffDiscountCapOf(sj)) void patchStore({ staff_discount_cap: v }, `上限を ¥${v.toLocaleString()}`); }} />{/* ★M-155 ①: 金額は MoneyInput（¥）・後ろの「円」をやめる */}
           </label>
-          <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>即時適用も記録にスタッフ名と理由（必須）。上限超えと確定後の伝票は承認に回ります。キャストは常に不可です。</p>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>即時適用も記録にスタッフ名と理由（必須）。上限超えと確定後の伝票は承認に回ります。キャストは常に不可です。</p>
         </section>
       )}
       {/* cast 別許可（owner/manager 操作可） */}
       <section className="nox-cardtop" style={card}>
         <h3 style={h3}>4. キャスト別の許可</h3>
-        {rows.some((r) => r.canClose !== undefined) && <p data-cast-register-off-clears-close="1" style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>{CAST_REGISTER_OFF_CLEARS_CLOSE}</p>}
+        {rows.some((r) => r.canClose !== undefined) && <p data-cast-register-off-clears-close="1" style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>{CAST_REGISTER_OFF_CLEARS_CLOSE}</p>}
         {!enabled && (
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>
             ※段階が「使わない」のため、ここで許可しても実際には使えません（段階を「注文まで」か「会計まで」にすると効きます）。{/* ★下書き 12/8（食い違い 49）: 前「OFF」「注文のみ」 */}
           </p>
         )}
         <div style={{ overflowX: "auto" }}>
-          <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12 }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
             <thead>
               <tr style={{ textAlign: "left", borderBottom: "1px solid var(--line2)" }}>
                 {["キャスト", "レジ会計"].map((h) => (
@@ -184,7 +184,7 @@ export default function CastRegisterPanel({
                     ) : (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
                         <span style={{ ...t.tag, color: "var(--sub)", borderColor: "var(--line2)" }}>未招待</span>
-                        <a href="/casts" className="nox-link" style={{ fontSize: 11.5 }}>
+                        <a href="/casts" className="nox-link" style={{ fontSize: 14 }}>
                           キャスト管理で招待すると設定できます →
                         </a>
                       </span>

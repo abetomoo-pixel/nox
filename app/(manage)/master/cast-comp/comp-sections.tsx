@@ -169,7 +169,7 @@ const PENALTY_UNIT_JA: Partial<Record<keyof Penalty, string>> = {
 };
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 // ★裁定104: 数値入力の共通形＝スピナー非表示（.nox-numfield）＋ホイールで値が変わらない（onWheel blur）＋
 //   右寄せ・inputMode numeric。幅は「見える桁数」: 円系＝7桁（1,000,000）・率%/日数/本数＝4桁
 //   （input の左右 padding 20px＋境界2px を上乗せ＝クリップなしは DOM 実測で確認済み）。
@@ -184,7 +184,7 @@ const numWheelBlur = (e: React.WheelEvent<HTMLInputElement>) => e.currentTarget.
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 export const secTitle: React.CSSProperties = t.cardTitle;
-const note: React.CSSProperties = { fontSize: 12, color: "var(--sub)" };
+const note: React.CSSProperties = { fontSize: 14, color: "var(--sub)" };
 
 // RPC エラーの日本語化（待遇マスタ系・他5ファイルの rpcErrJa と同型）。
 //   ★mig0104（裁定77）の 'duplicate name'（set_comp_plan）を含む。既定は素の message を返す
@@ -286,7 +286,7 @@ export function SlideInput({ label, slide, setSlide, basis = "yen", desc, monthl
   const atLabel = period ? slideAtLabelOf(period, basis) : basis === "yen" ? (monthly ? "以上（月間売上）" : "以上（1 日の売上）") : (monthly ? "pt 以上（月間）" : "pt 以上（1 日）"); // ★裁定338: period 優先
   return (
     <div style={{ marginTop: 6 }}>
-      <div style={{ fontSize: 13, fontWeight: 700 }}>{label}</div>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>{label}</div>
       <div style={{ ...note, margin: "2px 0 6px" }}>{desc ?? `1〜${SLIDE_ROWS_MAX}段・昇順・0 の段は無効として除外`}</div>
       <div style={{ display: "grid", gap: 6 }}>
         {rows.map((r, i) => (
@@ -430,45 +430,45 @@ export function PlanTab({ plans, isOwner, storeId, setMsg, reload }: { plans: Pl
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
           <span style={note}>{id ? "編集中" : "新規"}</span>
           <input placeholder="プラン名" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: 150 }} />
-          <label style={{ fontSize: 12 }}>基本時給 <MoneyInput value={base} onChange={(v) => setBase(Number(v || 0))} style={input} width={110} ariaLabel="基本時給" /></label>
+          <label style={{ fontSize: 14 }}>基本時給 <MoneyInput value={base} onChange={(v) => setBase(Number(v || 0))} style={input} width={110} ariaLabel="基本時給" /></label>
           {/* mig0086: hon/jonai は方式トグル（円/本｜率）＋方式に応じた値入力。円/本値は率中も保持（裁定v）。 */}
-          <label style={{ fontSize: 12 }}>本指名方式 <SegSelect value={honMode} onChange={(v) => setHonMode(v as BackModeRow)}
+          <label style={{ fontSize: 14 }}>本指名方式 <SegSelect value={honMode} onChange={(v) => setHonMode(v as BackModeRow)}
             options={[["per_count", "円/本"], ["rate", "率(%)"]] as const} /></label>
           {honMode === "rate" ? (
-            <label style={{ fontSize: 12 }}>本 率 <UnitBox post="%"><input type="number" min={0} max={100} value={honRate} onChange={(e) => setHonRate(Number(e.target.value))} style={{ ...input, width: 70 }} /></UnitBox></label>
+            <label style={{ fontSize: 14 }}>本 率 <UnitBox post="%"><input type="number" min={0} max={100} value={honRate} onChange={(e) => setHonRate(Number(e.target.value))} style={{ ...input, width: 70 }} /></UnitBox></label>
           ) : (
-            <label style={{ fontSize: 12 }}>本（1 本あたり） <MoneyInput value={honBack} onChange={(v) => setHonBack(Number(v || 0))} style={input} width={100} ariaLabel="本指名バック" /></label>
+            <label style={{ fontSize: 14 }}>本（1 本あたり） <MoneyInput value={honBack} onChange={(v) => setHonBack(Number(v || 0))} style={input} width={100} ariaLabel="本指名バック" /></label>
           )}
-          <label style={{ fontSize: 12 }}>場内方式 <SegSelect value={jonaiMode} onChange={(v) => setJonaiMode(v as BackModeRow)}
+          <label style={{ fontSize: 14 }}>場内方式 <SegSelect value={jonaiMode} onChange={(v) => setJonaiMode(v as BackModeRow)}
             options={[["per_count", "円/本"], ["rate", "率(%)"]] as const} /></label>
           {jonaiMode === "rate" ? (
-            <label style={{ fontSize: 12 }}>場内 率 <UnitBox post="%"><input type="number" min={0} max={100} value={jonaiRate} onChange={(e) => setJonaiRate(Number(e.target.value))} style={{ ...input, width: 70 }} /></UnitBox></label>
+            <label style={{ fontSize: 14 }}>場内 率 <UnitBox post="%"><input type="number" min={0} max={100} value={jonaiRate} onChange={(e) => setJonaiRate(Number(e.target.value))} style={{ ...input, width: 70 }} /></UnitBox></label>
           ) : (
-            <label style={{ fontSize: 12 }}>場内（1 本あたり） <MoneyInput value={jonaiBack} onChange={(v) => setJonaiBack(Number(v || 0))} style={input} width={100} ariaLabel="場内指名バック" /></label>
+            <label style={{ fontSize: 14 }}>場内（1 本あたり） <MoneyInput value={jonaiBack} onChange={(v) => setJonaiBack(Number(v || 0))} style={input} width={100} ariaLabel="場内指名バック" /></label>
           )}
           {/* ★便 W-10 #12: 同伴の率方式（0175 で解錠＝R-2b 済み）＝本指名・場内と同じ 2 択 */}
-          <label style={{ fontSize: 12 }}>同伴方式 <SegSelect value={dohanMode} onChange={(v) => setDohanMode(v as BackModeRow)}
+          <label style={{ fontSize: 14 }}>同伴方式 <SegSelect value={dohanMode} onChange={(v) => setDohanMode(v as BackModeRow)}
             options={[["per_count", "円/本"], ["rate", "率(%)"]] as const} /></label>
           {dohanMode === "rate" ? (
-            <label style={{ fontSize: 12 }}>同伴 率 <UnitBox post="%"><input type="number" min={0} max={100} value={dohanRate} onChange={(e) => setDohanRate(Number(e.target.value))} style={{ ...input, width: 70 }} aria-label="同伴バックの率" /></UnitBox></label>
+            <label style={{ fontSize: 14 }}>同伴 率 <UnitBox post="%"><input type="number" min={0} max={100} value={dohanRate} onChange={(e) => setDohanRate(Number(e.target.value))} style={{ ...input, width: 70 }} aria-label="同伴バックの率" /></UnitBox></label>
           ) : (
-            <label style={{ fontSize: 12 }}>同伴（1 本あたり） <MoneyInput value={dohanBack} onChange={(v) => setDohanBack(Number(v || 0))} style={input} width={100} ariaLabel="同伴バック" /></label>
+            <label style={{ fontSize: 14 }}>同伴（1 本あたり） <MoneyInput value={dohanBack} onChange={(v) => setDohanBack(Number(v || 0))} style={input} width={100} ariaLabel="同伴バック" /></label>
           )}
           {/* ★0153（296 追補2／305-12）: 商品バック「販売数 × 固定額」の区分別 3 欄（空欄＝一律の固定額）。同伴は本指名と同額。商品側の unit4 が最優先 */}
           {id && pb.mode === "plan_fixed" && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", width: "100%" }}>
-              <span style={{ fontSize: 12, color: "var(--sub)" }}>商品バック 区分別（円/本・空欄＝一律 {pb.fixed ?? 0} 円）</span>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>商品バック 区分別（円/本・空欄＝一律 {pb.fixed ?? 0} 円）</span>
               {([["hon", "本指名"], ["jonai", "場内"], ["free", "フリー"]] as const).map(([k, label]) => (
-                <label key={k} style={{ fontSize: 12 }}>{label} <GroupedNumberInput value={pbRegion[k]} placeholder="一律" onChange={(v) => setPbRegion((r) => ({ ...r, [k]: v }))} style={{ ...input, width: 80 }} ariaLabel={`商品バック ${label}`} /></label>
+                <label key={k} style={{ fontSize: 14 }}>{label} <GroupedNumberInput value={pbRegion[k]} placeholder="一律" onChange={(v) => setPbRegion((r) => ({ ...r, [k]: v }))} style={{ ...input, width: 80 }} ariaLabel={`商品バック ${label}`} /></label>
               ))}
-              <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>同伴＝本指名と同額・商品ごとの区分別バックが最優先</span>
+              <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>同伴＝本指名と同額・商品ごとの区分別バックが最優先</span>
             </div>
           )}
           <div style={{ display: "flex", gap: 16, width: "100%" }}>
             <SlideInput label="売上スライド" slide={salesSlide} setSlide={setSalesSlide} />
             <SlideInput label="ポイントスライド" slide={pointSlide} setSlide={setPointSlide} />
           </div>
-          <label style={{ fontSize: 12 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
+          <label style={{ fontSize: 14 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
           <div className="nox-actions" style={{ flexBasis: "100%", width: "100%" }}>{/* ★便 BTN（裁定242）: 主ボタン（＋補助）は行の中央 */}
             <button style={btnDark} onClick={save}>{id ? "更新" : "登録"}</button>
             {id && <button style={btnLight} onClick={() => { setId(null); setName(""); }}>新規に戻す</button>}
@@ -479,7 +479,7 @@ export function PlanTab({ plans, isOwner, storeId, setMsg, reload }: { plans: Pl
       {id && (
         <div className="nox-inset" style={{ padding: "10px 14px", marginTop: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <b style={{ fontSize: 13 }}>追加コンポーネント</b>
+            <b style={{ fontSize: 14 }}>追加コンポーネント</b>
             <span style={note}>プランの基本（保証・バック・スライド）に足す報酬要素（書込は管理者のみ）</span>
           </div>
           <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
@@ -506,12 +506,12 @@ export function PlanTab({ plans, isOwner, storeId, setMsg, reload }: { plans: Pl
               <span style={note}>{cId ? "編集中" : "追加"}</span>
               <SegSelect value={cKind} onChange={(v) => setCKind(v)}
                 options={[["guarantee_min", "最低保証"], ["achievement_bonus", "達成ボーナス"]] as const} />
-              <label style={{ fontSize: 12 }}>{cKind === "guarantee_min" ? "保証額(円)" : "加算額(円)"}
+              <label style={{ fontSize: 14 }}>{cKind === "guarantee_min" ? "保証額(円)" : "加算額(円)"}
                 <MoneyInput value={cAmount} onChange={(v) => setCAmount(Number(v || 0))} style={input} width={120} ariaLabel="金額" /></label>
               {/* ★判定単位は v2.0 UI では月固定（半月/日は挙動段で解錠・params={"period":"month"} を送信） */}
               <span style={note}>{cKind === "guarantee_min" ? "判定単位: 月（固定）" : "1 段目の加算額（多段の編集はプラン編集の「達成ボーナス」）"}</span>
-              <label style={{ fontSize: 12 }}>priority <input type="number" value={cPriority} onChange={(e) => setCPriority(Number(e.target.value))} style={{ ...input, width: 70 }} /></label>
-              <label style={{ fontSize: 12 }}><input type="checkbox" checked={cActive} onChange={(e) => setCActive(e.target.checked)} /> 有効</label>
+              <label style={{ fontSize: 14 }}>priority <input type="number" value={cPriority} onChange={(e) => setCPriority(Number(e.target.value))} style={{ ...input, width: 70 }} /></label>
+              <label style={{ fontSize: 14 }}><input type="checkbox" checked={cActive} onChange={(e) => setCActive(e.target.checked)} /> 有効</label>
               <div className="nox-actions" style={{ flexBasis: "100%", width: "100%" }}>{/* ★便 BTN（裁定242）: 主ボタン（＋補助）は行の中央 */}
                 <button style={btnDark} onClick={() => void saveComp()}>{cId ? "更新" : "追加"}</button>
                 {cId && <button style={btnLight} onClick={() => { setCId(null); setCAmount(0); setCPriority(100); setCActive(true); }}>追加に戻す</button>}
@@ -524,8 +524,8 @@ export function PlanTab({ plans, isOwner, storeId, setMsg, reload }: { plans: Pl
       {/* ── ★C1 §6-4: このプランの構成（1枚プレビュー） ── */}
       {id && (
         <div className="nox-inset" style={{ padding: "10px 14px", marginTop: 8 }}>
-          <b style={{ fontSize: 13 }}>このプランの構成</b>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 4, fontSize: 12 }}>
+          <b style={{ fontSize: 14 }}>このプランの構成</b>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 4, fontSize: 14 }}>
             <span>基本時給 <b className="num">¥{base.toLocaleString()}</b></span>
             <span>本指名 <b className="num">{honMode === "rate" ? `率${honRate}%` : `¥${honBack.toLocaleString()}/本`}</b></span>
             <span>場内 <b className="num">{jonaiMode === "rate" ? `率${jonaiRate}%` : `¥${jonaiBack.toLocaleString()}/本`}</b></span>
@@ -712,14 +712,14 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
   // ── 上書きパネルの1行（縦積み・行頭「既定を使う」＋固定幅ラベル＋方式トグル＋値）──
   //   ★JSX 関数呼び（<OvRow/> にしない）＝レンダーごとに component 型が変わると React が remount して
   //     入力中のフォーカスが毎キーで飛ぶ（DOM 実測で検出＝detached node）。関数呼びなら DOM 連続性が保たれる。
-  const ovLabel: React.CSSProperties = { width: "5.5em", flex: "none", fontSize: 12, fontWeight: 700 };
+  const ovLabel: React.CSSProperties = { width: "5.5em", flex: "none", fontSize: 14, fontWeight: 700 };
   const ovRow = ({ label, use, onUse, mode, onMode, val, onVal, unit }: {
     label: string; use: boolean; onUse: (v: boolean) => void;
     mode?: BackModeRow; onMode?: (v: BackModeRow) => void;
     val: string; onVal: (v: string) => void; unit: string;
   }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <label style={{ fontSize: 12, color: "var(--sub)", display: "flex", alignItems: "center", gap: 4, flex: "none" }}>
+      <label style={{ fontSize: 14, color: "var(--sub)", display: "flex", alignItems: "center", gap: 4, flex: "none" }}>
         <input type="checkbox" checked={use} onChange={(e) => onUse(e.target.checked)} /> 既定を使う
       </label>
       <span style={ovLabel}>{label}</span>
@@ -770,7 +770,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                   {showProgress && (() => {
                     const { sales, target } = progressOf(c.id);
                     return (
-                      <td className="num" style={{ fontSize: 12 }} data-label="進捗">
+                      <td className="num" style={{ fontSize: 14 }} data-label="進捗">
                         {target > 0
                           ? <>{sales.toLocaleString()} 円 / {target.toLocaleString()} 円{/* ★X-13-19: 通貨は接尾「円」 */}
                               <span style={{ marginLeft: 6, color: sales >= target ? "var(--ok)" : "var(--sub)" }}>
@@ -824,7 +824,7 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
                         {ovRow({ label: "同伴", use: ovd.useDohan, onUse: (v) => setOvd((d) => ({ ...d, useDohan: v })),
                           val: ovd.dohanVal, onVal: (v) => setOvd((d) => ({ ...d, dohanVal: v })), unit: "円/本" })}
                         {/* ★0153（305-12）: 商品バック区分別固定額の上書き（plan_fixed のプランで効く・空欄＝上書きなし・同伴＝本指名） */}
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 12 }}>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 14 }}>
                           <span style={{ color: "var(--sub)" }}>商品バック 区分別（円/本・空欄＝プランの値）</span>
                           {([["pbHon", "本指名"], ["pbJonai", "場内"], ["pbFree", "フリー"]] as const).map(([k, label]) => (
                             <label key={k}>{label} <GroupedNumberInput value={ovd[k]} placeholder="—" onChange={(v) => setOvd((d) => ({ ...d, [k]: v }))} style={{ ...input, width: 80 }} ariaLabel={`商品バック ${label}`} /></label>
@@ -924,7 +924,7 @@ export function NormTab({ casts, norms, isManagerUp, setMsg, reload, plans = [],
     <div>
       {isManagerUp && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
-          <label style={{ fontSize: 12 }}>期間 <PeriodSelect value={period} onChange={(v) => setPeriod(v)} ariaLabel="ノルマの期間（月）" /></label>{/* ★X-13-28（便 P168）: 月の選択は共通 select */}
+          <label style={{ fontSize: 14 }}>期間 <PeriodSelect value={period} onChange={(v) => setPeriod(v)} ariaLabel="ノルマの期間（月）" /></label>{/* ★X-13-28（便 P168）: 月の選択は共通 select */}
           <span style={note}>表はこの期間の目標を表示します（未設定は —）。</span>
         </div>
       )}
@@ -1048,24 +1048,24 @@ export function DeductionTab({ deductions, isManagerUp, storeId, setMsg, reload,
         <>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <span style={note}>{id ? "編集中" : "新規"}</span>
-            <span style={{ display: "inline-grid", gap: 4 }}><input placeholder="例: 送り代" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: 150 }} aria-label="控除の名称" />{requiredNoteOf(name, "名称") && <span data-ded-name-required="1" style={{ fontSize: 11.5, color: "var(--bad)" }}>{requiredNoteOf(name, "名称")}</span>}</span>{/* ★裁定467（M-126）: 入力不足は RPC の前に止める */}
+            <span style={{ display: "inline-grid", gap: 4 }}><input placeholder="例: 送り代" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: 150 }} aria-label="控除の名称" />{requiredNoteOf(name, "名称") && <span data-ded-name-required="1" style={{ fontSize: 14, color: "var(--bad)" }}>{requiredNoteOf(name, "名称")}</span>}</span>{/* ★裁定467（M-126）: 入力不足は RPC の前に止める */}
             {mig0195On() ? (/* ★0195 M-73 ②④: 種別＝実費／その他の 2 択（ボタン群）・既存行の従来の種別は「（従来）」の 1 つを足して値を保つ */
-              <label style={{ fontSize: 12 }}>種別<br />
+              <label style={{ fontSize: 14 }}>種別<br />
                 <SegSelect value={kind} onChange={(v) => setKind(v)} ariaLabel="種別" wrap
                   options={[...DED_KIND_CAST_OPTS, ...(kind !== "agreed_cost" && kind !== "other" ? [[kind, `${DED_KIND_JA[kind] ?? kind}（従来）`] as const] : [])]} />
               </label>
             ) : (
-            <label style={{ fontSize: 12 }}>種別{" "}
+            <label style={{ fontSize: 14 }}>種別{" "}
               <SegSelect value={kind} onChange={setKind} options={Object.entries(DED_KIND_JA).map(([k, ja]) => [k, ja] as const)} ariaLabel="控除の種別" wrap />{/* ★M-82: 7 択＝ボタン群（折返し） */}
             </label>
             )}
-            <label style={{ fontSize: 12 }}>金額 <MoneyInput value={amount} onChange={(v) => setAmount(Number(v || 0))} style={input} width={110} ariaLabel="金額" /></label>
+            <label style={{ fontSize: 14 }}>金額 <MoneyInput value={amount} onChange={(v) => setAmount(Number(v || 0))} style={input} width={110} ariaLabel="金額" /></label>
             {mig0195On() ? (/* ★0195 M-73 ①④: 単位 4（ボタン群）＋各単位に 1 行の説明・日ごとは既定（毎出勤に引く／その日に選ぶ） */
               <div style={{ flexBasis: "100%", display: "grid", gap: 4 }} data-ded-per-0195={per}>
-                <label style={{ fontSize: 12 }}>単位<br /><SegSelect value={per} onChange={(v) => setPer(v)} options={DED_PER_OPTS_0195} ariaLabel="単位" wrap /></label>
+                <label style={{ fontSize: 14 }}>単位<br /><SegSelect value={per} onChange={(v) => setPer(v)} options={DED_PER_OPTS_0195} ariaLabel="単位" wrap /></label>
                 <span style={note} data-ded-per-note={per}>{DED_PER_NOTE[per] ?? ""}</span>
                 {per === "day" && (
-                  <label style={{ fontSize: 12 }} data-ded-day-rule={dayRule}>日ごとの既定<br /><SegSelect value={dayRule} onChange={(v) => setDayRule(v)} options={DAY_RULE_OPTS} ariaLabel="日ごとの既定" />
+                  <label style={{ fontSize: 14 }} data-ded-day-rule={dayRule}>日ごとの既定<br /><SegSelect value={dayRule} onChange={(v) => setDayRule(v)} options={DAY_RULE_OPTS} ariaLabel="日ごとの既定" />
                     <span style={{ ...note, display: "block" }}>{DAY_RULE_NOTE}</span></label>
                 )}
               </div>
@@ -1073,14 +1073,14 @@ export function DeductionTab({ deductions, isManagerUp, storeId, setMsg, reload,
             <SegSelect value={per} onChange={(v) => setPer(v)}
               options={[["day", DED_PER_JA.day], ["month", DED_PER_JA.month], ["rate", DED_PER_JA.rate]] as const} />
             )}
-            <label style={{ fontSize: 12 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
+            <label style={{ fontSize: 14 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
             <div className="nox-actions" style={{ flexBasis: "100%", width: "100%" }}>{/* ★便 BTN（裁定242）: 主ボタン（＋補助）は行の中央 */}
               <button style={{ ...btnDark, ...(requiredNoteOf(name, "名称") ? { opacity: 0.5, cursor: "not-allowed" } : {}) }} onClick={save} disabled={!!requiredNoteOf(name, "名称")} data-ded-save="1">{id ? "更新" : "登録"}</button>{/* ★裁定467（M-126）: 名称が空なら押せない */}
               {id && <button style={btnLight} onClick={resetForm}>新規に戻す</button>}
             </div>
           </div>
           {kind === "sanction" && (
-            <div style={{ marginTop: 10, padding: "10px 12px", border: "1px solid var(--bad)", borderRadius: 8, fontSize: 12.5 }}>
+            <div style={{ marginTop: 10, padding: "10px 12px", border: "1px solid var(--bad)", borderRadius: 8, fontSize: 14 }}>
               <p style={{ margin: "0 0 6px", color: "var(--bad)", fontWeight: 700 }}>制裁（懲戒減給）の二層ガード</p>
               <p style={{ margin: "0 0 4px" }}>・<strong>雇用</strong>キャスト: 労基法91条の上限（1回=平均賃金の半日分・総額=一賃金支払期の賃金総額の1/10）を<strong>給与計算で自動適用</strong>します。</p>
               <p style={{ margin: "0 0 8px" }}>・<strong>委託</strong>キャスト: 確定済み報酬からの控除はフリーランス法上の報酬減額等に該当する場合があります。契約上の根拠の確認が必須です（数値上限の自動適用はありません）。</p>
@@ -1129,8 +1129,8 @@ export function PenaltyTab({ penalty, setPenalty, exists, isOwner, storeId, setM
   // ★裁定104: 円系（円/回・円）＝7桁・時間(h)/分＝4桁。スピナー非表示・右寄せ・ホイール無効。
   const num = (k: keyof Penalty, labelJa: string = PENALTY_LABEL_JA[k], unit: string | undefined = PENALTY_UNIT_JA[k]) => (
     unit?.startsWith("円") /* ★M-155 ①: 円の欄は MoneyInput（¥）・ラベルの（円）は付けない（「／回」だけ残す） */
-      ? <span style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>{labelJa}{unit.replace("円/", "").replace("円", "") ? `（1 ${unit.replace("円/", "").replace("円", "")}）` : ""} <MoneyInput value={penalty[k] as number} width={130} ariaLabel={labelJa} onChange={(d) => setPenalty({ ...penalty, [k]: Number(d || 0) })} /></span>
-      : <label style={{ fontSize: 12 }}>{labelJa}{unit ? `（${unit}）` : ""} <input type="number" min={0} value={penalty[k] as number}
+      ? <span style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>{labelJa}{unit.replace("円/", "").replace("円", "") ? `（1 ${unit.replace("円/", "").replace("円", "")}）` : ""} <MoneyInput value={penalty[k] as number} width={130} ariaLabel={labelJa} onChange={(d) => setPenalty({ ...penalty, [k]: Number(d || 0) })} /></span>
+      : <label style={{ fontSize: 14 }}>{labelJa}{unit ? `（${unit}）` : ""} <input type="number" min={0} value={penalty[k] as number}
       className="nox-numfield num" inputMode="numeric" onWheel={numWheelBlur}
       onChange={(e) => setPenalty({ ...penalty, [k]: Number(e.target.value) })}
       style={numFieldStyle(4)} /></label>
@@ -1151,7 +1151,7 @@ export function PenaltyTab({ penalty, setPenalty, exists, isOwner, storeId, setM
             {num("late_grace_min")}{num("early_grace_min")}{num("over_grace_min")}
           </div>}
           {showDetect && num("hours_per_shift")}{/* ★0154 D3: fine_absent／fine_late は計算に使わない＝欄を隠す（save は現値を送る） */}
-          {showNorm && <label style={{ fontSize: 12 }}><input type="checkbox" checked={penalty.norm_on} onChange={(e) => setPenalty({ ...penalty, norm_on: e.target.checked })} /> {PENALTY_LABEL_JA.norm_on}</label>}
+          {showNorm && <label style={{ fontSize: 14 }}><input type="checkbox" checked={penalty.norm_on} onChange={(e) => setPenalty({ ...penalty, norm_on: e.target.checked })} /> {PENALTY_LABEL_JA.norm_on}</label>}
           {/* ★裁定373（GV-B W-3）: 軸（出勤日数／同伴）ごとに「定額／不足 1 件ごと」のセグメントで 1 方式・入力は 1 つ・未選択側は 0（RPC が null を拒むため＝0172 で null 許容を同乗・仮決め）。両方入っている既存店は「不足ごと」扱い */}
           {showNorm && PENALTY_AXES.filter(([ax]) => axesOn[ax]).map(([ax, label, fk, pk, unit]) => {
             const flat = penalty[fk] as number, per = penalty[pk] as number;
@@ -1164,14 +1164,14 @@ export function PenaltyTab({ penalty, setPenalty, exists, isOwner, storeId, setM
                   <SegmentTabs value={mode} ariaLabel={`${label}ノルマ 未達の減額の方式`}
                     onChange={(m) => { setModeSel((x) => ({ ...x, [ax]: m })); setPenalty(m === "per" ? { ...penalty, [fk]: 0, [pk]: per > 0 ? per : Math.max(flat, 0) } : { ...penalty, [pk]: 0, [fk]: flat > 0 ? flat : Math.max(per, 0) }); }}
                     options={[["flat", "定額"], ["per", `不足 1 ${unit}ごと`]] as const} />
-                  <span style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>{/* ★M-155 ①: 金額は MoneyInput（¥・3 桁区切り）・後ろに「円」を付けない */}
+                  <span style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>{/* ★M-155 ①: 金額は MoneyInput（¥・3 桁区切り）・後ろに「円」を付けない */}
                     <MoneyInput value={mode === "per" ? per : flat} width={130}
                       ariaLabel={`${label}ノルマ 未達の減額（${mode === "per" ? `不足 1 ${unit}ごと` : "定額"}）`}
                       onChange={(d) => { const v = Number(d || 0); setPenalty(mode === "per" ? { ...penalty, [pk]: v, [fk]: 0 } : { ...penalty, [fk]: v, [pk]: 0 }); }} />
                     {mode === "per" ? `／${ax === "sales" ? `¥${(penalty.norm_sales_unit || 10000).toLocaleString()}` : unit}` : ""}
                   </span>
                   {ax === "sales" && mode === "per" && (
-                    <span style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>単位
+                    <span style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>単位
                       <MoneyInput value={penalty.norm_sales_unit} width={130} ariaLabel="売上ノルマ 不足の単位（円）"
                         onChange={(d) => setPenalty({ ...penalty, norm_sales_unit: Math.max(1, Number(d) || 1) })} />ごと
                     </span>
@@ -1186,7 +1186,7 @@ export function PenaltyTab({ penalty, setPenalty, exists, isOwner, storeId, setM
           </div>
         </div>
       ) : (
-        <div style={{ fontSize: 12, color: "var(--ink)" }}>
+        <div style={{ fontSize: 14, color: "var(--ink)" }}>
           <p style={note}>遅刻・当欠の検知（閾値）の編集は管理者のみ可能です（閲覧のみ）。</p>
           遅刻猶予 {penalty.late_grace_min}分 / 早退 {penalty.early_grace_min}分 / 残留 {penalty.over_grace_min}分
         </div>
@@ -1269,31 +1269,31 @@ export function BackTab({ backs, isManagerUp, storeId, setMsg, reload }: { backs
         <Modal onClose={() => { if (!busy) setOpen(null); }} maxWidth={560} variant="dialog">
           <div className="nox-modalhead"><h3 style={{ margin: 0, fontSize: 16, overflowWrap: "anywhere" }} data-back-modal-title="1">{open.title}</h3></div>
           <div className="nox-modalbody" style={{ display: "grid", gap: 10 }} data-back-modal="1">
-            <label style={{ fontSize: 12, display: "grid", gap: 4 }}>名称<input placeholder="名称" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: "100%" }} /></label>
+            <label style={{ fontSize: 14, display: "grid", gap: 4 }}>名称<input placeholder="名称" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: "100%" }} /></label>
             {/* ★裁定106 B2: 計算方法3種（本数×円／固定額／売上×%）＝v3 準拠の見せ方。保存語彙 basis/value は不変
                 （本数×円＝既存の数量 basis 群・固定額＝flat・売上×%＝sales）。 */}
-            <label style={{ fontSize: 12 }}>計算方法{" "}
+            <label style={{ fontSize: 14 }}>計算方法{" "}
               <SegSelect value={basis === "flat" ? "flat" : basis === "sales" ? "sales" : "count"}
                 onChange={(m) => { if (m === "flat") setBasis("flat"); else if (m === "sales") setBasis("sales"); else if (basis === "flat" || basis === "sales") setBasis("hon"); }}
                 options={[["count", "本数×円"], ["flat", "固定額"], ["sales", "売上×%"]] as const} ariaLabel="計算の型" />{/* ★M-82: 3 択＝ボタン群 */}
             </label>
             {basis !== "flat" && basis !== "sales" && (
-              <label style={{ fontSize: 12 }}>基準{" "}
+              <label style={{ fontSize: 14 }}>基準{" "}
                 <SegSelect value={basis} onChange={setBasis} options={METRICS.filter((m) => m !== "sales").map((m) => [m, metricJa(m)] as const)} ariaLabel="基準" wrap />{/* ★M-82: 7 択＝ボタン群（折返し） */}
               </label>
             )}
-            {basis === "sales" ? <label style={{ fontSize: 12 }}>値(%) <input type="number" min={0} value={value} onChange={(e) => setValue(Number(e.target.value))} className="nox-numfield num" inputMode="numeric" onWheel={numWheelBlur} style={numFieldStyle(4)} /></label>
-              : <span style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>金額 <MoneyInput value={value} width={130} ariaLabel="金額" onChange={(d) => setValue(Number(d || 0))} /></span>}{/* ★M-155 ①: 円の欄は MoneyInput */}
-            <label style={{ fontSize: 12 }}><input type="checkbox" checked={condOn} onChange={(e) => setCondOn(e.target.checked)} /> 達成条件</label>
+            {basis === "sales" ? <label style={{ fontSize: 14 }}>値(%) <input type="number" min={0} value={value} onChange={(e) => setValue(Number(e.target.value))} className="nox-numfield num" inputMode="numeric" onWheel={numWheelBlur} style={numFieldStyle(4)} /></label>
+              : <span style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>金額 <MoneyInput value={value} width={130} ariaLabel="金額" onChange={(d) => setValue(Number(d || 0))} /></span>}{/* ★M-155 ①: 円の欄は MoneyInput */}
+            <label style={{ fontSize: 14 }}><input type="checkbox" checked={condOn} onChange={(e) => setCondOn(e.target.checked)} /> 達成条件</label>
             {condOn && (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                 <select value={condMetric} onChange={(e) => setCondMetric(e.target.value)} style={input} aria-label="条件の指標">
                   {METRICS.map((m) => <option key={m} value={m}>{metricJa(m)}</option>)}
                 </select>
-                <span style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>≥ <GroupedNumberInput value={condMin} onChange={(n) => setCondMin(Number(n || 0))} ariaLabel="条件の額" style={{ ...input, width: 150 }} /></span>{/* ★相談役 ⑧A: 条件の額は桁の区切り */}
+                <span style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>≥ <GroupedNumberInput value={condMin} onChange={(n) => setCondMin(Number(n || 0))} ariaLabel="条件の額" style={{ ...input, width: 150 }} /></span>{/* ★相談役 ⑧A: 条件の額は桁の区切り */}
               </div>
             )}
-            <label style={{ fontSize: 12 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
+            <label style={{ fontSize: 14 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
             {err && <Message kind="error">{err}</Message>}
           </div>
           <div className="nox-modalfoot nox-actions">

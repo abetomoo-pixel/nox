@@ -27,9 +27,9 @@ const VISIBLE_KEYS: Array<{ key: string; label: string; desc: string }> = [
 ];
 
 const card: React.CSSProperties = t.card;
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
-const sub: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" };
-const inp: React.CSSProperties = { ...t.input, width: 260, padding: "8px 10px", fontSize: 13 };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
+const sub: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "0 0 10px" };
+const inp: React.CSSProperties = { ...t.input, width: 260, padding: "8px 10px", fontSize: 14 };
 
 function errJa(m: string): string {
   return m.includes("forbidden") ? "権限がありません（管理者のみ）"
@@ -107,12 +107,12 @@ export default function FeatureFlagsPanel({ stores }: { stores: Store[] }) {
                 <tr key={k.key}>
                   <td>
                     <div style={{ fontWeight: 700 }}>{k.label}</div>
-                    <div style={{ fontSize: 11, color: "var(--v2-muted)" }}>{k.desc}</div>
+                    <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>{k.desc}</div>
                   </td>
                   <td>
                     <OnOffSeg value={orgOn} ariaLabel={`${k.label} 会社の既定`} disabled={busy}
                       onChange={(v) => void setFlag(k.key, null, v === true, `${k.label}（会社の既定）`)} />{/* ★便 GV-C C-9（GV-52） */}
-                    {!o && <div style={{ fontSize: 10.5, color: "var(--v2-muted)", marginTop: 2 }}>未設定＝OFF</div>}
+                    {!o && <div style={{ fontSize: 14, color: "var(--v2-muted)", marginTop: 2 }}>未設定＝OFF</div>}
                   </td>
                   {stores.map((s) => {
                     const r = storeRow(k.key, s.id);
@@ -122,7 +122,7 @@ export default function FeatureFlagsPanel({ stores }: { stores: Store[] }) {
                         <OnOffSeg threeWay={mig0186On() || r === null} inherited={orgOn} value={val === "inherit" ? "inherit" : val === "on"} ariaLabel={`${k.label} ${s.name}`} disabled={busy}
                           onChange={(v) => { if (v === "inherit") { if (r !== null && mig0186On()) void unsetFlag(k.key, s.id, `${k.label}（${s.name}）`); } else void setFlag(k.key, s.id, v === true, `${k.label}（${s.name}）`); }} />{/* ★便 W-10 #15: 「既定に従う」へ戻す＝flag_unset（0186）。フラグ false の間は上書き中の店に 3 択を出さない */}{/* ★便 GV-C C-9（GV-52）: 3 値も同じ塗り */}
                         {r !== null && (
-                          <div style={{ fontSize: 10.5, color: "var(--v2-muted)", marginTop: 2 }}>
+                          <div style={{ fontSize: 14, color: "var(--v2-muted)", marginTop: 2 }}>
                             上書き中（既定 {orgOn ? "ON" : "OFF"}）
                           </div>
                         )}
@@ -141,7 +141,7 @@ export default function FeatureFlagsPanel({ stores }: { stores: Store[] }) {
         </FieldStack>
       </div>
       {msg && <Message kind={msg.kind === "ok" ? "success" : "error"} style={{ margin: "10px 0 0" }}>{msg.text}</Message>}{/* ★裁定281（便 AB） */}
-      <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
         {mig0186On() ? "※店舗の上書きは「既定に従う」を選ぶと会社の既定に戻ります。" : "※店舗の上書きは ON／OFF です。"}
       </p>
     </section>

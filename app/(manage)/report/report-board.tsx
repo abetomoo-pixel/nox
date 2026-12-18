@@ -1168,8 +1168,8 @@ export default function ReportBoard({
           </span>
           )}
           {!closedReport && (preview?.open ?? 0) > 0 && (
-            <span className="nox-repwarn">
-              未会計の伝票 {preview?.open}件 — 締めるには全伝票の会計が必要{isManagerUp ? "（店長は強行も可）" : ""}
+            <span className="nox-repwarn" data-repwarn="1">{/* ★見やすさ 1 の後半（相談役 12/18 09:53 の 1）: 札の行の下に 16px の太字で 1 行（件数だけ）・説明の字は同じまま［？］の中へ（390 で 2 行に折れていた） */}
+              未会計の伝票 {preview?.open}件<HelpQ label="締めの条件">締めるには全伝票の会計が必要{isManagerUp ? "（店長は強行も可）" : ""}</HelpQ>
             </span>
           )}
           {closedReport && closedReport.reclosed_count > 0 && (

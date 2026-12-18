@@ -43,13 +43,13 @@ export default function StoreContactPanel({ stores }: { stores: Store[] }) {
   return (
     <section className="nox-cardtop" style={t.card} data-store-contact="T">
       <h2 style={{ ...t.cardTitle, margin: 0 }}>住所・電話</h2>
-      <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 10px", lineHeight: 1.7 }}>{CONTACT_NOTE}</p>
+      <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 10px", lineHeight: 1.7 }}>{CONTACT_NOTE}</p>
       <div style={{ display: "grid", gap: 10, maxWidth: 560 }}>
         <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>住所</span>
           <input value={address} onChange={(e) => setAddress(e.target.value)} style={t.input} maxLength={200} disabled={busy || !cur} aria-label="住所" /></label>
         <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>電話番号</span>
           <input value={tel} onChange={(e) => setTel(e.target.value)} style={{ ...t.input, width: 220, maxWidth: "100%" }} maxLength={50} disabled={busy || !cur} aria-label="電話番号" /></label>
-        <span style={{ fontSize: 11, color: "var(--sub)" }} data-regno-where="pricing">インボイス登録番号は <Link href="/master/pricing?tab=checkout" style={{ color: "var(--champ)" }}>料金・会計 › 会計設定</Link> で設定します。</span>
+        <span style={{ fontSize: 14, color: "var(--sub)" }} data-regno-where="pricing">インボイス登録番号は <Link href="/master/pricing?tab=checkout" style={{ color: "var(--champ)" }}>料金・会計 › 会計設定</Link> で設定します。</span>
       </div>
       <Toast msg={msg} style={{ margin: "10px 0 0" }} />
       <div className="nox-actions" style={{ marginTop: 10 }}>
@@ -58,11 +58,11 @@ export default function StoreContactPanel({ stores }: { stores: Store[] }) {
       </div>
       <div style={{ marginTop: 14, borderTop: "1px solid var(--line)", paddingTop: 10 }} data-hours-summary="1">
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-          <b style={{ fontSize: 13 }}>営業時間</b>
+          <b style={{ fontSize: 14 }}>営業時間</b>
           <Link href="/master/business-hours" className="nox-rowbtn" data-open-business-hours="1">営業時間・定休日を開く</Link>
         </div>
-        {hours.length === 0 ? <p style={{ ...t.sub, fontSize: 12, margin: 0 }}>営業時間はまだ設定されていません。</p> : (
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12.5 }}>
+        {hours.length === 0 ? <p style={{ ...t.sub, fontSize: 14, margin: 0 }}>営業時間はまだ設定されていません。</p> : (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 14 }}>
             {[1, 2, 3, 4, 5, 6, 0].map((d) => { const r = hours.find((x) => x.dow === d); return <span key={d} style={{ whiteSpace: "nowrap" }}><b>{DOW_LABELS[d]}</b> {r ? fmtHoursLabel(r) : "未設定"}</span>; })}
           </div>
         )}

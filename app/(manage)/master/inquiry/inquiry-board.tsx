@@ -119,24 +119,24 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
               {saFrom && (
                 <div style={{ display: "grid", gap: 6 }}>
                   {STORE_COPY_PARTS.map((p) => (
-                    <label key={p} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13 }}>
+                    <label key={p} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14 }}>
                       <input type="checkbox" checked={saParts.includes(p)} onChange={() => setSaParts((xs) => (xs.includes(p) ? xs.filter((x) => x !== p) : [...xs, p]))} style={{ marginTop: 3 }} />
-                      <span><b>{STORE_COPY_LABEL[p].name}</b><span style={{ display: "block", color: "var(--sub)", fontSize: 11.5 }}>{STORE_COPY_LABEL[p].what}</span></span>
+                      <span><b>{STORE_COPY_LABEL[p].name}</b><span style={{ display: "block", color: "var(--sub)", fontSize: 14 }}>{STORE_COPY_LABEL[p].what}</span></span>
                     </label>))}
-                  <p style={{ ...t.sub, fontSize: 11.5, margin: 0 }}>{STORE_COPY_NEVER}</p>
+                  <p style={{ ...t.sub, fontSize: 14, margin: 0 }}>{STORE_COPY_NEVER}</p>
                 </div>
               )}
               <div style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>始めたい時期</span>
                 <div className="nox-seg" role="group" aria-label="始めたい時期" style={{ flexWrap: "wrap" }}>{INQUIRY_START.map((k) => <button key={k} type="button" className={saStart === k ? "on" : ""} aria-pressed={saStart === k} onClick={() => setSaStart(k)}>{INQUIRY_START_LABEL[k]}</button>)}</div>
               </div>
               <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>ひとこと（任意・{INQUIRY_NOTE_MAX} 字まで）</span><textarea value={body} maxLength={INQUIRY_NOTE_MAX} rows={2} onChange={(e) => setBody(e.target.value)} style={{ ...t.input, width: "100%", boxSizing: "border-box", resize: "vertical" }} /></label>
-              <p style={{ margin: 0, fontSize: 13 }} data-inquiry-price-note="1">{STORE_ADD_PRICE_NOTE}</p>
+              <p style={{ margin: 0, fontSize: 14 }} data-inquiry-price-note="1">{STORE_ADD_PRICE_NOTE}</p>
             </div>
           )}
           {storeAdd && <>
-          <p style={{ ...t.sub, fontSize: 12, margin: "8px 0 0" }} data-inquiry-attach-note="1">{inquiryAttachNoteOf(null)}</p>
+          <p style={{ ...t.sub, fontSize: 14, margin: "8px 0 0" }} data-inquiry-attach-note="1">{inquiryAttachNoteOf(null)}</p>
           <div className="nox-actions" style={{ marginTop: 10 }}><button type="button" style={t.btnGold} disabled={busy === "send" || !!whyNot || !storeId} onClick={() => void send()} data-inquiry-send="1">{busy === "send" ? "送信中…" : "送る"}</button></div>
-          {whyNot && busy !== "send" && <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0", textAlign: "center" }} data-inquiry-why="1">{whyNot}</p>}
+          {whyNot && busy !== "send" && <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0", textAlign: "center" }} data-inquiry-why="1">{whyNot}</p>}
           </>}
           {msgAt("send")}
         </section>
@@ -149,7 +149,7 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
 
       <section style={sec} aria-label="送った問い合わせ">
         <h2 style={{ ...t.cardTitle, margin: "0 0 8px" }}>送った問い合わせ</h2>
-        {rows.length === 0 ? <p style={{ ...t.sub, fontSize: 12.5, margin: 0 }}>まだありません</p> : (
+        {rows.length === 0 ? <p style={{ ...t.sub, fontSize: 14, margin: 0 }}>まだありません</p> : (
           <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 6 }}>
             {rows.map((r) => {
               const tag = points ? inquiryPointTagOf(pointRows(r.id)) : null;
@@ -158,14 +158,14 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
                 <li key={r.id}>
                   <button type="button" onClick={() => void openRow(r)} aria-expanded={open === r.id} data-inquiry-row={r.id} data-inquiry-unread={unread ? "1" : "0"}
                     style={{ ...t.btnGhost, width: "100%", textAlign: "left", display: "grid", gap: 2, padding: "8px 10px", ...(open === r.id ? { borderColor: "var(--primary)" } : {}) }}>
-                    <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 13 }}>
+                    <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
                       <span className="nox-stpill">{INQUIRY_STATUS_LABEL[r.status as InquiryStatus] ?? r.status}</span>
                       <span className="nox-stpill">{INQUIRY_KIND_LABEL[r.kind as InquiryKind] ?? r.kind}</span>
                       {unread && <span className="nox-stpill warn" data-inquiry-unread-mark="1">運営から返事</span>}
                       {tag && <span className="nox-stpill ok">{tag}</span>}
                       <b style={{ overflowWrap: "anywhere" }}>{r.subject}</b>
                     </span>
-                    <span style={{ ...t.sub, fontSize: 11.5 }}>{storeName.get(r.store_id) ?? "—"}・番号 {inquiryNoOf(r.id)}・最後 {inquiryAtOf(r.last_at)}（{r.last_from === "ops" ? "運営" : "店"}）</span>
+                    <span style={{ ...t.sub, fontSize: 14 }}>{storeName.get(r.store_id) ?? "—"}・番号 {inquiryNoOf(r.id)}・最後 {inquiryAtOf(r.last_at)}（{r.last_from === "ops" ? "運営" : "店"}）</span>
                   </button>
                 </li>);
             })}
@@ -176,9 +176,9 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
       {cur && (
         <section style={sec} aria-label="やりとり" data-inquiry-thread={cur.id}>
           <h2 style={{ ...t.cardTitle, margin: "0 0 4px", overflowWrap: "anywhere" }}>{cur.subject}</h2>
-          <p style={{ ...t.sub, fontSize: 12, margin: "0 0 8px" }}>{INQUIRY_KIND_LABEL[cur.kind as InquiryKind] ?? cur.kind}・{INQUIRY_STATUS_LABEL[cur.status as InquiryStatus] ?? cur.status}・番号 {inquiryNoOf(cur.id)}</p>
+          <p style={{ ...t.sub, fontSize: 14, margin: "0 0 8px" }}>{INQUIRY_KIND_LABEL[cur.kind as InquiryKind] ?? cur.kind}・{INQUIRY_STATUS_LABEL[cur.status as InquiryStatus] ?? cur.status}・番号 {inquiryNoOf(cur.id)}</p>
           {cur.kind === "store_add" && cur.store_add && (
-            <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "4px 12px", margin: "0 0 10px", fontSize: 13 }} data-inquiry-store-add-detail="1">
+            <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "4px 12px", margin: "0 0 10px", fontSize: 14 }} data-inquiry-store-add-detail="1">
               <dt style={t.sub}>店名</dt><dd style={{ margin: 0 }}>{cur.store_add.name ?? "—"}</dd>
               <dt style={t.sub}>業態</dt><dd style={{ margin: 0 }}>{INQUIRY_BIZ_LABEL[cur.store_add.biz_type ?? ""] ?? "—"}</dd>
               <dt style={t.sub}>設定を写す元の店</dt><dd style={{ margin: 0 }}>{cur.store_add.copy_from ? storeName.get(cur.store_add.copy_from) ?? "—" : "写さない"}</dd>
@@ -189,12 +189,12 @@ export default function InquiryBoard({ role, isDemo, storeId, stores, rows, mess
           <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
             {thread.map((m) => (
               <li key={m.id} data-inquiry-msg={m.from_ops ? "ops" : "store"} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--line)", ...(m.from_ops ? { borderColor: "var(--primary)" } : {}) }}>
-                <div style={{ ...t.sub, fontSize: 11.5, marginBottom: 2 }}>{m.from_ops ? "運営" : "店"}・{inquiryAtOf(m.created_at)}</div>
-                <div style={{ fontSize: 13, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.body}</div>
+                <div style={{ ...t.sub, fontSize: 14, marginBottom: 2 }}>{m.from_ops ? "運営" : "店"}・{inquiryAtOf(m.created_at)}</div>
+                <div style={{ fontSize: 14, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.body}</div>
               </li>
             ))}
           </ul>
-          <p style={{ ...t.sub, fontSize: 12, margin: "8px 0 0" }}>{inquiryAttachNoteOf(cur.id)}</p>
+          <p style={{ ...t.sub, fontSize: 14, margin: "8px 0 0" }}>{inquiryAttachNoteOf(cur.id)}</p>
           {inquiryClosedOf(cur.status) || isDemo ? <div style={{ marginTop: 8 }}><Message kind="info">{isDemo ? INQUIRY_DEMO_NOTE : INQUIRY_CLOSED_NOTE}</Message></div> : (
             <div style={{ marginTop: 10 }}>
               <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>返事（{INQUIRY_BODY_MAX} 字まで）</span>

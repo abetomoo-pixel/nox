@@ -88,12 +88,12 @@ const TIERS = ["エース", "人気", "レギュラー"] as const; // ★裁定5
 
 const card: React.CSSProperties = t.card;
 const h2: React.CSSProperties = { ...t.pheadH1, fontSize: 16 };
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 8 };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 8 };
 const secTitle: React.CSSProperties = t.cardTitle;
 const btnGold: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnGhost: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
-const lbl: React.CSSProperties = { fontSize: 12, color: "var(--sub)" };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
+const lbl: React.CSSProperties = { fontSize: 14, color: "var(--sub)" };
 // 招待モーダル（staff-board の追加モーダル雛形）
 
 function ageOf(birthday: string | null): string {
@@ -917,7 +917,7 @@ export default function CastsBoard({
           ) : (
             <div style={{ display: "grid", gap: 6 }}>
               {discardCands.map((c) => (
-                <div key={c.cast_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 13, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
+                <div key={c.cast_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
                   <span style={{ fontWeight: 700 }}>{c.name}</span>
                   <span style={lbl}>{storeName(c.store_id)}</span>
                   {mig0201fOn() && c.in_service && <span style={{ ...lbl, color: "var(--warning)" }} data-discard-in-service="1">{MYNUMBER_IN_SERVICE_LABEL}</span>}
@@ -950,7 +950,7 @@ export default function CastsBoard({
       {/* ★裁定374（GV-B W-4）: 絞り込みチップ＝待遇プラン／ノルマ（達成・進行中・未達）／時給の段・並び替え＝名前・時給・達成率（既存 state の再形＋当月の実績 1 本） */}
       {filter !== "trial" && (
         <div className="nox-ctoolbar" data-w4-filters="1" style={{ gap: 8, flexWrap: "wrap", margin: "0 0 10px" }}>
-          <span style={{ fontSize: 11, color: "var(--sub)" }}>並び替え</span>
+          <span style={{ fontSize: 14, color: "var(--sub)" }}>並び替え</span>
           <SegSelect value={sortKey} onChange={(v) => setSortKey(v as "name" | "wage" | "rate")} options={[["name", "名前"], ["wage", "時給"], ["rate", "達成率"]] as const} ariaLabel="並び替え" />
           {planNames.length > 0 && (
             <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
@@ -975,7 +975,7 @@ export default function CastsBoard({
             <button key={v || "all"} type="button"
               className="nox-chip"
               style={{
-                ...btnGhost, padding: "4px 12px", fontSize: 12,
+                ...btnGhost, padding: "4px 12px", fontSize: 14,
                 ...(rankFilter === v ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface)" } : {}), /* ★#80 */
               }}
               onClick={() => setRankFilter(v as string)}>
@@ -1016,18 +1016,18 @@ export default function CastsBoard({
               const cands = activePlans.filter((p) => p.name !== TRIAL_PLAN_NAME);
               return (
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", margin: "0 0 12px" }} data-trial-add-terms="1">
-                  <label style={{ display: "grid", gap: 2, fontSize: 12 }}>体入の開始日（必須）
+                  <label style={{ display: "grid", gap: 2, fontSize: 14 }}>体入の開始日（必須）
                     <DatePicker value={trialAdd.start} disabled={busy} onChange={(v) => setTrialAdd((x) => ({ ...x, start: v }))} width={150} ariaLabel="体入の開始日" />
                   </label>
-                  {dp ? <span style={{ fontSize: 12, color: "var(--v2-muted)" }} data-trial-add-plan="default">体入の間のプラン：{activePlans.find((p) => p.id === dp)?.name}（店の既定）</span>
-                    : cands.length === 0 ? <span style={{ fontSize: 12, color: "var(--warning)" }} data-trial-add-plan="none">{TRIAL_HIRE_NO_PLAN_NOTE}</span>
-                    : <label style={{ display: "grid", gap: 2, fontSize: 12 }}>体入の間のプラン（店の既定が未設定）
+                  {dp ? <span style={{ fontSize: 14, color: "var(--v2-muted)" }} data-trial-add-plan="default">体入の間のプラン：{activePlans.find((p) => p.id === dp)?.name}（店の既定）</span>
+                    : cands.length === 0 ? <span style={{ fontSize: 14, color: "var(--warning)" }} data-trial-add-plan="none">{TRIAL_HIRE_NO_PLAN_NOTE}</span>
+                    : <label style={{ display: "grid", gap: 2, fontSize: 14 }}>体入の間のプラン（店の既定が未設定）
                         <select value={trialAdd.planId ?? ""} onChange={(e) => setTrialAdd((x) => ({ ...x, planId: e.target.value || null }))} disabled={busy} style={{ ...input, width: "auto" }} aria-label="体入の間のプラン" data-trial-add-plan="pick">
                           <option value="">選んでください…</option>
                           {cands.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                         </select>
                       </label>}
-                  {mig0201cOn() && trialStoreTermsOf(stores.find((s) => s.id === sid)?.settings_json ?? null).wage === null && <p style={{ flexBasis: "100%", margin: 0, fontSize: 12, color: "var(--bad)", lineHeight: 1.6 }} data-trial-add-wage-missing="1">{TRIAL_STORE_WAGE_MISSING_NOTE}</p>}{/* ★c12（決めの問い 3）: 店の体入の時給が無い時だけ 1 行（読むのは持っている settings_json だけ・登録と式は変えない） */}
+                  {mig0201cOn() && trialStoreTermsOf(stores.find((s) => s.id === sid)?.settings_json ?? null).wage === null && <p style={{ flexBasis: "100%", margin: 0, fontSize: 14, color: "var(--bad)", lineHeight: 1.6 }} data-trial-add-wage-missing="1">{TRIAL_STORE_WAGE_MISSING_NOTE}</p>}{/* ★c12（決めの問い 3）: 店の体入の時給が無い時だけ 1 行（読むのは持っている settings_json だけ・登録と式は変えない） */}
                 </div>
               );
             })()}
@@ -1053,10 +1053,10 @@ export default function CastsBoard({
             {/* ★登録後にやること＝モックが同じフォームに置いている3項目の「行き先」を同じ面に集約する。
                 ここでは**何も送らない**（案内のみ）。実行は登録後に一覧からそのキャストを選んで行う。 */}
             <div className="nox-inset" style={{ padding: "12px 14px", marginTop: 18 }}>
-              <p style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>
+              <p style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>
                 登録した後に設定する項目
               </p>
-              <ol style={{ margin: 0, paddingLeft: 18, fontSize: 11.5, color: "var(--sub)", lineHeight: 1.9 }}>
+              <ol style={{ margin: 0, paddingLeft: 18, fontSize: 14, color: "var(--sub)", lineHeight: 1.9 }}>
                 <li><b style={{ color: "var(--v2-text)" }}>プロフィール写真</b>：一覧でそのキャストを選び「写真を登録」から設定します（任意）。</li>
                 <li><b style={{ color: "var(--v2-text)" }}>指名料ランク</b>：詳細の「待遇・バック」の「指名料ランク」で設定します（指名料に反映されます）。</li>
                 {filter === "trial" ? (/* ★相談役 11/26 夜便 N の N5 b（#25）: 体入の追加は店の既定のプランを開始日から自動で付ける（addTrialCast＝裁定490）＝割り当ての案内は出さない */
@@ -1134,17 +1134,17 @@ export default function CastsBoard({
                 <div className="cstat"><div className="l">今月指名</div><div className="v num">{nomTotal(c.id)}件</div></div>
                 <div className="cstat"><div className="l">今月出勤</div><div className="v num">{attDaysOf[c.id] ?? 0}日</div></div>
                 {(() => { const w = wageOf(c); return w ? (/* ★裁定374（GV-B W-4）: 今期の時給＝給与プレビューと同じ純関数・判定期間併記・保証中／体験入店の印 */
-                  <div className="cstat" data-w4-wage={w.hourly}><div className="l">今期の時給</div><div className="v num">¥{w.hourly.toLocaleString()}<small style={{ fontWeight: 400, fontSize: 9.5, marginLeft: 3 }}>{w.basis}</small></div>
-                    <div style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>{w.periodLabel}{w.guarantee && !w.now ? <span className="nox-stpill warn" style={{ marginLeft: 4 }}>保証中</span> : null}{w.trial ? <span className="nox-stpill" style={{ marginLeft: 4 }}>体験入店</span> : null}</div>
-                    {w.forecast ? <div data-wage-forecast="1" style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}>{w.forecast.main}</b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{w.forecast.next}</span>}</div>
-                      : w.basisLine && <div data-wage-basis="1" style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>{w.basisLine}</div>}{/* ★便 X13-H H-8: 根拠 1 行・★裁定501-7: 見込みがあれば額を主に */}</div>
-                ) : (w4StoreId && c.store_id !== w4StoreId ? <div className="cstat" data-w4-other-store="1"><div className="l">今期の時給</div><div style={{ fontSize: 9.5, color: "var(--v2-muted)" }}>時給・ノルマは店を選ぶと出ます</div></div> : null); })()}{/* ★門 16（328）: 読んだ店と違う店のキャストは黙って空にしない */}
+                  <div className="cstat" data-w4-wage={w.hourly}><div className="l">今期の時給</div><div className="v num">¥{w.hourly.toLocaleString()}<small style={{ fontWeight: 400, fontSize: 14, marginLeft: 3 }}>{w.basis}</small></div>
+                    <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.periodLabel}{w.guarantee && !w.now ? <span className="nox-stpill warn" style={{ marginLeft: 4 }}>保証中</span> : null}{w.trial ? <span className="nox-stpill" style={{ marginLeft: 4 }}>体験入店</span> : null}</div>
+                    {w.forecast ? <div data-wage-forecast="1" style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}>{w.forecast.main}</b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{w.forecast.next}</span>}</div>
+                      : w.basisLine && <div data-wage-basis="1" style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.basisLine}</div>}{/* ★便 X13-H H-8: 根拠 1 行・★裁定501-7: 見込みがあれば額を主に */}</div>
+                ) : (w4StoreId && c.store_id !== w4StoreId ? <div className="cstat" data-w4-other-store="1"><div className="l">今期の時給</div><div style={{ fontSize: 14, color: "var(--v2-muted)" }}>時給・ノルマは店を選ぶと出ます</div></div> : null); })()}{/* ★門 16（328）: 読んだ店と違う店のキャストは黙って空にしない */}
               </div>
               {(() => { const axes = normAxesOfCast(c); return axes.length > 0 ? (/* ★裁定374: ノルマ達成状況＝採用軸ごとの 実績／目標＋進捗バー（/mine と同値） */
                 <div className="nox-w4norm" data-w4-norm={normStatusOf(c)} style={{ marginTop: 8, display: "grid", gap: 4 }}>
-                  <div style={{ fontSize: 10.5, color: "var(--sub)" }}>ノルマ <b style={{ color: normStatusOf(c) === "done" ? "var(--ok)" : normStatusOf(c) === "behind" ? "var(--bad)" : "var(--champ)" }}>{NORM_STATUS_LABEL[normStatusOf(c)]}</b></div>
+                  <div style={{ fontSize: 14, color: "var(--sub)" }}>ノルマ <b style={{ color: normStatusOf(c) === "done" ? "var(--ok)" : normStatusOf(c) === "behind" ? "var(--bad)" : "var(--champ)" }}>{NORM_STATUS_LABEL[normStatusOf(c)]}</b></div>
                   {axes.map((a) => (
-                    <div key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 10.5 }}>
+                    <div key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 14 }}>
                       <span style={{ color: "var(--sub)" }}>{w4AxisLabelOf(a)}</span>
                       <span style={{ height: 5, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: a.done ? "var(--ok)" : "var(--gold)" }} /></span>
                       <span className="num">{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}</span>
@@ -1173,7 +1173,7 @@ export default function CastsBoard({
             </div>
             <div>
               <div style={{ fontSize: 18, fontWeight: 700, color: "var(--v2-text)" }}>{selCast.name}</div>
-              <div style={{ fontSize: 11.5, color: "var(--v2-muted)", whiteSpace: "nowrap" }}>{/* ★便 X13-G W-10: 「在籍 / 未招待」を語の途中で折らない */}
+              <div style={{ fontSize: 14, color: "var(--v2-muted)", whiteSpace: "nowrap" }}>{/* ★便 X13-G W-10: 「在籍 / 未招待」を語の途中で折らない */}
                 {selCast.is_active ? (isTrialCast(selCast) ? "体入" : "在籍") : "退店"} / {selCast.user_id ? "招待済み" : "未招待"}
               </div>
               {isTrialCast(selCast) && (() => { /* ★GV-C C-14f（裁定396）: 本採用＝店の既定プランへ切替（確認なし）。既定が未設定なら候補から選ぶ */
@@ -1185,7 +1185,7 @@ export default function CastsBoard({
                     {dpOk ? (
                       <button type="button" style={btnGold} disabled={busy} onClick={() => void hireTrialCast(selCast, dp!)}>本採用（{activePlans.find((p) => p.id === dp)?.name}）</button>
                     ) : cands.length === 0 ? (
-                      <span style={{ fontSize: 12, color: "var(--warning)" }} data-trial-hire-no-plan="1">{TRIAL_HIRE_NO_PLAN_NOTE}</span>
+                      <span style={{ fontSize: 14, color: "var(--warning)" }} data-trial-hire-no-plan="1">{TRIAL_HIRE_NO_PLAN_NOTE}</span>
                     ) : (
                       <>
                         <select value={hirePick ?? ""} onChange={(e) => setHirePick(e.target.value || null)} disabled={busy} style={{ ...input, width: "auto" }} aria-label="本採用後のプラン">
@@ -1193,11 +1193,11 @@ export default function CastsBoard({
                           {cands.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                         </select>
                         <button type="button" style={btnGold} disabled={busy || !hirePick} onClick={() => hirePick && void hireTrialCast(selCast, hirePick)}>本採用</button>
-                        <span style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>店の既定プランが未設定です</span>
+                        <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>店の既定プランが未設定です</span>
                       </>
                     )}
                     {mig0201cOn() && <button type="button" style={btnGhost} disabled={busy} data-trial-decline="1" onClick={() => void declineTrialCast(selCast)}>見送り</button>}{/* ★0201c（裁定480）: 在籍を外す・記録は残る */}
-                    {(dpOk || cands.length > 0) && <span style={{ flexBasis: "100%", fontSize: 11, color: "var(--v2-muted)" }} data-trial-hire-next="1">{TRIAL_HIRE_NEXT_PERIOD_NOTE}</span>}{/* ★裁定490（12 点の 9）: 月の途中の本採用でも、その月のプランは月初のもの（裁定97） */}
+                    {(dpOk || cands.length > 0) && <span style={{ flexBasis: "100%", fontSize: 14, color: "var(--v2-muted)" }} data-trial-hire-next="1">{TRIAL_HIRE_NEXT_PERIOD_NOTE}</span>}{/* ★裁定490（12 点の 9）: 月の途中の本採用でも、その月のプランは月初のもの（裁定97） */}
                   </div>
                 );
               })()}
@@ -1206,7 +1206,7 @@ export default function CastsBoard({
                 const f = trialForm && trialForm.castId === selCast.id ? trialForm : null;
                 const wageLabel = selCast.trial_wage ?? null;
                 return (
-                  <div style={{ marginTop: 8, fontSize: 12, color: "var(--v2-muted)", lineHeight: 1.7 }} data-trial-terms="1">
+                  <div style={{ marginTop: 8, fontSize: 14, color: "var(--v2-muted)", lineHeight: 1.7 }} data-trial-terms="1">
                     <div>
                       体入の条件：時給 {wageLabel !== null ? `¥${wageLabel.toLocaleString()}（この人だけ）` : st.wage !== null ? `¥${st.wage.toLocaleString()}（店の既定）` : "未設定"}
                       ・日数 {selCast.trial_days ?? st.days}日{selCast.trial_days != null ? "（この人だけ）" : ""}
@@ -1299,9 +1299,9 @@ export default function CastsBoard({
                 {w && (
                   <div className="nox-frow" data-w4-detail="wage">
                     <span className="k">今期の時給</span>
-                    <span className="v"><b className="num">¥{w.hourly.toLocaleString()}</b> <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>{w.basis}・{w.periodLabel}</span>{w.guarantee && !w.now ? <span className="nox-stpill warn" style={{ marginLeft: 6 }}>保証中</span> : null}{w.trial ? <span className="nox-stpill" style={{ marginLeft: 6 }}>体験入店</span> : null}
-                      {w.forecast ? <span data-wage-forecast="1" style={{ display: "block", fontSize: 11, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}>{w.forecast.main}</b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{w.forecast.next}</span>}</span>
-                        : w.basisLine && <span data-wage-basis="1" style={{ display: "block", fontSize: 11, color: "var(--v2-muted)" }}>{w.basisLine}</span>}{/* ★裁定501-7 */}{/* ★便 X13-H H-8: 根拠 1 行 */}</span>
+                    <span className="v"><b className="num">¥{w.hourly.toLocaleString()}</b> <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>{w.basis}・{w.periodLabel}</span>{w.guarantee && !w.now ? <span className="nox-stpill warn" style={{ marginLeft: 6 }}>保証中</span> : null}{w.trial ? <span className="nox-stpill" style={{ marginLeft: 6 }}>体験入店</span> : null}
+                      {w.forecast ? <span data-wage-forecast="1" style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>{w.forecast.label}：<b style={{ color: "var(--v2-text)" }}>{w.forecast.main}</b>{w.forecast.next && <span style={{ display: "block" }} data-wage-forecast-next="1">{w.forecast.next}</span>}</span>
+                        : w.basisLine && <span data-wage-basis="1" style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>{w.basisLine}</span>}{/* ★裁定501-7 */}{/* ★便 X13-H H-8: 根拠 1 行 */}</span>
                   </div>
                 )}
                 {w?.now && (/* ★便 P174 T-5（GV-56）: 「基本時給 ¥2,200／保証中 ¥3,200（10/18 まで）」＝基本は非保証行の値・保証は今日を含む保証行 */
@@ -1314,9 +1314,9 @@ export default function CastsBoard({
                   <div className="nox-frow" data-w4-detail="norm">
                     <span className="k">ノルマ達成状況</span>
                     <span className="v" style={{ display: "grid", gap: 4 }}>
-                      <b style={{ fontSize: 12 }}>{NORM_STATUS_LABEL[normStatusOf(selCast)]}</b>
+                      <b style={{ fontSize: 14 }}>{NORM_STATUS_LABEL[normStatusOf(selCast)]}</b>
                       {axes.map((a) => (
-                        <span key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 11 }}>
+                        <span key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 14 }}>
                           <span style={{ color: "var(--sub)" }}>{w4AxisLabelOf(a)}</span>
                           <span style={{ height: 6, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: a.done ? "var(--ok)" : "var(--gold)" }} /></span>
                           <span className="num">{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}（{a.pct}%）</span>
@@ -1330,7 +1330,7 @@ export default function CastsBoard({
                 <span className="k">今月指名</span>
                 <span className="v num">
                   {nomTotal(selCast.id)}件
-                  <span style={{ fontSize: 11, color: "var(--v2-muted)", marginLeft: 6 }}>
+                  <span style={{ fontSize: 14, color: "var(--v2-muted)", marginLeft: 6 }}>
                     本{rankOf[selCast.id]?.hon ?? 0}・場内{rankOf[selCast.id]?.jonai ?? 0}・同伴{rankOf[selCast.id]?.dohan ?? 0}
                   </span>
                 </span>
@@ -1351,11 +1351,11 @@ export default function CastsBoard({
               {okuriTiersOn() && okuriOf(selCast.store_id).mode === "flat" && okuriTiersOf(selCast.store_id).length > 0 && (
                 <div style={{ marginTop: 12, marginBottom: 12 }} data-cast-okuri-tier="1">
                   <h3 style={{ ...secTitle, margin: "0 0 6px" }}>送り区分（定額徴収）</h3>
-                  <label style={{ fontSize: 12.5 }}>区分{" "}
+                  <label style={{ fontSize: 14 }}>区分{" "}
                     <SegSelect value={selCast.okuri_tier ?? ""} disabled={busy} ariaLabel="送り区分" onChange={(v) => void setOkuriTier(selCast, v || null)}
                       options={[["", `区分なし（ベース額 ¥${okuriOf(selCast.store_id).base.toLocaleString()}）`] as const, ...okuriTiersOf(selCast.store_id).map((tr) => [tr.code, okuriTierLabelOf(tr)] as const)]} wrap />{/* ★M-82: 送り区分（≤3＋なし）＝ボタン群 */}
                   </label>
-                  <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "4px 0 0" }}>退勤時の送りはこの区分の額が既定（当日だけ変更可）。区分は店設定「控除・送り」で作ります。</p>
+                  <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }}>退勤時の送りはこの区分の額が既定（当日だけ変更可）。区分は店設定「控除・送り」で作ります。</p>
                 </div>
               )}
               <div style={{ marginTop: 12, marginBottom: 12 }}>
@@ -1415,7 +1415,7 @@ export default function CastsBoard({
                   <SegSelect value={selCast.shift_request_mode ?? ""} disabled={busy} ariaLabel="シフト希望の方式"
                     onChange={(v) => void setShiftMode(selCast, v === "" ? null : (v as "shift" | "off_only"))}
                     options={[["", `店の既定に従う（${SHIFT_REQUEST_MODE_LABEL[mineSettingsOf(stores.find((st) => st.id === selCast.store_id)?.settings_json).shift_request_mode]}）`], ["shift", SHIFT_REQUEST_MODE_LABEL.shift], ["off_only", SHIFT_REQUEST_MODE_LABEL.off_only]] as const} wrap />{/* ★M-82: 3 択＝ボタン群 */}
-                  <span style={{ fontSize: 11, color: "var(--v2-muted)", marginLeft: 8 }}>キャストのスマホ（シフト希望／休み希望）に効きます</span>
+                  <span style={{ fontSize: 14, color: "var(--v2-muted)", marginLeft: 8 }}>キャストのスマホ（シフト希望／休み希望）に効きます</span>
                 </span>
               </div>
               {/* D2-4（mig0083/0085）: 指名ランクの割当（set_cast_rank_of・null=ランクなし）。
@@ -1429,14 +1429,14 @@ export default function CastsBoard({
                     disabled={busy}
                     aria-label="指名料ランク"
                     onChange={(e) => void assignRank(selCast, e.target.value === "" ? null : e.target.value)}
-                    style={{ ...t.input, width: "auto", padding: "6px 9px", fontSize: 12.5 }}
+                    style={{ ...t.input, width: "auto", padding: "6px 9px", fontSize: 14 }}
                   >
                     <option value="">標準（店の既定指名料）</option>
                     {ranks.filter((r) => r.is_active || r.id === selCast.rank_id).map((r) => (
                       <option key={r.id} value={r.id}>{r.name}{r.is_active ? "" : "（無効）"}</option>
                     ))}
                   </select>
-                  <span style={{ fontSize: 11, color: "var(--v2-muted)", marginLeft: 8 }}>
+                  <span style={{ fontSize: 14, color: "var(--v2-muted)", marginLeft: 8 }}>
                     ランク別の指名料は<Link href="/master/pricing" className="nox-link">料金設定</Link>で管理
                   </span>
                 </span>
@@ -1448,7 +1448,7 @@ export default function CastsBoard({
                 const p = a ? plansById[a.planId] : null;
                 if (!p) {
                   return (
-                    <p style={{ fontSize: 12.5, color: "var(--v2-muted)", margin: "0 0 10px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "0 0 10px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                       待遇プランは未割当です（既定条件で計算されます）。
                       {!planForm && <button style={btnGhost} disabled={busy} onClick={() => { setPlanMsg(null); setPlanForm({ planId: activePlans[0]?.id ?? null, from: nextPeriodStartOf(today) }); if (mig0205On()) planRangeRead(selCast.store_id); /* ★門 11 */ }}>割り当てる</button>}{/* ★306-13 */}
                     </p>
@@ -1469,7 +1469,7 @@ export default function CastsBoard({
                 const ovCount = nowW ? (nowW.overridden ? 1 : 0) : Object.keys(ov).filter((k) => k !== "guarantee").length;
                 return (
                   <>
-                    <div className="nox-frow"><span className="k">待遇プラン</span><span className="v" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{p.name}{ovCount > 0 && <span style={{ fontSize: 11, color: "var(--gold2)" }}>個別上書きあり</span>}
+                    <div className="nox-frow"><span className="k">待遇プラン</span><span className="v" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{p.name}{ovCount > 0 && <span style={{ fontSize: 14, color: "var(--gold2)" }}>個別上書きあり</span>}
                       {!planForm && <button style={btnGhost} disabled={busy} onClick={() => { setPlanMsg(null); setPlanForm({ planId: a!.planId, from: planMonthFromOf(planMonthDefaultOf(today, (planRowsOf[selCast.id] ?? []).find((r) => r.valid_to === null)?.valid_from ?? null, planMonthRangeForCastOf(planMonthRangeOf(today, mig0205On() ? planMin : null, mig0205On() ? planStoreFrom : null), (planRowsOf[selCast.id] ?? []).find((r) => r.valid_to === null)?.valid_from ?? null))) }); /* ★門 12: キャストごとの下の端 */ /* ★0274 の画面（8／9）: 2 つの入口の既定を翌月の 1 日にそろえる（予約してある人はその次の月） */ /* ★M-153: 開いた行（保証の後の戻し行）の開始以前だと bad valid_from＝その翌日以降を既定に */
                         if (mig0205On()) planRangeRead(selCast.store_id); /* ★0205 v2: 下限＝最後に確定した期の翌日・★門 11: 確定 0 件の店は店を作った月 */ }}>変更</button>}{/* ★306-13 */}
                     </span></div>
@@ -1485,7 +1485,7 @@ export default function CastsBoard({
               {/* ★裁定306-13: 待遇プランの切替フォーム（候補＝店の有効プラン・適用開始日の既定＝次の給与期の初日・上書きは維持） */}
               {planForm && (
                 <div className="nox-inset" style={{ padding: "10px 14px", margin: "6px 0 10px" }}>
-                  <div style={{ fontSize: 12, color: "var(--sub)", marginBottom: 6 }}>待遇プラン</div>
+                  <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 6 }}>待遇プラン</div>
                   <Picker dense items={activePlans.map((p) => ({ id: p.id, label: p.name }))} value={planForm.planId} onPick={(id) => setPlanForm({ ...planForm, planId: id })} disabled={busy} placeholder="プランを検索" empty="（有効なプランがありません）" />
                   {(() => { const w = trialPlanWarnOf(selCast.kind, activePlans.find((p) => p.id === planForm.planId)?.name); return w ? <Message kind="warn" style={{ margin: "8px 0 0" }}>{w}</Message> : null; })()}{/* ★GV-C C-14f（裁定396）: 在籍キャストへの体験入店は警告 */}
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 12 }}>
@@ -1495,7 +1495,7 @@ export default function CastsBoard({
                     <button style={btnGold} disabled={busy} onClick={() => void savePlan(selCast)}>切り替える</button>
                     <button style={btnGhost} disabled={busy} onClick={() => { setPlanForm(null); setPlanMsg(null); }}>やめる</button>
                   </div>
-                  <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>{NOTE_PLAN_SWITCH} {mig0205On() ? PLAN_MONTH_RANGE_NOTE_JA /* ★門 12（相談役 12/13 13:10）: 前の 1 文（確定済みの給与期の注）を決めの字に替えた */ : "過去の日付と確定済みの給与期には適用できません。"}</p>
+                  <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>{NOTE_PLAN_SWITCH} {mig0205On() ? PLAN_MONTH_RANGE_NOTE_JA /* ★門 12（相談役 12/13 13:10）: 前の 1 文（確定済みの給与期の注）を決めの字に替えた */ : "過去の日付と確定済みの給与期には適用できません。"}</p>
                 </div>
               )}
               {planMsg && <Message kind={planMsg.kind} onDismiss={() => setPlanMsg(null)}>{planMsg.text}</Message>}
@@ -1510,7 +1510,7 @@ export default function CastsBoard({
                 return (
                   <div className="nox-inset" style={{ padding: "10px 14px", margin: "6px 0 10px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>報酬型・契約区分</span>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)" }}>報酬型・契約区分</span>
                       {!ruleForm && <button style={btnGhost} disabled={busy || !a} title={a ? "" : "先に待遇プランを割り当ててください"}
                         onClick={() => { setRuleMsg(null); setRuleForm({ rule: cur.rule, amount: cur.amount === null ? "" : String(cur.amount) }); }}>報酬型を変更</button>}
                       {isOwner && !empForm && <button style={btnGhost} disabled={busy}
@@ -1518,12 +1518,12 @@ export default function CastsBoard({
                     </div>
                     <div className="nox-frow" data-cast-withholding-kind="1"><span className="k">源泉区分</span><span className="v">{WITHHOLDING_KIND_SHORT[withholdingKindOf(castWhKind[selCast.id] ?? null, defaultWithholdingKindOf({ subject: "cast", taxMode: castTaxMode[selCast.id] ?? emp ?? "委託" }))]}{(castWhKind[selCast.id] ?? null) === null ? "（既定）" : ""}
                       {mig0183On() && (taxRowOf?.castId === selCast.id && !taxRowOf.has
-                        ? <span data-cast-withholding-norow="1" style={{ display: "block", fontSize: 11, color: "var(--v2-muted)" }}>先に 権限・情報管理 › 機密情報 で税務情報を保存してください（保存すると区分を選べます）</span>/* ★184: 税務の行が無い人＝ボタンの代わりに案内（押してから「対象が見つかりません」で断るのをやめる） */
+                        ? <span data-cast-withholding-norow="1" style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>先に 権限・情報管理 › 機密情報 で税務情報を保存してください（保存すると区分を選べます）</span>/* ★184: 税務の行が無い人＝ボタンの代わりに案内（押してから「対象が見つかりません」で断るのをやめる） */
                         : <span style={{ display: "inline-block", marginLeft: 8 }}><SegSelect value={castWhKind[selCast.id] ?? ""} onChange={(v) => void saveCastKind(selCast.id, v)} disabled={busy} options={[["", "既定"] as const, ...withholdingKindChoices().map((k) => [k, WITHHOLDING_KIND_LABEL[k]] as const)]} ariaLabel="源泉区分（キャスト）" wrap /></span>)}</span></div>{/* ★M-82: 源泉区分＝ボタン群 ／ ★便 M3 M-21: 働き方＝契約区分＋源泉区分（人ごと・set_withholding_kind） */}
                     {mig0188On() && <p style={{ ...t.sub, margin: "0 0 4px" }} data-cast-withholding-note="1">{WITHHOLDING_KIND_SELECT_NOTE}</p>}
-                    <div className="nox-frow"><span className="k">契約区分</span><span className="v">{emp ?? "未設定（委託として計算）"}{selCast.employment_valid_from ? <span style={{ fontSize: 11, color: "var(--v2-muted)", marginLeft: 6 }}>（{selCast.employment_valid_from} から）</span> : null}</span></div>
+                    <div className="nox-frow"><span className="k">契約区分</span><span className="v">{emp ?? "未設定（委託として計算）"}{selCast.employment_valid_from ? <span style={{ fontSize: 14, color: "var(--v2-muted)", marginLeft: 6 }}>（{selCast.employment_valid_from} から）</span> : null}</span></div>
                     <div className="nox-frow" data-cast-tax-mode={castTaxMode[selCast.id] ?? "none"}><span className="k">税務の区分</span><span className="v">{castTaxMode[selCast.id] ?? "未登録"}
-                      <span style={{ display: "block", fontSize: 11, color: (castTaxMode[selCast.id] ?? null) === null || castTaxMode[selCast.id] !== (emp ?? "委託") ? "var(--bad)" : "var(--v2-muted)" }}>{castTaxDiffNoteOf(castTaxMode[selCast.id] ?? null, emp)}</span></span></div>{/* ★裁定511-17（#185）: 契約区分と税務の区分は別々のまま・両方を出す */}
+                      <span style={{ display: "block", fontSize: 14, color: (castTaxMode[selCast.id] ?? null) === null || castTaxMode[selCast.id] !== (emp ?? "委託") ? "var(--bad)" : "var(--v2-muted)" }}>{castTaxDiffNoteOf(castTaxMode[selCast.id] ?? null, emp)}</span></span></div>{/* ★裁定511-17（#185）: 契約区分と税務の区分は別々のまま・両方を出す */}
                     <div className="nox-frow"><span className="k">報酬型</span><span className="v">{curLabel}{cur.amount !== null ? <span className="num" style={{ marginLeft: 6 }}>¥{cur.amount.toLocaleString()}{cur.rule === "per_shift" ? "／稼働" : "／期"}</span> : null}</span></div>
                     {ruleForm && (
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 8 }}>
@@ -1534,7 +1534,7 @@ export default function CastsBoard({
                             <MoneyInput value={ruleForm.amount} disabled={busy} onChange={(v) => setRuleForm({ ...ruleForm, amount: v })} style={input} width={140} ariaLabel="報酬型の額" /></label>
                         )}
                         <button style={btnGold} disabled={busy} onClick={() => void saveRule(selCast)}>保存する</button>
-                        {ruleEffectLabelOf(selCast.id) && <span style={{ fontSize: 12, color: "var(--sub)" }} data-rule-effect="1">{ruleEffectLabelOf(selCast.id)}効きます</span>}{/* ★0205 v2（相談役 11/24 4:10 の ■3）: 効く月の名前 */}
+                        {ruleEffectLabelOf(selCast.id) && <span style={{ fontSize: 14, color: "var(--sub)" }} data-rule-effect="1">{ruleEffectLabelOf(selCast.id)}効きます</span>}{/* ★0205 v2（相談役 11/24 4:10 の ■3）: 効く月の名前 */}
                         <button style={btnGhost} disabled={busy} onClick={() => { setRuleForm(null); setRuleMsg(null); }}>やめる</button>
                       </div>
                     )}
@@ -1545,11 +1545,11 @@ export default function CastsBoard({
                         <label style={lbl}>適用開始（給与期の初日）<br /><DatePicker value={empForm.from} disabled={busy} onChange={(v) => setEmpForm({ ...empForm, from: v })} width={150} ariaLabel="適用開始" /></label>{/* ★M-82 */}
                         <button style={btnGold} disabled={busy} onClick={() => void saveEmployment(selCast)}>変更する</button>
                         <button style={btnGhost} disabled={busy} onClick={() => { setEmpForm(null); setEmpMsg(null); }}>やめる</button>
-                        <p style={{ flexBasis: "100%", fontSize: 12, color: "var(--champ)", margin: "2px 0 0" }} data-emp-tax-note="1">税の設定（源泉の区分）も見直してください。</p>{/* ★相談役 11/24 2:20 の判断 7: 契約区分を変える画面に 1 行だけ */}
+                        <p style={{ flexBasis: "100%", fontSize: 14, color: "var(--champ)", margin: "2px 0 0" }} data-emp-tax-note="1">税の設定（源泉の区分）も見直してください。</p>{/* ★相談役 11/24 2:20 の判断 7: 契約区分を変える画面に 1 行だけ */}
                       </div>
                     )}
                     {empMsg && <Message kind={empMsg.kind} onDismiss={() => setEmpMsg(null)}>{empMsg.text}</Message>}
-                    <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>
+                    <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>
                       {NOTE_EMPLOYMENT} 区分の変更は給与期の初日からのみ・確定済みの期には遡りません。
                       {laborNoteNeeded(emp, cur.rule, false) && <><br />{NOTE_LABOR}</>}
                     </p>
@@ -1566,7 +1566,7 @@ export default function CastsBoard({
                 return (
                   <div className="nox-inset" style={{ padding: "10px 14px", margin: "6px 0 10px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>保証時給</span>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)" }}>保証時給</span>
                       {cur
                         ? <button style={btnGhost} disabled={busy || guaRpc !== "ok" || !cur.to}
                             onClick={() => { setGuaMsg(null); setGuaForm({ mode: "extend", amount: String(cur.base), start: addDays(cur.to ?? today, 1), end: addDays(cur.to ?? today, 30) }); }}>延長</button>
@@ -1579,7 +1579,7 @@ export default function CastsBoard({
                     {st.upcoming && <div className="nox-frow"><span className="k">予定</span><span className="v num">¥{st.upcoming.base.toLocaleString()}　{span(st.upcoming)}</span></div>}
                     {st.history.length > 0 && (
                       <div className="nox-frow"><span className="k">履歴</span>
-                        <span className="v" style={{ fontSize: 12, color: "var(--v2-muted)" }}>
+                        <span className="v" style={{ fontSize: 14, color: "var(--v2-muted)" }}>
                           {st.history.slice(0, 5).map((g) => `${g.from.slice(0, 4)}年 ${span(g)} ¥${g.base.toLocaleString()}`).join("、")}{st.history.length > 5 ? ` ほか${st.history.length - 5}件` : ""}
                         </span></div>
                     )}
@@ -1591,14 +1591,14 @@ export default function CastsBoard({
                                 onChange={(v) => setGuaForm({ ...guaForm, amount: v })} style={input} width={130} ariaLabel="保証時給の金額" /></label>
                               <label style={lbl}>開始日<br /><DatePicker min={today} value={guaForm.start} disabled={busy} onChange={(v) => setGuaForm({ ...guaForm, start: v, end: guaForm.end < v ? addDays(v, 29) : guaForm.end })} width={150} ariaLabel="開始日" /></label>{/* ★M-82 */}
                             </>
-                          : <span style={{ fontSize: 12, color: "var(--sub)", paddingBottom: 8 }}>¥{Number(guaForm.amount).toLocaleString()}・{mdOf(guaForm.start)} から続けて</span>}
+                          : <span style={{ fontSize: 14, color: "var(--sub)", paddingBottom: 8 }}>¥{Number(guaForm.amount).toLocaleString()}・{mdOf(guaForm.start)} から続けて</span>}
                         <label style={lbl}>終了日<br /><DatePicker min={guaForm.start} value={guaForm.end} disabled={busy} onChange={(v) => setGuaForm({ ...guaForm, end: v })} width={150} ariaLabel="終了日" /></label>{/* ★M-82 */}
                         <button style={btnGold} disabled={busy} onClick={() => void saveGuarantee(selCast)}>{guaForm.mode === "extend" ? "延長する" : "設定する"}</button>
                         <button style={btnGhost} disabled={busy} onClick={() => { setGuaForm(null); setGuaMsg(null); }}>やめる</button>
                       </div>
                     )}
                     {guaMsg && <Message kind={guaMsg.kind} onDismiss={() => setGuaMsg(null)}>{guaMsg.text}</Message>}
-                    <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>
+                    <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>
                       期間中は基本時給の代わりにこの金額で計算し、終了の翌日から元の待遇に戻ります。
                     </p>
                   </div>
@@ -1606,13 +1606,13 @@ export default function CastsBoard({
               })()}
               {mig0195On() && (/* ★0195（裁定447 ④）: 控除＝店のルールの一覧・使う／使わない・額の上書き（空＝店の額）。行が無い＝店の額で全員に適用。確定済みの月には遡らない */
                 <div style={{ marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--line2)" }} data-cast-ded-rules={String(dedRules.length)}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)", marginBottom: 4 }}>控除（店のルールの適用）</div>
-                  {dedRules.length === 0 ? <p style={{ fontSize: 12, color: "var(--v2-muted)", margin: 0 }}>この店に有効な控除ルールはありません（マスタ › 控除）</p> : dedRules.map((d) => {
+                  <div style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", marginBottom: 4 }}>控除（店のルールの適用）</div>
+                  {dedRules.length === 0 ? <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>この店に有効な控除ルールはありません（マスタ › 控除）</p> : dedRules.map((d) => {
                     const rc = dedRuleCasts.find((x) => x.rule_id === d.id && x.cast_id === selCast.id) ?? null;
                     const on = rc ? rc.enabled : true; const ov = rc?.amount_override ?? null; const canEditDed = isOwner || selCast.store_id === myStoreId;
                     return (
                       <div key={d.id} className="nox-frow" data-cast-ded-rule={d.id} data-cast-ded-on={on ? "1" : "0"}>
-                        <span className="k" style={{ opacity: on ? 1 : 0.6 }}>{d.name}<span style={{ display: "block", fontSize: 10.5, color: "var(--sub)" }}>{dedUnitLabelOf(d.per, d.day_rule)}・店の額 {dedAmountLabelOf(d.per, d.amount)}</span></span>
+                        <span className="k" style={{ opacity: on ? 1 : 0.6 }}>{d.name}<span style={{ display: "block", fontSize: 14, color: "var(--sub)" }}>{dedUnitLabelOf(d.per, d.day_rule)}・店の額 {dedAmountLabelOf(d.per, d.amount)}</span></span>
                         <span className="v" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                           <span className="num" style={{ fontWeight: 700 }}>{on ? dedAmountLabelOf(d.per, ov ?? d.amount) : "使わない"}{on && ov != null && <span className="nox-stpill" style={{ marginLeft: 6 }}>上書き</span>}</span>
                           {canEditDed && (
@@ -1634,12 +1634,12 @@ export default function CastsBoard({
                       </div>
                     );
                   })}
-                  <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>日ごとのルールは「使う」にした人だけが出勤ごとの対象です。確定済みの月には遡りません。</p>
+                  <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>日ごとのルールは「使う」にした人だけが出勤ごとの対象です。確定済みの月には遡りません。</p>
                 </div>
               )}
               {/* ★待遇プランの編集経路は現行この画面に存在しない（マスタ側）。
                   新規 RPC も新規フォームも作らず、管理場所への案内だけを置く＝機能不変。 */}
-              <p style={{ fontSize: 12.5, color: "var(--v2-muted)", margin: "0 0 10px", lineHeight: 1.8 }}>
+              <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "0 0 10px", lineHeight: 1.8 }}>
                 待遇プランの中身（基本時給・スライド・指名バック単価）は<strong style={{ color: "var(--v2-text)" }}>マスタ</strong>で管理します。キャストへの割当（切替）は上の「変更」から（306-13）。
               </p>
               <div className="nox-actions">{/* ★便 M3 M-24 */}
@@ -1656,7 +1656,7 @@ export default function CastsBoard({
                   <span style={{ color: selCast.user_id ? "var(--ok)" : "var(--v2-muted)", whiteSpace: "nowrap" }}>
                     {selCast.user_id ? "招待済み" : "未招待"}
                   </span>
-                  {isDemo ? <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>デモでは招待できません</span>
+                  {isDemo ? <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>デモでは招待できません</span>
                     : selCast.user_id
                     ? <button style={btnGhost} disabled={busy} onClick={() => openInvite(selCast, "reset")}>PW再発行</button>
                     : <button style={btnGold} disabled={busy} onClick={() => openInvite(selCast, "invite")}>招待</button>}{/* ★N7-2 ③ */}
@@ -1670,7 +1670,7 @@ export default function CastsBoard({
                     <span style={{ color: lineLinked.has(selCast.id) ? "var(--ok)" : "var(--v2-muted)" }}>{lineLinked.has(selCast.id) ? "連携済み（LINE に通知が届きます）" : "未連携"}</span>
                     {lineBlocked.has(selCast.id) && <span className="nox-stpill" style={{ color: "var(--bad)" }} data-cast-line-blocked="1">LINE ブロック中（通知は止まっています・本人が連携のリンクを開き直すと復帰）</span>}{/* ★0195 M-77 ② */}
                     {mig0195On() && lineLinked.has(selCast.id) && !isDemo && <button style={btnGhost} disabled={busy} data-cast-line-unlink="1" onClick={() => void unlinkLine(selCast)}>紐付けを解除</button>}{/* ★0195 M-77 ③ */}
-                    {isDemo ? <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>デモでは連携できません</span>
+                    {isDemo ? <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>デモでは連携できません</span>
                       : <button style={btnGhost} disabled={busy} onClick={() => void issueBind(selCast)}>{lineLinked.has(selCast.id) ? "付け替えのリンク" : "連携のリンクを発行"}</button>}
                   </span>
                   {bindUrl && (/* ★2026-11-16 夜（N6）: リンクの横に QR（左に QR・右にリンクとコピー）・閉じたら消える */
@@ -1687,18 +1687,18 @@ export default function CastsBoard({
                     onClick={() => { setPinTarget(selCast); setPinVal(""); setPinConfirm(""); setPinErr(null); setPinDone(false); }}>
                     店の端末の PIN を設定
                   </button>
-                  <span style={{ display: "block", fontSize: 11.5, color: "var(--v2-muted)", marginTop: 4 }}>設定済み／失敗回数は マスタ › システム › PIN の一覧で見られます</span>
+                  <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)", marginTop: 4 }}>設定済み／失敗回数は マスタ › システム › PIN の一覧で見られます</span>
                 </span>
               </div>
               <div className="nox-frow">
                 <span className="k">レジの許可</span>{/* ★便 M5 M-44: 本人の許可の置き場＝マスタ › キャスト待遇 › レジ会計（店 ON＋本人・set_cast_register）＝ここは案内だけ（二重の編集口を作らない） */}
                 <span className="v" data-cast-register-pointer="1">
-                  <Link href="/master/cast-comp/register" style={{ color: "var(--champ)", fontSize: 12.5 }}>スタッフ・システム › 権限・情報管理 › キャスト会計の許可 で許可</Link>
-                  <span style={{ display: "block", fontSize: 11.5, color: "var(--v2-muted)", marginTop: 4 }}>店の「キャストのレジ使用」ON ＋ 本人の許可 ＋ 出勤中 で使えます（本人のマイページのナビに「レジ」が出るのは、操作端末が「自分のスマホからも」のときだけ）</span>
+                  <Link href="/master/cast-comp/register" style={{ color: "var(--champ)", fontSize: 14 }}>スタッフ・システム › 権限・情報管理 › キャスト会計の許可 で許可</Link>
+                  <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)", marginTop: 4 }}>店の「キャストのレジ使用」ON ＋ 本人の許可 ＋ 出勤中 で使えます（本人のマイページのナビに「レジ」が出るのは、操作端末が「自分のスマホからも」のときだけ）</span>
                 </span>
               </div>
               {/* ★v3.1 K36（C1）: 説明文をモックの2カード語彙「本人レコード／NOXログインアカウント」へ寄せる（構造は現行の行形式のまま） */}
-              <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
+              <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
                 <strong style={{ color: "var(--v2-text)" }}>本人レコード</strong>（源氏名・所属・待遇・写真など店舗で管理する人物情報）と
                 <strong style={{ color: "var(--v2-text)" }}>NOXログインアカウント</strong>（本人がマイページで出勤・報酬を確認するためのログイン）は別管理です。
                 ログインは必要な人だけ発行します。招待するとマイページが使えます。PIN は店の端末（タブレット）での打刻に使い、画面にも記録にも残りません。
@@ -1715,7 +1715,7 @@ export default function CastsBoard({
             <CastAvatar name={selTrial.name} size={64} />
             <div>
               <div style={{ fontSize: 18, fontWeight: 700, color: "var(--v2-text)" }}>{selTrial.name}</div>
-              <div style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>
+              <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>
                 体入 {selTrial.trial_date ?? "—"}・{selTrial.tier ?? "—"}・{ageOf(selTrial.birthday)}
               </div>
             </div>
@@ -1776,7 +1776,7 @@ export default function CastsBoard({
                     <p style={{ ...t.sub, margin: 0 }}>発行した初期パスワードは次の画面で一度だけ表示されます。</p>
                   </div>
                 ) : (
-                  <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 10px" }}>
+                  <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
                     新しいパスワードを発行します（現在のパスワードは使えなくなります）。新パスワードは次の画面で一度だけ表示されます。
                   </p>
                 )}
@@ -1804,7 +1804,7 @@ export default function CastsBoard({
             ) : (
               <>
                 <h2 style={secTitle}>既存アカウントに結線しました</h2>
-                <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 10px" }}>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
                   {invResult.login_email} は登録済みのため、既存のログイン情報のまま結線しました（パスワードの再発行はありません）。
                 </p>
                 <div className="nox-actions" style={{ display: "flex" }}>
@@ -1821,7 +1821,7 @@ export default function CastsBoard({
             {!pinDone ? (
               <>
                 <h2 style={secTitle}>{pinTarget.name} の店の端末の PIN</h2>{/* ★便 M5 M-45 */}
-                <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 10px" }}>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
                   店の端末（タブレット）で打刻するときの数字（{PIN_DIGITS_LABEL}）です。{/* ★M-179 */}
                   設定し直すと失敗カウント・ロックもリセットされます。
                 </p>
@@ -1839,7 +1839,7 @@ export default function CastsBoard({
                     style={{ ...t.input, width: 120, letterSpacing: 6, fontSize: 18, textAlign: "center" }} />
                 </label>
                 {pinVal.length >= 4 && pinConfirm.length >= 4 && pinVal !== pinConfirm && (
-                  <p style={{ fontSize: 12, color: "var(--bad)", margin: "6px 0 0" }}>確認用の PIN が一致しません</p>
+                  <p style={{ fontSize: 14, color: "var(--bad)", margin: "6px 0 0" }}>確認用の PIN が一致しません</p>
                 )}
                 {pinErr && <Message kind="error" style={{ margin: "8px 0 0" }}>{pinErr}</Message>}
                 <div className="nox-actions" style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -1852,7 +1852,7 @@ export default function CastsBoard({
             ) : (
               <>
                 <h2 style={secTitle}>PIN を設定しました</h2>
-                <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 10px" }}>
+                <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
                   {pinTarget.name} さんに PIN を口頭で伝えてください（画面・記録には残りません）。
                 </p>
                 <div className="nox-actions" style={{ display: "flex" }}>

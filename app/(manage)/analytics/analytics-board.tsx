@@ -89,7 +89,7 @@ const yen = (n: number) => "¥" + n.toLocaleString();
 // 段A2: 日別バーの土日ハイライト用（曜日ラベル）
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 // 段0R 第2陣: 見出しは nox-panel > h3（白）へ統一したので t.cardTitle 由来の secTitle は撤去。
-const noneP: React.CSSProperties = { fontSize: 13, color: "var(--sub)" };
+const noneP: React.CSSProperties = { fontSize: 14, color: "var(--sub)" };
 // E8-6: 集計経路が未提供の区画に出す製品文言（内部用語を画面に出さない＝E8-3 の教訓）。
 //   後半（mig0096）で主要区画は実装済み＝残りはキャスト詳細の延長率/杯数（cast 軸の集計が未提供）のみ。
 const COMING = "集計機能の提供開始後に表示されます。";
@@ -629,24 +629,24 @@ export default function AnalyticsBoard({
         {castSel && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, marginBottom: 12 }}>
             <div style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px" }}>
-              <div style={{ fontSize: 11, color: "var(--sub)" }}>客単価（按分）</div>
+              <div style={{ fontSize: 14, color: "var(--sub)" }}>客単価（按分）</div>
               <div className="num" style={{ fontSize: 17, fontWeight: 700 }}>
                 {selSalesRow && selNomCount > 0 ? yen(Math.round(selSalesRow.sales / selNomCount)) : "—"}
               </div>
-              <div style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>按分売上 ÷ 指名伝票数</div>
+              <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>按分売上 ÷ 指名伝票数</div>
             </div>
             <div style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px" }}>
-              <div style={{ fontSize: 11, color: "var(--sub)" }}>出勤</div>
+              <div style={{ fontSize: 14, color: "var(--sub)" }}>出勤</div>
               <div className="num" style={{ fontSize: 17, fontWeight: 700 }}>{attDays === null ? "—" : `${attDays}日`}</div>
-              <div style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>出勤・同伴・遅刻の日数</div>
+              <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>出勤・同伴・遅刻の日数</div>
             </div>
             <div style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px" }}>
-              <div style={{ fontSize: 11, color: "var(--sub)" }}>延長率</div>
-              <div style={{ fontSize: 12, color: "var(--v2-muted)", marginTop: 4 }}>{COMING}</div>
+              <div style={{ fontSize: 14, color: "var(--sub)" }}>延長率</div>
+              <div style={{ fontSize: 14, color: "var(--v2-muted)", marginTop: 4 }}>{COMING}</div>
             </div>
             <div style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px" }}>
-              <div style={{ fontSize: 11, color: "var(--sub)" }}>ドリンク杯数</div>
-              <div style={{ fontSize: 12, color: "var(--v2-muted)", marginTop: 4 }}>{COMING}</div>
+              <div style={{ fontSize: 14, color: "var(--sub)" }}>ドリンク杯数</div>
+              <div style={{ fontSize: 14, color: "var(--v2-muted)", marginTop: 4 }}>{COMING}</div>
             </div>
           </div>
         )}
@@ -682,7 +682,7 @@ export default function AnalyticsBoard({
           </div>
         )}
         {castSel && !custErr && (
-          noCustNote && <p style={{ fontSize: 11, color: (noCust ?? 0) > 0 ? "var(--gold2)" : "var(--sub)", margin: "8px 0 0" }} data-no-cust-nom={noCust ?? ""}>{noCustNote}</p>
+          noCustNote && <p style={{ fontSize: 14, color: (noCust ?? 0) > 0 ? "var(--gold2)" : "var(--sub)", margin: "8px 0 0" }} data-no-cust-nom={noCust ?? ""}>{noCustNote}</p>
         )}
     </div>
   );
@@ -727,20 +727,20 @@ export default function AnalyticsBoard({
         )}
         {/* E8-6 #17: 全店合算（owner のみ・時間帯/カテゴリ/リテンションの3区画にのみ効く） */}
         {isOwner && stores.length > 1 && (
-          <label style={{ fontSize: 12, color: "var(--sub)", display: "flex", alignItems: "center", gap: 4 }}>
+          <label style={{ fontSize: 14, color: "var(--sub)", display: "flex", alignItems: "center", gap: 4 }}>
             <input type="checkbox" checked={allStores} onChange={(e) => setAllStores(e.target.checked)} />
             {/* ★DP2-② 裁定（2026-08-21）: 見出し3語の製品文言化に合わせて語彙を揃えた
                 （旧「リテンション」がこの行にだけ残り画面内で食い違っていた）。 */}
             全店舗で集計（時間帯別・カテゴリ別・商品売上・注目ポイントの売上と指名料・再来店）{/* ★食い違い 305: カテゴリの結果から作る 2 つの節も全店になる */}
           </label>
         )}
-        <span className="num" style={{ marginLeft: "auto", fontSize: 12, color: "var(--sub)" }}>
+        <span className="num" style={{ marginLeft: "auto", fontSize: 14, color: "var(--sub)" }}>
           {period}・締め済み {daily.length}日分
         </span>
       </div>
       {/* ★裁定161（v2.1 A7）: 集計前提の注記3行＋速報導線（モックの4行のうち「人件費: 給与未確定分は概算」は
           現行が未確定＝「—」のため A19 実装後。導線先は既存の日報タブ＝集計は不変）。 */}
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", fontSize: 11, color: "var(--v2-muted)", margin: "0 0 10px" }}>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", fontSize: 14, color: "var(--v2-muted)", margin: "0 0 10px" }}>
         <span>集計: 締め済み営業日のみ</span>
         <span>売上: 会計確定額</span>
         <span>比較: 前月同期は同じ締め済み日数・前月比と前年同月比は月全体</span>{/* ★食い違い 308 */}
@@ -791,7 +791,7 @@ export default function AnalyticsBoard({
           <div className="sub" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <span className="num">{target === null || target <= 0 ? "目標を設定すると進捗を表示" : `目標 ${yen(target)}`}</span>
             <button
-              style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 10.5 }}
+              style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 14 }}
               onClick={() => { setTgtInput(target === null || target <= 0 ? "" : String(target)); setTgtMsg(null); setTgtOpen(true); }}
             >設定</button>
           </div>
@@ -870,7 +870,7 @@ export default function AnalyticsBoard({
                     <span className="v num">{yen(x.v)}</span>
                   </div>
                 ))}
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               {/* ★下書き 12/8（食い違い 304 案 A）: 前「※日報が持つ内訳はドリンク・ボトルのみのため、…」＝日報の drink_sales にボトルは入らない */}
               ※日報が持つ内訳はドリンク・シャンパンのみのため、それ以外（ボトル・フード等を含む）は「その他」にまとめています。
             </p>
@@ -888,7 +888,7 @@ export default function AnalyticsBoard({
                   const pct = catSums.total > 0 ? Math.round((v / catSums.total) * 1000) / 10 : 0;
                   const catMax = Math.max(1, ...CATEGORY_ORDER.map((x) => catSums.cats[x]));
                   return (
-                    <div key={k} style={{ display: "flex", alignItems: "center", gap: 10, padding: "3px 0", fontSize: 12.5 }}>
+                    <div key={k} style={{ display: "flex", alignItems: "center", gap: 10, padding: "3px 0", fontSize: 14 }}>
                       <span style={{ width: 92, flexShrink: 0, color: "var(--sub)" }}>{CATEGORY_LABEL[k]}</span>
                       <div style={{ flex: 1, height: 8, borderRadius: 4, background: "var(--line2)", overflow: "hidden" }}>
                         <div style={{ width: `${Math.round((v / catMax) * 100)}%`, height: "100%", background: "var(--gold)" }} />
@@ -899,12 +899,12 @@ export default function AnalyticsBoard({
                 })}
                 {/* ★便 P173（裁定391）: 売上内訳の 2 分類（レジの小計 2 行・日報の set_ext_nom／products と同じ境目） */}
                 {(() => { const tc = twoClassOf(catSums); return (
-                  <div data-two-class="1" style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8, fontSize: 12.5 }}>
+                  <div data-two-class="1" style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8, fontSize: 14 }}>
                     <span>セット・延長・指名 <b className="num">{yen(tc.upper)}</b></span>
                     <span>商品 <b className="num">{yen(tc.products)}</b></span>
                   </div>
                 ); })()}
-                <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+                <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
                   ※会計済み伝票の明細合計（サービス料・丸め前）＝締め済み日報の売上とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サービス料・丸め前ではありません）。` : ""}
                   値引き {yen(catSums.discount)} は別掲（5分類に含めていません）。
                   指名・その他のうち指名料は 本{yen(catSums.nomFee.hon)}・場内{yen(catSums.nomFee.jonai)}・同伴{yen(catSums.nomFee.dohan)}。
@@ -935,7 +935,7 @@ export default function AnalyticsBoard({
                 </div>
               );
             })()}
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>明細ベース（サ料前・丸め前）。上の売上（決済ベース）とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サ料前・丸め前ではありません）。` : ""}</p>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>明細ベース（サ料前・丸め前）。上の売上（決済ベース）とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サ料前・丸め前ではありません）。` : ""}</p>
           </section>
 
           {/* ★B4-4（DP-R 監査の欠落解消）: モック nox-analytics-dashboard の「注目ポイント」カード。
@@ -965,14 +965,14 @@ export default function AnalyticsBoard({
                   <div className="nox-listrow nox-hlrow" data-hl="top">
                     <span className="hd">
                       いちばん大きい売上
-                      <span style={{ display: "block", fontSize: 10.5, color: "var(--v2-muted)" }}>5分類のうち構成比が最大のもの</span>
+                      <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>5分類のうち構成比が最大のもの</span>
                     </span>
                     <span className="val"><b className="nm">{CATEGORY_LABEL[top[0]]}</b><b className="num amt">{yen(top[1])}</b><span className="num pc">{pct}%</span></span>
                   </div>
                   <div className="nox-listrow nox-hlrow" data-hl="nom">
                     <span className="hd">
                       指名料の合計
-                      <span style={{ display: "block", fontSize: 10.5, color: "var(--v2-muted)" }}>
+                      <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>
                         本 {yen(catSums.nomFee.hon)} ／ 場内 {yen(catSums.nomFee.jonai)} ／ 同伴 {yen(catSums.nomFee.dohan)}
                       </span>
                     </span>
@@ -981,14 +981,14 @@ export default function AnalyticsBoard({
                   <div className="nox-listrow nox-hlrow" data-hl="risk">
                     <span className="hd">
                       しばらく来ていないお客様
-                      <span style={{ display: "block", fontSize: 10.5, color: "var(--v2-muted)" }}>30日以上・60日以上の合計（顧客ビューに内訳）</span>
+                      <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>30日以上・60日以上の合計（顧客ビューに内訳）</span>
                     </span>
                     <span className="val"><b className="num amt" style={risk > 0 ? { color: "var(--bad)" } : undefined}>
                       {custSummary === null ? "—" : `${risk}名`}
                     </b>
                     <button style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setView("customers")}>顧客を見る</button></span>
                   </div>
-                  <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
+                  <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
                     ここに出しているのは<b>同じ画面の数字の言い換え</b>です。
                   </p>
                 </>
@@ -1053,7 +1053,7 @@ export default function AnalyticsBoard({
                   );
                 })}
               </div>
-              <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0" }}>
+              <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>
                 金＝当月・グレー＝前月の同じ日付（前月に締めが無い日は前月側 0）。
               </p>
             </>
@@ -1066,9 +1066,9 @@ export default function AnalyticsBoard({
                 {trendMonths.map((m) => (
                   <div key={m.month} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
                     title={`${m.month}・${yen(m.sales)}・締め済み ${m.days}日分`}>
-                    <span className="num" style={{ fontSize: 11 }}>{yen(m.sales)}</span>
+                    <span className="num" style={{ fontSize: 14 }}>{yen(m.sales)}</span>
                     <div style={{ width: 42, borderRadius: "3px 3px 0 0", background: m.month === period ? "var(--gold)" : "var(--line2)", height: Math.max(3, Math.round((m.sales / trendMonthMax) * 118)) }} />
-                    <span className="num" style={{ fontSize: 11, color: "var(--sub)" }}>{m.month.slice(2).replace("-", "/")}</span>
+                    <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{m.month.slice(2).replace("-", "/")}</span>
                   </div>
                 ))}
               </div>
@@ -1110,7 +1110,7 @@ export default function AnalyticsBoard({
                   </div>
                 </div>
               )}
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               ※締め済み日報の集計。カードは手数料前のグロス、売掛は当月発生分です。
             </p>
           </section>
@@ -1125,7 +1125,7 @@ export default function AnalyticsBoard({
             <div className="nox-srow"><span>売掛 当月発生</span><span className="v num">{yen(sum(daily, (r) => r.uri))}</span></div>
             <div className="nox-srow"><span>売掛 当月回収</span><span className="v num">{yen(arCollected)}</span></div>
             <div className="nox-srow"><span>売掛 未回収残高（全期間）</span><span className="v num">{yen(arOpen)}</span></div>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               ※手数料は各営業日の締めの時点の率で計算した合計。回収は入金記録（当月）・残高は給与天引き分を除いた未回収の合計です。
             </p>
           </section>
@@ -1144,11 +1144,11 @@ export default function AnalyticsBoard({
                 <div key={h.hour} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}
                   title={`${h.hour}時台・${yen(h.sales)}・${h.checks}組`}>
                   <div style={{ width: 26, borderRadius: "3px 3px 0 0", background: "var(--gold)", height: Math.max(3, Math.round((h.sales / hourMax) * 100)) }} />
-                  <span className="num" style={{ fontSize: 10.5, color: "var(--sub)" }}>{h.hour}時</span>
+                  <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{h.hour}時</span>
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>
               ※開卓時刻（時計時刻）ベースの卓合計（サ料込・丸め後）。
               平均滞在 {avgStay === null ? "—" : `${avgStay}分`}（会計済み {stayCnt}組）。
             </p>
@@ -1169,11 +1169,11 @@ export default function AnalyticsBoard({
               <div style={{ display: "grid", gridTemplateColumns: "26px repeat(24, 22px)", gap: 2, alignItems: "center" }}>
                 <span />
                 {Array.from({ length: 24 }, (_, h) => (
-                  <span key={h} className="num" style={{ fontSize: 9.5, color: "var(--sub)", textAlign: "center" }}>{h}</span>
+                  <span key={h} className="num" style={{ fontSize: 14, color: "var(--sub)", textAlign: "center" }}>{h}</span>
                 ))}
                 {DOW.map((label, d) => (
                   <Fragment key={`r${d}`}>{/* ★#81: map 直下の Fragment に key（曜日行） */}
-                    <span key={`l${d}`} style={{ fontSize: 11, color: d === 0 ? "var(--bad)" : d === 6 ? "var(--champ)" : "var(--sub)" }}>{label}</span>
+                    <span key={`l${d}`} style={{ fontSize: 14, color: d === 0 ? "var(--bad)" : d === 6 ? "var(--champ)" : "var(--sub)" }}>{label}</span>
                     {Array.from({ length: 24 }, (_, h) => {
                       const v = heat.get(`${d}-${h}`) ?? 0;
                       const alpha = v > 0 ? 0.15 + 0.85 * (v / heatMax) : 0;
@@ -1189,7 +1189,7 @@ export default function AnalyticsBoard({
                 ))}
               </div>
             </div>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               ※濃いほど売上が大きい時間帯（開卓時刻ベース・曜日は営業日の曜日＝深夜帯は前営業日側）。
             </p>
           </>
@@ -1244,12 +1244,12 @@ export default function AnalyticsBoard({
             </div>
           );
         })}
-        <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>
           {/* ★下書き 12/8（食い違い 290）: 前「※卓合計（サ料込・丸め後）を在席指名の重みで按分した金額ベース。」＝手数料の除外と等分の設定が抜けていた */}
           ※卓合計（サ料込・丸め後・お客様負担の手数料を除く）を在席指名の重みで按分した金額ベース（店の設定が「指名した全員で等分」なら本指名・場内の人で等分）。構成%は按分売上内の割合。
           報酬率＝確定給与（源泉前）÷ 按分売上で、給与確定月のみ表示します。
         </p>
-        {salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="contrib">{SALES_DUE_NOTE}</p>}{/* ★287 */}
+        {salesSubtotal && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="contrib">{SALES_DUE_NOTE}</p>}{/* ★287 */}
       </section>
 
       <section className="nox-panel">
@@ -1314,7 +1314,7 @@ export default function AnalyticsBoard({
           </table>
           </div>
         )}
-        <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>
           {rankAxis === "nom"
             ? "※伝票単位の指名回数（金額とは別軸＝売上貢献の件数と一致しないことがあります）。"
             : salesSubtotal ? SALES_AXIS_NOTE_SUBTOTAL_STORE /* ★287: 小計の店では「給与と同じ」と言わない */
@@ -1360,8 +1360,8 @@ export default function AnalyticsBoard({
             </table>
             </div>
             {castRows.length === 0 && <p style={noneP}>{castQ ? "該当するキャストがいません。" : "在籍のキャストがいません。"}</p>}
-            <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>見出しを押すと並べ替え（もう一度で逆順）。報酬＝確定した給与の総支給（未確定の月は「—」）・報酬率＝報酬 ÷ 売上（按分）。</p>
-            {salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="casts">{SALES_DUE_NOTE}</p>}{/* ★287 */}
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>見出しを押すと並べ替え（もう一度で逆順）。報酬＝確定した給与の総支給（未確定の月は「—」）・報酬率＝報酬 ÷ 売上（按分）。</p>
+            {salesSubtotal && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="casts">{SALES_DUE_NOTE}</p>}{/* ★287 */}
           </div>
           <aside className="nox-ana-side" data-cast-side="1">{castSel ? castDetail : <p style={noneP}>表の行を押すと、そのキャストがこの月に指名された客の一覧を表示します。</p>}</aside>
         </div>
@@ -1383,15 +1383,15 @@ export default function AnalyticsBoard({
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
               {segs.map((s) => (
                 <div key={s.k} style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px" }}>
-                  <div style={{ fontSize: 11, color: "var(--sub)" }}>{s.k}</div>
-                  <div className="num" style={{ fontSize: 18, fontWeight: 700 }}>{s.rows.length}<small style={{ fontSize: 11 }}>人</small></div>
-                  <div className="num" style={{ fontSize: 10.5, color: "var(--v2-muted)" }}>
+                  <div style={{ fontSize: 14, color: "var(--sub)" }}>{s.k}</div>
+                  <div className="num" style={{ fontSize: 18, fontWeight: 700 }}>{s.rows.length}<small style={{ fontSize: 14 }}>人</small></div>
+                  <div className="num" style={{ fontSize: 14, color: "var(--v2-muted)" }}>
                     累計 {yen(s.rows.reduce((a, r) => a + (r.total_spend ?? 0), 0))}
                   </div>
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               ※判定は顧客一覧と同じ（新規＝来店1回以下・離反リスク＝最終来店からの経過日数）。
               個別の対応は <Link href="/customers" className="nox-link">顧客管理</Link> から。
             </p>
@@ -1434,7 +1434,7 @@ export default function AnalyticsBoard({
                 </tbody>
               </table>
             </div>
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               ※各行＝その月に初来店した客の数と、n ヶ月後にも来店した人数（%は初来店人数比）。
               顧客が紐付いていない伝票は対象外。初来店月は全期間の履歴で判定します。
             </p>
@@ -1457,7 +1457,7 @@ export default function AnalyticsBoard({
             <button style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setTgtOpen(false)}>閉じる</button>
           </div>
           {tgtMsg && <Toast msg={tgtMsg} style={{ margin: "8px 0 0" }} />}
-          <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+          <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
             進捗の分子は締め済み日報の売上（KPI と同じ）。空欄で保存すると目標を外します。
           </p>
         </Modal>

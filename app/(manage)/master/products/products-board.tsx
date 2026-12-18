@@ -67,8 +67,8 @@ function BackCellView({ p }: { p: Product }) {
   const text = backTextOf(p);
   if (text == null) return <span style={{ color: "var(--sub)", opacity: 0.7 }}>—</span>;
   const long = text.length > BACK_TEXT_LONG;
-  if (long && !open) return <button type="button" className="nox-link" aria-expanded={false} onClick={() => setOpen(true)} style={{ fontSize: 12, padding: 0 }}>4段階 ▸</button>;
-  return <span className={p.back_mode === "rate" ? "num" : undefined} style={{ fontSize: 12, whiteSpace: "nowrap", cursor: long ? "pointer" : undefined }} onClick={long ? () => setOpen(false) : undefined}>{text}</span>;
+  if (long && !open) return <button type="button" className="nox-link" aria-expanded={false} onClick={() => setOpen(true)} style={{ fontSize: 14, padding: 0 }}>4段階 ▸</button>;
+  return <span className={p.back_mode === "rate" ? "num" : undefined} style={{ fontSize: 14, whiteSpace: "nowrap", cursor: long ? "pointer" : undefined }} onClick={long ? () => setOpen(false) : undefined}>{text}</span>;
 }
 
 // 純増①（mig0061）在庫セル: バッジ（数値）＋残量バー。バーは reorder_point 比（満位＝発注点×2）で、
@@ -87,7 +87,7 @@ function stockCell(qty: number, reorderPoint: number | null) {
       <span className={`nox-stkbadge${neg ? " neg" : low ? " low" : ""}`} style={t.num}>{qty}</span>
       {reorderPoint !== null && (
         <>
-          <span className="num" style={{ fontSize: 10, color: "var(--sub)", marginLeft: 3 }}>/{reorderPoint}</span>
+          <span className="num" style={{ fontSize: 14, color: "var(--sub)", marginLeft: 3 }}>/{reorderPoint}</span>
           <span className={`nox-stockbar${neg ? " neg" : low ? " low" : ""}`} aria-hidden="true">
             <i style={{ width: `${qty < 0 ? 100 : pct}%` }} />
           </span>
@@ -515,24 +515,24 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
 
         {/* ③ 一覧: 運用で見る情報だけの列（名称・区分・カテゴリ・原価・利益率・価格・在庫・状態）。 */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--sub)" }}>
+          <span style={{ fontSize: 14, color: "var(--sub)" }}>
             {filtered.length > shown.length ? `${shown.length} / ${filtered.length} 件表示中` : `${filtered.length} 件`}
           </span>
           {/* mig0081: 並び替えが効く状態であることを明示する（∧∨ が出る条件は文章で説明しない＝
               「今この並びがレジに出る」という結果だけを伝える）。 */}
           {reorderMode && (
-            <span style={{ fontSize: 11.5, color: "var(--gold2)" }}>
+            <span style={{ fontSize: 14, color: "var(--gold2)" }}>
               この並び順がレジ・店の端末のタイル順になります（∧∨ で変更）
             </span>
           )}
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, cursor: "pointer", marginLeft: "auto" }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 14, cursor: "pointer", marginLeft: "auto" }}>
             <button type="button" role="switch" aria-checked={showInactive} aria-label="無効も表示"
               className={showInactive ? "nox-switch on" : "nox-switch"}
               onClick={() => { setShowInactive((v) => !v); setVisible(PAGE); }}><i /></button>
             無効も表示
           </label>
         </div>
-        {filtered.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 8px" }}>該当する商品がありません。</p>}
+        {filtered.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>該当する商品がありません。</p>}
         {/* ★レーン④a: 1本のテキスト行 → 列テーブル。40件を上から舐めて異常行（利益率など）を
             見つけられる形にする。会計区分（products.type）と表示カテゴリ（product_categories）は
             必ず別列＝裁定F。利益率は原価の隣（原価との関係を示す値なので）。 */}
@@ -584,7 +584,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                       <span className="nox-pt-name">{p.name}</span>
                       {/* 状態列を畳む幅（901〜1180）だけ、無効を名前の隣にバッジで戻す＝情報を消さない */}
                       {!p.is_active && <span className="nox-statebadge nox-pt-inlinestate"><i />無効</span>}
-                      {inDeadCat(p) && <span style={{ ...t.tag, fontSize: 10, marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)", whiteSpace: "nowrap" }} data-product-dead-cat={p.id} title="無効にしたカテゴリの商品です（「未分類」に出ます・並び替えの対象外）">無効のカテゴリ</span>}{/* ★下書き 12/8（食い違い 310）: 無効カテゴリの商品の印 */}
+                      {inDeadCat(p) && <span style={{ ...t.tag, fontSize: 14, marginLeft: 6, color: "var(--sub)", borderColor: "var(--line2)", whiteSpace: "nowrap" }} data-product-dead-cat={p.id} title="無効にしたカテゴリの商品です（「未分類」に出ます・並び替えの対象外）">無効のカテゴリ</span>}{/* ★下書き 12/8（食い違い 310）: 無効カテゴリの商品の印 */}
                       {/* ★#50: 下段のバック設定サブテキストは独立列（col-back）へ昇格＝重複表示しない */}
                     </span>
                   </td>
@@ -601,7 +601,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                     {margin != null ? <span style={t.num}>{margin}%</span> : <span style={{ color: "var(--sub)" }}>—</span>}
                   </td>
                   <td className="col-price" data-label="販売価格">
-                    <span style={{ ...t.num, fontSize: 13.5, fontWeight: 700, color: "var(--champ)", whiteSpace: "nowrap" }}>{yen(p.price)}</span>
+                    <span style={{ ...t.num, fontSize: 14, fontWeight: 700, color: "var(--champ)", whiteSpace: "nowrap" }}>{yen(p.price)}</span>
                   </td>
                   {/* 純増①（mig0061）: 残量バー＝Σdelta と reorder_point のみ（新規取得なし・表示のみ）。 */}
                   <td className="col-stock" data-label="在庫">{p.track_stock === false ? <span style={{ color: "var(--sub)", opacity: 0.7 }} title="在庫を管理しない商品">—</span> : stockCell(stock[p.id] ?? 0, p.reorder_point)}</td>{/* ★X-13-8: 管理なしは「—」（発注点も出さない） */}
@@ -673,7 +673,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
             <strong>入荷を記録</strong>
             <button type="button" className="nox-formmodal-x" onClick={() => setStockTarget(null)} aria-label="閉じる">×</button>
           </div>
-          <p style={{ margin: "0 0 14px", fontSize: 12.5, color: "var(--sub)", lineHeight: 1.7 }}>
+          <p style={{ margin: "0 0 14px", fontSize: 14, color: "var(--sub)", lineHeight: 1.7 }}>
             {stockTarget.name}　現在 <span style={{ ...t.num, color: "var(--ink)", fontWeight: 700 }}>{stock[stockTarget.id] ?? 0}</span>
             <br />増減で記録します（入荷は正の数・返品や破損は負の数）。棚卸しによる置き換えは在庫ページで行います。
           </p>
@@ -745,7 +745,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
 
           {/* 詳細（原価/発注点/バック設定/unit4/本指名pt）＝日常運用では触らない項目をここへ寄せた */}
           <button type="button" onClick={() => setDetailOpen((v) => !v)}
-            style={{ ...btnLight, marginTop: 4, marginBottom: 4, fontSize: 12.5 }}>
+            style={{ ...btnLight, marginTop: 4, marginBottom: 4, fontSize: 14 }}>
             {detailOpen ? "▾ 詳細（原価・発注点・バック）" : "▸ 詳細（原価・発注点・バック）"}
           </button>
           {/* ★E4 群2b: 下の沈み面は手組み inline → 新部品 .nox-inset（gaps G2 の裁定で新設）。
@@ -761,11 +761,11 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                 <div className="nox-field">
                   <span className="lab">在庫を管理する</span>
                   {pId ? (() => { const cur = products.find((x) => x.id === pId); const on = cur?.track_stock !== false; return (
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14 }}>
                       <input type="checkbox" checked={on} disabled={busyId != null || trackBusy} aria-label="在庫を管理する" onChange={(e) => void toggleTrackStock(pId, e.target.checked)} />
                       {on ? "管理する（在庫数・発注点を表示）" : "管理しない（在庫「—」・発注点なし）"}
                     </label>
-                  ); })() : <span style={{ fontSize: 12, color: "var(--sub)" }}>登録後に切り替えられます（新しい商品は「管理しない」で登録）{productDefaultsOfCategory(categories.find((c) => c.id === pCatId)).trackStock ? "。このカテゴリは「管理する」で登録します" : ""}</span>}
+                  ); })() : <span style={{ fontSize: 14, color: "var(--sub)" }}>登録後に切り替えられます（新しい商品は「管理しない」で登録）{productDefaultsOfCategory(categories.find((c) => c.id === pCatId)).trackStock ? "。このカテゴリは「管理する」で登録します" : ""}</span>}
                 </div>
                 {/* 純増①（mig0062）: 発注点。空欄＝しきい無し（在庫バー非表示）＝null 送信 */}
                 <div className="nox-field">
@@ -791,7 +791,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                 </div>
                 {mig0191On() && (/* ★0191 ★2: 場内指名／フリーのときの率を個別に（空欄＝店の割合 kind_back_rate で算出・本指名は上の率） */
                   <div className="nox-field" data-back-by-kind="0191">
-                    <label style={{ fontSize: 13, display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                    <label style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                       <input type="checkbox" checked={pByKind} style={{ width: 18, height: 18 }} onChange={(e) => setPByKind(e.target.checked)} />
                       場内指名／フリーのときは別の率にする
                     </label>
@@ -832,7 +832,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                   ★hon_pt は 0 に強制する（CHECK products_exempt_hon_pt_chk）＝按分ループを通らない商品は
                     本指名ptの分配経路も持たないため、値を持ったまま除外指定すると pt が黙って消える。 */}
               <div className="nox-field">
-                <label style={{ fontSize: 13, display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                <label style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                   <input type="checkbox" checked={pExempt} style={{ width: 18, height: 18 }}
                     onChange={(e) => { setPExempt(e.target.checked); if (e.target.checked) setPHonPt(0); }} />
                   キャストドリンク（按分除外）
@@ -851,15 +851,15 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                  保存ボタンが常に見える。カード自身がスクロール容器（Modal の scroll オプション）。 */}
           <div className="nox-formmodal-foot">
             <div style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", flexWrap: "wrap" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
                 <button type="button" className={`nox-switch ${pActive ? "on" : ""}`} onClick={() => setPActive(!pActive)} aria-pressed={pActive} aria-label="有効"><i /></button>
                 有効
               </span>
               {pId && <button style={btnLight} onClick={() => { setPId(null); setPName(""); setPReorder(""); setPCatId(""); setDetailOpen(false); }}>新規に戻す</button>}
             </div>
-            {costsError && <span style={{ fontSize: 12, color: "var(--bad)", width: "100%" }}>原価を読み込めませんでした。再読込してください</span>}
+            {costsError && <span style={{ fontSize: 14, color: "var(--bad)", width: "100%" }}>原価を読み込めませんでした。再読込してください</span>}
             {/* ★M-146（2026-11-10）: 保存の直前に要約（値段／在庫管理／バック率）を必ず表示 */}
-            <div style={{ width: "100%", fontSize: 12.5, color: "var(--sub)", display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }} data-product-summary="1">
+            <div style={{ width: "100%", fontSize: 14, color: "var(--sub)", display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }} data-product-summary="1">
               <span>値段 <b className="num" style={{ color: "var(--ink)" }}>¥{Number(pPrice || 0).toLocaleString("ja-JP")}</b></span>
               <span>在庫管理 <b style={{ color: "var(--ink)" }}>{pId ? (products.find((x) => x.id === pId)?.track_stock !== false ? "ON" : "OFF") : productDefaultsOfCategory(categories.find((c) => c.id === pCatId)).trackStock ? "ON" : "OFF"}</b></span>
               <span>バック <b className="num" style={{ color: "var(--ink)" }}>{pBackMode === "rate" ? `${pBackValue}%` : pBackMode === "unit4" ? "区分ごとの額" : "—"}</b></span>
@@ -970,7 +970,7 @@ function BulkProductModal({
         <strong>商品を一括登録</strong>
         <button type="button" className="nox-formmodal-x" onClick={onClose} aria-label="閉じる">×</button>
       </div>
-      <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--sub)", lineHeight: 1.7 }}>
+      <p style={{ margin: "0 0 12px", fontSize: 14, color: "var(--sub)", lineHeight: 1.7 }}>
         1行に1商品。列は「<strong>表示カテゴリ, 商品名, 会計区分, 価格, 原価</strong>」（原価は省略可）。
         カンマ区切り・表からの貼り付け（タブ区切り）どちらも使えます。
         会計区分は「ドリンク / シャンパン / ボトル / フード / その他」。カテゴリ空欄は未分類になります。
@@ -990,8 +990,8 @@ function BulkProductModal({
 
       {parsed.errors.length > 0 && (
         <div style={{ ...t.alert, background: "rgba(220,80,80,.10)", maxHeight: 120, overflowY: "auto", margin: "10px 0" }}>
-          {parsed.errors.slice(0, 8).map((e, i) => <div key={i} style={{ fontSize: 12.5, color: "var(--bad)" }}>{e}</div>)}
-          {parsed.errors.length > 8 && <div style={{ fontSize: 12.5, color: "var(--bad)" }}>…ほか {parsed.errors.length - 8} 件</div>}
+          {parsed.errors.slice(0, 8).map((e, i) => <div key={i} style={{ fontSize: 14, color: "var(--bad)" }}>{e}</div>)}
+          {parsed.errors.length > 8 && <div style={{ fontSize: 14, color: "var(--bad)" }}>…ほか {parsed.errors.length - 8} 件</div>}
         </div>
       )}
 
@@ -999,7 +999,7 @@ function BulkProductModal({
       {conflicts.length > 0 && (
         <div style={{ ...t.alert, background: "rgba(220,80,80,.10)", margin: "10px 0" }}>
           {conflicts.map((c) => (
-            <div key={c} style={{ fontSize: 12.5, color: "var(--bad)" }}>
+            <div key={c} style={{ fontSize: 14, color: "var(--bad)" }}>
               停止中のカテゴリ「{c}」と同名です。再有効化するか別名にしてください。
             </div>
           ))}
@@ -1007,7 +1007,7 @@ function BulkProductModal({
       )}
 
       {dups.length > 0 && (
-        <div style={{ ...t.alert, margin: "10px 0", fontSize: 12.5 }}>
+        <div style={{ ...t.alert, margin: "10px 0", fontSize: 14 }}>
           同名の商品があります（登録はブロックしません）:{" "}
           {dups.slice(0, 5).map((d) => `${d.name}（${d.count}件）`).join("・")}
           {dups.length > 5 && ` ほか${dups.length - 5}件`}
@@ -1016,13 +1016,13 @@ function BulkProductModal({
 
       {/* プレビュー: カテゴリごとグループ・新規バッジ・★会計区分ごとの件数サマリ（裁定J） */}
       <div style={{ ...card, padding: "10px 12px", margin: "10px 0 0" }}>
-        <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--sub)", marginBottom: 6 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sub)", marginBottom: 6 }}>
           プレビュー　カテゴリ <span style={t.num}>{parsed.categories.length}</span>・
           商品 <span style={t.num}>{parsed.items.length}</span> 件
           {newCats.size > 0 && <span style={{ marginLeft: 8 }}>（新規カテゴリ {newCats.size} 件）</span>}
         </div>
         {parsed.items.length > 0 && (
-          <div style={{ fontSize: 11.5, color: "var(--sub)", marginBottom: 8 }}>
+          <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 8 }}>
             {(["drink", "champ", "bottle", "food", "other"] as const).map((k) => (
               <span key={k} style={{ marginRight: 12 }}>
                 {BULK_TYPE_LABEL_JA[k]} <span style={{ ...t.num, color: "var(--ink)", fontWeight: 700 }}>{byType[k]}</span>
@@ -1031,19 +1031,19 @@ function BulkProductModal({
           </div>
         )}
         {parsed.items.length === 0 ? (
-          <div style={{ fontSize: 12, color: "var(--v2-muted)" }}>ここに登録内容が表示されます。</div>
+          <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>ここに登録内容が表示されます。</div>
         ) : (
           <div style={{ maxHeight: 200, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
             {groups.map(([cat, list]) => (
               <div key={cat}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700 }}>
                   {cat === "__none" ? <span style={{ color: "var(--sub)" }}>未分類</span> : cat}
                   {cat !== "__none" && newCats.has(cat) && (
-                    <span className="nox-catbadge" style={{ fontSize: 10 }}>新規</span>
+                    <span className="nox-catbadge" style={{ fontSize: 14 }}>新規</span>
                   )}
                   <span style={{ color: "var(--sub)", fontWeight: 400 }}>{list.length}品</span>
                 </div>
-                <div style={{ fontSize: 11.5, color: "var(--sub)", lineHeight: 1.9, paddingLeft: 8 }}>
+                <div style={{ fontSize: 14, color: "var(--sub)", lineHeight: 1.9, paddingLeft: 8 }}>
                   {list.map((i, ix) => (
                     <span key={ix} style={{ marginRight: 10, whiteSpace: "nowrap" }}>
                       {i.name} <span style={t.num}>{yen(i.price)}</span>

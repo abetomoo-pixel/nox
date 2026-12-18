@@ -107,8 +107,10 @@ export default function IncentivePanel({ storeId, casts, initialDate, cutoff }: 
       <Toast msg={msg} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
         <DatePicker value={date} onChange={setDate} ariaLabel="日付" />{/* ★M-82 */}
+        <div data-bonus-mode="1">{/* ★見やすさ 1 の後半（相談役 12/18 09:53 の 3）: 配り方の切り替えを幅に合わせて折り返す＝390 で「プール按分（…）」の字がカードの右で切れていた（字・値・呼び先は同じ） */}
         <SegSelect value={mode} onChange={(v) => setMode(v as "per_head" | "pooled")}
             options={[["per_head", "定額/人（各受給者に同額）"], ["pooled", "プール按分（総額を受給者数で分配）"]] as const} />
+        </div>
         <MoneyInput value={amount} onChange={(v) => setAmount(Number.parseInt(v || "0", 10))} width={130} style={input} ariaLabel="金額" />
         <button style={btnDark} onClick={publish}>発行</button>
       </div>
@@ -122,7 +124,7 @@ export default function IncentivePanel({ storeId, casts, initialDate, cutoff }: 
       </div>
       {/* E8-4: 対象＝全員（null）/ 選択（uuid[]）。選択時はキャストのチェックチップ。 */}
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 4 }} data-actions-exempt="対象の選択（全員／選択＝選択中が青）">
-        <span style={{ fontSize: 12, color: "var(--sub)" }}>対象</span>
+        <span style={{ fontSize: 14, color: "var(--sub)" }}>対象</span>
         <button style={targetAll ? btnDark : btnLight} onClick={() => setTargetAll(true)}>全員</button>
         <button style={!targetAll ? btnDark : btnLight} onClick={() => setTargetAll(false)}>
           選択{!targetAll && picked.size > 0 ? `（${picked.size}名）` : ""}
@@ -141,24 +143,24 @@ export default function IncentivePanel({ storeId, casts, initialDate, cutoff }: 
           })}
         </div>
       )}
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0" }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0" }}>
         受給者＝当日の確定シフトに出勤した cast（遅刻含む・当欠除外）。対象を選択した場合は
         「出勤者のうち選択したキャストのみ」に配分されます（出勤していない対象者は受給しません）。
         確定額は給与確定時に算出。
       </p>
-      {rows.length === 0 && <p style={{ fontSize: 13, color: "var(--sub)" }}>発行済みなし</p>}
+      {rows.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)" }}>発行済みなし</p>}
       {rows.map((r) => (
-        <div key={r.id} className="nox-listrow" style={{ fontSize: 13, flexWrap: "wrap" }}>
+        <div key={r.id} className="nox-listrow" style={{ fontSize: 14, flexWrap: "wrap" }}>
           <span style={{ ...t.num, width: 100 }}>{r.biz_date}</span>
           <span style={{ width: 110 }}>{modeLabel(r.amount_mode)}</span>
           <span style={t.num}>¥{r.amount.toLocaleString()}</span>
           {/* E8-4: 対象と理由の併記（target null=全員・title に選択キャスト名） */}
-          <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}
+          <span style={{ fontSize: 14, color: "var(--v2-muted)" }}
             title={r.target_cast_ids ? r.target_cast_ids.map(castName).join("、") : undefined}>
             {r.target_cast_ids ? `対象${r.target_cast_ids.length}名` : "全員"}
           </span>
           {r.reason && (
-            <span style={{ fontSize: 11.5, color: "var(--v2-muted)", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.reason}>
+            <span style={{ fontSize: 14, color: "var(--v2-muted)", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.reason}>
               {r.reason}
             </span>
           )}

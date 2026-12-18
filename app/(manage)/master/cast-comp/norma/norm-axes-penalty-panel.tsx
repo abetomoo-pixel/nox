@@ -51,8 +51,8 @@ export default function NormAxesPenaltyPanel({ storeId, isOwner, initialAxes, in
       {isOwner ? (
         <>
           <div className="nox-normax-head">
-            <label style={{ fontSize: 13 }}><input type="checkbox" checked={penalty.norm_on} disabled={busy} onChange={(e) => setPenalty({ ...penalty, norm_on: e.target.checked })} style={{ accentColor: "var(--gold)" }} /> 未達の減額を使う</label>
-            <label style={{ fontSize: 13 }}>指名のカウント{" "}
+            <label style={{ fontSize: 14 }}><input type="checkbox" checked={penalty.norm_on} disabled={busy} onChange={(e) => setPenalty({ ...penalty, norm_on: e.target.checked })} style={{ accentColor: "var(--gold)" }} /> 未達の減額を使う</label>
+            <label style={{ fontSize: 14 }}>指名のカウント{" "}
               <SegSelect value={shimeiScope} onChange={(v) => setShimeiScope(v === "hon_jonai" ? "hon_jonai" : "hon")} options={[["hon", "本指名のみ"], ["hon_jonai", "場内+本指名"]] as const} />
             </label>
           </div>
@@ -62,7 +62,7 @@ export default function NormAxesPenaltyPanel({ storeId, isOwner, initialAxes, in
             const amount = axisAmountOf(penalty, ax, mode);
             return (
               <div key={ax} className="nox-normax-row" data-norm-axis-row={ax} data-norm-axis-on={on ? "1" : "0"} data-penalty-mode={on ? mode : undefined}>
-                <label className="nox-normax-ax" style={{ fontSize: 13, fontWeight: 700 }}>
+                <label className="nox-normax-ax" style={{ fontSize: 14, fontWeight: 700 }}>
                   <input type="checkbox" checked={on} disabled={busy} onChange={(e) => setAxes((a) => ({ ...a, [ax]: e.target.checked }))} style={{ accentColor: "var(--gold)" }} aria-label={`${NORM_AXIS_LABEL[ax]}ノルマを採用`} />
                   {" "}{NORM_AXIS_LABEL[ax]}
                 </label>
@@ -87,18 +87,18 @@ export default function NormAxesPenaltyPanel({ storeId, isOwner, initialAxes, in
                     </span>
                   </>
                 ) : (
-                  <span className="nox-normax-off" style={{ fontSize: 12, color: "var(--sub)" }}>{on ? "減額なし（「未達の減額を使う」で有効に）" : "不採用"}</span>
+                  <span className="nox-normax-off" style={{ fontSize: 14, color: "var(--sub)" }}>{on ? "減額なし（「未達の減額を使う」で有効に）" : "不採用"}</span>
                 )}
               </div>
             );
           })}
-          {!exists && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "10px 0 0", textAlign: "center" }}>減額は未設定（既定値・保存で作成）</p>}
+          {!exists && <p style={{ fontSize: 14, color: "var(--sub)", margin: "10px 0 0", textAlign: "center" }}>減額は未設定（既定値・保存で作成）</p>}
           <div className="nox-normax-save nox-actions">{/* ★便 BTN（今回の指摘）: 保存は中央（注記は上の行へ＝ボタンの位置をずらさない） */}
             <button type="button" onClick={() => void save()} disabled={busy} style={{ ...t.btnGold, ...t.btnSm }} data-norm-save="axes">保存</button>
           </div>
         </>
       ) : (
-        <p style={{ fontSize: 12, color: "var(--ink)", margin: 0 }}>
+        <p style={{ fontSize: 14, color: "var(--ink)", margin: 0 }}>
           現在: {NORM_AXES.map((k) => <span key={k}>{NORM_AXIS_LABEL[k]} <strong style={{ color: axes[k] ? "var(--ok)" : "var(--sub)" }}>{axes[k] ? "採用" : "不採用"}</strong>{" ／ "}</span>)}
           {"カウント: "}{shimeiScope === "hon_jonai" ? "場内+本指名" : "本指名のみ"}（切替は管理者のみ）
         </p>

@@ -99,8 +99,8 @@ export default function DeductionPanel({
       {/* 送り方式トグル（owner のみ操作可・manager は現在値のみ） */}
       <section className="nox-cardtop" style={card}>
         <h3 style={h3}>送り方式</h3>
-        <p style={{ fontSize: 13, margin: "4px 0" }}>
-          現在: <strong style={{ color: "var(--champ)" }} data-okuri-mode-now={okuriMode}>{OKURI_MODE_LABEL[okuriMode]}</strong>　<span style={{ fontSize: 12, color: "var(--sub)" }}>{OKURI_MODE_NOTE[okuriMode]}</span>{/* ★裁定414: 4 方式 */}
+        <p style={{ fontSize: 14, margin: "4px 0" }}>
+          現在: <strong style={{ color: "var(--champ)" }} data-okuri-mode-now={okuriMode}>{OKURI_MODE_LABEL[okuriMode]}</strong>　<span style={{ fontSize: 14, color: "var(--sub)" }}>{OKURI_MODE_NOTE[okuriMode]}</span>{/* ★裁定414: 4 方式 */}
         </p>
         {isOwner ? (
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }} data-okuri-4way="1" data-actions-exempt="送りの方式の選択（選択中の方式が青＝状態の表示）">{/* ★裁定414（S-4 ⑤）: 4 択＝実費／定額／店負担／なし（'store'／'none' は P 前は無効＝「適用後に選べます」） */}
@@ -108,29 +108,29 @@ export default function DeductionPanel({
               <button key={m} onClick={() => switchMode(m)} disabled={modeBusy || okuriMode === m || !selectable} style={okuriMode === m ? btnOn : { ...btn, opacity: selectable ? 1 : 0.5 }}
                 title={selectable ? OKURI_MODE_NOTE[m] : OKURI_MODE_PENDING_NOTE} data-okuri-mode-btn={m} data-okuri-pending={selectable ? undefined : "1"}>{OKURI_MODE_LABEL[m]}{selectable ? "" : "（適用後）"}</button>
             ); })}
-            <span style={{ fontSize: 12, color: "var(--sub)" }}>※定額の月額固定控除（控除マスタ）は別物のまま。送りの記録は方式を刻み、実費＝現金支払＋控除／定額＝控除のみ／店負担＝諸経費。</span>
+            <span style={{ fontSize: 14, color: "var(--sub)" }}>※定額の月額固定控除（控除マスタ）は別物のまま。送りの記録は方式を刻み、実費＝現金支払＋控除／定額＝控除のみ／店負担＝諸経費。</span>
           </div>
         ) : (
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>※送り方式の変更は owner のみ可能です。</p>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>※送り方式の変更は owner のみ可能です。</p>
         )}
         {modeMsg && <Toast msg={modeMsg} style={{ margin: "6px 0 0" }} />}
 
         {/* 送りベース額（'none' 以外で表示・owner のみ操作可＝記録金額のプリフィル専用）★裁定414 */}
         {okuriAsks(okuriMode) && (
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line2)" }}>
-            <p style={{ fontSize: 13, margin: "0 0 6px" }}>
+            <p style={{ fontSize: 14, margin: "0 0 6px" }}>
               送りの基本額: <strong style={{ color: "var(--champ)" }}>{okuriBase > 0 ? `${okuriBase.toLocaleString()} 円` : "未設定"}</strong>
-              <span style={{ fontSize: 12, color: "var(--sub)" }} data-okuri-base-note="1">（発行フォームの金額に初期表示・日毎・人毎に発行時変更できます。本人の退勤と店の端末の記録は、この額のままです{okuriMode === "flat" ? "（送りの区分を付けたキャストは区分の額）" : ""}）</span>{/* ★r3 版 7（食い違い 69 の残り ア）: 本人の退勤と店の端末の記録の額＝okuriRecordAmountOf（lib/nox/shift/okuri-self.ts:34〜40）＝定額の店で区分の付いたキャストは区分の額（okuriTiersInEffectOf＝okuri-mode.ts:81〜83）・ほかはこの額。欄は送りの方式が「なし」以外の店に出る（okuriAsks） */}
+              <span style={{ fontSize: 14, color: "var(--sub)" }} data-okuri-base-note="1">（発行フォームの金額に初期表示・日毎・人毎に発行時変更できます。本人の退勤と店の端末の記録は、この額のままです{okuriMode === "flat" ? "（送りの区分を付けたキャストは区分の額）" : ""}）</span>{/* ★r3 版 7（食い違い 69 の残り ア）: 本人の退勤と店の端末の記録の額＝okuriRecordAmountOf（lib/nox/shift/okuri-self.ts:34〜40）＝定額の店で区分の付いたキャストは区分の額（okuriTiersInEffectOf＝okuri-mode.ts:81〜83）・ほかはこの額。欄は送りの方式が「なし」以外の店に出る（okuriAsks） */}
             </p>
             {isOwner ? (
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <input type="number" min={0} step={1} value={baseInput} placeholder="例: 3000"
                   onChange={(e) => setBaseInput(e.target.value)} style={{ ...inp, width: 110 }} />
                 <button onClick={() => void saveBase()} disabled={baseBusy} style={btn}>保存</button>
-                <span style={{ fontSize: 12, color: "var(--sub)" }}>※0 で未設定（プリフィルなし）。</span>
+                <span style={{ fontSize: 14, color: "var(--sub)" }}>※0 で未設定（プリフィルなし）。</span>
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>※送りの基本額の変更は owner のみ可能です。</p>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>※送りの基本額の変更は owner のみ可能です。</p>
             )}
             {baseMsg && <Toast msg={baseMsg} style={{ margin: "6px 0 0" }} />}
           </div>
@@ -141,7 +141,7 @@ export default function DeductionPanel({
       {okuriTiersOn() && okuriMode === "flat" && (
         <section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-okuri-tiers="1">
           <h3 style={h3}>送りの距離区分（定額徴収・最大 {OKURI_FLAT_TIERS_MAX} 段）</h3>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>キャスト詳細の「送り区分」で区分を割り当てると、退勤時の送りはその額が既定になります（当日の金額は発行時に変更できます）。区分なしのキャストは送りの基本額です。</p>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>キャスト詳細の「送り区分」で区分を割り当てると、退勤時の送りはその額が既定になります（当日の金額は発行時に変更できます）。区分なしのキャストは送りの基本額です。</p>
           {isOwner ? (
             <>
               {tiers.map((tr, i) => (
@@ -159,11 +159,11 @@ export default function DeductionPanel({
               {tiersMsg && <Toast msg={tiersMsg} style={{ margin: "6px 0 0" }} />}
             </>
           ) : (
-            <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>{tiers.length ? tiers.map(okuriTierLabelOf).join("／") : "区分なし（送りの基本額）"}　※区分の編集は owner のみ可能です。</p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{tiers.length ? tiers.map(okuriTierLabelOf).join("／") : "区分なし（送りの基本額）"}　※区分の編集は owner のみ可能です。</p>
           )}
         </section>
       )}
-      {!okuriTiersOn() && okuriMode === "flat" && isOwner && <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }} data-okuri-tiers-pending="1">距離区分（最大 3 段）は {OKURI_TIERS_PENDING_NOTE}</p>}
+      {!okuriTiersOn() && okuriMode === "flat" && isOwner && <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }} data-okuri-tiers-pending="1">距離区分（最大 3 段）は {OKURI_TIERS_PENDING_NOTE}</p>}
 
       {/* ★裁定302-1／302-3（2026-09-25・mig0157）: 前借り／送り実費の一括発行＝チェックボックス一覧型（出勤者が上・行ごと金額・共通メモ・1 回の発行＝1 tx）＋当日の発行済み一覧。
           送り実費は送り方式が「実費」のときだけ有効（RPC が二重防御）・ベース額をプリフィル（mig0042） */}
@@ -173,8 +173,8 @@ export default function DeductionPanel({
 }
 
 const card: React.CSSProperties = t.card;
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 8 };
-const lbl: React.CSSProperties = { fontSize: 12, color: "var(--sub)" };
-const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 8 };
+const lbl: React.CSSProperties = { fontSize: 14, color: "var(--sub)" };
+const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btn: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const btnOn: React.CSSProperties = { ...t.btnGold, ...t.btnSm };

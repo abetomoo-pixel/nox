@@ -34,11 +34,11 @@ const MAX_FAIL_OPTIONS = [3, 5, 10] as const;
 const LOCK_MIN_OPTIONS = [5, 10, 15, 30, 60] as const;
 
 const card: React.CSSProperties = t.card;
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
-const sub: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
+const sub: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "0 0 10px" };
 const btn: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const btnOn: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
-const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 
 // set_store_pin_policy のエラー写像（mig0108）
 function policyErrJa(m: string): string {
@@ -199,7 +199,7 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
         <PinOverlapNotice stores={stores} />
         <p style={sub} data-pin-two-kinds="1">操作担当 PIN（管理者・店長・スタッフ＝レジ操作を担当者と紐付ける・ここで設定）と、店の端末の PIN（キャスト＝打刻・レジの本人確認・設定はキャスト詳細 › アカウント）</p>
         <div style={{ overflowX: "auto" }}>
-          <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12 }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
             <thead>
               <tr style={{ textAlign: "left", borderBottom: "1px solid var(--line2)" }}>
                 {["担当者", "役割", "PIN", "失敗", "操作"].map((h) => (
@@ -251,7 +251,7 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
               })}
               {/* ★便 M5 M-45: キャストの行（キオスク PIN＝設定済み／未設定と失敗回数だけ・設定はキャスト詳細）。0192 未適用＝1 行の案内 */}
               {castRows === null ? (
-                <tr data-cast-pin-rows="pending"><td colSpan={5} style={{ padding: 8, color: "var(--sub)", fontSize: 11.5 }}>キャストの店の端末の PIN の状態（設定済み／失敗回数）は準備ができ次第ここに並びます。設定はキャスト詳細 › アカウント。</td></tr>
+                <tr data-cast-pin-rows="pending"><td colSpan={5} style={{ padding: 8, color: "var(--sub)", fontSize: 14 }}>キャストの店の端末の PIN の状態（設定済み／失敗回数）は準備ができ次第ここに並びます。設定はキャスト詳細 › アカウント。</td></tr>
               ) : castRows.map((c) => {
                 const locked = !!c.locked_until && new Date(c.locked_until).getTime() > Date.now();
                 return (
@@ -269,7 +269,7 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
                       {locked && c.locked_until && <small style={{ display: "block", color: "var(--bad)", fontWeight: 700 }}>ロック中 {hhmm(c.locked_until)} まで</small>}
                     </td>
                     <td style={{ padding: 6 }}>
-                      <Link href="/casts" style={{ fontSize: 12, color: "var(--champ)" }}>キャスト詳細で設定</Link>
+                      <Link href="/casts" style={{ fontSize: 14, color: "var(--champ)" }}>キャスト詳細で設定</Link>
                       {locked && <button style={{ ...btn, marginLeft: 6 }} data-pin-unlock={c.cast_id} disabled={busy} onClick={() => void unlockPin("cast", c.cast_id)}>解除</button>}{/* ★0192 M-39（castRows は 0192 適用後だけ並ぶ） */}
                     </td>
                   </tr>
@@ -287,7 +287,7 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
           <h3 style={h3}>PINポリシー</h3>
         </div>
         <p style={sub}>店の端末で PIN を打つときのロック規則（店単位）。レジ端末のログインとスタッフの打刻に効きます。キャストの打刻は 5 回で固定（ロック時間はこの設定）。</p>{/* ★相談役 11/26 夜便 N の N5 b（#12）: kiosk_punch は 5 回固定・staff_punch／kiosk_login は店設定（関数は変えない） */}
-        <div style={{ display: "grid", gap: 8, fontSize: 12 }}>
+        <div style={{ display: "grid", gap: 8, fontSize: 14 }}>
           {stores.length > 1 && (
             <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>店舗</span>
               <select value={polStoreId} onChange={(e) => setPolStoreId(e.target.value)} style={inp}>
@@ -308,11 +308,11 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
               <button style={btnOn} disabled={polBusy || !polStoreId} onClick={() => void savePolicy()}>ポリシーを保存</button>
             </div>
           ) : (
-            <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: 0 }}>変更は管理者のみ行えます（表示のみ）。</p>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>変更は管理者のみ行えます（表示のみ）。</p>
           )}
           {polMsg && <Toast msg={polMsg} style={{ margin: 0 }} />}
         </div>
-        <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+        <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
           PIN の設定は上書きです。設定済みかどうかと失敗回数は左の表で確認できます。
         </p>
       </section>
@@ -335,7 +335,7 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
                 style={{ ...inp, width: 110, fontVariantNumeric: "tabular-nums", letterSpacing: 4 }} />
             </label>
             {newPin.length >= PIN_MIN && confirmPin.length >= PIN_MIN && newPin !== confirmPin && (
-              <p style={{ fontSize: 12, color: "var(--bad)", margin: 0 }}>確認用の PIN が一致しません</p>
+              <p style={{ fontSize: 14, color: "var(--bad)", margin: 0 }}>確認用の PIN が一致しません</p>
             )}
             {modalErr && <Message kind="error" style={{ margin: 0 }}>{modalErr}</Message>}
             <div className="nox-actions" style={{ display: "flex", gap: 8 }}>

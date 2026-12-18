@@ -142,9 +142,9 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
       )}
       <details className="nox-settings-fold" style={{ marginBottom: 12 }} data-settings-fold="line-urls"><summary>詳しい設定（LINE Developers に貼る URL）</summary>{/* ★2026-11-16（C）: 特殊な設定は畳む */}
       <div className="nox-inset" style={{ padding: "10px 12px", marginTop: 8, display: "grid", gap: 6 }} data-line-urls="1">
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 800, color: "var(--champ)" }}>LINE Developers に貼る URL（店ごとにチャネルを 2 つ＝Messaging API と LINE ログイン）</p>
+        <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "var(--champ)" }}>LINE Developers に貼る URL（店ごとにチャネルを 2 つ＝Messaging API と LINE ログイン）</p>
         <LineUrls origin={origin} storeId={storeId} />{/* ★2026-11-22（相談役 17:50 の 2-a）: 運営の代行と同じ部品（どこに貼るかを 1 行ずつ） */}
-        <p style={{ margin: 0, fontSize: 11.5, color: "var(--sub)" }}>状態: {lineLoginReadyOf(cfg) ? "ログイン可（チャネル ID・LIFF ID あり）" : "ログイン未設定"}・{lineConfiguredOf(cfg) ? "通知可（アクセストークンあり）" : "通知未設定（アクセストークンなし）"}</p>
+        <p style={{ margin: 0, fontSize: 14, color: "var(--sub)" }}>状態: {lineLoginReadyOf(cfg) ? "ログイン可（チャネル ID・LIFF ID あり）" : "ログイン未設定"}・{lineConfiguredOf(cfg) ? "通知可（アクセストークンあり）" : "通知未設定（アクセストークンなし）"}</p>
       </div>
       </details>
       <div style={{ display: "grid", gap: 10, maxWidth: 560 }} data-line-form="1">
@@ -154,7 +154,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
           </label>
         ))}
         <details data-line-dest-fold="1">{/* ★r3 298: destination は「詳しい設定」に畳む（値が入っている時は見出しに印＝open を値で動かすと、消した時に閉じて打てなくなる） */}
-          <summary style={{ cursor: "pointer", fontSize: 12.5, color: "var(--sub)" }}>詳しい設定（bot の destination）{form.bot_destination ? "（destination が入っています）" : ""}</summary>
+          <summary style={{ cursor: "pointer", fontSize: 14, color: "var(--sub)" }}>詳しい設定（bot の destination）{form.bot_destination ? "（destination が入っています）" : ""}</summary>
           <label style={{ ...row, marginTop: 8 }}><span style={t.fieldLabel}>{LINE_CONFIG_LABEL.bot_destination}<HelpQ spot="line.bot_destination">{LINE_DEST_NOTE}</HelpQ></span>
             <input value={form.bot_destination} onChange={(e) => setForm((f) => ({ ...f, bot_destination: e.target.value }))} style={t.input} maxLength={100} placeholder="U で始まる 33 文字（任意）" data-line-field="bot_destination" />
           </label>
@@ -193,15 +193,15 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
         <div style={{ display: "grid", gap: 4 }}>
           {LINE_NOTIFY_KINDS_SHOWN.map((k) => ( /* ★R2a-4: 催促は出さない */
             <div key={k}>{/* ★下書き 12/8（食い違い 116・相談役 12/8）: 種類の名の下に 1 行の注（括弧を 1 つに） */}
-            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, minHeight: 32 }} data-line-notify-kind={k} data-line-notify-on={notify[k] ? "1" : "0"}>
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, minHeight: 32 }} data-line-notify-kind={k} data-line-notify-on={notify[k] ? "1" : "0"}>
               <input type="checkbox" checked={notify[k]} disabled={!notifyEditable || busy} onChange={(e) => setNotify((n) => ({ ...n, [k]: e.target.checked }))} aria-label={LINE_NOTIFY_LABEL[k]} />{LINE_NOTIFY_LABEL[k]}{LINE_NOTIFY_DEFAULT[k] ? "（既定 ON）" : "（既定 OFF）"}
             </label>
-            {LINE_NOTIFY_NOTE[k] && <p style={{ ...t.sub, margin: "0 0 0 28px", fontSize: 12 }} data-line-notify-note={k}>{LINE_NOTIFY_NOTE[k]}</p>}
+            {LINE_NOTIFY_NOTE[k] && <p style={{ ...t.sub, margin: "0 0 0 28px", fontSize: 14 }} data-line-notify-note={k}>{LINE_NOTIFY_NOTE[k]}</p>}
             </div>
           ))}
         </div>
         {notifyEditable
-          ? <div className="nox-actions nox-settings-save nox-settings-save--inline" data-settings-save="1">{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={busy || !storeId} onClick={() => void saveNotify()} data-line-notify-save="1">{busy ? "保存中…" : "通知の種類を保存"}</button>{notifyDirty && <span style={{ fontSize: 12, fontWeight: 700, color: "var(--warning)", alignSelf: "center" }} role="status" data-line-notify-unsaved="1">まだ保存していません</span>}</div>
+          ? <div className="nox-actions nox-settings-save nox-settings-save--inline" data-settings-save="1">{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={busy || !storeId} onClick={() => void saveNotify()} data-line-notify-save="1">{busy ? "保存中…" : "通知の種類を保存"}</button>{notifyDirty && <span style={{ fontSize: 14, fontWeight: 700, color: "var(--warning)", alignSelf: "center" }} role="status" data-line-notify-unsaved="1">まだ保存していません</span>}</div>
           : <p style={{ ...t.sub, margin: 0, color: "var(--v2-muted)" }}>{isDemo ? "デモ環境では LINE の設定を変更できません。" : !mig0199On() ? LINE_NOTIFY_SAVE_PENDING_NOTE : LINE_NOTIFY_OWNER_NOTE}</p>}
         {outAt("notify")}
       </div>
@@ -212,7 +212,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
           <b className="num">{lineLimitLabelOf(limit)}</b>
           <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy || isDemo} onClick={() => void saveLimit(lineLimitStepOf(limit, 1))} aria-label="1 段上げる">＋</button>
           <input inputMode="numeric" value={limitInput} onChange={(e) => setLimitInput(e.target.value)} style={{ ...t.input, width: 110 }} aria-label="任意の上限" />
-          {isDemo && <span style={{ fontSize: 11.5, color: "var(--sub)" }} data-demo-reason="line-limit">デモでは上限を変えられません（本番の店で使えます）</span>}{/* ★M-139: デモで使えない操作は近くに理由 */}
+          {isDemo && <span style={{ fontSize: 14, color: "var(--sub)" }} data-demo-reason="line-limit">デモでは上限を変えられません（本番の店で使えます）</span>}{/* ★M-139: デモで使えない操作は近くに理由 */}
           {!isDemo && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy} onClick={() => void saveLimit(Number(limitInput))}>この数にする</button>}
         </div>
         {outAt("limit")}
@@ -220,7 +220,7 @@ export default function LineConfigPanel({ stores, isOwner }: { stores: Store[]; 
       <div style={{ marginTop: 16 }} data-line-month={month ? st ?? "normal" : "none"}>
         <span style={t.fieldLabel}>今月の送信数（JST の暦月・sent の宛先数の合計）</span>
         {month ? (<>
-          <p className="num" style={{ margin: "4px 0 0", fontSize: 13 }}>{lineMonthLineOf(month, jm.dayOfMonth, jm.daysInMonth)}</p>
+          <p className="num" style={{ margin: "4px 0 0", fontSize: 14 }}>{lineMonthLineOf(month, jm.dayOfMonth, jm.daysInMonth)}</p>
           {st && st !== "normal" && <Message kind={st === "over" ? "error" : "warn"}>{lineStatusTextOf(st, month.monthly_limit, month.rejected_429)}</Message>}
           {st === "normal" && month.rejected_429 > 0 && <Message kind="warn">{lineStatusTextOf(st, month.monthly_limit, month.rejected_429)}</Message>}
         </>) : <p style={{ ...t.sub, margin: "4px 0 0" }}>まだ送信はありません。</p>}

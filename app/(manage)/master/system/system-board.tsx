@@ -51,7 +51,7 @@ export default function SystemBoard({ tabs, initialKey = null }: { tabs: SystemT
   }, []);
 
   if (tabs.length === 0) {
-    return <p style={{ fontSize: 12.5, color: "var(--sub)" }}>表示できる設定がありません（権限をご確認ください）。</p>;
+    return <p style={{ fontSize: 14, color: "var(--sub)" }}>表示できる設定がありません（権限をご確認ください）。</p>;
   }
 
   return (

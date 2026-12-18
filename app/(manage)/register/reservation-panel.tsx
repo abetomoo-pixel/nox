@@ -96,12 +96,12 @@ function rpcErrJa(msg: string | undefined): string {
 }
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const secTitle: React.CSSProperties = t.cardTitle;
 const pill = (status: string): React.CSSProperties => ({
-  fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "2px 9px",
+  fontSize: 14, fontWeight: 800, borderRadius: 999, padding: "2px 9px",
   color: STATUS_COLOR[status] ?? "var(--sub)", background: "var(--card2)", border: "1px solid var(--line2)",
   whiteSpace: "nowrap",
 });
@@ -113,7 +113,7 @@ function NomSeg({ value, onChange, emptyLabel }: { value: string; onChange: (v: 
     <span className="nox-seg" style={{ display: "inline-flex", flexWrap: "wrap" }}>
       {opts.map(([v, l]) => (
         <button key={v || "none"} type="button" className={value === v ? "on" : ""}
-          style={{ fontWeight: 700, fontSize: 12, padding: "6px 10px" }}
+          style={{ fontWeight: 700, fontSize: 14, padding: "6px 10px" }}
           onClick={() => onChange(v)}>
           {l}
         </button>
@@ -507,10 +507,10 @@ export default function ReservationPanel({
   const hoursNote = (st: ReturnType<typeof hoursStatusOf>) => {
     if (!st) return null;
     if (st.status === "closed") {
-      return <span style={{ fontSize: 11.5, color: "var(--bad)", fontWeight: 700 }}>この日は定休日です（予約できません）</span>;
+      return <span style={{ fontSize: 14, color: "var(--bad)", fontWeight: 700 }}>この日は定休日です（予約できません）</span>;
     }
     if (st.status === "outside" && st.row) {
-      return <span style={{ fontSize: 11.5, color: "var(--gold2)", fontWeight: 700 }}>営業時間外です（営業 {fmtHoursLabel(st.row)}）</span>;
+      return <span style={{ fontSize: 14, color: "var(--gold2)", fontWeight: 700 }}>営業時間外です（営業 {fmtHoursLabel(st.row)}）</span>;
     }
     return null;
   };
@@ -529,10 +529,10 @@ export default function ReservationPanel({
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                     <span style={t.fieldLabel}>客</span>
-                    <label style={{ fontSize: 12.5, display: "flex", gap: 4, alignItems: "center" }}>
+                    <label style={{ fontSize: 14, display: "flex", gap: 4, alignItems: "center" }}>
                       <input type="radio" checked={!eUseCustomer} onChange={() => setEUseCustomer(false)} /> フリー入力
                     </label>
-                    <label style={{ fontSize: 12.5, display: "flex", gap: 4, alignItems: "center" }}>
+                    <label style={{ fontSize: 14, display: "flex", gap: 4, alignItems: "center" }}>
                       <input type="radio" checked={eUseCustomer} onChange={() => setEUseCustomer(true)} /> 既存客から
                     </label>
                     {eUseCustomer ? (
@@ -559,7 +559,7 @@ export default function ReservationPanel({
                     />
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                    <label style={{ fontSize: 12.5, display: "flex", gap: 5, alignItems: "center", fontWeight: 700 }}>
+                    <label style={{ fontSize: 14, display: "flex", gap: 5, alignItems: "center", fontWeight: 700 }}>
                       <input type="checkbox" checked={eSeatOn}
                         onChange={(ev) => { setESeatOn(ev.target.checked); if (!ev.target.checked) setESeat(""); }} />
                       席を確保する
@@ -581,7 +581,7 @@ export default function ReservationPanel({
                     )}
                   </div>
                   {eSeatOn && eSeat && (
-                    <div style={{ fontSize: 12, color: "var(--sub)" }}>
+                    <div style={{ fontSize: 14, color: "var(--sub)" }}>
                       {seatName(eSeat)} {eDate} の予約枠:{" "}
                       {slotsFor(eSeat, eDate, r.id).length === 0
                         ? "なし（空き）"
@@ -627,7 +627,7 @@ export default function ReservationPanel({
           <div className="nox-rs" style={kpiOverdue > 0 ? undefined : { opacity: 0.75 } /* ★M-139 */} data-rsv-overdue={kpiOverdue}><div className="l">未来店（時刻超過）</div><div className="v num" style={kpiOverdue > 0 ? { color: "var(--bad)" } : undefined}>{kpiOverdue}件</div></div>
         </div>
         {/* 当日の状況（キャパ分母＝seats.length 代用＝E8 裁定 gap#5 の注記どおり） */}
-        <div className="nox-inset" style={{ marginTop: 10, padding: 10, fontSize: 12 }}>
+        <div className="nox-inset" style={{ marginTop: 10, padding: 10, fontSize: 14 }}>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
             <span>来店見込み <span className="num" style={{ color: "var(--v2-text)", fontWeight: 700 }}>{kpiPeople}</span> 名（卓数 {storeSeats.length}）</span>
             <span>卓稼働見込み <span className="num" style={{ color: "var(--v2-text)", fontWeight: 700 }}>{expectSeats.size}</span> / {storeSeats.length} 卓</span>
@@ -661,11 +661,11 @@ export default function ReservationPanel({
                 <span style={{ ...t.tag, color: r.nom_type === "dohan" ? "var(--gold2)" : "var(--sub)", borderColor: "var(--line2)" }}>
                   {r.nom_type === "dohan" ? "同伴" : "来店"}
                 </span>
-                <span style={{ fontWeight: 700, fontSize: 13.5 }}>
+                <span style={{ fontWeight: 700, fontSize: 14 }}>
                   {fmtWhen(r.reserved_at)}・{dispName(r)}{r.party_size != null ? `（${r.party_size}名）` : ""}
                 </span>
                 {custTel(r.customer_id) && (
-                  <span className="num" style={{ fontSize: 12, color: "var(--sub)" }}>{custTel(r.customer_id)}</span>
+                  <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{custTel(r.customer_id)}</span>
                 )}
                 {r.seat_id && (
                   <span style={{ ...pill("booked"), color: "var(--champ)" }}>
@@ -722,7 +722,7 @@ export default function ReservationPanel({
               )}
               {/* E8-1 ⑥: 申し送り（memo）は独立行で目立たせる（モック resnote） */}
               {r.memo && (
-                <div style={{ fontSize: 12, color: "var(--gold2)", marginTop: 3, lineHeight: 1.6 }}>
+                <div style={{ fontSize: 14, color: "var(--gold2)", marginTop: 3, lineHeight: 1.6 }}>
                   申し送り: {r.memo}
                 </div>
               )}
@@ -740,7 +740,7 @@ export default function ReservationPanel({
                     ))}
                   </div>
                   {r.seat_id && openSeats[r.seat_id] && (
-                    <span style={{ fontSize: 11.5, color: "var(--bad)", fontWeight: 700 }}>
+                    <span style={{ fontSize: 14, color: "var(--bad)", fontWeight: 700 }}>
                       予約卓（{seatName(r.seat_id)}）は使用中のため別の卓を選択してください
                     </span>
                   )}
@@ -780,7 +780,7 @@ export default function ReservationPanel({
                             {spDows.map((d) => <button key={d} type="button" style={{ ...t.btnGhost, minWidth: 56 }} disabled={busy} onClick={() => void confirmRsvSpecialOpen(r, d)} data-rsv-special-open-dow={d}>{DOW_JA[d]}曜</button>)}
                           </div>
                           {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（マスタ › 営業時間・定休日 を確かめてください）</div>}
-                          <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 13, cursor: "pointer", color: "var(--sub)", marginTop: 8 }} disabled={busy} onClick={() => setRsvSp({ ...rsvSp, step: "ask" })}>もどる</button>
+                          <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer", color: "var(--sub)", marginTop: 8 }} disabled={busy} onClick={() => setRsvSp({ ...rsvSp, step: "ask" })}>もどる</button>
                         </>
                       )}
                     </div>
@@ -802,7 +802,7 @@ export default function ReservationPanel({
       <div className="nox-rsv-right">
       {wide && editRow && (
         <section className="nox-cardtop" style={card} data-rsv-edit-form={editRow.id}>{/* ★便 SH-UI-c2 C2-20 ①: 一覧の「編集」→右のフォームがその予約の編集に */}
-          <h2 style={secTitle}>予約の編集 <span className="num" style={{ fontSize: 12, color: "var(--sub)", fontWeight: 400 }}>{fmtWhen(editRow.reserved_at)}・{dispName(editRow)}</span></h2>
+          <h2 style={secTitle}>予約の編集 <span className="num" style={{ fontSize: 14, color: "var(--sub)", fontWeight: 400 }}>{fmtWhen(editRow.reserved_at)}・{dispName(editRow)}</span></h2>
           {editBlockOf(editRow)}
         </section>
       )}
@@ -816,10 +816,10 @@ export default function ReservationPanel({
         {hoursNote(fHours) && <div style={{ marginBottom: 8 }}>{hoursNote(fHours)}</div>}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
           <span style={t.fieldLabel}>客</span>
-          <label style={{ fontSize: 12.5, display: "flex", gap: 4, alignItems: "center" }}>
+          <label style={{ fontSize: 14, display: "flex", gap: 4, alignItems: "center" }}>
             <input type="radio" checked={!useCustomer} onChange={() => setUseCustomer(false)} /> フリー入力
           </label>
-          <label style={{ fontSize: 12.5, display: "flex", gap: 4, alignItems: "center" }}>
+          <label style={{ fontSize: 14, display: "flex", gap: 4, alignItems: "center" }}>
             <input type="radio" checked={useCustomer} onChange={() => setUseCustomer(true)} /> 既存客から
           </label>
           {useCustomer ? (
@@ -832,7 +832,7 @@ export default function ReservationPanel({
           )}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
-          <label style={{ fontSize: 12.5, display: "flex", gap: 5, alignItems: "center", fontWeight: 700 }}>
+          <label style={{ fontSize: 14, display: "flex", gap: 5, alignItems: "center", fontWeight: 700 }}>
             <input type="checkbox" checked={fSeatOn}
               onChange={(e) => { setFSeatOn(e.target.checked); if (!e.target.checked) setFSeat(""); }} />
             席を確保する
@@ -850,7 +850,7 @@ export default function ReservationPanel({
           )}
         </div>
         {fSeatOn && fSeat && (
-          <div style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>
+          <div style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px" }}>
             {seatName(fSeat)} {fDate} の予約枠:{" "}
             {slotsFor(fSeat, fDate).length === 0
               ? "なし（空き）"

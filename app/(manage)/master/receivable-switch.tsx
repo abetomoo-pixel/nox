@@ -63,24 +63,24 @@ export default function ReceivableSwitch({ storeId, initialOn, currentPolicy, ca
   const row = (key: string, head: string, body: string, value: boolean, onChange: (v: boolean) => void) => (
     <div data-onoff-row="1" data-ar-row={key} style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
       <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-        <div className="nox-onoff-head" style={{ fontSize: 13, fontWeight: 800 }}>{head}</div>
-        <p className="nox-onoff-body" style={{ fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>{body}</p>
+        <div className="nox-onoff-head" style={{ fontSize: 14, fontWeight: 800 }}>{head}</div>
+        <p className="nox-onoff-body" style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>{body}</p>
       </div>
-      {isOwner ? <OnOffSeg value={value} ariaLabel={head} disabled={busy} onChange={(v) => onChange(v === true)} /> : <span className="num" style={{ fontSize: 13 }}>{value ? "ON" : "OFF"}</span>}
+      {isOwner ? <OnOffSeg value={value} ariaLabel={head} disabled={busy} onChange={(v) => onChange(v === true)} /> : <span className="num" style={{ fontSize: 14 }}>{value ? "ON" : "OFF"}</span>}
     </div>
   );
   return (
     <div>
       <div data-onoff-row="1" data-receivable-switch={on ? "on" : "off"} style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-          <div className="nox-onoff-head" style={{ fontSize: 13, fontWeight: 800 }}>売掛を使う</div>
-          <p className="nox-onoff-body" style={{ fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>
+          <div className="nox-onoff-head" style={{ fontSize: 14, fontWeight: 800 }}>売掛を使う</div>
+          <p className="nox-onoff-body" style={{ fontSize: 14, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>
             {after0298
               ? "ON にすると、レジの支払方法に「売掛」が出ます。OFF の店はサーバ側でも売掛の入金を拒否します（既存の売掛の回収はそのまま行えます）。"
               : <>ON にすると、レジの支払方法に「売掛」が出ます（お客様の売掛だけ＝キャストに負担させません）。OFF の店はサーバ側でも売掛の入金を拒否します（既存の売掛の回収はそのまま行えます）。{currentPolicy === "cast_liability_allowed" ? "この店は「キャストに負担させる」設定です。" : ""}</>}
           </p>
         </div>
-        {isOwner ? <OnOffSeg value={on} ariaLabel="売掛を使う" disabled={busy} onChange={(v) => void switchTo(v === true)} /> : <span className="num" style={{ fontSize: 13 }}>{on ? "ON" : "OFF"}</span>}
+        {isOwner ? <OnOffSeg value={on} ariaLabel="売掛を使う" disabled={busy} onChange={(v) => void switchTo(v === true)} /> : <span className="num" style={{ fontSize: 14 }}>{on ? "ON" : "OFF"}</span>}
       </div>
       {after0298 && on && row("cast", "キャストの給与から天引きできる", `OFF（既定）はお客様の売掛だけです。ON にすると、日報の売掛タブで、本人の同意を得た売掛に「給与天引き」の印を付けられます。${CAST_LIABILITY_CONSENT_NOTE}`, castOn, (v) => void castTo(v))}
       {after0298 && on && castOn && row("cap", AR_CAP_QUARTER_LABEL, AR_CAP_QUARTER_NOTE, cap, (v) => void capTo(v))}
@@ -89,9 +89,9 @@ export default function ReceivableSwitch({ storeId, initialOn, currentPolicy, ca
         <Modal onClose={() => { if (!busy) setConfirm(false); }} variant="dialog" portal>
           <div data-ar-confirm="1" style={{ display: "grid", gap: 12 }}>
             <h3 style={{ margin: 0, fontSize: 15 }}>キャストの給与から天引きできるようにしますか</h3>
-            <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.7 }}>{CAST_LIABILITY_CONFIRM_TEXT}</p>
-            <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.7, color: "var(--sub)" }}>{CAST_LIABILITY_CONSENT_NOTE}</p>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7 }}>{CAST_LIABILITY_CONFIRM_TEXT}</p>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: "var(--sub)" }}>{CAST_LIABILITY_CONSENT_NOTE}</p>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
               <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} data-ar-ack="1" />{CAST_LIABILITY_ACK_LABEL}
             </label>
             <div className="nox-actions" style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>

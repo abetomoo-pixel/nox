@@ -25,7 +25,7 @@ const stepBtn: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", justifyContent: "center",
 };
 const _segBtn = (on: boolean): React.CSSProperties => ({ // ★裁定382: SegmentTabs へ置換（互換で残す・未使用）
-  fontFamily: "inherit", fontWeight: 800, fontSize: 13, padding: "8px 18px", borderRadius: 9, cursor: "pointer",
+  fontFamily: "inherit", fontWeight: 800, fontSize: 14, padding: "8px 18px", borderRadius: 9, cursor: "pointer",
   border: on ? "1px solid var(--primary)" : "1px solid var(--line2)",
   background: on ? "var(--primary-soft)" : "transparent", // ★夜間レーン裁定③: 選択=青soft（旧: 金グラデ）
   color: on ? "var(--primary-hover)" : "var(--sub)",
@@ -66,14 +66,14 @@ export default function TimePricingPanel({ storeId, initial }: { storeId: string
   const minStepper = (value: number, set: (n: number) => void) => (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <button type="button" style={stepBtn} onClick={() => set(Math.max(15, value - 15))}>−</button>
-      <span style={{ ...t.num, minWidth: 58, textAlign: "center", fontSize: 13 }}>{value}分</span>
+      <span style={{ ...t.num, minWidth: 58, textAlign: "center", fontSize: 14 }}>{value}分</span>
       <button type="button" style={stepBtn} onClick={() => set(Math.min(1440, value + 15))}>＋</button>
     </div>
   );
   const feeStepper = (value: number, set: (n: number) => void) => (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <button type="button" style={stepBtn} onClick={() => set(Math.max(0, value - 500))}>−</button>
-      <span style={{ ...t.num, minWidth: 72, textAlign: "center", fontSize: 13 }}>{yen(value)}</span>
+      <span style={{ ...t.num, minWidth: 72, textAlign: "center", fontSize: 14 }}>{yen(value)}</span>
       <button type="button" style={stepBtn} onClick={() => set(value + 500)}>＋</button>
     </div>
   );
@@ -86,7 +86,7 @@ export default function TimePricingPanel({ storeId, initial }: { storeId: string
     <section className="nox-cardtop" style={card}>
       <h2 style={t.cardTitle}>時間料金設定（セット＋延長）</h2>
       <Toast msg={msg} />
-      <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
         次に開く伝票から適用されます（開いている伝票・確定済み日報には遡及しません）。
         自動モードの時間料金は伝票グループ A に付きます（グループ分割の伝票は手動で調整してください）。
       </p>
@@ -101,7 +101,7 @@ export default function TimePricingPanel({ storeId, initial }: { storeId: string
         </FieldStack>
         {/* E8-1b F1: 単位の説明を明文化（実機目視所感＝卓/名の意味が伝わらない） */}
         {/* ★束 E-3 の足し（食い違い 54・0283 の後の動き）: 卓の −＋ は付いた行を動かさない（check_set_people）・合わせるのは行の「人数を直す」（check_line_set_qty）と「＋」の窓の「セットを足す」（check_people_join） */}
-        <p style={{ fontSize: 11.5, color: "var(--sub)", margin: 0, lineHeight: 1.7 }} data-time-per-note="1">
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: 0, lineHeight: 1.7 }} data-time-per-note="1">
           卓単位＝1伝票につきセット・延長を各1つ計上します（人数に関係なく同額）。<br />
           人数単位＝人数 × 料金で計上します。セットは開卓の時の人数、延長は付いた時の人数で付き、あとで卓の人数を変えても、付いた行は動きません。<br />
           人数を合わせるときは、明細の行の「人数を直す」か、卓の「＋」で増やした時に出る「セットを足しますか」で「セットを足す」を選びます。

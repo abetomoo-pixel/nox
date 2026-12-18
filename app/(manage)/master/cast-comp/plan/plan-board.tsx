@@ -141,7 +141,7 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             {/* ★2026-11-16（Agoora 確定 ■7）: プランはボタンの並びで選ぶ（select をやめた）・新しく作る入口は右の「＋報酬プランを追加」だけ・375 でも編集中のプラン名を 1 行で出す */}
             <div style={{ flexBasis: "100%", minWidth: 0 }}>
-              <div style={{ fontSize: 12, color: "var(--sub)", marginBottom: 6 }} data-plan-editing="1">編集中：<b style={{ fontSize: 16, color: "var(--champ)", fontWeight: 900, overflowWrap: "anywhere" }}>{sel ? sel.name : "新しいプラン"}</b>{sel && sel.id === defaultPlanId && <span style={{ marginLeft: 6 }}>（店の既定）</span>}</div>
+              <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 6 }} data-plan-editing="1">編集中：<b style={{ fontSize: 16, color: "var(--champ)", fontWeight: 900, overflowWrap: "anywhere" }}>{sel ? sel.name : "新しいプラン"}</b>{sel && sel.id === defaultPlanId && <span style={{ marginLeft: 6 }}>（店の既定）</span>}</div>
               <div role="radiogroup" aria-label="編集するプラン" style={{ display: "flex", flexWrap: "wrap", gap: 6 }} data-plan-chips="1">
                 {data.plans.map((p) => (
                   <button key={p.id} type="button" role="radio" aria-checked={p.id === selId} onClick={() => setSelId(p.id)} data-plan-chip={p.id}
@@ -159,14 +159,14 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
                   : { borderColor: "var(--line2)", color: "var(--sub)" }}>
                   {sel.is_active ? "有効" : "無効"}
                 </span>
-                <span style={{ fontSize: 12, color: "var(--sub)" }}>適用中 <b className="num" style={{ color: "var(--v2-text)" }}>{headOf(sel.id)}</b>人</span>
+                <span style={{ fontSize: 14, color: "var(--sub)" }}>適用中 <b className="num" style={{ color: "var(--v2-text)" }}>{headOf(sel.id)}</b>人</span>
                 {/* ★裁定343（0170・便 W5-2b）: 判定基準（件数）と対象ランクの印＝sales・全員なら出さない（従来どおり） */}
                 {slideBasisPillOf(slideBasisOf(sel.slide_basis), sel.slide_rank_ids ?? []) && (
                   <span className="nox-stpill" style={{ borderColor: "rgba(201, 162, 74, .45)", color: "var(--champ)" }}>{slideBasisPillOf(slideBasisOf(sel.slide_basis), sel.slide_rank_ids ?? [])}</span>
                 )}
               </>
             ) : (
-              <span style={{ fontSize: 13, fontWeight: 800, color: "var(--champ)" }}>{`新しいプラン（${({ "基本給・保証": "基本・保証", "各種バック": "歩合・バック", "スライド": "スライド・ポイント" } as const)[planCreateSectionOf({ base: tabOn("base"), backs: tabOn("backs"), slides: tabOn("slides") }) ?? "基本給・保証"]}の保存で作成）`/* ★起票65（段ア） */}</span>
+              <span style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)" }}>{`新しいプラン（${({ "基本給・保証": "基本・保証", "各種バック": "歩合・バック", "スライド": "スライド・ポイント" } as const)[planCreateSectionOf({ base: tabOn("base"), backs: tabOn("backs"), slides: tabOn("slides") }) ?? "基本給・保証"]}の保存で作成）`/* ★起票65（段ア） */}</span>
             )}
             {isOwner && (
               <span style={{ display: "inline-flex", gap: 8, marginLeft: "auto" }}>
@@ -184,7 +184,7 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
         <div className="nox-seg nox-segtabs nox-segtabs--grid2" style={{ width: "100%" }} data-segtabs="1">{/* ★便 X13-G W-12 ①: 900px 未満は 2 列×3 段（文字は 1 行で全部見せる・44px 以上） */}{/* ★裁定382（GV-B W-1・372②）: 6 タブ＝48px・金塗り・収まらなければ横スクロール 1 段 */}
           {TABS.filter(([k]) => tabOn(k)).map(([k, label]) => (
             <button key={k} className={tab === k ? "on" : ""}
-              style={{ flex: "1 1 120px", fontWeight: 800, fontSize: 12.5, padding: "8px 6px", borderTop: "1px solid var(--line)", marginTop: -1,
+              style={{ flex: "1 1 120px", fontWeight: 800, fontSize: 14, padding: "8px 6px", borderTop: "1px solid var(--line)", marginTop: -1,
                 boxShadow: tab === k ? "inset 0 -2px 0 var(--primary)" : undefined }}
               data-tab={k} onClick={() => { setTab(k); window.setTimeout(() => { const body = bodyRef.current, head = stickyRef.current; if (!body || !head) return; const y = body.getBoundingClientRect().top + window.scrollY - head.getBoundingClientRect().height; if (window.scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: "auto" }); }, 0); /* ★便 X13-G W-12 ②: 本文の先頭をタブの直下へ */ }}><span className="lg">{label}</span><span className="sm">{TAB_SHORT[k] ?? label}</span></button>
           ))}
@@ -206,7 +206,7 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
           店共通のノルマ設定（採用軸・キャスト別目標・未達の減額）は上段「ノルマ設定（店）」の実ページ（旧＝ここに NormaBoard を搭載）→ リンクで案内 */}
       {isSectionOn(settings, "planTabQuota") && (<div style={{ display: tab === "quota" ? undefined : "none" }} data-quota-link="1">{/* ★裁定269-4: planTabQuota */}
         <div className="nox-cardtop" style={{ ...card, marginBottom: 10 }}>
-          <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>
             採用する軸・キャスト別の目標・未達成時の扱いは店の設定です →{" "}
             <Link href="/master/cast-comp/norma" className="nox-link">ノルマ設定（店）</Link>
           </p>
@@ -235,14 +235,14 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
         <section className="nox-cardtop" style={{ ...card, marginBottom: 10 }}>
           <h2 style={{ ...secTitle, margin: "0 0 6px" }}>プラン概要</h2>
           {!sel ? (
-            <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>プランを選択すると構成を表示</p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>プランを選択すると構成を表示</p>
           ) : (
             <>
-              <p style={{ fontSize: 13, fontWeight: 800, color: "var(--champ)", margin: "0 0 6px" }}>
+              <p style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", margin: "0 0 6px" }}>
                 {sel.name}{!sel.is_active && "（無効）"}
               </p>
               {compSummaryOf(sel, selComps, headOf(sel.id), (settings ?? null) as Record<string, unknown> | null).map((r) => (
-                <div key={r.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12.5, padding: "2px 0" }}>
+                <div key={r.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14, padding: "2px 0" }}>
                   <span style={{ color: "var(--sub)" }}>{r.label}</span>
                   <span className="num">{r.value}</span>
                 </div>
@@ -260,18 +260,18 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
           {/* ★N2（規約 §11・v3.1 逐語＝6タブ分）: 保存済み=Green／未保存=Red／保存対象外=Neutral。
               ノルマ・ボーナス／キャスト割当は行単位で即保存＝未保存は発生しない（保存済み扱い）。 */}
           {([["基本・保証", dirtyCounts.base], ["歩合・バック", dirtyCounts.backs], ["スライド・ポイント", dirtyCounts.slides]] as const).map(([label, n]) => (
-            <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12.5, padding: "2px 0" }}>
+            <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14, padding: "2px 0" }}>
               <span style={{ color: "var(--sub)" }}>{label}</span>
               <span style={{ fontWeight: 800, color: n > 0 ? "var(--danger-ink)" : "var(--ok)" }}>{n > 0 ? `未保存 ${n}件` : "保存済み"}</span>
             </div>
           ))}
           {([["ノルマ・ボーナス", "保存済み", "var(--ok)"], ["シミュレーション", "保存対象外", "var(--sub)"], ["キャスト割当", "保存済み", "var(--ok)"]] as const).map(([label, v, c]) => (
-            <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12.5, padding: "2px 0" }}>
+            <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14, padding: "2px 0" }}>
               <span style={{ color: "var(--sub)" }}>{label}</span>
               <span style={{ fontWeight: 800, color: c }}>{v}</span>
             </div>
           ))}
-          <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "6px 0 0" }}>
+          <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>
             ※ノルマ・ボーナス・自由バック・割当は行単位で即保存（未保存は発生しません）。
           </p>
         </section>

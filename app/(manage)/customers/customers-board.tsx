@@ -66,7 +66,7 @@ type Note = { id: string; body: string; author_user_id: string | null; created_a
 
 const yen = (n: number) => "¥" + n.toLocaleString();
 // 段0R 第2陣: 見出しは nox-panel > h3（白）と nox-hero h1 に寄せたので t.cardTitle 由来の secTitle は撤去。
-const input: React.CSSProperties = { ...t.input, padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, padding: "8px 10px", fontSize: 14 };
 const segBtn = (on: boolean): React.CSSProperties => ({
   ...t.btnGhost, ...t.btnSm,
   ...(on ? { background: "var(--primary-soft)", color: "var(--primary-hover)", border: "1px solid var(--primary)", fontWeight: 800 } : {}), // ★夜間レーン裁定③: 選択=青soft（旧: 金グラデ）
@@ -431,22 +431,22 @@ export default function CustomersBoard({
       {isOwner && (
         <section className="nox-cardtop" style={{ ...t.card, marginBottom: 12 }}>
           <h3 style={{ ...t.cardTitle, margin: "0 0 4px" }}>保持期限到来（匿名化の候補）</h3>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", lineHeight: 1.7 }}>
             最終来店（来店が無ければ登録）から店設定の保持年数を過ぎた顧客。匿名化は各顧客の詳細で行います（理由必須・元に戻せません）。
           </p>
           {anonCands === null ? (
             <Loading />
           ) : anonCands.length === 0 ? (
-            <p style={{ fontSize: 12, color: "var(--sub)", margin: 0 }}>該当する顧客はいません。</p>
+            <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>該当する顧客はいません。</p>
           ) : (
             <div style={{ display: "grid", gap: 6 }}>
               {anonCands.map((c) => (
-                <div key={c.customer_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 13, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
+                <div key={c.customer_id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14, borderBottom: "1px solid var(--line)", padding: "4px 0" }}>
                   <span style={{ fontWeight: 700 }}>{c.name}</span>
-                  <span style={{ fontSize: 11.5, color: "var(--sub)" }}>{stores.find((s) => s.id === c.store_id)?.name ?? "—"}</span>
-                  <span style={{ fontSize: 11.5, color: "var(--sub)" }}>最終来店 <span className="num">{c.last_visit_at ? fmtLastVisit(c.last_visit_at) : "—"}</span></span>
-                  <span style={{ fontSize: 11.5, color: "var(--bad)" }}>保持期限 <span className="num">{c.retention_until}</span></span>
-                  <Link href={`/customers/${c.customer_id}`} className="nox-link" style={{ marginLeft: "auto", fontSize: 12 }}>詳細 ›</Link>
+                  <span style={{ fontSize: 14, color: "var(--sub)" }}>{stores.find((s) => s.id === c.store_id)?.name ?? "—"}</span>
+                  <span style={{ fontSize: 14, color: "var(--sub)" }}>最終来店 <span className="num">{c.last_visit_at ? fmtLastVisit(c.last_visit_at) : "—"}</span></span>
+                  <span style={{ fontSize: 14, color: "var(--bad)" }}>保持期限 <span className="num">{c.retention_until}</span></span>
+                  <Link href={`/customers/${c.customer_id}`} className="nox-link" style={{ marginLeft: "auto", fontSize: 14 }}>詳細 ›</Link>
                 </div>
               ))}
             </div>
@@ -489,13 +489,13 @@ export default function CustomersBoard({
       {/* E8-5 customers#1（T2）: 担当キャスト絞り込み＝チップ（プルダウン新設禁止の規律・client のみ） */}
       {casts.filter((c) => c.is_active && (!storeSel || c.store_id === storeSel)).length > 0 && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "0 0 12px", alignItems: "center" }}>
-          <span style={{ fontSize: 11.5, color: "var(--sub)" }}>担当</span>
+          <span style={{ fontSize: 14, color: "var(--sub)" }}>担当</span>
           {[["", "すべて"], ["free", "フリー"] as const,
             ...casts.filter((c) => c.is_active && (!storeSel || c.store_id === storeSel)).map((c) => [c.id, c.name] as const)]
             .map(([v, label]) => (
             <button key={v || "all"} type="button"
               style={{
-                ...t.btnGhost, ...t.btnSm, padding: "4px 12px", fontSize: 12,
+                ...t.btnGhost, ...t.btnSm, padding: "4px 12px", fontSize: 14,
                 ...(castFilter === v ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface)" } : {}), /* ★#80 */
               }}
               onClick={() => setCastFilter(v as string)}>
@@ -508,7 +508,7 @@ export default function CustomersBoard({
       {/* B-3: 休眠込み＋掘り起こし順＝モックには無いが現行機能なので残置（cast には出さない＝canDormant） */}
       {canDormant && (
         <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, cursor: "pointer" }}>
             <input type="checkbox" checked={incDormant} onChange={(e) => setIncDormant(e.target.checked)} />
             休眠客を含む
           </label>
@@ -592,7 +592,7 @@ export default function CustomersBoard({
           2ペインを1枚の大カードの中に入れる従来の入れ子をやめた（器だけの変更）。 */}
       <div className="nox-custlist" data-cust-list="1">{/* ★裁定364（GV-12・便 GV-A）: 右パネルと下送りは廃止＝一覧は 1 列・詳細はすべての幅でモーダル */}
         <div className="nox-panel">
-            {!err && display.length === 0 && <p style={{ fontSize: 13, color: "var(--v2-muted)", margin: 0 }}>該当する顧客がいません</p>}
+            {!err && display.length === 0 && <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>該当する顧客がいません</p>}
             {pageCust.shown.map((r) => (
               <button
                 key={r.customer_id} id={`crow-${r.customer_id}`}
@@ -607,7 +607,7 @@ export default function CustomersBoard({
                     {/* E8-3 #2: ランクバッジ（VVIP=gold・VIP=gold2・無印は出さない） */}
                     {gradeOf[r.customer_id] && (
                       <span style={{
-                        ...t.tag, fontSize: 9.5, padding: "1px 7px", fontWeight: 800, marginLeft: 4,
+                        ...t.tag, fontSize: 14, padding: "1px 7px", fontWeight: 800, marginLeft: 4,
                         color: gradeOf[r.customer_id] === "vvip" ? "var(--gold)" : "var(--gold2)",
                         borderColor: gradeOf[r.customer_id] === "vvip" ? "rgba(212,175,55,.5)" : "rgba(201,162,74,.45)",
                       }}>{gradeOf[r.customer_id].toUpperCase()}</span>
@@ -632,7 +632,7 @@ export default function CustomersBoard({
               </button>
             ))}
             <LoadMoreBar {...pageCust} testId="customers" />{/* ★便 M5b M-60: 50 件ずつ・「50 / 230 件」・検索と絞り込みは全件に掛けてから */}
-            <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               {display.length}件{tier !== "all" || q ? `（全${rows.length}件）` : ""}・
               {incDormant ? "休眠客を含めて表示中" : "休眠中の顧客は表示されません"}
             </p>
@@ -650,7 +650,7 @@ export default function CustomersBoard({
                     {selRow.name}
                     {dCust?.anonymized_at && <span className="nox-stpill" style={{ color: "var(--bad)" }}>削除済み顧客</span>}{/* ★0155（裁定309-4） */}
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--v2-muted)" }}>
+                  <div style={{ fontSize: 14, color: "var(--v2-muted)" }}>
                     {[dCust?.furigana, `担当：${castName(selRow.cast_id)}`,
                       dCust?.birthday ? `誕生日 ${fmtBirthday(dCust.birthday)}` : null]
                       .filter(Boolean).join(" / ")}
@@ -679,7 +679,7 @@ export default function CustomersBoard({
                 </div>
               </div>
               {/* E8-3 #5: PROFILE グリッド（電話・誕生日・担当・来店傾向）。来店傾向は T4 従属＝E8-6 で実装 */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px", marginTop: 10, fontSize: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px", marginTop: 10, fontSize: 14 }}>
                 {([
                   ["電話", <TelLink key="tel" tel={dCust?.tel} />], // ★裁定381: tel: リンク
                   ["誕生日", dCust?.birthday ? fmtBirthday(dCust.birthday) : "—"],
@@ -687,13 +687,13 @@ export default function CustomersBoard({
                   ["最終来店", selRow.last_visit ? fmtLastVisit(selRow.last_visit) : "—"],
                 ] as const).map(([l, v]) => (
                   <span key={l}>
-                    <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>{l}</span><br />
+                    <span style={{ color: "var(--v2-muted)", fontSize: 14 }}>{l}</span><br />
                     <span style={{ color: "var(--v2-text)", fontWeight: 700 }}>{v}</span>
                   </span>
                 ))}
                 {/* E8-6 customers#5（mig0096 結線）: 直近92日の来店傾向（最多の曜日×時間帯＋平均滞在） */}
                 <span style={{ gridColumn: "1 / -1" }}>
-                  <span style={{ color: "var(--v2-muted)", fontSize: 11 }}>来店傾向（直近3ヶ月）</span><br />
+                  <span style={{ color: "var(--v2-muted)", fontSize: 14 }}>来店傾向（直近3ヶ月）</span><br />
                   <span style={{ color: dTrend ? "var(--v2-text)" : "var(--v2-muted)", fontWeight: dTrend ? 700 : 400 }}>
                     {dTrend ?? "—"}
                   </span>
@@ -703,18 +703,18 @@ export default function CustomersBoard({
               {dCust?.prefs && (
                 <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 10 }}>
                   {dCust.prefs.split(/[、,\s]+/).filter(Boolean).map((p, i) => (
-                    <span key={i} style={{ ...t.tag, fontSize: 10.5, padding: "2px 9px", color: "var(--gold2)" }}>{p}</span>
+                    <span key={i} style={{ ...t.tag, fontSize: 14, padding: "2px 9px", color: "var(--gold2)" }}>{p}</span>
                   ))}
                 </div>
               )}
               {/* E8-3 #2: ランク設定（owner/manager のみ・customer_set_grade 結線） */}
               {isManagerUp && (
                 <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 12 }}>
-                  <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>ランク</span>
+                  <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>ランク</span>
                   {([[null, "無印"], ["vip", "VIP"], ["vvip", "VVIP"]] as const).map(([v, label]) => (
                     <button key={label} type="button"
                       style={{
-                        ...t.btnGhost, ...t.btnSm, padding: "3px 12px", fontSize: 11.5,
+                        ...t.btnGhost, ...t.btnSm, padding: "3px 12px", fontSize: 14,
                         ...((dCust?.grade ?? null) === v ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface2)" } : {}), /* ★#80 */
                       }}
                       onClick={() => void setGrade(v)}>{label}</button>
@@ -726,7 +726,7 @@ export default function CustomersBoard({
               {dtab === "visits" && (<>
               <div className="nox-sect">来店履歴（直近5件）</div>
               {dVisits.length === 0
-                ? <p style={{ fontSize: 12, color: "var(--v2-muted)", margin: 0 }}>来店履歴なし</p>
+                ? <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>来店履歴なし</p>
                 : dVisits.map((v) => (
                     <div key={v.check_id} className="nox-visit">
                       <span className="d num">{fmtLastVisit(v.visited_at)}</span>
@@ -742,7 +742,7 @@ export default function CustomersBoard({
               {dtab === "bottle" && (<>
               <div className="nox-sect">ボトルキープ（{selRow.active_bottles + dBottles.filter((b) => b.status === "pending").length}本{dBottles.some((b) => b.status === "pending") ? `・うち会計前 ${dBottles.filter((b) => b.status === "pending").length}` : ""}）</div>{/* ★食い違い 208 */}
               {dBottles.length === 0
-                ? <p style={{ fontSize: 12, color: "var(--v2-muted)", margin: 0 }}>
+                ? <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>
                     {selRow.active_bottles > 0 ? "明細は表示できません（権限の範囲外）" : "キープなし"}
                   </p>
                 : dBottles.map((b) => {
@@ -757,13 +757,13 @@ export default function CustomersBoard({
                       <span>
                         {(b.product_id && prodName[b.product_id]) || b.note || "（銘柄不明）"}
                         {b.remaining_pct != null && (
-                          <span className="num" style={{ marginLeft: 6, fontSize: 11, color: b.remaining_pct <= 20 ? "var(--bad)" : "var(--v2-muted)" }}>
+                          <span className="num" style={{ marginLeft: 6, fontSize: 14, color: b.remaining_pct <= 20 ? "var(--bad)" : "var(--v2-muted)" }}>
                             残{b.remaining_pct}%
                           </span>
                         )}
-                        {b.shelf_no && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--v2-muted)" }}>棚 {b.shelf_no}</span>}
+                        {b.shelf_no && <span style={{ marginLeft: 6, fontSize: 14, color: "var(--v2-muted)" }}>棚 {b.shelf_no}</span>}
                         {b.expires_on && (
-                          <span className="num" style={{ marginLeft: 6, fontSize: 11, color: expTone ?? undefined, fontWeight: b.expires_on < today ? 800 : 400 }}>
+                          <span className="num" style={{ marginLeft: 6, fontSize: 14, color: expTone ?? undefined, fontWeight: b.expires_on < today ? 800 : 400 }}>
                             期限 {b.expires_on}{b.expires_on < today ? "（超過）" : ""}
                           </span>
                         )}
@@ -774,10 +774,10 @@ export default function CustomersBoard({
                           {b.opened_at ? `（${fmtLastVisit(b.opened_at)}）` : ""}
                         </span>
                         {isManagerUp && b.status === "pending" && (
-                          <span style={{ fontSize: 11, color: "var(--v2-muted)", whiteSpace: "nowrap" }}>会計で保管中になります</span>
+                          <span style={{ fontSize: 14, color: "var(--v2-muted)", whiteSpace: "nowrap" }}>会計で保管中になります</span>
                         )}{/* ★食い違い 208: 会計前の行は編集の窓を開かない（保存すると関数が 'bad status' で断る） */}
                         {isManagerUp && b.status !== "pending" && (
-                          <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "2px 10px", fontSize: 11 }}
+                          <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "2px 10px", fontSize: 14 }}
                             onClick={() => openBtl(b)}>編集</button>
                         )}
                       </span>
@@ -790,7 +790,7 @@ export default function CustomersBoard({
               {/* E8-3 #8: メモ履歴（customer_notes・新しい順・記入者名）。旧 memo は読み取り専用で残置＝移行しない */}
               <div className="nox-sect">メモ履歴（{dNotes.length}件）</div>
               {isManagerUp || dNotes.length > 0 ? null : (
-                <p style={{ fontSize: 12, color: "var(--v2-muted)", margin: 0 }}>メモはありません</p>
+                <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>メモはありません</p>
               )}
               {/* ★0155（裁定309-4）: 匿名化済みはメモ追加不可（入力欄を描画しない） */}
               {dCust?.anonymized_at ? (
@@ -804,16 +804,16 @@ export default function CustomersBoard({
               </div>
               )}
               {dNotes.map((n) => (
-                <div key={n.id} style={{ borderBottom: "1px solid var(--v2-line)", padding: "6px 0", fontSize: 12.5 }}>
+                <div key={n.id} style={{ borderBottom: "1px solid var(--v2-line)", padding: "6px 0", fontSize: 14 }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-                    <span className="num" style={{ fontSize: 11, color: "var(--v2-muted)" }}>
+                    <span className="num" style={{ fontSize: 14, color: "var(--v2-muted)" }}>
                       {new Date(n.created_at).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" })}
                     </span>
-                    <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>
+                    <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>
                       {n.author_user_id ? authorNames[n.author_user_id] ?? "—" : "—"}
                     </span>
                     {isManagerUp && (
-                      <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 10.5, marginLeft: "auto", color: "var(--bad)" }}
+                      <button type="button" style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 14, marginLeft: "auto", color: "var(--bad)" }}
                         onClick={() => void noteRemove(n.id)}>削除</button>
                     )}
                   </div>
@@ -822,7 +822,7 @@ export default function CustomersBoard({
               ))}
               {dCust?.memo && (
                 <div style={{ marginTop: 10 }}>
-                  <span style={{ fontSize: 11, color: "var(--v2-muted)" }}>備考（「編集」の備考から書き換えられます）</span>
+                  <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>備考（「編集」の備考から書き換えられます）</span>
                   <div className="nox-memo">{dCust.memo}</div>
                 </div>
               )}
@@ -841,34 +841,34 @@ export default function CustomersBoard({
           {btlPick && (
             <Modal onClose={() => setBtlPick(null)}>
               <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>ボトル情報の編集</h3>
-              <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
+              <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
                 {(btlPick.product_id && prodName[btlPick.product_id]) || "（銘柄不明）"}
               </p>
               <div style={{ display: "grid", gap: 8 }}>
-                <label style={{ ...t.fieldLabel, fontSize: 12 }}>残量（%・空欄可）{" "}
+                <label style={{ ...t.fieldLabel, fontSize: 14 }}>残量（%・空欄可）{" "}
                   <input type="number" min={0} max={100} value={btlForm.remaining}
                     onChange={(e) => setBtlForm((f) => ({ ...f, remaining: e.target.value }))} style={{ ...input, width: 90 }} />
                 </label>
-                <label style={{ ...t.fieldLabel, fontSize: 12 }}>保管期限（空欄可）{" "}
+                <label style={{ ...t.fieldLabel, fontSize: 14 }}>保管期限（空欄可）{" "}
                   <input type="date" value={btlForm.expires}
                     onChange={(e) => setBtlForm((f) => ({ ...f, expires: e.target.value }))} style={input} />
                 </label>
-                <label style={{ ...t.fieldLabel, fontSize: 12 }}>棚番号（空欄可）{" "}
+                <label style={{ ...t.fieldLabel, fontSize: 14 }}>棚番号（空欄可）{" "}
                   <input value={btlForm.shelf} maxLength={20}
                     onChange={(e) => setBtlForm((f) => ({ ...f, shelf: e.target.value }))} style={{ ...input, width: 120 }} />
                 </label>
                 <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <span style={{ fontSize: 12, color: "var(--sub)" }}>状態</span>
+                  <span style={{ fontSize: 14, color: "var(--sub)" }}>状態</span>
                   {([["active", "保管中"], ["empty", "空"], ["removed", "返却"]] as const).map(([v, label]) => (
                     <button key={v} type="button"
                       style={{
-                        ...t.btnGhost, ...t.btnSm, padding: "3px 12px", fontSize: 11.5,
+                        ...t.btnGhost, ...t.btnSm, padding: "3px 12px", fontSize: 14,
                         ...(btlForm.status === v ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface2)" } : {}), /* ★#80 */
                       }}
                       onClick={() => setBtlForm((f) => ({ ...f, status: v }))}>{label}</button>
                   ))}
                 </div>
-                <label style={{ ...t.fieldLabel, fontSize: 12 }}>メモ{" "}
+                <label style={{ ...t.fieldLabel, fontSize: 14 }}>メモ{" "}
                   <input value={btlForm.note} maxLength={200}
                     onChange={(e) => setBtlForm((f) => ({ ...f, note: e.target.value }))} style={{ ...input, width: 240 }} />
                 </label>

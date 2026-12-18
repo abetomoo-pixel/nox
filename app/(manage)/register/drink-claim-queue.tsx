@@ -116,7 +116,7 @@ export default function DrinkClaimQueue({ storeId }: { storeId?: string } = {}) 
   if (claims.length === 0 && !msg) return null;
 
   const card: React.CSSProperties = t.card;
-  const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "6px 8px", fontSize: 12 };
+  const inp: React.CSSProperties = { ...t.input, width: "auto", padding: "6px 8px", fontSize: 14 };
   const btnGold: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
   const btnGhost: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 
@@ -126,7 +126,7 @@ export default function DrinkClaimQueue({ storeId }: { storeId?: string } = {}) 
         ドリンク申告（承認待ち {claims.length}件）
       </h2>
       {claims.length === 0 && (
-        <p style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>承認待ちの申告はありません。</p>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>承認待ちの申告はありません。</p>
       )}
       {claims.length > 0 && (
       <div className="nox-tablewrap">
@@ -166,7 +166,7 @@ export default function DrinkClaimQueue({ storeId }: { storeId?: string } = {}) 
       </div>
       )}
       {claims.length > 0 && (
-        <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0" }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>
           ※バックは目安です（確定額は承認時にサーバで計算されます）。杯数訂正を入れると、その杯数で承認します。
         </p>
       )}

@@ -29,7 +29,7 @@ type Customer = { id: string; name: string; furigana?: string | null; store_id?:
 type Keep = { id: string; customer_id: string | null; product_id: string; opened_at: string; note: string | null };
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const yen = (n: number) => "¥" + n.toLocaleString();
 
 function errJa(msg: string | undefined): string {
@@ -107,15 +107,15 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
         </button>
       </div>
       <Toast msg={msg} />
-      {customers.length === 0 && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 0" }}>顧客が見えない権限では登録できません</p>}
+      {customers.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>顧客が見えない権限では登録できません</p>}
       {keeps.length > 0 && (
         <div style={{ marginTop: 8 }}>
           {keeps.map((k) => (
-            <div key={k.id} className="nox-listrow" style={{ padding: "5px 0", fontSize: 12.5 }}>
+            <div key={k.id} className="nox-listrow" style={{ padding: "5px 0", fontSize: 14 }}>
               <span style={{ width: 140 }}>{customerName(k.customer_id)}</span>
               <span style={{ flex: 1 }}>{productName(k.product_id)}</span>
               <span style={{ ...t.num, color: "var(--sub)" }}>{bizDateOf(k.opened_at, cutoffHm)}</span>{/* ★12/01 相談役: 開けた日は店の営業日（前は DB の時刻の字＝UTC の頭 10 字） */}
-              {k.note && <span style={{ color: "var(--sub)", fontSize: 11.5 }}>{k.note}</span>}
+              {k.note && <span style={{ color: "var(--sub)", fontSize: 14 }}>{k.note}</span>}
             </div>
           ))}
         </div>

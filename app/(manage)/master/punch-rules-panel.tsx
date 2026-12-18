@@ -19,10 +19,10 @@ import { PUNCH_CONFLICT_TEXT_PUNCH_RULES, punchChoiceConflictOf } from "@/lib/no
 
 type Store = { id: string; name: string };
 const EMPTY: PunchRulesForm = { enforce: false, mode: "gps", lat: "", lng: "", radius: "", ipCount: 0, requireShift: "off" };
-const rowLabel: React.CSSProperties = { fontSize: 13, fontWeight: 800 };
-const rowDesc: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 };
+const rowLabel: React.CSSProperties = { fontSize: 14, fontWeight: 800 };
+const rowDesc: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 };
 const row: React.CSSProperties = { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" };
-const inp: React.CSSProperties = { ...t.input, width: 130, padding: "8px 10px", fontSize: 13 };
+const inp: React.CSSProperties = { ...t.input, width: 130, padding: "8px 10px", fontSize: 14 };
 const errJa = (m: string) => (m.includes("billing locked") ? "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により保存できません」＝辞書 lib/nox/errors の字へ */ : m.includes("forbidden") ? "この設定はオーナーだけが変更できます" : m.includes("bad ip") ? "IP を読み取れませんでした" : m.includes("range required") ? "ハードで位置情報を使うには、店の位置（緯度・経度）と半径が要ります" : m);
 
 export default function PunchRulesPanel({ stores, isOwner = false }: { stores: Store[]; isOwner?: boolean }) {
@@ -106,7 +106,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 6 }}>
         <div>
           <h2 style={{ ...t.cardTitle, margin: 0 }}>打刻の設定</h2>
-          <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0" }}>キャスト本人がスマホで押す打刻の判定です。店の端末と代行の打刻は今のままです。{!isOwner && "変更はオーナーだけができます。"}</p>
+          <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0" }}>キャスト本人がスマホで押す打刻の判定です。店の端末と代行の打刻は今のままです。{!isOwner && "変更はオーナーだけができます。"}</p>
         </div>
         {stores.length > 1 && (
           <select value={storeSel} onChange={(e) => setStoreSel(e.target.value)} style={{ ...inp, width: "auto" }} aria-label="店舗（打刻の設定）">
@@ -123,7 +123,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
         <SegSelect value={form.mode} onChange={(v) => setForm((x) => ({ ...x, mode: v as RestrictMode }))} options={(["gps", "ip", "either", "both", "tablet"] as const).map((v) => [v, PUNCH_MODE_LABEL[v]] as const)} disabled={!canEdit} ariaLabel="判定方法" wrap style={{ flex: "1 1 100%", maxWidth: "100%", minWidth: 0 }} />
       </div>
       {punchChoiceConflictOf({ punchMode: choiceSaved.punchMode, selfOn: choiceSaved.selfOn, restrictMode: form.mode }) && (/* ★177（裁定588）: 店舗設定の「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
-        <p data-punch-conflict="punch-rules" style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_PUNCH_RULES}</p>
+        <p data-punch-conflict="punch-rules" style={{ margin: "0 0 8px", fontSize: 14, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_PUNCH_RULES}</p>
       )}
       {needPos && (
         <div style={row} data-punch-pos="1">
@@ -138,7 +138,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       )}
       {needIp && (
         <div style={row} data-punch-wifi={String(ips.length)}>
-          <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>店の Wi-Fi<HelpQ spot="punch.wifi">店の Wi-Fi につないだ端末で「いまの Wi-Fi を登録」を押します（IP はサーバーで読み取ります）</HelpQ></div><div style={{ fontSize: 12, color: "var(--ink)", marginTop: 2 }} data-field-state="wifi-ip">いまの IP：<span className="num">{myIp ?? "—"}</span></div></div>
+          <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>店の Wi-Fi<HelpQ spot="punch.wifi">店の Wi-Fi につないだ端末で「いまの Wi-Fi を登録」を押します（IP はサーバーで読み取ります）</HelpQ></div><div style={{ fontSize: 14, color: "var(--ink)", marginTop: 2 }} data-field-state="wifi-ip">いまの IP：<span className="num">{myIp ?? "—"}</span></div></div>
           <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
             {ips.map((ip) => (
               <span key={ip} className="num" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{ip}
@@ -156,8 +156,8 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       {msg && <Toast msg={msg} style={{ margin: "10px 0 0" }} />}
       {isOwner && (
         <div className="nox-actions nox-settings-save" data-settings-save="1" style={{ marginTop: 12, alignItems: "center" }}>
-          {dirty && !formErr && !missing && <span data-punch-unsaved="1" style={{ fontSize: 12.5, color: "var(--warn, var(--bad))", fontWeight: 700 }}>まだ保存していません</span>}
-          {(formErr || missing) && <span data-punch-save-block="1" style={{ fontSize: 12.5, color: "var(--bad)" }}>{formErr ?? missing}</span>}
+          {dirty && !formErr && !missing && <span data-punch-unsaved="1" style={{ fontSize: 14, color: "var(--warn, var(--bad))", fontWeight: 700 }}>まだ保存していません</span>}
+          {(formErr || missing) && <span data-punch-save-block="1" style={{ fontSize: 14, color: "var(--bad)" }}>{formErr ?? missing}</span>}
           <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy || !dirty} onClick={() => { setForm(cur); setMsg(null); }}>元に戻す</button>
           <button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={!canEdit || !dirty || !!formErr || !!missing} onClick={() => void save()}>打刻の設定を保存</button>
         </div>

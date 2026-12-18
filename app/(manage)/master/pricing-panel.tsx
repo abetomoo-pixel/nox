@@ -19,7 +19,7 @@ export type Pricing = {
 };
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: 90, padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: 90, padding: "8px 10px", fontSize: 14 };
 
 function errJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
@@ -124,10 +124,10 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
   if (saveRef) saveRef.current = save; // ★便 SH-UI-c2 C2-15: 親の「税・サービス料を保存」から呼ぶ
 
   const numField = (label: string, value: number, set: (n: number) => void, hint?: string) => (
-    <label style={{ fontSize: 12, color: "var(--sub)" }}>
+    <label style={{ fontSize: 14, color: "var(--sub)" }}>
       {label}
       <GroupedNumberInput value={value} onChange={(v) => set(Number(v || 0))} style={{ ...input, display: "block", marginTop: 4 }} ariaLabel={label} />
-      {hint && <span style={{ fontSize: 10.5, display: "block", marginTop: 2 }}>{hint}</span>}
+      {hint && <span style={{ fontSize: 14, display: "block", marginTop: 2 }}>{hint}</span>}
     </label>
   );
 
@@ -146,10 +146,10 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
         numField("サービス料率", service, setService, "%（会計に加算）")
       )}
       {vipOn && vipShow && (/* ★144: 店の率の欄の隣。空欄＝店の率と同じ（薄い字で店の率）・店長は見るだけ */
-        <label style={{ fontSize: 12, color: "var(--sub)" }} data-vip-service-rate="1">
+        <label style={{ fontSize: 14, color: "var(--sub)" }} data-vip-service-rate="1">
           {VIP_SERVICE_RATE_LABEL}
           <GroupedNumberInput value={vipRate} onChange={(v) => setVipRate(v === "" ? "" : String(Number(v.slice(0, 3))))} placeholder={String(service)} disabled={!vipRateOwner} style={{ ...input, display: "block", marginTop: 4 }} ariaLabel={VIP_SERVICE_RATE_LABEL} />
-          <span style={{ fontSize: 10.5, display: "block", marginTop: 2 }}>{VIP_SERVICE_RATE_HINT}</span>
+          <span style={{ fontSize: 14, display: "block", marginTop: 2 }}>{VIP_SERVICE_RATE_HINT}</span>
         </label>
       )}
       {(fields === "all" || fields === "card_tax") && (
@@ -158,7 +158,7 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
       {(fields === "all" || fields === "round") && (
         <>
           {numField("丸め単位", unit, setUnit, "円（1〜10000）")}
-          <label style={{ fontSize: 12, color: "var(--sub)" }}>
+          <label style={{ fontSize: 14, color: "var(--sub)" }}>
             丸め方
             <SegSelect value={mode} onChange={(v) => setMode(v)}
               options={[["down", "切り捨て"], ["up", "切り上げ"], ["round", "四捨五入"]] as const} />
@@ -173,7 +173,7 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
       <div>
         <Toast msg={msg} />
         {fieldsRow}
-        {vipOn && vipShow && <p style={{ fontSize: 10.5, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.7 }} data-vip-service-rate-note="1">{VIP_SERVICE_RATE_NOTE}{!vipRateOwner && VIP_SERVICE_RATE_OWNER_ONLY}</p>}{/* ★144 */}
+        {vipOn && vipShow && <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.7 }} data-vip-service-rate-note="1">{VIP_SERVICE_RATE_NOTE}{!vipRateOwner && VIP_SERVICE_RATE_OWNER_ONLY}</p>}{/* ★144 */}
         {!hideSave && <div className="nox-actions" style={{ marginTop: 12 }}>{/* ★裁定244: フォーム直下の保存＝中央 */}
           <button style={{ ...t.btnGold, ...t.btnSm }} disabled={busy} onClick={() => void save()}>
             {fields === "shimei" ? "指名・同伴料金を保存"
@@ -190,7 +190,7 @@ export default function PricingPanel({ storeId, initial, fields = "all", hideSav
     <section className="nox-cardtop" style={card}>
       <h2 style={t.cardTitle}>料金設定</h2>
       <Toast msg={msg} />
-      <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
         次に開く伝票から反映されます（開いている伝票・確定済みの日報には反映されません）。
         指名料は明細登録の既定単価・カードTAXは日報集計に使用します。
       </p>

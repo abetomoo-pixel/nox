@@ -218,8 +218,8 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
     if (staffLabor) rows.push([`スタッフ人件費（${staffLabor.confirmed ? "確定" : "見込み"}）`, "—", "—", yen(staffLabor.total)]); // ★便 M6: 社保の事業主負担は含まない
   }
 
-  const th: React.CSSProperties = { fontSize: 11, color: "var(--sub)", textAlign: "right", padding: "4px 6px" };
-  const td: React.CSSProperties = { ...t.num, textAlign: "right", padding: "5px 6px", fontSize: 13 };
+  const th: React.CSSProperties = { fontSize: 14, color: "var(--sub)", textAlign: "right", padding: "4px 6px" };
+  const td: React.CSSProperties = { ...t.num, textAlign: "right", padding: "5px 6px", fontSize: 14 };
 
   return (
     // 段0R 第3陣: 器のみ nox-panel へ（同一画面の日報タブと器を揃える・集計/取得は非改変）
@@ -228,15 +228,15 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
       <h3>
         月報
         {/* ★0164（便 W5-2b・裁定334）: 締め日は月末固定・支払日は店設定 pay_day（翌月 N 日）＝見出しの注記（表示のみ） */}
-        {payDay !== null && <span style={{ fontSize: 12, fontWeight: 400, color: "var(--sub)", marginLeft: 8 }} title="締め日（月末固定）と支払日（店舗設定 › 給与）">締め 月末・支払日 翌月 {payDay} 日</span>}
-        {specialMarks.length > 0 && <span style={{ fontSize: 12, fontWeight: 400, color: "var(--sub)", marginLeft: 8 }} data-month-special="1">{specialMarks.join("・")}</span>}
+        {payDay !== null && <span style={{ fontSize: 14, fontWeight: 400, color: "var(--sub)", marginLeft: 8 }} title="締め日（月末固定）と支払日（店舗設定 › 給与）">締め 月末・支払日 翌月 {payDay} 日</span>}
+        {specialMarks.length > 0 && <span style={{ fontSize: 14, fontWeight: 400, color: "var(--sub)", marginLeft: 8 }} data-month-special="1">{specialMarks.join("・")}</span>}
         {stores.length > 1 && (
-          <select value={storeId} onChange={(e) => setStoreId(e.target.value)} aria-label="店舗" style={{ ...t.input, width: "auto", fontSize: 13, fontWeight: 400 }}>
+          <select value={storeId} onChange={(e) => setStoreId(e.target.value)} aria-label="店舗" style={{ ...t.input, width: "auto", fontSize: 14, fontWeight: 400 }}>
             {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
         <PeriodSelect value={period} onChange={setPeriod} ariaLabel="対象月" />{/* ★X-13-28（便 P168）: 月の選択は共通 select */}
-        <span style={{ fontSize: 11, color: "var(--sub)", fontWeight: 400 }}>営業月・半期は営業日15日で分割</span>
+        <span style={{ fontSize: 14, color: "var(--sub)", fontWeight: 400 }}>営業月・半期は営業日15日で分割</span>
       </h3>
       {/* ★裁定151（裁定120 適用）: エラー文＝Danger 系の文字色（--danger-ink＝暗面上で可読・裁定124）。他の --bad 系はこの面では触らない */}
       {msg && <Toast msg={msg} />}
@@ -271,7 +271,7 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
         <div style={{ ...th, color: "var(--champ)" }}>通期</div>
         {rows.map((r) => (
           <div key={r[0]} style={{ display: "contents" }}>
-            <div style={{ fontSize: 12.5, color: "var(--ink)", padding: "5px 2px" }}>{r[0]}</div>
+            <div style={{ fontSize: 14, color: "var(--ink)", padding: "5px 2px" }}>{r[0]}</div>
             <div style={td}>{r[1]}</div>
             <div style={td}>{r[2]}</div>
             <div style={{ ...td, color: "var(--champ)", fontWeight: 700 }}>{r[3]}</div>
@@ -281,14 +281,14 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
 
       {/* 売上バー（半期2本・裁定⑤） */}
       <div style={{ marginTop: 14 }}>
-        <div style={{ fontSize: 11, color: "var(--sub)", marginBottom: 5 }}>売上（半期）</div>
+        <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>売上（半期）</div>
         {([["前期 1–15", h1.sales], ["後期 16–末", h2.sales]] as Array<[string, number]>).map(([lbl, v]) => (
           <div key={lbl} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-            <span style={{ fontSize: 11, color: "var(--sub)", width: 74 }}>{lbl}</span>
+            <span style={{ fontSize: 14, color: "var(--sub)", width: 74 }}>{lbl}</span>
             <div style={{ flex: 1, height: 14, background: "var(--card2)", borderRadius: 7, overflow: "hidden" }}>
               <div style={{ width: `${Math.round((v / barMax) * 100)}%`, height: "100%", background: "var(--gold)" }} />
             </div>
-            <span style={{ ...t.num, fontSize: 12, width: 96, textAlign: "right", color: "var(--ink)" }}>{yen(v)}</span>
+            <span style={{ ...t.num, fontSize: 14, width: 96, textAlign: "right", color: "var(--ink)" }}>{yen(v)}</span>
           </div>
         ))}
       </div>
@@ -298,7 +298,7 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
         const dayMax = Math.max(...days.map((x) => x.sales), 1);
         return (
           <div style={{ marginTop: 14 }}>
-            <div style={{ fontSize: 11, color: "var(--sub)", marginBottom: 5 }}>日別売上（締め済み {days.length} 日）</div>
+            <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>日別売上（締め済み {days.length} 日）</div>
             <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 72, overflowX: "auto", paddingBottom: 2 }}>
               {days.map((x) => (
                 <div key={x.d} title={`${x.d} ${yen(x.sales)}`}
@@ -307,7 +307,7 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
                     width: "100%", borderRadius: "3px 3px 0 0", background: "var(--gold)",
                     height: `${Math.max(3, Math.round((x.sales / dayMax) * 60))}px`,
                   }} />
-                  <span className="num" style={{ fontSize: 8.5, color: "var(--sub)" }}>{Number(x.d.slice(8, 10))}</span>
+                  <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{Number(x.d.slice(8, 10))}</span>
                 </div>
               ))}
             </div>
@@ -320,37 +320,37 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
         const topMax = Math.max(...castTop.map((x) => x.sales), 1);
         return (
           <div style={{ marginTop: 14 }}>
-            <div style={{ fontSize: 11, color: "var(--sub)", marginBottom: 5 }}>キャスト別売上 TOP5</div>
+            <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>キャスト別売上 TOP5</div>
             {castTop.map((x, i) => (
               <div key={x.name + i} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <span className="num" style={{ fontSize: 11, color: i === 0 ? "var(--gold)" : "var(--sub)", width: 16, fontWeight: 800 }}>{i + 1}</span>
-                <span style={{ fontSize: 12, color: "var(--ink)", width: 86, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.name}</span>
+                <span className="num" style={{ fontSize: 14, color: i === 0 ? "var(--gold)" : "var(--sub)", width: 16, fontWeight: 800 }}>{i + 1}</span>
+                <span style={{ fontSize: 14, color: "var(--ink)", width: 86, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.name}</span>
                 <div style={{ flex: 1, height: 10, background: "var(--card2)", borderRadius: 5, overflow: "hidden" }}>
                   <div style={{ width: `${Math.round((x.sales / topMax) * 100)}%`, height: "100%", background: i === 0 ? "var(--gold)" : "var(--gold2)" }} />
                 </div>
-                <span className="num" style={{ fontSize: 11.5, width: 90, textAlign: "right", color: "var(--ink)" }}>{yen(x.sales)}</span>
+                <span className="num" style={{ fontSize: 14, width: 90, textAlign: "right", color: "var(--ink)" }}>{yen(x.sales)}</span>
               </div>
             ))}
-            {salesSubtotal && <p style={{ fontSize: 11, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="month">{SALES_DUE_NOTE}</p>}{/* ★287 */}
+            {salesSubtotal && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="month">{SALES_DUE_NOTE}</p>}{/* ★287 */}
           </div>
         );
       })()}
 
       {isManagerUp && expenses.length > 0 && (/* ★M-130（裁定471）: 経費一覧＝支払い記録は「利益には含めない」（損益の人件費は上の確定額／見込みの 1 本） */
         <div style={{ marginTop: 14 }} data-month-expenses={expenses.length}>
-          <div style={{ fontSize: 11, color: "var(--sub)", marginBottom: 5 }}>経費一覧</div>
+          <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>経費一覧</div>
           {expenses.map((e) => (
-            <div key={e.kind} className="nox-listrow" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12.5 }} data-month-expense={e.kind}>
+            <div key={e.kind} className="nox-listrow" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 14 }} data-month-expense={e.kind}>
               <span style={{ flex: "1 1 140px", minWidth: 0 }}>{e.label}{e.date && <span className="num" style={{ color: "var(--sub)", marginLeft: 6 }}>{e.date.slice(5).replace("-", "/")}</span>}{e.note && <span style={{ color: "var(--sub)", marginLeft: 6 }}>{e.note}</span>}</span>
               {!e.inProfit && <span className="nox-stpill" data-not-in-profit="1">{NOT_IN_PROFIT_MARK}</span>}
               <span className="num" style={{ fontWeight: 700 }}>{yen(e.amount)}</span>
             </div>
           ))}
-          <p style={{ fontSize: 10.5, color: "var(--sub)", margin: "4px 0 0", lineHeight: 1.6 }}>給与（スタッフ）は支払いの記録です。人件費は上の「スタッフ人件費」（確定／見込み）で数えるため、利益には含めません。</p>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0", lineHeight: 1.6 }}>給与（スタッフ）は支払いの記録です。人件費は上の「スタッフ人件費」（確定／見込み）で数えるため、利益には含めません。</p>
         </div>
       )}
 
-      <p style={{ fontSize: 11, color: "var(--sub)", marginTop: 12, lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", marginTop: 12, lineHeight: 1.7 }}>
         売上・組数・来客数・同伴・ドリンクは締め済み日報の合算。指名は本指名+場内の件数（同伴は別行）。
         {isManagerUp && "人件費は給与確定（源泉前 gross 合計）＝月次のため通期のみ・未確定月は「未確定」。"}
         {loading && " 集計中…"}

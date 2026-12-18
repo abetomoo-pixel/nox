@@ -42,9 +42,9 @@ export default function ManagerPunchPanel({ stores, isOwner }: { stores: { id: s
       )}
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <OnOffSeg value={cur === true} onChange={(x) => { if (isOwner && cur !== null && (x === true) !== cur) void save(x === true); }} ariaLabel="店長の打刻" disabled={!isOwner || busy || cur === null} />
-        {!isOwner && <span style={{ fontSize: 12, color: "var(--sub)" }}>（変更はオーナーが行います）</span>}
+        {!isOwner && <span style={{ fontSize: 14, color: "var(--sub)" }}>（変更はオーナーが行います）</span>}
       </div>
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.7 }}>{MANAGER_PUNCH_NOTE}</p>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.7 }}>{MANAGER_PUNCH_NOTE}</p>
       <Toast msg={msg} />
     </section>
   );

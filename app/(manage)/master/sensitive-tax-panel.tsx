@@ -32,12 +32,12 @@ type Cast = { id: string; name: string };
 type Store = { id: string; name: string };
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
-const label: React.CSSProperties = { fontSize: 12, color: "var(--sub)", display: "block" };
-const h3: React.CSSProperties = { fontSize: 13.5, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
-const subP: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "0 0 10px" };
+const label: React.CSSProperties = { fontSize: 14, color: "var(--sub)", display: "block" };
+const h3: React.CSSProperties = { fontSize: 14, fontWeight: 800, color: "var(--champ)", marginTop: 0, marginBottom: 2 };
+const subP: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "0 0 10px" };
 
 /** 相対時刻（N分前／N時間前／N日前／それ以前は M/D） */
 function relTime(iso: string): string {
@@ -312,7 +312,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
       <div style={{ ...t.alert, display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
         <span style={{ minWidth: 0 }}>
           <b>機密情報へのアクセスは監査ログに記録されます</b>
-          <span style={{ display: "block", fontSize: 11, opacity: 0.85 }}>{mig0193On() ? "マイナンバーの全桁の表示・廃棄と支払調書は管理者のみ。店長は自店のキャストの本名・住所・電話・振込先を入力でき、マイナンバーは入力と末尾 4 桁の確認だけです。" : "マイナンバーの表示・変更は管理者権限のみ実行できます。"}</span>{/* ★F193-4 */}
+          <span style={{ display: "block", fontSize: 14, opacity: 0.85 }}>{mig0193On() ? "マイナンバーの全桁の表示・廃棄と支払調書は管理者のみ。店長は自店のキャストの本名・住所・電話・振込先を入力でき、マイナンバーは入力と末尾 4 桁の確認だけです。" : "マイナンバーの表示・変更は管理者権限のみ実行できます。"}</span>{/* ★F193-4 */}
         </span>
       </div>
 
@@ -336,7 +336,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
           {/* 本人情報（owner のみ・manager は封印で読めないため非表示）→ ★F193-4: 0193 の後は店長（自店）も */}
           {canSensitive && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
-              <p style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>本人情報</p>
+              <p style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>本人情報</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <label style={label}>本名<input value={realName} onChange={(e) => setRealName(e.target.value)} style={{ ...input, width: "100%" }} /></label>
                 <label style={label}>生年月日<DatePicker value={birthday} onChange={setBirthday} ariaLabel="生年月日" width="100%" testId="cast-birthday" /></label>{/* ★便 A M-80 追記③ */}
@@ -357,13 +357,13 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
                     </div>
                   )}
                   {!mynumberSet && discarded && (
-                    <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 6px" }}>
+                    <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 6px" }}>
                       廃棄済み {new Date(discarded.at).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })}（方法: {discarded.method === "overwrite_null" ? "暗号化した番号を消去" : discarded.method}）
                     </p>
                   )}
                   <input value={mynumber} onChange={(e) => setMynumber(e.target.value)}
                     placeholder={mynumberSet ? "登録済み（変更する場合のみ入力）" : "未登録"} inputMode="numeric" style={{ ...input, width: "100%" }} />
-                  <span style={{ fontSize: 10.5, color: "var(--sub)" }}>
+                  <span style={{ fontSize: 14, color: "var(--sub)" }}>
                     数字12桁・入力すると暗号化保存／空欄は変更なし。表示は法定調書作成の用途に限定され、閲覧はすべて操作履歴に記録されます。
                   </span>
                 </div>
@@ -388,7 +388,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
                     <strong>マイナンバーを廃棄</strong>
                     <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={() => !discardBusy && setDiscardOpen(false)}>×</button>
                   </div>
-                  <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "4px 0 10px", lineHeight: 1.7 }}>
+                  <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 10px", lineHeight: 1.7 }}>
                     暗号化されたマイナンバーを消去し、廃棄日時・実行者・方法を記録します。元に戻せません。理由は必須です（200 文字まで）。
                   </p>
                   <input value={discardReason} onChange={(e) => setDiscardReason(e.target.value)} maxLength={200} disabled={discardBusy}
@@ -405,7 +405,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
 
           {/* 税務設定（manager+） */}
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
-            <p style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>税務設定</p>
+            <p style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>税務設定</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
               <label style={label}>雇用区分<br />
                 <SegSelect value={mode} onChange={(v) => setMode(v)}
@@ -417,8 +417,8 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
                     <option value="">既定（{mode === "雇用" ? WITHHOLDING_KIND_SHORT.manual : WITHHOLDING_KIND_SHORT.hostess}）</option>
                     {withholdingKindChoices().map((k) => <option key={k} value={k}>{WITHHOLDING_KIND_LABEL[k]}</option>)}{/* ★0188（裁定434 ①）: none／hostess／other_204／manual */}
                   </select>
-                  {mig0188On() && <span style={{ display: "block", fontSize: 11, color: "var(--sub)", marginTop: 2 }} data-withholding-kind-note="1">{WITHHOLDING_KIND_SELECT_NOTE}{PAYMENT_REPORT_NOTE[withholdingKindOf(whKind, defaultWithholdingKindOf({ subject: "cast", taxMode: mode }))] ? "・" + PAYMENT_REPORT_NOTE[withholdingKindOf(whKind, defaultWithholdingKindOf({ subject: "cast", taxMode: mode }))] : ""}</span>}{/* ★0188（裁定434 ②③） */}
-                  <span style={{ display: "block", fontSize: 11, color: "var(--sub)", marginTop: 2 }}>{WITHHOLDING_ADVICE_NOTE}</span>
+                  {mig0188On() && <span style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 2 }} data-withholding-kind-note="1">{WITHHOLDING_KIND_SELECT_NOTE}{PAYMENT_REPORT_NOTE[withholdingKindOf(whKind, defaultWithholdingKindOf({ subject: "cast", taxMode: mode }))] ? "・" + PAYMENT_REPORT_NOTE[withholdingKindOf(whKind, defaultWithholdingKindOf({ subject: "cast", taxMode: mode }))] : ""}</span>}{/* ★0188（裁定434 ②③） */}
+                  <span style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 2 }}>{WITHHOLDING_ADVICE_NOTE}</span>
                 </label>
               )}
               <label style={label}>インボイス<br />
@@ -433,7 +433,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
                 <label style={label} data-dependents-form="1">扶養控除等申告書<br />
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                     <input type="checkbox" checked={depForm} onChange={(e) => setDepForm(e.target.checked)} aria-label="扶養控除等申告書の提出あり" />
-                    <span style={{ fontSize: 12.5 }}>提出あり（{depForm ? "甲" : "乙"}欄）</span>
+                    <span style={{ fontSize: 14 }}>提出あり（{depForm ? "甲" : "乙"}欄）</span>
                     <input type="date" value={depOn} disabled={!depForm} onChange={(e) => setDepOn(e.target.value)} style={{ ...input, width: 150 }} aria-label="提出日" />
                   </span>
                 </label>
@@ -442,7 +442,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
             <div className="nox-actions" style={{ marginTop: 8 }}>
               <button onClick={saveTax} disabled={!castId || !taxReady} style={btnDark}>税務情報を保存</button>
             </div>
-            {!canSensitive && <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>※ 本名・マイナンバー等の機密情報の登録・閲覧は管理者のみ可能です。</p>}{/* ★F193-4: 0193 の後は店長にも入力欄が出る */}
+            {!canSensitive && <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>※ 本名・マイナンバー等の機密情報の登録・閲覧は管理者のみ可能です。</p>}{/* ★F193-4: 0193 の後は店長にも入力欄が出る */}
           </div>
         </section>
 
@@ -451,7 +451,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
           <section className="nox-cardtop" style={card}>
             <h3 style={h3}>アクセス権限</h3>
             <p style={subP}>機密情報を閲覧できる役割（実際の権限設定に基づく表示）</p>
-            <div className="nox-access-table" style={{ display: "grid", gap: 6, fontSize: 12 }}>{/* ★束 H-2（12/01・写しの気づき 259）: 左の役の名前が右の長い字に押されて 2 行に割れる＝globals.css の .nox-access-table で左の札だけ縮めない */}
+            <div className="nox-access-table" style={{ display: "grid", gap: 6, fontSize: 14 }}>{/* ★束 H-2（12/01・写しの気づき 259）: 左の役の名前が右の長い字に押されて 2 行に割れる＝globals.css の .nox-access-table で左の札だけ縮めない */}
               <div style={t.bdRow}><span style={t.bdKey}>管理者</span>
                 <span style={t.bdVal}>表示・編集・支払調書用の全表示 <b style={{ color: "var(--ok)" }}>●許可</b></span></div>
               <div style={t.bdRow}><span style={t.bdKey}>店長</span>
@@ -463,7 +463,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
               <div style={t.bdRow}><span style={t.bdKey}>退店した人</span>{/* ★#259（裁定559-1・決めの問い 259-3＝はい）: 退店した人の機密を開けるのは管理者だけ（店長の選びには在籍の人だけ・関数も店長には断る） */}
                 <span style={t.bdVal}>機密情報の表示・編集は管理者だけ <b style={{ color: "var(--sub)" }}>●管理者のみ</b></span></div>
             </div>
-            <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "8px 0 0" }}>
+            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               {mig0193On() ? "※ マイナンバーの全桁の表示・廃棄と支払調書（全桁）は管理者だけ。店長の閲覧も操作履歴に残ります。" : "※ 税務設定（雇用区分・インボイス・登録番号）は店長も閲覧・編集できます（機密＝本名・生年月日・マイナンバーのみ封印）。"}
             </p>
           </section>
@@ -475,7 +475,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
               <p style={subP}>機密情報の監査ログ（直近10件）</p>
               {folded.map(({ row: a, n }) => (
                 <div key={a.id} title={a.target}
-                  style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 11.5, padding: "5px 0", borderBottom: "1px solid var(--line)" }}>
+                  style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 14, padding: "5px 0", borderBottom: "1px solid var(--line)" }}>
                   <span style={{ minWidth: 0 }}>
                     <b style={{ color: "var(--ink)" }}>
                       {castNameOf(a.target)} の機密情報を閲覧{n > 1 && <span style={{ color: "var(--v2-muted)" }}>（×{n}）</span>}
@@ -485,7 +485,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
                   <span className="num" style={{ marginLeft: "auto", color: "var(--v2-muted)", whiteSpace: "nowrap" }}>{relTime(a.at)}</span>
                 </div>
               ))}
-              <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>すべての履歴は「操作履歴」ページ（機微アクセスビュー）で確認できます。</p>
+              <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>すべての履歴は「操作履歴」ページ（機微アクセスビュー）で確認できます。</p>
             </section>
           )}
         </div>

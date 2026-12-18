@@ -26,7 +26,7 @@ type Store = { id: string; name: string };
 type Pattern = { id: string; name: string; start_hm: string; end_hm: string; effective_from: string; sort_order: number; disabled_from?: string | null };
 type Deadline = { id: string; days_before: number; deadline_hm: string; effective_from: string };
 
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 
@@ -216,7 +216,7 @@ export default function StaffShiftPanel({ stores }: { stores: Store[] }) {
           </select>
         )}
       </div>
-      <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "4px 0 10px", lineHeight: 1.7 }}>
+      <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 10px", lineHeight: 1.7 }}>
         枠は「◯日から」で予約します。シフト行は作成時に枠の時刻を写して固定され、枠を変えても過去の行は変わりません（例外は行ごとの時刻上書き）。無効化は翌月以降の月初から（「無効にする」）・取消もできます。営業日＝<span className="num">{bizToday}</span>。
       </p>
       {msg && <Message kind={msg.kind === "ok" ? "success" : "error"} style={{ margin: "0 0 8px" }}>{msg.text}</Message>}{/* ★裁定281（便 AB） */}
@@ -242,7 +242,7 @@ export default function StaffShiftPanel({ stores }: { stores: Store[] }) {
       )}
 
       <div className="nox-inset" style={{ padding: "10px 12px", marginTop: 12 }}>
-        <b style={{ fontSize: 12.5 }}>枠を追加</b>
+        <b style={{ fontSize: 14 }}>枠を追加</b>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
           <input value={fName} onChange={(e) => setFName(e.target.value)} placeholder="名前（早番 など）" style={{ ...input, width: 140 }} />
           <span style={t.fieldLabel}>開始</span>
@@ -250,19 +250,19 @@ export default function StaffShiftPanel({ stores }: { stores: Store[] }) {
           <span style={t.fieldLabel}>終了</span>
           <TimeInput value={fEnd} onChange={(v) => { setFEnd(v); setFNext(nextOf30h(fStart, v)); }} maxHour={23} width={112} edge="end" />{/* ★N1-e: 空のとき営業終了から */}
           {/* ★便 X2-3（2026-09-24）: 「翌日」は終了≦開始で自動オン（18:00→23:00 と入れると外れる＝47:00＝翌23:00 の枠を誤って作らない）。手で切り替えも可 */}
-          <label style={{ fontSize: 12.5, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }} title="終了が開始より前の時刻なら自動でオン">
+          <label style={{ fontSize: 14, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }} title="終了が開始より前の時刻なら自動でオン">
             <input type="checkbox" checked={fNext} onChange={(e) => setFNext(e.target.checked)} />翌日
           </label>
           <span style={t.fieldLabel}>◯日から</span>
           <DatePicker value={fFrom} min={bizToday} onChange={setFFrom} ariaLabel="開始日" />{/* ★M-82 */}
           <button style={btnDark} disabled={busy} onClick={() => void addPattern()}>追加</button>
         </div>
-        <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>同じ名前で新しい適用日を追加すると、その日以降はその時間が有効になります（既存の行は消えず履歴として残ります）。</p>
+        <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>同じ名前で新しい適用日を追加すると、その日以降はその時間が有効になります（既存の行は消えず履歴として残ります）。</p>
       </div>
 
       <div className="nox-inset" style={{ padding: "10px 12px", marginTop: 10 }}>
-        <b style={{ fontSize: 12.5 }}>希望の締切</b>
-        <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "4px 0 8px" }}>
+        <b style={{ fontSize: 14 }}>希望の締切</b>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 8px" }}>
           現在: {curDeadline ? <><span className="num">{curDeadline.days_before}</span>日前 <span className="num">{curDeadline.deadline_hm}</span>（{curDeadline.effective_from} から）</> : <>既定（3日前 21:00・未設定）</>}
           {reservedDeadlines.map((d) => <span key={d.id} style={{ marginLeft: 10, color: "var(--gold2)" }}>予約: {d.days_before}日前 {d.deadline_hm}（{d.effective_from} から）</span>)}
         </p>
@@ -274,7 +274,7 @@ export default function StaffShiftPanel({ stores }: { stores: Store[] }) {
           <DatePicker value={dFrom} min={bizToday} onChange={setDFrom} ariaLabel="開始日" />{/* ★M-82 */}
           <button style={btnDark} disabled={busy} onClick={() => void addDeadline()}>設定</button>
         </div>
-        <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "6px 0 0" }}>締切はスタッフの希望入力にだけ効きます（店長の配置・時刻上書きは締切後も可）。</p>
+        <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>締切はスタッフの希望入力にだけ効きます（店長の配置・時刻上書きは締切後も可）。</p>
       </div>
     </section>
   );

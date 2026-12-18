@@ -124,7 +124,7 @@ function CompRows({ kind, section, comps, isOwner, onSave }: {
       )}
       {isOwner && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ fontSize: 12, color: "var(--sub)" }}>{single ? (editId ? "保証（1 つ）" : "保証を入れる") : editId ? "編集中" : "追加"}</span>
+          <span style={{ fontSize: 14, color: "var(--sub)" }}>{single ? (editId ? "保証（1 つ）" : "保証を入れる") : editId ? "編集中" : "追加"}</span>
           {single && (
             <span role="radiogroup" aria-label="保証の単位" style={{ display: "inline-flex", gap: 6 }} data-guarantee-unit={unit}>
               {([["month", "月の額"], ["day", "日給 × 出勤日数"]] as const).map(([v, l]) => (
@@ -132,9 +132,9 @@ function CompRows({ kind, section, comps, isOwner, onSave }: {
               ))}
             </span>
           )}
-          <label style={{ fontSize: 12 }}>{kind === "guarantee_min" ? (single && unit === "day" ? "日給" : "保証額（月）") : "加算額"}{/* ★X-13-19: 単位は MoneyInput の「円」だけ（「円 円」の二重を解消） */}{" "}
+          <label style={{ fontSize: 14 }}>{kind === "guarantee_min" ? (single && unit === "day" ? "日給" : "保証額（月）") : "加算額"}{/* ★X-13-19: 単位は MoneyInput の「円」だけ（「円 円」の二重を解消） */}{" "}
             <MoneyInput value={amount} onChange={(v) => setAmount(Number(v || 0))} style={t.input} width={130} ariaLabel="金額" /></label>
-          <label style={{ fontSize: 12 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
+          <label style={{ fontSize: 14 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
           <button type="button" style={{ ...t.btnGhost, ...t.btnSm }}
             onClick={() => void onSave(section, kind, { id: editId, amount, priority: FIXED_PRIORITY, active, ...(single ? { unit } : {}) })} data-comp-save={kind}>
             {editId ? "更新" : "追加"}
@@ -163,7 +163,7 @@ function BonusRows({ comps, isOwner, salesAxisOn, onSave, onErr }: {
   const reset = () => { setEditId(null); setTiers(BLANK_TIERS); setActive(true); onErr(""); };
   return (
     <div>
-      {!salesAxisOn && <p style={{ fontSize: 12, color: "var(--warn, var(--bad))", margin: "0 0 8px" }}>目標の軸（売上）を採用していません。「ノルマ設定（店）」で売上を ON にすると目標が入り、達成ボーナスが計算されます。</p>}
+      {!salesAxisOn && <p style={{ fontSize: 14, color: "var(--warn, var(--bad))", margin: "0 0 8px" }}>目標の軸（売上）を採用していません。「ノルマ設定（店）」で売上を ON にすると目標が入り、達成ボーナスが計算されます。</p>}
       {rows.length > 0 && (
         <div className="nox-tablewrap plain">
         <table className="nox-table" style={{ marginBottom: 8 }}>
@@ -185,14 +185,14 @@ function BonusRows({ comps, isOwner, salesAxisOn, onSave, onErr }: {
       )}
       {isOwner && (
         <div data-bonus-editor="1">
-          <div style={{ fontSize: 12, color: "var(--sub)", marginBottom: 6 }}>{editId ? "編集中" : "追加"}（売上ノルマの何％で、いくら足すか。届いた段のうち一番上の段の金額）</div>
+          <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 6 }}>{editId ? "編集中" : "追加"}（売上ノルマの何％で、いくら足すか。届いた段のうち一番上の段の金額）</div>
           {tiers.map((x, i) => (
             <div key={i} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }} data-bonus-tier={i}>
-              <span style={{ fontSize: 12, color: "var(--sub)", minWidth: 36 }}>{i + 1} 段</span>
-              <label style={{ fontSize: 12 }}>達成率{" "}
+              <span style={{ fontSize: 14, color: "var(--sub)", minWidth: 36 }}>{i + 1} 段</span>
+              <label style={{ fontSize: 14 }}>達成率{" "}
                 <input inputMode="numeric" value={String(x.pct)} aria-label={`${i + 1} 段の達成率`} style={{ ...t.input, width: 70 }}
                   onChange={(e) => setTier(i, { pct: Number(e.target.value.replace(/[^0-9]/g, "") || 0) })} /> %</label>
-              <label style={{ fontSize: 12 }}>加算額{" "}
+              <label style={{ fontSize: 14 }}>加算額{" "}
                 <MoneyInput value={x.amount} onChange={(v) => setTier(i, { amount: Number(v || 0) })} style={t.input} width={130} ariaLabel={`${i + 1} 段の加算額`} /></label>
               {tiers.length > 1 && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} aria-label={`${i + 1} 段を削除`} onClick={() => setTiers((v) => v.filter((_, j) => j !== i))}>−</button>}
             </div>
@@ -202,7 +202,7 @@ function BonusRows({ comps, isOwner, salesAxisOn, onSave, onErr }: {
               <button type="button" style={{ ...t.btnGhost, ...t.btnSm }}
                 onClick={() => setTiers((v) => [...v, { pct: (v[v.length - 1]?.pct ?? 90) + 10, amount: v[v.length - 1]?.amount ?? 0 }])}>＋ 段を追加</button>
             )}
-            <label style={{ fontSize: 12 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
+            <label style={{ fontSize: 14 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> 有効</label>
             <button type="button" style={{ ...t.btnGhost, ...t.btnSm }}
               onClick={() => { const e = bonusTiersErrOf(tiers); if (e) { onErr(e); return; } void onSave({ id: editId, tiers, active }).then((ok) => { if (ok) { setEditId(null); setTiers(BLANK_TIERS); setActive(true); } }); }}>
               {editId ? "更新" : "追加"}
@@ -404,7 +404,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <h2 style={{ ...secTitle, margin: 0, fontSize: 16 }}>
-            {title}<span style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
+            {title}<span style={{ fontSize: 14, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
           </h2>
           {draft.id !== null && (
             <span className="nox-stpill" style={{ borderColor: isDirty ? "var(--danger-bd)" : "rgba(119, 186, 131, .45)", color: isDirty ? "var(--danger-ink)" : "var(--ok)" }}>
@@ -412,15 +412,15 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             </span>
           )}
         </div>
-        {desc && <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 0" }}>{desc}</p>}
-        {secErr[section] && <p style={{ fontSize: 12, color: "var(--bad)", margin: "4px 0 0" }}>{secErr[section]}</p>}
+        {desc && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }}>{desc}</p>}
+        {secErr[section] && <p style={{ fontSize: 14, color: "var(--bad)", margin: "4px 0 0" }}>{secErr[section]}</p>}
       </div>
     );
   };
   // ★N2: 入力欄の単位を常時表示（規約 §3＝prefix/suffix・`¥ 5,000 円`／`20 %`／`¥ 4,000 円/本`）。値・onChange は不変＝表示だけ。
   // ★便 M5b M-50: 単位は入力欄と一体の枠（UnitBox＝正本 .unit）。MoneyInput は自前の ¥ の箱を持つ＝pre は渡さない
   const Unit = ({ pre, post, children }: { pre?: string; post?: string; children: React.ReactNode }) => <UnitBox pre={pre} post={post}>{children}</UnitBox>;
-  const lbl: React.CSSProperties = { fontSize: 12, display: "inline-flex", flexDirection: "column", gap: 6 };
+  const lbl: React.CSSProperties = { fontSize: 14, display: "inline-flex", flexDirection: "column", gap: 6 };
   const secCard: React.CSSProperties = { ...t.card, padding: 18, marginBottom: 20 };
   // ★139（12/8 の下書き）: 前借り（貸付）の同意の印＝描かれている最初の節に出す（planCreateSectionOf と同じ置き方）。旧＝「基本・保証」の節の中だけ＝その節を使わない店では出なかった
   const advLoanEl = (<>
@@ -434,7 +434,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
     <div>
       {/* ★U-2 是正1: 未選択（新規）時の誘導（編集系タブ表示時のみ） */}
       {draft.id === null && (vis.base || vis.backs || vis.slides || vis.achieve) && (
-        <div style={{ ...t.card, marginBottom: 14, border: "1px solid var(--gold)", fontSize: 13 }}>
+        <div style={{ ...t.card, marginBottom: 14, border: "1px solid var(--gold)", fontSize: 14 }}>
           <strong style={{ color: "var(--champ)" }}>新規プランの作成</strong>
           <span style={{ marginLeft: 8, color: "var(--sub)" }}>
             {planCreateGuideOf(createSection)}
@@ -453,7 +453,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             <input type="checkbox" checked={draft.active} onChange={(e) => d({ active: e.target.checked })} disabled={!isOwner} /> 有効</label>
           {advLoanEl}{/* ★139（12/8 の下書き）: 「基本・保証」の節が描かれている店はここ（節が描かれない店は、描かれている最初の節に出す＝下の各種バック・スライド） */}
         </div>
-        <label style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+        <label style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
           <input type="checkbox" checked={useGuarantee} onChange={(e) => setUseGuarantee(e.target.checked)} disabled={!isOwner} />
           最低月額保証を使う<span style={{ color: "var(--sub)" }}>（月の総支給が保証額に届かない場合に差額を補います）</span>
         </label>
@@ -463,7 +463,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
         {/* ★時間帯の時給（旗 HOURLY_BANDS_ON の後ろ）: owner だけ・保存済みプラン。★2026-11-25 夜（相談役 11/25 の便 G1）: 置き場を「スライド・ポイント」の節から「基本・保証」の節へ＝基本時給の代わりの額なのでここで決める（スライドの節は基本・保証のタブでは隠れ、スライドを使わない店では節ごと出ない＝本番の CLUB VESPER で表が出なかった）。役・会社の種類・基本時給の値・幅では絞らない */}
         {hourlyBandsOn() && draft.id && isOwner && <HourlyBandsEditor planId={draft.id} onErr={(m) => setSecErr((e) => ({ ...e, "基本給・保証": m }))} onSaved={async (m) => { setSecErr((e) => ({ ...e, "基本給・保証": "" })); setMsg(m); await reload(); }} />}
         {hourlyBandsOn() && !draft.id && isOwner && (/* ★相談役 11/26 の便 L2: 新しいプランは保存の前に時間帯の枠が見えない＝作り方の一言（Agoora が本番で確かめた） */
-          <p data-hourly-after-save="1" style={{ margin: "10px 0 0", fontSize: 12, color: "var(--sub)", lineHeight: 1.6 }}>{HOURLY_AFTER_SAVE_JA}</p>
+          <p data-hourly-after-save="1" style={{ margin: "10px 0 0", fontSize: 14, color: "var(--sub)", lineHeight: 1.6 }}>{HOURLY_AFTER_SAVE_JA}</p>
         )}
         {/* ★GV-63（便 P173）: 準備中チップ 3 つ（日給制・保証対象時間帯・保証判定単位）は撤去（押せないものを置かない＝教訓25） */}
         <SecSave title="基本・保証" keys={["name", "base", "active"]} section="基本給・保証" />
@@ -487,7 +487,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             ["場内指名バック", draft.jonaiMode, (v: BackModeRow) => d({ jonaiMode: v }), draft.jonaiRate, (v: number) => d({ jonaiRate: v }), draft.jonaiBack, (v: number) => d({ jonaiBack: v })],
           ] as const).map(([title, mode, setMode, rate, setRate, amt, setAmt]) => (
             <div key={title} className="nox-inset" style={{ padding: "10px 12px" }}>
-              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{title}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{title}</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <SegSelect value={mode} onChange={(v) => setMode(v as BackModeRow)} disabled={!isOwner}
                   options={[["per_count", "固定額 円/本"], ["rate", "割合 %"]] as const} />
@@ -500,17 +500,17 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             </div>
           ))}
           <div className="nox-inset" style={{ padding: "10px 12px" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>同伴バック</div>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>同伴バック</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {/* 同伴の割合方式は R-2b まで封印（裁定86-②・対応表 C18＝準備中）＝トグルは出さず固定額のみ */}
-              <span style={{ fontSize: 11, color: "var(--sub)" }}>固定額 円/本</span>
+              <span style={{ fontSize: 14, color: "var(--sub)" }}>固定額 円/本</span>
               <label style={lbl}>バック額
                 <Unit post="/本"><MoneyInput value={draft.dohanBack} onChange={(v) => d({ dohanBack: Number(v || 0) })} style={t.input} width={120} disabled={!isOwner} ariaLabel="同伴バック" /></Unit>
               </label>
             </div>
           </div>
         </div>
-        <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
           ※割合方式は、レジの「この卓のキャスト」で本指名・場内指名にした時に伝票に入る指名料の額が対象です（本数で数えるバックとは別です）。
         </p>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
@@ -519,30 +519,30 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
         {/* 固定名プリセット＋自由バック（裁定101 補正3・器＝custom_back_defs・set_custom_back_def 7引数） */}
         <b style={{ fontSize: 14, display: "block", margin: "12px 0 6px" }}>商品販売バック</b>
         <div className="nox-inset" style={{ padding: "10px 14px" }}>
-          <b style={{ fontSize: 13 }}>ドリンク・ボトル・シャンパン（固定名プリセット）／自由バック</b>
+          <b style={{ fontSize: 14 }}>ドリンク・ボトル・シャンパン（固定名プリセット）／自由バック</b>
           {/* ★裁定113/123（mig0132〜0134・起票#42 の「商品売上×率」を消化）: 商品販売バックの方式3択。
               product_rule＝商品ごとの設定（下のプリセット／商品マスタのバック）・plan_rate＝同腕売上Σ×率・
               plan_fixed＝同腕按分数量Σ×固定額（円/1点・杯・品も同一計算）。判定と凍結は close 側（check_close）＝
               給与側は凍結値Σのみ。単位 UI は方式に連動して切替（UI 共通規約 §3/§4: 入力＝記号 `20 %`／`¥ 500 円/点`）。 */}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", margin: "8px 0 4px" }}>
-            <label style={{ fontSize: 12 }}>商品販売バックの方式{" "}
+            <label style={{ fontSize: 14 }}>商品販売バックの方式{" "}
               <SegSelect value={draft.productBackMode} onChange={(v) => d({ productBackMode: v as ProductBackMode })}
                 options={PRODUCT_BACK_OPTIONS} />
             </label>
             {draft.productBackMode === "plan_rate" && (
-              <label style={{ fontSize: 12 }} data-testid="pb-rate">売上の割合{" "}
+              <label style={{ fontSize: 14 }} data-testid="pb-rate">売上の割合{" "}
                 <Unit post="%"><input type="number" min={0} max={100} step={1} value={draft.productBackRate}
                   onChange={(e) => d({ productBackRate: Number(e.target.value) })} style={{ ...t.input, width: 70 }} disabled={!isOwner} /></Unit>
               </label>
             )}
             {draft.productBackMode === "plan_fixed" && (
-              <label style={{ fontSize: 12 }} data-testid="pb-fixed">固定額{" "}
+              <label style={{ fontSize: 14 }} data-testid="pb-fixed">固定額{" "}
                 <Unit post="/点"><MoneyInput value={draft.productBackFixed}
                   onChange={(v) => d({ productBackFixed: Number(v || 0) })} style={t.input} width={120} disabled={!isOwner} ariaLabel="商品バック固定額" /></Unit>
               </label>
             )}
           </div>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 6px" }}>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px" }}>
             {draft.productBackMode === "product_rule"
               ? "※商品ごとの設定（下のプリセット／商品マスタのバック額）で会計時に計算します。"
               : draft.productBackMode === "plan_rate"
@@ -559,11 +559,11 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
               ))}
               {presetName && (
                 <>
-                  <label style={{ fontSize: 12 }}>{presetName} 定額 <MoneyInput value={presetValue} onChange={(v) => setPresetValue(Number(v || 0))} style={t.input} width={120} ariaLabel="定額" /></label>
+                  <label style={{ fontSize: 14 }}>{presetName} 定額 <MoneyInput value={presetValue} onChange={(v) => setPresetValue(Number(v || 0))} style={t.input} width={120} ariaLabel="定額" /></label>
                   <button type="button" style={{ ...t.btnGold, ...t.btnSm }} onClick={() => void savePreset()}>プリセットを保存</button>
                 </>
               )}
-              {secErr["各種バック"] && <span style={{ fontSize: 12, color: "var(--bad)" }}>{secErr["各種バック"]}</span>}
+              {secErr["各種バック"] && <span style={{ fontSize: 14, color: "var(--bad)" }}>{secErr["各種バック"]}</span>}
             </div>
           )}
           {on.backTab && <BackTab backs={backs} isManagerUp={isManagerUp} storeId={storeId} setMsg={setMsg} reload={reload} />}{/* ★裁定269-4: compBackTab */}{/* ★下書き 12/8（食い違い 68）: isOwner→isManagerUp＝店長も足し・直せる（関数 set_custom_back_def と字「マネージャー以上」に合わせる） */}
@@ -586,7 +586,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
         )}
         {createSection === "スライド" && mig0198On() && <div style={{ marginBottom: 10 }} data-advance-loan-in="スライド">{advLoanEl}</div>}{/* ★139: 「基本・保証」の節が描かれない店＝この節に同意の印 */}
         {/* ★裁定338＋追補1（0168・便 P168）: 判定期間＝3 択（月次（既定）／半月／日次）・owner・保存は set_comp_plan 23 引数。青ピルと説明文は期間で切替（翌日反映の語は使わない）。判定基準・対象（C5）は準備中のまま */}
-        <div style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span>判定期間:</span>
           <SegSelect value={draft.slidePeriod} disabled={!isOwner} ariaLabel="スライドの判定期間" onChange={(v) => d({ slidePeriod: v as SlidePeriod })} options={[["monthly", "月次（既定）"], ["half", "半月"], ["daily", "日次"]] as const} />{/* ★M-82 */}
           <span className="nox-stpill" data-slide-period-pill="1" style={{ whiteSpace: "normal", maxWidth: "100%", lineHeight: 1.45 }} /* ★夜便 2 2026-11-20（相談役 §8-12）: 375 でカードの右にはみ出す＝札だけ折り返す（nox-stpill の nowrap を上書き） */>{slidePillOf(draft.slidePeriod, effApply === "next")}</span>
@@ -595,7 +595,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
         {rules0175On() && draft.id && (/* ★便 P175-prep P-3（裁定412 追補・0175 v2 ★12 comp_plan_ext_set）: 報酬の軸はプラン単位（null＝店の軸を引き継ぐ）。保存済みプランだけ。フラグ false＝DOM 差分 0 */
           /* ★2026-11-16 夜（相談役・Agoora 18:10「報酬スライドがなくなっている」）: 便 M5 M-36（11/02 ca58b45d）で外したラジオを元の形（P175-prep 6426fd10）に戻す。
              スライドの方式は 3 つ（売上・ポイント・報酬＝報酬率）＋店の軸に従う。保存＝comp_plan_ext_set（owner・reward_axis）。式・RPC は不変。 */
-          <p data-plan-reward-axis={planRewardAxisOf(plans.find((x) => x.id === draft.id) as { reward_axis?: string | null } | undefined, settings)} style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <p data-plan-reward-axis={planRewardAxisOf(plans.find((x) => x.id === draft.id) as { reward_axis?: string | null } | undefined, settings)} style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <span>報酬の軸（スライドの方式）:</span>
             {(() => { const cur = (plans.find((x) => x.id === draft.id) as { reward_axis?: string | null } | undefined)?.reward_axis ?? null; const curKey: PlanRewardAxis | "store" = cur === null ? "store" : cur === "pt" ? "pts" : (cur as PlanRewardAxis);
               const shown = axisDraft ?? curKey; const storeAxis = rewardAxisOf(settings ?? {});
@@ -641,13 +641,13 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             setMsg("延長時のバック額を保存しました"); setExtBack(null); await reload();
           };
           return (
-            <div data-plan-ext-back="1" style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <div data-plan-ext-back="1" style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
               <span>延長 1 回ごとのバック（空＝指名バックと同額・0＝付けない）:</span>
               <label style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>本指名 <MoneyInput value={shown.hon} onChange={(v) => setExtBack({ ...shown, hon: v })} disabled={!isOwner || extBackBusy} width={110} ariaLabel="延長本指名のバック" /></label>
               <label style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>場内指名 <MoneyInput value={shown.jonai} onChange={(v) => setExtBack({ ...shown, jonai: v })} disabled={!isOwner || extBackBusy} width={110} ariaLabel="延長場内指名のバック" /></label>
               {isOwner && extBack && <button type="button" data-plan-ext-back-save="1" style={{ ...t.btnGold, ...t.btnSm }} disabled={extBackBusy} onClick={() => void save()}>{extBackBusy ? "保存中…" : "保存"}</button>}
               {isOwner && extBack && <button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={extBackBusy} onClick={() => setExtBack(null)}>やめる</button>}
-              <span data-ext-nom-note="plan" style={{ flexBasis: "100%", fontSize: 11.5 }}>{EXT_NOM_EFFECT_NOTE}</span>{/* ★EXT2 版 2（V2・7 節の推奨イ・案） */}
+              <span data-ext-nom-note="plan" style={{ flexBasis: "100%", fontSize: 14 }}>{EXT_NOM_EFFECT_NOTE}</span>{/* ★EXT2 版 2（V2・7 節の推奨イ・案） */}
             </div>
           );
         })()}
@@ -657,7 +657,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           return <PayRateTiersEditor planId={draft.id} tiers={pl?.pay_rate_tiers} streak={pl?.slide_streak_n} onErr={(m) => setSecErr((e) => ({ ...e, スライド: m }))} onSaved={async (m) => { setSecErr((e) => ({ ...e, スライド: "" })); setMsg(m); await reload(); }} />;
         })()}
         {/* ★便 P174 T-4（裁定395・395 追補2）: 判定のタイミング＝詳細設定の奥（主表示は上の判定期間）。null＝店設定に従う・前期の実績（既定）・当期の累計（稀） */}
-        <details data-slide-apply="1" style={{ margin: "0 0 8px", fontSize: 12, color: "var(--sub)" }}>
+        <details data-slide-apply="1" style={{ margin: "0 0 8px", fontSize: 14, color: "var(--sub)" }}>
           <summary style={{ cursor: "pointer" }}>詳細設定（判定のタイミング: {SLIDE_APPLY_LABEL[effApply]}）</summary>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 6 }}>
             {([["next", SLIDE_APPLY_LABEL.next], ["current", SLIDE_APPLY_LABEL.current]] as const).map(([v, label]) => (
@@ -668,7 +668,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           </div>
         </details>
         {/* ★裁定343（0170・便 W5-2b）: 判定基準（売上／本指名の件数／同伴の件数）と対象ランク（空＝全員）＝プランの属性（set_comp_plan 25 引数）。338 の判定期間とは直交。対象外のキャストは基本率のまま */}
-        <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 8px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {/* ★2026-11-16 夜（Agoora 承認「外して良い」）: 売上スライドは売上だけ＝判定基準（本指名の件数／同伴の件数）の選択を外した。件数で評価したい店はポイント（本指名・同伴に pt）で。
               すでに件数で決めているプラン（デモの NOIR 3 プラン）は保存しても今の決め方のまま（勝手に変えない）＝下の 1 行と「売上で決める形にする」で本人が切り替える。式・RPC・DB は不変 */}
           {draft.slideBasis !== "sales" && (
@@ -697,7 +697,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             const fields = slideFieldsOf({ axis: shownAxis, salesOn: salesSlideOn(settings), pointOn: pointSlideOn(settings), sales: draft.salesSlide, points: draft.pointSlide });
             return fields.map((f) => (
               <div key={f.kind} data-slide-field={f.kind}>
-                {f.note && <div data-slide-also-used={f.kind} style={{ fontSize: 12, color: "var(--warn, var(--bad))", margin: "0 0 4px" }}>{f.note}</div>}
+                {f.note && <div data-slide-also-used={f.kind} style={{ fontSize: 14, color: "var(--warn, var(--bad))", margin: "0 0 4px" }}>{f.note}</div>}
                 {f.kind === "sales" ? (/* ★便 GV-C C-5（GV-43）: 売上スライドの節＝sys_sales_slide 単独 */
                 <SlideInput label={draft.slideBasis === "sales" ? "売上スライド" : `${SLIDE_BASIS_LABEL[draft.slideBasis]}スライド` /* ★便 P174 T-1（裁定390）: 段数は可変＝見出しから「3段」を外す */}
                   desc={draft.slideBasis === "sales" ? slideDescOf(draft.slidePeriod, "yen", effApply === "next") : slideDescOf(draft.slidePeriod, "count", effApply === "next", SLIDE_BASIS_LABEL[draft.slideBasis])}
@@ -719,10 +719,10 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
       {on.achieve && (<section id="achieve" className="nox-cardtop" style={{ ...secCard, display: vis.achieve ? undefined : "none" }}>{/* ★裁定269-4: planEditorAchieve */}
         <div style={{ marginBottom: 12 }}>
           <h2 style={{ ...secTitle, margin: 0, fontSize: 16 }}>
-            達成ボーナス<span style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
+            達成ボーナス<span style={{ fontSize: 14, fontWeight: 700, color: "var(--sub)" }}> — {pname}</span>
           </h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 0" }}>目標＝売上ノルマ（キャスト別の売上目標・無ければプランの既定。0／未設定は不適用）。段は 1〜{BONUS_TIER_MAX} 段・届いた段のうち一番上の段の加算額を支給します。保存は行単位。</p>
-          {secErr["達成ボーナス"] && <p style={{ fontSize: 12, color: "var(--bad)", margin: "4px 0 0" }}>{secErr["達成ボーナス"]}</p>}
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }}>目標＝売上ノルマ（キャスト別の売上目標・無ければプランの既定。0／未設定は不適用）。段は 1〜{BONUS_TIER_MAX} 段・届いた段のうち一番上の段の加算額を支給します。保存は行単位。</p>
+          {secErr["達成ボーナス"] && <p style={{ fontSize: 14, color: "var(--bad)", margin: "4px 0 0" }}>{secErr["達成ボーナス"]}</p>}
         </div>
         <BonusRows comps={comps} isOwner={isOwner} salesAxisOn={normAxesOf(settings).sales} onSave={saveBonus} onErr={(m) => setSecErr((e) => ({ ...e, 達成ボーナス: m }))} />
         {/* ★便 N1013b B-9: 達成ボーナスの準備中チップは撤去済み。★便 P173 T-2: 多段（起票110）は実装・他軸（起票111）は第 2 期のまま */}
@@ -737,15 +737,15 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             const field = ({ days: "normDays", dohan: "normDohan", sales: "normSales", shimei: "normShimei" } as const)[k];
             return (
               <label key={k} style={{ display: "block", minWidth: 0 }}>
-                <span style={{ fontSize: 11, color: "var(--sub)", display: "block", marginBottom: 3 }}>{NORM_AXIS_LABEL[k]}（{NORM_AXIS_UNIT[k]}）</span>
+                <span style={{ fontSize: 14, color: "var(--sub)", display: "block", marginBottom: 3 }}>{NORM_AXIS_LABEL[k]}（{NORM_AXIS_UNIT[k]}）</span>
                 <GroupedNumberInput value={draft[field]} disabled={!isOwner} placeholder="既定なし" ariaLabel={`プラン既定の目標 ${NORM_AXIS_LABEL[k]}`}
-                  onChange={(v) => d({ [field]: v } as Partial<Draft>)} style={{ width: "100%", padding: "8px 10px", fontSize: 13 }} />
+                  onChange={(v) => d({ [field]: v } as Partial<Draft>)} style={{ width: "100%", padding: "8px 10px", fontSize: 14 }} />
               </label>
             );
           })}
         </div>
         {NORM_AXES.filter((k) => !normAxesOf(settings)[k]).length > 0 && (
-          <p style={{ fontSize: 11, color: "var(--sub)", margin: "6px 0 0" }}>採用していない軸（{NORM_AXES.filter((k) => !normAxesOf(settings)[k]).map((k) => NORM_AXIS_LABEL[k]).join("・")}）は「ノルマ設定（店）」で ON にすると入力できます。</p>
+          <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>採用していない軸（{NORM_AXES.filter((k) => !normAxesOf(settings)[k]).map((k) => NORM_AXIS_LABEL[k]).join("・")}）は「ノルマ設定（店）」で ON にすると入力できます。</p>
         )}
         <SecSave title="ノルマ（プラン既定の目標）" keys={NORM_KEYS} section="ノルマ" />{/* ★67: この節にも保存（旧＝ボタンなし・「基本」の節が描かれない店では「基本」の保存の口が無かった） */}
       </section>)}

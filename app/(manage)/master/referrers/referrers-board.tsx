@@ -41,7 +41,7 @@ const monthRange = () => {
 };
 
 const card: React.CSSProperties = t.card;
-const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 
@@ -154,10 +154,10 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
         <h3 style={t.cardTitle}>紹介者一覧</h3>
         {contractorWhN > 0 && <div data-wh-contractor-employee={contractorWhN} style={{ marginBottom: 8 }}><Message kind="error">{contractorEmployeeWhText(contractorWhN)}</Message></div>}{/* ★束 N1 門の前（決め 8-6） */}
         {rows.length === 0 ? (
-          <p style={{ ...t.sub, fontSize: 12.5, margin: 0 }}>紹介者はまだ登録されていません。</p>
+          <p style={{ ...t.sub, fontSize: 14, margin: 0 }}>紹介者はまだ登録されていません。</p>
         ) : (
           <div className="nox-tablewrap plain">
-            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
+            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
               <thead><tr>{["名前", "区分", "所属", "源泉", "連絡先", "状態", ""].map((h) => <th key={h} style={{ ...t.th, whiteSpace: "nowrap" }}>{h}</th>)}</tr></thead>
               <tbody>
                 {rows.map((r) => (
@@ -165,7 +165,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
                     <td style={t.td}><b>{r.name}</b></td>
                     <td style={t.td}>{r.kind === "staff" ? "スタッフ" : "外部"}</td>
                     <td style={t.td}>{r.kind === "staff" ? (members.find((m) => m.id === r.membership_id)?.name ?? "（退店）") : "—"}</td>
-                    <td style={t.td}>{whLabel(r.withholding_category)}{r.withholding_category === "employee" && employeeWhContractorOf(r.kind, r.membership_id, members) && <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--bad)" }} data-wh-contractor-row={r.id}>業務委託の人＝直してください</span>}</td>
+                    <td style={t.td}>{whLabel(r.withholding_category)}{r.withholding_category === "employee" && employeeWhContractorOf(r.kind, r.membership_id, members) && <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--bad)" }} data-wh-contractor-row={r.id}>業務委託の人＝直してください</span>}</td>
                     <td style={t.td}>{r.contact ?? "—"}</td>
                     <td style={t.td}>{r.is_active ? "有効" : "無効"}</td>
                     <td style={{ ...t.td, whiteSpace: "nowrap" }}>{isManagerUp && <button type="button" style={btnLight} onClick={() => openEdit(r)}>編集</button>}</td>
@@ -180,22 +180,22 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
       {/* ── 紹介料の支払（298-6／298-7／298-10）── */}
       <div style={card} data-card="1">
         <h3 style={t.cardTitle}>紹介料の支払（未払一覧）</h3>
-        <p style={{ ...t.sub, fontSize: 12, margin: "0 0 8px", lineHeight: 1.7 }}>
+        <p style={{ ...t.sub, fontSize: 14, margin: "0 0 8px", lineHeight: 1.7 }}>
           会計確定で未払が 1 件できます。支払を確定すると源泉（外交員報酬＝同月の支払累計が 120,000 円を超える部分の 10.21%）を DB が計算します。
           当日現金で支払った分は、支払った営業日の日報の「紹介料(現金)」に集計され、実査差異の式で引かれます。日報を締めた後の営業日は、締めを解除してから支払ってください（締め解除フローを使わない店は、支払った後にその日を再締めすると入ります）。NOX は紹介料を給与に足しません（雇われているスタッフの分は、店の給与計算に含めてください）。
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8 }}>
-          <label style={{ fontSize: 12 }}>営業日 <input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} style={input} /></label>
-          <span style={{ fontSize: 12 }}>〜</span>
+          <label style={{ fontSize: 14 }}>営業日 <input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} style={input} /></label>
+          <span style={{ fontSize: 14 }}>〜</span>
           <input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} style={input} aria-label="終了日" />
           <SegSelect value={paidVia} onChange={setPaidVia} options={PAID_VIA} ariaLabel="支払方法" />
         </div>
         <div className="nox-actions" style={{ marginBottom: 8 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}<button type="button" style={btnDark} onClick={() => void loadUnpaid()}>未払を表示</button></div>
-        {unpaid && unpaid.length === 0 && <p style={{ ...t.sub, fontSize: 12.5, margin: 0 }}>この期間の未払はありません。</p>}
+        {unpaid && unpaid.length === 0 && <p style={{ ...t.sub, fontSize: 14, margin: 0 }}>この期間の未払はありません。</p>}
         {unpaid && unpaid.length > 0 && (
           <>
             <div className="nox-tablewrap plain">
-              <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
+              <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
                 <thead><tr>{["", "営業日", "紹介者", "源泉区分", "紹介料", ""].map((h, i) => <th key={i} style={{ ...t.th, whiteSpace: "nowrap" }}>{h}</th>)}</tr></thead>
                 <tbody>
                   {unpaid.map((u) => (
@@ -215,7 +215,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
             {employeeN > 0 && <div data-wh-employee={employeeN}><Message kind="error">{employeeWhPayText(employeeN)}</Message></div>}{/* ★#234（裁定512-16a の続き）: 文だけ・支払は止めない */}
             {isManagerUp && (
               <div className="nox-actions" style={{ marginTop: 8, alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 12 }}>選択 {sel.size} 件・<span className="num">{yen(selTotal)}</span></span>
+                <span style={{ fontSize: 14 }}>選択 {sel.size} 件・<span className="num">{yen(selTotal)}</span></span>
                 <button type="button" className="nox-btn" disabled={payBusy || sel.size === 0} onClick={() => void payBulk()}>選択をまとめて支払う</button>
               </div>
             )}
@@ -230,28 +230,28 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
         <div style={{ display: "grid", gap: 10 }}>
           <SegSelect value={fKind} onChange={(v) => { setFKind(v); if (v === "external") setFMember(""); }} options={KINDS} ariaLabel="区分" />
           {fKind === "staff" && (
-            <label style={{ fontSize: 12, display: "grid", gap: 4 }}>所属（スタッフ）
+            <label style={{ fontSize: 14, display: "grid", gap: 4 }}>所属（スタッフ）
               <select value={fMember} onChange={(e) => setFMember(e.target.value)} style={input}>
                 <option value="">選択してください</option>
                 {members.map((m) => <option key={m.id} value={m.id}>{m.name}（{m.role}）</option>)}
               </select>
             </label>
           )}
-          <label style={{ fontSize: 12, display: "grid", gap: 4 }}>名前
+          <label style={{ fontSize: 14, display: "grid", gap: 4 }}>名前
             <input value={fName} onChange={(e) => setFName(e.target.value)} placeholder="例: 〇〇（キャッチ）" style={input} maxLength={80} />
           </label>
           {dupName && <Message kind="warn">同じ名前の紹介者が既にあります（登録は可能です・連絡先で区別してください）</Message>}
-          <label style={{ fontSize: 12, display: "grid", gap: 4 }}>連絡先（任意）
+          <label style={{ fontSize: 14, display: "grid", gap: 4 }}>連絡先（任意）
             <input value={fContact} onChange={(e) => setFContact(e.target.value)} placeholder="電話・LINE 等" style={input} maxLength={200} />
           </label>
-          <label style={{ fontSize: 12, display: "grid", gap: 4 }}>源泉区分
+          <label style={{ fontSize: 14, display: "grid", gap: 4 }}>源泉区分
             <SegSelect value={fWh} onChange={setFWh} options={whOptions} ariaLabel="源泉区分" />{/* ★裁定512-16a: 「給与側で源泉」は出さない ★税の束（決め 6-C）: スタッフ（所属を選んだ人）の時だけ出す */}
             {fWh === "employee" && !whEmployeeOk && fMsg !== whErrText && <div data-wh-employee-err={whContractor ? "contractor" : "1"}><Message kind="error">{whErrText}</Message></div>}{/* ★束 N1（12/3・足し 10）: 「登録する」で同じ字が下の帯に出たら、欄の下は消す（同じ赤を 2 つ重ねない） */}
             {fWh === "employee" && whEmployeeOk && !whNoContract && <div data-wh-employee-note="1"><Message kind="error">{WH_EMPLOYEE_NOTE}</Message></div>}
             {fWh === "employee" && whNoContract && <div data-wh-employee-note="nocontract"><Message kind="error">{WH_EMPLOYEE_NOTE_NO_CONTRACT}</Message></div>}{/* ★束 N1（12/3・足し 9）: 契約の無いスタッフ＝店の給与計算に含めて源泉 */}{/* ★税の束（#234 (イ)）: 源泉は給与で手入力 ★相談役 12/2 21:10: 注意は赤（金は見出しと飾りだけ）＝137 の赤と同じ形 */}
-            <span style={{ ...t.sub, fontSize: 11 }}>外交員報酬＝同月の支払累計 120,000 円超の部分に 10.21%（支払時に確定）。源泉の要否は顧問税理士にご確認ください。</span>
+            <span style={{ ...t.sub, fontSize: 14 }}>外交員報酬＝同月の支払累計 120,000 円超の部分に 10.21%（支払時に確定）。源泉の要否は顧問税理士にご確認ください。</span>
           </label>
-          <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>
+          <label style={{ fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
             <input type="checkbox" checked={fActive} onChange={(e) => setFActive(e.target.checked)} /> 有効（無効にするとレジで選べなくなります）
           </label>
           {fMsg && <Message kind="error" onDismiss={() => setFMsg(null)}>{fMsg}</Message>}

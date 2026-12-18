@@ -27,9 +27,9 @@ const DESC: Record<OnOffKey, string> = {
   reservation_request: "ON にすると、キャストが担当客の指名予約・同伴予約を申請できます（店の承認で予約になります）",
 };
 const secTitle: React.CSSProperties = t.cardTitle;
-const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 13 };
-const rowLabel: React.CSSProperties = { fontSize: 13, fontWeight: 800 };
-const rowDesc: React.CSSProperties = { fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 };
+const input: React.CSSProperties = { ...t.input, width: "100%", padding: "8px 10px", fontSize: 14 };
+const rowLabel: React.CSSProperties = { fontSize: 14, fontWeight: 800 };
+const rowDesc: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 };
 
 export default function MineSettingsPanel({ stores, isOwner = false }: { stores: Store[]; isOwner?: boolean }) {
   const [storeSel, setStoreSel] = useState(stores[0]?.id ?? "");
@@ -83,7 +83,7 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 6 }}>
         <div>
           <h2 style={{ ...secTitle, margin: 0 }}>キャスト画面の設定</h2>
-          <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 0" }}>キャストのマイページに何を出すか（給与明細・ドリンク申告・修正申請・ランキング・予約申請・シフト希望）の店設定です。変更した項目だけを保存します（管理者／店長）。</p>
+          <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0" }}>キャストのマイページに何を出すか（給与明細・ドリンク申告・修正申請・ランキング・予約申請・シフト希望）の店設定です。変更した項目だけを保存します（管理者／店長）。</p>
         </div>
         {stores.length > 1 && (
           <select value={storeSel} onChange={(e) => setStoreSel(e.target.value)} style={{ ...input, width: "auto" }} aria-label="店舗（キャスト画面の設定）">
