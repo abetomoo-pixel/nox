@@ -3,6 +3,7 @@
 // ★0154 D4（2026-09-24・裁定293 追補1-1／294-7）: 精算調整のひな形（settings_json.settlement_presets）の編集＝owner のみ・set_store_profile の 1 キー patch。
 //   既定 2 件「遅刻／当欠」（★便 X13-H H-15＝早退は対象外・額 0・文は編集可）・最大 10 件・RPC の 'bad type' は和文。メッセージは裁定281 の型（同じカード内）。
 import { useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★W の二重（相談役 12/18 18:00 の 4）: 前からある同じ内容の灰色の文を「ⓘ 説明」の中へ
 import { createClient } from "@/lib/supabase/client";
 import { Message } from "@/components/ui/toast";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
@@ -35,10 +36,10 @@ export default function SettlementPresetsEditor({ storeId, settings, readOnly, o
   return (
     <div>
       <LegalNotice k="c" />
-      <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }}>
+      <div style={{ margin: "0 0 8px" }} data-dup-moved="c">{/* ★W の二重（相談役 12/18 18:00 の 4）: 前からある文を「ⓘ 説明」の中へ（字はそのまま） */}<HelpQ word="説明">
         委託キャストの遅刻・当欠に対する減額のひな形です（契約に根拠がある場合のみ・額の既定は 0＝店が決めます）。
         雇用キャストには使いません（懲戒減給は給与画面・労基法 91 条の上限つき）。
-      </p>
+      </HelpQ></div>
       <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 8px" }} data-preset-notes="1">{/* ★便 X13-H H-15（裁定410） */}
         早退は罰金の対象外です（実働の減少、または不足分の自動登録で扱います）。<br />
         適用は今日タブの遅刻・当欠の記録から（委託キャストに既定額のダイアログが出ます）。

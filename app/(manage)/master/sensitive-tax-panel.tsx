@@ -408,7 +408,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
             <p style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>税務設定</p>
             <LegalNotice k="d" />
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
+            <div className="nox-taxrow" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>{/* ★相談役 12/18 18:00 の 4 a・b: 390 は欄を幅いっぱい（源泉区分と添え書きを枠に収める・雇用区分の切り替えを幅いっぱい） */}
               <label style={label}>雇用区分<br />
                 <SegSelect value={mode} onChange={(v) => setMode(v)}
                 options={[["委託", "委託"], ["雇用", "雇用"]] as const} />

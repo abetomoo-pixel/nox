@@ -13,17 +13,21 @@ import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘル�
 
 // ★便 P174 T-7（356 追補1）: 給与画面のキャスト／スタッフ切替（?who=staff・既定＝キャスト＝従来どおり）
 const whoOf = (v: unknown): "cast" | "staff" => (v === "staff" ? "staff" : "cast");
+// ★O の給与（相談役 12/18 18:00 の 4 問い 2）: 1 行目＝金の題と右の入口（文字リンク・枠なし）・2 行目＝タブ。題はその頁の題（一覧＝「給与 月次一覧」）・題の無い頁はタブの名前。明細（PayrollBoard の「給与管理」）は触らない。
+const WHO_TITLE = { cast: "給与 月次一覧", staff: "スタッフ", attendance: "勤怠（キャスト）", attendance_staff: "勤怠（スタッフ）" } as const;
 function WhoTabs({ who }: { who: "cast" | "staff" | "attendance" | "attendance_staff" }) {
   // ★便 SH-UI-c C-2: 「勤怠」タブ（キャスト／スタッフの切替・月・人で絞る・既定＝当月）。スタッフ側は /staff と同じ勤怠・報酬（StaffWorkPanel）
-  return (
+  return (<>
+    <div className="nox-pthead" data-payroll-head="1"><div className="nox-pthead-main">
+      <div className="title" data-title-long={[...WHO_TITLE[who]].length > 5 ? "1" : "0"}><h2>{WHO_TITLE[who]}</h2><HelpScreenBtn /></div>
+    </div></div>
     <div role="tablist" aria-label="対象" data-payroll-who={who} style={{ display: "flex", gap: 8, margin: "0 0 12px", flexWrap: "wrap" }}>
       {([["cast", "キャスト", "/payroll"], ["staff", "スタッフ", "/payroll?who=staff"], ["attendance", "勤怠（キャスト）", "/payroll?tab=attendance"], ["attendance_staff", "勤怠（スタッフ）", "/payroll?tab=attendance&who=staff"]] as const).map(([k, label, href]) => (
         <Link key={k} href={href} role="tab" aria-selected={who === k}
           style={{ ...(who === k ? t.btnGold : t.btnGhost), ...t.btnSm, minHeight: 44, textDecoration: "none", display: "inline-flex", alignItems: "center" }}>{label}</Link>
       ))}
-      <span style={{ marginLeft: "auto" }}><HelpScreenBtn /></span>
     </div>
-  );
+  </>);
 }
 
 export const dynamic = "force-dynamic";

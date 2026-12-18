@@ -4,6 +4,7 @@
 //   → payroll_adjustment_add(source='sanction')。上限は RPC（'sanction cap'＝和文「1 件は平均賃金の半額・当期合計は賃金総額の 1/10 まで」）。
 //   常時注記「上限内でも適法とは限りません」。当 run に payslip が無い（推計基底）ときは理由に「（推計基底）」を付す。
 import { useEffect, useState } from "react";
+import HelpQ from "@/components/nox/help/help-q"; // ★W の二重（相談役 12/18 18:00 の 4）: 前からある同じ内容の灰色の文を「ⓘ 説明」の中へ
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-11-6: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
@@ -60,7 +61,7 @@ export default function SanctionModal({ runId, castId, castName, onClose, onDone
       <p style={{ fontSize: 12.5, margin: "0 0 8px" }}>{castName}{estimated === true ? <span style={{ marginLeft: 6, color: "var(--gold)" }}>{NOTE_ESTIMATED}＝当期の給与が未確定のため上限は平均賃金×暦日数で推計します</span> : null}</p>
       <LegalNotice k="b" />
       <Message kind="warn">{NOTE_SANCTION_LEGAL}</Message>
-      <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "6px 0 8px" }}>{NOTE_SANCTION_CAP}</p>
+      <div style={{ margin: "6px 0 8px" }} data-dup-moved="b"><HelpQ word="説明">{NOTE_SANCTION_CAP}</HelpQ></div>{/* ★W の二重（相談役 12/18 18:00 の 4）: NOTE_SANCTION_CAP を「ⓘ 説明」の中へ（字はそのまま） */}
       <label style={{ display: "block", fontSize: 12.5, marginBottom: 6 }}>
         <input type="checkbox" checked={checked} disabled={busy} onChange={(e) => setChecked(e.target.checked)} /> 就業規則に懲戒減給の根拠があることを確認した（必須）
       </label>

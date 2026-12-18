@@ -5,10 +5,10 @@ import { LEGAL_NOTICE_NX, LEGAL_NOTICE_TEXT, legalPayCutKeysOf, type LegalNotice
 
 export default function LegalNotice({ k, style }: { k: LegalNoticeKey; style?: CSSProperties }) {
   const nx = LEGAL_NOTICE_NX[k];
+  const chars = Array.from(LEGAL_NOTICE_TEXT[k]);
   return (
     <p data-legal-notice={k} style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, lineHeight: 1.6, color: "var(--bad)", overflowWrap: "anywhere", ...style }}>
-      {LEGAL_NOTICE_TEXT[k]}
-      {nx && <HelpQ nx={nx} />}
+      {nx ? (<>{chars.slice(0, -3).join("")}<span style={{ whiteSpace: "nowrap" }} data-legal-notice-tail="1">{chars.slice(-3).join("")}<HelpQ nx={nx} /></span></>) : LEGAL_NOTICE_TEXT[k]}{/* ★相談役 12/18 18:00 の 4 d: ［？］だけが次の行へ落ちないよう、最後の 3 字と［？］を折らない 1 塊に（字は同じ） */}
     </p>
   );
 }

@@ -4035,3 +4035,15 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-paygrp { grid-template-columns: 1fr; row-gap: 6px; }
   .nox-paygrp .nox-paygrp-pay { width: 100%; }
 }
+
+/* ★相談役 12/18 18:00 の 4 a・b: 機密・税務設定の税の欄（390）＝欄を幅いっぱいにして、源泉区分の欄と添え書きを枠に収める（字は縮めない）・雇用区分の切り替えは幅いっぱい */
+@media screen and (max-width: 600px) {
+  .nox-taxrow > label { flex: 1 1 100%; min-width: 0; }
+  .nox-taxrow > label > select { width: 100% !important; max-width: 100%; }
+  .nox-taxrow > label > .nox-seg { width: 100%; display: flex; }
+  .nox-taxrow > label > .nox-seg > button { flex: 1 1 0; }
+}
+/* ★相談役 12/18 18:00 の 4 c: 2 列のタブ（900 未満）の選んだ塗りが枠の丸い角からはみ出さないよう、枠の中で切る（grid の時は横に流さないので hidden） */
+@media (max-width: 899px) {
+  .nox-segtabs.nox-segtabs--grid2 { overflow: hidden; }
+}

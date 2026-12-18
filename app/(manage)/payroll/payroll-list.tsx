@@ -13,7 +13,6 @@ import { fmtPeriodYM } from "@/lib/nox/payroll/view"; // ★N3 AV-1（2026-09-24
 import { finalizedPeriodsOf, periodCandidatesOf, periodOptionLabelOf, prevPeriodOf, previewHrefOf } from "@/lib/nox/payroll/list-periods"; // ★X-13-12／X-13-14: 期間候補（当月＋過去 12 か月・確定済みに印）と空状態の導線
 import { periodRangeOf, settlementCandidatesOf } from "@/lib/nox/payroll/settlement"; // ★0154 D4: 未登録候補
 import Link from "next/link";
-import PageHead from "@/components/ui/page-head";
 import { mig0194On } from "@/lib/nox/rules-0175/flag"; // ★0194（裁定444 ④）
 import Modal from "@/components/ui/modal";
 import { createClient } from "@/lib/supabase/client";
@@ -138,7 +137,7 @@ export default function PayrollList({ stores, isOwner }: { stores: Store[]; isOw
 
   return (
     <div className="nox-mv1 nox-printpage">{/* 印刷隔離（B4 H37 写し）＝一覧の nox-print だけを出す */}
-      <PageHead eyebrow="PAYROLL" title="給与 月次一覧" />
+      {/* ★O の給与（相談役 12/18 18:00）: 題「給与 月次一覧」は page.tsx の頭（1 行目）へ移した */}
       {msg && <Toast msg={msg} />}
 
       <div className="nox-ctoolbar">

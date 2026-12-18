@@ -1555,7 +1555,7 @@ export default function CastsBoard({
                     {empMsg && <Message kind={empMsg.kind} onDismiss={() => setEmpMsg(null)}>{empMsg.text}</Message>}
                     <LegalNotice k="d" style={{ margin: "6px 0 0" }} />
                     <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0", lineHeight: 1.7 }}>
-                      {NOTE_EMPLOYMENT} 区分の変更は給与期の初日からのみ・確定済みの期には遡りません。
+                      <HelpQ word="説明">{NOTE_EMPLOYMENT}</HelpQ>{/* ★W の二重（相談役 12/18 18:00 の 4）: NOTE_EMPLOYMENT を「ⓘ 説明」の中へ（字はそのまま） */} 区分の変更は給与期の初日からのみ・確定済みの期には遡りません。
                       {laborNoteNeeded(emp, cur.rule, false) && <><br />{NOTE_LABOR}</>}
                     </p>
                   </div>
