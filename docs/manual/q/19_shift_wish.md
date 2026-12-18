@@ -10,6 +10,7 @@ id: 19
 HEAD: ddae3aca
 この先変わる: []
 根拠:
+  - 表 P（本番 09fc1e19・2026-12-18 00:55・便 12）：「確定シフト」の帯も開いて始まる（app/(manage)/shift/shift-board.tsx:344＝useState(true)）。閉じるのは人が押した時だけ・閉じた状態は覚えない。65722325 でも同じ
   - docs/tmp/walk_r_runs/20261208-122237_all/ の wr_g_mine_w1280_prod.png（店舗設定 › キャスト画面 の「シフト希望の方式」「休みの希望の締切」）・wr_a_submit_w1280_prod.png（① 提出一覧）・wr_e_off_deadline_w375_prod_zoom.png・wr_e_off_confirmed_w375_prod_zoom.png（休みの希望の締切の字・「締切」の日・確定のある日）・wr_e_beyond_w1280_prod.png（来月の末日より先）・wr_e_work_w1280_prod.png（出勤の希望・当日も出せる・「1/1 件を提出しました」）
   - app/(manage)/master/mine-settings-panel.tsx:53-113・lib/nox/store/mine-settings.ts:34（「シフト希望の方式」・ⓘ・「キャスト画面の設定を保存」）
   - app/(manage)/casts/casts-board.tsx:737・1389-1394（キャストごとの「シフト希望の方式」）
