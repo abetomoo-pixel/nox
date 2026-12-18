@@ -3995,3 +3995,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-opencat-seg > button { flex: 1 1 0; min-height: 48px; font-size: 15px; font-weight: 800; }
   .nox-openfoot { position: sticky; bottom: -1px; z-index: 2; margin: 8px -4px 0; padding: 12px 4px 4px; background: var(--card); border-top: 1px solid var(--line); }
 }
+/* ★見やすさ 2 の O（12/18 14:2x・手で並べた絵の 390 で「確定シフト」が右にはみ出した）: 600 以下は「キャスト ▾」を上の行に、タブは下の行に幅いっぱい */
+@media screen and (max-width: 600px) {
+  .nox-shift-row2 { flex-wrap: wrap; row-gap: 8px; }
+  .nox-shift-row2 .nox-subnav { flex: 1 1 100%; }
+}
