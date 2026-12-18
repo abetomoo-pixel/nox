@@ -648,7 +648,7 @@ export default function ReservationPanel({
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="顧客名・電話で検索"
             style={{ ...input, width: 190 }} />
-          <SegSelect value={statusFilter} onChange={(v) => setStatusFilter(v)}
+          <SegSelect wrap value={statusFilter} onChange={(v) => setStatusFilter(v)} /* ★見やすさ 2 の直し（相談役 12/18 15:30 の 3）: 7 つは 390 で右が切れた＝折り返す形（900 未満は 2 列） */
             options={[["", "すべて（取消を除く）"], ["pending", pendingCount > 0 ? `承認待ち（${pendingCount}）` : "承認待ち"], ["booked", "予約済み"], ["visited", "来店済"], ["no_show", "不来店"], ["rejected", "却下"], ["cancelled", "取消のみ"]]} />{/* ★326-4: 承認待ち（件数バッジ）・却下 */}
         </div>
         {visible.length === 0 ? (

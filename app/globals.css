@@ -3068,7 +3068,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 /* ★便 X13-G W-6 ③／W-12: 折り返すセグメント（900px 未満は 2 列・各 44px・文字は 1 行で全部見せる） */
 @media (max-width: 899px) {
   .nox-seg.nox-seg--wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
-  .nox-seg.nox-seg--wrap > * { min-height: 44px; white-space: nowrap; font-size: 13px; padding-left: 4px; padding-right: 4px; border-bottom: 1px solid var(--v2-line); }
+  .nox-seg.nox-seg--wrap > * { min-height: 44px; white-space: nowrap; font-size: 14px; padding-left: 4px; padding-right: 4px; border-bottom: 1px solid var(--v2-line); } /* ★見やすさ 2（相談役 12/18 15:30 の 1）: 字は 14 以上（前 13） */
 }
 /* ★M-181（2026-11-12・Agoora 撮影 PC 1794＝初期設定 6／9 スタッフの職種・権限・雇用形態が切れて読めない）: 折り返すセグメントは全部の選択肢を読める形に
    ＝900px 以上は横スクロールでなく次の行へ折り返す・900px 未満の 2 列は長い選択肢をセルの中で折り返す（1 行で収まる画面の描画は不変） */
@@ -3105,7 +3105,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .nox-segtabs.nox-segtabs--grid2 { display: flex; }
 @media (max-width: 899px) {
   .nox-segtabs.nox-segtabs--grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
-  .nox-segtabs.nox-segtabs--grid2 > button { min-height: 44px; border-right: 1px solid var(--line2); white-space: nowrap; font-size: 13px !important; padding: 6px 4px !important; }
+  .nox-segtabs.nox-segtabs--grid2 > button { min-height: 44px; border-right: 1px solid var(--line2); white-space: nowrap; font-size: 14px !important; padding: 6px 4px !important; } /* ★見やすさ 2（相談役 12/18 15:30 の 1）: 字は 14 以上（前 13） */
   .nox-segtabs.nox-segtabs--grid2 > button:nth-child(2n) { border-right: 0; }
 }
 
@@ -3517,7 +3517,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 /* ★2026-11-16（Agoora 17:20）: マスタの共通のタブ（リンク）もスマホは 2 列＝横にすべらせない。奇数のときは最後の 1 つを横いっぱい。900 以上は従来の 1 段（横スクロール） */
 @media (min-width: 900px) { .nox-subnav-tabs { overflow-x: auto; } }
 @media (max-width: 899px) {
-  .nox-segtabs.nox-segtabs--grid2 > a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2); white-space: nowrap; font-size: 13px; padding: 6px 4px; }
+  .nox-segtabs.nox-segtabs--grid2 > a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2); white-space: nowrap; font-size: 14px; padding: 6px 4px; } /* ★見やすさ 2（相談役 12/18 15:30 の 1）: 字は 14 以上（前 13） */
   .nox-segtabs.nox-segtabs--grid2 > a:nth-child(2n) { border-right: 0; }
   .nox-segtabs.nox-segtabs--grid2 > a:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: 0; }
   .nox-segtabs.nox-segtabs--grid2 > a:last-child, .nox-segtabs.nox-segtabs--grid2 > a:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
@@ -3920,9 +3920,18 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 /* ★見やすさ 2 の P（相談役 12/18 12:00・12:04・13:10）: 390 では小さい切り替え（.nox-seg）を幅いっぱいの等分に（入らない時は今のとおり字の幅で横に流す）。1280 は今のまま。
    キャストの頁の検索とタブも幅いっぱい（相談役 13:10・shots_mie2_dev_1218/後/casts_390.png の右の空き） */
 @media screen and (max-width: 600px) {
-  .nox-seg { display: flex !important; width: 100%; margin-left: 0 !important; }
-  .nox-seg > * { flex: 1 1 0; min-width: max-content; text-align: center; justify-content: center; }
+  /* ★見やすさ 2 の直し（相談役 12/18 15:30 の 1・2）: 折り返す形（.nox-seg--wrap・.nox-segtabs--grid2＝900 未満は 2 列）には当てない＝今の 2 列のまま */
+  .nox-seg:not(.nox-seg--wrap):not(.nox-segtabs--grid2) { display: flex !important; width: 100%; margin-left: 0 !important; }
+  .nox-seg:not(.nox-seg--wrap):not(.nox-segtabs--grid2) > * { flex: 1 1 0; min-width: max-content; text-align: center; justify-content: center; }
   .nox-ctoolbar > input { width: 100% !important; flex: 1 1 100%; }
+  /* ★見やすさ 2 の直し（相談役 12/18 15:30 の 3）: 5 つ以上は 390 で右が切れる（会計 A〜F で 13px）＝次の行へ折る */
+  .nox-seg:not(.nox-seg--wrap):not(.nox-segtabs--grid2):has(> :nth-child(5)) { flex-wrap: wrap; }
+  /* ★見やすさ 2 の直し（相談役 12/18 15:30 の 3）: P の display:flex !important が前からの形を上書きしていた所を戻す（今日タブの勤怠の 5 列・在庫の表の中・設定の 3 つ以上の縦並び） */
+  .nox-todaywrap .nox-attrow > .nox-seg { display: grid !important; }
+  .nox-todaywrap .nox-attrow > .nox-seg > * { min-width: 0; }
+  .nox-invtable td.inv-seg .nox-seg { display: inline-flex !important; width: auto; }
+  .nox-settings .nox-seg:has(> :nth-child(3)) { display: grid !important; }
+  .nox-settings .nox-seg:has(> :nth-child(3)) > * { min-width: 0; }
 }
 /* ★見やすさ 2 の O（相談役 12/18 12:04・13:32）: ページの頭の共通の形＝1 行目は題（金・900・390 は 24／1280 は 28）と右の端にヘルプ（枠なしの金の字）・2 行目はタブ。
    題は小さくしない・1 行目は折らない（入らない時はヘルプの字を短くする＝help-screen-btn.tsx）。「店舗設定 ›」などの道の字は題の上の小さい行（14px） */
