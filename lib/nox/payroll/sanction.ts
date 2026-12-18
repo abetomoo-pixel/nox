@@ -1,6 +1,6 @@
 // ★0154 D5（2026-09-24・裁定293-3／294-6／295-2／295-3）: 懲戒減給（雇用のみ・労基法 91 条）の純関数（DB を知らない）。
 //   登録＝payroll_adjustment_add(source='sanction'・mode 'fixed'・basis＝就業規則の根拠・当期 draft run)。上限は RPC が検査（'sanction cap'）。
-export const NOTE_SANCTION_CAP = "1 件は平均賃金の半額まで・当期の合計は賃金総額の 1/10 まで（労基法 91 条）。";
+export const NOTE_SANCTION_CAP = "1 回は平均賃金の 1 日分の半額まで・当期の合計は賃金総額の 1/10 まで（労基法 91 条）。";
 export const NOTE_SANCTION_LEGAL = "上限内でも適法とは限りません（就業規則の根拠・懲戒事由の相当性・手続が必要です）。";
 export const NOTE_ESTIMATED = "（推計基底）";
 

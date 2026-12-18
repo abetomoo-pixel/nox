@@ -1083,7 +1083,7 @@ export function DeductionTab({ deductions, isManagerUp, storeId, setMsg, reload,
           {kind === "sanction" && (
             <div style={{ marginTop: 10, padding: "10px 12px", border: "1px solid var(--bad)", borderRadius: 8, fontSize: 14 }}>
               <p style={{ margin: "0 0 6px", color: "var(--bad)", fontWeight: 700 }}>制裁（懲戒減給）の二層ガード</p>
-              <p style={{ margin: "0 0 4px" }}>・<strong>雇用</strong>キャスト: 労基法91条の上限（1回=平均賃金の半日分・総額=一賃金支払期の賃金総額の1/10）を<strong>給与計算で自動適用</strong>します。</p>
+              <p style={{ margin: "0 0 4px" }}>・<strong>雇用</strong>キャスト: 労基法91条の上限（1 回は平均賃金の 1 日分の半額まで・総額=一賃金支払期の賃金総額の1/10）を<strong>給与計算で自動適用</strong>します。</p>
               <p style={{ margin: "0 0 8px" }}>・<strong>委託</strong>キャスト: 確定済み報酬からの控除はフリーランス法上の報酬減額等に該当する場合があります。契約上の根拠の確認が必須です（数値上限の自動適用はありません）。</p>
               <label style={{ display: "block", margin: "0 0 6px" }}>
                 <input type="checkbox" checked={basisConfirmed} onChange={(e) => setBasisConfirmed(e.target.checked)} />{" "}
