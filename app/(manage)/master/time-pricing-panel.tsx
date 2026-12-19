@@ -88,7 +88,7 @@ export default function TimePricingPanel({ storeId, initial }: { storeId: string
       <Toast msg={msg} />
       <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 12px", lineHeight: 1.7 }}>
         次に開く伝票から適用されます（開いている伝票・確定済み日報には遡及しません）。
-        自動モードの時間料金は伝票グループ A に付きます（グループ分割の伝票は手動で調整してください）。
+        自動モードの時間料金は会計 A に付きます（会計を分けた伝票は手動で調整してください）。{/* ★便 A（相談役 12/19 14:41 の 2）: 字だけ「伝票グループ」→「会計」 */}
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <FieldStack label="時間制課金" note="自動＝セットも延長も経過から算出・手動＝セットは開卓で自動で入ります。延長は明細から手で足します">{/* ★53（12/8 小さい物）: 手動でもセットの行は開卓で入る（check_open＝0279 の「両モード共通・額>0 のみ」）＝字を動きに合わせる */}{/* ★裁定382: セグメント 48px 幅 100% 金塗り */}

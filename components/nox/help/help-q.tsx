@@ -66,7 +66,7 @@ export function helpKioskOf(el: Element | null): boolean {
   return window.location.pathname.startsWith("/kiosk") || !!el?.closest('[data-kiosk-person="1"]');
 }
 
-export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIfReady = false, word: wordIn = null }: { nx?: string; spot?: string; children?: ReactNode; label?: string; onlyIfReady?: boolean; word?: string | null }) { // ★見やすさ 1 の後半（e(7c)）: word＝番号が無い時の ⓘ の横の字（「説明」など）
+export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIfReady = false, word: wordIn = null, note = null }: { nx?: string; spot?: string; children?: ReactNode; label?: string; onlyIfReady?: boolean; word?: string | null; note?: ReactNode }) { // ★便 A の j（相談役 12/19 14:38）: note＝その画面だけの添え書き（答えの窓の頭に出す・問いの本文は変えない） // ★見やすさ 1 の後半（e(7c)）: word＝番号が無い時の ⓘ の横の字（「説明」など）
   const no = nx ?? helpSpotNxOf(spot);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"answer" | "inquiry">("answer");
@@ -107,6 +107,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIf
             <HelpInquiryBody session={session} x={ok ? ok.x : null} from={here} kiosk={kiosk} />
           ) : (
             <div data-help-q-answer={no}>
+              {note ? <p className="nox-helpq-a" data-help-q-note="1" style={{ margin: "0 0 12px" }}>{note}</p> : null}
               <HelpAnswerBody got={got} plan={plan} here={typeof window !== "undefined" ? window.location.pathname : null} noOpen={kiosk} />
               {!kiosk && (
                 <div className="nox-help-rd-foot" data-help-q-foot="1">

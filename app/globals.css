@@ -819,7 +819,10 @@ body {
 .nox-seat .heads > * { margin-right: -6px; border: 1.5px solid #1A1820; }
 
 /* 商品タイルの低在庫「残N」（モック .tile .low）。在庫 v1 の Σdelta が reorder_point 以下のときだけ。 */
-.nox-tile-low { position: absolute; right: 6px; bottom: 4px; font-size: 9px; color: var(--bad); }
+.nox-tile-low { position: static; align-self: flex-end; margin-top: auto; font-size: 9px; line-height: 1.2; color: var(--bad); white-space: nowrap; } /* ★便 A の k（相談役 12/19 14:38）: 右下の重ね置きをやめ、値段の行の下の 3 行目に右寄せ（札の高さは grid の行でそろう・押した時の動きは不変） */
+/* ★便 A の j: 会計のタブの段の字＝広い幅は今の字・狭い幅（〜640）は「請求」「入金」「完了」 */
+.nox-paysteps .nox-paystep-short { display: none; }
+@media (max-width: 640px) { .nox-paysteps .nox-paystep-long { display: none; } .nox-paysteps .nox-paystep-short { display: inline; } }
 
 /* 伝票詳細の3タブ（モック .dtabs）。金の3役①＝選択状態。 */
 .nox-dtabs { display: flex; gap: 6px; margin-bottom: 12px; }

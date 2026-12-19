@@ -310,7 +310,7 @@ function apErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
   if (msg.includes("amount exceeds group total")) return "割引額が対象伝票の小計を超えています";
   if (msg.includes("no group total")) return "対象伝票に割引できる金額がありません";
-  if (msg.includes("no such group")) return "対象の伝票グループが存在しません";
+  if (msg.includes("no such group")) return "対象の会計が存在しません"; // ★便 A（相談役 12/19 14:41 の 2）: 字だけ「伝票グループ」→「会計」
   if (msg.includes("group paid")) return "入金のあった会計には値引きできません"; // ★束 E（裁定583・0281）（E-Q6）
   if (msg.includes("not applicable")) return "承認前に伝票が締められたため適用できません";
   if (msg.includes("not open")) return "この伝票は締められています（申請できません）";
@@ -2138,6 +2138,23 @@ export default function RegisterBoard({
     return { g, bx, disc, net, due, paid, remaining: Math.max(0, due - paid) };
   });
   const allCovered = groups.length > 0 && groupInfo.every((gi) => gi.paid >= gi.due);
+  // ★便 A の l（相談役 12/19 15:38・Agoora 14:39 の 2）: 伝票のタブ（注文｜指名・席｜会計）を押して切り替えた時は、タブの中身の一番上を貼りつく帯のすぐ下に出す（3 つとも同じ・前の位置は覚えない）。
+  //   帯が貼りつく前（中身の頭が帯の下に見えている）なら送らない。頁ごと一番上（卓の名前と合計）へは戻さない。会計の段（data-pay-steps）が段が進んだ時に帯に隠れていれば、帯のすぐ下へ出す。
+  //   見た目だけ＝送る物・金の式・state の値は変えない（dtabTopRef は押した印だけ）。
+  const dtabTopRef = useRef(false);
+  // ★便 A の j（相談役 12/19 14:38）: 表の頭の「（税・サ込）」の出し分けは消さずに ⓘ 集計方法の中へ（頭は「会計｜請求｜入金済み｜残り」の 1 行）
+  const dueHeadTip = `この伝票の表の「請求」は${check?.price_display === "tax_excluded" && (check?.business_tax_status ?? "taxable") === "taxable" ? "（税・サ込）" : "（サ込・内税）"}の額です。`;
+  const payStepNow = !allCovered && payments.length === 0 ? 1 : !allCovered ? 2 : 3;
+  useEffect(() => {
+    const press = dtabTopRef.current; dtabTopRef.current = false;
+    const sticky = document.querySelector<HTMLElement>("[data-regsticky]");
+    if (!sticky) return;
+    const barBottom = sticky.getBoundingClientRect().bottom;
+    const toBelowBar = (el: HTMLElement | null) => { if (!el) return; el.style.scrollMarginTop = `${Math.ceil(sticky.getBoundingClientRect().height)}px`; el.scrollIntoView({ block: "start", behavior: "auto" }); };
+    if (press) { const top = document.querySelector<HTMLElement>("[data-dtab-top]"); if (top && top.getBoundingClientRect().top < barBottom - 0.5) toBelowBar(top); return; }
+    const steps = document.querySelector<HTMLElement>("[data-pay-steps]");
+    if (steps && steps.getBoundingClientRect().top < barBottom - 0.5) toBelowBar(steps);
+  }, [dtab, payStepNow, check?.id]);
   // ★0187（便 EXT・Agoora 確定 10/27（2））: 延長のご案内の行＝今の時間帯に合う延長時間（長さごとに 1 行・時間帯つき→選択中→既定）。旧い凍結（band なし）・フラグ false＝[]（ボタンを出さない）
   const extGuideRows = check && mig0187On() ? extGuideRowsOf((check.ext_menu_snap ?? []) as ExtSnapItem[], bizClockOf(new Date(nowMs), cutoffHm).min, (check as { ext_rule_id?: string | null }).ext_rule_id ?? null) : [];
   // ★便 B M-70（2026-11-04）: 延長シミュレーション＝延長 1〜3 回後の合計（会計と同じ関数 groupDueFull・伝票の凍結値 ext_fee／ext_min・人数制は人数倍）。
@@ -3569,11 +3586,12 @@ export default function RegisterBoard({
         })()}
         <div className="nox-dtabs nox-dtabs--seg" data-dtabs-seg="1">
           {([["order", "注文"], ["nom", "指名・席"], ["pay", "会計"]] as const).filter(([k]) => !(k === "pay" && castLevel === 1)).map(([k, label]) => (/* ★裁定473: 注文のみのキャストに会計タブは出さない */
-            <button key={k} type="button" className={`${dtab === k ? "on" : ""}${k === "pay" ? " pay" : ""}`} onClick={() => setDtab(k)}>{DTAB_ICON[k]}{label}</button>
+            <button key={k} type="button" className={`${dtab === k ? "on" : ""}${k === "pay" ? " pay" : ""}`} onClick={() => { dtabTopRef.current = true; setDtab(k); }}>{DTAB_ICON[k]}{label}</button>
           ))}
         </div>
         {/* ★見やすさ 1（4・見-11 案 a＝Agoora 12/17「無くしていいよ」）: 会計のタブの上に貼りついていた「請求／入金済み／残額」の 1 行は無くした（同じ数は伝票の頭の 2 行で見る） */}
         </div>{/* /nox-regsticky */}
+        <div data-dtab-top="1" aria-hidden="true" style={{ height: 0 }} />{/* ★便 A の l（相談役 12/19 15:38）: タブを押して切り替えた時に、帯のすぐ下へ出す所（帯の後ろ＝タブの中身の一番上） */}
         <div className="nox-backbar nox-backbar--ops">{/* ★tabs_1209 案 A: タブの下＝人数・時間の札・先払いの帯・延長・その他の操作（流れる・字と条件は前のまま） */}
           {/* E8-1 #9（mig0090）: 人数±カウンタ。入金後はサーバ拒否＝ボタンも無効化して意図を明示 */}
           {check.status === "open" && orderOnly && (/* ★0231（相談役 11/27 12:10）: 段階 1 は人数を見せるだけ */
@@ -4847,39 +4865,39 @@ export default function RegisterBoard({
               1文字も変えていない＝下の段見出しは「今どの段か」を **既存 state から導出して描くだけ**
               （payments.length と allCovered のみを読む・新しい state も分岐も作らない）。 */}
           {(() => {
-            const step = !allCovered && payments.length === 0 ? 1 : !allCovered ? 2 : 3;
-            const STEPS = [[1, "請求を確認"], [2, "入金"], [3, "会計を完了"]] as const;
+            const step = payStepNow; // ★便 A の l: 段の求め方は上の payStepNow 1 か所（式は前と同じ）
+            const STEPS = [[1, "請求を確認", "請求"], [2, "入金", "入金"], [3, "会計を完了", "完了"]] as const; // ★便 A の j（相談役 12/19 14:38）: 3 つ目＝狭い幅（〜640）の字
             return (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 12 }}>
-                {STEPS.map(([n, label]) => (
-                  <div key={n} style={{
-                    display: "flex", alignItems: "center", gap: 7, padding: "7px 10px",
-                    borderRadius: 7, fontSize: 14, fontWeight: 700,
-                    border: `1px solid ${n === step ? "var(--gold)" : "var(--line)"}`,
-                    background: n === step ? "var(--goldbg)" : "transparent",
-                    color: n === step ? "var(--gold2)" : n < step ? "var(--v2-text)" : "var(--sub)",
-                  }}>
-                    <span className="num" style={{ fontWeight: 900 }}>{n < step ? "✓" : n}</span>{label}
+              <div className="nox-paysteps" data-pay-steps={step} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginBottom: 12 }}>
+                {STEPS.map(([n, label, short]) => (
+                  <div key={n} data-pay-stepchip={n} data-pay-step-on={n === step ? "1" : undefined} style={{
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: 7, padding: "7px 6px", minWidth: 0, whiteSpace: "nowrap",
+                    borderRadius: 7, fontSize: 14, fontWeight: n === step ? 800 : 700,
+                    border: `1px solid ${n === step ? "var(--primary-fill)" : "var(--line)"}`,
+                    background: n === step ? "var(--primary-fill)" : "transparent",
+                    color: n === step ? "#fff" : n < step ? "var(--v2-text)" : "var(--sub)",
+                  }}>{/* ★便 A の j（相談役 12/19 14:41 の 3）: 今いる段＝青の塗りと白の太字（金の塗りはやめた＝金は題だけ）。済んだ段（✓・ふつうの字）と先の段（番号・薄い字）は今の形のまま */}
+                    <span className="num" style={{ fontWeight: 900 }}>{n < step ? "✓" : n}</span><span className="nox-paystep-long">{label}</span><span className="nox-paystep-short">{short}</span>
                   </div>
                 ))}
               </div>
             );
           })()}
-          <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>① 請求を確認（伝票グループ別）<HelpQ spot="check.groups" /></h3>{/* ★字の便 2: 説明は［？］NX-0160 へ */}
+          <h3 style={{ ...t.cardTitle, margin: "0 0 8px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>① 請求を確認（会計ごと）<HelpQ spot="check.groups" note={dueHeadTip} /></h3>{/* ★便 A の j（相談役 12/19 14:38）: 題は「会計ごと」・「（税・サ込）」の字は消さずに ⓘ 集計方法の中へ移した */}{/* ★字の便 2: 説明は［？］NX-0160 へ */}
           <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
           <table style={{ borderCollapse: "collapse", fontSize: 14, marginBottom: 10 }}>
             <thead>
               <tr>
-                <th style={t.th}>伝票</th>
-                <th style={t.th} data-due-head="1">{check?.price_display === "tax_excluded" && (check?.business_tax_status ?? "taxable") === "taxable" ? "請求（税・サ込）" : "請求（サ込・内税）"}</th>{/* ★裁定375（GV-B W-5）: 4 列＝伝票／請求／入金済／残額。★便 SH-UI-c2 C2-12: 見出し＝外税の店「税・サ込」・内税の店「サ込・内税」（値は明細の「合計（税込）」と同じ due） */}
-                <th style={t.th}>入金済</th>
-                <th style={t.th}>残額</th>
+                <th style={{ ...t.th, whiteSpace: "nowrap" }}>会計</th>
+                <th style={{ ...t.th, whiteSpace: "nowrap" }} data-due-head="1" title={dueHeadTip}>請求</th>{/* ★裁定375（GV-B W-5）: 4 列＝伝票／請求／入金済／残額。★便 SH-UI-c2 C2-12: 見出し＝外税の店「税・サ込」・内税の店「サ込・内税」（値は明細の「合計（税込）」と同じ due） */}
+                <th style={{ ...t.th, whiteSpace: "nowrap" }}>入金済み</th>
+                <th style={{ ...t.th, whiteSpace: "nowrap" }}>残り</th>
               </tr>
             </thead>
             <tbody>
               {groupInfo.map((gi) => (
                 <tr key={gi.g}>
-                  <td style={t.td}>{gi.g}</td>
+                  <td style={{ ...t.td, whiteSpace: "nowrap" }} data-due-grp={gi.g}><span className="nox-grpdot" aria-hidden="true" style={{ background: t.payGroupColorOf(gi.g) }} />{gi.g}</td>
                   <td style={{ ...t.td, ...t.num, fontWeight: 700, color: "var(--v2-text)" }}>{yen(gi.due)}</td>
                   <td style={{ ...t.td, ...t.num }}>{yen(gi.paid)}</td>
                   <td style={{ ...t.td, ...t.num, color: gi.remaining > 0 ? "var(--bad)" : "var(--ok)" }}>{yen(gi.remaining)}</td>
