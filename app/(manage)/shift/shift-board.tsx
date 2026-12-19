@@ -50,7 +50,7 @@ import { mdDowOf } from "@/lib/nox/shift/staff-place";
 // ★便 AU3（2026-09-24・週末バックログ 3）: 月セルの名前合成（純関数）
 // ★裁定589（12/7 夜・R2a）: 期間と公開の段を外した＝期間の段（period-stage）・締切の延長（deadline-extend・裁定574 を 590 Q8 で読み替え）・束 H（publish-remind）・期間の地色（period-cell の段）の import は無い
 import ShiftFlow from "@/components/nox/shift-flow"; // ★M-149: シフトの手順図（★裁定589: 希望の受付 → 確認 → 確定 の 3 段）
-import Fold from "@/components/ui/fold"; // ★M-149: 手順図は折りたたみ（押すと出る）
+// ★便 C の q（12/19 17:45）: Fold（シフトの流れの帯）は外した
 import { shiftFlowStageOf, FLOW_LABEL } from "@/lib/nox/shift/flow"; // ★M-149
 import { unprocessedWishIdsOf, wishRowsOf } from "@/lib/nox/shift/period-cell"; // ★便 SH-UI-b2 B2-3: 提出一覧の行（★裁定589: 範囲は表示の月）
 import { CalCell, CalLegend } from "@/components/nox/shift-cal-cell"; // ★裁定589: 390 の進行の色帯の 1 行（CalLegendLine）は外した
@@ -1338,6 +1338,26 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     </div>
   ) : null;
 
+  /** ★便 C の r（相談役 12/19 17:45・Agoora の決め）: 「配置を組む」の月カレンダー（日のセルを押すとその日の割当）。確定シフトの帯とシフト作成の切り替えの 2 か所で同じ物を出す */
+  const placeCalJsx = (<>
+            <CalLegend style={{ margin: "8px 0" }} />
+            <div className="nox-calgrid">
+              {DOW.map((d) => <div key={d} className="nox-calh">{d}</div>)}
+              {calCells.map((ymd, i) => {
+                if (!ymd) return <div key={`b${i}`} />;
+                const st = dayStat(ymd);
+                const fc = fcOf(ymd);
+                return (
+                  <CalCell key={ymd} ymd={ymd} stat={st} past={isPast(ymd)} sel={ymd === selDate} today={ymd === bizToday} closed={isClosedDay(ymd)} holiday={specialOf(ymd) === "closed"} /* ★便 NR-1 B① ★2026-11-22: 臨時休業は「休業」 */
+                    onClick={() => { setSelDate(ymd); setDayModal("calendar"); }} /* ★便 D M-95（2026-11-05・Agoora 実機）: どの日も割当モーダル（shifts.period_id は null） */
+                    title={`${ymd}・${FILL_LABEL[st.fill]}（確定${st.confirmed}/確認待ち${st.proposed}/予定${st.planned}）${st.over > 0 ? `・余剰${st.over}` : ""}`}
+                    yen={isManagerUp && fc && fc.total > 0 ? yen(fc.total) : null}
+                    extra={st.over > 0 ? <span className="num" style={{ fontSize: 8.5, opacity: 0.8 }}>余剰+{st.over}</span> : null} /* ★裁定589-g: 束 H の本人に未公開の印・点滅は外した */ />
+                );
+              })}
+            </div>
+            </>);
+
   return (
     // ★R3 第1弾: タイポ・余白のモック実値写し（globals.css の .nox-mv1 ブロック）。
     //   この画面と /notices だけに効く＝共有クラスの素の定義は変えていない。
@@ -1425,11 +1445,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           ))}
         </ol>
       )}
-      {viewOfTab(tab) === "make" && (
-        <Fold name="shift-flow" title="シフトの流れ" summary="希望の受付 → 確認 → 確定">{/* ★M-149: 1 枚の手順図 ★裁定589: 「本人へ公開」の段と「いま」（期間の段）は外した */}
-          <ShiftFlow storeDecides={storeDecides} />
-        </Fold>
-      )}
+      {/* ★便 C の q（相談役 12/19 17:45）: 「シフトの流れ」の帯は頁から外した＝中身（ShiftFlow）は字を変えずにシフト作成の手順の中（PlanBoard の howtoExtra） */}
       {/* ── タブ「今日」＝当日運用 ──
           ★DP-R S1/S2/S3（教訓26＝構造照合）でモック nox-shift-management の today パネルへ追随:
             S1 KPI 帯は**この面の中**（モックは .kpis を today パネル内に持つ）＝他タブへ引きずらない。
@@ -1906,7 +1922,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 20, fontWeight: 800 }}>{storeDecides ? "シフト配置" : "② シフト配置"}</span><span style={{ display: "block", fontSize: 15, color: "var(--sub)", marginTop: 2 }}>希望を見ながら、出勤・休みを調整</span></span>
           <span aria-hidden="true" style={{ fontSize: 15, fontWeight: 700, color: "var(--primary-hover)", whiteSpace: "nowrap" }}>{placeOpen ? "閉じる ▴" : "開く ▾"}</span>
         </button>
-        {placeOpen && <section className="nox-cardtop" style={{ ...card, marginBottom: 12 }} data-shift-place-plan="1"><PlanBoard storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} onDone={() => void load()} offOnlyIds={casts.filter((c) => resolveWishMode(c.shift_request_mode, storeSj?.shift_request_mode === "off_only" || storeSj?.shift_request_mode === "store" ? storeSj.shift_request_mode : "shift") === "off_only").map((c) => c.id)} comps={comps} canSeeLabor={canSeeLabor} /* ★シフトの便 2: 未提出の赤（休みのみの人は数えない）・予想人件費（今ある計算を読むだけ）・右端のノルマ（owner／manager だけ） */ /></section>}
+        {placeOpen && <section className="nox-cardtop" style={{ ...card, marginBottom: 12 }} data-shift-place-plan="1"><PlanBoard storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} onDone={() => void load()} offOnlyIds={casts.filter((c) => resolveWishMode(c.shift_request_mode, storeSj?.shift_request_mode === "off_only" || storeSj?.shift_request_mode === "store" ? storeSj.shift_request_mode : "shift") === "off_only").map((c) => c.id)} comps={comps} canSeeLabor={canSeeLabor}
+          howtoExtra={<ShiftFlow storeDecides={storeDecides} />}
+          altViews={{
+            cal: <><MonthNav ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{placeCalJsx}</>,
+            person: <><div style={{ margin: "0 0 10px" }}><button style={{ ...btnDark, width: "100%", minHeight: 48, fontSize: 16 }} onClick={() => { setAddDate(month === bizToday.slice(0, 7) ? bizToday : `${month}-01`); setAddStatus("confirmed"); setAddCast(null); setAddModal(true); }} data-plan-alt-add="1">＋ キャスト別にまとめて追加</button></div><MonthNav ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{staffMatrixJsx}</>,
+          }} /* ★便 C の q・r（相談役 12/19 17:45・Agoora の決め）: シフトの流れは手順の中へ（字はそのまま）・前の入れ方 2 つ（月カレンダー＝日を押すとその日の割当／人から組む＝スタッフ別と名前から複数日）を同じ部品で切り替えから出す */ /* ★シフトの便 2: 未提出の赤（休みのみの人は数えない）・予想人件費（今ある計算を読むだけ）・右端のノルマ（owner／manager だけ） */ /></section>}
         <button type="button" className="nox-shift-band" aria-expanded={fixOpen} onClick={() => setFixOpen((v) => !v)} data-shift-band="fix" style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 64, padding: "10px 16px", margin: "0 0 10px", background: "var(--card, #11110f)", border: "1px solid var(--line2)", borderLeft: "5px solid var(--primary-fill)", borderRadius: 11, color: "var(--ink)", textAlign: "left", cursor: "pointer" }}>
           <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 20, fontWeight: 800 }}>確定シフト</span><span style={{ display: "block", fontSize: 15, color: "var(--sub)", marginTop: 2 }}>決まったシフトを見る・直す</span></span>
           <span aria-hidden="true" style={{ fontSize: 15, fontWeight: 700, color: "var(--primary-hover)", whiteSpace: "nowrap" }}>{fixOpen ? "閉じる ▴" : "開く ▾"}</span>
@@ -2189,24 +2210,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             })()}
             {confirmCta}{/* ★裁定253 R12: 仮シフト＝KPI 4 枚の下 */}
             {/* ★便 SH-UI-c2 C2-19（B2-1 を上書き）: 凡例＝カレンダー上部に 2 列（進行状況 5／充足状況 4・390px は 2 段）・セル＝地色は充足・右上バッジは進行・中央「確定/必要」「あと N 名」（CalCell） */}
-            {planView === "cal" ? (<>
-            <CalLegend style={{ margin: "8px 0" }} />
-            <div className="nox-calgrid">
-              {DOW.map((d) => <div key={d} className="nox-calh">{d}</div>)}
-              {calCells.map((ymd, i) => {
-                if (!ymd) return <div key={`b${i}`} />;
-                const st = dayStat(ymd);
-                const fc = fcOf(ymd);
-                return (
-                  <CalCell key={ymd} ymd={ymd} stat={st} past={isPast(ymd)} sel={ymd === selDate} today={ymd === bizToday} closed={isClosedDay(ymd)} holiday={specialOf(ymd) === "closed"} /* ★便 NR-1 B① ★2026-11-22: 臨時休業は「休業」 */
-                    onClick={() => { setSelDate(ymd); setDayModal("calendar"); }} /* ★便 D M-95（2026-11-05・Agoora 実機）: どの日も割当モーダル（shifts.period_id は null） */
-                    title={`${ymd}・${FILL_LABEL[st.fill]}（確定${st.confirmed}/確認待ち${st.proposed}/予定${st.planned}）${st.over > 0 ? `・余剰${st.over}` : ""}`}
-                    yen={isManagerUp && fc && fc.total > 0 ? yen(fc.total) : null}
-                    extra={st.over > 0 ? <span className="num" style={{ fontSize: 8.5, opacity: 0.8 }}>余剰+{st.over}</span> : null} /* ★裁定589-g: 束 H の本人に未公開の印・点滅は外した */ />
-                );
-              })}
-            </div>
-            </>) : staffMatrixJsx}
+            {planView === "cal" ? placeCalJsx : staffMatrixJsx}{/* ★便 C の r（12/19 17:45）: 月カレンダーは placeCalJsx に出した（シフト作成の切り替えからも同じ物を出す・中身は 1 字も変えていない） */}
             <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "8px 0 0" }}>
               セル＝地色は必要人数の充足・中央は確定/必要人数（時間帯バンドのピーク値）。必要人数は下の「必要人数（曜日・時間帯別）」設定を参照します。
               {/* ★SC-8（裁定57）: 日詳細をモーダルへ統一＝押したその場で開く。 */}

@@ -133,6 +133,14 @@ export function planDraftsByDayOf(cells: readonly PlanCell[], p: PlanPeriod, con
   return [...by.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, castIds]) => ({ date, castIds }));
 }
 export const planConfirmOpenOf = (n: number): string => `下書き ${n} 枠を確認・確定`;
+/** ★便 C の s（相談役 12/19 17:45・Agoora の決め）: 確定は週ごと。表示の週のうち期間の中の日（重ならない時は null） */
+export function planWeekInPeriodOf(days: readonly string[], p: PlanPeriod): PlanPeriod | null {
+  if (!days.length) return null;
+  const from = days[0] > p.from ? days[0] : p.from, to = days[days.length - 1] < p.to ? days[days.length - 1] : p.to;
+  return from <= to ? { from, to } : null;
+}
+export const planWeekConfirmOpenOf = (n: number): string => (n > 0 ? `この週の下書き ${n} 枠を確定` : "この週に下書きはありません");
+export const planAllConfirmOf = (p: PlanPeriod, m: number): string => `期間ぜんぶ（${md(p.from)} 〜 ${md(p.to)}）の下書き ${m} 枠を確定`;
 export const PLAN_CONFIRM_ALL_NOTE = "表示中の週のほかも含めて、期間の中の下書きを確定します。× はシフトなしのままです。";
 
 // ═══ G 右端（月の出勤の日数とノルマ） ═══
@@ -168,3 +176,6 @@ export function planSubmitOf(castId: string, period: PlanPeriodRow | null, wishD
   return offOnly ? "off_only" : "not";
 }
 export const PLAN_SUBMIT_WORD: Readonly<Record<Exclude<PlanSubmitState, null>, string>> = { submitted: "提出済み", not: "未提出", off_only: "休みのみ" };
+/** ★便 C の r（相談役 12/19 17:45・Agoora の決め）: シフト作成の見方の切り替え（表＝v6 で足した物・前の入れ方 2 つは置き換えない） */
+export type PlanEntryView = "table" | "cal" | "person";
+export const PLAN_ENTRY_VIEWS: ReadonlyArray<readonly [PlanEntryView, string]> = [["table", "表（人×日）"], ["cal", "カレンダーから入れる"], ["person", "人から組む"]];
