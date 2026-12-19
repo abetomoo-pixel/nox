@@ -11,15 +11,15 @@ import HelpInquiryBody from "@/components/nox/help/help-inquiry";
 import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
 import { helpFromParamOf, helpOpenLabelOf, helpOpenPlanOf, helpSamePathOf, type HelpQaAnswer, type HelpQaLite } from "@/lib/nox/help/qa";
 import { helpSpotNxOf } from "@/lib/nox/help/spots";
-import { helpSpotWordOf } from "@/lib/nox/help/spot-words";
+import { helpSpotWordOf, HELP_SPOT_ICON_ONLY } from "@/lib/nox/help/spot-words";
 import HelpIcon from "@/components/nox/help/help-icon"; // ★紙 A（相談役 12/17 15:33 の 2）: 項目のヘルプ＝金の「ⓘ＋言葉」
 import { HELP_ENTRY_ALL, HELP_NEWTAB_PROPS } from "@/lib/nox/help/entry";
 
 export const HELP_Q_LABEL = "この項目の質問を開く";
 export const HELP_Q_CSS = `
-.nox-helpq { display: inline-flex; align-items: center; gap: 4px; min-width: 26px; height: 26px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--gold, #e7c574); background: transparent; color: var(--gold, #e7c574); font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 9px 0 5px; flex-shrink: 0; position: relative; white-space: nowrap; box-sizing: border-box; }
-.nox-helpq.only { width: 26px; padding: 0; justify-content: center; }
-.nox-helpq svg { width: 15px; height: 15px; flex-shrink: 0; }
+.nox-helpq { display: inline-flex; align-items: center; gap: 4px; min-width: 30px; height: 30px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--primary, #2f7fe7); background: var(--primary-soft, rgba(47,127,231,.15)); color: var(--primary, #2f7fe7); font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 9px 0 5px; flex-shrink: 0; position: relative; white-space: nowrap; box-sizing: border-box; }
+.nox-helpq.only { width: 30px; padding: 0; justify-content: center; }
+.nox-helpq svg { width: 17px; height: 17px; flex-shrink: 0; }
 .nox-helpq:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .nox-helpq::after { content: ""; position: absolute; inset: -4px; }
 .nox-helpq-q { margin: 0 0 12px; font-size: 17px; font-weight: 900; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
@@ -82,7 +82,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIf
     fetchHelpQaList().then(async (list) => { const x = list?.find((q) => q.番号 === no) ?? null; const a = x ? await fetchHelpAnswer(x) : null; if (alive && x && a) setReady(true); });
     return () => { alive = false; };
   }, [onlyIfReady, no]);
-  const word = wordIn ?? helpSpotWordOf(spot);
+  const word = wordIn ?? helpSpotWordOf(spot) ?? (spot && HELP_SPOT_ICON_ONLY.has(spot) ? null : "説明"); // ★便 C の n（12/19 16:00）: ⓘ だけの丸をやめて「？ 説明」＝言葉の表に無い鍵は「説明」（字の入らない 2 つの鍵だけ丸のまま）
   if (!no) return children ? <><style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS }} /><InfoTip gold word={word}>{children}</InfoTip></> : null;
   if (!ready) return null;
   const start = (el: Element) => {

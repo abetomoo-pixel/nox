@@ -15,8 +15,8 @@ import HelpScreenWin from "@/components/nox/help/help-screen-win";
 
 export const HELP_SCREEN_BTN_CSS = `
 .nox-help-screen-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 12px; border-radius: 999px;
-  background: transparent; color: var(--gold, #e7c574); font-size: 14px; font-weight: 800; text-decoration: none; white-space: nowrap; border: 1.5px solid var(--gold, #e7c574); cursor: pointer; font-family: inherit; box-sizing: border-box; }
-.nox-help-screen-btn:hover { background: rgba(231, 197, 116, .08); }
+  background: var(--primary-soft, rgba(47,127,231,.15)); color: var(--primary, #2f7fe7); font-size: 14px; font-weight: 800; text-decoration: none; white-space: nowrap; border: 1.5px solid var(--primary, #2f7fe7); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.nox-help-screen-btn:hover { background: rgba(47, 127, 231, .25); } /* ★便 C の n（12/19 17:39）: 金 → 青（押せる物の色・金は題だけ） */
 .nox-help-screen-btn:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 2px; }
 .nox-help-screen-btn .bk { width: 18px; height: 18px; flex-shrink: 0; }
 .nox-help-screen-btn .gt { font-weight: 900; margin-left: -2px; }

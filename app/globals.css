@@ -4055,3 +4055,14 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-seg.nox-adjkind { width: 100% !important; display: flex; }
   .nox-seg.nox-adjkind > button { flex: 1 1 auto; }
 }
+
+/* ★便 C の m（相談役 12/19 16:00）: ホームのランキングの見出し。390 は題（金）と添え書き（14）の下に切替を幅いっぱいの等分で。900 以上は題・切替・分析へ › の 1 行 */
+.nox-rankhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 9px; }
+.nox-rankhead-t { min-width: 0; }
+.nox-rankhead-sub { margin: 2px 0 0; font-size: 14px; color: var(--v2-muted); white-space: nowrap; }
+@media (max-width: 899px) {
+  .nox-rankhead-t { flex: 1 1 auto; }
+  .nox-rankhead .nox-rankseg { order: 3; flex: 1 1 100%; }
+  .nox-rankseg .nox-seg { width: 100%; }
+  .nox-rankseg .nox-seg > * { flex: 1 1 0; min-height: 44px; font-size: 14px; }
+}

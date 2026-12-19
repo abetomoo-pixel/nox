@@ -291,9 +291,9 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
           <div className="sub">日報 {reportDays}日分</div>
         </div>
         <div className="nox-kpi">
-          <div className="lbl">本指名（今月）{!allStoresView && <span data-rank-sum-q="1"><HelpQ spot="dashboard.rank_sum" /></span>}</div>{/* ★字の便 3 の直し（相談役 12/15 の 2） a: ［？］は見出しの横（本日の同伴と同じ並び・数の下に落とさない） */}
+          <div className="lbl" style={{ display: "flex", alignItems: "flex-start", gap: 6 }}><span>本指名（今月）</span>{!allStoresView && <span data-rank-sum-q="1" style={{ marginLeft: "auto" }}><HelpQ spot="dashboard.rank_sum" /></span>}</div>{/* ★便 C の n（相談役 12/19 16:00）: ［？ 説明］は札の右上 */}{/* ★字の便 3 の直し（相談役 12/15 の 2） a: ［？］は見出しの横（本日の同伴と同じ並び・数の下に落とさない） */}
           <div className="val num">{allStoresView ? "—" : <>{honMonth}<small>本</small></>}</div>{/* ★食い違い 306: 全店ではランキングを読まない＝0 本と出さない */}
-          {allStoresView && <div className="sub">店を選ぶと出ます</div>}{/* ★字の便 3（相談役 12/15）: 「ランキング上位5名の合計」は消して［？］（NX-0483） */}
+          {allStoresView ? <div className="sub">店を選ぶと出ます</div> : <div className="sub" data-rank-sum-sub="1" style={{ fontSize: 14 }}>上位5名の合計</div>}{/* ★便 C の n（12/19 16:00）: 何を数えた数かを最初から出す（［？］を開かなくても分かる） */}{/* ★字の便 3（相談役 12/15）: 「ランキング上位5名の合計」は消して［？］（NX-0483） */}
         </div>
       </div>
 
@@ -391,10 +391,10 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
       <div>
 
       <section className="nox-panel">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9 }}>
+        <div className="nox-rankhead" data-rank-head="1">{/* ★便 C の m（相談役 12/19 16:00）: 390 は 1 行目＝題（金）と添え書き（14）・2 行目＝切替を幅いっぱいに等分（前は題と切替が同じ行で題が 1 字ずつ折れ切替が右へはみ出した）。900 以上は 1 行のまま */}
           {/* ★裁定363（GV-11・便 GV-A）: 既定軸＝売上（按分）。本指名件数は切替で。★裁定156（v2.1 M27）: 見出しをモック「本指名ランキング（今月）」へ。上位 5 名・場内／同伴の併記は据え置き（情報を減らさない） */}
-          <h2 style={{ ...secTitle, margin: 0 }}>{rankAxis === "sales" ? `売上ランキング（今月 ${month}・按分）` : `本指名ランキング（今月 ${month}・件数）`}{!allStoresView && rankAxis === "sales" && curStore?.salesSubtotal === true && <span data-sales-due-q="home"><HelpQ spot="dashboard.sales_due" /></span>}</h2>{/* ★字の便 3（12/15）: 下の SALES_DUE_NOTE の 1 行は消して見出しの横に［？］（NX-0484） */}
-          {isManagerUp && <SegSelect value={rankAxis} onChange={(v) => setRankAxis(v as RankAxis)} options={[["sales", RANK_AXIS_LABEL.sales], ["nom", "本指名件数"]] as const} ariaLabel="ランキングの軸" />}{/* ★2026-11-16 夜: スタッフは本指名件数だけ＝切替を出さない */}
+          <div className="nox-rankhead-t"><h2 style={{ ...secTitle, margin: 0 }}>{rankAxis === "sales" ? "売上ランキング" : "本指名ランキング"}{!allStoresView && rankAxis === "sales" && curStore?.salesSubtotal === true && <span data-sales-due-q="home"><HelpQ spot="dashboard.sales_due" /></span>}</h2><p className="nox-rankhead-sub" data-rank-sub="1">{rankAxis === "sales" ? `今月（${month}）・按分` : `今月（${month}）・件数`}</p></div>{/* ★字の便 3（12/15）: 下の SALES_DUE_NOTE の 1 行は消して見出しの横に［？］（NX-0484） */}
+          {isManagerUp && <div className="nox-rankseg"><SegSelect value={rankAxis} onChange={(v) => setRankAxis(v as RankAxis)} options={[["sales", RANK_AXIS_LABEL.sales], ["nom", "本指名件数"]] as const} ariaLabel="ランキングの軸" /></div>}{/* ★2026-11-16 夜: スタッフは本指名件数だけ＝切替を出さない */}
           {isManagerUp && <Link href="/analytics" className="nox-link" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }}>分析へ ›</Link>/* ★M-169: 分析は店長以上だけ＝見られない役割にはリンクを出さない */}
         </div>
         {allStoresView && <p style={{ fontSize: 12.5, color: "var(--v2-muted)", margin: 0 }} data-rank-all="1">{ALL_STORES_NO_RANKING}</p>}{/* ★0203（12:00 の ■2-c）: 全店ではランキングを出さない（店ごとの関数）＝「データがありません」と出さない */}

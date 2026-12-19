@@ -133,7 +133,7 @@ check("e(7) 右上の島＝login／back／none", head.includes('if (head === "no
 // ★字の便 3 の直し（相談役 12/15 の 2・a〜d）
 {
   const db = src("app/(manage)/dashboard/dashboard-board.tsx"), mp = src("app/mine/page.tsx"), p173 = src("lib/nox/register/p173.ts"), rr = src("lib/nox/mine/reservation-request.ts");
-  check("j3b(a) 本指名（今月）の［？］は見出しの横（数の下の sub に置かない）", db.includes("<div className=\"lbl\">本指名（今月）{!allStoresView && <span data-rank-sum-q=\"1\"><HelpQ spot=\"dashboard.rank_sum\" /></span>}</div>") && !/<div className="sub">[^\n]*dashboard\.rank_sum/.test(db));
+  check("j3b(a) 本指名（今月）の［？］は札の右上（★便 C の n 12/19・数の下の sub に置かない）・数の下に「上位5名の合計」（14）", db.includes("<span>本指名（今月）</span>{!allStoresView && <span data-rank-sum-q=\"1\" style={{ marginLeft: \"auto\" }}><HelpQ spot=\"dashboard.rank_sum\" /></span>}</div>") && db.includes("data-rank-sum-sub=\"1\" style={{ fontSize: 14 }}>上位5名の合計</div>") && !/<div className="sub">[^\n]*dashboard\.rank_sum/.test(db));
   check("j3b(b) /mine の頭のレジの行は 4 つとも状態の短い字＋［？］（NX-0487）・括弧の説明を出さない", ["レジ：店が使わない", "レジ：許可なし", "レジ：店の端末だけ", "レジ：出勤後"].every((x) => p173.includes(`"${x}"`)) && mp.includes("{regNav.reason ? <><b style={{ color: \"var(--v2-text)\" }}>{CAST_MINE_REGISTER_STATE[regNav.reason]}</b><HelpQ spot=\"mine.register\" /></> : regNav.note}"));
   check("j3b(c) 担当客の行は括弧を消した", rr.includes("export const RSV_REQ_EMPTY = \"担当客がいないため申請できません\";"));
   check("j3b(d) 帳票で残す字は濃い字（var(--ink)・/r は #333）", mp.includes("<p style={{ ...noteP, marginTop: 6, color: \"var(--ink)\" }}>{ms.payslip_visibility === \"net_only\"") && mp.includes("style={{ ...noteP, marginTop: 4, color: \"var(--ink)\" }} data-mine-break-total=\"1\"")

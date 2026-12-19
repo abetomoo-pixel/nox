@@ -31,7 +31,7 @@ export const HELP_MENU_NAME: Readonly<Record<string, string>> = {
   "/login": "ログイン", // ★段 2 の決め 2: ログインの画面にも入口（ログインしていなくても開ける・記録は書かない）
 };
 /** マスタの下でナビの表（MASTER_NAV）に無い入口（アプリの中の字「マスタ › 運営への問い合わせ」と同じ） */
-const MASTER_EXTRA: Readonly<Record<string, string>> = { "/master/inquiry": "運営への問い合わせ" };
+const MASTER_EXTRA: Readonly<Record<string, string>> = { "/master/inquiry": "運営への問い合わせ", "/master/cast-comp/systems": "報酬制度" }; // ★便 C の o（相談役 12/19 17:39）: 報酬制度の頁は店舗設定 › 給与の alias で引けて「店舗設定」になっていた＝頁の題（systems-board.tsx の h2）の名前に
 /** 給与のタブ（payroll/page.tsx の WhoTabs と同じ字） */
 function payrollTabOf(sp: URLSearchParams): string | null {
   if (sp.get("tab") === "attendance") return sp.get("who") === "staff" ? "勤怠（スタッフ）" : "勤怠（キャスト）";

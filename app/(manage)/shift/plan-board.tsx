@@ -136,7 +136,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     const i = Math.max(0, days.indexOf(anchor) - 1);
     const col = el.querySelector<HTMLElement>("[data-plan-day]"); const w = col?.getBoundingClientRect().width ?? 92;
     el.scrollLeft = i * w;
-  }, [anchor, days]);
+  }, [anchor, days, data, narrow?.dayW]); // ★便 C の p（相談役 12/19 17:39）: 表のデータが後から届く（本番）と、前は日の列が無い時に一度だけ走って 0 のままだった＝データと日の幅がそろった時にも送る
 
   const allDays = useMemo(() => planDaysOf(range.from, range.to), [range]);
   const cells = useMemo(() => (data ? casts.flatMap((c) => allDays.map((d) => planCellOf(c.id, d, data.shifts, data.wishes, data.marks))) : []), [data, casts, allDays]);
