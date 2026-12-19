@@ -3205,21 +3205,24 @@ export default function RegisterBoard({
           <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px" }}>
             {lines.find((l) => l.id === groupPick)?.name_snapshot ?? ""}
           </p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {groupChoices.map((g) => (
-              <button key={g} type="button"
-                style={lines.find((l) => l.id === groupPick)?.pay_group === g
-                  ? { ...t.btnGold, ...t.btnSm } : { ...t.btnGhost, ...t.btnSm }}
+          {/* ★会計を選ぶ窓（相談役 12/19 12:27・14:02 の h）: 会計は幅いっぱいに等分（5 つ以上は次の行へ）・会計の色の丸・今ある会計は青の塗りと白の太字・［＋ 会計を分けてそこへ］はその下に幅いっぱい（見た目だけ＝押した時の動きと送る物は前のまま） */}
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(groupChoices.length, 4)}, minmax(0, 1fr))`, gap: 8 }} data-grp-pick="1">
+            {groupChoices.map((g) => { const on = lines.find((l) => l.id === groupPick)?.pay_group === g; return (
+              <button key={g} type="button" aria-pressed={on}
+                style={on ? { ...t.btnGold, width: "100%", minHeight: 48, fontSize: 16, fontWeight: 800, justifyContent: "center", padding: "0 6px" } : { ...t.btnGhost, width: "100%", minHeight: 48, fontSize: 16, fontWeight: 700, justifyContent: "center", padding: "0 6px" }}
+                data-grp-pick-btn={g} data-grp-pick-on={on ? "1" : undefined}
                 onClick={() => { const id = groupPick; setGroupPick(null); void setLineGroup(id, g); }}>
+                <span className="nox-grpdot" aria-hidden="true" style={{ background: t.payGroupColorOf(g) }} />
                 会計{g}
               </button>
-            ))}
-            <button type="button" style={{ ...btnLight, fontSize: 14.5 }}
-              disabled={groupChoices.length >= 6}
-              onClick={() => addSplitGroup((g) => { const id = groupPick; setGroupPick(null); void setLineGroup(id, g); })}>
-              ＋会計を分けてそこへ
-            </button>
+            ); })}
           </div>
+          <button type="button" style={{ ...btnLight, width: "100%", minHeight: 48, fontSize: 16, marginTop: 8, justifyContent: "center" }}
+            disabled={groupChoices.length >= 6}
+            data-grp-pick-split="1"
+            onClick={() => addSplitGroup((g) => { const id = groupPick; setGroupPick(null); void setLineGroup(id, g); })}>
+            ＋会計を分けてそこへ
+          </button>
           <div className="nox-actions" style={{ display: "flex", marginTop: 12 }}>
             <button style={btnLight} onClick={() => setGroupPick(null)}>閉じる</button>
           </div>
