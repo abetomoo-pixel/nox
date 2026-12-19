@@ -51,7 +51,7 @@ const run = (acts: HelpWinAct[], s0: HelpWinState = HELP_WIN_START) => acts.redu
   check("w(2d) 表に「選ぶ」があれば表が勝つ（仮は読まない）・問が空でも行は残る", helpScreenPicksOf(m2, "/shift").map((x) => x.問).join() === "NX-0999");
   const bm = JSON.parse(src("docs/manual/build/screen_map.json")) as { 画面: { 画面: string; 選ぶ?: { 字: string; 問: string }[] }[] };
   const bmap = helpScreenQaMapOf(bm);
-  check("w(2e) ★段 2：build の screen_map は 37 画面・167 組（表 E の後）・どの画面も 1〜5 組（読みの関数を通しても同じ数）", bm.画面.length === 37 && bm.画面.reduce((n, r) => n + (r.選ぶ ?? []).length, 0) === 167 && bm.画面.every((r) => { const k = helpScreenPicksOf(bmap, r.画面).length; return k >= 1 && k <= 5 && k === (r.選ぶ ?? []).length; }), bm.画面.length);
+  check("w(2e) ★段 2：build の screen_map は 39 画面・177 組（★表 S の後＝/master/cast-comp/norma と systems を足した・12/19）・どの画面も 1〜5 組（読みの関数を通しても同じ数）", bm.画面.length === 39 && bm.画面.reduce((n, r) => n + (r.選ぶ ?? []).length, 0) === 177 && bm.画面.every((r) => { const k = helpScreenPicksOf(bmap, r.画面).length; return k >= 1 && k <= 5 && k === (r.選ぶ ?? []).length; }), bm.画面.length);
 }
 // w(3)
 {
@@ -124,7 +124,7 @@ check("w(7) 760 以下は下からのシート（高さ 90vh の後ろに 90dvh�
 {
   const bm2 = JSON.parse(src("docs/manual/build/screen_map.json")) as { 画面: { 画面: string; 選ぶ: unknown[] }[] };
   const named = bm2.画面.filter((r) => helpScreenNameOf(r.画面));
-  check("w(9a) 名前を引ける画面＝37 のうち /kiosk を除く 36（35 画面＋/login）・/kiosk は null", named.length === 36 && helpScreenNameOf("/kiosk") === null && !!helpScreenNameOf("/login") && !!helpScreenNameOf("/setup"), bm2.画面.filter((r) => !helpScreenNameOf(r.画面)).map((r) => r.画面));
+  check("w(9a) 名前を引ける画面＝39 のうち /kiosk を除く 38（★表 S の後・12/19）・/kiosk は null", named.length === 38 && helpScreenNameOf("/kiosk") === null && !!helpScreenNameOf("/login") && !!helpScreenNameOf("/setup"), bm2.画面.filter((r) => !helpScreenNameOf(r.画面)).map((r) => r.画面));
   const one = helpWinStartOf([{ 問: "NX-0123" }]), many = helpWinStartOf([{ 問: "NX-0001" }, { 問: "NX-0002" }]);
   check("w(9b) 決め 3：1 つだけの画面は答えから（戻るは無い・問い合わせから戻ると答え）・2 つ以上は一覧から", helpWinStepOf(one) === "answer" && one.pick === "NX-0123" && !helpWinBackOf(one)
     && helpWinStepOf(helpWinNextOf(helpWinNextOf(one, { t: "inquiry" }), { t: "back" })) === "answer" && helpWinBackOf(helpWinNextOf(one, { t: "inquiry" })) && helpWinStepOf(many) === "list" && !helpWinBackOf(many)
