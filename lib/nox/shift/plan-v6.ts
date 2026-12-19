@@ -58,6 +58,14 @@ export function planLoadRangeOf(p: PlanPeriod, anchor: string): PlanPeriod {
 }
 const md = (ymd: string): string => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
 export const planPeriodTextOf = (p: PlanPeriod): string => `${p.from.slice(0, 4)}年 ${md(p.from)} 〜 ${md(p.to)}`;
+/** 期間の帯の 2 行目（★12/19 14:02 の d）: 年は、年をまたぐ時だけ出す */
+export const planPeriodShortOf = (p: PlanPeriod): string => (p.from.slice(0, 4) === p.to.slice(0, 4) ? `${md(p.from)} 〜 ${md(p.to)}` : `${p.from.slice(0, 4)}年 ${md(p.from)} 〜 ${p.to.slice(0, 4)}年 ${md(p.to)}`);
+/** 390 の日の列（★12/19 14:02 の c）: 箱の幅から名前の列 82 を引いて 3 日。92 が 3 つ入らない幅では（箱−82）÷3 にして時刻を 2 行に */
+export const PLAN_NAME_W390 = 82;
+export const PLAN_DAY_W390 = 92;
+export const planDayW390Of = (boxW: number): number => (boxW - PLAN_NAME_W390 >= PLAN_DAY_W390 * 3 ? PLAN_DAY_W390 : Math.floor((boxW - PLAN_NAME_W390) / 3));
+/** 時刻を 2 行に分ける（「20:00〜」「25:00」） */
+export const planTimeLinesOf = (time: string): [string, string] => { const i = time.indexOf("〜"); return i < 0 ? [time, ""] : [time.slice(0, i + 1), time.slice(i + 1)]; };
 export const planWeekRangeTextOf = (days: readonly string[]): string => (days.length ? `${md(days[0])} 〜 ${md(days[days.length - 1])}` : "");
 /** URL に残す鍵（?pf=&pt=） */
 export function planPeriodFromSearchOf(search: string): PlanPeriod | null {
@@ -73,7 +81,7 @@ export const PLACE_WORD6: Readonly<Record<PlaceState, string>> = {
   fixed: "● 確定",
   excluded: "× 外した",
   ask: "相談",
-  proposed: "本人の確認待ち", // ★シフトの便 2 の直し b（相談役 12/19 12:16・夜の問い 1）: 下書きと出さない・色は下書きと同じ青・確定の N には入れない（前のまま）
+  proposed: "確認待ち", // ★12/19 14:02 の b: マスの中は「確認待ち」（凡例は「本人の確認待ち」のまま）。 ★シフトの便 2 の直し b（相談役 12/19 12:16・夜の問い 1）: 下書きと出さない・色は下書きと同じ青・確定の N には入れない（前のまま）
   empty: "＋",
 };
 /** 表の色の組（v6 の 4 色・金は使わない） */

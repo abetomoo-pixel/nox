@@ -36,7 +36,7 @@ import {
 import {
   PLACE_WORD6, PLAN_CONFIRM_ALL_NOTE, PLAN_PRESET_WORD, PLAN_SUBMIT_WORD, PLAN_UNDO_MS, planAnchorOf, planCanStepOf, planConfirmOpenOf, planCountSubOf, planCountTextOf,
   planDaysOf, planDefaultPeriodOf, planDraftsByDayOf, planEditableInModeOf, planEmptyWordOf, planHalfOf, planLoadRangeOf, planMonthDaysOf, planNormTextOf,
-  planPeriodErrOf, planPeriodFromSearchOf, planPeriodTextOf, planPlacedCountOf, planPresetOf, planShortDaysOf, planStepOf, planSubmitOf, planToneOf,
+  planDayW390Of, planPeriodErrOf, planPeriodFromSearchOf, planPeriodShortOf, planPeriodTextOf, planTimeLinesOf, planPlacedCountOf, planPresetOf, planShortDaysOf, planStepOf, planSubmitOf, planToneOf,
   planUndoTextOf, planUndoableOf, planWeekRangeTextOf, planWishPeriodOf, type PlanPeriod, type PlanTone,
 } from "@/lib/nox/shift/plan-v6";
 import { planHoursOf, usePlanData } from "./plan-data";
@@ -106,11 +106,30 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const [undo, setUndo] = useState<{ castId: string; date: string } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  // ★12/19 14:02 の c: 390 は表だけ箱の左右いっぱい（箱の内側の余白ぶん外へ出す）・日の列は箱の幅から決める
+  const [narrow, setNarrow] = useState<{ padL: number; padR: number; dayW: number } | null>(null);
+  // ★12/19 14:02 の f: 頁の一番下に、下に貼りつく帯と下のナビの高さぶんの余白
+  const [barSpace, setBarSpace] = useState(0);
 
   const openPeriod = (p: PlanPeriod) => {
     setPeriod(p); setAnchor(planAnchorOf(p, bizToday)); setPeriodWin(null); setMsg(null);
     if (typeof window !== "undefined") { const q = new URLSearchParams(window.location.search); q.set("pf", p.from); q.set("pt", p.to); window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}`); }
   };
+  useEffect(() => {
+    const fit = () => {
+      const el = scrollRef.current; const host = el?.parentElement?.closest<HTMLElement>("section, .nox-cardtop") ?? el?.parentElement ?? null;
+      if (!el || !host || window.innerWidth >= 900) { setNarrow(null); return; }
+      const cs = getComputedStyle(host); const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+      setNarrow((o) => { const n = { padL, padR, dayW: planDayW390Of(host.clientWidth) }; return o && o.padL === n.padL && o.padR === n.padR && o.dayW === n.dayW ? o : n; });
+    };
+    const space = () => { const b = barRef.current; const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nox-bnav-h")) || 0; setBarSpace(b && window.innerWidth < 900 ? Math.ceil(b.getBoundingClientRect().height + nav) : b ? Math.ceil(b.getBoundingClientRect().height) : 0); };
+    fit(); space();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { fit(); space(); }) : null;
+    if (ro && barRef.current) ro.observe(barRef.current);
+    window.addEventListener("resize", fit); window.addEventListener("resize", space);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", fit); window.removeEventListener("resize", space); };
+  }, [data, canEdit]);
   const step = (n: -1 | 0 | 1) => { setAnchor(planStepOf(anchor, n, period, bizToday)); setMsg(null); };
   useEffect(() => { // 390 は表示の日（今日など）の 1 つ前の日から見える位置へ
     const el = scrollRef.current; if (!el || window.innerWidth >= 900) return; // 390 だけ（1280 は 7 日が全部見える）
@@ -319,9 +338,11 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     return (
       <button type="button" disabled={!pressable || busy} onClick={() => void tap(c)} data-plan-cell={c.state} data-plan-tone={tone}
         aria-label={`${castName(c.castId)} ${planDayLabelOf(c.date)} ${c.state === "empty" ? (c.wish ? wishTextOf(c.wish) : "下書きを入れる") : `${PLACE_WORD[c.state]}${time ? ` ${time}` : ""}`}`}
-        style={{ display: "block", width: "100%", minHeight: 66, border: 0, borderRadius: 0, outline: k.ol, outlineOffset: -5, background: k.bg, color: k.fg, padding: "4px 2px", cursor: pressable ? "pointer" : "default", textAlign: "center", lineHeight: 1.35, opacity: 1 }}>
-        <span style={{ display: "block", fontSize: c.state === "empty" && !c.wish ? 18 : 16, fontWeight: 800, whiteSpace: c.state === "proposed" ? "normal" : "nowrap" }}>{word}</span>
-        {time && <span className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }}>{time}</span>}
+        style={{ display: "block", width: "100%", minHeight: 66, border: 0, borderRadius: 0, outline: k.ol, outlineOffset: -5, background: k.bg, color: k.fg, padding: "4px 0", cursor: pressable ? "pointer" : "default", textAlign: "center", lineHeight: 1.35, opacity: 1 }}>
+        <span style={{ display: "block", fontSize: c.state === "empty" && !c.wish ? 18 : 16, fontWeight: 800, whiteSpace: "nowrap" }}>{word}</span>
+        {time && (narrow && narrow.dayW < 92
+          ? planTimeLinesOf(time).map((x, i) => x && <span key={i} className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }} data-plan-time2={i}>{x}</span>)
+          : <span className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }} data-plan-time="1">{time}</span>)}
       </button>
     );
   };
@@ -341,7 +362,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const todayStyle = (d: string, last = false): React.CSSProperties => (d === bizToday ? { boxShadow: `inset 2px 0 var(--primary), inset -2px 0 var(--primary)${last ? ", inset 0 -2px var(--primary)" : ""}` } : {});
 
   return (
-    <div data-plan-board="1" data-plan-v6="1">
+    <div data-plan-board="1" data-plan-v6="1" style={{ ["--p6-bar-space" as string]: `${barSpace + 8}px` } as React.CSSProperties}>
       <style>{`
 .nox-p6-scroll { overflow-x: auto; border: 1px solid var(--line2); border-radius: 10px; }
 .nox-p6 { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: ${168 + 96 * 7 + 110}px; text-align: center; } /* 1280＝箱の幅に合わせる（日の列は残りを 7 等分） */
@@ -354,11 +375,20 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 .nox-p6-totals > * + * { border-left: 1px solid var(--line2); }
 .nox-p6-totals b { display: block; font-size: 20px; font-weight: 800; }
 .nox-p6-week { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; margin: 10px 0; }
+.nox-p6-week > span { display: inline-flex; align-items: center; gap: 6px; }
+.nox-p6-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+[data-plan-board] :is(button, a, summary) { scroll-margin-bottom: var(--p6-bar-space, 0px); }
 .nox-p6-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 @media (max-width: 899px) {
   .nox-p6 { width: max-content; min-width: 0; }
   .nox-p6 .nox-p6-name { width: 82px; min-width: 82px; max-width: 82px; padding: 4px 6px; }
-  .nox-p6 .nox-p6-day { width: 92px; min-width: 92px; }
+  .nox-p6 .nox-p6-day { width: var(--p6-dw, 92px); min-width: var(--p6-dw, 92px); max-width: var(--p6-dw, 92px); }
+  .nox-p6-scroll { border-left: 0; border-right: 0; border-radius: 0; }
+  .nox-p6-week { flex-direction: column; align-items: stretch; }
+  .nox-p6-week > span { display: grid; gap: 6px; }
+  .nox-p6-week > .nox-p6-wknav { grid-template-columns: 1fr auto 1fr; }
+  .nox-p6-week > .nox-p6-wktools { grid-template-columns: 1fr 1fr; }
+  .nox-p6-legend { display: grid; grid-template-columns: repeat(3, max-content); column-gap: 14px; row-gap: 4px; }
   .nox-p6 .nox-p6-sum { width: 96px; min-width: 96px; }
   .nox-p6-bar { bottom: var(--nox-bnav-h, 0px); }
   .nox-p6-totals { grid-auto-flow: row; grid-template-columns: 1fr; }
@@ -379,8 +409,10 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       </details>
 
       {/* A 期間 */}
-      <button type="button" onClick={() => setPeriodWin({ from: period.from, to: period.to, err: null })} style={{ ...t.btnGhost, width: "100%", justifyContent: "center", fontSize: 16, fontWeight: 700, minHeight: 44, marginBottom: 10 }} data-plan-period="1">
-        作成期間　<span className="num">{planPeriodTextOf(period)}</span>　期間を変える ▾
+      <button type="button" onClick={() => setPeriodWin({ from: period.from, to: period.to, err: null })} style={{ ...t.btnGhost, width: "100%", display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 8, textAlign: "left", minHeight: 44, padding: "6px 14px", marginBottom: 10 }} data-plan-period="1">
+        {/* ★12/19 14:02 の d: 2 行に組む（1 行目「作成期間」・2 行目は期間と右に「変える ▾」・年は年をまたぐ時だけ） */}
+        <span><span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>作成期間</span><b className="num" style={{ display: "block", fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }} data-plan-period-text="1">{planPeriodShortOf(period)}</b></span>
+        <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", alignSelf: "end" }}>変える ▾</span>
       </button>
 
       {/* E 入口の 2 つ・印刷 */}
@@ -393,28 +425,28 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 
       {/* 週の頭 */}
       <div className="nox-p6-week" data-plan-week="1">
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <span className="nox-p6-wknav">
           <button type="button" disabled={!canPrev} onClick={() => step(-1)} aria-label="前の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-prev="1">‹</button>
           <b className="num" style={{ fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }} data-plan-wlabel="1">{planWeekRangeTextOf(days)}</b>
           <button type="button" disabled={!canNext} onClick={() => step(1)} aria-label="次の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-next="1">›</button>
         </span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <span className="nox-p6-wktools">
           <button type="button" disabled={!todayIn} onClick={() => step(0)} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44 }} data-plan-thisweek="1">今週</button>
           {canEdit && <button type="button" onClick={() => setEditMode((v) => !v)} aria-pressed={editMode} style={editMode ? { ...t.btnGold, fontSize: 16, fontWeight: 800, minHeight: 44 } : { ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44 }} data-plan-editmode={editMode ? "on" : "off"}>{editMode ? "直すのを終わる" : "時刻を直す"}</button>}
         </span>
       </div>
 
       {/* 凡例 */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 14, fontWeight: 700, margin: "0 0 8px" }} data-plan-legend="1">
+      <div className="nox-p6-legend" data-plan-legend="1">
         <span style={{ color: "var(--ok)" }}>● 確定</span><span style={{ color: "var(--primary)" }}>○ 下書き</span><span style={{ color: "var(--primary)" }}>本人の確認待ち</span><span style={{ color: "var(--ink)" }}>┄ 希望</span><span style={{ color: "var(--bad)" }}>× 外した</span>
       </div>
       {err && <p style={{ color: "var(--danger)", fontSize: 16, fontWeight: 700 }}>読めませんでした（{err}）</p>}
       {msg && <Message kind={msg.kind} style={{ marginBottom: 10 }}>{msg.text}</Message>}
 
       {/* B 表（1280 も 390 も同じ表・390 は 3 日ぶんが見える横送り・名前の列は固定） */}
-      <div ref={scrollRef} className="nox-p6-scroll" data-plan-table="1">
+      <div ref={scrollRef} className="nox-p6-scroll" data-plan-table="1" style={narrow ? { marginLeft: -narrow.padL, marginRight: -narrow.padR } : undefined}>
         {data && (
-          <table className="nox-p6">
+          <table className="nox-p6" style={narrow ? ({ ["--p6-dw" as string]: `${narrow.dayW}px` } as React.CSSProperties) : undefined}>
             <thead>
               <tr>
                 <th className="nox-p6-name" style={{ fontSize: 14, fontWeight: 700 }}>キャスト</th>
@@ -476,7 +508,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       )}
 
       {canEdit && data && (
-        <div className="nox-p6-bar" style={{ position: "sticky", zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 12px", marginTop: 12 }} data-plan-bar="1">
+        <div ref={barRef} className="nox-p6-bar" style={{ position: "sticky", zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 12px", marginTop: 12 }} data-plan-bar="1">
           {undo && (
             <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", margin: "0 0 8px" }} data-plan-undo="1" role="status">
               <span style={{ fontSize: 16, fontWeight: 700 }}>{planUndoTextOf(castName(undo.castId), undo.date)}</span>
@@ -489,6 +521,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           </div>
         </div>
       )}
+
+      {/* ★12/19 14:02 の f: 一番下まで送ると、最後の物が帯の上に全部出る（帯と下のナビの高さぶんの余白） */}
+      {canEdit && data && <div aria-hidden="true" style={{ height: barSpace }} data-plan-bottom-space="1" />}
 
       {periodWin && (
         <Modal onClose={() => setPeriodWin(null)} variant="dialog" maxWidth={470} opaque>
