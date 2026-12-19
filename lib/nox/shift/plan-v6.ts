@@ -67,13 +67,13 @@ export function planPeriodFromSearchOf(search: string): PlanPeriod | null {
 }
 
 // ═══ B 表の字 ═══
-/** 表のマスの字（v6）。本人の確認待ちは「下書き」と出す（今夜は案 B を入れない＝DB は触らない） */
+/** 表のマスの字（v6）。本人の確認待ちは「本人の確認待ち」（12/19 の直し b・DB は触らない） */
 export const PLACE_WORD6: Readonly<Record<PlaceState, string>> = {
   draft: "○ 下書き",
   fixed: "● 確定",
   excluded: "× 外した",
   ask: "相談",
-  proposed: "○ 下書き",
+  proposed: "本人の確認待ち", // ★シフトの便 2 の直し b（相談役 12/19 12:16・夜の問い 1）: 下書きと出さない・色は下書きと同じ青・確定の N には入れない（前のまま）
   empty: "＋",
 };
 /** 表の色の組（v6 の 4 色・金は使わない） */

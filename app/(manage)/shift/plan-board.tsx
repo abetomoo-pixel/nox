@@ -9,7 +9,7 @@
 //   F 下の数＝入れた数（期間ぜんぶ）・予想人件費（owner／manager だけ・今ある計算 forecastDay を読むだけ）・足りない日（今日から・押すと一覧）・［下書き N 枠を確認・確定］＝期間ぜんぶ（62 件ずつ・本人に 1 人 1 通）。
 //   G 右端＝その月の出勤の日数とノルマ（owner／manager だけ・読めない時は列ごと出さない）。
 //   保存の道は前のまま：外す＝印 excluded を書いて（shift_plan_marks_set）から下書きを消す（shift_remove）／戻す＝外した時の時刻で下書きを入れ直して（shift_set planned）から印を消す／［＋］＝shift_set planned。
-//   本人の確認待ち（proposed）は表では「下書き」と出す（今夜は案 B を入れない＝DB は触らない）。確定に入れる行は前のまま（印なしの下書きと ask_in）。
+//   本人の確認待ち（proposed）は表では「本人の確認待ち」と出す（12/19 の直し b・DB は触らない・押した時は今の proposed の動きのまま）。確定に入れる行は前のまま（印なしの下書きと ask_in）。
 //   字は 14／16／18（名前 18 太・状態 16 太・時刻 14）。金は使わない（題だけ）。
 import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "@/components/ui/modal";
@@ -320,7 +320,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       <button type="button" disabled={!pressable || busy} onClick={() => void tap(c)} data-plan-cell={c.state} data-plan-tone={tone}
         aria-label={`${castName(c.castId)} ${planDayLabelOf(c.date)} ${c.state === "empty" ? (c.wish ? wishTextOf(c.wish) : "下書きを入れる") : `${PLACE_WORD[c.state]}${time ? ` ${time}` : ""}`}`}
         style={{ display: "block", width: "100%", minHeight: 66, border: 0, borderRadius: 0, outline: k.ol, outlineOffset: -5, background: k.bg, color: k.fg, padding: "4px 2px", cursor: pressable ? "pointer" : "default", textAlign: "center", lineHeight: 1.35, opacity: 1 }}>
-        <span style={{ display: "block", fontSize: c.state === "empty" && !c.wish ? 18 : 16, fontWeight: 800, whiteSpace: "nowrap" }}>{word}</span>
+        <span style={{ display: "block", fontSize: c.state === "empty" && !c.wish ? 18 : 16, fontWeight: 800, whiteSpace: c.state === "proposed" ? "normal" : "nowrap" }}>{word}</span>
         {time && <span className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }}>{time}</span>}
       </button>
     );
@@ -344,9 +344,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     <div data-plan-board="1" data-plan-v6="1">
       <style>{`
 .nox-p6-scroll { overflow-x: auto; border: 1px solid var(--line2); border-radius: 10px; }
-.nox-p6 { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: ${120 + 96 * 7 + 110}px; text-align: center; } /* 1280＝箱の幅に合わせる（日の列は残りを 7 等分） */
+.nox-p6 { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: ${168 + 96 * 7 + 110}px; text-align: center; } /* 1280＝箱の幅に合わせる（日の列は残りを 7 等分） */
 .nox-p6 th, .nox-p6 td { padding: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
-.nox-p6 .nox-p6-name { position: sticky; left: 0; z-index: 2; width: 120px; background: var(--card); text-align: left; padding: 4px 8px; box-shadow: 1px 0 var(--line2); }
+.nox-p6 .nox-p6-name { position: sticky; left: 0; z-index: 2; width: 168px; /* ★直し c: 1280 は全角 8 字（18px 太）が 1 行に入る幅 */ background: var(--card); text-align: left; padding: 4px 8px; box-shadow: 1px 0 var(--line2); }
 .nox-p6 .nox-p6-sum { width: 110px; }
 .nox-p6-bar { bottom: 0; }
 .nox-p6-totals { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line2); border-radius: 8px; margin-top: 12px; }
@@ -406,7 +406,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 
       {/* 凡例 */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 14, fontWeight: 700, margin: "0 0 8px" }} data-plan-legend="1">
-        <span style={{ color: "var(--ok)" }}>● 確定</span><span style={{ color: "var(--primary)" }}>○ 下書き</span><span style={{ color: "var(--ink)" }}>┄ 希望</span><span style={{ color: "var(--bad)" }}>× 外した</span>
+        <span style={{ color: "var(--ok)" }}>● 確定</span><span style={{ color: "var(--primary)" }}>○ 下書き</span><span style={{ color: "var(--primary)" }}>本人の確認待ち</span><span style={{ color: "var(--ink)" }}>┄ 希望</span><span style={{ color: "var(--bad)" }}>× 外した</span>
       </div>
       {err && <p style={{ color: "var(--danger)", fontSize: 16, fontWeight: 700 }}>読めませんでした（{err}）</p>}
       {msg && <Message kind={msg.kind} style={{ marginBottom: 10 }}>{msg.text}</Message>}
@@ -456,9 +456,10 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           </table>
         )}
       </div>
-      <p style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", margin: "8px 0 0" }} data-plan-hint="1">
+      {/* ★シフトの便 2 の直し a（相談役 12/19 12:16）: 表の下の長い文は「ⓘ 説明」の中へ（字はそのまま） */}
+      <div style={{ margin: "8px 0 0" }} data-dup-moved="plan-hint"><HelpQ word="説明"><span data-plan-hint="1">
         {editMode ? "【時刻を直す】直したいマスを押してください。終わったら［直すのを終わる］。" : "下書きを押すと × で外れます（5 秒の間は［戻す］で戻せます）。× をもう一度押しても戻ります。空きの［＋］で下書きを入れます。確定のマスは押すと確かめの窓が出ます。"}
-      </p>
+      </span></HelpQ></div>
 
       {/* F 下の数 */}
       {data && (
@@ -469,9 +470,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         </div>
       )}
       {labor && (
-        <p style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)", margin: "6px 0 0" }} data-plan-labor-note="1">
+        <div style={{ margin: "6px 0 0" }} data-dup-moved="plan-labor">{/* ★直し a: 予想人件費の下の長い文も「ⓘ 説明」の中へ（字はそのまま） */}<HelpQ word="説明"><span data-plan-labor-note="1">
           予想人件費は、期間の全日のシフト時間×基本時給の概算です（時間帯の時給とスタッフの分は入りません{labor.unknown ? "・時給未設定の人がいます" : ""}）。バック・控除は含みません。実際の給与とは異なります。
-        </p>
+        </span></HelpQ></div>
       )}
 
       {canEdit && data && (
