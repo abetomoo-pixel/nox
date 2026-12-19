@@ -510,9 +510,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       {canEdit && data && (
         <div ref={barRef} className="nox-p6-bar" style={{ position: "sticky", zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 12px", marginTop: 12 }} data-plan-bar="1">
           {undo && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", margin: "0 0 8px" }} data-plan-undo="1" role="status">
-              <span style={{ fontSize: 16, fontWeight: 700 }}>{planUndoTextOf(castName(undo.castId), undo.date)}</span>
-              <button type="button" disabled={busy} onClick={() => void runUndo()} style={{ ...t.btnGold, fontSize: 16, fontWeight: 800, minHeight: 44 }} data-plan-undo-run="1">↶ 戻す</button>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", margin: "0 0 8px" }} data-plan-undo="1" role="status">{/* ★12/19 14:25 の 2: ［↶ 戻す］は折らない・縮めない（左の文の方を折る） */}
+              <span style={{ fontSize: 16, fontWeight: 700, flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}>{planUndoTextOf(castName(undo.castId), undo.date)}</span>
+              <button type="button" disabled={busy} onClick={() => void runUndo()} style={{ ...t.btnGold, fontSize: 16, fontWeight: 800, minHeight: 44, flex: "0 0 auto", whiteSpace: "nowrap" }} data-plan-undo-run="1">↶ 戻す</button>
             </div>
           )}
           <p className="num" style={{ fontSize: 16, fontWeight: 800, color: "var(--ink)", margin: "0 0 6px", textAlign: "center" }} data-plan-count="1">{planPeriodTextOf(period)}</p>
