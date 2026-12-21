@@ -854,7 +854,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                  保存ボタンが常に見える。カード自身がスクロール容器（Modal の scroll オプション）。 */}
           <div className="nox-formmodal-foot">
             {/* ★便 E（相談役 12/21 夜の 7 の 3）: ［新規に戻す］→［この商品を元に新しく作る］・「有効」から離して別の行に（高さ 44）・動きは前のまま（中身を残して新しい商品の形にする） */}
-            {pId && <div style={{ width: "100%" }}><button type="button" style={{ ...btnLight, minHeight: 44 }} data-product-from="1" onClick={() => { setPFrom(products.find((x) => x.id === pId)?.name ?? pName); setPId(null); setPName(""); setPReorder(""); setPCatId(""); setDetailOpen(false); }}>{PRODUCT_FROM_LABEL}</button></div>}
+            {pId && <div style={{ width: "100%" }}><button type="button" style={{ ...btnLight, minHeight: 44 }} data-product-from="1" onClick={() => { setPFrom(products.find((x) => x.id === pId)?.name ?? pName); setPId(null); setPName(""); setPReorder(""); setPCatId(""); setDetailOpen(false); requestAnimationFrame(() => document.querySelector('[data-product-from-note="1"]')?.scrollIntoView({ block: "center" })); /* ★便 E: 押すのは窓の下＝断りが見える所まで上へ送る */ }}>{PRODUCT_FROM_LABEL}</button></div>}
             <div style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", flexWrap: "wrap" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
                 <button type="button" className={`nox-switch ${pActive ? "on" : ""}`} onClick={() => setPActive(!pActive)} aria-pressed={pActive} aria-label="有効"><i /></button>
