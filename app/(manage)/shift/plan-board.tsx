@@ -157,6 +157,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const countOf = (d: string) => (data ? planDayCountOf(cells, d, data.needs, data.closedDows, data.specials) : { have: 0, need: null, closed: false });
   const periodCells = useMemo(() => cells.filter((c) => c.date >= period.from && c.date <= period.to), [cells, period]);
   const confirmIds = useMemo(() => planConfirmIdsOf(periodCells), [periodCells]);
+  const [askOff, setAskOff] = useState<Set<string>>(new Set()); // ★シフトの便 3（一部だけ確定・案 B）: 確かめの窓でチェックを外した下書き（初めは全部に付く＝空）
   const [askScope, setAskScope] = useState<"week" | "all">("week"); // ★便 C の s（相談役 12/19 17:45・Agoora の決め）: 確定は週ごと（期間ぜんぶは窓の 2 つ目）
   const placed = useMemo(() => planPlacedCountOf(cells, period), [cells, period]);
   const shortDays = useMemo(() => (data ? planShortDaysOf(period, bizToday, countOf) : []), [data, cells, period, bizToday]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -235,6 +236,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     if (c && c.state === "excluded") { const ok = await press(c); if (ok) setMsg({ kind: "success", text: "元に戻しました" }); }
   }
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
+  useEffect(() => { setAskOff(new Set()); }, [ask, askScope]); // ★シフトの便 3（案 B）: 窓を開くたび・範囲を替えるたびに全部にチェック
 
   /** 時刻の窓の保存（時刻）と［出勤にする］（相談 → 出勤） */
   async function saveEdit(toIn: boolean) {
@@ -265,6 +267,28 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     if (!e) setEdit(null);
     const otherText = otherDone > 0 ? `（この週のほかの下書き ${otherDone} 枠も同じ時刻に）` : "";
     await after(e ? `保存できませんでした：${e}${otherDone > 0 ? `（この週のほかの下書きは ${otherDone} 枠まで直しました）` : ""}` : toIn ? `出勤にしました（確定に入ります）${otherText}` : `時刻を直しました${otherText}`, !!e);
+  }
+
+  /** ★シフトの便 3（一部だけ確定・案 B）: 時刻の窓の［この 1 枠だけ確定］＝時刻を直していれば先に下書きのまま保存し、その 1 枠だけ shift_plan_confirm（引数の形は週の確定と同じ） */
+  async function confirmOneEdit() {
+    if (!edit?.shiftId || !data) return;
+    const st = normalizeHHMM(eStart, 23), en = normalizeHHMM(eEnd);
+    if (!st || !en) { setMsg({ kind: "warn", text: HM_FORMAT_ERR }); return; }
+    const supabase = createClient();
+    setBusy(true); setMsg(null);
+    let e: string | null = null;
+    if (st !== edit.start || en !== edit.end) {
+      const { error } = await supabase.rpc("shift_set", { p_id: edit.shiftId, p_cast_id: edit.castId, p_date: edit.date, p_start_hm: st, p_end_hm: en, p_status: "planned" });
+      if (error) e = errJa(error.message);
+    }
+    if (!e) {
+      const { error } = await supabase.rpc("shift_plan_confirm", { p_shift_ids: [edit.shiftId] });
+      if (error) e = errJa(error.message);
+      else void notifyConfirmed(supabase, [{ id: edit.shiftId, cast_id: edit.castId, date: edit.date, start_hm: st, end_hm: en }]);
+    }
+    setBusy(false);
+    if (!e) setEdit(null);
+    await after(e ? `確定できませんでした：${e}` : `${castName(edit.castId)} さんの ${planDayLabelOf(edit.date)} を確定しました（本人に通知）`, !!e);
   }
 
   /** ★V: 時刻の窓を開く。確定のマスは、その日の勤怠の記録と出勤の打刻を読んで［シフトから外す］を出すか決める（読むだけ） */
@@ -324,7 +348,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   async function runConfirm(scope: "week" | "all") {
     if (!data) return;
     const supabase = createClient();
-    const ids = scope === "week" ? weekIds : confirmIds;
+    const ids = (scope === "week" ? weekIds : confirmIds).filter((id) => !askOff.has(id)); // ★シフトの便 3（案 B）: チェックを外した分は下書きのまま残す（shift_plan_confirm の引数の形は前のまま・渡す id を絞るだけ）
     const scopeCells = scope === "week" && weekPeriod ? cells.filter((c) => c.date >= weekPeriod.from && c.date <= weekPeriod.to) : periodCells;
     setBusy(true); setMsg(null);
     let done = 0, stop: string | null = null;
@@ -350,6 +374,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const askPeriod = askScope === "week" && weekPeriod ? weekPeriod : period;
   const askIds = askScope === "week" ? weekIds : confirmIds;
   const askShort = askScope === "week" ? shortDays.filter((x) => !!weekPeriod && x.date >= weekPeriod.from && x.date <= weekPeriod.to) : shortDays;
+  const askPicked = askIds.filter((id) => !askOff.has(id)).length; // ★シフトの便 3（案 B）
+  /** ★シフトの便 3（案 B）: 確かめの窓の 1 行（日・人）の下書きの id */
+  const askIdOf = (date: string, castId: string): string | null => { const set = askScope === "week" ? weekSet : confirmSet; const c = cells.find((x) => x.date === date && x.castId === castId && !!x.shiftId && set.has(x.shiftId)); return c?.shiftId ?? null; };
   const draftsByDay = useMemo(() => planDraftsByDayOf(cells, askPeriod, askScope === "week" ? weekSet : confirmSet), [cells, askPeriod, askScope, weekSet, confirmSet]);
   const weekCount = planWeekCountOf(days, inPeriod, countOf); // ★シフトの便 3: 週の頭の「配置／必要」
   const weekLabor = canSeeLabor && data ? planWeekLaborOf(days, (d) => inPeriod(d) && !closedOf(d), dayLaborOf) : null; // ★シフトの便 3: 週の予想人件費（owner／manager だけ）
@@ -702,6 +729,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
             <div className="nox-actions">
               {edit.state === "ask" && <button type="button" disabled={busy} onClick={() => void saveEdit(true)} style={{ ...t.btnPrimary56, width: "100%" }} data-plan-edit-in="1">出勤にする</button>}
               <button type="button" disabled={busy} onClick={() => void saveEdit(false)} style={edit.state === "ask" ? t.btnSecondary48 : { ...t.btnPrimary56, width: "100%" }} data-plan-edit-save="1">時刻を保存</button>
+              {edit.state === "draft" && planConfirmIdsOf([edit]).length > 0 && inPeriod(edit.date) && <button type="button" disabled={busy} onClick={() => void confirmOneEdit()} style={{ ...t.btnSecondary48, width: "100%" }} data-plan-edit-confirm-one="1">この 1 枠だけ確定</button>}{/* ★シフトの便 3（案 B） */}
               <button type="button" disabled={busy} onClick={() => setEdit(null)} style={t.btnSecondary48}>やめる</button>
             </div>
             {edit.state === "fixed" && (/* ★V（相談役 12/18 15:16・15:22）: 確定を外す。勤怠の記録・出勤の打刻がある日は出さずに訳を 1 行 */
@@ -745,19 +773,27 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         <Modal onClose={() => !busy && setAsk(false)} variant="dialog" maxWidth={470} opaque>
           <div style={{ padding: 18 }} data-plan-ask="1">
             <p style={{ fontSize: 18, fontWeight: 800, color: "var(--ink)", margin: "4px 0 6px" }} data-plan-ask-scope={askScope}>{askScope === "week" ? "この週の下書きを確認" : "期間の中の下書きを確認"}</p>
-            <p className="num" style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 4px" }}>{planPeriodTextOf(askPeriod)}　{askIds.length} 枠</p>
+            <p className="num" style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 4px" }} data-plan-ask-n={askPicked}>{planPeriodTextOf(askPeriod)}　{askPicked === askIds.length ? `${askIds.length} 枠` : `${askPicked} 枠を確定（${askIds.length} 枠のうち）`}</p>
             <p style={{ fontSize: 16, fontWeight: 800, color: askShort.length ? "var(--bad)" : "var(--ok)", margin: "0 0 10px" }} data-plan-ask-short="1">{askScope === "week" ? "この週の" : "本日以降の"}不足日　{askShort.length} 日{askScope === "week" && askShort.length > 0 ? `（${askShort.map((x) => planDayLabelOf(x.date)).join("・")}）` : ""}</p>
             <div style={{ maxHeight: 260, overflowY: "auto", borderTop: "1px solid var(--line2)", marginBottom: 10 }}>
               {draftsByDay.map((g) => (
                 <div key={g.date} style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line2)", fontSize: 16 }} data-plan-ask-day={g.date}>
-                  <b className="num" style={{ minWidth: 86, fontWeight: 800 }}>{planDayLabelOf(g.date)}</b><span style={{ fontWeight: 600 }}>{g.castIds.map(castName).join("・")}</span>
+                  <b className="num" style={{ minWidth: 86, fontWeight: 800, paddingTop: 10 }}>{planDayLabelOf(g.date)}</b>
+                  <span style={{ display: "flex", flexWrap: "wrap", gap: "0 14px", fontWeight: 600 }}>{/* ★シフトの便 3（一部だけ確定・案 B）: 下書きの行ごとにチェック（初めは全部）・外した分は下書きのまま残る */}
+                    {g.castIds.map((cid) => { const id = askIdOf(g.date, cid); if (!id) return null; const on = !askOff.has(id); return (
+                      <label key={cid} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, cursor: "pointer" }}>
+                        <input type="checkbox" checked={on} disabled={busy} onChange={(e) => setAskOff((o) => { const n = new Set(o); if (e.target.checked) n.delete(id); else n.add(id); return n; })} style={{ width: 22, height: 22 }} data-plan-ask-pick={id} />
+                        <span>{castName(cid)}</span>
+                      </label>
+                    ); })}
+                  </span>
                 </div>
               ))}
             </div>
             {askScope === "all" && <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 6px" }}>{PLAN_CONFIRM_ALL_NOTE}</p>}
             <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 14px" }}>{PLAN_CONFIRM_NOTE}<HelpQ spot="shift.mark_o" /></p>
             <div className="nox-actions">
-              <button type="button" disabled={busy || askIds.length === 0} onClick={() => void runConfirm(askScope)} style={{ ...t.btnPrimary56, width: "100%" }} data-plan-run="1">{busy ? "処理中…" : askScope === "week" ? "この週の下書きを確定" : "この期間の下書きを確定"}</button>
+              <button type="button" disabled={busy || askPicked === 0} onClick={() => void runConfirm(askScope)} style={{ ...t.btnPrimary56, width: "100%" }} data-plan-run="1">{busy ? "処理中…" : askPicked < askIds.length ? `選んだ ${askPicked} 枠を確定` : askScope === "week" ? "この週の下書きを確定" : "この期間の下書きを確定"}</button>
               {askScope === "week" && <button type="button" disabled={busy || confirmIds.length === 0} onClick={() => setAskScope("all")} style={{ ...t.btnSecondary48, width: "100%", whiteSpace: "normal", height: "auto", minHeight: 48 }} data-plan-run-all="1">{planAllConfirmOf(period, confirmIds.length)}</button>}
               <button type="button" disabled={busy} onClick={() => setAsk(false)} style={t.btnSecondary48}>やめる</button>
             </div>
