@@ -116,6 +116,8 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const [narrow, setNarrow] = useState<{ padL: number; padR: number; dayW: number } | null>(null);
   // ★12/19 14:02 の f: 頁の一番下に、下に貼りつく帯と下のナビの高さぶんの余白
   const [barSpace, setBarSpace] = useState(0);
+  // ★便 C の直し s（相談役 12/21）: 帯は実の下のナビのすぐ上（--nox-bnav-h は 66 で、実のナビは 71 あった＝帯が 5px もぐった）
+  const [navH, setNavH] = useState<number | null>(null);
 
   const openPeriod = (p: PlanPeriod) => {
     setPeriod(p); setAnchor(planAnchorOf(p, bizToday)); setPeriodWin(null); setMsg(null);
@@ -128,7 +130,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       const cs = getComputedStyle(host); const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
       setNarrow((o) => { const n = { padL, padR, dayW: planDayW390Of(host.clientWidth) }; return o && o.padL === n.padL && o.padR === n.padR && o.dayW === n.dayW ? o : n; });
     };
-    const space = () => { const b = barRef.current; const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nox-bnav-h")) || 0; setBarSpace(b && window.innerWidth < 900 ? Math.ceil(b.getBoundingClientRect().height + nav) : b ? Math.ceil(b.getBoundingClientRect().height) : 0); };
+    const space = () => { const b = barRef.current; const navEl = document.querySelector<HTMLElement>(".nox-nav-bottom"); const navReal = navEl && getComputedStyle(navEl).display !== "none" ? Math.ceil(window.innerHeight - navEl.getBoundingClientRect().top) : null; setNavH((o) => (o === navReal ? o : navReal)); const nav = navReal ?? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nox-bnav-h")) || 0); setBarSpace(b && window.innerWidth < 900 ? Math.ceil(b.getBoundingClientRect().height + nav) : b ? Math.ceil(b.getBoundingClientRect().height) : 0); };
     fit(); space();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { fit(); space(); }) : null;
     if (ro && barRef.current) ro.observe(barRef.current);
@@ -532,7 +534,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       )}
 
       {canEdit && data && (
-        <div ref={barRef} className="nox-p6-bar" style={{ position: "sticky", zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 12px", marginTop: 12 }} data-plan-bar="1">
+        <div ref={barRef} className="nox-p6-bar" style={{ position: "sticky", ...(navH !== null ? { bottom: navH } : {}), zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 12px", marginTop: 12 }} data-plan-bar="1">
           {undo && (
             <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", margin: "0 0 8px" }} data-plan-undo="1" role="status">{/* ★12/19 14:25 の 2: ［↶ 戻す］は折らない・縮めない（左の文の方を折る） */}
               <span style={{ fontSize: 16, fontWeight: 700, flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}>{planUndoTextOf(castName(undo.castId), undo.date)}</span>

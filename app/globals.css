@@ -2896,6 +2896,8 @@ body {
 html, body { overflow-x: hidden; }
 /* ★tabs_1209 案 A: 伝票を開いている間は横の切り捨てを clip に＝hidden は body をスクロールの器にして、卓の上の帯（.nox-regsticky の sticky）が上に残らなかった（10/15 の 372① から）。clip は器を作らない。clip の無い古いブラウザは hidden のまま */
 @supports (overflow-x: clip) { html:has(.nox-checkview), html:has(.nox-checkview) body { overflow-x: clip; } }
+/* ★便 C の直し s（相談役 12/21）: シフト作成の確定の帯（.nox-p6-bar の sticky）も同じ＝hidden の body が器になり、帯が下のナビの上に貼りつかなかった。帯がある間だけ clip */
+@supports (overflow-x: clip) { html:has([data-plan-bar]), html:has([data-plan-bar]) body { overflow-x: clip; } }
 .nox-mainarea, .nox-mainwrap, .nox-main { min-width: 0; }
 .nox-mainarea > * { max-width: 100%; }
 .nox-mainarea table { max-width: 100%; }
