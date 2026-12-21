@@ -53,7 +53,7 @@ export function usePlanData(storeId: string, castIds: readonly string[], from: s
     const supabase = createClient();
     const [ss, ws, mk, ns, bh, sd, av, cu, mu] = await Promise.all([
       supabase.from("shifts").select("id, cast_id, date, start_hm, end_hm, status, wish_id").eq("store_id", storeId).gte("date", from).lte("date", to).in("status", ["planned", "proposed", "confirmed"]).order("date").limit(3000),
-      supabase.from("shift_wishes").select("id, cast_id, date, start_hm, end_hm, status, kind").eq("store_id", storeId).gte("date", from).lte("date", to).in("status", ["pending", "accepted"]).order("date").limit(3000),
+      supabase.from("shift_wishes").select("id, cast_id, date, start_hm, end_hm, status, kind").eq("store_id", storeId).gte("date", from).lte("date", to).in("status", ["pending", "accepted", "rejected"]).order("date").limit(3000) /* ★便 C の w（12/21）: 見送った出勤の希望も読む＝「希」の印だけに使う（マスの希望・入口・確定の見送りは今までどおり pending／accepted で絞る） */,
       supabase.from("shift_plan_marks").select("cast_id, date, mark, origin, start_hm, end_hm").eq("store_id", storeId).gte("date", from).lte("date", to).limit(3000),
       supabase.from("staffing_needs").select("dow, required").eq("store_id", storeId),
       supabase.from("store_business_hours").select(mig0293On() ? "dow, is_closed, open_hm, close_hm, shift_start_hm, shift_end_hm" : "dow, is_closed, open_hm, close_hm").eq("store_id", storeId),

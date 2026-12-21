@@ -4068,3 +4068,57 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-rankseg .nox-seg { width: 100%; }
   .nox-rankseg .nox-seg > * { flex: 1 1 0; min-height: 44px; font-size: 14px; }
 }
+
+/* ★今日のシフトの詰め（相談役 12/21 11:54・Agoora の決め）: 箱は 1 つ・人と人の間は線 1 本・［詳細 ⌄］でその人のすぐ下に操作の 1 行。
+   1 人 1 行は箱の幅が 660px 以上の時（768 の画面）。1280 は右の列（裁定358）で箱が約 590px のため 2 段（1 段目＝写真・名前・時刻・状態／2 段目＝［出勤］［遅刻］［当欠］［休み］［詳細 ⌄］を全幅）。
+   390〜767 も同じ 2 段（字 16・高さ 44 以上）。動き・ボタンの字・押せる条件は前のまま（表示だけ）。 */
+.nox-today2-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.nox-today2-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.nox-today2-date { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.nox-today2-head > .nox-today2-add { margin-left: auto; flex: 0 0 auto; width: auto; }
+@media (max-width: 767px) { .nox-today2-head > .nox-today2-add { flex: 1 1 100%; width: 100%; margin-left: 0; } }
+.nox-today2 { container-type: inline-size; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); overflow: visible; }
+.nox-today2 .nox-today2-t, .nox-today2 .nox-today2-t tbody { display: block; width: 100%; }
+.nox-today2 .nox-today2-t thead { display: none; }
+.nox-today2 .nox-today2-t tbody tr { display: grid; align-items: center; gap: 8px 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: transparent; }
+.nox-today2 .nox-today2-t tbody tr:last-child, .nox-today2 .nox-today2-t tbody tr[data-open="1"] { border-bottom: 0; }
+.nox-today2 .nox-today2-t tbody tr:hover { background: transparent; }
+.nox-today2 .nox-today2-t td { display: block; padding: 0; border: 0; min-width: 0; }
+.nox-today2 .nox-today2-t td.c-req { display: none; }
+.nox-today2 .nox-today2-t td.c-name { grid-area: name; font-size: 18px; font-weight: 800; }
+.nox-today2 .nox-today2-t td.c-name > span:first-child { display: flex !important; min-width: 0; max-width: 100%; }
+.nox-today2 .nox-today2-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nox-today2 .nox-today2-t td.c-conf { grid-area: conf; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.nox-today2 .nox-today2-t td.c-state { grid-area: state; }
+.nox-today2 .nox-today2-t td.wide { grid-area: att; min-width: 0; }
+.nox-today2 .nox-attrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.nox-today2 .nox-attrow .out { margin-left: 0; }
+.nox-today2 .nox-attrow[data-att-view="pre"]:has(> .nox-attpre) { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr); gap: 6px; }
+.nox-today2 .nox-attrow[data-att-view="pre"]:has(> .nox-attpre) > .nox-attpre, .nox-today2 .nox-attpre-sub { display: contents; }
+.nox-today2 .nox-attrow[data-att-view="pre"] > .sub { grid-column: 1 / -1; }
+.nox-today2 .nox-attpre-main, .nox-today2 .nox-attpre-sub > button, .nox-today2 .nox-today2-tog { min-height: 44px; min-width: 0; padding: 0 2px; font-size: 16px; border-radius: 10px; white-space: nowrap; }
+.nox-today2 .nox-today2-tog { border: 1px solid var(--primary); background: transparent; color: var(--primary-hover, #61a7ff); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.nox-today2 .nox-attrow:not([data-att-view="pre"]) .nox-today2-tog, .nox-today2 .nox-attrow[data-att-view="pre"]:not(:has(> .nox-attpre)) .nox-today2-tog { padding: 0 12px; margin-left: auto; }
+.nox-today2 .nox-today2-t tbody tr.nox-today2-ops { display: flex; align-items: center; padding: 0 12px 12px; border-bottom: 1px solid var(--line); }
+.nox-today2 .nox-today2-t tbody tr.nox-today2-ops:last-child { border-bottom: 0; }
+.nox-today2 tr.nox-today2-ops td.ops { display: flex; align-items: center; gap: 8px 12px; width: 100%; }
+.nox-today2-info { display: none; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; }
+.nox-today2-info .sub { color: var(--v2-muted); font-size: 13px; }
+.nox-today2 tr.nox-today2-ops .nox-rowops { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; width: 100%; margin-left: 0; flex-direction: row; }
+.nox-today2 tr.nox-today2-ops .nox-rowops button { width: 100%; min-height: 44px; padding: 0 4px; white-space: nowrap; font-size: 15px; }
+.nox-today2 .nox-today2-t tbody tr:not(.nox-today2-ops) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name conf state" "att att att"; }
+.nox-today2 .nox-attrow { justify-content: flex-start; }
+@container (min-width: 660px) {
+  .nox-today2 .nox-today2-t tbody tr:not(.nox-today2-ops) { grid-template-columns: minmax(0, 1fr) auto auto max-content; grid-template-areas: "name state conf att"; }
+  .nox-today2 .nox-attrow { justify-content: flex-end; }
+  .nox-today2 .nox-attrow[data-att-view="pre"]:has(> .nox-attpre) { grid-template-columns: 64px repeat(3, 54px) 72px; }
+  .nox-today2 .nox-attpre-main, .nox-today2 .nox-attpre-sub > button, .nox-today2 .nox-today2-tog { font-size: 15px; }
+  .nox-today2-info { display: inline-flex; }
+  .nox-today2 tr.nox-today2-ops .nox-rowops { display: flex; width: auto; margin-left: auto; }
+  .nox-today2 tr.nox-today2-ops .nox-rowops button { width: auto; padding: 0 12px; }
+}
+@container (max-width: 479.98px) {
+  .nox-today2 .nox-today2-t td.c-conf { font-size: 14px; }
+  .nox-today2 .nox-today2-t td.c-state .nox-stpill { padding: 2px 6px; letter-spacing: -.02em; }
+  .nox-today2 .nox-today2-t tbody tr:not(.nox-today2-ops) { column-gap: 6px; }
+}

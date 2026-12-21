@@ -12,5 +12,10 @@ check("tl(1) shift-board: 今日タブの 2 列＝.nox-2col.nox-2col--today（�
 check("tl(2) CSS: --today は 1 列が既定・≥1280 で 1fr 380px（900〜1279 は表の下）", css.includes(".nox-2col.nox-2col--today { grid-template-columns: 1fr; }") && css.includes("@media (min-width: 1280px) { .nox-2col.nox-2col--today { grid-template-columns: 1fr 380px; } }"));
 check("tl(3) 表の確定時間は 1 行（c-conf・nowrap 列）・操作ボタンは .nox-rowops（折り返し可）", sb.includes('<td className="num c-conf" data-label="確定">') && sb.includes('<span className="nox-rowops">'));
 
+check("tl(4) ★今日のシフトの詰め（相談役 12/21 11:54）: 題と日付と「？ 説明」を 1 行目（薄い説明は字を変えずに説明の中へ）・箱は 1 つ（660px 以上で 1 人 1 行・狭い箱は 2 段）・［詳細 ⌄］／［閉じる］でその人のすぐ下に操作の 1 行（複数可）",
+  sb.includes("<HelpQ word=\"説明\">申請時間・確定時間・出勤記録をこの表で確認します。シフトに無い飛び入り出勤は「＋ 当日追加配置」から先にシフトを足してください。<br />") && sb.split("申請時間・確定時間・出勤記録をこの表で確認します").length === 2
+  && sb.includes("const [openOps, setOpenOps] = useState<Set<string>>(() => new Set());") && sb.includes("{opsOpen ? \"閉じる\" : \"詳細 ⌄\"}") && sb.includes("{isManagerUp && opsOpen && (")
+  && css.includes(".nox-today2 { container-type: inline-size;") && css.includes("@container (min-width: 660px) {") && css.includes("grid-template-areas: \"name state conf att\"; }") && css.includes("grid-template-areas: \"name conf state\" \"att att att\"; }"));
+
 if (fails.length) { console.error(`✗ verify:nox-today-layout 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-today-layout OK (${pass} checks)`);

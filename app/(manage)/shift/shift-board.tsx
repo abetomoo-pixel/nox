@@ -1167,6 +1167,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   const [okuriDlg, setOkuriDlg] = useState<{ castId: string; def: OkuriDefault; mode: "outAndIssue" | "issueOnly"; fromOut: boolean } | null>(null); // ★裁定357: mode＝退勤＋送り／送りのみ・fromOut＝「退勤」から開いた（2 択）
   const [okuriIssued, setOkuriIssued] = useState<Set<string>>(new Set()); // ★裁定357: 当日発行済みの cast（transport・cancelled 以外）＝1 クエリ
   const [okuriBusy, setOkuriBusy] = useState(false);
+  const [openOps, setOpenOps] = useState<Set<string>>(() => new Set()); // ★今日のシフトの詰め（相談役 12/21 11:54）: ［詳細 ⌄］で開いた人（複数可）
   const [reportsOnly, setReportsOnly] = useState(false); // ★便 X13-H H-17 ②: 連絡のある行だけ
   const [penaltyDlg, setPenaltyDlg] = useState<{ castId: string; target: PenaltyTarget; shiftId: string | null } | null>(null); // ★便 X13-H H-16
   const [dayDedAfter, setDayDedAfter] = useState<{ castId: string } | null>(null); // ★0198（裁定461 ①・M-120）: 代行の出勤の直後に「今日の控除」（省略可）
@@ -1546,20 +1547,18 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
 
       <div className="nox-2col nox-2col--today">{/* ★裁定358（GV-6・便 GV-A）: 右カラムは ≥1280 だけ横並び・900〜1279 は表の下 */}
         <section className="nox-cardtop" style={card}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9 }}>
-            <div>
-              <h2 style={{ ...secTitle, margin: 0 }}>{tdLabel}のシフト（<span className="num">{mdDowOf(todayDate)}</span>）</h2>{/* ★AT2-3: M/D(曜) */}
-              <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "2px 0 0" }}>
-                申請時間・確定時間・出勤記録をこの表で確認します。シフトに無い飛び入り出勤は「＋ 当日追加配置」から先にシフトを足してください。
-              </p>
+          <div className="nox-today2-head" data-today-head="1">{/* ★今日のシフトの詰め（相談役 12/21 11:54）: 題（金）と日付を 1 行目・薄い説明は題の横の「？ 説明」の中へ（字は変えない） */}
+            <div className="nox-today2-title">
+              <h2 style={{ ...secTitle, margin: 0 }}>{tdLabel}のシフト</h2><span className="num nox-today2-date" data-today-date="1">{mdDowOf(todayDate)}</span>{/* ★AT2-3: M/D(曜) */}
+              <HelpQ word="説明">申請時間・確定時間・出勤記録をこの表で確認します。シフトに無い飛び入り出勤は「＋ 当日追加配置」から先にシフトを足してください。<br />「詳細」を押すと、その人のすぐ下に「時刻修正」「減額」「確認へ」「確定」のボタンが開きます。</HelpQ>
             </div>
             {/* ★SC-1（裁定42）: タブ遷移をやめ、この面でフォームを開く。
                 ★既定 status は confirmed＝当日その場で足すのは「もう入る人」（予定ではない）。
                   shift_set は insert 経路で p_status をそのまま格納する（planned 固定ではない）と live 実測済み。 */}
             {isManagerUp && (
               isClosedForAdd(todayDate)
-                ? <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--sub)" }} data-today-add-closed={todayDate}>定休日（臨時営業にすると配置できます）</span>
-                : <button className="nox-addc" style={{ marginLeft: "auto" }}
+                ? <span className="nox-today2-add" style={{ fontSize: 12, color: "var(--sub)" }} data-today-add-closed={todayDate}>定休日（臨時営業にすると配置できます）</span>
+                : <button className="nox-addc nox-today2-add"
                   data-today-add="1" onClick={() => setTodayAdd(true) /* ★便 M5b M-58 → ★便 A M-75: 対象＝選択中の日（todayDate）・ラベル＝今日なら「当日」・それ以外は「11/8 に」 */}>{todayDate === bizToday ? "＋ 当日追加配置" : `＋ ${Number(todayDate.slice(5, 7))}/${Number(todayDate.slice(8, 10))} に追加配置`}</button>
             )}
           </div>
@@ -1615,8 +1614,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           {shiftsOn(todayDate).length === 0 ? (
             <p style={{ fontSize: 13, color: "var(--sub)" }}>{tdLabel}のシフトはありません</p>
           ) : (
-            <div className="nox-tablewrap stickyfirst nox-todaywrap">{/* ★裁定371（GV-22・便 GV-A）: <1280 は 3 段カード（globals.css .nox-todaywrap）。★AT2-3: 名前列を左固定（横スクロールしても行の見出しが残る＝M18 と同じ修飾子） */}
-              <table className="nox-table cardrows">{/* ★X-13-17（便 X-13d-1）: ≤899 は 1 人 1 カード（氏名／申請・確定／出勤記録／状態／操作を縦積み・横スクロール廃止）・PC は表のまま */}
+            <div className="nox-todaywrap nox-today2" data-today-list="1">{/* ★裁定371（GV-22・便 GV-A）: <1280 は 3 段カード（globals.css .nox-todaywrap）。★AT2-3: 名前列を左固定（横スクロールしても行の見出しが残る＝M18 と同じ修飾子） */}
+              <table className="nox-table nox-today2-t">{/* ★X-13-17（便 X-13d-1）: ≤899 は 1 人 1 カード（氏名／申請・確定／出勤記録／状態／操作を縦積み・横スクロール廃止）・PC は表のまま */}
                 <thead>
                   <tr><th>キャスト</th><th>申請時間</th><th>確定時間</th><th>出勤記録</th><th>状態</th>{isManagerUp && <th>操作</th>}</tr>{/* ★裁定313／X-8-3: 操作列は owner／manager だけ（staff は列ごと未描画） */}
                 </thead>
@@ -1626,12 +1625,14 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                     const sClosed = closedOf(s.date, s.start_hm, s.end_hm);
                     // ★SC-8 ⑦（未来日ガード）: 出勤記録の書き込みは todayDate === bizToday のときだけ。
                     const canRecord = (isManagerUp || (mig0196On() && role === "staff")) && todayDate === bizToday; // ★便 E（0196 用＝裁定448 §3）: staff も「代わりに打刻」（punch_proxy＝自店の staff・actor は本人）
+                    const opsOpen = openOps.has(s.id);
                     return (
-                      <tr key={s.id}>
+                      <Fragment key={s.id}>
+                      <tr data-today-row={s.id} data-open={opsOpen ? "1" : undefined}>
                         <td className="c-name" style={{ whiteSpace: "nowrap" }}>{/* ★AT2-3: sticky 列は折り返さない */}
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                             <CastAvatar name={castName(s.cast_id)} url={photoUrls.get(s.cast_id)} variant="flat" />
-                            {castName(s.cast_id)}
+                            <span className="nox-today2-nm">{castName(s.cast_id)}</span>
                           </span>
                         
                           {(() => { /* ★M-117（2026-11-06・便 F）: 担当キャストの予約の申請＝名前の下に「同伴の申請 20:00 R様 2名」＋承認／却下（遅刻の連絡と同じ位置・ホームと同じ取得と部品）・承認済みは緑のチップ・却下／取消は消える */
@@ -1762,6 +1763,10 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                     )}
                                   </span>
                                 )}
+                                {isManagerUp && (
+                                  <button type="button" className="nox-today2-tog" data-today-ops-toggle={s.id} aria-expanded={opsOpen}
+                                    onClick={() => setOpenOps((p) => { const n = new Set(p); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; })}>{opsOpen ? "閉じる" : "詳細 ⌄"}</button>
+                                )}
                               </div>
                             );
                           })()}
@@ -1774,8 +1779,14 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                         </td>
                         {/* ★裁定313（便 X-8-2／X-8-3）: 操作列＝「時刻修正」（裁定310 のモーダル）「減額」（精算調整の登録＝SettlementModal）。owner／manager だけ列ごと描画。
                             減額は委託キャストで遅刻／当欠／早退が検知された行だけ活性（0154 D4 の条件のまま・理由は title）。未確定の行だけ「確認へ」「承認」を足す */}
-                        {isManagerUp && (
-                        <td className="ops">
+                      </tr>
+                        {isManagerUp && opsOpen && (
+                        <tr className="nox-today2-ops" data-today-ops={s.id}>
+                        <td className="ops" colSpan={6}>
+                          <span className="nox-today2-info" data-today-ops-info="1">
+                            <b>{castName(s.cast_id)}</b><span className="num">{fmtWin(s.start_hm, s.end_hm)}</span>
+                            {w && <span className="num sub">申請 {fmtWin(w.start_hm, w.end_hm)}</span>}
+                          </span>
                           {(() => {
                             const io = punchIO.get(s.cast_id);
                             const isItaku = casts.find((c) => c.id === s.cast_id)?.employment !== "雇用";
@@ -1805,8 +1816,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                             );
                           })()}
                         </td>
+                        </tr>
                         )}
-                      </tr>
+                      </Fragment>
                     );
                   })}
                 </tbody>

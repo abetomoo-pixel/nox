@@ -148,6 +148,23 @@ export const PLAN_CONFIRM_ALL_NOTE = "表示中の週のほかも含めて、期
 export function planMonthDaysOf(castId: string, cells: readonly PlanCell[], month: string): number {
   return new Set(cells.filter((c) => c.castId === castId && c.date.startsWith(month) && ACTIVE.has(c.state)).map((c) => c.date)).size;
 }
+/** ★便 C の v（相談役 12/21 昼・Agoora の決め）: 名前の下の「入れた日数／ノルマ」＝「15/21日」（足りない時は赤）・ノルマの無い人は「15日」 */
+/** ★便 C の w（相談役 12/21 昼の足し・Agoora の決め）: 本人がその日に出勤の希望を出したか＝今ある希望の読み（出勤の希望・出した／採った／見送った のどれか＝確定の時に外した日の希望は見送りになるが、出ていた事は消さない）。取り下げた希望と休み希望は入れない */
+export function planWishAskedOf(wishes: readonly { cast_id: string; date: string; status: string; kind?: string | null }[], castId: string, date: string): boolean {
+  return wishes.some((w) => w.cast_id === castId && w.date === date && (w.kind ?? "work") !== "off" && (w.status === "pending" || w.status === "accepted" || w.status === "rejected"));
+}
+export const PLAN_WISH_MARK = "希";
+export const PLAN_WISH_LEGEND = "希＝本人の希望あり";
+export function planNormShortOf(days: number, norm: number | null): { label: string; short: boolean } {
+  if (norm === null || norm <= 0) return { label: `${days}日`, short: false };
+  return { label: `${days}/${norm}日`, short: days < norm };
+}
+/** ★便 C の u（相談役 12/21 昼）: 時刻の窓のチェック「この週のほかの日の下書きも、同じ時刻にする」の相手＝その人の、出している週（期間の中・休業でない日）の、ほかの日の下書きだけ（確定・外した・相談・確認待ちは変えない）。変わる数は時刻が違う物だけ */
+export function planSameWeekDraftsOf(cells: readonly PlanCell[], castId: string, date: string, days: readonly string[], ok: (d: string) => boolean): PlanCell[] {
+  const wk = new Set(days);
+  return cells.filter((c) => c.castId === castId && c.date !== date && wk.has(c.date) && ok(c.date) && c.state === "draft" && !!c.shiftId);
+}
+export const planSameWeekChangedOf = (targets: readonly PlanCell[], start: string, end: string): PlanCell[] => targets.filter((c) => c.start !== start || c.end !== end);
 export function planNormTextOf(days: number, norm: number | null): { days: string; norm: string; sub: string; tone: "bad" | "ok" | "none" } {
   if (norm === null || norm <= 0) return { days: `${days} 日`, norm: "ノルマなし", sub: "", tone: "none" };
   return { days: `${days} 日`, norm: `ノルマ ${norm} 日`, sub: days >= norm ? "達成" : `あと ${norm - days} 日`, tone: days >= norm ? "ok" : "bad" };
