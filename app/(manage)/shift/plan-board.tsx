@@ -97,7 +97,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const month = anchor.slice(0, 7);
   const range = useMemo(() => planLoadRangeOf(period, anchor), [period, anchor]);
   const castIds = useMemo(() => casts.map((c) => c.id), [casts]);
-  const { data, err, reload } = usePlanData(storeId, castIds, range.from, range.to, canSeeLabor ? month : null, bizToday);
+  const { data, err, reload, loading } = usePlanData(storeId, castIds, range.from, range.to, canSeeLabor ? month : null, bizToday);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "success" | "warn"; text: string } | null>(null);
   const [periodWin, setPeriodWin] = useState<{ from: string; to: string; err: string | null } | null>(null);
@@ -154,7 +154,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const cellOf = (castId: string, d: string) => cells.find((c) => c.castId === castId && c.date === d);
   const inPeriod = (d: string) => d >= period.from && d <= period.to;
   const closedOf = (d: string) => (data ? closedEffOf(d, data.closedDows, data.specials) : false);
-  const countOf = (d: string) => (data ? planDayCountOf(cells, d, data.needs, data.closedDows, data.specials) : { have: 0, need: null, closed: false });
+  const countOf = (d: string) => (data ? planDayCountOf(cells, d, data.needs, data.closedDows, data.specials, data.overrides /* ★シフトの便 3（5）: 日ごとの上書きも数える（月カレンダーと同じ） */) : { have: 0, need: null, closed: false });
   const periodCells = useMemo(() => cells.filter((c) => c.date >= period.from && c.date <= period.to), [cells, period]);
   const confirmIds = useMemo(() => planConfirmIdsOf(periodCells), [periodCells]);
   const [askOff, setAskOff] = useState<Set<string>>(new Set()); // ★シフトの便 3（一部だけ確定・案 B）: 確かめの窓でチェックを外した下書き（初めは全部に付く＝空）
@@ -534,7 +534,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         {entryView === "table" && (
           <span className="nox-p6-right" data-plan-top-right="1">
             <a href={markPrintHrefOf(days[0], days[6], true, true)} className="nox-p6-print-hi" style={{ ...t.btnGhost, fontSize: 14, minHeight: 44, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }} data-plan-print="1">この週を印刷</a>
-            <button type="button" disabled={!todayIn} onClick={() => step(0)} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44 }} data-plan-thisweek="1">今週</button>
+            <button type="button" disabled={!todayIn || loading} onClick={() => step(0)} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44 }} data-plan-thisweek="1">今週</button>
           </span>
         )}
       </div>
@@ -544,9 +544,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       {/* 週の頭（★シフトの便 3: 「12/21（月）〜 12/27（日）」・右に週の「配置／必要」と週の予想人件費） */}
       <div className="nox-p6-week" data-plan-week="1">
         <span className="nox-p6-wknav">
-          <button type="button" disabled={!canPrev} onClick={() => step(-1)} aria-label="前の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-prev="1">‹</button>
+          <button type="button" disabled={!canPrev || loading /* ★シフトの便 3（5）: 読み込み中は送れない */} onClick={() => step(-1)} aria-label="前の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-prev="1">‹</button>
           <b className="num" style={{ fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }} data-plan-wlabel="1">{planWeekRangeDowTextOf(days)}</b>
-          <button type="button" disabled={!canNext} onClick={() => step(1)} aria-label="次の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-next="1">›</button>
+          <button type="button" disabled={!canNext || loading} onClick={() => step(1)} aria-label="次の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-next="1">›</button>
         </span>
         {data && (
           <span className="nox-p6-wkstat" data-plan-week-stat="1">

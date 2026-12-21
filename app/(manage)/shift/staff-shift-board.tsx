@@ -7,7 +7,7 @@
 //   （対象営業日 − days_before の deadline_hm・JST・行なし＝3 日前 21:00）。
 //   面 c（manager）は staff-shift-manage.tsx＝本ファイルはデータ読込と本人カレンダーを持ち、manager 以上には面 c を差す。
 import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★便 M5b M-51 追補: 日をまたぐ時刻は「翌02:00」
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { addDays, bizDateOf } from "@/lib/nox/biz-date";
@@ -61,8 +61,10 @@ export default function StaffShiftBoard({ storeId, role, cutoff }: { storeId: st
   // ★便 AB-3（裁定281-4・S-4）: 月送り／今日で残留しない（対象切替 キャスト⇔スタッフ は unmount で消える）＝T の 1e007c3 と同じ型
   useClearOn(month, setMsg as (v: null) => void);
 
+  const loadSeq = useRef(0); // ★シフトの便 3（5）: 読み直しの番号＝月を続けて送った時、後から来た古い月の答えを使わない
   const load = useCallback(async () => {
     if (!storeId) return;
+    const my = ++loadSeq.current;
     setLoaded(false);
     const from = `${month}-01`, to = `${monthAfter(month, 1)}-01`;
     const [{ data: ps }, { data: ds }, { data: ws }, { data: ss }, { data: mid }] = await Promise.all([
@@ -72,6 +74,7 @@ export default function StaffShiftBoard({ storeId, role, cutoff }: { storeId: st
       supabase.from("staff_shifts").select("id, staff_id, biz_date, pattern_id, start_hm, end_hm, status, wish_id").eq("store_id", storeId).gte("biz_date", from).lt("biz_date", to).order("biz_date"),
       supabase.rpc("auth_membership_id"),
     ]);
+    if (my !== loadSeq.current) return;
     setPatterns((ps ?? []) as Pattern[]);
     setDeadlines((ds ?? []) as Deadline[]);
     setWishes((ws ?? []) as Wish[]);
@@ -124,10 +127,10 @@ export default function StaffShiftBoard({ storeId, role, cutoff }: { storeId: st
           </p>
         </div>
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}>
-          <button style={btnLight} onClick={() => setMonth(monthAfter(month, -1))} aria-label="前の月">‹</button>
+          <button style={btnLight} disabled={!loaded /* ★シフトの便 3（5）: 読み込み中は送れない */} onClick={() => setMonth(monthAfter(month, -1))} aria-label="前の月">‹</button>
           <b className="num" style={{ fontSize: 14 }}>{my}年{mm}月</b>
-          <button style={btnLight} onClick={() => setMonth(monthAfter(month, 1))} aria-label="次の月">›</button>
-          <button style={btnLight} onClick={() => { setMonth(bizToday.slice(0, 7)); setSelDay(bizToday); }}>今日</button>
+          <button style={btnLight} disabled={!loaded} onClick={() => setMonth(monthAfter(month, 1))} aria-label="次の月">›</button>
+          <button style={btnLight} disabled={!loaded} onClick={() => { setMonth(bizToday.slice(0, 7)); setSelDay(bizToday); }}>今日</button>
         </span>
       </div>
       {msg && <Message kind={msg.kind === "ok" ? "success" : "error"} style={{ margin: "0 0 8px" }}>{msg.text}</Message>}{/* ★裁定281（便 U）: 共通部品 */}

@@ -498,7 +498,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   }, [canSeeLabor]);
   useEffect(() => { void loadComps(); }, [loadComps]);
 
+  const loadSeq = useRef(0); // ★シフトの便 3（5）: 読み直しの番号＝後から来た古い答えを使わない（月を続けて送った時など）
+  const [loadBusy, setLoadBusy] = useState(false); // ★シフトの便 3（5）: 読み込み中は月の送りを押せない
   const load = useCallback(async () => {
+    const my = ++loadSeq.current;
+    const stale = () => my !== loadSeq.current;
+    setLoadBusy(true);
+    try {
     const { data: ws } = await supabase
       .from("shift_wishes").select("id, cast_id, date, start_hm, end_hm, status, kind, created_at")
       .eq("store_id", storeId).eq("status", "pending").order("date"); // ★193（12/8）: 今の店だけ（オーナーは全店を読める＝よその店の行が混ざらないように）
@@ -536,17 +542,19 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     // ★裁定590 Q9（12/7 夜・R2a）: 期間ごとの必要人数（shift_period_needs）の読みは外した（本番 0 行）
     const { data: bh } = await supabase.from("store_business_hours")
       .select(mig0293On() ? "dow, is_closed, open_hm, close_hm, shift_start_hm, shift_end_hm" : "dow, is_closed, open_hm, close_hm").eq("store_id", storeId); // ★0293: 旗 false の間は列を読まない
+    if (stale()) return;
     setWishes((ws ?? []) as Wish[]);
     setShifts((ss ?? []) as Shift[]);
-    { const { data: prs } = await supabase.from("payroll_runs").select("period, period_start, period_end, status").eq("store_id", storeId).in("status", ["finalized", "paid"]); setPayLockWins(payLockWindowsOf((prs ?? []) as PayRunWindowRow[])); } // ★0321（案 2・Agoora 12/15）
+    { const { data: prs } = await supabase.from("payroll_runs").select("period, period_start, period_end, status").eq("store_id", storeId).in("status", ["finalized", "paid"]); if (stale()) return; setPayLockWins(payLockWindowsOf((prs ?? []) as PayRunWindowRow[])); } // ★0321（案 2・Agoora 12/15）
     setNeeds((ns ?? []) as Need[]);
-    { const { data: ovs, error: ovErr } = await supabase.from("staffing_need_overrides").select("date, from_min, to_min, required").eq("store_id", storeId).gte("date", from).lte("date", to).limit(2000); setNeedOverrides(ovErr ? [] : ((ovs ?? []) as NeedOverrideRow[])); } // ★シフトの便 1
+    { const { data: ovs, error: ovErr } = await supabase.from("staffing_need_overrides").select("date, from_min, to_min, required").eq("store_id", storeId).gte("date", from).lte("date", to).limit(2000); if (stale()) return; setNeedOverrides(ovErr ? [] : ((ovs ?? []) as NeedOverrideRow[])); } // ★シフトの便 1
     setWishAll((wAll ?? []) as Wish[]);
     {
       // ★下書き 12/8（食い違い 195）: 承認待ちの確認待ち＝planned／proposed を日の範囲なしで別に読む（数と一覧と「この N 件を確定」を同じ範囲に）
       const { data: wsh } = await supabase
         .from("shifts").select("id, cast_id, date, start_hm, end_hm, status, created_by, wish_id, source, period_id, declined_at, decline_reason")
         .eq("store_id", storeId).in("status", ["planned", "proposed"]).order("date").limit(2000);
+      if (stale()) return;
       setWaitShifts((wsh ?? []) as Shift[]);
     }
     setBhRows(mig0293On() ? shiftWindowRowsOf((bh ?? []) as unknown as BusinessHourRow[]) : ((bh ?? []) as unknown as BusinessHourRow[])); // ★0293（裁定579）: シフトの物差し＝シフトの時間（無ければ営業時間）
@@ -557,6 +565,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         supabase.from("casts").select("id, user_id").eq("store_id", storeId),
         supabase.from("memberships").select("id, user_id").eq("store_id", storeId),
       ]);
+      if (stale()) return;
       const castByUser = new Map(((cu ?? []) as { id: string; user_id: string | null }[]).filter((c) => !!c.user_id).map((c) => [c.user_id as string, c.id]));
       const castByMem = new Map(((mu ?? []) as { id: string; user_id: string }[]).map((m) => [m.id, castByUser.get(m.user_id) ?? null]));
       const out: Record<string, Partial<Record<number, Avail>>> = {};
@@ -573,9 +582,11 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         const timeOf = new Map(((rk ?? []) as { id: string; shift_start_min: number | null; shift_end_min: number | null }[]).filter((r) => r.shift_start_min !== null && r.shift_end_min !== null).map((r) => [r.id, { from: r.shift_start_min as number, to: r.shift_end_min as number }]));
         const rt: Record<string, { from: number; to: number }> = {};
         for (const c of (cr ?? []) as { id: string; rank_id: string | null }[]) { const t0 = c.rank_id ? timeOf.get(c.rank_id) : undefined; if (t0) rt[c.id] = t0; }
+        if (stale()) return;
         setRankTimeByCast(rt);
       }
       const { data: sd } = await supabase.from("store_special_days").select(mig0201dOn() ? "day, kind, price_dow, open_hm, close_hm" : "day, kind, open_hm, close_hm").eq("store_id", storeId).gte("day", addDays(bizToday, -7)).lte("day", addDays(bizToday, 62));
+      if (stale()) return;
       setSpecialDays((sd ?? []) as unknown as ShiftSpecialDayRow[]);
     }
     // E8-4 #10: 登録者名の解決（E8-2 #8 の closed_by→users.name と同じ1クエリ流儀・失敗時は「—」に落ちるだけ）
@@ -592,13 +603,16 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       audits = (al ?? []) as AuditRow[];
       for (const a of audits) if (a.actor_user_id && !uids.includes(a.actor_user_id)) uids.push(a.actor_user_id);
     }
+    if (stale()) return;
     setAuditRows(audits);
     if (uids.length > 0) {
       const { data: us } = await supabase.from("users").select("id, name").in("id", uids);
+      if (stale()) return;
       setUserNames(new Map(((us ?? []) as { id: string; name: string }[]).map((u) => [u.id, u.name])));
     } else {
       setUserNames(new Map());
     }
+    } finally { if (!stale()) setLoadBusy(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bizToday, month, storeId]);
 
@@ -1886,7 +1900,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         <section className="nox-cardtop" style={card} data-shift-submit="1">
           <h2 style={{ ...secTitle, margin: "0 0 4px" }}>提出一覧</h2>
           <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>表示している月の、キャストの希望の提出状況を見ます。届いた希望はここからでも、下の承認待ちの一覧からでも処理できます。</p>
-          <MonthNav ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
+          <MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
           <>
             <div className="nox-kpis3" style={{ marginTop: 10 }}>
               <div className="nox-rs"><div className="l">提出済み</div><div className="v num">{sub.done.length}<small>人</small></div></div>
@@ -1954,13 +1968,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         <section className="nox-cardtop" style={{ ...card, marginBottom: 12, overflow: "clip" /* ★便 C の直し s（相談役 12/21）: card の overflow hidden は送りの箱になり、確定の帯の sticky が画面でなくこの箱の下を基準にしていた＝clip は送りの箱を作らない */ }} data-shift-place-plan="1"><PlanBoard storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} onDone={() => void load()} offOnlyIds={casts.filter((c) => resolveWishMode(c.shift_request_mode, storeSj?.shift_request_mode === "off_only" || storeSj?.shift_request_mode === "store" ? storeSj.shift_request_mode : "shift") === "off_only").map((c) => c.id)} comps={comps} canSeeLabor={canSeeLabor}
           howtoExtra={<ShiftFlow storeDecides={storeDecides} />}
           altViews={{
-            cal: <><MonthNav ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{placeMonthJsx}</>, /* ★シフトの便 3: 新しいセル（前は placeCalJsx） */
+            cal: <><MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{placeMonthJsx}</>, /* ★シフトの便 3: 新しいセル（前は placeCalJsx） */
           }}
           onPickCast={(id) => { setAddDate(month === bizToday.slice(0, 7) ? bizToday : `${month}-01`); setAddStatus("confirmed"); setAddCast(casts.find((c) => c.id === id) ?? null); setAddModal(true); }} /* ★便 C の r の直し（相談役 12/21）: 表の名前＝前の「名前から複数日」の窓（＋ キャスト別にまとめて追加と同じ開き方・その人を選んだ形） */ /* ★便 C の q・r（相談役 12/19 17:45・Agoora の決め）: シフトの流れは手順の中へ（字はそのまま）・前の入れ方 2 つ（月カレンダー＝日を押すとその日の割当／人から組む＝スタッフ別と名前から複数日）を同じ部品で切り替えから出す */ /* ★シフトの便 2: 未提出の赤（休みのみの人は数えない）・予想人件費（今ある計算を読むだけ）・右端のノルマ（owner／manager だけ） */ /></section>
       </>)}
       {(tab === "queue" || tab === "calendar") && !isManagerUp && (/* ★シフトの便 3: 直せない人（シフトの許可の無いスタッフ）は月カレンダーを見るだけ（前は「配置を組む」の月カレンダー＝出さない旗の後ろ） */
         <section className="nox-cardtop" style={card} data-shift-month-view="1">
-          <MonthNav ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
+          <MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
           {placeMonthJsx}
         </section>
       )}
@@ -2214,7 +2228,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               </div>
             )}
             {/* ★306-6: 年月見出し・‹ ›・今月＝共用部品 MonthNav（見出しは sticky＝306-1） */}
-            <MonthNav ym={month} today={bizToday} heading="h2" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{/* ★裁定589: 募集期間の注記は外した（期間が無い） */}
+            <MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h2" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{/* ★裁定589: 募集期間の注記は外した（期間が無い） */}
             {/* ★DP-R S5: モックの month-summary 帯（確定人時／予想人件費／人員不足日／未処理希望）。
                 すべて**取得済み state の再形**＝新規クエリなし。予想人件費は既存 fcByDate の月合算
                 （E8-4 #4 と同値）で manager 以上のみ。時給未設定が混じる月は「概算」と併記する。 */}
@@ -2322,7 +2336,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           return (
             <>
               {/* ★306-6: 共用部品 MonthNav（確定タブ） */}
-              <MonthNav ym={month} today={bizToday} heading="h3" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
+              <MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
               {/* ★便 AU3（2026-09-24）: 7 列をスマホ幅に収める＝.nox-calgrid--fit（≤899 は minmax(0,1fr)・セルは min-width 0）。名前は cellNamesOf（3 名＋他 n）・時刻は .nox-cald-t（≤899 で非表示＝日詳細モーダルで見る） */}
               <div className="nox-calgrid nox-calgrid--fit">
                 {DOW.map((d) => <div key={d} className="nox-calh">{d}</div>)}
@@ -2365,7 +2379,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           );
         })()}
 
-        {rosterView === "staff" && (<><MonthNav ym={month} today={bizToday} heading="h3" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} /><div data-roster-staff="1">{staffMatrixJsx}</div></>)}
+        {rosterView === "staff" && (<><MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} /><div data-roster-staff="1">{staffMatrixJsx}</div></>)}
         {rosterView === "table" && (rosterRows.length === 0 ? (
           <p style={{ fontSize: 13, color: "var(--sub)" }}>なし</p>
         ) : (
