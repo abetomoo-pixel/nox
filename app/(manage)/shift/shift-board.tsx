@@ -86,6 +86,7 @@ import { okuriAsks, okuriModeOf, okuriOutTextOf, okuriRecordedTextOf, type Okuri
 import StaffShiftBoard from "./staff-shift-board"; // ★C層② 面 b/c（スタッフ）
 import CastAvatar from "@/components/ui/cast-avatar";
 import DayAddPanel from "./day-add-panel";
+import DayNeedPanel from "./day-need-panel"; // ★シフトの便 3 の 5 の c: 日ごとの必要人数（0351 の set_staffing_need_day）
 import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
 import { forecastDay, type ForecastComp, type DayForecast } from "@/lib/nox/labor-forecast";
 import type { CompPlan } from "@/lib/nox/pay";
@@ -2619,6 +2620,10 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             {/* ★2026-11-22（相談役 14:10 の 3・裁定478）: 臨時営業・臨時休業をこの日のモーダルで登録／取消（店長以上・過去の日は出さない・既存の set_store_special_day／remove_store_special_day） */}
             <ShiftSpecialDay storeId={storeId} ymd={selDate} bizToday={bizToday} isManagerUp={isManagerUp} weekdayClosed={isClosedDowDay(selDate)} special={specialDays.find((x) => x.day === selDate) ?? null} bhRows={bhRows} shiftCount={shiftsOn(selDate).length}
               onChanged={async (text) => { setMsg(text); await load(); }} onRemoveShifts={() => removeShiftsOn(selDate)} />
+            {isManagerUp && selDate >= bizToday && !isClosedDay(selDate) && (/* ★シフトの便 3 の 5 の c（相談役 12/21 夜）: 日ごとの必要人数は日の窓に置く（過ぎた日・休みの日は出さない） */
+              <DayNeedPanel storeId={storeId} date={selDate} bands={needRowsForDayOf(selDate, needs, needOverrides, specialDays).map((n) => ({ from_min: n.from_min, to_min: n.to_min, required: n.required }))}
+                overridden={needOverrides.some((o) => o.date === selDate)} onSaved={async (text) => { setMsg(text); await load(); }} />
+            )}
             {/* 充足ピル／内訳3値／余剰＝移設前の逐語（順序も語彙も不変） */}
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 9 }}>
               <span className={`nox-stpill ${selStat.fill === "none" ? "" : selStat.fill}`}>
