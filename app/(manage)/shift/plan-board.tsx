@@ -474,15 +474,18 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   .nox-p6-top { gap: 6px; margin: 0 0 6px; }
   .nox-p6-views > button { min-height: 44px !important; }
   .nox-p6-tools[data-plan-entry-tools] { gap: 6px; }
-  .nox-p6-tools[data-plan-entry-tools] > button { font-size: 14px !important; line-height: 1.25 !important; min-height: 44px !important; padding: 3px 6px !important; }
+  .nox-p6-tools[data-plan-entry-tools] > button { font-size: 14px !important; line-height: 1.25 !important; min-height: 44px !important; padding: 3px 6px !important; word-break: keep-all; } /* 「全部」の前でだけ折る（wbr） */
   [data-plan-board] .nox-p6-right { display: none !important; }
   .nox-p6-thisweek-n { display: inline-flex !important; align-items: center; justify-content: center; }
   .nox-p6-week { margin: 6px 0 !important; gap: 4px !important; }
-  .nox-p6-week > .nox-p6-wknav { grid-template-columns: 44px 1fr 44px auto !important; }
+  .nox-p6-week > .nox-p6-wknav { grid-template-columns: 44px minmax(0, 1fr) 44px auto !important; gap: 4px !important; }
+  .nox-p6-week [data-plan-wlabel] { font-size: 15px !important; text-align: center; }
+  .nox-p6-thisweek-n { white-space: nowrap; padding: 0 8px !important; }
   .nox-p6-wl-long { display: none; }
   .nox-p6-wl-short { display: inline !important; }
   .nox-p6-week > .nox-p6-wkstat { display: flex !important; flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
-  .nox-p6-legend { display: flex !important; flex-wrap: nowrap; gap: 6px; margin: 0 0 6px; }
+  .nox-p6-legend { display: flex !important; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  .nox-p6-legend [data-plan-legend-badge], .nox-p6-legend [data-plan-legend-wish] { white-space: nowrap; }
   .nox-p6-band-w { font-size: 16px !important; }
 }
 @media (max-width: 479px) { .nox-p6-views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } .nox-p6-views > button { padding: 4px 6px !important; word-break: keep-all; } } /* ★便 3 の絵（390）: 「月カレンダー」を言葉の途中で割らない（字 16 のまま） */
@@ -550,7 +553,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         {canEdit && (
           <div className="nox-p6-tools" data-plan-entry-tools="1" style={{ marginBottom: 0 }}>
             {(["wish_days", "all_but_off"] as const).map((k) => (
-              <button key={k} type="button" disabled={busy || !data} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 800, minHeight: 48, padding: "0 16px" }} data-plan-entry={k}>{PLAN_ENTRY_WORD[k]}</button>
+              <button key={k} type="button" disabled={busy || !data} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 800, minHeight: 48, padding: "0 16px" }} data-plan-entry={k}>{(() => { const [a, ...b] = PLAN_ENTRY_WORD[k].split("全部"); return b.length ? <>{a}<wbr />全部{b.join("全部")}</> : PLAN_ENTRY_WORD[k]; })()}</button>
             ))}
           </div>
         )}
