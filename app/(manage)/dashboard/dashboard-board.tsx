@@ -63,7 +63,7 @@ const PRESENT = new Set<string>(PRESENT_STATUSES); // ★B6-12: 集約元は cas
 type Fill = "none" | "ok" | "warn" | "ng";
 const fillOf = (assigned: number, required: number): Fill =>
   required <= 0 ? "none" : assigned >= required ? "ok" : required - assigned === 1 ? "warn" : "ng";
-const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "充足", warn: "やや不足", ng: "不足" };
+const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "OK", warn: "やや不足", ng: "不足" }; // ★シフトの便 3（Agoora の決め＝BANZEN にそろえる）: 「充足」→「OK」
 /** 'YYYY-MM-DD' → 曜日（0=日）。ローカル TZ 非依存（S-1 の dowOf と同式）。 */
 const dowOf = (ymd: string) => {
   const [y, m, d] = ymd.split("-").map(Number);
@@ -333,7 +333,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
           {shiftLinkShown && <Link href="/shift" className="nox-link" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }} data-home-shift-link="1">{shortageToday > 0 ? "追加配置へ ›" : "シフト管理へ ›"}</Link>}{/* ★r3 版 5: シフトの許しの無いスタッフには出さない（/shift は戻される） */}
         </div>
         <div className="nox-hshift">
-          {allStoresView ? <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }} data-fill-all="1">充足は店を選ぶと出ます</span> /* ★食い違い 306: 必要人数は店ごと＝全店のシフトを各店の必要人数と比べない */ : <span className={`nox-stpill ${todayFill === "none" ? "" : todayFill}`}>{FILL_LABEL[todayFill]}</span>}
+          {allStoresView ? <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }} data-fill-all="1">人数の札は店を選ぶと出ます</span> /* ★食い違い 306: 必要人数は店ごと＝全店のシフトを各店の必要人数と比べない */ : <span className={`nox-stpill ${todayFill === "none" ? "" : todayFill}`}>{FILL_LABEL[todayFill]}</span>}
           <span className="num">確定 {confirmedToday} / 予定 {todayShifts.length - confirmedToday}{plannedToday > 0 ? `（うち調整中 ${plannedToday}）` : ""}</span>{/* ★下書き 12/8（食い違い 307）: 充足と同じ全行の数のまま、店の仮（planned）の数を添える */}
           {/* ★裁定154（M9）: 不足は最悪バンドの帯ラベル付き（from–to・計算済み todayBands から表示のみ） */}
           {!allStoresView && <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>

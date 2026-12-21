@@ -162,7 +162,7 @@ export default function ShiftAddForm({
   const gapLabelOf = (ymd: string): string | null => {
     const e = sel[ymd];
     const g = gapOf(requiredOf(ymd), assignedByDate[ymd] ?? 0, !!e && e.src === "new" && !existOf(ymd));
-    return g === null ? null : g === 0 ? "充足" : `不足 ${g}`;
+    return g === null ? null : g === 0 ? "OK" : `不足 ${g}`;
   };
   const wishOf = (ymd: string) => wishes.find((w) => w.date === ymd);
   // ★便 A M-65 (b)(c): その日の 4 段（希望＞基本の働き方）＝不可（休み希望・曜日が不可）／相談／希望／なし。cast_unavailable_list（RPC の不可）は従来どおり unavail で見る
@@ -501,10 +501,10 @@ export default function ShiftAddForm({
                           <span className="num" style={{ fontSize: 8.5, color: (w.kind ?? "work") === "off" ? "var(--bad)" : "var(--blue)" }}>希 {wishLabel(w)}</span>
                         )}
                         {!closed && un && !ex && <span style={{ fontSize: 8.5, color: "var(--bad)" }}>不可</span>}
-                        {ng && !ex && <span style={{ fontSize: 8.5, color: "var(--bad)" }} data-day-avail-mark="ng">不可{(() => { const g = gapLabelOf(ymd); return g && g !== "充足" ? `・${g}` : ""; })()}</span>}{/* ★便 A M-65 (b): 不可＋不足数 */}
+                        {ng && !ex && <span style={{ fontSize: 8.5, color: "var(--bad)" }} data-day-avail-mark="ng">不可{(() => { const g = gapLabelOf(ymd); return g && g !== "OK" ? `・${g}` : ""; })()}</span>}{/* ★便 A M-65 (b): 不可＋不足数 */}
                         {ask && !ex && <span style={{ fontSize: 8.5, color: "var(--gold2)" }} data-day-avail-mark="ask">相談</span>}
                         {ng && ex && <span style={{ fontSize: 7.5, color: "var(--sub)" }} data-day-avail-mark="ng-has">不可の曜日</span>}{/* 登録済みは緑のまま小さく */}
-                        {!closed && !(ng && !ex) && (() => { const g = gapLabelOf(ymd); return g ? <span className="num" style={{ fontSize: 8.5, color: g === "充足" ? "var(--ok)" : "var(--bad)" }}>{g}</span> : null; })()}
+                        {!closed && !(ng && !ex) && (() => { const g = gapLabelOf(ymd); return g ? <span className="num" style={{ fontSize: 8.5, color: g === "OK" ? "var(--ok)" : "var(--bad)" }}>{g}</span> : null; })()}
                       </button>
                     );
                   })}

@@ -99,6 +99,7 @@ import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/1
 import { attendedDayOf } from "@/lib/nox/payroll/attend-days"; // ★門 17（夜便 3 決め 5・214）
 import { daysInMonthOf, monthLastDayOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 import { needRowsForDayOf, type NeedOverrideRow } from "@/lib/nox/shift/need-day"; // ★シフトの便 1
+import { fitWordOf } from "@/lib/nox/shift/fit-word"; // ★シフトの便 3: 人数の足り具合の言葉
 type Cast = { id: string; name: string; photo_updated_at: string | null; employment?: string | null; shift_request_mode?: "shift" | "off_only" | null }; // ★0154 D1: employment（用語の出し分け）・★裁定337（0167）: 個別の方式（null＝店の既定）
 type Wish = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string; kind?: string; created_at?: string }; // ★裁定406: 提出一覧＝種別（出勤／休み）と提出日
 // ★SD V2-2（mig0101）: status 3値（planned→proposed→confirmed）＋wish_id（原型対比）＋source/period_id（自動配置）
@@ -135,7 +136,9 @@ const dowOf = (ymd: string) => {
 type Fill = "none" | "ok" | "warn" | "ng";
 const fillOf = (assigned: number, required: number): Fill =>
   required <= 0 ? "none" : assigned >= required ? "ok" : required - assigned === 1 ? "warn" : "ng";
-const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "充足", warn: "やや不足", ng: "不足" };
+const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "OK", warn: "やや不足", ng: "不足" }; // ★シフトの便 3（Agoora の決め＝BANZEN にそろえる）: 「充足」→「OK」
+/** ★シフトの便 3: 時間帯の札と日の窓の札の字＝fit-word.ts（未定・不足 あと N・OK・多い +N）。必要を決めていない帯は「未設定」 */
+const fitTextOf = (assigned: number, required: number): string => (required <= 0 ? "未設定" : fitWordOf(assigned, required).text);
 // E8-4 #2: 日の状態＝バンドの最悪値（ng > warn > ok > none）。日単位の必要人数はピーク（max required）。
 const worstFill = (fills: Fill[]): Fill =>
   fills.includes("ng") ? "ng" : fills.includes("warn") ? "warn" : fills.includes("ok") ? "ok" : "none";
@@ -166,7 +169,7 @@ function BandBars({ stats }: { stats: BandStat[] }) {
               <div style={{ width: `${pct}%`, height: "100%", background: FILL_COLOR[b.fill] }} />
             </div>
             <span className="num" style={{ width: 52, textAlign: "right", flexShrink: 0 }}>{b.assigned}/{b.required}</span>
-            <span className={`nox-stpill ${b.fill === "none" ? "" : b.fill}`}>{FILL_LABEL[b.fill]}</span>
+            <span className={`nox-stpill ${b.fill === "none" ? "" : b.fill}`} data-band-fit="1">{fitTextOf(b.assigned, b.required)}</span>
           </div>
         );
       })}
@@ -1535,7 +1538,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         <div className="nox-kpi2">
           <div className="nox-kpi2-l">確定</div>
           <div className="nox-kpi2-v num">{todayStat.confirmed}<small>人</small></div>
-          <div className="nox-kpi2-s">{fillRate === null ? "必要人数 未設定" : `充足率 ${fillRate}%`}</div>
+          <div className="nox-kpi2-s">{fillRate === null ? "必要人数 未設定" : `配置 ${fillRate}%`}</div>
         </div>
         <div className="nox-kpi2">
           <div className="nox-kpi2-l">{WISH_STATE_LABEL.pending}</div>{/* ★裁定345: 旧「未承認」 */}
@@ -1545,7 +1548,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         <div className="nox-kpi2">
           <div className="nox-kpi2-l">不足</div>
           <div className="nox-kpi2-v num">{shortage}<small>人</small></div>
-          <div className="nox-kpi2-s">{shortage > 0 ? `あと${shortage}人必要` : "充足しています"}</div>
+          <div className="nox-kpi2-s">{shortage > 0 ? `あと${shortage}人必要` : "OK"}</div>
         </div>
         {/* 段S-2: 予想人件費（今日）＝5枚目。manager 以上のみ（staff は cast_plan が 0行・cast は本画面に来ない）。
             時給未設定の cast が居たら人数を出す＝0円で混ざっていることを隠さない（設計§2）。 */}
@@ -1846,7 +1849,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         <div style={{ display: "grid", gap: 14 }}>
           {/* E8-4 #2: 時間帯別充足バー（バンド未設定の日は案内のみ） */}
           <section className="nox-cardtop" style={card}>
-            <h2 style={secTitle}>時間帯別の充足</h2>
+            <h2 style={secTitle}>時間帯別の人数</h2>
             {todayBands.length === 0 ? (
               <p style={{ fontSize: 12.5, color: "var(--v2-muted)" }}>
                 この曜日の必要人数が未設定です。シフト作成 の「必要人数を設定 ›」から設定できます。
@@ -2534,7 +2537,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           {/* ★SC-7（裁定51'）: 終日だと何が見られないかを1行で言う。
               ★下書き 12/8（食い違い 225）: 「終日」の既定は外れている（nAllDay＝false）＝「チェックを外して」は言わない */}
           <p style={{ fontSize: 11, color: "var(--v2-muted)", margin: "-6px 0 10px", lineHeight: 1.7 }}>
-            「終日」で登録すると時間帯別の充足は見られません。
+            「終日」で登録すると時間帯別の人数（不足・OK）は見られません。
             20:00〜24:00 のように時間帯で登録すると、時間帯ごとの過不足が出ます。
           </p>
           {DOW.map((label, dow) => {
@@ -2605,7 +2608,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             {/* 充足ピル／内訳3値／余剰＝移設前の逐語（順序も語彙も不変） */}
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 9 }}>
               <span className={`nox-stpill ${selStat.fill === "none" ? "" : selStat.fill}`}>
-                {FILL_LABEL[selStat.fill]}{selStat.required > 0 ? ` ${selStat.assigned}/${selStat.required}` : ""}
+                {fitTextOf(selStat.assigned, selStat.required)}{selStat.required > 0 ? ` ${selStat.assigned}/${selStat.required}` : ""}
               </span>
               {/* ★SC-2（裁定44）: 内訳は3値で出す（合計だけ見せて中身を隠さない）。
                   余剰は裁定B のとおり灰＝「困っていない状態」を注意色で主張しない。 */}
