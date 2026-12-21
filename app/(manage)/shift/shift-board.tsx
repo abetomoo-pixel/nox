@@ -117,6 +117,8 @@ const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 // ★シフトの便 3（相談役 12/21 夜）: 「配置を組む」（月カレンダー・［確定（N件）］・数 4 つ）・「これから 14 日の不足日」・確定シフトのタブの［確定（N件）］は画面に出さない。
 //   Agoora の決めが出るまで消さない（相談役 12/21 夜）＝コードはこの旗の後ろに置く
 const SHOW_PLACE_BUILD = false;
+// ★シフトの便 3（相談役 12/21 夜の 5 の b）: 本人の確認待ち（proposed）の口は画面から外す（コードは消さない・DB と RPC と cron は前のまま・本人の頁の［確認する］［辞退］は残す）
+const SHOW_PROPOSE = false;
 // ★下書き 12/10（分け方の決まり_1210・食い違い 197）: 決めの字は 1 本の定数のまま、描く所だけで「。」「、」と名指しの切れ目の後に分ける（狭い幅で言葉の途中で折れない）
 function NoteParts({ text, cuts = [] }: { text: string; cuts?: readonly string[] }) {
   const parts: string[] = []; let cur = "";
@@ -1837,7 +1839,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                 <button style={{ ...btnLight, opacity: tgt ? 1 : 0.45 }} disabled={!tgt} title={why}
                                   onClick={() => { if (tgt) setSettle({ castId: s.cast_id, shiftId: s.id, target: tgt }); }}>減額</button>
                                 )}
-                                {!io?.outHm && castConfirm && s.status === "planned" && (
+                                {SHOW_PROPOSE && !io?.outHm && castConfirm && s.status === "planned" && (
                                   <button style={{ ...btnLight, opacity: sClosed ? 0.45 : 1 }} disabled={sClosed}
                                     onClick={() => void proposeShifts([s.id])}>確認へ</button>
                                 )}
@@ -2010,7 +2012,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           // ★裁定345／380: 3 段＝審査中（キャスト希望）→採用・確認待ち（調整中＝planned／送り返し＝proposed）→採用・確定
           const steps: Array<[string, string, number]> = [
             ["1", `${WISH_STATE_LABEL.pending}（キャスト希望）`, wishes.length],
-            ["2", `${WISH_STATE_LABEL.accepted_wait}（調整中 ${planned.length}・送り返し ${proposed.length}）`, waiting],
+            ["2", SHOW_PROPOSE ? `${WISH_STATE_LABEL.accepted_wait}（調整中 ${planned.length}・送り返し ${proposed.length}）` : `${WISH_STATE_LABEL.accepted_wait}（調整中 ${waiting}）`, waiting],
             ["3", WISH_STATE_LABEL.accepted_fixed, shifts.filter((x) => x.status === "confirmed").length],
           ];
           return (
@@ -2023,7 +2025,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 </button>
                 <details className="nox-help" style={{ fontSize: 11, color: "var(--sub)" }} data-queue-help="1">
                   <summary style={{ cursor: "pointer", display: "inline-block", width: 20, height: 20, lineHeight: "20px", textAlign: "center", borderRadius: 999, border: "1px solid var(--line2)", fontWeight: 800 }} aria-label="承認待ちの説明">？</summary>
-                  <p style={{ margin: "6px 0 0", lineHeight: 1.7 }}>希望どおり採用＝即確定。時間を変えるときは「調整」から、確定するか、キャストへ送り返して確認を待つかを選びます（調整中の行と送り返した行は、行の「{PROXY_CONFIRM_LABEL}」か「この N 件を{PROXY_CONFIRM_LABEL}」で確定できます）。</p>{/* ★下書き 12/8（食い違い 223）: 行の「確定」は調整中（planned）と送り返し（proposed）の両方の行に出る・「この N 件を確定」も両方を含む＝旧「送り返したまま放置された分だけ」は合わない */}
+                  <p style={{ margin: "6px 0 0", lineHeight: 1.7 }}>{SHOW_PROPOSE ? "" : <>希望どおり採用＝即確定。時間を変えるときは「調整」から確定します（調整中の行は、行の「{PROXY_CONFIRM_LABEL}」か「この N 件を{PROXY_CONFIRM_LABEL}」で確定できます）。</>}{SHOW_PROPOSE && <>希望どおり採用＝即確定。時間を変えるときは「調整」から、確定するか、キャストへ送り返して確認を待つかを選びます（調整中の行と送り返した行は、行の「{PROXY_CONFIRM_LABEL}」か「この N 件を{PROXY_CONFIRM_LABEL}」で確定できます）。</>}</p>{/* ★下書き 12/8（食い違い 223）: 行の「確定」は調整中（planned）と送り返し（proposed）の両方の行に出る・「この N 件を確定」も両方を含む＝旧「送り返したまま放置された分だけ」は合わない */}
                 </details>
                 {any && <span className="nox-stpill" style={{ marginLeft: "auto" }} data-queue-total="1">{queueTotalTextOf(wishes.length, waiting)}</span>}
               </div>
@@ -2047,7 +2049,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                   )}
                   {isManagerUp && (planned.length > 0 || proposed.length > 0) && (
                     <div className="nox-actions" style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }} data-queue-sub="1">
-                      {planned.length > 0 && <button style={btnLight} title="調整中（planned）の全件をキャストへ送り返します（確認待ち）" data-queue-sendback={planned.length} onClick={() => void proposeShifts(planned.map((x) => x.id))}>調整中を送り返す（{planned.length}）</button>}
+                      {SHOW_PROPOSE && planned.length > 0 && <button style={btnLight} title="調整中（planned）の全件をキャストへ送り返します（確認待ち）" data-queue-sendback={planned.length} onClick={() => void proposeShifts(planned.map((x) => x.id))}>調整中を送り返す（{planned.length}）</button>}
                       {(planned.length + proposed.length) > 0 && <button style={btnDark} title="確認待ち（管理者確認／キャスト確認）をまとめて採用・確定します（62件ずつ順に送ります）" data-queue-proxy={planned.length + proposed.length} onClick={() => void confirmBulkShifts([...planned, ...proposed].map((x) => x.id))}>この {planned.length + proposed.length} 件を確定</button>}
                     </div>
                   )}
@@ -2161,8 +2163,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                 onClick={() => void confirmOne(r.shift!.id)}>{PROXY_CONFIRM_LABEL}</button>{/* ★便 M-12 ③: 管理者確認の行にも「確定」（調整・送り返す・削除の左） */}
                               <button style={{ ...btnLight, opacity: closed ? 0.45 : 1 }} disabled={closed}
                                 onClick={() => { setAdjTarget(r.shift!); setAStart(r.shift!.start_hm); setAEnd(r.shift!.end_hm); }}>調整</button>{/* ★裁定380: 調整して確定／送り返す（代行確定は送り返し放置分のみ＝planned には出さない） */}
-                              <button style={{ ...btnLight, opacity: closed ? 0.45 : 1 }} disabled={closed}
-                                onClick={() => void proposeShifts([r.shift!.id])}>送り返す</button>
+                              {SHOW_PROPOSE && <button style={{ ...btnLight, opacity: closed ? 0.45 : 1 }} disabled={closed}
+                                onClick={() => void proposeShifts([r.shift!.id])}>送り返す</button>}
                               {/* ★N4（H30）: shift_remove の UI 結線（計画中の行を削除・wish 由来は希望へ戻る） */}
                               <button style={{ ...btnLight, color: "var(--bad)" }} onClick={() => void removeShift(r.shift!)}>削除</button>
                             </span>
@@ -2854,11 +2856,11 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               </div>
               {wh.status === "closed" && <p style={{ fontSize: 11.5, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }}>この日は定休日です（採用できません）</p>}
               {wh.status === "outside" && wh.row && <p style={{ fontSize: 11.5, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }}>{hoursOutsideTextOf(wh.row)}</p>}
-              <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>確定すると本人に「採用・確定」で出ます。送り返すと本人が確認するまで「採用・確認待ち」です。</p>
+              <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>確定すると本人に「採用・確定」で出ます。{SHOW_PROPOSE && "送り返すと本人が確認するまで「採用・確認待ち」です。"}</p>
               <div style={{ display: "grid", gap: 8, marginTop: 17 }}>
                 <button type="button" style={t.btnPrimary56} disabled={wBusy || bad} data-wish-confirm="1" onClick={() => void adjustWish(false)}>調整して確定</button>
                 <div style={t.btnRow48}>
-                  <button type="button" style={t.btnSecondary48} disabled={wBusy || bad} data-wish-sendback="1" onClick={() => void adjustWish(true)}>調整して送り返す</button>
+                  {SHOW_PROPOSE && <button type="button" style={t.btnSecondary48} disabled={wBusy || bad} data-wish-sendback="1" onClick={() => void adjustWish(true)}>調整して送り返す</button>}
                   <button type="button" style={t.btnSecondary48} disabled={wBusy} onClick={() => setAdjWish(null)}>やめる</button>
                 </div>
               </div>
@@ -2970,8 +2972,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 <button type="button" style={t.btnPrimary56} data-adj-confirm="1"
                   disabled={aHours.status === "closed" || hmRangeErrorOf(aStart, 23) !== null || hmRangeErrorOf(aEnd) !== null} onClick={() => void adjustShift("confirm")}>調整して確定</button>
                 <div style={t.btnRow48}>
-                  <button type="button" style={t.btnSecondary48} data-adj-sendback="1"
-                    disabled={aHours.status === "closed" || hmRangeErrorOf(aStart, 23) !== null || hmRangeErrorOf(aEnd) !== null} onClick={() => void adjustShift("sendback")}>調整して送り返す</button>
+                  {SHOW_PROPOSE && <button type="button" style={t.btnSecondary48} data-adj-sendback="1"
+                    disabled={aHours.status === "closed" || hmRangeErrorOf(aStart, 23) !== null || hmRangeErrorOf(aEnd) !== null} onClick={() => void adjustShift("sendback")}>調整して送り返す</button>}
                   <button type="button" style={t.btnSecondary48} onClick={() => setAdjTarget(null)}>やめる</button>
                 </div>
               </div>

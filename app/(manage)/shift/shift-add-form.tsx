@@ -50,6 +50,8 @@ type SelEntry = {
 };
 
 const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 13 };
+// ★シフトの便 3（相談役 12/21 夜の 5 の b）: 本人の確認待ち（proposed）の口は画面から外す（コードは消さない・DB と RPC と cron は前のまま・本人の頁の［確認する］［辞退］は残す）・新規日の状態に「キャスト確認」を出さない（今 proposed の時だけは出す＝今の値を消さない）
+const SHOW_PROPOSE = false;
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 const secTitle: React.CSSProperties = t.cardTitle;
@@ -613,7 +615,7 @@ export default function ShiftAddForm({
                     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
                       <span style={{ fontSize: 11, color: "var(--sub)" }}>新規日の状態</span>
                       <SegSelect value={fStatus} onChange={(v) => setFStatus(v)}
-                        options={[["planned", "採用・確認待ち（管理者確認）"], ["proposed", "採用・確認待ち（キャスト確認）"], ["confirmed", "採用・確定"]] as const} />{/* ★裁定345: 4 段の語 */}
+                        options={(SHOW_PROPOSE || fStatus === "proposed" ? [["planned", "採用・確認待ち（管理者確認）"], ["proposed", "採用・確認待ち（キャスト確認）"], ["confirmed", "採用・確定"]] as const : [["planned", "採用・確認待ち（管理者確認）"], ["confirmed", "採用・確定"]] as const) as unknown as readonly (readonly [typeof fStatus, string])[]} />{/* ★裁定345: 4 段の語 */}
                       <span style={{ fontSize: 10, color: "var(--v2-muted)" }}>
                         希望日もこの状態で取り込み・登録済みの編集は元の状態を保ちます{/* ★便 M-11 */}
                       </span>
