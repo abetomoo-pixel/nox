@@ -2512,7 +2512,7 @@ export default function RegisterBoard({
             return (
               <OpenNominateStep key={pc.id} customerName={pc.name} casts={casts} photoUrls={photoUrls} tantou={tantou} servingSeat={servingSeat}
                 sets={{ seatedIds: new Set<string>(), servingIds, punchedInIds: todayIds, shiftIds, lateIds, outIds }}
-                initial={same ? openSeatNoms : initialOpenNomsOf(tantou)} busy={openBusy}
+                initial={same || openSeatNoms.length > 0 ? openSeatNoms : initialOpenNomsOf(tantou)} busy={openBusy} /* ★便 D: 先に［＋ 指名を追加する］で選んだ指名があれば、それを初めの選びに（担当で置き換えない） */
                 onBack={() => { setOpenNomAt(null); back(); }}
                 onDecide={(noms) => { setOpenCustList((l) => replaceFirstOpenCustOf(l, { id: pc.id, name: pc.name })); setOpenCustTantou(pc.castIds); setOpenSeatNoms(noms); setOpenNomAt(null); setOpenCustPick(false); }} />
             );

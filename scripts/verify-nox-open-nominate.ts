@@ -59,7 +59,7 @@ check("on(2-1) 開卓の確定＝check_open（p_nom_type free のまま）→ ch
   && rb.includes('setMsg(custNote || nomNote ? { to: MSG_DETAIL, kind: "bad", text: [custNote, nomNote].filter(Boolean).join("／") } : null);'));
 check("on(2-2) 開卓のお客様の窓＝select のまま・2 段目は段階 1 では渡さない（Q5）・担当＝tantouOf（customers.cast_id の配列）・初めの選び＝initialOpenNomsOf",
   rb.includes('step2={!openCustAddMode && openNominateShownOf({ orderOnly, hasCustomer: true }) ? (pc, back) => {') /* ★お客様 2 人以上（12/12 20:25）：足す時は 2 段目を出さない */ && rb.includes("const tantou = tantouOf(pc.castIds, casts);")
-  && rb.includes("initial={same ? openSeatNoms : initialOpenNomsOf(tantou)}") && rb.includes("step2Start={openNomAt} />"));
+  && rb.includes("initial={same || openSeatNoms.length > 0 ? openSeatNoms : initialOpenNomsOf(tantou)}") /* ★便 D */ && rb.includes("step2Start={openNomAt} />"));
 check("on(2-3) 開卓の窓＝指名の段は札（名前・区分・✕）と［＋ 指名を追加する］（★便 D 相談役 12/21 夜：お客様 0 人でも出す・お客様を外しても指名は残す）・段階 1 は案内の 1 行・卓を替えたら指名も空へ",
   rb.includes("data-open-nom-summary={openSeatNoms.length}") && rb.includes('data-open-nom-add="1" onClick={() => setOpenNomPick(true)}>{OPEN_NOM_ADD_LABEL}</button>') && rb.includes("data-open-nom-remove={i + 1} onClick={() => setOpenSeatNoms((v) => toggleOpenNom(v, n.castId, tantouOf(openCustTantou, casts)))}")
   && rb.includes("{openNomRowShownOf({ orderOnly }) && (") && !rb.includes('data-open-nom-change="1"') && !rb.includes("data-open-nom-order-only") && rb.includes("お客様{orderOnly && <HelpQ spot=\"open.nom_stage1\" />}") /* ★字の便 2（#7）: 段階 1 の案内は［？］NX-0424 へ */
