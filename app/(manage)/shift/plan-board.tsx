@@ -465,6 +465,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 .nox-p6-print-low { display: none; }
 .nox-p6-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; } /* ★シフトの便 3: 上の段を 1 行に */
 .nox-p6-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 300px; } /* ★便 3 の残り: 人から｜時間帯別｜月カレンダー＝3 等分 */
+@media (max-width: 479px) { .nox-p6-views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } .nox-p6-views > button { padding: 4px 6px !important; word-break: keep-all; } } /* ★便 3 の絵（390）: 「月カレンダー」を言葉の途中で割らない（字 16 のまま） */
 .nox-p6-right { display: inline-flex; gap: 8px; margin-left: auto; }
 .nox-p6-wkstat { display: inline-flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
 @media (max-width: 899px) { .nox-p6-nh-long { display: none; } }

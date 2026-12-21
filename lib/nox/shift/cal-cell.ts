@@ -69,7 +69,7 @@ export function monthCellOf(total: number, confirmed: number, required: number, 
     const left = f.kind === "undecided" || f.kind === "short" ? f.left : 0;
     fit = f.kind === "none" ? null : left > 0 ? { kind: "short", text: `あと ${left}人`, narrow: `あと ${left}`, left } : f.kind === "undecided" ? null : f;
   }
-  return { state, stateWord: MONTH_STATE_WORD[state], count: total, fit, showState: !(past && total <= 0) };
+  return { state, stateWord: MONTH_STATE_WORD[state], count: total, fit, showState: !(total <= 0 && (past || required <= 0)) }; /* ★v7b の決め 1・13: 過ぎた 0 人の日と、必要の無い 0 人の日は札を出さない */
 }
 /** 凡例 7 つ（v7 の月の表の 7 つを決めの言葉に替えた） */
 export const MONTH_LEGEND: ReadonlyArray<readonly [string, string]> = [["undecided", "未定（0人）"] /* ★v7b の決め 12 */, ["draft", "下書き・一部確定"], ["fixed", "確定"], ["past", "過去日"], ["closed", "定休日"], ["today", "今日"], ["short", "不足"]];
