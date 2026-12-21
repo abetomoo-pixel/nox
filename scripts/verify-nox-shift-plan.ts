@@ -282,5 +282,15 @@ check("sp(5-7) 確定シフトの［削除］も打刻の後の断りの字（ha
   check("sp(9-7) 採用の断りの字＝marked day は『外した』か『相談』の印の字（rpc-err と shift-board の両方）・duplicate はシフトがもうある日の字（WISH_DUP_JA）", rpcErrJa("marked day") === v6x.WISH_MARKED_JA && v6x.WISH_MARKED_JA === "この日は『外した』か『相談』の印があります。シフト作成の表で直してから採用してください" && sb.includes('if (msg.includes("marked day")) return WISH_MARKED_JA;') && sb.includes("return WISH_DUP_JA;") && v6x.WISH_DUP_JA.startsWith("この日はもうシフトがあります（下書きか確定）。"));
 }
 
+// (9d) ★便 E（相談役 12/22 1 時台）: 確定シフトのカレンダー＝月曜はじまり・今日の枠は青・確定人時を 1 行
+{
+  const gcssE = src("app/globals.css");
+  check("sp(e-1) 確定シフトのカレンダーは月曜はじまり（mondayCalCellsOf・見出しは月〜日）・今日の枠は青（var(--primary)・選んだ日が今日でも青）・確定人時を 1 行（前の帯と同じ計算）",
+    sb.includes('{["月", "火", "水", "木", "金", "土", "日"].map((d) => <div key={d} className="nox-calh">{d}</div>)}') && sb.includes("{mondayCalCellsOf(month, monthDays).map((ymd, i) => {")
+    && sb.includes('"nox-cald--roster"') && gcssE.includes(".nox-cald.nox-cald2.nox-cald--roster.today { outline: 2px solid var(--primary); outline-offset: -2px; }")
+    && gcssE.indexOf(".nox-cald.nox-cald2.nox-cald--roster.today {") > gcssE.indexOf(".nox-cald.nox-cald2.sel {")
+    && sb.includes('data-roster-conf-hours="1">この月の確定人時 <b className="num">') && sb.includes('x.status === "confirmed").reduce((acc, x) => acc + spanMinutes(x.start_hm, x.end_hm), 0) / 60)}</b> 時間</p>'));
+}
+
 if (fails.length) { console.error(`✗ verify:nox-shift-plan 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-shift-plan OK (${pass} checks)`);

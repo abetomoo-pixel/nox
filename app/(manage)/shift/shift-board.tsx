@@ -2343,13 +2343,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               <MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" sticky onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
               {/* ★便 AU3（2026-09-24）: 7 列をスマホ幅に収める＝.nox-calgrid--fit（≤899 は minmax(0,1fr)・セルは min-width 0）。名前は cellNamesOf（3 名＋他 n）・時刻は .nox-cald-t（≤899 で非表示＝日詳細モーダルで見る） */}
               <div className="nox-calgrid nox-calgrid--fit">
-                {DOW.map((d) => <div key={d} className="nox-calh">{d}</div>)}
-                {calCells.map((ymd, i) => {
+                {["月", "火", "水", "木", "金", "土", "日"].map((d) => <div key={d} className="nox-calh">{d}</div>)}{/* ★便 E（相談役 12/22 1 時台）: 確定シフトのカレンダーもシフト作成の月カレンダーと同じ月曜はじまり */}
+                {mondayCalCellsOf(month, monthDays).map((ymd, i) => {
                   if (!ymd) return <div key={`rb${i}`} />;
                   const list = confirmedOn(ymd);
                   const cell = cellNamesOf(list.map((x) => castName(x.cast_id)));
                   // ★裁定589（12/7 夜・R2a）: 「本人に未公開」の印・点滅（束 H）と期間の進行のバッジは外した＝確定はいつの分でも本人に見える
-                  const cls = ["nox-cald", "nox-cald2", isPast(ymd) ? "past" : "", ymd === selDate ? "sel" : "", ymd === bizToday ? "today" : ""].filter(Boolean).join(" "); /* ★下書き 12/8（食い違い 217・案 A）: 確定シフトタブの地色（充足）は外した＝過不足はシフト配置だけで見る（旧 ★便 SH-UI-c2 C2-19: 同じ地色） */
+                  const cls = ["nox-cald", "nox-cald2", "nox-cald--roster" /* ★便 E: 今日の枠は青（シフト作成の月カレンダーと同じ） */, isPast(ymd) ? "past" : "", ymd === selDate ? "sel" : "", ymd === bizToday ? "today" : ""].filter(Boolean).join(" "); /* ★下書き 12/8（食い違い 217・案 A）: 確定シフトタブの地色（充足）は外した＝過不足はシフト配置だけで見る（旧 ★便 SH-UI-c2 C2-19: 同じ地色） */
                   return (
                     <button key={ymd} className={cls} style={{ minHeight: 92, alignItems: "stretch", position: "relative" }}
                       data-day-state={list.length > 0 ? "fixed" : undefined} /* ★便 GV-C C-14（GV-60）: /mine と同じ色規則（確定＝緑塗り） */
@@ -2375,6 +2375,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               </div>
 
               <div className="nox-dslegend" data-day-legend="1"><span className="it"><span className="sw" data-day-state="fixed" />{dayStateLabelOf("fixed")}（/mine のシフト希望と同じ色）</span></div>
+              {/* ★便 E（相談役 12/22 1 時台・Agoora の返事が無い間の形）: 外した「配置を組む」の確定人時を確定シフトのタブに 1 行で残す（取得済みの shifts の再形＝新しい読みなし・計算は前の帯と同じ） */}
+              <p style={{ fontSize: 14, margin: "10px 0 0" }} data-roster-conf-hours="1">この月の確定人時 <b className="num">{Math.round(shifts.filter((x) => x.date.slice(0, 7) === month && x.status === "confirmed").reduce((acc, x) => acc + spanMinutes(x.start_hm, x.end_hm), 0) / 60)}</b> 時間</p>
               <p style={{ fontSize: 10.5, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
                 このカレンダーには<b>確定だけ</b>を出しています（採用・確認待ちは 提出一覧 の承認待ち）。
                 セルは先頭3名まで。<b>日を押すとその日の全員が開きます</b>（時間の調整もそこから）。

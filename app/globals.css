@@ -2715,6 +2715,9 @@ body {
 .nox-cald.nox-cald2.sel { outline: 2px solid var(--gold); outline-offset: -2px; background-color: inherit; }
 .nox-cald.nox-cald2.past { opacity: .7; filter: none; }
 .nox-cald.nox-cald2.past.sel, .nox-cald.nox-cald2.past.today { opacity: 1; }
+/* ★便 E（相談役 12/22 1 時台）: 確定シフトのカレンダーの「今日」の枠は金→青（シフト作成の月カレンダーの .nox-pmc.today と同じ var(--primary)）。選んだ日が今日でも青。ほかの選んだ日は金のまま。 */
+.nox-cald.nox-cald2.nox-cald--roster.today { outline: 2px solid var(--primary); outline-offset: -2px; }
+.nox-cald.nox-cald2.nox-cald--roster.today .nox-cald-n { color: #9cc9ff; }
 .nox-cald-bd { position: absolute; right: 3px; top: 3px; font-size: 8.5px; font-weight: 800; line-height: 1.3; padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
 .nox-cald-bd.stg-draft { background: var(--stg-draft-bg); color: var(--stg-draft-fg); }
 .nox-cald-bd.stg-open { background: var(--stg-open-bg); color: var(--stg-open-fg); }
