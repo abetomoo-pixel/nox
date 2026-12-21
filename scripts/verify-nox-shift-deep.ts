@@ -299,9 +299,9 @@ async function main() {
     let sid3 = "";
     {
       const { data: s3, error: eS3 } = await mgr.rpc("shift_set", {
-        p_id: null, p_cast_id: castIdA, p_date: D3, p_start_hm: "19:00", p_end_hm: "23:00", p_status: "planned",
+        p_id: null, p_cast_id: castIdA, p_date: D3, p_start_hm: "19:00", p_end_hm: "23:00", p_status: "confirmed", /* ★0358（12/21 夜）: 結ばれていない下書きの日の採用はその行に結ぶ形になった＝duplicate の障害は確定の行で作る（確定の日は今も duplicate） */
       });
-      check("段59-13 前提: castA×D3 の manual 行作成", !eS3 && typeof s3 === "string", eS3?.message);
+      check("段59-13 前提: castA×D3 の manual 行作成（確定）", !eS3 && typeof s3 === "string", eS3?.message);
       sid3 = s3 as string;
       const { error: eDec } = await mgr.rpc("shift_wish_decide", { p_wish_id: w1b, p_accept: true });
       check("段59-13 accept は同日既存 shift で duplicate", has(eDec, "duplicate"), eDec?.message ?? "通ってしまった");
@@ -330,7 +330,7 @@ async function main() {
     // ══ 15 ★0103 shift_remove（wish 復元・has attendance・ロール）══
     {
       const { data: rid3, error: eR3 } = await mgr.rpc("shift_remove", { p_id: sid3 });
-      check("段59-15 planned（wish_id なし）削除成功", !eR3 && rid3 === sid3, eR3?.message);
+      check("段59-15 confirmed（wish_id なし・★0358 で段59-13 の障害を確定の行にした）削除成功", !eR3 && rid3 === sid3, eR3?.message);
       const { data: s4, error: eDec2 } = await mgr.rpc("shift_wish_decide", { p_wish_id: w1b, p_accept: true });
       check("段59-15 前提: 障害物が消えたので w1b accept 成功（shifts 生成）", !eDec2 && typeof s4 === "string", eDec2?.message);
       const { data: rid4, error: eR4 } = await mgr.rpc("shift_remove", { p_id: s4 as string });

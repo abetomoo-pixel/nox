@@ -8,7 +8,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { monthCellOf, MONTH_LEGEND } from "../lib/nox/shift/cal-cell"; // ★便 3 の残り: 月カレンダーのマス
-import { planBandOf, PLAN_BANDS, planWeekRangeShortDowTextOf } from "../lib/nox/shift/plan-v6"; // ★便 3 の残り: 時間帯別
+import { planBandOf, PLAN_BANDS, planWeekRangeShortDowTextOf } from "../lib/nox/shift/plan-v6";
+import * as v6x from "../lib/nox/shift/plan-v6"; // ★0358 の字
+import { rpcErrJa } from "../lib/nox/ui/rpc-err"; // ★0358 の字 // ★便 3 の残り: 時間帯別
 import {
   PLACE_WORD, placeEditableOf, placePressableOf, placeFixedEditableOf, planEditStatusOf, fixedRemoveBlockOf, FIXED_NO_REMOVE_ATT, FIXED_NO_REMOVE_PUNCH, planAddSpanOf, planCellOf, planConfirmButtonOf, planConfirmIdsOf, planDayCountOf, planDraftCountTextOf, planEntryCastIdsOf,
   planEntryItemsOf, planHaveTextOf, planRejectWishIdsOf, planShortOf, planStepNowOf, planWeekLabelOf, planWeekOf, planWeekShiftOf, wishTextOf, PLAN_CONFIRM_NOTE,
@@ -273,6 +275,11 @@ check("sp(5-7) 確定シフトの［削除］も打刻の後の断りの字（ha
     && pb.includes('data-plan-thisweek-n="1">今週</button>') && pb.includes(".nox-p6-wl-short, .nox-p6-thisweek-n { display: none !important; }") && pb.includes("[data-plan-board] .nox-p6-right { display: none !important; }") && pb.includes(".nox-p6-tools[data-plan-entry-tools] > button { font-size: 14px !important; line-height: 1.25 !important; min-height: 44px !important;") && pb.includes("<>{a}<wbr />全部{b.join(\"全部\")}</>") && pb.includes(".nox-p6-week [data-plan-wlabel] { font-size: 15px !important;") && pb.includes(".nox-p6-thisweek-n { white-space: nowrap;") && pb.includes(".nox-p6-legend [data-plan-legend-badge], .nox-p6-legend [data-plan-legend-wish] { white-space: nowrap; }") && pb.includes(".nox-p6-views > button { min-height: 44px !important; }"));
   check("sp(9-6) 時間帯の見出しは言葉の途中で割らない（nowrap・390／430 は字 16）・「今日」の字は 767 以下で出さない（青の枠だけ）・「OK」「多い +N」は緑の字（--ok）・シフトの上のタブは 767 以下で等分（字 14）", pb.includes('className="nox-p6-band-w" style={{ display: "block", fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }}') && pb.includes(".nox-p6-band-w { font-size: 16px !important; }")
     && gcss9.includes("  .nox-pmc-today { display: none; }") && gcss9.includes(".nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { color: var(--ok); }") && gcss9.includes(".nox-subnav.nox-subnav--eq { display: grid; grid-template-columns: repeat(var(--subnav-n, 4), minmax(0, 1fr));") && gcss9.includes(".nox-subnav.nox-subnav--eq button { min-width: 0; font-size: 14px;") && sb.includes('<nav className="nox-subnav nox-subnav--eq"'));
+}
+
+// (9c) ★0358（相談役 12/21 夜の 2）: 印のある日の採用の断り（marked day）と duplicate の字
+{
+  check("sp(9-7) 採用の断りの字＝marked day は『外した』か『相談』の印の字（rpc-err と shift-board の両方）・duplicate はシフトがもうある日の字（WISH_DUP_JA）", rpcErrJa("marked day") === v6x.WISH_MARKED_JA && v6x.WISH_MARKED_JA === "この日は『外した』か『相談』の印があります。シフト作成の表で直してから採用してください" && sb.includes('if (msg.includes("marked day")) return WISH_MARKED_JA;') && sb.includes("return WISH_DUP_JA;") && v6x.WISH_DUP_JA.startsWith("この日はもうシフトがあります（下書きか確定）。"));
 }
 
 if (fails.length) { console.error(`✗ verify:nox-shift-plan 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
