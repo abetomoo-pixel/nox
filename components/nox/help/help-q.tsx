@@ -17,9 +17,9 @@ import { HELP_ENTRY_ALL, HELP_NEWTAB_PROPS } from "@/lib/nox/help/entry";
 
 export const HELP_Q_LABEL = "この項目の質問を開く";
 export const HELP_Q_CSS = `
-.nox-helpq { display: inline-flex; align-items: center; gap: 4px; min-width: 30px; height: 30px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--primary, #2f7fe7); background: var(--primary-soft, rgba(47,127,231,.15)); color: var(--primary, #2f7fe7); font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 9px 0 5px; flex-shrink: 0; position: relative; white-space: nowrap; box-sizing: border-box; }
+.nox-helpq { display: inline-flex; align-items: center; gap: 4px; min-width: 30px; height: 30px; margin-left: 6px; vertical-align: middle; border-radius: 999px; border: 1.5px solid var(--primary, #2f7fe7); background: var(--primary-soft, rgba(47,127,231,.15)); color: var(--primary-hover, #61a7ff); font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 9px 0 5px; flex-shrink: 0; position: relative; white-space: nowrap; box-sizing: border-box; }
 .nox-helpq.only { width: 30px; padding: 0; justify-content: center; }
-.nox-helpq svg { width: 17px; height: 17px; flex-shrink: 0; }
+.nox-helpq svg { width: 17px; height: 17px; flex-shrink: 0; color: var(--primary); } /* ★便 C の直し n（相談役 12/21）: 字は明るい青（地との明るさの比 約 4.0→約 6.4・太さ 800 は前のまま）・丸は前の青（白の「?」が見えるまま） */
 .nox-helpq:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .nox-helpq::after { content: ""; position: absolute; inset: -4px; }
 .nox-helpq-q { margin: 0 0 12px; font-size: 17px; font-weight: 900; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }

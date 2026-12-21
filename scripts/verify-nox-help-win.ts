@@ -170,7 +170,7 @@ check("w(7) 760 以下は下からのシート（高さ 90vh の後ろに 90dvh�
     keys.length > 0 && keys.every((k) => four.includes(words.get(k) ?? "")) && [...words.values()].every((w) => four.includes(w))
     && sw.includes('export const HELP_SPOT_ICON_ONLY: ReadonlySet<string> = new Set(["check.nom_rate_switch", "pay.tax_view"]);'), `鍵 ${keys.length}・言葉 ${words.size}`);
   check("w(10b) 項目のヘルプ＝青の枠と字（16px・800・薄い青の地・★便 C の n 12/19）・青の丸の「?」の絵＋言葉・言葉の表に無い鍵は「説明」（字の入らない 2 つの鍵だけ丸 only）・字の補足（InfoTip）も同じ形（gold）",
-    /\.nox-helpq \{[^}]*border: 1\.5px solid var\(--primary, #2f7fe7\); background: var\(--primary-soft, rgba\(47,127,231,\.15\)\); color: var\(--primary, #2f7fe7\)[^}]*font-size: 16px; font-weight: 800/.test(q)
+    /\.nox-helpq \{[^}]*border: 1\.5px solid var\(--primary, #2f7fe7\); background: var\(--primary-soft, rgba\(47,127,231,\.15\)\); color: var\(--primary-hover, #61a7ff\)[^}]*font-size: 16px; font-weight: 800/.test(q) && /\.nox-helpq svg \{[^}]*color: var\(--primary\);/.test(q) /* ★便 C の直し n（12/21）: 字は明るい青・丸は前の青 */
     && q.includes('?? (spot && HELP_SPOT_ICON_ONLY.has(spot) ? null : "説明")')
     && q.includes("<HelpIcon />{word}</button>") && q.includes('className={word ? "nox-helpq" : "nox-helpq only"}') && q.includes("<InfoTip gold word={word}>") && it.includes("<HelpIcon />{word}</button>"));
   check("w(10c) 頁のボタン＝青の枠（薄い青の地・★便 C の n 12/19）・本の絵・終わりに ›・高さ 40・14px",

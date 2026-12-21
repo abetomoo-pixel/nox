@@ -353,8 +353,8 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         aria-label={`${castName(c.castId)} ${planDayLabelOf(c.date)} ${c.state === "empty" ? (c.wish ? wishTextOf(c.wish) : "下書きを入れる") : `${PLACE_WORD[c.state]}${time ? ` ${time}` : ""}`}`}
         style={{ display: "block", width: "100%", minHeight: 66, border: 0, borderRadius: 0, outline: k.ol, outlineOffset: -5, background: k.bg, color: k.fg, padding: "4px 0", cursor: pressable ? "pointer" : "default", textAlign: "center", lineHeight: 1.35, opacity: 1 }}>
         <span style={{ display: "block", fontSize: c.state === "empty" && !c.wish ? 18 : 16, fontWeight: 800, whiteSpace: "nowrap" }}>{word}</span>
-        {time && (() => { const [a, b] = planTimeLinesOf(time); return (/* ★便 C の t（相談役 12/19 17:45）: 幅で決めない＝日の列に 1 行で入らない時だけ「〜」の後で折れる（前は 390 だけ 2 行＝430 で隣のマスへはみ出した） */
-          <span className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, overflowWrap: "normal" }} data-plan-time="1"><span style={{ whiteSpace: "nowrap" }} data-plan-time2="0">{a}</span>{b && <><wbr /><span style={{ whiteSpace: "nowrap" }} data-plan-time2="1">{b}</span></>}</span>); })()}
+        {time && (() => { const [a, b] = planTimeLinesOf(time); return (/* ★便 C の t（相談役 12/19 17:45・12/21）: 幅で決めない＝マスの左右に 6px ずつの空きを残して 1 行に入らない時だけ「〜」の後で折れる（前は 390 だけ 2 行＝430 で隣のマスへはみ出した・12/21: 1280 と 1024 は空き 0 で 1 行だった） */
+          <span className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, overflowWrap: "normal", padding: "0 6px" }} data-plan-time="1"><span style={{ whiteSpace: "nowrap" }} data-plan-time2="0">{a}</span>{b && <><wbr /><span style={{ whiteSpace: "nowrap" }} data-plan-time2="1">{b}</span></>}</span>); })()}
       </button>
     );
   };
@@ -545,8 +545,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         </div>
       )}
 
-      {/* ★12/19 14:02 の f: 一番下まで送ると、最後の物が帯の上に全部出る（帯と下のナビの高さぶんの余白） */}
-      {canEdit && data && <div aria-hidden="true" style={{ height: barSpace }} data-plan-bottom-space="1" />}
+      {/* ★便 C の直し s（相談役 12/21）: 箱の中の下の空き（12/19 14:02 の f の余白＝帯＋下のナビの高さ）は無くした。帯は sticky で流れの中に自分の高さを持つので、箱の最後の物は帯に隠れない（押した物は scroll-margin-bottom で帯の上に出す） */}
 
       {periodWin && (
         <Modal onClose={() => setPeriodWin(null)} variant="dialog" maxWidth={470} opaque>

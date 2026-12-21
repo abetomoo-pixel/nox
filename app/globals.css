@@ -210,7 +210,7 @@ body {
   display: flex;
   justify-content: space-around;
   padding: 9px 2px calc(9px + env(safe-area-inset-bottom));
-  background: rgba(13, 13, 18, .92);
+  background: rgb(13, 13, 18); /* ★便 C の直し（相談役 12/21）: 透けない地（前 rgba(13,13,18,.92)＝後ろの字がナビの字に重なった・本番 7dd3c7ea も同じ） */
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
