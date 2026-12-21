@@ -31,7 +31,7 @@ check("ln(1-5) 字はほかのファイルに写していない（1 か所だけ
 const comp = src("components/nox/legal-notice.tsx");
 check("ln(2-1) 赤い字・14px・太字・横に［？］", comp.includes('fontSize: 14, fontWeight: 700') && comp.includes('color: "var(--bad)"') && comp.includes("<HelpQ nx={nx} />") && comp.includes("LEGAL_NOTICE_TEXT[k]"));
 check("ln(2-2) ⓘ や details に入れない（InfoTip・details・title を使わない）", !/InfoTip|<details|title=/.test(comp));
-check("ln(2-3) ［？］の先は今ある近い記事（a 0582・b 0328・c 0557・d 0556）", LEGAL_NOTICE_NX.a === "NX-0582" && LEGAL_NOTICE_NX.b === "NX-0328" && LEGAL_NOTICE_NX.c === "NX-0557" && LEGAL_NOTICE_NX.d === "NX-0556");
+check("ln(2-3) ［？］の先は公開した 4 本（★相談役 12/21 午後＝表 U 版 2: a 0658・b 0659・c 0660・d 0661）", LEGAL_NOTICE_NX.a === "NX-0658" && LEGAL_NOTICE_NX.b === "NX-0659" && LEGAL_NOTICE_NX.c === "NX-0660" && LEGAL_NOTICE_NX.d === "NX-0661");
 check("ln(2-4) 区分が分かれば当たる方だけ・分からなければ両方", JSON.stringify(legalPayCutKeysOf("雇用")) === '["b"]' && JSON.stringify(legalPayCutKeysOf("委託")) === '["c"]' && JSON.stringify(legalPayCutKeysOf(null)) === '["b","c"]');
 
 // (3) 置き場（いつも出す＝条件つきの枝 `&& (` / `? (` の直後に置かない）
