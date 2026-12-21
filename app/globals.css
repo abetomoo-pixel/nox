@@ -2732,6 +2732,51 @@ body {
 .nox-callegend-sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
 .nox-callegend-sw.fill-ok { background: var(--cal-ok-bg); } .nox-callegend-sw.fill-warn { background: var(--cal-warn-bg); } .nox-callegend-sw.fill-ng { background: var(--cal-ng-bg); } .nox-callegend-sw.fill-none { background: var(--cal-none-bg); }
 @media (max-width: 430px) { .nox-callegend { grid-template-columns: 1fr; } .nox-cald.nox-cald2 { min-height: 58px; } .nox-cald2 .nox-cald-ctr { font-size: 11px; } .nox-cald-bd { font-size: 7.5px; padding: 1px 3px; } }
+/* ★シフトの便 3（相談役 12/21 夜の 2）: シフト作成の月カレンダーの新しい日のセル（.nox-pmc・前の .nox-cald2 は「配置を組む」用に残す）。地色で塗らない＝札で示す。
+   PC＝日付 18 太・札 14・「不足 あと N」14 太・人件費 14。390〜767＝日付 14・人数 18・「あと N」14 だけ（札と人件費は出さない）。日曜の頭は赤にしない */
+.nox-pmc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.nox-pmc-h { text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); padding: 4px 0; }
+.nox-pmc { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 118px; padding: 8px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.nox-pmc-hd { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+.nox-pmc-d { font-size: 18px; font-weight: 800; }
+.nox-pmc-st { font-size: 14px; font-weight: 800; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 1.35; white-space: nowrap; }
+.nox-pmc-st.st-fixed { color: var(--ok); }
+.nox-pmc-st.st-mixed, .nox-pmc-st.st-draft { color: var(--primary); }
+.nox-pmc-st.st-undecided { color: var(--bad); }
+.nox-pmc-n { font-size: 22px; font-weight: 800; line-height: 1.1; }
+.nox-pmc-n small { font-size: 14px; font-weight: 700; }
+.nox-pmc-fit { align-self: flex-start; font-size: 14px; font-weight: 800; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 1.35; white-space: nowrap; }
+.nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { color: var(--ok); }
+.nox-pmc-fit.fit-short { color: var(--bad); }
+.nox-pmc-fit .nw { display: none; }
+.nox-pmc-y { font-size: 14px; font-weight: 700; margin-top: auto; }
+.nox-pmc.past { background: var(--card2); color: var(--sub); }
+.nox-pmc.past .nox-pmc-st { color: var(--sub); }
+.nox-pmc.closed { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--line2) 7px 9px); }
+.nox-pmc-cl { margin: auto; font-size: 14px; font-weight: 700; color: var(--sub); }
+.nox-pmc.today { box-shadow: inset 0 0 0 2px var(--primary); border-color: var(--primary); }
+.nox-pmc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.nox-pmc-legend .it { display: inline-flex; align-items: center; gap: 6px; }
+.nox-pmc-legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--line2); }
+.nox-pmc-legend .sw-undecided { border-color: var(--bad); }
+.nox-pmc-legend .sw-draft { border-color: var(--primary); }
+.nox-pmc-legend .sw-fixed { border-color: var(--ok); }
+.nox-pmc-legend .sw-past { background: var(--card2); }
+.nox-pmc-legend .sw-closed { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--sub) 3px 4px); }
+.nox-pmc-legend .sw-today { border: 2px solid var(--primary); }
+.nox-pmc-legend .sw-short { background: var(--bad); border-color: var(--bad); }
+@media (max-width: 767px) {
+  .nox-pmc-grid { gap: 3px; }
+  .nox-pmc { min-height: 76px; padding: 5px 3px; gap: 2px; }
+  .nox-pmc-d { font-size: 14px; }
+  .nox-pmc-st, .nox-pmc-y, .nox-pmc-n small { display: none; }
+  .nox-pmc-n { font-size: 18px; }
+  .nox-pmc-fit { border: 0; padding: 0; }
+  .nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { display: none; }
+  .nox-pmc-fit .w { display: none; }
+  .nox-pmc-fit .nw { display: inline; }
+  .nox-pmc-cl { font-size: 11px; }
+}
 /* ★便 M2 M-15: 凡例 1 行（≤430 だけ）＝色帯の見本＋語・CalLegend の「進行状況（右上バッジ）」列は 390 では出さない */
 .nox-callegend-line { display: none; }
 .nox-calband { display: inline-block; width: 14px; height: 5px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }

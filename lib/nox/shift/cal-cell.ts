@@ -7,6 +7,8 @@
 // ★裁定589・590 Q9（12/7 夜・R2a）: ②右上バッジ（期間の進行）と凡例の進行状況（STAGE_WORD・LEGEND_STAGE）・期間のある日の不足日（shortDaysInPeriodsOf）・④の見出し（periodMonthLabelOf）・③の上段（noPlacingTextOf）は外した＝期間が無い。
 //   不足日は「これから 14 日」（shortDaysAheadOf）＝地色（充足）はそのまま。
 
+import { fitWordOf, type FitWord } from "@/lib/nox/shift/fit-word";
+
 export type Fill = "none" | "ok" | "warn" | "ng" | "closed"; // ★便 NR-1 B①: closed＝定休日（地色グレー・募集／配置／代行確定の対象外・不足日と予想人件費から除外）
 export type CellStat = { assigned: number; confirmed: number; proposed: number; planned: number; required: number };
 
@@ -49,3 +51,29 @@ export function queueHeadTextOf(n: { pending: number; asIs: number; adjust: numb
 }
 /** 右端の合計＝「合計 27 件（未処理 13＋確認待ち 14）」 */
 export const queueTotalTextOf = (pending: number, waiting: number): string => `合計 ${pending + waiting} 件（未処理 ${pending}＋確認待ち ${waiting}）`;
+
+// ═══ ★シフトの便 3（相談役 12/21 夜の 2・紙 A-2／D-1）: シフト作成の月カレンダーの新しい日のセル（月曜はじまり・地色で塗らない・札で示す） ═══
+//   状態の札＝確定（全員確定）／一部確定（確定と下書きがまざる）／下書き（全員下書き）／未定（だれも入っていない）。人数＝下書きも入れた数（前のセルは確定だけ）。
+//   足り具合の札＝fit-word.ts の言葉（OK・多い +N・不足 あと N）。未定の日で必要がある日は「不足 あと N」も出す。過ぎた日は足り具合を出さない（灰）。
+//   前のセル（cellTextOf・CalCell）は「配置を組む」（出さない旗の後ろ）が使うので残す。
+export type MonthCellState = "fixed" | "mixed" | "draft" | "undecided";
+export const MONTH_STATE_WORD: Readonly<Record<MonthCellState, string>> = { fixed: "確定", mixed: "一部確定", draft: "下書き", undecided: "未定" };
+export type MonthCellView = { state: MonthCellState; stateWord: string; count: number; fit: FitWord | null };
+/** total＝その日の人数（下書き・確認待ち・確定）・confirmed＝確定の人数・required＝必要（帯の一番多い数・0＝決めていない） */
+export function monthCellOf(total: number, confirmed: number, required: number, past: boolean): MonthCellView {
+  const state: MonthCellState = total <= 0 ? "undecided" : confirmed >= total ? "fixed" : confirmed > 0 ? "mixed" : "draft";
+  let fit: FitWord | null = null;
+  if (!past) {
+    const f = fitWordOf(total, required > 0 ? required : null);
+    fit = f.kind === "none" ? null : f.kind === "undecided" ? (f.left > 0 ? { kind: "short", text: `不足 あと ${f.left}`, narrow: `あと ${f.left}`, left: f.left } : null) : f;
+  }
+  return { state, stateWord: MONTH_STATE_WORD[state], count: total, fit };
+}
+/** 凡例 7 つ（v7 の月の表の 7 つを決めの言葉に替えた） */
+export const MONTH_LEGEND: ReadonlyArray<readonly [string, string]> = [["undecided", "未定"], ["draft", "下書き・一部確定"], ["fixed", "確定"], ["past", "過去日"], ["closed", "定休日"], ["today", "今日"], ["short", "不足"]];
+/** 月曜はじまりの月の升（前の空白を含む） */
+export function mondayCalCellsOf(month: string, days: number): (string | null)[] {
+  const [y, m] = month.split("-").map(Number);
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  return [...Array.from({ length: lead }, () => null), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+}
