@@ -17,5 +17,11 @@ check("tl(4) ★今日のシフトの詰め（相談役 12/21 11:54）: 題と�
   && sb.includes("const [openOps, setOpenOps] = useState<Set<string>>(() => new Set());") && sb.includes("{opsOpen ? \"閉じる\" : \"詳細 ⌄\"}") && sb.includes("{isManagerUp && opsOpen && (")
   && css.includes(".nox-today2 { container-type: inline-size;") && css.includes("@container (min-width: 660px) {") && css.includes("grid-template-areas: \"name state conf att\"; }") && css.includes("grid-template-areas: \"name conf state\" \"att att att\"; }"));
 
+check("tl(5) ★相談役 12/21 午後の 3・5・6・7: 押した後の［出勤］は緑の「✓ 出勤」（金を使わない）・名前は切らない（入らない時は状態の札を時刻の下の行へ・それでも入らなければ名前を 2 行）・［＋ 当日追加配置］は青の枠（字 16）・数の 5 つは添え書き 14・数 18 太",
+  sb.includes("{on ? \"✓ 出勤\" : \"出勤\"}</button>") && css.includes(".nox-today2 .nox-attpre-main.on { background: var(--success-soft); color: var(--ok); border: 1.5px solid var(--ok); }")
+  && css.includes(".nox-today2 .nox-today2-nm { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }") && css.includes(".nox-today2 .nox-today2-t td.c-state { order: 3; flex: 0 0 auto; margin-left: auto; }")
+  && css.includes(".nox-today2-head > .nox-addc { border: 1.5px solid var(--primary); color: var(--primary-hover); background: transparent; font-size: 16px;")
+  && sb.includes("<span style={{ color: \"var(--sub)\", fontSize: 14, display: \"block\", lineHeight: 1.3, wordBreak: \"keep-all\" }}>{l.length === 4 ? <>{l.slice(0, 2)}<wbr />{l.slice(2)}</> : l}</span>") && sb.includes("<b className=\"num\" style={{ fontSize: 18, fontWeight: 800, color: color ?? \"var(--ink)\" }}>"));
+
 if (fails.length) { console.error(`✗ verify:nox-today-layout 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-today-layout OK (${pass} checks)`);

@@ -1598,9 +1598,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 ["未着", todayCounts.missing, todayCounts.missing > 0 ? "var(--bad)" : undefined],
                 ["欠勤", todayCounts.absent, todayCounts.absent > 0 ? "var(--bad)" : undefined],
               ] as const).map(([l, v, color]) => (
-                <span key={l} style={{ fontSize: 12 }}>
-                  <span style={{ color: "var(--sub)", fontSize: 11 }}>{l}</span><br />
-                  <b className="num" style={{ fontSize: 14, color: color ?? "var(--ink)" }}>{v}<small style={{ fontWeight: 400, fontSize: 10, marginLeft: 2 }}>人</small></b>
+                <span key={l} style={{ fontSize: 14, minWidth: 0 }} data-today-count={l}>{/* ★相談役 12/21 午後の 7: 添え書き 14・数 18 太 */}
+                  <span style={{ color: "var(--sub)", fontSize: 14, display: "block", lineHeight: 1.3, wordBreak: "keep-all" }}>{l.length === 4 ? <>{l.slice(0, 2)}<wbr />{l.slice(2)}</> : l}</span>
+                  <b className="num" style={{ fontSize: 18, fontWeight: 800, color: color ?? "var(--ink)" }}>{v}<small style={{ fontWeight: 700, fontSize: 14, marginLeft: 2 }}>人</small></b>
                 </span>
               ))}
             </div>
@@ -1720,7 +1720,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                   <div className="nox-attpre" data-att-seg="1">
                                     {(() => { const on = att?.status === "shukkin"; return (
                                       <button type="button" className={`nox-attpre-main${on ? " on" : ""}`} aria-pressed={on} data-att-main="1"
-                                        title={on ? "記録済み（店の端末の打刻待ち）" : "出勤として記録"} onClick={() => { if (!on) void setAtt(s.cast_id, "shukkin"); }}>出勤</button>
+                                        title={on ? "記録済み（店の端末の打刻待ち）" : "出勤として記録"} onClick={() => { if (!on) void setAtt(s.cast_id, "shukkin"); }}>{on ? "✓ 出勤" : "出勤"}</button>
                                     ); })()}
                                     <div className="nox-attpre-sub">
                                       {ATT_OPTIONS.filter(([v]) => v !== "shukkin").map(([v, l]) => {
@@ -1938,7 +1938,6 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           howtoExtra={<ShiftFlow storeDecides={storeDecides} />}
           altViews={{
             cal: <><MonthNav ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />{placeCalJsx}</>,
-            personTools: <button style={{ ...btnDark, width: "100%", minHeight: 48, fontSize: 16 }} onClick={() => { setAddDate(month === bizToday.slice(0, 7) ? bizToday : `${month}-01`); setAddStatus("confirmed"); setAddCast(null); setAddModal(true); }} data-plan-alt-add="1">＋ キャスト別にまとめて追加</button>, /* ★便 C の r の直し（相談役 12/21）: 「人から」＝v6 の表。＋ キャスト別にまとめて追加はこの見方の中に残す・スタッフ別の表は確定シフトの帯の中だけ */
           }}
           onPickCast={(id) => { setAddDate(month === bizToday.slice(0, 7) ? bizToday : `${month}-01`); setAddStatus("confirmed"); setAddCast(casts.find((c) => c.id === id) ?? null); setAddModal(true); }} /* ★便 C の r の直し（相談役 12/21）: 表の名前＝前の「名前から複数日」の窓（＋ キャスト別にまとめて追加と同じ開き方・その人を選んだ形） */ /* ★便 C の q・r（相談役 12/19 17:45・Agoora の決め）: シフトの流れは手順の中へ（字はそのまま）・前の入れ方 2 つ（月カレンダー＝日を押すとその日の割当／人から組む＝スタッフ別と名前から複数日）を同じ部品で切り替えから出す */ /* ★シフトの便 2: 未提出の赤（休みのみの人は数えない）・予想人件費（今ある計算を読むだけ）・右端のノルマ（owner／manager だけ） */ /></section>}
         <button type="button" className="nox-shift-band" aria-expanded={fixOpen} onClick={() => setFixOpen((v) => !v)} data-shift-band="fix" style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 64, padding: "10px 16px", margin: "0 0 10px", background: "var(--card, #11110f)", border: "1px solid var(--line2)", borderLeft: "5px solid var(--primary-fill)", borderRadius: 11, color: "var(--ink)", textAlign: "left", cursor: "pointer" }}>

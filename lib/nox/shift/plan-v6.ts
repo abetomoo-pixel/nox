@@ -153,8 +153,8 @@ export function planMonthDaysOf(castId: string, cells: readonly PlanCell[], mont
 export function planWishAskedOf(wishes: readonly { cast_id: string; date: string; status: string; kind?: string | null }[], castId: string, date: string): boolean {
   return wishes.some((w) => w.cast_id === castId && w.date === date && (w.kind ?? "work") !== "off" && (w.status === "pending" || w.status === "accepted" || w.status === "rejected"));
 }
-export const PLAN_WISH_MARK = "希";
-export const PLAN_WISH_LEGEND = "希＝本人の希望あり";
+export const PLAN_WISH_MARK = "希望"; // ★相談役 12/21 午後（Agoora の決め）: 「希」→「希望」
+export const PLAN_WISH_LEGEND = "希望＝本人の希望あり";
 export function planNormShortOf(days: number, norm: number | null): { label: string; short: boolean } {
   if (norm === null || norm <= 0) return { label: `${days}日`, short: false };
   return { label: `${days}/${norm}日`, short: days < norm };
