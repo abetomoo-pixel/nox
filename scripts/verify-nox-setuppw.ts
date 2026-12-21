@@ -55,13 +55,13 @@ function main() {
   const PASSWORD_WRITERS: Record<string, string> = {
     "app/api/staff/password-reissue/route.ts": "店がメール無しのスタッフの初期パスワードを出し直す（must_change を立てる）",
     "app/api/cast/invite/route.ts": "キャストの PW再発行（reset・must_change を立てる）",
-    "app/api/kiosk/provision/route.ts": "端末の認証情報の再発行・有効化（2 か所）",
+    "lib/nox/kiosk/device-flow.ts": "端末の認証情報の再発行・有効化（2 か所・★便 B の画面の便（12/21 夕）で route から移した＝route は authUpdate を渡すだけ）",
     "app/api/me/password/route.ts": "本人が変える（must_change を外す）",
     "app/api/ops/me/password/route.ts": "運営者が自分で変える",
     "app/api/auth/invite-accept/route.ts": "招待・メールのやり直しのリンクで本人が決める",
   };
   const walk = (d: string, out: string[] = []): string[] => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.posix.join(d, e.name); if (e.isDirectory()) walk(p, out); else if (/\.tsx?$/.test(e.name)) out.push(p); } return out; };
-  const writers = [...walk("app"), ...walk("lib")].filter((p) => /updateUserById\([^)]*\{[^}]*\bpassword\b/.test(src(p).replace(/\n/g, " "))).sort();
+  const writers = [...walk("app"), ...walk("lib")].filter((p) => /(updateUserById|authUpdate)\([^)]*\{[^}]*\bpassword\b/.test(src(p).replace(/\n/g, " "))).sort();
   check("sp(5-1) admin.updateUserById に password を渡す所＝表の 6 つだけ（増えたら、セッションが終わる事と印を読み直して表に足す）", JSON.stringify(writers) === JSON.stringify(Object.keys(PASSWORD_WRITERS).sort()), writers);
   check("sp(5-2) 表の所はどれも 0273 の auth_sessions_revoke を呼ばない（在籍中の人には使えない関数＝0273 は 'still active' で断る）・★版 3（12/10・408）: 在籍中の出し直しは 0312 の auth_sessions_revoke_reissue（旗 MIG_0312_APPLIED の後ろ）だけ", Object.keys(PASSWORD_WRITERS).every((p) => !src(p).includes("\"auth_sessions_revoke\"")));
 

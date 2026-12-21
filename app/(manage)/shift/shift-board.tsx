@@ -93,6 +93,7 @@ import IncentivePanel from "./incentive-panel";
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 
 import { payLockOf, payLockStateOf, payLockWindowsOf, payLockedOn, type PayLockWindow, type PayRunWindowRow } from "@/lib/nox/payroll/pay-lock"; // ★0321（案 2・Agoora 12/15）: 確定した月の日の窓で追加・削除を出さない
+import { WISH_DUP_JA } from "@/lib/nox/shift/plan-v6"; // ★便 B の画面の便（12/21 夕の a）
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/10（食い違い 200・決め (A)）: 提出一覧の「未提出」は希望の方式で分ける
 import { attendedDayOf } from "@/lib/nox/payroll/attend-days"; // ★門 17（夜便 3 決め 5・214）
@@ -191,6 +192,7 @@ function rpcErrJa(msg: string | undefined): string {
   if (msg.includes("closed day")) return "選択された日は定休日です";
   if (msg.includes("bad time")) return "時刻は 開始 00:00〜23:59・終了 00:00〜47:59 で入力してください";
   if (msg.includes("already decided")) return "この希望は処理済みです";
+  if (msg === "duplicate" || msg.includes(": duplicate") || /^duplicate$/m.test(msg)) return WISH_DUP_JA; // ★便 B の画面の便（相談役 12/21 夕の a）: 採用（shift_wish_decide）と時間の直し（shift_set）の 1 日 1 枠の断り＝前は英字のまま
   if (msg.includes("past wish")) return "過ぎた日の希望は採用できません（見送りはできます）"; // ★r3 195（12/9 夜）: shift_wish_decide の採用が過ぎた日の希望を断る語（mig の前は来ない＝害なし）
   if (msg.includes("inactive cast")) return "このキャストは退店済みです";
   if (msg.includes("forbidden")) return "権限がありません";
@@ -210,7 +212,7 @@ function rpcErrJa(msg: string | undefined): string {
   if (msg.includes("bad consec")) return "連勤上限は 1 以上で入力してください";
   if (msg.includes("bad monthmin")) return "最低月間時間は 1 以上で入力してください";
   if (msg.includes("bad ids")) return "対象が選ばれていません";
-  return msg;
+  return rpcErrJaCommon(msg); // ★便 B の画面の便（12/21 夕の a）: 知らない語も英字のまま出さない（共通の写し＝日本語の字はそのまま返す）
 }
 
 // ★B4-c 裁定224（H39）: 変更履歴の行（audit_logs・owner 限定 RLS＝manager 以下は描かない）

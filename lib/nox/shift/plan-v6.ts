@@ -140,6 +140,10 @@ export function planWeekInPeriodOf(days: readonly string[], p: PlanPeriod): Plan
   return from <= to ? { from, to } : null;
 }
 export const planWeekConfirmOpenOf = (n: number): string => (n > 0 ? `この週の下書き ${n} 枠を確定` : "この週に下書きはありません");
+/** ★便 B の画面の便（相談役 12/21 夕の 5）: 月カレンダーで下書き 0 の時の帯の字（押せない形） */
+/** ★便 B の画面の便（相談役 12/21 夕の a）: 希望の採用が duplicate（その人のその日にシフトがもうある＝下書き・確認待ち・確定のどれでも）で断られた時の字。前は英字のまま出ていた */
+export const WISH_DUP_JA = "この日はもうシフトがあります（下書きか確定）。希望どおりにするには、シフト作成でその日の行の時間を直してください";
+export const PLAN_ALL_NONE = "この期間に下書きはありません";
 export const planAllConfirmOf = (p: PlanPeriod, m: number): string => `期間ぜんぶ（${md(p.from)} 〜 ${md(p.to)}）の下書き ${m} 枠を確定`;
 export const PLAN_CONFIRM_ALL_NOTE = "表示中の週のほかも含めて、期間の中の下書きを確定します。× はシフトなしのままです。";
 

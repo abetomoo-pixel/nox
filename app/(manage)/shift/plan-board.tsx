@@ -36,7 +36,7 @@ import {
 import {
   PLACE_WORD6, PLAN_CONFIRM_ALL_NOTE, PLAN_PRESET_WORD, PLAN_SUBMIT_WORD, PLAN_UNDO_MS, planAnchorOf, planCanStepOf, planCountSubOf, planCountTextOf,
   planDaysOf, planDefaultPeriodOf, planDraftsByDayOf, planEditableInModeOf, planEmptyWordOf, planHalfOf, planLoadRangeOf, planMonthDaysOf, planNormShortOf, planWishAskedOf, PLAN_WISH_MARK, PLAN_WISH_LEGEND, planSameWeekChangedOf, planSameWeekDraftsOf,
-  planDayW390Of, PLAN_ENTRY_VIEWS, type PlanEntryView, planWeekInPeriodOf, planWeekConfirmOpenOf, planAllConfirmOf, planPeriodErrOf, planPeriodFromSearchOf, planPeriodShortOf, planPeriodTextOf, planTimeLinesOf, planPlacedCountOf, planPresetOf, planShortDaysOf, planStepOf, planSubmitOf, planToneOf,
+  planDayW390Of, PLAN_ENTRY_VIEWS, type PlanEntryView, planWeekInPeriodOf, planWeekConfirmOpenOf, planAllConfirmOf, PLAN_ALL_NONE, planPeriodErrOf, planPeriodFromSearchOf, planPeriodShortOf, planPeriodTextOf, planTimeLinesOf, planPlacedCountOf, planPresetOf, planShortDaysOf, planStepOf, planSubmitOf, planToneOf,
   planUndoTextOf, planUndoableOf, planWeekRangeTextOf, planWishPeriodOf, type PlanPeriod, type PlanTone,
 } from "@/lib/nox/shift/plan-v6";
 import { planHoursOf, usePlanData } from "./plan-data";
@@ -58,7 +58,7 @@ function errJa(msg: string | undefined): string {
   if (m.includes("closed day")) return "定休日です";
   if (m.includes("unavailable")) return "出勤不可の登録がある日です（シフト作成の日の窓から、理由を書いて入れてください）";
   if (m.includes("confirmed day")) return "確定した日は外せません";
-  if (m.includes("marked rows")) return "相談のままの行があります。相談の行は［時刻を直す］から［出勤にする］か、外してください";
+  if (m.includes("marked rows")) return "相談のままの行があります。相談の行は、マスの時刻を押して［出勤にする］か、外してください"; // ★便 B の画面の便（相談役 12/21 夕の 3）: ［時刻を直す］のモードは無くなった＝マスの時刻を押す
   if (m.includes("cast pay")) return "給与を締めた期間の日です";
   if (m.includes("has punch")) return "出勤の打刻があるので外せません。終わりの時刻は直せます。"; // ★V（0356 の断り）
   if (m.includes("has attendance")) return "勤怠の記録（遅刻・欠勤の連絡など）があるので外せません。"; // ★V
@@ -575,7 +575,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       )}
 
       {canEdit && data && (
-        <div ref={barRef} className="nox-p6-bar" style={{ position: "sticky", ...(navH !== null ? { bottom: navH } : {}), zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 12px", marginTop: 12 }} data-plan-bar="1">
+        <div ref={barRef} className="nox-p6-bar" style={{ position: "sticky", ...(navH !== null ? { bottom: navH } : {}), zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 27px", margin: "12px -15px 0" /* ★便 B の画面の便（相談役 12/21 夕の 5）: 帯の地を箱の幅いっぱいに（箱の余白 15px の外まで・地は透けない var(--card)）＝送った行の字が左右からのぞかない */ }} data-plan-bar="1">
           {undo && (
             <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", margin: "0 0 8px" }} data-plan-undo="1" role="status">{/* ★12/19 14:25 の 2: ［↶ 戻す］は折らない・縮めない（左の文の方を折る） */}
               <span style={{ fontSize: 16, fontWeight: 700, flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}>{planUndoTextOf(castName(undo.castId), undo.date)}</span>
@@ -584,7 +584,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           )}
           <div style={{ maxWidth: 560, margin: "0 auto" }}>{/* ★便 C の s（相談役 12/19 17:45・Agoora の決め）: 確定は表示の週ごと（期間の字と期間ぜんぶのボタンは外した＝期間ぜんぶは窓の 2 つ目） */}
             {entryView === "cal" /* ★便 C の r の直し（相談役 12/21）: 月カレンダーの時は期間ぜんぶ（同じ確かめの窓） */
-              ? <button type="button" disabled={busy || confirmIds.length === 0} onClick={() => { setAskScope("all"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", whiteSpace: "normal", height: "auto", opacity: confirmIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="all" data-plan-confirm-n={confirmIds.length}>{planAllConfirmOf(period, confirmIds.length)}</button>
+              ? <button type="button" disabled={busy || confirmIds.length === 0} onClick={() => { setAskScope("all"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", whiteSpace: "normal", height: "auto", opacity: confirmIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="all" data-plan-confirm-n={confirmIds.length}>{confirmIds.length > 0 ? planAllConfirmOf(period, confirmIds.length) : PLAN_ALL_NONE}</button>
               : <button type="button" disabled={busy || weekIds.length === 0} onClick={() => { setAskScope("week"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", opacity: weekIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="week" data-plan-confirm-n={weekIds.length}>{planWeekConfirmOpenOf(weekIds.length)}</button>}
           </div>
         </div>

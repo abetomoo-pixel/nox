@@ -19,6 +19,7 @@ export function kioskErrJa(status: number, raw: string | undefined, purposeLabel
   if (/already processed/.test(m)) return "同じ発行がすでに処理されています（画面を再読込してください）";
   if (/bad target/.test(m)) return "この利用者は端末アカウントにできません（人のアカウントは端末にしない）";
   if (/bad purpose/.test(m)) return "用途は「打刻」か「レジ」です";
+  if (/device read failed/.test(m)) return KIOSK_READ_FAIL_TEXT; // ★便 B の画面の便（12/21 夕）: 無効化の頭の読みの失敗＝成功にしない
   if (/not found/.test(m)) return "端末が見つかりません（画面を再読込してください）";
   if (/device inactive/.test(m)) return "無効化した端末です（「再発行して有効化」を使ってください）";
   if (/forbidden|unauthenticated/.test(m) || status === 401 || status === 403) return "権限がありません（管理者のみ）";
@@ -29,6 +30,10 @@ export function kioskErrJa(status: number, raw: string | undefined, purposeLabel
 /** ★食い違い 124（束 L・12/3）: 無効化・削除は通ったが、端末アカウント（auth）のログインの止め・消去に失敗した時の字（赤）。成功の字の頭（「端末を無効化しました」など）で始めない＝画面は赤で出す */
 export const KIOSK_BAN_FAIL_TEXT = "端末は無効化しましたが、端末アカウントのログインを止められませんでした（この端末では打刻もレジもできません）。「ログインの止めをやり直す」を押してください";
 export const KIOSK_AUTH_DELETE_FAIL_TEXT = "端末は削除しましたが、端末アカウントを消せませんでした（ログインは止まっています）。消し直しは運営に連絡してください";
+/** ★便 B の画面の便（相談役 12/21 夕）: 無効化の頭で端末を読めなかった時（無効化していない・赤） */
+export const KIOSK_READ_FAIL_TEXT = "端末を読めなかったので、無効化していません。もう一度「無効化」を押してください";
+/** ★同: 「再発行して有効化」でログインの側が失敗した時の足し（有効にしていない＝前は有効のまま止まっていた） */
+export const KIOSK_REACTIVATE_KEPT_OFF = "端末は無効のままです（有効にしていません）。もう一度「再発行して有効化」を押してください";
 export const KIOSK_BAN_REDO_LABEL = "ログインの止めをやり直す";
 /** ★束 N1（12/3）: 認証情報の窓の案内の URL＝site 固定の 1 値（NEXT_PUBLIC_SITE_URL・無ければ今の origin）＋ /kiosk（本番＝https://noxapp.jp/kiosk） */
 export const kioskUrlOf = (fallbackOrigin: string): string => `${siteOriginOf(fallbackOrigin)}/kiosk`;

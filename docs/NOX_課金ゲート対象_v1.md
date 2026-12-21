@@ -485,6 +485,12 @@ kiosk_provision（新規 kiosk の追加＝拡大操作）
 
 （対象 248→**249**・除外は 338 のまま・全数 586→**587**（0356 は shift_remove の作り直し＝数を変えない・0351 ＋1）・live 実測＝billing locked の関数 **249**）
 
+### A46. 0357（1 本・便 B・2026-12-21 16:22:56 に CC が適用（相談役 12/21 13:58 の条件つきの合図・台本の検証 11 本が期待値）・規則A形でゲート内蔵）
+
+- 人数の行を会計で分ける: check_line_split
+
+（対象 249→**250**・除外は B(bk) +1 で 339・全数 587→**589**・live 実測＝billing locked の関数 **250**。作り直した 10 本は名前が変わらないので数は動かない）
+
 ## B. 除外（99本）
 
 ### B(a) 構造除外＝authenticated 実行不可（service/内部・28本）→ ゲート不要（B7 回避型(1)）
@@ -884,6 +890,12 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 - 日報の新規・リピートの「前の来店」を数える（日報の画面に入れる人と同じ判定・読むだけ・書かない）: daily_report_repeat_ids
 
 （当てた後：除外 337+1＝**338**。0352 で owner_transfer（A の 0175 v2）が消えるので、対象は −1・全数は 584 −1 +1＝**584**）
+
+### B(bk). 便 B の新設の除外（1本・0357・2026-12-21 16:22:56 に CC が適用・内部専用＝4 ロール revoke・grant なし＝課金ゲートは呼び出し元の公開 RPC が持つ）
+
+- 分けた行を時間の反映に合わせて写す（内部）: check_split_follow
+
+（除外 338+1＝**339**）
 
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /

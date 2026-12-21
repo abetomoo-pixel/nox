@@ -52,6 +52,7 @@ import { keptLineIdsOf } from "@/lib/nox/register/kept-lines"; // ★裁定314�
 import LineKeepButton from "@/components/nox/line-keep-button";
 import CustomerPickModal, { customerChipLabelOf, customerChipLineOf, type CustomerPickTarget, type PickedCustomer } from "@/components/nox/customer-pick-modal";
 import { PEOPLE_PAID_NOTE, peoplePaidNoteShownOf } from "@/lib/nox/register/people-note"; // ★門 8（相談役 12/12 19:20 の 1）
+import { MERGE_SPLIT_JA, SPLIT_DECIDE_LABEL, SPLIT_EVEN_LABEL, SPLIT_LABEL, SPLIT_TITLE, SPLIT_TOTAL_NOTE, mergeHasSplitOf, splitCountsOf, splitErrJaOf, splitEvenOf, splitFamilyOf, splitGuardJaOf, splitPartsOf, splitRestOf, splitShownOf, splitStepOf, splitTotalChangeOf, splitTotalOf } from "@/lib/nox/register/line-split"; // ★便 B の画面の便（相談役 12/21 夕・0357）: 人数の行を会計で分ける窓
 import OpenNominateStep from "@/components/nox/open-nominate-step"; // ★裁定591（N-3）: 開卓のお客様の窓の 2 段目＝指名のキャスト
 import { OPEN_NOM_FAIL_NOTE, initialOpenNomsOf, openNomPayloadOf, openNomSummaryOf, openNominateShownOf, tantouOf, type OpenNom } from "@/lib/nox/register/open-nominate"; // ★裁定591（N-3）
 import { customerChipVisibleOf, groupLines, recentProductIdsOf } from "@/lib/nox/register/line-groups"; // ★便 GV-C C-4（370 追補1） // ★裁定368／370（GV-19・21・便 GV-A）: お客様を選ぶ共通モーダル・商品行の「お客様」チップ // ★裁定314（便 X-8-10）: ボトル明細の「キープ」
@@ -214,6 +215,9 @@ type Line = {
   //     「ボタンは出るのに RPC が not exempt product で弾く」ズレを構造的に作らない。
   //   ★キー無し（0070 以前に打たれた行）は false 相当＝按分経路（DB 側の coalesce と同じ）。
   back_snapshot: { back_exempt?: boolean } | null;
+  // ★便 B の画面の便（0357）: 分けた元の行（null＝元の行か分けていない行）・途中で帰った方へ写した元（写した行は分けない）
+  split_src_line_id?: string | null;
+  leave_src_line_id?: string | null;
 };
 // キャストドリンク（mig0066/0067）: 明細行に紐づく確定済み claim（status='approved' のみ引く）
 type ExtRow = { id: string; mode: string; seq: number; status: string; unit_price: number; rule_id: string | null; ext_min: number; started_at: string; line_id: string | null; vip_line_id: string | null }; // ★束 E-3（U1）
@@ -291,6 +295,7 @@ function referralErrJa(msg: string | undefined): string {
 // ★束 E-3（U1）: 延長の回の取消（check_ext_cancel）・訂正（check_ext_correct）の断り
 function extErrJa(msg: string | undefined): string {
   const m = msg ?? "";
+  { const s = splitGuardJaOf(m); if (s) return s; } // ★便 B の画面の便（0357）: split copied
   if (m.includes("group paid")) return "この回は、途中でお帰りの方が支払い済みの分があるため直せません";
   if (m.includes("has payments")) return "入金のあった会計の回は直せません（訂正は取消から）";
   if (m.includes("already cancelled")) return "この回はもう取り消されています";
@@ -327,6 +332,7 @@ function apErrJa(msg: string | undefined): string {
 // B4（mig0052）check_time_charge_apply エラーの日本語化（握り潰さない＝裁定準拠）
 function timeErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
+  { const s = splitGuardJaOf(msg); if (s) return s; } // ★便 B の画面の便（0357）: split exceeds people・split copied
   if (msg.includes("has payments")) return "入金後は時間料金を反映できません（訂正は取消から）";
   { const y = leaveYErrJa(msg); if (y && !msg.includes("has payments")) return y; } // ★案 Y（12/9）: 'below prepaid'
   if (msg.includes("leave copied")) return LEAVE_COPIED_JA; // ★束 E-2（0283・頼み 2-b）
@@ -343,6 +349,7 @@ function timeErrJa(msg: string | undefined): string {
 // B1/B2（mig0053）席操作エラーの日本語化（握り潰さない）
 function seatErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
+  { const s = splitGuardJaOf(msg); if (s) return s; } // ★便 B の画面の便（0357）: split line
   if (msg.includes("seat occupied")) return "その席は使用中です";
   if (msg.includes("home seat")) return "主席は解除できません（席移動を使ってください）";
   if (msg.includes("not open")) return "締められています";
@@ -636,6 +643,8 @@ export default function RegisterBoard({
   const [startFix, setStartFix] = useState<{ time: string; busy: boolean; msg: string | null } | null>(null);
   const [joinAsk, setJoinAsk] = useState<number | null>(null);
   const [qtyFix, setQtyFix] = useState<{ id: string; name: string; qty: number; busy: boolean; msg: string | null } | null>(null);
+  // ★便 B の画面の便（相談役 12/21 夕・0357）: 人数の行を会計で分ける窓（id＝元の行・want＝合わせて N 名・counts＝会計ごとの人数・change＝合計が変わる時の前と後）
+  const [splitWin, setSplitWin] = useState<{ id: string; name: string; src: string; want: number; counts: Record<string, number>; busy: boolean; msg: string | null; change: { before: number; after: number } | null } | null>(null);
   const [endEdit, setEndEdit] = useState<{ time: string; busy: boolean; msg: string | null } | null>(null);
   const [stay, setStay] = useState<{ leaveId: string | null; hm: string; n: number; max: number; until: string; busy: boolean; msg: string | null } | null>(null);
   const [peopleMsg, setPeopleMsgRaw] = useState<string | null>(null);
@@ -975,7 +984,7 @@ export default function RegisterBoard({
     supabase.from("checks").select("*").eq("id", checkId).single(),
     /* ls */ supabase
       // back_snapshot＝キャストドリンク判定の凍結値（mig0070）。中身は back_exempt だけを見る。
-      .from("check_lines").select((mig0210On() ? "id, kind, pay_group, name_snapshot, unit_price_snapshot, qty, line_total, back_snapshot, time_auto, fee_kind, cast_id, block_no, tax_category, customer_id, product_id, created_at, all_in" : "id, kind, pay_group, name_snapshot, unit_price_snapshot, qty, line_total, back_snapshot, time_auto, fee_kind, cast_id, block_no, tax_category, customer_id, product_id, created_at") as "id, kind, pay_group, name_snapshot, unit_price_snapshot, qty, line_total, back_snapshot, time_auto, fee_kind, cast_id, block_no, tax_category, customer_id, product_id, created_at") // ★0153: 注文者（同じ取得に同乗）・★0210: 税・サ込みの行（請求の鏡に渡す）
+      .from("check_lines").select((mig0210On() ? "id, kind, pay_group, name_snapshot, unit_price_snapshot, qty, line_total, back_snapshot, time_auto, fee_kind, cast_id, block_no, tax_category, customer_id, product_id, created_at, all_in, split_src_line_id, leave_src_line_id" : "id, kind, pay_group, name_snapshot, unit_price_snapshot, qty, line_total, back_snapshot, time_auto, fee_kind, cast_id, block_no, tax_category, customer_id, product_id, created_at") as "id, kind, pay_group, name_snapshot, unit_price_snapshot, qty, line_total, back_snapshot, time_auto, fee_kind, cast_id, block_no, tax_category, customer_id, product_id, created_at") // ★0153: 注文者（同じ取得に同乗）・★0210: 税・サ込みの行（請求の鏡に渡す）
       .eq("check_id", checkId).order("sort_order"),
     // キャストドリンク: 確定済み（approved）の claim だけを引く。void/rejected は行に紐づけない。
     /* dcs */ supabase
@@ -1252,6 +1261,7 @@ export default function RegisterBoard({
     });
     setMergeBusy(false);
     if (error) {
+      if (error.message.includes("merge_conflict:pay_group") && mergeHasSplitOf(lines)) { setMergeErr(MERGE_SPLIT_JA); return; } // ★便 B の画面の便（相談役 12/21 13:55 のイ）: 分けた行のある伝票＝窓で戻す字
       setMergeErr(c3ErrJa( // ★169（12/8）: 失敗は合算の窓の中に出す（字の写しは前と同じ c3ErrJa を通す）
         // ★C③-20 追随: 写像にない想定外エラー（unique 違反等の生文言）は汎用文言で包む＝生文言は残す（隠さない）
         error.message.includes("off duty") ? offDutyJa() // ★0190（裁定436 ①a）: check_merge の打刻ゲート ★束 E-2（食い違い 159）
@@ -1493,14 +1503,14 @@ export default function RegisterBoard({
     if (error) {
       const m = error.message ?? "";
       setClaimMsg(
-        m.includes("bad group") ? "会計グループは A〜F です"
+        splitGuardJaOf(m) ?? (m.includes("bad group") ? "会計グループは A〜F です"
           : m.includes("time line") ? "時間料金の行は会計Aから動かせません"
           : m.includes("group paid") ? SET_GROUP_PAID_JA // ★0281（相談役 12/8）: 入金のあった会計との間の付け替えの断り（英字のまま出さない）
           : m.includes("has payments") ? "入金後は付け替えできません（訂正は取消から）"
           : m.includes("not open") ? "この伝票は締められています"
           : isBillingLocked(m) ? BILLING_LOCKED_MSG
           : m.includes("off duty") ? offDutyJa() // ★0190（裁定436 ①a）: check_line_set_group の打刻ゲート ★束 E-2（食い違い 159）
-          : m.includes("forbidden") ? "権限がありません" : m);
+          : m.includes("forbidden") ? "権限がありません" : m));
       return;
     }
     await loadCheck(check.id);
@@ -1866,12 +1876,12 @@ export default function RegisterBoard({
     if (error) {
       const m = error.message ?? "";
       setPeopleMsg(
-        m.includes("bad people") ? "人数は1以上で指定してください"
+        splitGuardJaOf(m) ?? (m.includes("bad people") ? "人数は1以上で指定してください"
           : m.includes("has payments") ? PEOPLE_PAID_NOTE /* ★門 8: 押せない時の訳と同じ字 */
           : m.includes("not open") ? "この伝票は締められています"
           : isBillingLocked(m) ? BILLING_LOCKED_MSG
           : m.includes("off duty") ? offDutyJa() // ★0190（裁定436 ①a）: check_set_people の打刻ゲート ★束 E-2（食い違い 159）: 打刻しない店は窓の案内
-          : m.includes("forbidden") ? "権限がありません" : m);
+          : m.includes("forbidden") ? "権限がありません" : m));
       return;
     }
     autoTimeKeyRef.current = null; // 会計タブ再入場で時間料金を現人数へ再反映（0090 設計の app 側前提）
@@ -2745,6 +2755,63 @@ export default function RegisterBoard({
                 <button type="button" data-join-add="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 16px" }} disabled={peopleBusy} onClick={() => void run(true)}>{JOIN_ASK_ADD}（{yen(check.set_fee * joinAsk)}）</button>
                 <button type="button" data-join-only="1" style={{ ...t.btnSecondary48 }} disabled={peopleBusy} onClick={() => void run(false)}>{JOIN_ASK_ONLY}</button>
                 <button type="button" style={{ ...btnLight }} disabled={peopleBusy} onClick={() => setJoinAsk(null)}>やめる</button>
+              </div>
+            </div>
+          </Modal>
+        );
+      })()}
+      {check && splitWin && (() => { /* ★便 B の画面の便（相談役 12/21 夕・0357）: 人数の行を会計で分ける窓＝会計ごとに［−］［＋］・合わせて N 名・残り 0 の時だけ［決める］・合計が変わる時は前と後の額を赤で先に出す */
+        const groups = Array.from(new Set([...groupChoices, ...Object.keys(splitWin.counts)])).sort();
+        const rest = splitRestOf(splitWin.want, splitWin.counts);
+        async function decide() {
+          if (!check || !splitWin || splitWin.busy || rest !== 0) return;
+          if (dayBlocked()) return;
+          if (!(await tb.flush())) return;
+          const accept = !!splitWin.change;
+          setSplitWin({ ...splitWin, busy: true, msg: null });
+          const { error } = await supabase.rpc("check_line_split", { p_line_id: splitWin.id, p_parts: splitPartsOf(splitWin.counts), p_accept_change: accept });
+          if (error) {
+            const ch = splitTotalChangeOf(error.message);
+            if (ch && !accept) { setSplitWin({ ...splitWin, busy: false, msg: null, change: ch }); return; } // 合計が変わる＝前と後を赤で出してから［決める］
+            setSplitWin({ ...splitWin, busy: false, change: null, msg: splitErrJaOf(error.message) ?? (error.message.includes("off duty") ? offDutyJa() : rpcErrJaCommon(error.message)) });
+            return;
+          }
+          setSplitWin(null); autoTimeKeyRef.current = null; await loadCheck(check.id);
+        }
+        const set = (counts: Record<string, number>) => setSplitWin({ ...splitWin, counts, change: null, msg: null }); // 数を変えたら前の額の確かめは消す（もう一度［決める］で読み直す）
+        return (
+          <Modal onClose={() => { if (!splitWin.busy) setSplitWin(null); }} maxWidth={440}>
+            <div data-split-modal="1">
+              <h3 style={{ ...t.cardTitle, marginTop: 0 }}>{SPLIT_TITLE}</h3>
+              <p style={{ fontSize: 14, margin: "0 0 4px" }}>{splitWin.name}</p>
+              <p style={{ fontSize: 16, fontWeight: 800, margin: "0 0 10px" }} data-split-want={splitWin.want}>合わせて {splitWin.want} 名</p>
+              <div style={{ display: "grid", gap: 8 }} data-split-rows="1">
+                {groups.map((g) => { const n = splitWin.counts[g] ?? 0; return (
+                  <div key={g} style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }} data-split-row={g}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 700 }}><span className="nox-grpdot" aria-hidden="true" style={{ background: t.payGroupColorOf(g) }} />会計{g}{g === splitWin.src ? <span style={{ fontSize: 14, color: "var(--sub)", fontWeight: 400 }}>（元）</span> : null}</span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <button type="button" style={{ ...btnLight, minWidth: 44, minHeight: 44, fontWeight: 800, justifyContent: "center" }} disabled={splitWin.busy || n <= (g === splitWin.src ? 1 : 0)} onClick={() => set(splitStepOf(splitWin.counts, g, -1, splitWin.src))} aria-label={`会計${g}を 1 名減らす`} data-split-minus={g}>−</button>
+                      <span className="num" style={{ fontSize: 18, fontWeight: 800, minWidth: 40, textAlign: "center" }} data-split-n={g}>{n}名</span>
+                      <button type="button" style={{ ...btnLight, minWidth: 44, minHeight: 44, fontWeight: 800, justifyContent: "center" }} disabled={splitWin.busy || rest <= 0} onClick={() => set(splitStepOf(splitWin.counts, g, 1, splitWin.src))} aria-label={`会計${g}を 1 名増やす`} data-split-plus={g}>＋</button>
+                    </span>
+                  </div>
+                ); })}
+              </div>
+              <button type="button" style={{ ...btnLight, width: "100%", minHeight: 44, fontSize: 16, marginTop: 8, justifyContent: "center" }} disabled={splitWin.busy || groups.length >= 6} data-split-addgroup="1"
+                onClick={() => addSplitGroup((g) => setSplitWin((w) => (w ? { ...w, counts: { ...w.counts, [g]: w.counts[g] ?? 0 }, change: null } : w)))}>＋会計を足す</button>
+              <p style={{ fontSize: 16, fontWeight: 800, margin: "10px 0 0", color: rest === 0 ? "var(--ok)" : "var(--bad)" }} data-split-rest={rest}>{rest === 0 ? "残り 0 名（決められます）" : rest > 0 ? `残り ${rest} 名（どこかの会計に入れてください）` : `${-rest} 名多すぎます`}</p>
+              <button type="button" style={{ ...btnLight, width: "100%", minHeight: 44, fontSize: 16, marginTop: 8, justifyContent: "center" }} disabled={splitWin.busy} data-split-even="1"
+                onClick={() => set(splitEvenOf(splitWin.want, groups, splitWin.src))}>{SPLIT_EVEN_LABEL}</button>
+              {splitWin.change && (
+                <div data-split-change="1" style={{ border: "1.5px solid var(--bad)", borderRadius: 10, padding: "10px 12px", marginTop: 10, color: "var(--bad)" }}>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>{SPLIT_TOTAL_NOTE}</p>
+                  <p style={{ margin: "6px 0 0", fontSize: 16 }} className="num">前 <b data-split-before={splitWin.change.before}>{yen(splitWin.change.before)}</b> → 後 <b data-split-after={splitWin.change.after}>{yen(splitWin.change.after)}</b></p>
+                </div>
+              )}
+              {splitWin.msg && <div data-split-msg="1"><Message kind="error" style={{ margin: "8px 0 0" }}>{splitWin.msg}</Message></div>}
+              <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12 }}>
+                <button type="button" data-split-decide="1" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px" }} disabled={splitWin.busy || rest !== 0} onClick={() => void decide()}>{SPLIT_DECIDE_LABEL}</button>
+                <button type="button" style={{ ...t.btnSecondary48 }} disabled={splitWin.busy} onClick={() => setSplitWin(null)}>やめる</button>
               </div>
             </div>
           </Modal>
@@ -4682,7 +4749,7 @@ export default function RegisterBoard({
                     {/* E8-1 ⑦ → E8-1b F5: バッジタップで付け替え（mig0091・time_auto/discount/入金後は非活性） */}
                     <td className="g" style={{ padding: 6 }}>
                       {splitOn && (
-                        l.time_auto || isDisc || lineGate(l.pay_group) || check?.status !== "open" || orderOnly ? ( /* ★0231（相談役 11/27 12:10）: 段階 1 は付け替えない（印だけ） */
+                        l.time_auto || isDisc || lineGate(l.pay_group) || !!l.split_src_line_id /* ★0357: 分けた行は窓で直す（split line） */ || check?.status !== "open" || orderOnly ? ( /* ★0231（相談役 11/27 12:10）: 段階 1 は付け替えない（印だけ） */
                           <span className="nox-grptag" style={{ ...t.tag, fontSize: 14, ...t.payGroupTagStyleOf(l.pay_group), fontWeight: 800 }}
                             title={l.time_auto ? "時間料金は会計Aから動かせません" : ""}>
                             {l.pay_group}{/* ★S: 動かせない行は色の札に字だけ（▾ なし） */}
@@ -4700,9 +4767,12 @@ export default function RegisterBoard({
                     </td>
                     <td className="nm" style={{ padding: 6, color: isDisc ? "var(--bad)" : "var(--ink)" }}>
                       {l.fee_kind === "vip_charge" ? vipLineLabelOf(l.name_snapshot) : l.name_snapshot}
-                      {mig0283On() && check.status === "open" && !orderOnly && !lineGate(l.pay_group) && lineQtyFixableOf(l, check as unknown as { set_unit?: string | null; ext_unit?: string | null; time_per: string; vip_charge_unit?: string | null; vip_ext_snap?: { unit?: string | null } | null }, mig0286On() /* ★0286: VIP の行も */) && (
+                      {mig0283On() && check.status === "open" && !orderOnly && !lineGate(l.pay_group) && lineQtyFixableOf(l, check as unknown as { set_unit?: string | null; ext_unit?: string | null; time_per: string; vip_charge_unit?: string | null; vip_ext_snap?: { unit?: string | null } | null }, mig0286On() /* ★0286: VIP の行も */) && splitFamilyOf(l.id, lines).members.length <= 1 /* ★便 B の画面の便（0357）: 分けた家族の行は人数を直さない（分ける窓で直す＝split line） */ && (
                         <button type="button" data-line-qty={l.id} style={{ ...btnLight, padding: "0 6px", fontSize: 14, marginLeft: 6 }} onClick={() => setQtyFix({ id: l.id, name: l.name_snapshot, qty: l.qty, busy: false, msg: null })}>{LINE_QTY_LABEL}</button>
-                      )}{/* ★束 E-2（0283・12/8 の人数の決め）: セットの行と延長の行の「人数を直す」 */}{/* ★便 X13-G W-14 ④: 明細の語＝VIP 料金 ★332: 延長 1 回あたりの行は「VIP 料金（延長）」（自動延長は #n つき） */}
+                      )}
+                      {check.status === "open" && !orderOnly && !lineGate(l.pay_group) && (() => { const fam = splitFamilyOf(l.id, lines); const root = fam.root; if (!root || !splitShownOf(l, lineQtyFixableOf(root, check as unknown as { set_unit?: string | null; ext_unit?: string | null; time_per: string; vip_charge_unit?: string | null; vip_ext_snap?: { unit?: string | null } | null }, mig0286On()), fam.members)) return null; return (
+                        <button type="button" data-line-split={l.id} style={{ ...btnLight, padding: "0 6px", fontSize: 14, marginLeft: 6 }} onClick={() => setSplitWin({ id: root.id, name: root.name_snapshot, src: root.pay_group || "A", want: splitTotalOf(splitCountsOf(fam.members)), counts: splitCountsOf(fam.members), busy: false, msg: null, change: null })}>{SPLIT_LABEL}</button>
+                      ); })()}{/* ★便 B の画面の便（相談役 12/21 夕・0357）: 人数の行（元の行と分けた行）から開く */}{/* ★束 E-2（0283・12/8 の人数の決め）: セットの行と延長の行の「人数を直す」 */}{/* ★便 X13-G W-14 ④: 明細の語＝VIP 料金 ★332: 延長 1 回あたりの行は「VIP 料金（延長）」（自動延長は #n つき） */}
                       {/* R-2a-1: 指名料行は**対象キャスト名を併記**＝同じキャストに2行あるのか、
                           別々のキャストに1行ずつなのかを明細だけで判別できるようにする（表示のみ）。
                           ★同伴料行（fee_kind='dohan'）は cast_id=null で名前を出せない＝R-2b で紐づける。 */}

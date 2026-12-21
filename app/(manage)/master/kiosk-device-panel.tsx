@@ -26,7 +26,7 @@ import Modal from "@/components/ui/modal";
 
 import { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { useIsDemo } from "@/lib/nox/demo/context"; // ★便 M3 M-28 ③
-import { kioskErrJa, kioskDeviceLimit, kioskUrlOf, kioskCopyTextOf, KIOSK_BAN_FAIL_TEXT, KIOSK_AUTH_DELETE_FAIL_TEXT, KIOSK_BAN_REDO_LABEL } from "@/lib/nox/kiosk/device-errors"; // ★便 M3 M-29 ③: 英語の生文を日本語に // ★0190: 上限は kioskDeviceLimit()（3 台 → ★0271 で 5 台）
+import { kioskErrJa, kioskDeviceLimit, kioskUrlOf, kioskCopyTextOf, KIOSK_BAN_FAIL_TEXT, KIOSK_REACTIVATE_KEPT_OFF, KIOSK_AUTH_DELETE_FAIL_TEXT, KIOSK_BAN_REDO_LABEL } from "@/lib/nox/kiosk/device-errors"; // ★便 M3 M-29 ③: 英語の生文を日本語に // ★0190: 上限は kioskDeviceLimit()（3 台 → ★0271 で 5 台）
 import OnOffSeg from "@/components/ui/on-off"; // ★下書き 12/8（食い違い 34）: この端末で使う機能の 5 つのスイッチ
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★下書き 12/8（食い違い 34）
 import { KIOSK_FEATURES_ALL, KIOSK_FEATURE_LABEL, kioskFeaturesPatchOf, kioskFeaturesStateOf, KIOSK_FEATURES_SAVED_MSG, type KioskFeature } from "@/lib/nox/rules-0175/kiosk"; // ★下書き 12/8（食い違い 34）
@@ -191,7 +191,7 @@ export default function KioskDevicePanel({ stores }: { stores: Store[] }) {
     try {
       const res = await fetch("/api/kiosk/provision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reactivate", deviceId: d.id }) });
       const j = await res.json();
-      if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[d.purpose] ?? d.purpose)); return; }
+      if (!res.ok) { setMsg(kioskErrJa(res.status, j.error, PURPOSE_LABEL[d.purpose] ?? d.purpose) + (j.reactivated === false ? "。" + KIOSK_REACTIVATE_KEPT_OFF : "")); await reload(); return; } // ★便 B の画面の便（12/21 夕）: ログインの側が失敗したら有効にしない＝赤で知らせる
       setIssued({ ...(j as ProvisionResult), purpose: d.purpose === "register" ? "register" : "punch" }); setCopied(false);
       setMsg("端末を有効化しました。新しいパスワードは、有効化の直後の窓にだけ表示されます。閉じた後は表示できません");
       await reload();

@@ -1,5 +1,6 @@
 // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・相談役 12/8 17:45 の件）: 卓の時刻の直し・先の時刻の帰る・終わりの予定・居続けた分・人数の窓の、DB を知らない純関数と字。
 //   権威はサーバ（check_set_started_at・check_leave_share／record・check_set_end_at・check_overstay_add／settle・check_people_join・check_line_set_qty）。ここは窓に出す目安と字だけ。
+import { splitGuardJaOf } from "@/lib/nox/register/line-split"; // ★便 B の画面の便（0357）: 柵の 4 語を先に
 
 export const STARTED_AT_FIX_LABEL = "直す";
 export const STARTED_AT_PREPAY_NOTE = "先払いの後は開始の時刻を直せません（訂正は取消から）"; // ★門 10（1-a・相談役 12/12 23:40 の字）: 入金が先払いだけの時の断りの字
@@ -157,6 +158,7 @@ export function removeBlockedByCopyOf(line: { id: string; block_no?: number | nu
 /** 断りの字（E-2 の関数） */
 export function e2ErrJa(msg: string | undefined): string | null {
   const m = msg ?? "";
+  { const s = splitGuardJaOf(m); if (s) return s; } // ★便 B の画面の便（0357）
   if (m.includes("leave copied")) return LEAVE_COPIED_JA;
   if (m.includes("below prepaid")) return "先にいただいた額より会計が下がるため、この操作はできません（訂正は取消から）"; // ★案 Y（12/9）（決め 11）＝leave-y.ts の LEAVE_Y_BELOW_PREPAID_JA と同じ字
   if (m.includes("has leave share")) return "途中でお帰りの方の分を入金の会計に分けた伝票は、着席の時刻を直せません";

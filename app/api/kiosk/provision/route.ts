@@ -16,7 +16,7 @@
 //   この route が admin で読んで返す唯一の管理用読み口。master のキオスク管理セクションが使う）。
 // ★0190（裁定436 ①b／便 K ⑦ M-29 ⑤・2026-10-30）:
 //   GET は device_fp を生では返さず bound（boolean）＋bound_at／bound_ua を返す（端末の固定の列・解除は kiosk_device_unbind を panel が直接呼ぶ）。
-//   reactivate: kiosk_reactivate RPC（owner・無効の端末だけ・上限 5 台＝★0271）→ 同じ updateUserById で unban＋新 PW＝reissue と同じ形で 1 回だけ返す（deactivate の ban の鏡像）。
+//   reactivate: ★便 B の画面の便（12/21 夕）で順を替えた＝先に updateUserById で unban＋新 PW → 済んでから kiosk_reactivate RPC（owner・無効の端末だけ・上限 5 台＝★0271）。RPC が断ったら ban を戻す。reissue と同じ形で 1 回だけ返す。
 //   delete: kiosk_delete RPC（owner・無効の端末だけ・kiosk_sessions を先に消す・audit）→ admin.deleteUser（失敗は warn で返す＝行は消えているので再実行は不要・孤児はログ）。
 import { NextResponse } from "next/server";
 import { randomInt } from "node:crypto";
@@ -24,6 +24,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mig0194On } from "@/lib/nox/rules-0175/flag"; // ★0194（裁定444 ①）: 店長（自店）にも端末の発行・削除
 
+import { deactivateFlow, reactivateFlow, reissueFlow, type DeviceRow, type FlowDeps } from "@/lib/nox/kiosk/device-flow"; // ★便 B の画面の便（12/21 夕）
 import { demoGuardErr } from "@/lib/nox/demo/guard"; // ★N7-1（裁定273-6）: デモ org は 403
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -98,79 +99,22 @@ export async function POST(req: Request) {
   try {
     const admin = createAdminClient();
 
-    // ── deactivate 分岐 ──
-    if (body.action === "deactivate") {
+    // ★便 B の画面の便（相談役 12/21 夕）: 無効化・再発行・再発行して有効化の流れは lib/nox/kiosk/device-flow.ts（auth と DB の呼び出しを差し替えて検査する）
+    if (body.action === "deactivate" || body.action === "reissue" || body.action === "reactivate") {
       const deviceId = body.deviceId;
       if (typeof deviceId !== "string" || !UUID_RE.test(deviceId))
         return NextResponse.json({ error: "deviceId required (uuid)" }, { status: 400 });
-      // auth_user_id を先引き（RPC 成功後に ban する対象）
-      const { data: dev } = await admin
-        .from("kiosk_devices")
-        .select("auth_user_id")
-        .eq("id", deviceId)
-        .eq("org_id", g.orgId)
-        .single();
-      const { error: eRpc } = await g.supabase.rpc("kiosk_deactivate", { p_device_id: deviceId });
-      if (eRpc) {
-        const m = eRpc.message;
-        const status = m.includes("forbidden") ? 403 : m.includes("not found") ? 404 : 500;
-        return NextResponse.json({ error: m }, { status });
-      }
-      // auth 側 ban（≈100年）。失敗しても kiosk_devices.is_active=false が真の防御＝再実行で ban リトライ可。
-      if (dev?.auth_user_id) {
-        const { error: eBan } = await admin.auth.admin.updateUserById(dev.auth_user_id as string, {
-          ban_duration: "876000h",
-        });
-        if (eBan) {
-          console.error(`[kiosk/provision] deactivate: auth ban 失敗（device は無効化済み・再実行でリトライ可） auth_user_id=${dev.auth_user_id} error=${eBan.message}`);
-          return NextResponse.json({ deactivated: true, auth_banned: false, warn: `auth ban failed: ${eBan.message}` });
-        }
-      }
-      return NextResponse.json({ deactivated: true, auth_banned: true });
-    }
-
-    // ── reissue 分岐（★便 M3 M-29 ②: 認証情報を再発行＝旧い PW は即時無効・新しい PW を 1 回だけ返す。auth 層のみ＝kiosk_devices は不変・監査は Supabase auth ログ）──
-    if (body.action === "reissue") {
-      const deviceId = body.deviceId;
-      if (typeof deviceId !== "string" || !UUID_RE.test(deviceId))
-        return NextResponse.json({ error: "deviceId required (uuid)" }, { status: 400 });
-      const { data: dev } = await admin.from("kiosk_devices").select("auth_user_id, is_active, store_id").eq("id", deviceId).eq("org_id", g.orgId).single();
-      if (g.managerStoreId && dev && dev.store_id !== g.managerStoreId) return NextResponse.json({ error: "forbidden" }, { status: 403 }); // ★0194: 店長は自店の端末だけ（RPC を通らない分岐）
-      if (!dev?.auth_user_id) return NextResponse.json({ error: "not found" }, { status: 404 });
-      if (!dev.is_active) return NextResponse.json({ error: "device inactive" }, { status: 409 });
-      const password = genPassword();
-      const { data: au, error: eUp } = await admin.auth.admin.updateUserById(dev.auth_user_id as string, { password });
-      if (eUp) return NextResponse.json({ error: `auth update failed: ${eUp.message}` }, { status: 500 });
-      // ★#121（食い違い 121・決めの問い 121-1／121-2＝はい）: 端末アカウントのログインは、パスワードを替えた時に切れる（本番の読み 11/29）＝残るのは PIN で開いたままの操作担当と、監査が無い事。
-      //   kiosk_reissue_revoke（押した人のログインで呼ぶ＝役・自店・デモの柵は関数の中にも）＝kiosk_sessions（操作担当）を終える・監査「端末の認証情報を再発行」。ログインの仕組み（auth）には触らない。
-      //   発行済みのアクセストークンは期限（本番 1,440 分）まで残る＝閉じない（121-1）＝すぐ止めるのは「無効化」（確かめの文で知らせる）
-      const { data: rv, error: eRv } = await g.supabase.rpc("kiosk_reissue_revoke", { p_device_id: deviceId });
-      if (eRv) return NextResponse.json({ device_id: deviceId, login_email: au.user?.email ?? "", initial_password: password, reissued: true, operator_closed: false, warn: `operator close failed: ${eRv.message}` });
-      return NextResponse.json({ device_id: deviceId, login_email: au.user?.email ?? "", initial_password: password, reissued: true, operator_closed: true, closed: rv ?? null });
-    }
-
-    // ── reactivate 分岐（★0190 M-29 ⑤: 無効化した端末を「再発行して有効化」＝kiosk_reactivate（is_active=true・上限 5 台＝★0271・audit）→ auth は unban＋新 PW を同じ updateUserById で。
-    //    レスポンスは reissue と同じ形（reissued:true）＝panel は同じ 1 回だけのモーダルを出す）──
-    if (body.action === "reactivate") {
-      const deviceId = body.deviceId;
-      if (typeof deviceId !== "string" || !UUID_RE.test(deviceId))
-        return NextResponse.json({ error: "deviceId required (uuid)" }, { status: 400 });
-      const { data: dev } = await admin.from("kiosk_devices").select("auth_user_id, is_active").eq("id", deviceId).eq("org_id", g.orgId).single();
-      if (!dev?.auth_user_id) return NextResponse.json({ error: "not found" }, { status: 404 });
-      const { error: eRpc } = await g.supabase.rpc("kiosk_reactivate", { p_device_id: deviceId });
-      if (eRpc) {
-        const m = eRpc.message;
-        const status = m.includes("forbidden") ? 403 : m.includes("not found") ? 404 : m.includes("already active") ? 409 : m.includes("device limit") ? 409 : m.includes("billing locked") ? 423 : 500;
-        return NextResponse.json({ error: m }, { status });
-      }
-      // auth 側: deactivate の ban（876000h）を解いて新しい PW（旧 PW は無効化時に ban 済み＝生きていても使えない）。失敗＝is_active は true に戻っているので再実行（reissue）で PW だけ出し直せる
-      const password = genPassword();
-      const { data: au, error: eUp } = await admin.auth.admin.updateUserById(dev.auth_user_id as string, { ban_duration: "none", password });
-      if (eUp) {
-        console.error(`[kiosk/provision] reactivate: auth unban／PW 更新失敗（device は有効化済み・「認証情報を再発行」でリトライ可） auth_user_id=${dev.auth_user_id} error=${eUp.message}`);
-        return NextResponse.json({ error: `auth update failed: ${eUp.message}` }, { status: 500 });
-      }
-      return NextResponse.json({ device_id: deviceId, login_email: au.user?.email ?? "", initial_password: password, reissued: true, reactivated: true });
+      const deps: FlowDeps = {
+        readDevice: async (id) => {
+          const r = await admin.from("kiosk_devices").select("auth_user_id, is_active, store_id").eq("id", id).eq("org_id", g.orgId).maybeSingle();
+          return { data: (r.data as DeviceRow | null) ?? null, error: r.error ? { message: r.error.message } : null };
+        },
+        rpc: async (name, args) => { const r = await g.supabase.rpc(name, args); return { data: r.data ?? null, error: r.error ? { message: r.error.message } : null }; },
+        authUpdate: async (uid, attrs) => { const r = await admin.auth.admin.updateUserById(uid, attrs); return { data: r.data ? { user: r.data.user ? { email: r.data.user.email ?? null } : null } : null, error: r.error ? { message: r.error.message } : null }; },
+        genPassword, managerStoreId: g.managerStoreId, log: (line) => console.error(line),
+      };
+      const out = body.action === "deactivate" ? await deactivateFlow(deps, deviceId) : body.action === "reissue" ? await reissueFlow(deps, deviceId) : await reactivateFlow(deps, deviceId);
+      return NextResponse.json(out.body, { status: out.status });
     }
 
     // ── delete 分岐（★0190 M-29 ⑤: 無効化済みの端末を削除＝kiosk_delete（kiosk_sessions→kiosk_devices・audit 'kiosk_delete'）→ auth user を deleteUser。
