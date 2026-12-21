@@ -146,7 +146,7 @@ export default function PendingCard({ storeId, role, registerLinkShown = true }:
           {data.wishes.map((w) => (
             <li key={w.key} className="nox-pending-row" data-pending-wish={w.key}>
               <span className="nox-pending-l1"><span className="nox-stpill" style={{ marginRight: 6 }}>シフト希望</span>{w.label}</span>
-              <span className="nox-pending-l2"><span className="num">{w.n} 件</span><Link href={w.href} className="nox-link" style={{ fontSize: 12 }}>③シフト配置で確認 ›</Link></span>
+              <span className="nox-pending-l2"><span className="num">{w.n} 件</span><Link href={w.href} className="nox-link" style={{ fontSize: 12 }}>提出一覧で確認 ›</Link>{/* ★シフトの便 3（相談役 12/21 夜の 3）: 承認待ちは提出一覧のタブ（行き先は tabs.ts が ?at=wait を読み替える） */}</span>
             </li>
           ))}
           {data.proposals.map((p) => (

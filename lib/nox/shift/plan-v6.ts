@@ -72,7 +72,10 @@ export const planWeekRangeTextOf = (days: readonly string[]): string => (days.le
 export function planPeriodFromSearchOf(search: string): PlanPeriod | null {
   const q = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const p = { from: q.get("pf") ?? "", to: q.get("pt") ?? "" };
-  return planPeriodErrOf(p) ? null : p;
+  if (!planPeriodErrOf(p)) return p;
+  // ★シフトの便 3（相談役 12/21 夜の 3）: 給与から来る ?ym（期間の鍵が無い時だけ）＝その月を作成期間にして開く
+  const ym = q.get("ym") ?? "";
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) ? { from: `${ym}-01`, to: monthLastOf(`${ym}-01`) } : null;
 }
 
 // ═══ B 表の字 ═══

@@ -467,8 +467,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   .nox-p6-tools > * { flex: 1 1 100%; }
 }`}</style>
       {/* ★B-2（相談役 12/17 20:36）: 手順は折りたたみに残す（★シフトの便 2: v6 の流れに字を合わせた） */}
-      <details style={{ margin: "0 0 10px" }} data-plan-howto="1">
-        <summary style={{ fontSize: 16, fontWeight: 700, cursor: "pointer", color: "var(--ink)" }}>シフト作成の手順</summary>
+      {/* ★シフトの便 3（相談役 12/21 夜の 3）: 「シフト作成の手順」は「？ 使い方」の中へ（字は変えない） */}
+      <div style={{ margin: "0 0 10px" }} data-plan-howto="1"><HelpQ word="使い方"><span style={{ display: "block" }}>
+        <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--ink)" }}>シフト作成の手順</span>
         <ol style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", lineHeight: 1.7, margin: "6px 0 0", paddingLeft: 22 }}>
           <li>期間を選ぶ（既定は今月・1 週ずつ表示）</li>
           <li>まとめて入れる（下の 2 つのボタン・選んだ人に期間ぜんぶの下書きを入れます）</li>
@@ -476,7 +477,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           <li>確定（下の［この週の下書き N 枠を確定］・確定すると本人に通知されます）</li>
         </ol>
         {howtoExtra && <div style={{ marginTop: 12 }} data-plan-howto-flow="1"><p style={{ fontSize: 16, fontWeight: 800, color: "var(--ink)", margin: "0 0 4px" }}>シフトの流れ</p><p style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", margin: "0 0 8px" }}>希望の受付 → 確認 → 確定</p>{howtoExtra}</div>}
-      </details>
+      </span></HelpQ></div>
 
       {/* A 期間 */}
       <button type="button" onClick={() => setPeriodWin({ from: period.from, to: period.to, err: null })} style={{ ...t.btnGhost, width: "100%", display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 8, textAlign: "left", minHeight: 44, padding: "6px 14px", marginBottom: 10 }} data-plan-period="1">

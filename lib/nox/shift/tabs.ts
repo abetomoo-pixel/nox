@@ -5,25 +5,35 @@
 // ★裁定589（12/7 夜・R2a）: 「① 期間を作る」（build）と「④ 公開シフト」（publish）を外した＝期間と公開の段が無い。シフト作成は 2 段＝① 提出一覧（submit）② シフト配置（queue）。
 //   URL の step も 2 段で数え直す（古いリンクの step=3・4 は ② シフト配置に寄せる＝tabOfStep が 2 で頭打ち）。
 export type ShiftTab = "today" | "queue" | "calendar" | "roster" | "submit";
-export type ShiftView = "today" | "make" | "fixed";
+// ★シフトの便 3（相談役 12/21 夜の 3・紙 A-3）: タブを 1 列［今日｜提出一覧｜シフト作成｜確定シフト］に。金の「① 提出一覧／② シフト配置」の段は外した。
+//   提出一覧＝内部キー submit（承認待ちの一覧もここ）・シフト作成＝queue（旧 calendar も）。店が決める店（storeDecides）は提出一覧のタブを出さない＝3 タブ。
+//   古いリンク（?tab=make&step=1・?at=wait → 提出一覧／?tab=make&step=2・?at=short・?step=mark → シフト作成）は tabFromSearch で読み替える。
+export type ShiftView = "today" | "submit" | "make" | "fixed";
 
-/** 3 タブ（表示順）＝裁定406 の語 */
+/** 4 タブ（表示順） */
 export const SHIFT_VIEWS: ReadonlyArray<readonly [ShiftView, string]> = [
   ["today", "今日"],
+  ["submit", "提出一覧"],
   ["make", "シフト作成"],
   ["fixed", "確定シフト"],
 ] as const;
+/** ★シフトの便 3: 店が決める店は提出一覧を出さない（今日｜シフト作成｜確定シフト） */
+export function shiftViewsOf(storeDecides: boolean): ReadonlyArray<readonly [ShiftView, string]> {
+  return storeDecides ? SHIFT_VIEWS.filter(([v]) => v !== "submit") : SHIFT_VIEWS;
+}
 
-/** 各タブの中の段。today・fixed は 1 択（手順を出さない）。make＝2 手順（番号つき） */
+/** 各タブの中のキー（どれも 1 つ＝手順の段は無い） */
 export const VIEW_TABS: Record<ShiftView, ReadonlyArray<readonly [ShiftTab, string]>> = {
   today: [["today", "今日"]],
-  make: [["submit", "提出一覧"], ["queue", "シフト配置"]],
+  submit: [["submit", "提出一覧"]],
+  make: [["queue", "シフト作成"]],
   fixed: [["roster", "確定シフト"]],
 };
 
-/** ★便 D M-96（2026-11-05）: 店設定 shift_request_mode='store'（店が決めて本人に通知）の店＝提出一覧を出さない（シフト配置の 1 段だけ＝手順の段の列は出さない） */
+/** ★便 D M-96（2026-11-05）: 店設定 shift_request_mode='store' の店＝提出一覧を出さない。★シフトの便 3: 手順の段は無くなった（古い呼び先のために形だけ残す＝提出一覧とシフト作成の 2 つ） */
 export function makeStepsOf(storeDecides: boolean): ReadonlyArray<readonly [ShiftTab, string]> {
-  return storeDecides ? VIEW_TABS.make.filter(([k]) => k === "queue") : VIEW_TABS.make;
+  const steps: ReadonlyArray<readonly [ShiftTab, string]> = [["submit", "提出一覧"], ["queue", "シフト作成"]];
+  return storeDecides ? steps.filter(([k]) => k === "queue") : steps;
 }
 
 /** 内部キー（深リンク・state の写像元＝1 本も落とさない） */
@@ -33,6 +43,7 @@ export const LEGACY_SHIFT_TABS: ReadonlyArray<ShiftTab> = ["today", "queue", "ca
 export function viewOfTab(tab: ShiftTab): ShiftView {
   if (tab === "today") return "today";
   if (tab === "roster") return "fixed";
+  if (tab === "submit") return "submit"; // ★シフトの便 3: 提出一覧は自分のタブ
   return "make";
 }
 
@@ -44,21 +55,22 @@ export function tabOfView(view: ShiftView, current?: ShiftTab): ShiftTab {
   return tabs[0][0];
 }
 
-/** 手順の番号（1〜2）。make 以外・未知は null。旧 calendar＝配置 */
+/** 古いリンクの手順の番号（1＝提出一覧・2＝シフト作成）。★シフトの便 3: URL には書かない（読み替えだけに使う） */
 export function stepOfTab(tab: ShiftTab): 1 | 2 | null {
   const t = tab === "calendar" ? "queue" : tab;
-  const i = VIEW_TABS.make.findIndex(([k]) => k === t);
-  return i < 0 ? null : ((i + 1) as 1 | 2);
+  return t === "submit" ? 1 : t === "queue" ? 2 : null;
 }
+/** 古いリンクの step → 内部キー（1＝提出一覧・2 より大きい数・mark・不明＝シフト作成。前は 1 と不明が提出一覧） */
 export function tabOfStep(step: number | string | null | undefined): ShiftTab {
-  const n = Number(step);
-  return VIEW_TABS.make[Math.min(VIEW_TABS.make.length, Math.max(1, Number.isInteger(n) ? n : 1)) - 1][0];
+  return Number(step) === 1 ? "submit" : "queue";
 }
-/** URL（/shift?tab=make&step=2&ym=YYYY-MM）→ 内部キー。tab が無い・不明は today */
+/** URL（/shift?tab=make&step=2&ym=YYYY-MM）→ 内部キー。tab が無い・不明は today。
+ *  ★シフトの便 3: ?at=wait＝提出一覧（承認待ちの一覧）・?at=short＝シフト作成・?tab=submit＝提出一覧 */
 export function tabFromSearch(search: string): ShiftTab {
   const sp = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const v = sp.get("tab");
-  if (v === "make") return tabOfStep(sp.get("step"));
+  if (v === "make") { const at = sp.get("at"); if (at === "wait") return "submit"; if (at === "short") return "queue"; return sp.get("step") ? tabOfStep(sp.get("step")) : "queue"; }
+  if (v === "submit") return "submit";
   if (v === "fixed") return "roster";
   return "today";
 }
@@ -67,8 +79,7 @@ export function searchOfTab(search: string, tab: ShiftTab): string {
   const sp = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const view = viewOfTab(tab);
   sp.set("tab", view);
-  const step = stepOfTab(tab);
-  if (view === "make" && step) sp.set("step", String(step)); else sp.delete("step");
+  sp.delete("step"); // ★シフトの便 3: 手順の段が無い＝step は書かない（古いリンクは読み替えるだけ）
   sp.delete("period");
   const s = sp.toString();
   return s ? `?${s}` : "";
