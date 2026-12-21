@@ -510,7 +510,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           <table className="nox-p6" style={narrow ? ({ ["--p6-dw" as string]: `${narrow.dayW}px` } as React.CSSProperties) : undefined}>
             <thead>
               <tr>
-                <th className="nox-p6-name" style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere" }} data-plan-name-head="1">キャスト{showNorm && <><br /><span data-plan-norm-head="1">入れた日数<wbr />／ノルマ</span></>}</th>{/* ★便 C の v（相談役 12/21 昼）: 右端の列を外し、左の頭を 2 行に（字は Agoora の返事で変わるかもしれない） */}
+                <th className="nox-p6-name" style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere" }} data-plan-name-head="1">キャスト{showNorm && <><br /><span data-plan-norm-head="1" style={{ wordBreak: "keep-all", overflowWrap: "normal" }}>入れた<wbr />日数／<wbr />ノルマ</span></>}</th>{/* ★便 C の v（相談役 12/21 昼）: 右端の列を外し、左の頭を 2 行に（字は Agoora の返事で変わるかもしれない） */}
                 {days.map((d) => <th key={d} className="nox-p6-day" style={{ height: 48, ...todayStyle(d), background: closedOf(d) ? "var(--card2)" : undefined }} data-plan-day={d}>{dayHead(d)}</th>)}
               </tr>
             </thead>
