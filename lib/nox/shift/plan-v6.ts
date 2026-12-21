@@ -4,6 +4,7 @@
 //   画面は app/(manage)/shift/plan-board.tsx。マスの状態は plan.ts の planCellOf のまま（本人の確認待ち proposed は表では「下書き」と出す＝DB は触らない）。
 import type { PlaceState, PlanCell } from "@/lib/nox/shift/plan";
 import { monthLastDayOf } from "@/lib/nox/month";
+import { fitWordOf } from "@/lib/nox/shift/fit-word";
 
 export const ymdAdd = (ymd: string, n: number): string => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const dowOf = (ymd: string): number => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
@@ -97,12 +98,33 @@ export function planToneOf(c: PlanCell): PlanTone {
 }
 /** 空きのマスの字（希望は時刻つき・休み希望は「休」） */
 export const planEmptyWordOf = (c: PlanCell): string => (c.wish?.kind === "off" ? "休" : c.wish?.kind === "work" ? "希望" : "＋");
-/** 上段「配置 / 必要」の 2 行目（足りない日は赤「あと N」・足りる日は緑「足りる」・必要を決めていない日は空） */
-export function planCountSubOf(have: number, need: number | null): { text: string; tone: "bad" | "ok" | "none" } {
-  if (need === null || need === 0) return { text: "", tone: "none" };
-  return have >= need ? { text: "足りる", tone: "ok" } : { text: `あと ${need - have}`, tone: "bad" };
+/** 上段「配置 / 必要」の 2 行目の札。★シフトの便 3（相談役 12/21 夜・Agoora の決め＝BANZEN にそろえる）: 前の字をやめ、
+ *  同じ数＝緑「OK」・多い＝緑「多い +N」・少ない＝赤「不足 あと N」・だれも入っていない＝赤の枠の「未定」（fit-word.ts）。必要を決めていない日で人がいる日は空 */
+export function planCountSubOf(have: number, need: number | null): { text: string; tone: "bad" | "ok" | "none" | "undecided" } {
+  const f = fitWordOf(have, need);
+  return { text: f.text, tone: f.kind === "short" ? "bad" : f.kind === "ok" || f.kind === "over" ? "ok" : f.kind === "undecided" ? "undecided" : "none" };
 }
-export const planCountTextOf = (have: number, need: number | null, closed: boolean): string => (closed ? "休業" : need === null || need === 0 ? `${have}` : `${have} / ${need}`);
+/** ★シフトの便 3: 「5 / 4」→「5/4」（休業の日は「—」＝マスは斜線） */
+export const planCountTextOf = (have: number, need: number | null, closed: boolean): string => (closed ? "—" : need === null || need === 0 ? `${have}` : `${have}/${need}`);
+/** ★シフトの便 3（相談役 12/21 夜の 1）: 日の頭「21（月）」 */
+export const planDayHeadOf = (ymd: string): string => `${Number(ymd.slice(8, 10))}（${"日月火水木金土"[dowOf(ymd)]}）`;
+/** ★シフトの便 3: 週の頭「12/21（月）〜 12/27（日）」 */
+export const planWeekRangeDowTextOf = (days: readonly string[]): string => (days.length ? `${md(days[0])}（${"日月火水木金土"[dowOf(days[0])]}）〜 ${md(days[days.length - 1])}（${"日月火水木金土"[dowOf(days[days.length - 1])]}）` : "");
+/** ★シフトの便 3: 週の「配置／必要 28/32人」＝その週の期間の中で休業でない日の、入れた数と必要の和（必要を決めていない日は必要に足さない＝入れた数だけ足す） */
+export function planWeekCountOf(days: readonly string[], inPeriod: (d: string) => boolean, countOf: (d: string) => { have: number; need: number | null; closed: boolean }): { have: number; need: number } {
+  let have = 0, need = 0;
+  for (const d of days) { if (!inPeriod(d)) continue; const k = countOf(d); if (k.closed) continue; have += k.have; need += k.need ?? 0; }
+  return { have, need };
+}
+export const planWeekCountTextOf = (w: { have: number; need: number }): string => `${w.have}/${w.need}人`;
+/** ★シフトの便 3: 週の予想人件費＝その週の期間の中で休業でない日の、日ごとの概算（今ある forecastDay の結果）の和。式は触らない */
+export function planWeekLaborOf(days: readonly string[], ok: (d: string) => boolean, dayOf: (d: string) => { total: number; unknown: boolean } | null): { total: number; unknown: boolean } {
+  let total = 0, unknown = false;
+  for (const d of days) { if (!ok(d)) continue; const f = dayOf(d); if (!f) continue; total += f.total; if (f.unknown) unknown = true; }
+  return { total, unknown };
+}
+/** ★シフトの便 3（相談役 12/21 夜の 1）: マスの左上の札（下書き＝青・確定＝緑＋✓・外した＝赤）。字の PLACE_WORD6 は時刻の窓で使うので残す */
+export const PLAN_BADGE: Readonly<Record<PlaceState, string>> = { draft: "下書き", fixed: "✓ 確定", excluded: "外した", ask: "相談", proposed: "確認待ち", empty: "" };
 
 // ═══ C 押す動き ═══
 /** 押すとすぐ × にして 5 秒の戻す帯を出すのは、下書き（本人の確認待ち・相談を含む）だけ。確定は確かめの窓（V） */
