@@ -86,16 +86,17 @@ export default function CustomerPickModal({ storeId, checkId, target, mode = "li
   const [msg, setMsg] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const [picked, setPicked] = useState<PickedCustomer | null>(mode === "select" && step2 ? step2Start : null); // ★裁定591（N-3）: 2 段目の中のお客様
 
+  const noCheck = !checkId || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(checkId); // ★便 D: 開卓の窓は checkId に 0 の id を渡す（register-board.tsx の開卓のお客様の窓）
   const load = useCallback(async () => {
     const [n, c, sm] = await Promise.all([
-      supabase.rpc("check_customer_names", { p_check_id: checkId }),
+      noCheck ? Promise.resolve({ data: [] as Named[], error: null }) : supabase.rpc("check_customer_names", { p_check_id: checkId }), // ★便 D（相談役 12/21 夜）: 開卓の窓（伝票がまだ無い＝0 の id）では呼ばない＝400 を出さない
       registerCustomersOf(supabase, storeId), // ★門 17（201）: 直読みが 0 行の時だけ customer_names_for_register（会計だけのスタッフ）
       supabase.rpc("customer_list_summary", { p_store_id: storeId, p_include_dormant: true }),
     ]);
     setSummary(sm.error ? [] : ((sm.data ?? []) as CandidateSummary[]));
     setNamed(n.error ? [] : ((n.data ?? []) as Named[]));
     setCusts(c as Cust[]);
-  }, [supabase, checkId, storeId]);
+  }, [supabase, checkId, storeId, noCheck]);
   useEffect(() => { void load(); }, [load]);
 
   const onCheck = useMemo(() => new Set((named ?? []).map((r) => r.customer_id)), [named]);

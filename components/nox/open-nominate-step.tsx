@@ -14,7 +14,8 @@ import {
 } from "@/lib/nox/register/open-nominate";
 
 export default function OpenNominateStep({ customerName, casts, photoUrls, tantou, sets, servingSeat, initial, busy = false, onDecide, onBack }: {
-  customerName: string;
+  /** ★便 D: 省ける（開卓の窓の［＋ 指名を追加する］から開く時＝お客様なしでも選べる） */
+  customerName?: string;
   casts: { id: string; name: string }[];
   photoUrls?: Map<string, string>;
   /** 担当（付けた順・tantouOf 済み） */
@@ -26,8 +27,8 @@ export default function OpenNominateStep({ customerName, casts, photoUrls, tanto
   busy?: boolean;
   /** 決める（空＝指名なし＝591-a の飛ばす） */
   onDecide: (noms: OpenNom[]) => void;
-  /** お客様を選び直す（1 段目へ） */
-  onBack: () => void;
+  /** お客様を選び直す（1 段目へ）。★便 D: 省ける（省くと「お客様を選び直す」を出さない） */
+  onBack?: () => void;
 }) {
   const [noms, setNoms] = useState<OpenNom[]>(initial);
   const order = useMemo(() => openNomOrderOf(casts, tantou, sets), [casts, tantou, sets]);
@@ -39,7 +40,7 @@ export default function OpenNominateStep({ customerName, casts, photoUrls, tanto
 
   return (
     <div data-open-nom="1" data-open-nom-count={noms.length}>
-      <p style={{ fontSize: 13, margin: "4px 0 10px" }} data-open-nom-cust="1">お客様：<b style={{ color: "var(--champ)" }}>{customerName}</b></p>
+      {customerName && <p style={{ fontSize: 13, margin: "4px 0 10px" }} data-open-nom-cust="1">お客様：<b style={{ color: "var(--champ)" }}>{customerName}</b></p>}
       {order.tantou.length > 0 && (
         <div data-open-nom-tantou="1" style={{ marginBottom: 12 }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "var(--champ)", marginBottom: 6 }}>{OPEN_NOM_TANTOU}</div>
@@ -84,9 +85,9 @@ export default function OpenNominateStep({ customerName, casts, photoUrls, tanto
         <button type="button" style={{ ...t.btnPrimary56, opacity: busy || noms.length === 0 ? 0.5 : 1 }} disabled={busy || noms.length === 0} data-open-nom-decide="1" onClick={() => onDecide(noms)}>{OPEN_NOM_DECIDE}</button>
         <button type="button" style={t.btnSecondary48} disabled={busy} data-open-nom-skip="1" onClick={() => onDecide([])}>{OPEN_NOM_SKIP}</button>
       </div>
-      <div style={{ textAlign: "center", marginTop: 8 }}>
+      {onBack && <div style={{ textAlign: "center", marginTop: 8 }}>
         <button type="button" className="nox-link" disabled={busy} style={{ background: "none", border: 0, fontSize: 13, cursor: "pointer", color: "var(--sub)" }} data-open-nom-back="1" onClick={onBack}>{OPEN_NOM_BACK}</button>
-      </div>
+      </div>}
     </div>
   );
 }

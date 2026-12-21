@@ -28,6 +28,19 @@ export function openNominateShownOf(i: { orderOnly: boolean; hasCustomer: boolea
   return !i.orderOnly && i.hasCustomer;
 }
 
+/** ★便 D（相談役 12/21 夜・決めの点 A）: 開卓の窓の指名の段を出すか＝段階 1（注文のみ）でなければ、お客様が 0 人でも出す */
+export function openNomRowShownOf(i: { orderOnly: boolean }): boolean {
+  return !i.orderOnly;
+}
+
+/** ★便 D: 指名の名簿を送るか＝見込み（openNomSendKey）と開卓の確定（confirmOpenSeat）の 2 か所が同じこの関数を使う（1 円の決まり＝送る名簿が同じ） */
+export function openNomSendOf(i: { orderOnly: boolean; noms: readonly OpenNom[] }): boolean {
+  return openNomRowShownOf(i) && i.noms.length > 0;
+}
+
+export const OPEN_NOM_ADD_LABEL = "＋ 指名を追加する"; // ★便 D: 開卓の窓の指名の段の札の後ろ（お客様の「＋ お客様を足す」と同じ形）
+export const OPEN_NOM_REMOVE_LABEL = "外す"; // ★便 D: 札の ✕ の読み上げの字
+
 /** 担当（付けた順・重ねない）＝今の店で選べる人だけ（退店・別の店の人は 2 段目に出さない＝Q4） */
 export function tantouOf(castIds: readonly (string | null | undefined)[], casts: readonly { id: string }[]): string[] {
   const here = new Set(casts.map((c) => c.id));

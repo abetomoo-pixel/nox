@@ -7,6 +7,7 @@ import fs from "node:fs";
 import {
   OPEN_NOM_FAIL_NOTE, OPEN_NOM_ORDER_ONLY_NOTE, OPEN_NOM_KIND_LABEL, initialOpenNomsOf, openNomOrderOf, openNomPayloadOf, openNomSummaryOf, openNominateShownOf,
   orderOpenNoms, setOpenNomKind, tantouOf, toggleOpenNom,
+  openNomRowShownOf, openNomSendOf, OPEN_NOM_ADD_LABEL, // ★便 D
 } from "../lib/nox/register/open-nominate";
 import { OPEN_CUST_ADD_LABEL, OPEN_HON_SPLIT_NOTE, addOpenCustOf, replaceFirstOpenCustOf, removeOpenCustOf, openCustAddFailNoteOf, openHonSplitNoteShownOf } from "../lib/nox/register/open-customers";
 
@@ -59,10 +60,19 @@ check("on(2-1) 開卓の確定＝check_open（p_nom_type free のまま）→ ch
 check("on(2-2) 開卓のお客様の窓＝select のまま・2 段目は段階 1 では渡さない（Q5）・担当＝tantouOf（customers.cast_id の配列）・初めの選び＝initialOpenNomsOf",
   rb.includes('step2={!openCustAddMode && openNominateShownOf({ orderOnly, hasCustomer: true }) ? (pc, back) => {') /* ★お客様 2 人以上（12/12 20:25）：足す時は 2 段目を出さない */ && rb.includes("const tantou = tantouOf(pc.castIds, casts);")
   && rb.includes("initial={same ? openSeatNoms : initialOpenNomsOf(tantou)}") && rb.includes("step2Start={openNomAt} />"));
-check("on(2-3) 開卓の窓＝お客様の下に「指名：…」と「変更」（2 段目から開く）・段階 1 は案内の 1 行・卓を替えたら指名も空へ・お客様を外すと指名も外す",
-  rb.includes("data-open-nom-summary={openSeatNoms.length}") && rb.includes('data-open-nom-change="1"') && !rb.includes("data-open-nom-order-only") && rb.includes("お客様{orderOnly && <HelpQ spot=\"open.nom_stage1\" />}") /* ★字の便 2（#7）: 段階 1 の案内は［？］NX-0424 へ */
-  && rb.includes("setOpenSeatNoms([]); setOpenCustTantou([]); setOpenNomAt(null); // ★裁定591（N-3）: 卓を替えたら指名も空へ")
-  && rb.includes("const next = removeOpenCustOf(openCustList, c.id); setOpenCustList(next); if (next.length === 0) { setOpenSeatNoms([]); setOpenCustTantou([]); } }}>{OPEN_CUST_REMOVE_LABEL}</button>") /* ★お客様 2 人以上（12/12 20:25）：全員外した時だけ指名も外す */);
+check("on(2-3) 開卓の窓＝指名の段は札（名前・区分・✕）と［＋ 指名を追加する］（★便 D 相談役 12/21 夜：お客様 0 人でも出す・お客様を外しても指名は残す）・段階 1 は案内の 1 行・卓を替えたら指名も空へ",
+  rb.includes("data-open-nom-summary={openSeatNoms.length}") && rb.includes('data-open-nom-add="1" onClick={() => setOpenNomPick(true)}>{OPEN_NOM_ADD_LABEL}</button>') && rb.includes("data-open-nom-remove={i + 1} onClick={() => setOpenSeatNoms((v) => toggleOpenNom(v, n.castId, tantouOf(openCustTantou, casts)))}")
+  && rb.includes("{openNomRowShownOf({ orderOnly }) && (") && !rb.includes('data-open-nom-change="1"') && !rb.includes("data-open-nom-order-only") && rb.includes("お客様{orderOnly && <HelpQ spot=\"open.nom_stage1\" />}") /* ★字の便 2（#7）: 段階 1 の案内は［？］NX-0424 へ */
+  && rb.includes("setOpenSeatNoms([]); setOpenCustTantou([]); setOpenNomAt(null); setOpenNomPick(false); // ★裁定591（N-3）・★便 D: 卓を替えたら指名も空へ")
+  && rb.includes("const next = removeOpenCustOf(openCustList, c.id); setOpenCustList(next); if (next.length === 0) { setOpenCustTantou([]); } /* ★便 D: 指名はお客様と別＝お客様を全部外しても選んだ指名は残す */ }}>{OPEN_CUST_REMOVE_LABEL}</button>"));
+check("on(2-3b) ★便 D：［＋ 指名を追加する］の窓＝2 段目と同じ部品（お客様と戻るを省く）・決める＝置き換え・RPC を呼ばない・お客様 0 人でも出す／送るの純関数",
+  rb.includes("{openNomPick && openSeatTarget && (") && rb.includes("initial={openSeatNoms} busy={openBusy}") && rb.includes("onDecide={(noms) => { setOpenSeatNoms(noms); setOpenNomPick(false); }} />")
+  && st.includes("{customerName && <p") && st.includes("{onBack && <div")
+  && openNomRowShownOf({ orderOnly: false }) === true && openNomRowShownOf({ orderOnly: true }) === false
+  && openNomSendOf({ orderOnly: false, noms: [] }) === false && openNomSendOf({ orderOnly: true, noms: [{ castId: "a", kind: "hon" }] }) === false && openNomSendOf({ orderOnly: false, noms: [{ castId: "a", kind: "hon" }] }) === true
+  && OPEN_NOM_ADD_LABEL === "＋ 指名を追加する");
+check("on(2-3c) ★便 D（相談役 12/21 夜）：開卓のお客様の窓（0 の伝票 id）では check_customer_names を呼ばない＝400 を出さない",
+  cpm.includes("const noCheck = !checkId || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(checkId);") && cpm.includes("noCheck ? Promise.resolve({ data: [] as Named[], error: null }) : supabase.rpc(\"check_customer_names\", { p_check_id: checkId }),"));
 check("on(2-4) 共通の窓：select＋step2 の時だけ同じ Modal の中身を 2 段目に替える（窓を重ねない＝Q1）・ほかの入口（line／add・キープ）は今のまま",
   cpm.includes('if (mode === "select" && step2 && customerId && name) {') && cpm.includes('if (picked && step2) return (') && cpm.includes('data-cust-step="2"')
   && cpm.includes('if (mode === "select") { await onPicked(name, customerId); return; }') && (cpm.match(/<Modal /g) ?? []).length === 2);

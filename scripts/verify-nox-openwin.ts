@@ -85,8 +85,8 @@ const nameOf = (id: string) => names[id];
     rb.includes('await supabase.rpc("check_open", openCheckArgsOf({ seatId: seat.id, people: n, ruleSel: openRuleSel, catSel: openCatSel, orderOnly }));')
     && rb.includes("openEstimateArgsOf(openCheckArgsOf({ seatId: openSeatTarget.id, people, ruleSel: openRuleSel, catSel: openCatSel, orderOnly })") && !rb.includes('p_seat_id: seat.id, p_people: n, p_nom_type: "free",'));
   check("ow2(5-2) 見込みの名簿＝開卓の確定の check_set_nominations と同じ条件・同じ openNomPayloadOf",
-    rb.includes("openCust && openSeatNoms.length > 0 && openNominateShownOf({ orderOnly, hasCustomer: true }) ? openNomPayloadOf(openSeatNoms) : []")
-    && rb.includes("if (openCust && openSeatNoms.length > 0 && openNominateShownOf({ orderOnly, hasCustomer: true })) {") && rb.includes("p_nominations: openNomPayloadOf(openSeatNoms)"));
+    rb.includes("JSON.stringify(openNomSendOf({ orderOnly, noms: openSeatNoms }) ? openNomPayloadOf(openSeatNoms) : [])") /* ★便 D（相談役 12/21 夜）: お客様 0 人でも送る＝2 か所とも openNomSendOf */
+    && rb.includes("if (openNomSendOf({ orderOnly, noms: openSeatNoms })) {") && !rb.includes("openCust && openSeatNoms.length > 0") && rb.includes("p_nominations: openNomPayloadOf(openSeatNoms)"));
   check("ow2(5-3) 旗 true＝OpenEstimateBox（check_open_estimate の返り）・false＝今の 3 行（data-open-est-sub ほか）のまま",
     rb.includes("{migOpenEstOn() ? (") && rb.includes('supabase.rpc("check_open_estimate", args)') && rb.includes("data-open-est-sub") && rb.includes("const est = openEstimateOf({ store: estStore,"));
   check("ow2(5-4) 旗は true（0313 を本番に当てて検証の後＝2026-12-12 15:20:32・門 7）", /export const MIG_OPENEST_APPLIED = true;/.test(fl) && fl.includes("export function migOpenEstOn(): boolean"));
