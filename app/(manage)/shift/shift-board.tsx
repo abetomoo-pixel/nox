@@ -1466,7 +1466,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           </select>
         </label>
       )}
-      <nav className="nox-subnav">
+      <nav className="nox-subnav nox-subnav--eq" style={{ ["--subnav-n" as string]: shiftViewsOf(storeDecides).length } as React.CSSProperties} data-shift-tabs="1">
         {shiftViewsOf(storeDecides).map(([v, label]) => (
           <button key={v} className={viewOfTab(tab) === v ? "on" : ""} onClick={() => { setDayModal(""); setTab(tabOfView(v, tab)); }}>
             {/* ★SC-8 ⑦: today だけラベルを選択日に追従させる（key は "today" のまま＝裁定44）。 */}

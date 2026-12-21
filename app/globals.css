@@ -2348,6 +2348,7 @@ body {
   font-size: 12.5px; padding: 0 12px; white-space: nowrap;
 }
 @media (max-width: 641px) { .nox-subnav button { min-width: 96px; font-size: 12px; } }
+@media (max-width: 767px) { .nox-subnav.nox-subnav--eq { display: grid; grid-template-columns: repeat(var(--subnav-n, 4), minmax(0, 1fr)); overflow-x: visible; } .nox-subnav.nox-subnav--eq button { min-width: 0; font-size: 14px; padding: 0 2px; } } /* ★便 3（相談役 12/21 夜の 9 の 5）: シフトの上のタブは等分で全部見せる（字 14） */
 /* B1: マスタ配下ヘッダのイーブロー（モック .eyebrow 実測と同値） */
 .nox-pth-eye { font-size: 10px; color: var(--gold); letter-spacing: .2em; margin-bottom: 6px; }
 
@@ -2750,6 +2751,7 @@ body {
 .nox-pmc-n small { font-size: 14px; font-weight: 700; }
 .nox-pmc-fit { align-self: flex-start; font-size: 14px; font-weight: 700; line-height: 1.35; white-space: nowrap; color: #b9c3d0; } /* ★v7b の決め 2・3: 枠なしの字 */
 .nox-pmc-fit.fit-short { color: #ff9297; }
+.nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { color: var(--ok); } /* ★便 3（相談役 12/21 夜の 9 の 6）: 「OK」「多い +N」は緑の字 */
 .nox-pmc-fit .nw { display: none; }
 .nox-pmc-y { font-size: 14px; font-weight: 700; margin-top: auto; }
 .nox-pmc.past { background: var(--card2); color: var(--sub); }
@@ -2774,7 +2776,7 @@ body {
   .nox-pmc-st, .nox-pmc-y, .nox-pmc-n small { display: none; }
   .nox-pmc-n { font-size: 18px; }
   .nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { display: none; }
-  .nox-pmc-today { display: block; margin-left: 0; font-size: 10px; }
+  .nox-pmc-today { display: none; } /* ★便 3（相談役 12/21 夜の 9 の 4）: 390・430 は字を出さず青の枠だけ */
   .nox-pmc-fit .w { display: none; }
   .nox-pmc-fit .nw { display: inline; }
   .nox-pmc-cl { font-size: 11px; }

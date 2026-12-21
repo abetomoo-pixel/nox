@@ -37,7 +37,7 @@ import {
   PLACE_WORD6, PLAN_CONFIRM_ALL_NOTE, PLAN_PRESET_WORD, PLAN_SUBMIT_WORD, PLAN_UNDO_MS, planAnchorOf, planCanStepOf, planCountSubOf, planCountTextOf,
   planDaysOf, planDefaultPeriodOf, planDraftsByDayOf, planEditableInModeOf, planEmptyWordOf, planHalfOf, planLoadRangeOf, planMonthDaysOf, planNormShortOf, planWishAskedOf, PLAN_WISH_MARK, PLAN_WISH_LEGEND, planSameWeekChangedOf, planSameWeekDraftsOf,
   planDayW390Of, PLAN_ENTRY_VIEWS, type PlanEntryView, planWeekInPeriodOf, planWeekConfirmOpenOf, planAllConfirmOf, PLAN_ALL_NONE, planPeriodErrOf, planPeriodFromSearchOf, planPeriodShortOf, planPeriodTextOf, planTimeLinesOf, planPlacedCountOf, planPresetOf, planShortDaysOf, planStepOf, planSubmitOf, planToneOf,
-  planUndoTextOf, planUndoableOf, planWeekRangeTextOf, planWishPeriodOf, type PlanPeriod, type PlanTone,
+  planUndoTextOf, planUndoableOf, planWeekRangeTextOf, planWeekRangeShortDowTextOf, planWishPeriodOf, type PlanPeriod, type PlanTone,
   PLAN_BADGE, planDayHeadOf, planWeekCountOf, planWeekCountTextOf, planWeekLaborOf, planWeekRangeDowTextOf, PLAN_BANDS, planBandOf } from "@/lib/nox/shift/plan-v6";
 import { planHoursOf, usePlanData } from "./plan-data";
 
@@ -465,6 +465,26 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 .nox-p6-print-low { display: none; }
 .nox-p6-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; } /* ★シフトの便 3: 上の段を 1 行に */
 .nox-p6-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 300px; } /* ★便 3 の残り: 人から｜時間帯別｜月カレンダー＝3 等分 */
+/* ★便 3（相談役 12/21 夜の 9 の 2・3）: 390・430 の上の段を低く（表の頭まで 360px 以内）・字 14 以上・押せる高さ 44 */
+.nox-p6-wl-short, .nox-p6-thisweek-n { display: none !important; }
+@media (max-width: 479px) {
+  .nox-p6-period { min-height: 44px !important; padding: 4px 12px !important; margin-bottom: 8px !important; }
+  .nox-p6-period > span:first-child { display: flex; align-items: baseline; gap: 8px; }
+  .nox-p6-period > span:first-child > * { display: inline !important; }
+  .nox-p6-top { gap: 6px; margin: 0 0 6px; }
+  .nox-p6-views > button { min-height: 44px !important; }
+  .nox-p6-tools[data-plan-entry-tools] { gap: 6px; }
+  .nox-p6-tools[data-plan-entry-tools] > button { font-size: 14px !important; line-height: 1.25 !important; min-height: 44px !important; padding: 3px 6px !important; }
+  [data-plan-board] .nox-p6-right { display: none !important; }
+  .nox-p6-thisweek-n { display: inline-flex !important; align-items: center; justify-content: center; }
+  .nox-p6-week { margin: 6px 0 !important; gap: 4px !important; }
+  .nox-p6-week > .nox-p6-wknav { grid-template-columns: 44px 1fr 44px auto !important; }
+  .nox-p6-wl-long { display: none; }
+  .nox-p6-wl-short { display: inline !important; }
+  .nox-p6-week > .nox-p6-wkstat { display: flex !important; flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
+  .nox-p6-legend { display: flex !important; flex-wrap: nowrap; gap: 6px; margin: 0 0 6px; }
+  .nox-p6-band-w { font-size: 16px !important; }
+}
 @media (max-width: 479px) { .nox-p6-views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } .nox-p6-views > button { padding: 4px 6px !important; word-break: keep-all; } } /* ★便 3 の絵（390）: 「月カレンダー」を言葉の途中で割らない（字 16 のまま） */
 .nox-p6-right { display: inline-flex; gap: 8px; margin-left: auto; }
 .nox-p6-wkstat { display: inline-flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
@@ -510,7 +530,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       </span></HelpQ></div>
 
       {/* A 期間 */}
-      <button type="button" onClick={() => setPeriodWin({ from: period.from, to: period.to, err: null })} style={{ ...t.btnGhost, width: "100%", display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 8, textAlign: "left", minHeight: 44, padding: "6px 14px", marginBottom: 10 }} data-plan-period="1">
+      <button type="button" onClick={() => setPeriodWin({ from: period.from, to: period.to, err: null })} className="nox-p6-period" style={{ ...t.btnGhost, width: "100%", display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 8, textAlign: "left", minHeight: 44, padding: "6px 14px", marginBottom: 10 }} data-plan-period="1">
         {/* ★12/19 14:02 の d: 2 行に組む（1 行目「作成期間」・2 行目は期間と右に「変える ▾」・年は年をまたぐ時だけ） */}
         <span><span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>作成期間</span><b className="num" style={{ display: "block", fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }} data-plan-period-text="1">{planPeriodShortOf(period)}</b></span>
         <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", alignSelf: "end" }}>変える ▾</span>
@@ -548,8 +568,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       <div className="nox-p6-week" data-plan-week="1">
         <span className="nox-p6-wknav">
           <button type="button" disabled={!canPrev || loading /* ★シフトの便 3（5）: 読み込み中は送れない */} onClick={() => step(-1)} aria-label="前の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-prev="1">‹</button>
-          <b className="num" style={{ fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }} data-plan-wlabel="1">{planWeekRangeDowTextOf(days)}</b>
+          <b className="num" style={{ fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }} data-plan-wlabel="1"><span className="nox-p6-wl-long">{planWeekRangeDowTextOf(days)}</span><span className="nox-p6-wl-short" data-plan-wlabel-short="1">{planWeekRangeShortDowTextOf(days)}</span></b>
           <button type="button" disabled={!canNext || loading} onClick={() => step(1)} aria-label="次の週" style={{ ...t.btnGhost, fontSize: 16, fontWeight: 700, minHeight: 44, minWidth: 44, padding: "0 10px" }} data-plan-next="1">›</button>
+          {entryView === "table" && <button type="button" className="nox-p6-thisweek-n" disabled={!todayIn || loading} onClick={() => step(0)} style={{ ...t.btnGhost, fontSize: 14, fontWeight: 700, minHeight: 44, padding: "0 10px" }} data-plan-thisweek-n="1">今週</button>}{/* ★便 3（相談役 12/21 夜の 9 の 2）: 390・430 は［今週］を週の送りの行に（上の段の［今週］は隠す） */}
         </span>
         {data && (
           <span className="nox-p6-wkstat" data-plan-week-stat="1">
@@ -587,7 +608,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
               </tr>
               {entryView === "band" && PLAN_BANDS.map(([b, w], bi) => (/* ★便 3 の残り（v7b の時間帯別）: 行＝開始の時間帯・マス＝その時間帯に始まる人の札（押した時は人からの札と同じ） */
                 <tr key={b} data-plan-band={b}>
-                  <th className="nox-p6-name"><span style={{ display: "block", fontSize: 18, fontWeight: 800 }}>{w}</span><span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>開始</span></th>
+                  <th className="nox-p6-name"><span className="nox-p6-band-w" style={{ display: "block", fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }}>{w}</span><span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>開始</span></th>
                   {days.map((d) => { const last = bi === PLAN_BANDS.length - 1; const inB = casts.map((c) => cellOf(c.id, d)).filter((x): x is NonNullable<typeof x> => !!x && x.state !== "empty" && planBandOf(x.start) === b); return (
                     <td key={d} className="nox-p6-day" style={{ ...todayStyle(d, last), background: closedOf(d) && inPeriod(d) ? HATCH : undefined, verticalAlign: "top" }} data-plan-band-cell={d}>
                       {!inPeriod(d) ? <span style={{ display: "block", fontSize: 16, padding: "20px 0" }}>—</span>

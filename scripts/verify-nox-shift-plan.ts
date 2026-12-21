@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { monthCellOf, MONTH_LEGEND } from "../lib/nox/shift/cal-cell"; // ★便 3 の残り: 月カレンダーのマス
-import { planBandOf, PLAN_BANDS } from "../lib/nox/shift/plan-v6"; // ★便 3 の残り: 時間帯別
+import { planBandOf, PLAN_BANDS, planWeekRangeShortDowTextOf } from "../lib/nox/shift/plan-v6"; // ★便 3 の残り: 時間帯別
 import {
   PLACE_WORD, placeEditableOf, placePressableOf, placeFixedEditableOf, planEditStatusOf, fixedRemoveBlockOf, FIXED_NO_REMOVE_ATT, FIXED_NO_REMOVE_PUNCH, planAddSpanOf, planCellOf, planConfirmButtonOf, planConfirmIdsOf, planDayCountOf, planDraftCountTextOf, planEntryCastIdsOf,
   planEntryItemsOf, planHaveTextOf, planRejectWishIdsOf, planShortOf, planStepNowOf, planWeekLabelOf, planWeekOf, planWeekShiftOf, wishTextOf, PLAN_CONFIRM_NOTE,
@@ -263,6 +263,16 @@ check("sp(5-7) 確定シフトの［削除］も打刻の後の断りの字（ha
   check("sp(9-3) 時間帯別: 開始 20:30→21時前・21:00／21:45→21時台・22:00／25:00（翌 1 時）→22時以降・時刻なし→null・帯は 3 つ", planBandOf("20:30") === "pre21" && planBandOf("21:00") === "h21" && planBandOf("21:45") === "h21" && planBandOf("22:00") === "post22" && planBandOf("01:00") === "post22" && planBandOf("25:00") === "post22" && planBandOf(null) === null && JSON.stringify(PLAN_BANDS.map((x) => x[1])) === JSON.stringify(["21時前", "21時台", "22時以降"]));
   const pmc = src("components/nox/shift-cal-cell.tsx");
   check("sp(9-4) 休みの日のマス（決め 7）: 休みの日は数も札も出さず「休業」か「定休日」だけ（臨時休業＝休業・定休日＝定休日）・今日は「今日」の字", pmc.includes("if (closed) return (") && pmc.includes("data-pmc-closed=\"1\"") && pmc.includes("{closedLabel ?? \"休業\"}") && sb.includes("closed={isClosedDay(ymd)} closedLabel={specialOf(ymd) === \"closed\" ? \"休業\" : \"定休日\"}") && pmc.includes("{today && <small className=\"nox-pmc-today\" data-pmc-today=\"1\">今日</small>}") && pmc.includes("{v.showState && "));
+}
+
+// (9b) ★便 3（相談役 12/21 夜の 9）: 390・430 の上の段を低く・［今週］を週の送りの行に・短い週の字・時間帯の見出しを割らない・「今日」の字は狭い幅で出さない・上のタブは等分・「OK」「多い +N」は緑。
+//   逆テスト（手動・1 回）: planWeekRangeShortDowTextOf の月が同じ時の省きを外す→sp(9-5) 赤。
+{
+  const gcss9 = src("app/globals.css");
+  check("sp(9-5) 短い週の字＝「12/21（月）〜27（日）」・月が替わる時は「12/28（月）〜1/3（日）」・390／430 は［今週］を週の送りの行に（上の段の右は隠す）・字 14 以上・高さ 44", planWeekRangeShortDowTextOf(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]) === "12/21（月）〜27（日）" && planWeekRangeShortDowTextOf(["2026-12-28", "2027-01-03"]) === "12/28（月）〜1/3（日）"
+    && pb.includes('data-plan-thisweek-n="1">今週</button>') && pb.includes(".nox-p6-wl-short, .nox-p6-thisweek-n { display: none !important; }") && pb.includes("[data-plan-board] .nox-p6-right { display: none !important; }") && pb.includes(".nox-p6-tools[data-plan-entry-tools] > button { font-size: 14px !important; line-height: 1.25 !important; min-height: 44px !important;") && pb.includes(".nox-p6-views > button { min-height: 44px !important; }"));
+  check("sp(9-6) 時間帯の見出しは言葉の途中で割らない（nowrap・390／430 は字 16）・「今日」の字は 767 以下で出さない（青の枠だけ）・「OK」「多い +N」は緑の字（--ok）・シフトの上のタブは 767 以下で等分（字 14）", pb.includes('className="nox-p6-band-w" style={{ display: "block", fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }}') && pb.includes(".nox-p6-band-w { font-size: 16px !important; }")
+    && gcss9.includes("  .nox-pmc-today { display: none; }") && gcss9.includes(".nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { color: var(--ok); }") && gcss9.includes(".nox-subnav.nox-subnav--eq { display: grid; grid-template-columns: repeat(var(--subnav-n, 4), minmax(0, 1fr));") && gcss9.includes(".nox-subnav.nox-subnav--eq button { min-width: 0; font-size: 14px;") && sb.includes('<nav className="nox-subnav nox-subnav--eq"'));
 }
 
 if (fails.length) { console.error(`✗ verify:nox-shift-plan 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }

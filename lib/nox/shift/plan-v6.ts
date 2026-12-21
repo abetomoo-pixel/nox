@@ -111,6 +111,13 @@ export function planCountSubOf(have: number, need: number | null): { text: strin
 export const planCountTextOf = (have: number, need: number | null, closed: boolean): string => (closed ? "—" : need === null || need === 0 ? `${have}` : `${have}/${need}`);
 /** ★シフトの便 3（相談役 12/21 夜の 1）: 日の頭「21（月）」 */
 export const planDayHeadOf = (ymd: string): string => `${Number(ymd.slice(8, 10))}（${"日月火水木金土"[dowOf(ymd)]}）`;
+/** ★便 3（相談役 12/21 夜の 9 の 2）: 390・430 の週の頭「12/21（月）〜27（日）」（月が替わる時は「12/28（月）〜1/3（日）」） */
+export function planWeekRangeShortDowTextOf(days: readonly string[]): string {
+  const a = days[0], b = days[days.length - 1]; if (!a || !b) return "";
+  const dw = (d: string) => "日月火水木金土"[dowOf(d)];
+  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  return `${md(a)}（${dw(a)}）〜${a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(8, 10)) : md(b)}（${dw(b)}）`;
+}
 /** ★シフトの便 3: 週の頭「12/21（月）〜 12/27（日）」 */
 export const planWeekRangeDowTextOf = (days: readonly string[]): string => (days.length ? `${md(days[0])}（${"日月火水木金土"[dowOf(days[0])]}）〜 ${md(days[days.length - 1])}（${"日月火水木金土"[dowOf(days[days.length - 1])]}）` : "");
 /** ★シフトの便 3: 週の「配置／必要 28/32人」＝その週の期間の中で休業でない日の、入れた数と必要の和（必要を決めていない日は必要に足さない＝入れた数だけ足す） */
