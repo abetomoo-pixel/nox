@@ -179,12 +179,12 @@ console.log("s4(DB) transport.mode／set_store_okuri_mode の 4 値／RPC の 'o
     && effectiveStageOf({ status: "published", wish_deadline: "2026-10-01" }, "2026-10-22") === "published" && effectiveStageOf({ status: "zzz", wish_deadline: null }, "2026-10-22") === "draft");
   // ★裁定589・590 Q8／Q9（12/8 R2-V の張り替え・1 対 1）: ① 期間を作る と ④ 公開シフト を外した＝手順は 2 段（① 提出一覧 ② シフト配置）・URL の period は消す・
   //   提出一覧は表示の月（期間の切替・締切まで・今すぐ締め切る は無い）・配置の頭は「これから 14 日の不足日」（④ へ・期間の切替は無い）・確定シフトは月のカレンダー（期間を選ばない）
-  check("shb(3) 上段 3 タブ＋手順 2 段＝今日／シフト作成（① 提出一覧 ② シフト配置）／確定シフト・URL ?tab=make&step=2 の往復（古い period は消す）",
-    SHIFT_VIEWS.map(([, l]) => l).join("/") === "今日/シフト作成/確定シフト" && VIEW_TABS.make.map(([, l]) => l).join("/") === "提出一覧/シフト配置"
-    && tabFromSearch("?tab=make&step=2&period=p") === "queue" && searchOfTab("?period=p", "queue") === "?tab=make&step=2" && stepOfTab("submit") === 1 && stepOfTab("queue") === 2);
+  check("shb(3) 上段 4 タブ＝今日／提出一覧／シフト作成／確定シフト（★シフトの便 3 の張り替え・手順の段は無い）・古い URL ?tab=make&step=2 は読み替え（古い period は消す・step は書かない）",
+    SHIFT_VIEWS.map(([, l]) => l).join("/") === "今日/提出一覧/シフト作成/確定シフト" && VIEW_TABS.make.map(([, l]) => l).join("/") === "シフト作成"
+    && tabFromSearch("?tab=make&step=2&period=p") === "queue" && searchOfTab("?period=p", "queue") === "?tab=make" && stepOfTab("submit") === 1 && stepOfTab("queue") === 2);
   const sb = src("app/(manage)/shift/shift-board.tsx"), css = src("app/globals.css");
-  check("shb(4) shift-board＝手順 ol（data-shift-steps＝段の数）・① 提出一覧（表示の月・提出済み／未提出／未処理の希望・未提出の名前・提出済みの表）・期間の切替と「今すぐ締め切って ③ シフト配置へ」は無い",
-    sb.includes("data-shift-steps={makeStepsOf(storeDecides).length}") /* ★便 D M-96: 店が決める店は 1 段（列は出さない） */ && sb.includes('data-shift-submit="1"') && !sb.includes("data-period-tabs={to}") && !sb.includes("<div className=\"l\">締切まで</div>") && sb.includes('<div className="nox-rs"><div className="l">未処理の希望</div>') && sb.includes('data-shift-not-submitted="1"') && sb.includes("data-shift-submitted={c.id}")
+  check("shb(4) shift-board＝手順の ol は無い（★シフトの便 3）・提出一覧（表示の月・提出済み／未提出／未処理の希望・未提出の名前・提出済みの表）・期間の切替と「今すぐ締め切って ③ シフト配置へ」は無い",
+    !sb.includes("data-shift-steps=") /* ★シフトの便 3: 手順の段は外した（前は data-shift-steps＝段の数） */ && sb.includes('data-shift-submit="1"') && !sb.includes("data-period-tabs={to}") && !sb.includes("<div className=\"l\">締切まで</div>") && sb.includes('<div className="nox-rs"><div className="l">未処理の希望</div>') && sb.includes('data-shift-not-submitted="1"') && sb.includes("data-shift-submitted={c.id}")
     && !sb.includes('data-shift-close-recruit="1"') && !sb.includes('await setPeriodStatus(p, "closed"); openPeriodInStep(p, "queue");'));
   // ★下書き 12/10（食い違い 200・相談役 12/10 の決め (A)）: 提出一覧の「未提出」は、休み希望だけの人（本人の方式か店の既定で off_only）を数えない＝「休みの希望なし」の欄へ（画面の中だけ）
   check("shb(4-1) ★200: 未提出＝希望が無い人のうち休み希望だけの人を除く（resolveWishMode で本人の方式→店の既定）・休みの希望なし（data-shift-no-off-wish）は別の欄・未提出の欄（data-shift-not-submitted）は今のまま",

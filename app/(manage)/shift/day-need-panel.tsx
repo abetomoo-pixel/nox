@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import { bandMinLabelOf } from "@/lib/nox/shift/half-hour";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
+import { Message } from "@/components/ui/toast"; // ★便 3 の残り: 断りの字は共通の Message（verify-nox-messages の ms(2-1)）
 
 type Band = { from_min: number; to_min: number; required: number };
 
@@ -62,7 +63,7 @@ export default function DayNeedPanel({ storeId, date, bands, overridden, onSaved
           <span>人</span>
         </label>
       ))}
-      {err && <p style={{ color: "var(--bad)", fontSize: 14, fontWeight: 700, margin: "6px 0 0" }} data-day-need-err="1">{err}</p>}
+      {err && <div data-day-need-err="1" style={{ marginTop: 6 }}><Message kind="error">{err}</Message></div>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
         <button type="button" disabled={busy || !changed} onClick={save} style={{ ...t.btnSecondary48, opacity: busy || !changed ? 0.45 : 1 }} data-day-need-save="1">{busy ? "保存中…" : "この日の人数を保存"}</button>
         {overridden && <button type="button" disabled={busy} onClick={() => void send([], "曜日の設定の人数に戻しました")} style={t.btnSecondary48} data-day-need-reset="1">曜日の設定に戻す</button>}

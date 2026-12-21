@@ -464,7 +464,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 .nox-p6-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .nox-p6-print-low { display: none; }
 .nox-p6-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; } /* ★シフトの便 3: 上の段を 1 行に */
-.nox-p6-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 260px; }
+.nox-p6-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 300px; } /* ★便 3 の残り: 人から｜時間帯別｜月カレンダー＝3 等分 */
 .nox-p6-right { display: inline-flex; gap: 8px; margin-left: auto; }
 .nox-p6-wkstat { display: inline-flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
 @media (max-width: 899px) { .nox-p6-nh-long { display: none; } }
@@ -586,7 +586,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
               </tr>
               {entryView === "band" && PLAN_BANDS.map(([b, w], bi) => (/* ★便 3 の残り（v7b の時間帯別）: 行＝開始の時間帯・マス＝その時間帯に始まる人の札（押した時は人からの札と同じ） */
                 <tr key={b} data-plan-band={b}>
-                  <th className="nox-p6-name"><span style={{ display: "block", fontSize: 18, fontWeight: 800 }}>{w}</span><span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--sub)" }}>開始</span></th>
+                  <th className="nox-p6-name"><span style={{ display: "block", fontSize: 18, fontWeight: 800 }}>{w}</span><span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>開始</span></th>
                   {days.map((d) => { const last = bi === PLAN_BANDS.length - 1; const inB = casts.map((c) => cellOf(c.id, d)).filter((x): x is NonNullable<typeof x> => !!x && x.state !== "empty" && planBandOf(x.start) === b); return (
                     <td key={d} className="nox-p6-day" style={{ ...todayStyle(d, last), background: closedOf(d) && inPeriod(d) ? HATCH : undefined, verticalAlign: "top" }} data-plan-band-cell={d}>
                       {!inPeriod(d) ? <span style={{ display: "block", fontSize: 16, padding: "20px 0" }}>—</span>
