@@ -94,7 +94,7 @@ import IncentivePanel from "./incentive-panel";
 import { BILLING_LOCKED_MSG, isBillingLocked } from "@/lib/billing/messages";
 
 import { payLockOf, payLockStateOf, payLockWindowsOf, payLockedOn, type PayLockWindow, type PayRunWindowRow } from "@/lib/nox/payroll/pay-lock"; // ★0321（案 2・Agoora 12/15）: 確定した月の日の窓で追加・削除を出さない
-import { WISH_DUP_JA } from "@/lib/nox/shift/plan-v6"; // ★便 B の画面の便（12/21 夕の a）
+import { WISH_DUP_JA, WISH_MARKED_JA } from "@/lib/nox/shift/plan-v6"; // ★便 B の画面の便（12/21 夕の a）
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { resolveWishMode } from "@/lib/nox/mine/wish-mode"; // ★下書き 12/10（食い違い 200・決め (A)）: 提出一覧の「未提出」は希望の方式で分ける
 import { attendedDayOf } from "@/lib/nox/payroll/attend-days"; // ★門 17（夜便 3 決め 5・214）
@@ -139,7 +139,7 @@ const dowOf = (ymd: string) => {
 type Fill = "none" | "ok" | "warn" | "ng";
 const fillOf = (assigned: number, required: number): Fill =>
   required <= 0 ? "none" : assigned >= required ? "ok" : required - assigned === 1 ? "warn" : "ng";
-const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "OK", warn: "やや不足", ng: "不足" }; // ★シフトの便 3（Agoora の決め＝BANZEN にそろえる）: 「充足」→「OK」
+const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "OK", warn: "不足", ng: "不足" }; /* ★便 3 の残り（相談役 12/21 夜）: やや不足→不足 */ // ★シフトの便 3（Agoora の決め＝BANZEN にそろえる）: 「充足」→「OK」
 /** ★シフトの便 3: 時間帯の札と日の窓の札の字＝fit-word.ts（未定・不足 あと N・OK・多い +N）。必要を決めていない帯は「未設定」 */
 const fitTextOf = (assigned: number, required: number): string => (required <= 0 ? "未設定" : fitWordOf(assigned, required).text);
 // E8-4 #2: 日の状態＝バンドの最悪値（ng > warn > ok > none）。日単位の必要人数はピーク（max required）。
@@ -202,6 +202,7 @@ function rpcErrJa(msg: string | undefined): string {
   if (msg.includes("bad time")) return "時刻は 開始 00:00〜23:59・終了 00:00〜47:59 で入力してください";
   if (msg.includes("already decided")) return "この希望は処理済みです";
   if (msg === "duplicate" || msg.includes(": duplicate") || /^duplicate$/m.test(msg)) return WISH_DUP_JA; // ★便 B の画面の便（相談役 12/21 夕の a）: 採用（shift_wish_decide）と時間の直し（shift_set）の 1 日 1 枠の断り＝前は英字のまま
+  if (msg.includes("marked day")) return WISH_MARKED_JA; // ★0358（相談役 12/21 夜の 2）: 印のある日の採用の断り
   if (msg.includes("past wish")) return "過ぎた日の希望は採用できません（見送りはできます）"; // ★r3 195（12/9 夜）: shift_wish_decide の採用が過ぎた日の希望を断る語（mig の前は来ない＝害なし）
   if (msg.includes("inactive cast")) return "このキャストは退店済みです";
   if (msg.includes("forbidden")) return "権限がありません";
@@ -2615,7 +2616,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       {dayModal === "calendar" && selInMonth && (
         <Modal onClose={() => { closeDay(); }} maxWidth={520} scroll>
           <div className="nox-modalhead">
-            <h3 style={{ ...secTitle, margin: 0 }}><span className="num">{selDate}</span> の割当</h3>
+            <h3 style={{ ...secTitle, margin: 0 }} data-day-win-title="1"><span className="num">{Number(selDate.slice(5, 7))}/{Number(selDate.slice(8, 10))}（{DOW[new Date(selDate + "T00:00:00Z").getUTCDay()]}）</span>の配置</h3>{/* ★便 3 の書込の絵の直し 2（相談役 12/21 夜の 4）: 「2026-12-21 の割当」→「12/21（月）の配置」 */}
             <button type="button" style={{ ...btnLight, padding: "2px 10px" }} onClick={() => { closeDay(); }}>×</button>
           </div>
           <div className="nox-modalbody">
@@ -2634,7 +2635,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               {/* ★SC-2（裁定44）: 内訳は3値で出す（合計だけ見せて中身を隠さない）。
                   余剰は裁定B のとおり灰＝「困っていない状態」を注意色で主張しない。 */}
               <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>
-                確定 {selStat.confirmed} / 確認待ち {selStat.proposed} / 予定 {selStat.planned}
+                <span data-day-win-counts="1">確定 {selStat.confirmed}・下書き {selStat.planned}{selStat.proposed > 0 && <>・確認待ち {selStat.proposed}</>}</span>{/* ★便 3 の書込の絵の直し 3: 「予定」→「下書き」・確認待ちは 0 の時は出さない */}
                 {selStat.over > 0 && <span style={{ marginLeft: 6 }}>・余剰 {selStat.over}</span>}
               </span>
             </div>

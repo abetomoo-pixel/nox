@@ -167,6 +167,8 @@ export function planWeekInPeriodOf(days: readonly string[], p: PlanPeriod): Plan
 export const planWeekConfirmOpenOf = (n: number): string => (n > 0 ? `この週の下書き ${n} 枠を確定` : "この週に下書きはありません");
 /** ★便 B の画面の便（相談役 12/21 夕の 5）: 月カレンダーで下書き 0 の時の帯の字（押せない形） */
 /** ★便 B の画面の便（相談役 12/21 夕の a）: 希望の採用が duplicate（その人のその日にシフトがもうある＝下書き・確認待ち・確定のどれでも）で断られた時の字。前は英字のまま出ていた */
+/** ★0358（相談役 12/21 夜の 2）: 採用（shift_wish_decide）が「外した」か「相談」の印のある日を断る字（mig の前は来ない＝害なし） */
+export const WISH_MARKED_JA = "この日は『外した』か『相談』の印があります。シフト作成の表で直してから採用してください";
 export const WISH_DUP_JA = "この日はもうシフトがあります（下書きか確定）。希望どおりにするには、シフト作成でその日の行の時間を直してください";
 export const PLAN_ALL_NONE = "この期間に下書きはありません";
 export const planAllConfirmOf = (p: PlanPeriod, m: number): string => `期間ぜんぶ（${md(p.from)} 〜 ${md(p.to)}）の下書き ${m} 枠を確定`;
@@ -223,5 +225,13 @@ export function planSubmitOf(castId: string, period: PlanPeriodRow | null, wishD
 }
 export const PLAN_SUBMIT_WORD: Readonly<Record<Exclude<PlanSubmitState, null>, string>> = { submitted: "提出済み", not: "未提出", off_only: "休みのみ" };
 /** ★便 C の r（相談役 12/19 17:45・Agoora の決め）: シフト作成の見方の切り替え（表＝v6 で足した物・前の入れ方 2 つは置き換えない） */
-export type PlanEntryView = "table" | "cal"; // ★便 C の r の直し（相談役 12/21・Agoora の決め＝v5 の見本の分け方）: 人から（v6 の表）｜月カレンダー の 2 つ
-export const PLAN_ENTRY_VIEWS: ReadonlyArray<readonly [PlanEntryView, string]> = [["table", "人から"], ["cal", "月カレンダー"]];
+export type PlanEntryView = "table" | "band" | "cal"; // ★便 C の r の直し（相談役 12/21・Agoora の決め＝v5 の見本の分け方）: 人から（v6 の表）｜月カレンダー の 2 つ
+export const PLAN_ENTRY_VIEWS: ReadonlyArray<readonly [PlanEntryView, string]> = [["table", "人から"], ["band", "時間帯別"], ["cal", "月カレンダー"]]; // ★便 3 の残り（相談役 12/21 夜の 2 の 11・v7b）: 時間帯別を足した
+/** ★時間帯別（v7b）: 開始の時刻で 3 つに分ける。0〜5 時の開始は夜の続き（22時以降）に入れる */
+export type PlanBand = "pre21" | "h21" | "post22";
+export const PLAN_BANDS: ReadonlyArray<readonly [PlanBand, string]> = [["pre21", "21時前"], ["h21", "21時台"], ["post22", "22時以降"]];
+export function planBandOf(start: string | null | undefined): PlanBand | null {
+  const m = /^(\d{1,2}):/.exec(start ?? ""); if (!m) return null;
+  let h = Number(m[1]); if (h < 6) h += 24;
+  return h < 21 ? "pre21" : h === 21 ? "h21" : "post22";
+}

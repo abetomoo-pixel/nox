@@ -63,7 +63,7 @@ const PRESENT = new Set<string>(PRESENT_STATUSES); // ★B6-12: 集約元は cas
 type Fill = "none" | "ok" | "warn" | "ng";
 const fillOf = (assigned: number, required: number): Fill =>
   required <= 0 ? "none" : assigned >= required ? "ok" : required - assigned === 1 ? "warn" : "ng";
-const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "OK", warn: "やや不足", ng: "不足" }; // ★シフトの便 3（Agoora の決め＝BANZEN にそろえる）: 「充足」→「OK」
+const FILL_LABEL: Record<Fill, string> = { none: "未設定", ok: "OK", warn: "不足", ng: "不足" }; /* ★便 3 の残り（相談役 12/21 夜）: やや不足→不足 */ // ★シフトの便 3（Agoora の決め＝BANZEN にそろえる）: 「充足」→「OK」
 /** 'YYYY-MM-DD' → 曜日（0=日）。ローカル TZ 非依存（S-1 の dowOf と同式）。 */
 const dowOf = (ymd: string) => {
   const [y, m, d] = ymd.split("-").map(Number);

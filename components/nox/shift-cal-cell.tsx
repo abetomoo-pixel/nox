@@ -51,7 +51,7 @@ export function PlanMonthCell({ ymd, total, confirmed, required, past, today, cl
   return (
     <button type="button" className={cls} data-pmc={ymd} data-pmc-state={v.state} onClick={onClick}
       aria-label={`${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))} ${v.stateWord} ${v.count}人${v.fit ? ` ${v.fit.text}` : ""}`}>
-      <span className="nox-pmc-hd"><span className="nox-pmc-d num">{Number(ymd.slice(8))}</span><span className={`nox-pmc-st st-${v.state}`} data-pmc-st={v.state}>{v.stateWord}</span></span>
+      <span className="nox-pmc-hd"><span className="nox-pmc-d num">{Number(ymd.slice(8))}{today && <small className="nox-pmc-today" data-pmc-today="1">今日</small>}</span>{v.showState && <span className={`nox-pmc-st st-${v.state}`} data-pmc-st={v.state}>{v.stateWord}</span>}</span>{/* ★v7b の決め 1・6: 過ぎた 0 人の日は札なし・今日は「今日」の字 */}
       <span className="nox-pmc-n num">{v.count}<small> 人</small></span>
       {v.fit && <span className={`nox-pmc-fit fit-${v.fit.kind}`} data-pmc-fit={v.fit.kind}><span className="w">{v.fit.text}</span>{v.fit.narrow && <span className="nw">{v.fit.narrow}</span>}</span>}
       {yen && <span className="nox-pmc-y num">{yen}</span>}
