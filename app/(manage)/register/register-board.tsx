@@ -52,6 +52,8 @@ import { keptLineIdsOf } from "@/lib/nox/register/kept-lines"; // ★裁定314�
 import LineKeepButton from "@/components/nox/line-keep-button";
 import CustomerPickModal, { customerChipLabelOf, customerChipLineOf, type CustomerPickTarget, type PickedCustomer } from "@/components/nox/customer-pick-modal";
 import { PEOPLE_PAID_NOTE, peoplePaidNoteShownOf } from "@/lib/nox/register/people-note"; // ★門 8（相談役 12/12 19:20 の 1）
+import { FLOOR_ALL_LABEL, floorGroupHeadShownOf } from "@/lib/nox/register/floor-head"; // ★便 E（相談役 12/21 夜の 13 の 2）
+import { GROUP_ADD_LABEL, GROUP_MAX, GROUP_MAX_NOTE, groupRemovableOf, groupRemoveOf, groupOnCheckChangeOf } from "@/lib/nox/register/pay-groups"; // ★便 E（相談役 12/21 夜の 7 の 1）
 import { MERGE_SPLIT_JA, SPLIT_DECIDE_LABEL, SPLIT_EVEN_LABEL, SPLIT_LABEL, SPLIT_TITLE, SPLIT_TOTAL_NOTE, mergeHasSplitOf, splitCountsOf, splitErrJaOf, splitEvenOf, splitFamilyOf, splitGuardJaOf, splitPartsOf, splitRestOf, splitShownOf, splitStepOf, splitTotalChangeOf, splitTotalOf } from "@/lib/nox/register/line-split"; // ★便 B の画面の便（相談役 12/21 夕・0357）: 人数の行を会計で分ける窓
 import OpenNominateStep from "@/components/nox/open-nominate-step"; // ★裁定591（N-3）: 開卓のお客様の窓の 2 段目＝指名のキャスト
 import { OPEN_NOM_FAIL_NOTE, OPEN_NOM_ADD_LABEL, OPEN_NOM_KIND_LABEL, OPEN_NOM_REMOVE_LABEL, OPEN_NOM_TITLE, initialOpenNomsOf, openNomPayloadOf, openNomRowShownOf, openNomSendOf, openNominateShownOf, tantouOf, toggleOpenNom, type OpenNom } from "@/lib/nox/register/open-nominate"; // ★裁定591（N-3）
@@ -77,6 +79,8 @@ import { errJa } from "@/lib/nox/errors";
 import { useLiveReload } from "@/lib/nox/ui/use-live-reload"; // ★329（12/8）: 卓の一覧の読み直し
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
 import { mig0210On } from "@/lib/nox/rules-0175/flag";
+import { mig0359On } from "@/lib/nox/rules-0175/flag"; // ★便 E（0359・取消の理由）
+import { VOID_PAID_NOTE, VOID_REASON_CHIPS, type VoidReasonChip, voidCanSubmitOf, voidReasonLabelOf, voidReasonTextOf } from "@/lib/nox/register/void-reason"; // ★便 E（相談役 12/21 夜の 13 の 1・夜の 14）
 import { mig0279On, mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
 import { STARTED_AT_FIX_LABEL, STARTED_AT_PREPAY_NOTE, STARTED_AT_FIX_TITLE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
 import { prepayBadgeOf, stayEndAtOf, stayUntilInitOf, STAY_UNPAID_STATE, STAY_UNPAID_DROP, STAY_UNPAID_DROP_MANUAL, STAY_UNPAID_NEED_TIME, STAY_UNPAID_SAVE, type PrepayBadge } from "@/lib/nox/register/e2-time"; // ★P（12/9・先払いの札・案 甲）
@@ -670,6 +674,7 @@ export default function RegisterBoard({
   const [clearBusy, setClearBusy] = useState(false);
   const [voidModal, setVoidModal] = useState(false);
   const [voidReason, setVoidReason] = useState("");
+  const [voidChip, setVoidChip] = useState<VoidReasonChip | null>(null); // ★便 E: 選んだ理由の札（送るのは「札：書き足し」）
   // R2-c（mig0099）: 正式領収書の発行（E8-1c の揮発分割 UI を receipt_issue 結線へ置換）。
   //   複数枚は「複数回発行」で表現（1枚=台帳1行・Σamount ≤ 伝票総額はサーバがガード）。
   //   採番 R-連番・QR（公開 URL /r/{token}）・印刷は発行済み一覧から。
@@ -824,6 +829,13 @@ export default function RegisterBoard({
   const [cKind, setCKind] = useState("charge"); // R-A2: 既定から set を外す（セットは 0089 で自動化＝手打ち封じ）
   const [cGroup, setCGroup] = useState("A");
   const [payGroup, setPayGroup] = useState("A");
+  // ★便 E（相談役 12/21 夜の 7 の 1）: 伝票（卓）が替わったら、画面だけの空の会計（extraGroups）は持って行かない。前の伝票の空の会計を選んでいたら A に戻す。
+  const extraOnCheckRef = useRef<string[]>([]); extraOnCheckRef.current = extraGroups;
+  useEffect(() => {
+    const ex = extraOnCheckRef.current; if (!ex.length) return;
+    setPayGroup((pg) => groupOnCheckChangeOf(ex, pg).selected); setExtraGroups([]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [check?.id]);
   const [prepay, setPrepay] = useState<{ leaveId: string; n: number; leftAt: string; est: number; future: boolean } | null>(null); // ★案 Y（12/9）: 途中で帰る方の先払いの窓（会計 A・額の既定＝目安・p_leave_id）
   const [payMethod, setPayMethod] = useState("cash");
   useEffect(() => { if (payModal && payMethod === "ar" && ((mig0281On() && leaves.some((x) => x.mode === "share" && x.pay_group === (payGroup || "A"))) || (migLeaveYOn() && prepay))) setPayMethod("cash"); }, [payModal, payMethod, payGroup, leaves, prepay]); // ★案 Y（12/9）: 先払いの窓も売掛を出さない（12/3） // ★12/9（相談役・画面だけ）: 途中で帰る方の会計の入金の窓に売掛は出さない（12/3 の決め）＝前の窓で売掛を選んだままでも現金へ戻す（DB の柵は別の束）
@@ -2050,14 +2062,14 @@ export default function RegisterBoard({
     if (!check) return;
     if (dayBlocked()) return; // ★C層③: 締め済み日の先回り（RPC の関所が本体）
     if (!(await tb.flush())) return; // money 系: 保留を先に確定（失敗＝中止）
-    const reason = voidReason.trim();
-    if (!reason) return;
+    const reason = voidReasonTextOf(voidChip, voidReason); // ★便 E: 札と書き足し
+    if (!voidCanSubmitOf(voidChip, voidReason, payments.length > 0, mig0359On())) return; // ★便 E: 入金の無い伝票は空でもよい（0359 の後）・入金済みは札が要る
     const { error } = await supabase.rpc("check_void", { p_check_id: check.id, p_reason: reason });
     // close と同型＝失敗は伝票が残るので詳細ビュー・成功は setCheck(null) でフロアへ
     if (error) { setMsg({ to: MSG_DETAIL, text: registerErrJa(error.message), kind: "bad" }); return; } // ★束 E-2 版 2 の c（伝票の取消）
     setMsg({ to: MSG_FLOOR, text: "伝票を取消しました", kind: "ok" });
     setFeeMsg(null); // R-1a 段2-2: 同上（close と同型）
-    setVoidModal(false); setVoidReason("");
+    setVoidModal(false); setVoidReason(""); setVoidChip(null);
     setCheck(null);
     await loadOpenMap();
   }
@@ -2208,6 +2220,12 @@ export default function RegisterBoard({
       if (!groupChoices.includes(g)) { setExtraGroups((xs) => [...xs, g]); apply(g); return; }
     }
   }
+  // ★便 E（相談役 12/21 夜の 7 の 1）: 空の会計（明細 0・入金 0）だけ「✕」で消す＝extraGroups から外すだけ（DB は書かない・お金の式は触らない）。A は消せない。選んでいたら A に戻す。
+  function removeSplitGroup(g: string) {
+    if (!groupRemovableOf(g, lines, payments)) return;
+    const r = groupRemoveOf(extraGroups, g, payGroup);
+    setExtraGroups(r.extra); setPayGroup(r.selected);
+  }
   const groupSeg = (value: string, onChange: (g: string) => void) => (
     <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
       {splitOn && (
@@ -2223,11 +2241,11 @@ export default function RegisterBoard({
         </span>
       )}
       <button type="button" style={{ ...btnLight, fontSize: 14.5 }}
-        disabled={groupChoices.length >= 6}
-        title={groupChoices.length >= 6 ? "会計分けは最大6つ（A〜F）です" : ""}
+        disabled={groupChoices.length >= GROUP_MAX} data-grp-add="seg"
         onClick={() => addSplitGroup(onChange)}>
-        ＋会計を分ける
+        {GROUP_ADD_LABEL}
       </button>
+      {groupChoices.length >= GROUP_MAX && <span className="nox-grp-max" data-grp-max="seg">{GROUP_MAX_NOTE}</span>}
     </span>
   );
 
@@ -2674,21 +2692,35 @@ export default function RegisterBoard({
             取消は元に戻せません。入金済みの場合は端末側の返金も併せて行ってください
             （取消した伝票は日次集計から外れます）。
           </p>
+          {(() => { /* ★便 E（相談役 12/21 夜の 13 の 1・夜の 14＝決め ア）: 理由の札（どちらの窓にも）・入金の無い伝票は任意・入金済みは札を 1 つ選ぶまで押せない。0359 の前（旗 off）は今のまま必須 */
+            const on = mig0359On(); const paid = payments.length > 0; const can = voidCanSubmitOf(voidChip, voidReason, paid, on);
+            return (<>
+          <div style={{ ...t.fieldLabel, display: "block", marginBottom: 6 }} data-void-label={paid ? "paid" : "free"}>{voidReasonLabelOf(paid, on)}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }} data-void-chips="1" role="group" aria-label="取消の理由">
+            {VOID_REASON_CHIPS.map((c) => (
+              <button key={c} type="button" aria-pressed={voidChip === c} data-void-chip={c}
+                style={voidChip === c ? { ...t.btnGold, minHeight: 44, fontSize: 16, padding: "0 14px" } : { ...btnLight, minHeight: 44, fontSize: 16, padding: "0 14px" }}
+                onClick={() => setVoidChip(voidChip === c ? null : c)}>{c}</button>
+            ))}
+          </div>
           <label style={{ ...t.fieldLabel, display: "block", marginBottom: 12 }}>
-            取消理由（必須）
+            {voidChip ? "書き足す（任意）" : "理由を書く（任意）"}
             <input value={voidReason} onChange={(e) => setVoidReason(e.target.value)}
-              placeholder="例: 誤って開卓した" maxLength={200}
-              style={{ ...t.input, display: "block", marginTop: 5 }} />
+              placeholder={voidChip ? "例: 席を間違えた" : "例: 誤って開卓した"} maxLength={200}
+              style={{ ...t.input, display: "block", marginTop: 5 }} data-void-extra="1" />
           </label>
-          <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
+          {on && paid && !voidChip && <p style={{ margin: "0 0 12px", fontSize: 14.5, fontWeight: 700, color: "var(--bad)" }} data-void-paid-note="1">{VOID_PAID_NOTE}</p>}
+          <div className="nox-actions" style={{ display: "flex", gap: 8, justifyContent: "center" }}>
             <button style={btnLight} onClick={() => setVoidModal(false)}>やめる</button>
             <button
-              style={{ ...btnLight, color: "var(--danger)", border: "1px solid var(--danger-bd)", opacity: voidReason.trim() ? 1 : 0.4 }}
-              disabled={!voidReason.trim()}
+              style={{ ...btnLight, color: "var(--danger)", border: "1px solid var(--danger-bd)", opacity: can ? 1 : 0.4 }}
+              disabled={!can} data-void-go="1"
               onClick={() => void voidCheck()}>
               取消する
             </button>
           </div>
+            </>);
+          })()}
         </Modal>
       )}
       {check && extAct && (() => { /* ★束 E-3（U1）: 延長の回の取消・訂正の窓 */
@@ -2817,8 +2849,9 @@ export default function RegisterBoard({
                   </div>
                 ); })}
               </div>
-              <button type="button" style={{ ...btnLight, width: "100%", minHeight: 44, fontSize: 16, marginTop: 8, justifyContent: "center" }} disabled={splitWin.busy || groups.length >= 6} data-split-addgroup="1"
-                onClick={() => addSplitGroup((g) => setSplitWin((w) => (w ? { ...w, counts: { ...w.counts, [g]: w.counts[g] ?? 0 }, change: null } : w)))}>＋会計を足す</button>
+              <button type="button" style={{ ...btnLight, width: "100%", minHeight: 44, fontSize: 16, marginTop: 8, justifyContent: "center" }} disabled={splitWin.busy || groups.length >= GROUP_MAX} data-split-addgroup="1"
+                onClick={() => addSplitGroup((g) => setSplitWin((w) => (w ? { ...w, counts: { ...w.counts, [g]: w.counts[g] ?? 0 }, change: null } : w)))}>{GROUP_ADD_LABEL}</button>
+              {groups.length >= GROUP_MAX && <p className="nox-grp-max" data-grp-max="split">{GROUP_MAX_NOTE}</p>}
               <p style={{ fontSize: 16, fontWeight: 800, margin: "10px 0 0", color: rest === 0 ? "var(--ok)" : "var(--bad)" }} data-split-rest={rest}>{rest === 0 ? "残り 0 名（決められます）" : rest > 0 ? `残り ${rest} 名（どこかの会計に入れてください）` : `${-rest} 名多すぎます`}</p>
               <button type="button" style={{ ...btnLight, width: "100%", minHeight: 44, fontSize: 16, marginTop: 8, justifyContent: "center" }} disabled={splitWin.busy} data-split-even="1"
                 onClick={() => set(splitEvenOf(splitWin.want, groups, splitWin.src))}>{SPLIT_EVEN_LABEL}</button>
@@ -3322,11 +3355,12 @@ export default function RegisterBoard({
             ); })}
           </div>
           <button type="button" style={{ ...btnLight, width: "100%", minHeight: 48, fontSize: 16, marginTop: 8, justifyContent: "center" }}
-            disabled={groupChoices.length >= 6}
+            disabled={groupChoices.length >= GROUP_MAX}
             data-grp-pick-split="1"
             onClick={() => addSplitGroup((g) => { const id = groupPick; setGroupPick(null); void setLineGroup(id, g); })}>
-            ＋会計を分けてそこへ
+            {GROUP_ADD_LABEL}
           </button>
+          {groupChoices.length >= GROUP_MAX && <p className="nox-grp-max" data-grp-max="pick">{GROUP_MAX_NOTE}</p>}
           <div className="nox-actions" style={{ display: "flex", marginTop: 12 }}>
             <button style={btnLight} onClick={() => setGroupPick(null)}>閉じる</button>
           </div>
@@ -3882,7 +3916,7 @@ export default function RegisterBoard({
           )}
           {/* void は manager 以上のみ表示（RPC 側でも owner/manager を強制＝二重） */}
           {isManagerUp && (
-            <button onClick={() => { setVoidReason(""); setVoidModal(true); }} data-void-open="1" /* ★見やすさ 1 の後半（10:37 の F）: いちばん下に少し離す・赤い枠（CSS） */
+            <button onClick={() => { setVoidReason(""); setVoidChip(null); setVoidModal(true); }} data-void-open="1" /* ★見やすさ 1 の後半（10:37 の F）: いちばん下に少し離す・赤い枠（CSS） */
               style={{ ...btnLight, color: "var(--bad)", border: "1px solid var(--bad)" }}>
               伝票取消
             </button>
@@ -3959,13 +3993,14 @@ export default function RegisterBoard({
                       : remaining > 0 ? <span className="st rest num">残り {yen(remaining)}</span>
                       : <span className="st ok num">{yen(gi.due)}　入金済み ✓</span>}
                     {btn}
+                    {lineless && groupRemovableOf(g, lines, payments) && <button type="button" className="nox-paygrp-x" data-pay-grp-x={g} aria-label={`会計${g}を消す`} title={`会計${g}を消す`} disabled={check.status !== "open"} onClick={() => removeSplitGroup(g)}>✕</button>}{/* ★便 E（夜の 7 の 1）: 空の会計だけ */}
                   </div>
                 );
                 });
               })()}
               <div style={t.btnRow48}>
-                <button type="button" style={splitOn ? undefined : t.btnSecondary48} className={splitOn ? "nox-paygrp-split" : undefined} data-pay-split="1" disabled={groupChoices.length >= 6}
-                  title={groupChoices.length >= 6 ? "会計分けは最大6つ（A〜F）です" : ""} onClick={() => addSplitGroup(setPayGroup)}>{splitOn ? "＋ 会計を分ける" : "会計を分ける"}</button>{/* ★U（案ア）: 会計を分けるは 1 つ（前は上の切り替えの横にも「＋会計を分ける」があった） */}
+                <button type="button" style={splitOn ? undefined : t.btnSecondary48} className={splitOn ? "nox-paygrp-split" : undefined} data-pay-split="1" disabled={groupChoices.length >= GROUP_MAX}
+                  onClick={() => addSplitGroup(setPayGroup)}>{GROUP_ADD_LABEL}</button>{groupChoices.length >= GROUP_MAX && <p className="nox-grp-max" data-grp-max="pay">{GROUP_MAX_NOTE}</p>}{/* ★便 E（夜の 7 の 1）: 字は 4 つの入口で「＋ 会計を増やす」 */}{/* ★U（案ア）: 会計を分けるは 1 つ（前は上の切り替えの横にも「＋会計を分ける」があった） */}
               </div>
             </div>
           )}
@@ -5073,10 +5108,10 @@ export default function RegisterBoard({
       {/* nox-regfloor＝2カラム時に1列目を受け持つマーカー。旧 flex 時代の flex/minWidth 指定は
           grid では死んでいる（幅は列が決める）ので撤去＝段0R その5「幅は親が決める」と同型。 */}
       <section className="nox-cardtop nox-regfloor" style={card}>
-        <h2 style={{ ...t.cardTitle, display: "flex", alignItems: "center", gap: 8 }}>
-          卓
+        <h2 style={{ ...t.cardTitle, display: "flex", alignItems: "center", gap: 8, color: "var(--v2-text)" }} data-floor-head="1">{/* ★便 E（相談役 12/21 夜の 13 の 2）: 1 行目は店ぜんぶ＝「全体 使用中 3 / 6 卓」・金の「卓」の字は外した */}
+          {FLOOR_ALL_LABEL}
           <span style={{ fontSize: 16, fontWeight: 700, color: "var(--v2-muted)" }}>
-            使用中 <span className="num" data-floor-used="1" style={{ color: "var(--v2-text)", fontSize: 22, fontWeight: 900 }}>{seats.filter((x) => !!openMap[x.id]).length}</span> / {seats.length}卓{/* ★見やすさ 1: 数は 22px の白い太字。数えるのは今の店の卓だけ（前は Object.keys(openMap)＝オーナーが 2 号店を見ると他店の開いた伝票も数えた・12/18 の写しで 6 / 6 と出た） */}
+            使用中 <span className="num" data-floor-used="1" style={{ color: "var(--v2-text)", fontSize: 22, fontWeight: 900 }}>{seats.filter((x) => !!openMap[x.id]).length}</span> / {seats.length} 卓{/* ★見やすさ 1: 数は 22px の白い太字。数えるのは今の店の卓だけ（前は Object.keys(openMap)＝オーナーが 2 号店を見ると他店の開いた伝票も数えた・12/18 の写しで 6 / 6 と出た） */}
           </span>
         </h2>
         {mig0210On() && (() => { // ★0210（起票140）: 時間の卓（時間で終わりの初回の卓で時間を過ぎた卓）＝押すとその卓
@@ -5096,7 +5131,7 @@ export default function RegisterBoard({
             ★タイルの中身は字下げを変えずに残した（明日の束との当たりを小さくする） */}
         {seatGroups.map((g, gi) => (
         <Fragment key={g.key}>
-        {g.head && (
+        {g.head && floorGroupHeadShownOf(seatGroups) && (/* ★便 E（夜の 13 の 2）: 区分が 1 つだけの店は 1 行目と同じ数＝区分の見出しは出さない */
           <div data-seat-group-head={g.key} style={{ display: "flex", alignItems: "baseline", gap: 8, margin: `${gi === 0 ? 0 : 14}px 0 6px`, fontSize: 14.5, fontWeight: 800, color: "var(--v2-text)" }}>
             {g.head.label}
             <span style={{ fontSize: 14.5, fontWeight: 400, color: "var(--v2-muted)" }}>使用中 <span className="num" style={{ color: "var(--v2-text)" }}>{g.head.used}</span> / {g.head.total}</span>

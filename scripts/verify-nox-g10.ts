@@ -26,9 +26,11 @@ const PIN = [
   "return n > 0 && payments.length === 0 && check?.status === \"open\"", // 商品をクリア（今のまま＝決め 477）
   "payments.length と allCovered のみを読む",                       // コメント（手順の段）
   "!allCovered && payments.length === 0 ? 1",                        // 手順の段
+  "if (!voidCanSubmitOf(voidChip, voidReason, payments.length > 0, mig0359On())) return;", // ★便 E 取消の理由（0359 の check_void と同じ＝先払いも入金に数える）
+  "const on = mig0359On(); const paid = payments.length > 0;",       // ★便 E 取消の窓の見出し・札の要る要らない（同じ見分け）
 ];
 const n = rb.split("payments.length").length - 1;
-check(`g10(1) レジの画面の payments.length は 12 か所（今 ${n}）`, n === 12);
+check(`g10(1) レジの画面の payments.length は 14 か所（今 ${n}）`, n === 14); // ★便 E（12/22）: 取消の理由の 2 か所を足した（12→14）
 for (const p of PIN) check(`g10(1) 名簿の分岐が在る：${p.slice(0, 50)}`, rb.includes(p));
 check("g10(1) 開始の時刻の直しは 2 か所とも止めたまま", rb.split("!kioskNoms && payments.length === 0 && (").length - 1 === 2);
 // (2) 指名・紹介は nomPaidGate・時間料金の字は aGate

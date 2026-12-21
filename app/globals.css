@@ -4083,6 +4083,9 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-paygrp-pay { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--primary-fill); color: #fff; font-size: 16px; font-weight: 900; white-space: nowrap; cursor: pointer; font-family: inherit; }
   .nox-paygrp-pay:disabled { opacity: .45; cursor: default; }
   .nox-paygrp-split { min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--line2); border-radius: 12px; background: transparent; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .nox-paygrp-x { min-width: 44px; min-height: 44px; padding: 0; border: 1.5px solid var(--line2); border-radius: 12px; background: transparent; color: var(--sub); font-size: 18px; font-weight: 900; cursor: pointer; font-family: inherit; } /* ★便 E（夜の 7 の 1）: 空の会計を消す「✕」 */
+  .nox-paygrp-x:disabled { opacity: .45; cursor: default; }
+  .nox-grp-max { flex-basis: 100%; margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--sub); } /* ★便 E: 6 つの時の字（title はスマホで出ない） */
   .nox-grpdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .55); }
   .nox-grpline > td:first-child { box-shadow: inset 4px 0 0 var(--grp); padding-left: 10px !important; }
 }
@@ -4205,4 +4208,11 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-nav-bottom .nox-tab.on::before { content: ""; position: absolute; top: 0; left: 25%; width: 50%; height: 4px; border-radius: 0 0 4px 4px; background: var(--nox-bnav-on); }
   .nox-nav-bottom .nox-tab svg { width: 24px; height: 24px; flex: 0 0 auto; }
   .nox-nav-bottom .nox-tab-badge { top: 3px; left: calc(50% + 10px); }
+}
+
+/* ★便 E（相談役 12/21 夜の 7 の 2）: 商品の編集の窓の「バックの決め方」＝767 以下は縦 2 段（字 16・高さ 44 以上・字は変えない・選んだ色は今のまま）。PC（768 以上）は横並びのまま。 */
+@media (max-width: 767px) {
+  .nox-field.nox-backmode .nox-seg[role="group"] { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; width: 100%; overflow: visible; }
+  .nox-field.nox-backmode .nox-seg[role="group"] > button { font-size: 16px !important; min-height: 44px; min-width: 0 !important; white-space: normal; text-align: center; justify-content: center; }
+  .nox-field.nox-backmode .nox-seg[role="group"] > button + button { border-top: 1px solid var(--v2-line); }
 }

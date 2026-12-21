@@ -30,6 +30,7 @@ import {
   newCategories, countByType, TYPE_LABEL_JA as BULK_TYPE_LABEL_JA,
   type ProductBulkItem,
 } from "@/lib/nox/product-bulk";
+import { productModalTitleOf, PRODUCT_FROM_LABEL, PRODUCT_FROM_NOTE } from "@/lib/nox/master/product-from"; // ★便 E（相談役 12/21 夜の 7 の 3）
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 
 const yen = (n: number) => "¥" + n.toLocaleString();
@@ -141,6 +142,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
 
   // 商品フォーム（p_is_active は常に明示 boolean を送る＝CLAUDE.md 原則7）
   const [pId, setPId] = useState<string | null>(null);
+  const [pFrom, setPFrom] = useState<string | null>(null); // ★便 E（相談役 12/21 夜の 7 の 3）: ［この商品を元に新しく作る］の元の商品の名（題と断りに出す・null＝ふつうの追加か編集）
   const [pType, setPType] = useState("drink");
   const [pCategory, setPCategory] = useState("");
   const [pName, setPName] = useState("");
@@ -228,7 +230,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
 
   // ★④b-2「＋ 商品を追加」: 新規状態でドロワーを開く（旧: 下部フォームへスクロール）。
   function newProduct() {
-    setPId(null);
+    setPId(null); setPFrom(null);
     applyForm(EMPTY_FORM);
     setDetailOpen(false); // 新規は「詳細」閉じ＝編集時の hasDetail 自動展開と同じ規則
     setModalOpen(true);
@@ -245,7 +247,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
       reorder: p.reorder_point == null ? "" : String(p.reorder_point),
       catId: p.category_id ?? "",
     };
-    setPId(p.id);
+    setPId(p.id); setPFrom(null);
     applyForm(v);
     // 「詳細」は既定 閉。ただし編集時に値が入っている（＝運用で使っている）なら自動で開く。
     const hasDetail = costs[p.id] != null || p.reorder_point != null || p.hon_pt > 0
@@ -362,10 +364,10 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
       } else if (!pId && typeof data === "string") { const { error: eT } = await supabase.rpc("set_product_track_stock", { p_product_id: data, p_track: false }); if (eT && !isRpcMissingError(eT.message)) setMsg(`商品を登録しました（在庫管理を OFF にできませんでした：${rpcErrJa(eT.message)}）`); }
       if (keepOpen) {
         // ★④b-3「登録して続けて入力」: 区分・カテゴリ・バック等は残し、名称と価格だけ空へ。
-        setPId(null);
+        setPId(null); setPFrom(null);
         applyForm({ ...currentValues(), name: "", price: 0 });
       } else {
-        setPId(null); setPName(""); setPPrice(0); setPReorder(""); setPCatId(""); setPExempt(false);
+        setPId(null); setPFrom(null); setPName(""); setPPrice(0); setPReorder(""); setPCatId(""); setPExempt(false);
         setModalOpen(false);
       }
       await reload();
@@ -699,9 +701,10 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
       {isManagerUp && modalOpen && (
         <Modal onClose={closeModal} maxWidth={680} scroll>
           <div className="nox-formmodal-head">
-            <strong>{pId ? "商品を編集" : "商品を追加"}</strong>
+            <strong>{productModalTitleOf(!!pId, pFrom)}</strong>
             <button type="button" className="nox-formmodal-x" onClick={closeModal} aria-label="閉じる">×</button>
           </div>
+          {pFrom != null && !pId && <p style={{ margin: "8px 0 10px", fontSize: 14, color: "var(--ink)" }} data-product-from-note="1">{PRODUCT_FROM_NOTE}</p>}{/* ★便 E（夜の 7 の 3）: ふつうの色の断り（確かめの窓は出さない） */}
 
           {/* ★④b-3: 縦積み（ラベル→入力→補足）。ラベルと欄の対応を読み取れるようにする。 */}
           <div className="nox-field">
@@ -776,7 +779,7 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
               </div>
 
               {showBack && (<>
-              <div className="nox-field">
+              <div className="nox-field nox-backmode" data-back-mode="1">{/* ★便 E（相談役 12/21 夜の 7 の 2）: 767 以下は縦 2 段（字 16・高さ 44・字は変えない）・PC は横並びのまま */}
                 <span className="lab">バックの決め方</span>
                 <SegSelect value={pBackMode} onChange={(v) => setPBackMode(v)}
             options={[["rate", "率%（販売価格に対する割合）"], ["unit4", "指名別単価（4段階）"]] as const} />
@@ -850,12 +853,13 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
               ★④b-2/④b-3: モーダル下端に貼り付ける（position:sticky）＝「詳細」を開いて中身が伸びても
                  保存ボタンが常に見える。カード自身がスクロール容器（Modal の scroll オプション）。 */}
           <div className="nox-formmodal-foot">
+            {/* ★便 E（相談役 12/21 夜の 7 の 3）: ［新規に戻す］→［この商品を元に新しく作る］・「有効」から離して別の行に（高さ 44）・動きは前のまま（中身を残して新しい商品の形にする） */}
+            {pId && <div style={{ width: "100%" }}><button type="button" style={{ ...btnLight, minHeight: 44 }} data-product-from="1" onClick={() => { setPFrom(products.find((x) => x.id === pId)?.name ?? pName); setPId(null); setPName(""); setPReorder(""); setPCatId(""); setDetailOpen(false); }}>{PRODUCT_FROM_LABEL}</button></div>}
             <div style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", flexWrap: "wrap" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
                 <button type="button" className={`nox-switch ${pActive ? "on" : ""}`} onClick={() => setPActive(!pActive)} aria-pressed={pActive} aria-label="有効"><i /></button>
                 有効
               </span>
-              {pId && <button style={btnLight} onClick={() => { setPId(null); setPName(""); setPReorder(""); setPCatId(""); setDetailOpen(false); }}>新規に戻す</button>}
             </div>
             {costsError && <span style={{ fontSize: 14, color: "var(--bad)", width: "100%" }}>原価を読み込めませんでした。再読込してください</span>}
             {/* ★M-146（2026-11-10）: 保存の直前に要約（値段／在庫管理／バック率）を必ず表示 */}
