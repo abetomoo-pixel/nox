@@ -2368,7 +2368,7 @@ export default function RegisterBoard({
                   <button type="button" className="nox-ochip-add" disabled={openBusy} data-open-cust-add="1" onClick={() => { setOpenCustAddMode(true); setOpenNomAt(null); setOpenCustPick(true); }}>{OPEN_CUST_ADD_LABEL}</button>
                 </>
               ) : (
-                <button type="button" className="nox-ochip-add" disabled={openBusy} onClick={() => { setOpenCustAddMode(false); setOpenCustPick(true); }}>＋ お客様を選ぶ</button>
+                <button type="button" className="nox-ochip-add" disabled={openBusy} onClick={() => { setOpenCustAddMode(false); setOpenCustPick(true); }}>{OPEN_CUST_ADD_LABEL}{/* ★便 D の直し 1: 「＋ お客様を選ぶ」→ 足す時と同じ字 */}</button>
               )}
             </div>
             {/* ★裁定591（N-3）: お客様の下に「指名：あかり（本指名）」と「変更」（2 段目へ戻る）。段階 1（注文のみ）は 2 段目を出さず案内の 1 行（Q5） */}
@@ -2380,7 +2380,7 @@ export default function RegisterBoard({
                     const nm = casts.find((c) => c.id === n.castId)?.name ?? "";
                     return (
                       <span key={n.castId} data-open-nom-chip={i + 1} data-open-nom-chip-kind={n.kind} className="nox-ochip">
-                        <span className="nm">{nm}<small style={{ fontSize: 13, color: "var(--sub)", marginLeft: 6, fontWeight: 700 }}>{OPEN_NOM_KIND_LABEL[n.kind]}</small></span>
+                        <button type="button" className="nm nox-ochip-open" disabled={openBusy} data-open-nom-chip-open={i + 1} aria-label={`${nm}（${OPEN_NOM_KIND_LABEL[n.kind]}）を選び直す`} onClick={() => setOpenNomPick(true)}>{nm}<small style={{ fontSize: 14, color: "var(--sub)", marginLeft: 6, fontWeight: 700 }}>{OPEN_NOM_KIND_LABEL[n.kind]}</small></button>{/* ★便 D の直し 4・5（相談役 12/21 夜の 3）: 区分の字 14・札を押すと足す窓で選び直す */}
                         <button type="button" className="nox-ochip-x" aria-label={`${nm} を${OPEN_NOM_REMOVE_LABEL}`} disabled={openBusy} data-open-nom-remove={i + 1} onClick={() => setOpenSeatNoms((v) => toggleOpenNom(v, n.castId, tantouOf(openCustTantou, casts)))}>{OPEN_NOM_REMOVE_LABEL}</button>
                       </span>
                     );

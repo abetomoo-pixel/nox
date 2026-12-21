@@ -70,7 +70,10 @@ check("on(2-3b) ★便 D：［＋ 指名を追加する］の窓＝2 段目と�
   && st.includes("{customerName && <p") && st.includes("{onBack && <div")
   && openNomRowShownOf({ orderOnly: false }) === true && openNomRowShownOf({ orderOnly: true }) === false
   && openNomSendOf({ orderOnly: false, noms: [] }) === false && openNomSendOf({ orderOnly: true, noms: [{ castId: "a", kind: "hon" }] }) === false && openNomSendOf({ orderOnly: false, noms: [{ castId: "a", kind: "hon" }] }) === true
-  && OPEN_NOM_ADD_LABEL === "＋ 指名を追加する");
+  && OPEN_NOM_ADD_LABEL === "＋ 指名を追加する"
+  /* ★便 D の直し 1〜5（相談役 12/21 夜の 3） */ && !rb.includes(">＋ お客様を選ぶ</button>") && rb.includes("onClick={() => setOpenNomPick(true)}>{nm}<small style={{ fontSize: 14,") && rb.includes("data-open-nom-chip-open={i + 1}")
+  && st.includes("selectedIds={sel} selTone=\"blue\"") && !st.includes("var(--champ)\", marginBottom: 6 }}>{OPEN_NOM_OTHERS}") && !st.includes("border: on ? \"1px solid var(--gold)\"")
+  && fs.readFileSync("app/globals.css", "utf8").includes(".nox-ochip-add { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--primary, #1f6bd6);"));
 check("on(2-3c) ★便 D（相談役 12/21 夜）：開卓のお客様の窓（0 の伝票 id）では check_customer_names を呼ばない＝400 を出さない",
   cpm.includes("const noCheck = !checkId || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(checkId);") && cpm.includes("noCheck ? Promise.resolve({ data: [] as Named[], error: null }) : supabase.rpc(\"check_customer_names\", { p_check_id: checkId }),"));
 check("on(2-4) 共通の窓：select＋step2 の時だけ同じ Modal の中身を 2 段目に替える（窓を重ねない＝Q1）・ほかの入口（line／add・キープ）は今のまま",
@@ -91,7 +94,7 @@ check("on(2-6) 591-f：担当に足すかを聞く物は作らない（customer_
   check("oc(1-3) 3 人：足した順（1 人目・2 人目・3 人目）", J(three.map((x) => x.id)) === J(["ca", "cb", "cc"]));
   check("oc(1-4) 1 人目を外す＝2 人目が 1 人目に繰り上がる・真ん中を外しても順は崩れない・全員外すと空", J(removeOpenCustOf(three, "ca").map((x) => x.id)) === J(["cb", "cc"]) && J(removeOpenCustOf(three, "cb").map((x) => x.id)) === J(["ca", "cc"]) && J(removeOpenCustOf(one, "ca")) === "[]");
   check("oc(1-5) 1 人目の「変更」＝1 人目だけ替える（2 人目以降にいた人は重ねない）", J(replaceFirstOpenCustOf(three, C).map((x) => x.id)) === J(["cc", "cb"]) && J(replaceFirstOpenCustOf(two, C).map((x) => x.id)) === J(["cc", "cb"]));
-  check("oc(1-6) 2 人目の付け損ねの字", openCustAddFailNoteOf(2) === "お客様 2 人目を付けられませんでした。「指名・席」の「＋お客様を追加」から付けてください" && OPEN_CUST_ADD_LABEL === "＋お客様を足す");
+  check("oc(1-6) 2 人目の付け損ねの字", openCustAddFailNoteOf(2) === "お客様 2 人目を付けられませんでした。「指名・席」の「＋お客様を追加」から付けてください" && OPEN_CUST_ADD_LABEL === "＋ お客様を追加する" /* ★便 D の直し 1 */);
   check("oc(1-7) 本指名が 2 人以上の時だけ分配率の字（場内・同伴は数えない）・字",
     openHonSplitNoteShownOf([{ castId: "a", kind: "hon" }, { castId: "b", kind: "hon" }]) && !openHonSplitNoteShownOf([{ castId: "a", kind: "hon" }, { castId: "b", kind: "jonai" }]) && !openHonSplitNoteShownOf([])
     && OPEN_HON_SPLIT_NOTE === "本指名が 2 人の時の売上は、開卓の後に「指名・席」で % を変えられます（初めは等分）");

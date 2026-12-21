@@ -4002,7 +4002,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-ochip-chg { min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--primary-hover, #7fb0ff); font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; text-decoration: underline; }
   .nox-ochip-x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--sub); font-size: 0; cursor: pointer; display: inline-grid; place-items: center; }
   .nox-ochip-x::before { content: "✕"; font-size: 18px; font-weight: 800; }
-  .nox-ochip-add { min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--line2); background: transparent; border-radius: 22px; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .nox-ochip-add { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--primary, #1f6bd6); background: transparent; border-radius: 22px; color: var(--primary-hover, #7fb0ff); font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; text-align: center; } /* ★便 D の直し 2（相談役 12/21 夜の 3）: 点線の薄い形 → 青の枠・字 16・中央・高さ 44 */
+  .nox-ochip-open { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; } /* ★便 D の直し 5: 指名の札の名前＝押すと足す窓 */
   .nox-opennom { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; font-size: 15px; }
   .nox-opennom .lb { display: block; width: 100%; font-size: 15px; font-weight: 700; color: var(--sub); }
   .nox-opencat-seg { display: flex; width: 100%; margin-top: 8px; }

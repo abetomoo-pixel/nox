@@ -7,7 +7,7 @@ import type { OpenNom } from "@/lib/nox/register/open-nominate";
 
 export type OpenCust = { id: string; name: string };
 
-export const OPEN_CUST_ADD_LABEL = "＋お客様を足す";
+export const OPEN_CUST_ADD_LABEL = "＋ お客様を追加する"; // ★便 D の直し 1（相談役 12/21 夜の 3）: 「＋お客様を足す」→ 指名と同じ「＋ … を追加する」
 export const OPEN_CUST_REMOVE_LABEL = "外す";
 export const OPEN_HON_SPLIT_NOTE = "本指名が 2 人の時の売上は、開卓の後に「指名・席」で % を変えられます（初めは等分）";
 

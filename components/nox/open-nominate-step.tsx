@@ -43,14 +43,14 @@ export default function OpenNominateStep({ customerName, casts, photoUrls, tanto
       {customerName && <p style={{ fontSize: 13, margin: "4px 0 10px" }} data-open-nom-cust="1">お客様：<b style={{ color: "var(--champ)" }}>{customerName}</b></p>}
       {order.tantou.length > 0 && (
         <div data-open-nom-tantou="1" style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: "var(--champ)", marginBottom: 6 }}>{OPEN_NOM_TANTOU}</div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "var(--ink)", marginBottom: 6 }}>{OPEN_NOM_TANTOU}</div>
           <div className="nox-castgrid" data-dense="1">
             {order.tantou.map((c) => {
               const on = sel.has(c.id);
               return (
                 <button key={c.id} type="button" aria-pressed={on} disabled={busy} onClick={() => pick(c.id)} data-open-nom-tantou-id={c.id} data-open-nom-off={c.working ? undefined : "1"}
                   style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "9px 4px", borderRadius: 11, cursor: "pointer", fontFamily: "inherit", minWidth: 0, maxWidth: "100%", boxSizing: "border-box",
-                    background: on ? "var(--goldface2)" : "var(--card2)", border: on ? "1px solid var(--gold)" : "1px solid var(--line)", color: on ? "var(--champ)" : "var(--ink)" }}>
+                    background: on ? "var(--primary-soft)" : "var(--card2)", border: on ? "1.5px solid var(--primary-fill)" : "1px solid var(--line)", color: "var(--ink)", fontWeight: on ? 800 : undefined }}>{/* ★便 D の直し 3（相談役 12/21 夜の 3）: 選んだ札は青の枠・名前は白の太字（金は題とヘルプだけ） */}
                   <CastAvatar name={c.name} url={photoUrls?.get(c.id)} size={44} />
                   <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.2 }}>{c.name}</span>
                   <span style={{ ...t.tag, fontSize: 9.5, padding: "1px 7px", color: c.working ? "var(--ok)" : "var(--sub)" }}>{c.working ? castStatusLabelOf(c.id, sets) : OPEN_NOM_OFF}</span>
@@ -61,10 +61,10 @@ export default function OpenNominateStep({ customerName, casts, photoUrls, tanto
         </div>
       )}
       <div data-open-nom-others="1" style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 11, fontWeight: 800, color: "var(--champ)", marginBottom: 6 }}>{OPEN_NOM_OTHERS}</div>
+        <div style={{ fontSize: 11, fontWeight: 800, color: "var(--ink)", marginBottom: 6 }}>{OPEN_NOM_OTHERS}</div>{/* ★便 D の直し 3: 小見出しの金をやめる */}
         <CastPicker casts={order.others} photoUrls={photoUrls} todayIds={sets.punchedInIds as Set<string> | undefined} servingIds={sets.servingIds as Set<string> | undefined}
           shiftIds={sets.shiftIds as Set<string> | undefined} lateIds={sets.lateIds as Set<string> | undefined} outIds={sets.outIds as Set<string> | undefined}
-          grouped chips chipSet="two" defaultChip="working" dense selectedIds={sel} servingSeat={servingSeat} onPick={(id) => { if (!busy) pick(id); }} />
+          grouped chips chipSet="two" defaultChip="working" dense selectedIds={sel} selTone="blue" servingSeat={servingSeat} onPick={(id) => { if (!busy) pick(id); }} />
       </div>
       {noms.length > 0 && (
         <div className="nox-inset" data-open-nom-picked="1" style={{ padding: "8px 12px", marginBottom: 12, display: "grid", gap: 8 }}>

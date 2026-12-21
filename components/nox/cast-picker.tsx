@@ -48,7 +48,7 @@ export function pickerDefaultChipOf(i: { seated: number; working: number }): "se
 
 export default function CastPicker({
   casts, photoUrls, seatedIds, todayIds, attendIds, servingIds, shiftIds, lateIds, outIds, lateEta, rankNames, chips = false, grouped = false,
-  selectedIds, badges, seatedBadges, onPick, size = 44, dense = false, defaultChip, servingSeat, chipSet,
+  selectedIds, badges, seatedBadges, onPick, size = 44, dense = false, defaultChip, servingSeat, chipSet, selTone,
 }: {
   /** ★便 S（S-6 ①）: 他卓に着いている人の卓名（cast_id → 「B2」）＝ラベル「着卓中（B2）」。無い id は「着卓中」 */
   servingSeat?: Map<string, string>;
@@ -84,6 +84,8 @@ export default function CastPicker({
   grouped?: boolean;
   /** 選択中（単選でも Set で渡す） */
   selectedIds?: Set<string>;
+  /** ★便 D の直し 3（相談役 12/21 夜の 3）: "blue"＝選んだ札を青の枠・白の太字（開卓の指名の窓だけ）・無い時は今の金のまま */
+  selTone?: "blue";
   /** E8-1d: 種別付きバッジ（あれば「着卓中」より優先表示・並びは着卓中と同じ最優先群） */
   badges?: Map<string, PickerBadge>;
   onPick: (id: string) => void;
@@ -155,14 +157,14 @@ export default function CastPicker({
           minWidth: 0, maxWidth: "100%", boxSizing: "border-box", // ★便 M5 M-48: グリッドの min-width（94／78px）で崩さない＝中身（バッジ）がカード幅に収まる
           // 選択状態は .nox-chip.on と同言語（--goldface2 地＋gold 枠＋champ 文字）
           // ★DP2 T2: 生 hex #1B1710 → var(--goldface2)（値は同一＝見た目不変）。
-          background: sel ? "var(--goldface2)" : "var(--card2)",
-          border: sel ? "1px solid var(--gold)" : "1px solid var(--line)",
-          color: sel ? "var(--champ)" : off ? "var(--sub)" : "var(--ink)",
+          background: sel ? (selTone === "blue" ? "var(--primary-soft)" : "var(--goldface2)") : "var(--card2)",
+          border: sel ? (selTone === "blue" ? "1.5px solid var(--primary-fill)" : "1px solid var(--gold)") : "1px solid var(--line)",
+          color: sel ? (selTone === "blue" ? "var(--ink)" : "var(--champ)") : off ? "var(--sub)" : "var(--ink)",
           opacity: off && !sel ? 0.7 : 1, // ★裁定322: 未出勤はグレー
         }}
       >
         <CastAvatar name={c.name} url={photoUrls?.get(c.id)} size={size} />
-        <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.2 }}>{c.name}</span>
+        <span style={{ fontSize: 12, fontWeight: sel && selTone === "blue" ? 800 : 700, lineHeight: 1.2 }}>{c.name}</span>
         {/* ★B3 裁定210: ランク名＝読めた id だけ（要素ごと非表示・空チップは出さない） */}
         {rank && <span style={{ fontSize: 10, color: "var(--sub)", lineHeight: 1.1 }}>{rank}</span>}
         {badge && (
