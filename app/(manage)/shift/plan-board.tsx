@@ -68,7 +68,7 @@ function errJa(msg: string | undefined): string {
 
 type Cast = { id: string; name: string };
 
-export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, offOnlyIds = [], comps = {}, canSeeLabor = false, howtoExtra = null, altViews = null }: {
+export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, offOnlyIds = [], comps = {}, canSeeLabor = false, howtoExtra = null, altViews = null, onPickCast }: {
   storeId: string; cutoff: string; casts: Cast[]; canEdit: boolean; onDone: () => void;
   /** ★シフトの便 2: 休み希望だけの人（未提出に数えない＝提出一覧と同じ） */
   offOnlyIds?: readonly string[];
@@ -78,7 +78,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   /** ★便 C の q（相談役 12/19 17:45）: 手順の中に足す物（shift-board の「シフトの流れ」＝ShiftFlow・字はそのまま） */
   howtoExtra?: ReactNode;
   /** ★便 C の r（Agoora の決め）: 前の入れ方 2 つ（shift-board の部品をそのまま渡す）。無ければ切り替えを出さない */
-  altViews?: { cal: ReactNode; person: ReactNode } | null;
+  altViews?: { cal: ReactNode; personTools?: ReactNode } | null;
+  /** ★便 C の r の直し（相談役 12/21）: 「人から」の表の名前を押す＝前の「名前から複数日」の窓（shift-board の ShiftAddForm）をその人を選んだ形で開く */
+  onPickCast?: (castId: string) => void;
 }) {
   const [entryView, setEntryView] = useState<PlanEntryView>("table");
   const bizToday = bizDateOf(new Date().toISOString(), cutoff);
@@ -430,21 +432,27 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", alignSelf: "end" }}>変える ▾</span>
       </button>
 
-      {/* ★便 C の r（相談役 12/19 17:45・Agoora の決め）: 見方の切り替え＝表（v6 で足した物）｜前の入れ方 2 つ（置き換えない）。幅いっぱいに等分・選んだ物は青の塗りと白の太字 */}
+      {/* ★便 C の r（相談役 12/19 17:45・12/21 の直し・Agoora の決め＝v5 の見本の分け方）: 見方の切り替え＝人から（v6 の表）｜月カレンダー（前の部品）。幅いっぱいに等分・選んだ物は青の塗りと白の太字 */}
       {altViews && (
-        <div role="tablist" aria-label="入れ方" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, margin: "0 0 10px" }} data-plan-views="1">
+        <div role="tablist" aria-label="入れ方" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, margin: "0 0 10px" }} data-plan-views="1">
           {PLAN_ENTRY_VIEWS.map(([k, w]) => (
             <button key={k} type="button" role="tab" aria-selected={entryView === k} onClick={() => setEntryView(k)} style={{ ...(entryView === k ? t.btnGold : t.btnGhost), minHeight: 48, fontSize: 14, lineHeight: 1.3, padding: "4px 6px", whiteSpace: "normal", fontWeight: entryView === k ? 800 : 700 }} data-plan-view={k} data-on={entryView === k ? "1" : "0"}>{w}</button>
           ))}
         </div>
       )}
-      {altViews && entryView !== "table" && <div style={{ marginBottom: 12 }} data-plan-alt={entryView}>{altViews[entryView]}</div>}
+      {/* E 入口の 2 つ（★便 C の r の直し 12/21: 切り替えのすぐ下・どちらの見方でも出す・字と窓は前のまま） */}
+      {canEdit && (
+        <div className="nox-p6-tools" data-plan-entry-tools="1">
+          {(["wish_days", "all_but_off"] as const).map((k) => (
+            <button key={k} type="button" disabled={busy || !data} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGold, fontSize: 16, fontWeight: 800, minHeight: 48, padding: "0 16px" }} data-plan-entry={k}>{PLAN_ENTRY_WORD[k]}</button>
+          ))}
+        </div>
+      )}
+      {altViews && entryView === "cal" && <div style={{ marginBottom: 12 }} data-plan-alt="cal">{altViews.cal}</div>}
       <div style={entryView === "table" ? undefined : { display: "none" }} data-plan-view-table="1">
-      {/* E 入口の 2 つ・印刷 */}
+      {altViews?.personTools && <div style={{ margin: "0 0 10px" }} data-plan-person-tools="1">{altViews.personTools}</div>}
+      {/* 印刷 */}
       <div className="nox-p6-tools" data-plan-tools="1">
-        {canEdit && (["wish_days", "all_but_off"] as const).map((k) => (
-          <button key={k} type="button" disabled={busy || !data} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGold, fontSize: 16, fontWeight: 800, minHeight: 48, padding: "0 16px" }} data-plan-entry={k}>{PLAN_ENTRY_WORD[k]}</button>
-        ))}
         <a href={markPrintHrefOf(days[0], days[6], true, true)} style={{ ...t.btnGhost, fontSize: 14, minHeight: 44, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", marginLeft: "auto" }} data-plan-print="1">この週を印刷</a>
       </div>
 
@@ -490,7 +498,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
               {casts.map((c, ri) => { const sub = planSubmitOf(c.id, wishPeriod, data.wishDates, offOnly.has(c.id)); const nm = data.normDays ? planNormTextOf(planMonthDaysOf(c.id, cells, month), data.normDays[c.id] ?? null) : null; return (
                 <tr key={c.id} data-plan-row={c.id}>
                   <th className="nox-p6-name">
-                    <span style={{ display: "block", fontSize: 18, fontWeight: 800, overflowWrap: "anywhere", lineHeight: 1.3 }}>{c.name}</span>
+                    {onPickCast && canEdit /* ★便 C の r の直し（相談役 12/21）: 名前を押すと「名前から複数日」の窓（その人を選んだ形） */
+                      ? <button type="button" onClick={() => onPickCast(c.id)} aria-label={`${c.name} のシフトを名前から複数日で入れる`} style={{ display: "block", width: "100%", padding: 0, border: 0, background: "transparent", color: "var(--primary-hover)", textAlign: "left", fontSize: 18, fontWeight: 800, overflowWrap: "anywhere", lineHeight: 1.3, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer", minHeight: 44 }} data-plan-pick-cast={c.id}>{c.name}</button>
+                      : <span style={{ display: "block", fontSize: 18, fontWeight: 800, overflowWrap: "anywhere", lineHeight: 1.3 }}>{c.name}</span>}
                     {sub && <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: sub === "not" ? "var(--bad)" : "var(--ink)" }} data-plan-submit={sub}>{PLAN_SUBMIT_WORD[sub]}</span>}
                   </th>
                   {days.map((d) => { const cell = cellOf(c.id, d); const last = ri === casts.length - 1; return (
@@ -542,7 +552,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
             </div>
           )}
           <div style={{ maxWidth: 560, margin: "0 auto" }}>{/* ★便 C の s（相談役 12/19 17:45・Agoora の決め）: 確定は表示の週ごと（期間の字と期間ぜんぶのボタンは外した＝期間ぜんぶは窓の 2 つ目） */}
-            <button type="button" disabled={busy || weekIds.length === 0} onClick={() => { setAskScope("week"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", opacity: weekIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-n={weekIds.length}>{planWeekConfirmOpenOf(weekIds.length)}</button>
+            {entryView === "cal" /* ★便 C の r の直し（相談役 12/21）: 月カレンダーの時は期間ぜんぶ（同じ確かめの窓） */
+              ? <button type="button" disabled={busy || confirmIds.length === 0} onClick={() => { setAskScope("all"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", whiteSpace: "normal", height: "auto", opacity: confirmIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="all" data-plan-confirm-n={confirmIds.length}>{planAllConfirmOf(period, confirmIds.length)}</button>
+              : <button type="button" disabled={busy || weekIds.length === 0} onClick={() => { setAskScope("week"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", opacity: weekIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="week" data-plan-confirm-n={weekIds.length}>{planWeekConfirmOpenOf(weekIds.length)}</button>}
           </div>
         </div>
       )}

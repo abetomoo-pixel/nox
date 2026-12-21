@@ -177,5 +177,5 @@ export function planSubmitOf(castId: string, period: PlanPeriodRow | null, wishD
 }
 export const PLAN_SUBMIT_WORD: Readonly<Record<Exclude<PlanSubmitState, null>, string>> = { submitted: "提出済み", not: "未提出", off_only: "休みのみ" };
 /** ★便 C の r（相談役 12/19 17:45・Agoora の決め）: シフト作成の見方の切り替え（表＝v6 で足した物・前の入れ方 2 つは置き換えない） */
-export type PlanEntryView = "table" | "cal" | "person";
-export const PLAN_ENTRY_VIEWS: ReadonlyArray<readonly [PlanEntryView, string]> = [["table", "表（人×日）"], ["cal", "カレンダーから入れる"], ["person", "人から組む"]];
+export type PlanEntryView = "table" | "cal"; // ★便 C の r の直し（相談役 12/21・Agoora の決め＝v5 の見本の分け方）: 人から（v6 の表）｜月カレンダー の 2 つ
+export const PLAN_ENTRY_VIEWS: ReadonlyArray<readonly [PlanEntryView, string]> = [["table", "人から"], ["cal", "月カレンダー"]];
