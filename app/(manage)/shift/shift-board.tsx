@@ -1704,7 +1704,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                   const chip = arrivedChipOf({ inHm: io?.inHm, outHm: io?.outHm, late: n !== null }); // ★214（12/8）: 遅刻かどうかは分と分けて渡す＝給与と同じ lateForPayOf が null でない（店が「遅刻」と記録した猶予内の遅れ＝分 0 も遅刻・伝票の同伴の日は lateForPayOf が null）
                                   return (
                                     <span className="nox-attchips" style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                      <span className={`nox-stpill ${chip.late ? "warn" : "ok"}`} data-att-chip={mode}>{chip.label}</span>
+                                      <span className={`nox-stpill ${chip.late ? "ng" : "ok"}`} data-att-chip={mode}>{/* ★相談役 12/21 午後: 遅刻は金をやめて赤（警告） */}{chip.label}</span>
                                       {onBreakIds.has(s.cast_id) && !io?.outHm && <span className="nox-stpill warn" data-on-break={s.cast_id}>{ON_BREAK_BADGE}</span>}{/* ★起票170（便 M の M2-8）: 休憩中（端末・本人・店の代理で始めた閉じていない休憩） */}
                                       {(punchMarks.get(s.cast_id) ?? []).map((mk) => <span key={mk} className="nox-stpill warn" data-punch-mark={mk}>{mk}</span>)}{/* ★0201（裁定474）: 本人のスマホ打刻の判定（ソフトは記録して通す＝店に見せる） */}
                                       {dseats && <span className="nox-stpill" data-dohan-chip="1" title={ex.note ?? "伝票の同伴（伝票で外すと消えます）"}>{dohanMarkTextOf(dseats)}</span>}

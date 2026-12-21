@@ -23,5 +23,9 @@ check("tl(5) ★相談役 12/21 午後の 3・5・6・7: 押した後の［出�
   && css.includes(".nox-today2-head > .nox-addc { border: 1.5px solid var(--primary); color: var(--primary-hover); background: transparent; font-size: 16px;")
   && sb.includes("<span style={{ color: \"var(--sub)\", fontSize: 14, display: \"block\", lineHeight: 1.3, wordBreak: \"keep-all\" }}>{l.length === 4 ? <>{l.slice(0, 2)}<wbr />{l.slice(2)}</> : l}</span>") && sb.includes("<b className=\"num\" style={{ fontSize: 18, fontWeight: 800, color: color ?? \"var(--ink)\" }}>"));
 
+check("tl(6) ★相談役 12/21 午後の色: 遅刻は金をやめて赤（押した後の［遅刻］の塗り・打刻の後の遅刻の札）・休みと当欠は赤のまま",
+  sb.includes("<span className={`nox-stpill ${chip.late ? \"ng\" : \"ok\"}`} data-att-chip={mode}>") && css.includes(".nox-today2 .nox-attpre-sub > button.on { background: var(--danger-soft); border-color: var(--bad); color: var(--bad); }")
+  && sb.includes("<span className=\"nox-stpill ng\" data-att-chip=\"absent\">"));
+
 if (fails.length) { console.error(`✗ verify:nox-today-layout 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-today-layout OK (${pass} checks)`);

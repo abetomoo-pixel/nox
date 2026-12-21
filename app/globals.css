@@ -4139,3 +4139,5 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-today2-head > .nox-addc { border: 1.5px solid var(--primary); color: var(--primary-hover); background: transparent; font-size: 16px; font-weight: 700; min-height: 44px; padding: 0 16px; }
 .nox-today2-head > .nox-addc:hover { border-color: var(--primary-hover); color: var(--primary-hover); }
 .nox-today2 .nox-attpre-main.on { background: var(--success-soft); color: var(--ok); border: 1.5px solid var(--ok); }
+/* ★相談役 12/21 午後: 押した後の［遅刻］は金をやめて赤（警告）＝休み・当欠の札と同じ赤 */
+.nox-today2 .nox-attpre-sub > button.on { background: var(--danger-soft); border-color: var(--bad); color: var(--bad); }
