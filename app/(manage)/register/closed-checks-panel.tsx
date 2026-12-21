@@ -24,6 +24,7 @@ import { Message } from "@/components/ui/toast";
 import DatePicker from "@/components/ui/date-picker"; // ★食い違い 39: 営業日を選ぶ（教訓133＝日付は共通のピッカー）
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
 import { RECEIPT_VOID_NOTE, closedDayNoticeOf, closedListDayOf, closedListEmptyOf, closedListHintOf, closedListTitleOf, closedVoidPreflightOf, closedVoidTextOf, mdJa, receiptVoidNoticeOf, runClosedVoid, type ReceiptState } from "@/lib/nox/register/closed-void";
+import { VOID_REASON_CHIPS, type VoidReasonChip, voidReasonTextOf } from "@/lib/nox/register/void-reason"; // ★便 E（相談役 12/22 1 時台の 4）: 会計済みの伝票の取消にも同じ理由の札（理由は必須のまま）
 import PastCheckDetail from "./past-check-detail"; // ★過去の伝票: 中身の窓
 import { PAST_FILTER_NONE, PAST_LIMIT, PAST_RANGE_DAYS, filterPastRows, pastFilterActive, pastCastNameOf, pastCutOf, pastFilterOptionsOf, pastListNoteOf, pastMissingCastIdsOf, pastOverTextOf, pastRangeLabel, pastRangeOf, pastRowDayOf, pastRowOf, pastStatusJa, pastVoidVisibleOf, pastVoidableOf, type PastFilter, type PastRangeDays, type PastRow } from "@/lib/nox/register/past-checks";
 
@@ -51,6 +52,8 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
   const isToday = !bizDate || bizDate === todayBiz;
   const [target, setTarget] = useState<Row | null>(null);
   const [reason, setReason] = useState("");
+  const [chip, setChip] = useState<VoidReasonChip | null>(null); // ★便 E: 選んだ理由の札（送るのは「札：書き足し」）
+  const why0 = voidReasonTextOf(chip, reason);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const seatName = (id: string | null) => seats.find((s) => s.id === id)?.name ?? "—";
@@ -94,9 +97,9 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
   useEffect(() => { if (open) void load(); }, [open, load]);
 
   async function doVoid() {
-    if (!target || busy || !reason.trim() || !pastVoidableOf(target, isManagerUp, todayBiz, cut)) return; // ★食い違い 39: 取消は今日の営業日だけ（★過去の伝票: 期間を広げても行の営業日で見る）
+    if (!target || busy || !why0 || !pastVoidableOf(target, isManagerUp, todayBiz, cut)) return; // ★食い違い 39: 取消は今日の営業日だけ（★過去の伝票: 期間を広げても行の営業日で見る）
     setBusy(true); setMsg(null);
-    const checkId = target.id, why = reason.trim();
+    const checkId = target.id, why = why0;
     // ★裁定527（形 2）: 領収書が先・伝票が後。押すたびに領収書の今の状態を読み直す（取消済みは飛ばす）＝順番は runClosedVoid。
     const outcome = await runClosedVoid({
       readReceipts: async () => {
@@ -123,7 +126,7 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
     const res = closedVoidTextOf(outcome);
     setBusy(false);
     if (!res.ok) { setMsg(res.text); await load(); return; } // 途中で止まった＝窓に残す（一覧の領収書の額と枚数は読み直す）
-    setTarget(null); setReason("");
+    setTarget(null); setReason(""); setChip(null);
     onVoided(res.text);
     await load();
   }
@@ -193,7 +196,7 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
                     <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "nowrap" }} data-past-btns="1">
                     <button type="button" style={{ ...t.btnGhost, ...t.btnSm, whiteSpace: "nowrap" }} onClick={() => setDetail(r)} data-past-open={r.id}>中身</button>
                     {!isVoid && <button type="button" style={{ ...t.btnGhost, ...t.btnSm, whiteSpace: "nowrap" }} disabled={(issued[r.id] ?? 0) >= r.total} onClick={() => onReceipt(r.id, r.total, rd === todayBiz ? undefined : rd)}>領収書</button>}
-                    {pastVoidableOf(r, isManagerUp, todayBiz, cut) && <button type="button" style={{ ...t.btnGhost, ...t.btnSm, whiteSpace: "nowrap", color: "var(--bad)" }} onClick={() => { setTarget(r); setReason(""); setMsg(null); }}>取消</button>}
+                    {pastVoidableOf(r, isManagerUp, todayBiz, cut) && <button type="button" style={{ ...t.btnGhost, ...t.btnSm, whiteSpace: "nowrap", color: "var(--bad)" }} onClick={() => { setTarget(r); setReason(""); setChip(null); setMsg(null); }}>取消</button>}
                     </div>
                   </div>
                   );
@@ -215,11 +218,18 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
             {seatName(target.seat_id)}・{hm(target.started_at)}〜{hm(target.closed_at)}・<b className="num">{yen(target.total)}</b><br />
             売上・入金・キャストのバックから外れます（日報の数からも外れます）。{(issuedCount[target.id] ?? 0) > 0 ? <b data-void-receipts={issuedCount[target.id]}>{receiptVoidNoticeOf(issuedCount[target.id])}。</b> : null}お客様へのお金の返し方はお店で決めてください。
           </p>
-          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="取消の理由（必須）" maxLength={200} style={{ ...t.input, width: "100%" }} aria-label="取消の理由" />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }} data-void-chips="closed" role="group" aria-label="取消の理由">
+            {VOID_REASON_CHIPS.map((c) => (
+              <button key={c} type="button" aria-pressed={chip === c} data-void-chip={c}
+                style={chip === c ? { ...t.btnGold, minHeight: 44, fontSize: 16, padding: "0 14px" } : { ...t.btnGhost, ...t.btnSm, minHeight: 44, fontSize: 16, padding: "0 14px" }}
+                onClick={() => setChip(chip === c ? null : c)}>{c}</button>
+            ))}
+          </div>
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={chip ? "書き足す（任意）" : "取消の理由（必須）"} maxLength={200} style={{ ...t.input, width: "100%" }} aria-label="取消の理由" />
           {msg && <Message kind="error">{msg}</Message>}
           <div className="nox-actions" style={{ marginTop: 10 }}>{/* ★裁定240: 窓の やめる／取り消す は中央（右寄せの上書きを外した・相談役 11/28 18:35） */}
             <button type="button" style={t.btnGhost} disabled={busy} onClick={() => setTarget(null)}>やめる</button>
-            <button type="button" style={{ ...t.btnGold, background: "var(--bad)", borderColor: "var(--bad)" }} disabled={busy || !reason.trim()} onClick={() => void doVoid()}>取り消す</button>
+            <button type="button" style={{ ...t.btnGold, background: "var(--bad)", borderColor: "var(--bad)" }} disabled={busy || !why0} onClick={() => void doVoid()}>取り消す</button>
           </div>
         </Modal>
       )}
