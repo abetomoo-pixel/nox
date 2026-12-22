@@ -41,6 +41,8 @@ import("../lib/nox/register/pay-groups").then(async (pg) => {
     && vr.voidReasonTextOf("お客様の都合", " 早く帰った ") === "お客様の都合：早く帰った" && vr.voidReasonTextOf("その他", "") === "その他" && vr.voidReasonTextOf(null, "") === "" && vr.voidReasonLabelOf(false, true) === "取消理由（任意）" && vr.voidReasonLabelOf(true, true) === "取消理由（必須）" && vr.voidReasonLabelOf(false, false) === "取消理由（必須）" && vr.VOID_PAID_NOTE === "入金済みの伝票は、理由を選んでください"
     && rb.includes("if (!voidCanSubmitOf(voidChip, voidReason, payments.length > 0, mig0359On())) return;") && rb.includes("const on = mig0359On(); const paid = payments.length > 0;") && rb.includes('<div className="nox-actions" style={{ display: "flex", gap: 8, justifyContent: "center" }}>') && rb.includes('style={{ ...btnLight, color: "var(--danger)", border: "1px solid var(--danger-bd)", opacity: can ? 1 : 0.4 }}'));
   check("rt(14) レジの頭（夜の 13 の 2）: 1 行目は「全体 使用中 n / m 卓」（金の「卓」の字は無い）・区分の見出しは 2 つ以上の時だけ", fh.FLOOR_ALL_LABEL === "全体" && !fh.floorGroupHeadShownOf([{ head: { label: "卓" } }]) && fh.floorGroupHeadShownOf([{ head: { label: "卓" } }, { head: { label: "VIP" } }]) && !fh.floorGroupHeadShownOf([{ head: null }]) && rb.includes("{g.head && floorGroupHeadShownOf(seatGroups) && ("));
-  if (fails.length) { console.error(`✗ verify:nox-register-tabs 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
+  // ★0359 を当てた後（12/22 10:14:47・CC が台本で）: 旗は true
+check("rt(15) 旗 MIG_0359_APPLIED は true（0359 を当てた後）", /export const MIG_0359_APPLIED = true;/.test(fs.readFileSync("lib/nox/rules-0175/flag.ts", "utf8")));
+if (fails.length) { console.error(`✗ verify:nox-register-tabs 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
   console.log(`verify:nox-register-tabs OK (${pass} checks)`);
 });

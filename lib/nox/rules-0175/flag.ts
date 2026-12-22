@@ -605,7 +605,7 @@ export function __set0330ForTest(v: boolean | null): void { override0330 = v; }
 /** ★0330: 累計利用額の札（顧客の詳細・顧客の一覧の窓で同じ字） */
 export function totalSpendLabelOf(on: boolean = mig0330On()): string { return on ? "累計利用額（人数で等分）" : "累計利用額（伝票の最初のお客様に全額）"; }
 /** ★0359（便 E の取消の理由・12/21 夜・下書き・当てない）: 入金の無い伝票は取消の理由が任意（check_void が空の理由を断るのは入金の行がある時だけ）。当てるまで画面は今のまま（理由は必須）。 */
-export const MIG_0359_APPLIED = false; // 相談役が 0359 を読んで合図を出し、CC が台本で当てた後で true
+export const MIG_0359_APPLIED = true; // ★12/22 10:14:47 に CC が台本（apply_mig.mjs）で当てた（相談役の合図・sha256 f922ae99…・当てた後の md5 145e5e79・数 589／146／164）
 let override0359: boolean | null = null;
 export function mig0359On(): boolean { return override0359 ?? MIG_0359_APPLIED; }
 export function __set0359ForTest(v: boolean | null): void { override0359 = v; }
