@@ -1347,7 +1347,7 @@ export default function ReportBoard({
           <span className="lbl" style={{ fontSize: 14, color: "var(--v2-text)", whiteSpace: "nowrap" }}>営業日</span>
           <DatePicker value={bizDate} onChange={(d) => void pickBizDate(d)} ariaLabel="営業日" />{/* ★297 (b) */}{/* ★M-82 */}
           {/* ★裁定150（v2.1 D7）: 「区切り」→モック語「営業日切替 翌HH:MM」（値は settings_json.biz_cutoff_hm のまま） */}
-          <span className="sw" style={{ ...t.sub, fontSize: 14 }}>営業日切替 翌{cutoff}（範囲: 当日{cutoff}〜翌日{cutoff}）</span>
+          <span className="sw" style={{ ...t.sub, fontSize: 14 }}>営業日切替 翌 {cutoff}（範囲: 当日{cutoff}〜翌日{cutoff}）</span>
           {/* ★B2-a（裁定205・D6）: 表示中営業日の曜日の営業時間（store_business_hours・行が無い店は非表示） */}
           {(() => {
             const bh = bizHours.find((h) => h.dow === dowOf(bizDate));

@@ -18,7 +18,7 @@ export function mdDowOf(ymd: string): string {
   const dow = DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${m}/${d}（${dow}）`;
 }
-const win = (start: string, end: string) => fmtWin(start, end); // ★便 ON-3 live: 「26:00」でなく「翌02:00」（他の画面と同じ表記）
+const win = (start: string, end: string) => fmtWin(start, end).replace("–", "〜"); // ★言葉の便（相談役 12/22 夜の 10）: 知らせの文は「20:00〜25:00」（アプリの中・LINE）
 
 /** 確定シフトの追加（shift_set で confirmed・一括確定）＝「10/28（水）20:00〜01:00 のシフトが確定しました」 */
 export const shiftAddedBody = (date: string, start: string, end: string): string => `${mdDowOf(date)} ${win(start, end)} のシフトが確定しました`;
@@ -44,7 +44,7 @@ export function shiftConfirmedTargetsOf(rows: readonly { cast_id: string; date: 
   }
   return m;
 }
-/** 1 日＝「10/28（水）20:00〜翌01:00 のシフトが確定しました」・2 日以上＝「シフトが 3 日分確定しました。10/28（水）…、…」（500 字を超えたら日を並べずに数だけ） */
+/** 1 日＝「10/28（水）20:00〜25:00 のシフトが確定しました」・2 日以上＝「シフトが 3 日分確定しました。10/28（水）…、…」（500 字を超えたら日を並べずに数だけ） */
 export function shiftConfirmedBody(days: readonly ShiftConfirmedDay[]): string {
   if (days.length === 1) return shiftAddedBody(days[0].date, days[0].start, days[0].end);
   const head = `シフトが ${days.length} 日分確定しました。`;

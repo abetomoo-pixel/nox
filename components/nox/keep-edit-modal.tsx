@@ -9,7 +9,7 @@ import Loading from "@/components/ui/loading";
 import { Message } from "@/components/ui/toast";
 import { errJa } from "@/lib/nox/errors";
 import { bizDateOf } from "@/lib/nox/biz-date";
-import { KEEP_ANON_NOTE, KEEP_EMPTY_NOTE, KEEP_PCT_CHOICES, KEEP_PENDING_NOTE, KEEP_STATUS_CHOICES, KEEP_STATUS_STAFF_NOTE, KEEP_VIEW_NOTE, keepFormOf, keepPctLabelOf, keepPickStatusOf, keepStatusLabelOf, keepTagOf, keepUpdateArgsOf, keepUpdateErrJa, cutoffHmOf, type KeepEditLevel, type KeepForm, type KeepFull } from "@/lib/nox/rules-0175/keeps";
+import { KEEP_ANON_NOTE, KEEP_EMPTY_NOTE, KEEP_PCT_CHOICES, KEEP_PENDING_NOTE, KEEP_STATUS_CHOICES, KEEP_STATUS_STAFF_NOTE, KEEP_VIEW_NOTE, keepDateLabelOf, keepFormOf, keepPctLabelOf, keepPickStatusOf, keepStatusLabelOf, keepTagOf, keepUpdateArgsOf, keepUpdateErrJa, cutoffHmOf, type KeepEditLevel, type KeepForm, type KeepFull } from "@/lib/nox/rules-0175/keeps";
 
 type Row = KeepFull & { opened_at: string | null; created_at: string; customer_id: string | null; customers: { name: string | null; anonymized_at: string | null } | null; products: { name: string } | null; stores: { settings_json: Record<string, unknown> | null } | null };
 
@@ -47,6 +47,7 @@ export default function KeepEditModal({ keepId, level, customerLink = false, onC
     if (error) { setErr(keepUpdateErrJa(error.message) ?? errJa(error.message)); return; }
     onSaved();
   }
+  const cutoffHm = cutoffHmOf(row?.stores?.settings_json), today = bizDateOf(new Date().toISOString(), cutoffHm);
   const close = () => { if (!busy) onClose(); };
   const b44 = { ...t.btnGhost, minHeight: 44, fontSize: 16, padding: "0 12px" } as const;
   const on44 = { ...t.btnGold, minHeight: 44, fontSize: 16, padding: "0 12px" } as const;
@@ -54,15 +55,15 @@ export default function KeepEditModal({ keepId, level, customerLink = false, onC
     <Modal onClose={close} maxWidth={520} scroll>
       <div className="nox-pcd nox-keepw" data-keep-modal={keepId} data-keep-level={level}>
         <div className="top">
-          <div><h3 style={{ ...t.cardTitle, margin: 0 }}>ボトルキープ</h3><p>{row ? <>{row.customers?.name ?? "—"} <em className={row.status === "active" ? "ok" : "mu"}>{keepStatusLabelOf(row.status)}</em></> : null}</p></div>
+          <div><h3 style={{ ...t.cardTitle, margin: 0 }}>ボトルキープ</h3><p className="who" data-keep-who="1">{row ? <><b>{row.customers?.name ?? "—"}</b><em className={row.status === "active" ? "ok" : "mu"}>{keepStatusLabelOf(row.status)}</em></> : null}</p></div>
           <button type="button" className="x" aria-label="窓を閉じる" disabled={busy} onClick={close}>✕</button>
         </div>
         {row === undefined ? <Loading /> : row === null || !form ? <Message kind="error">ボトルキープを読めませんでした。もう一度開いてください。</Message> : (
           <>
             <dl className="box">
-              <dt>ボトル</dt><dd>{bottle}</dd>
-              <dt>登録の日</dt><dd className="num">{bizDateOf(row.opened_at ?? row.created_at, cutoffHmOf(row.stores?.settings_json))}</dd>
-              {row.expires_on && <><dt>保管期限</dt><dd className="num">{row.expires_on}</dd></>}
+              <dt>ボトル</dt><dd><b className="bt" data-keep-bottle="1">{bottle}</b></dd>
+              <dt>登録の日</dt><dd className="num">{keepDateLabelOf(bizDateOf(row.opened_at ?? row.created_at, cutoffHm), today)}</dd>
+              {row.expires_on && <><dt>保管期限</dt><dd className="num">{keepDateLabelOf(row.expires_on, today)}</dd></>}
               {row.note && <><dt>メモ</dt><dd>{row.note}</dd></>}
               {!can && <><dt>タグ名</dt><dd>{tag}</dd><dt>残量</dt><dd>{keepPctLabelOf(row.remaining_pct)}</dd><dt>棚</dt><dd>{row.shelf_no ?? "—"}</dd></>}
             </dl>
@@ -70,8 +71,8 @@ export default function KeepEditModal({ keepId, level, customerLink = false, onC
               <>
                 <h4>残量</h4>
                 <div className="chips" role="group" aria-label="残量">
-                  {form.pct === null && form.status !== "empty" && <span className="now" data-keep-pct-now="none">未設定</span>}
-                  {form.pct !== null && !KEEP_PCT_CHOICES.some((c) => c.pct === form.pct) && <span className="now num" data-keep-pct-now={form.pct}>{form.pct}%</span>}
+                  {form.pct === null && form.status !== "empty" && <span className="now" style={on44} data-keep-pct-now="none">未設定</span>}
+                  {form.pct !== null && !KEEP_PCT_CHOICES.some((c) => c.pct === form.pct) && <span className="now num" style={on44} data-keep-pct-now={form.pct}>{form.pct}%</span>}
                   {KEEP_PCT_CHOICES.map((c) => <button key={c.pct} type="button" aria-pressed={form.pct === c.pct} data-keep-pct={c.pct} disabled={busy || form.status === "empty"} style={form.pct === c.pct ? on44 : b44} onClick={() => setForm({ ...form, pct: c.pct })}>{c.label}</button>)}
                 </div>
                 {form.status === "empty" && <p className="none" data-keep-note="empty">{KEEP_EMPTY_NOTE}</p>}

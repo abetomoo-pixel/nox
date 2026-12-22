@@ -92,7 +92,7 @@ async function main() {
       && extEstimateRowsOf({ ...base, max: 9 }).length === 3 && extEstimateRowsOf({ ...base, max: 0 }).length === 1);
     const rb = src("app/(manage)/register/register-board.tsx"), tb = src("components/nox/ext-estimate-table.tsx");
     check("m70(5-2) client＝会計タブ「時間料金」（自動・手動）の枠に見積の表・操作バーの「見積」ボタン（注文・指名・席タブからも同じ表をポップオーバー＝Modal）・自動店は実時計の回数・手動店は追加済みの行数から・同じ部品 ExtEstimateTable",
-      rb.includes('data-ext-estimate-open="1"') && rb.includes("<ExtEstimateTable cutoffHm={cutoffHm} patterns={extEstimatePatterns}") && (rb.match(/<ExtEstimateTable patterns=\{extEstimatePatterns\}/g) ?? []).length === 3
+      rb.includes('data-ext-estimate-open="1"') && rb.includes("<ExtEstimateTable cutoffHm={cutoffHm} patterns={extEstimatePatterns}") && (rb.match(/<ExtEstimateTable cutoffHm=\{cutoffHm\} patterns=\{extEstimatePatterns\}/g) ?? []).length === 3
       && rb.includes("baseBlocks: timeMode === \"auto\" ? timeStatusOf(") && rb.includes("extAddedBlocksOf(lines)") && rb.includes("{extEstimateOpen && check && (") && tb.includes('data-ext-estimate-row={r.n}') && tb.includes("1 人あたり"));
     // ★Agoora 指摘（20:59）: パターンごと＝snap の全行（平日通常／週末通常／VIP）にそれぞれ表・適用中の印・snap なしは既定 1 つ
     const snap = [{ rule_id: "r60", duration_min: 60, amount: 13000, label: "平日通常 延長 60 分", is_default: true }, { rule_id: "rv", duration_min: 30, amount: 9000, label: "VIP 延長" }, { rule_id: "rw", duration_min: 30, amount: 4000, label: "週末通常 延長" }];

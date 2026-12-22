@@ -24,8 +24,8 @@ check("m77(1-1) 宛先＝その操作で確定した行のキャストだけ（�
   [...t.keys()].sort().join(",") === "c1,c2" && t.get("c1")!.map((d) => d.date).join(",") === "2026-11-05,2026-11-08" && t.get("c2")!.length === 1
   && sb.includes('await notifyConfirmed(supabase, shifts.filter((x) => fixedIds.has(x.id) && x.status !== "confirmed"))'), [...t.entries()]);
 const body = shiftConfirmedBody(t.get("c1")!);
-check("m77(1-2) 文面＝「シフトが 2 日分確定しました。11/5（木） 20:00–24:00、11/8（日） 20:00–25:00」（翌表記は他画面と同じ）",
-  body === "シフトが 2 日分確定しました。11/5（木） 20:00–24:00、11/8（日） 20:00–25:00", body);
+check("m77(1-2) 文面＝「シフトが 2 日分確定しました。11/5（木） 20:00〜24:00、11/8（日） 20:00〜25:00」（翌表記は他画面と同じ）",
+  body === "シフトが 2 日分確定しました。11/5（木） 20:00〜24:00、11/8（日） 20:00〜25:00", body);
 const many = Array.from({ length: 40 }, (_, i) => ({ date: `2026-11-${String((i % 28) + 1).padStart(2, "0")}`, start: "20:00", end: "24:00" }));
 const long = shiftConfirmedBody(many);
 check("m77(1-3) 500 字を超えるときは日数だけ（CHECK の body ≤ 500 を守る）", long.length <= CAST_NOTIF_BODY_MAX && long === "シフトが 40 日分確定しました。マイページで確認してください", long);

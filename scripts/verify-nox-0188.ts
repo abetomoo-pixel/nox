@@ -5,7 +5,7 @@
  *      hostess 8 点（従来の withholdingOf と 1 円も違わない＝golden 不変）・other_204 の 100 万円の段階（102,100／204,200／100 万 1 円＝102,100／5,105）・salesperson（8,168／0）・manual／none＝0。
  *  (C) 区分 4 つ（裁定434 ①②）＝選択肢 none／hostess／other_204／manual・委託スタッフの既定 none・旧 other_fee の保存値は other_204 と読む・payOf／staffPayOf／明細のラベル。
  *  (D) 日払い（裁定434 ④）＝daily 以外の店は前払だけ（画面）・RPC 'settlement not allowed' の文言・デモ LILY の 4 件は advance（payload）。
- *  (E) 0189＝必要人数の時間帯の翌表記（bandOptionsOf の終了は翌 24:00 まで・翌日またぎの店は close＋24h・「翌02:00」）。
+ *  (E) 0189＝必要人数の時間帯の翌表記（bandOptionsOf の終了は翌 24:00 まで・翌日またぎの店は close＋24h・表示は「26:00」）。
  *  (F) 本番 DB（SUPABASE_DB_URL・BEGIN…ROLLBACK・残留 0）＝税率表 6 行が鏡と同値・withholding_calc が TS と 14 点で同値・CHECK 4 区分・staffing_needs の CHECK 2880・
  *      関数 394（0191 後・2026-10-30）・表 112・md5 6 本・月次の店の settlement は拒否・daily の店は 20,000→源泉 1,531・other_fee は bad kind・set_staffing_need 2880 可／2881 bad band。
  *  使い方: npm run verify:nox-0188（env: SUPABASE_DB_URL＝(F)・無ければ (F) は FAIL）
@@ -96,7 +96,7 @@ async function main() {
   check("0189(E-1) 翌日またぎ（20:00〜02:00）＝終了の選択肢は翌 02:00（26:00）まで・開始は 20:00〜25:30・同日閉店（18:00〜23:00）は従来どおり・定休日＝全範囲（翌 24:00＝48:00 まで）・フラグ false 相当は 24:00 まで",
     o5.to[o5.to.length - 1] === "26:00" && o5.from[0] === "20:00" && o5.from[o5.from.length - 1] === "25:30" && o6.to[o6.to.length - 1] === "23:00" && o0.to[o0.to.length - 1] === "48:00" && o0.from[0] === "00:00"
     && o5old.to[o5old.to.length - 1] === "24:00" && HALF_HOUR_HMS_2DAY.length === 97, { o5to: o5.to.slice(-3), o0to: o0.to.slice(-2) });
-  check("0189(E-2) 表示＝26:00→「翌02:00」・48:00→「翌24:00」・24:00 はそのまま・23:30 はそのまま・一覧（分）も同じ", bandHmLabelOf("26:00") === "翌02:00" && bandHmLabelOf("48:00") === "翌24:00" && bandHmLabelOf("24:00") === "24:00" && bandHmLabelOf("23:30") === "23:30" && bandMinLabelOf(1560) === "翌02:00" && bandMinLabelOf(2880) === "翌24:00" && bandMinLabelOf(1200) === "20:00");
+  check("0189(E-2) 表示＝26:00・48:00・24:00・23:30 はそのまま（★言葉の便）・一覧（分）も同じ", bandHmLabelOf("26:00") === "26:00" && bandHmLabelOf("48:00") === "48:00" && bandHmLabelOf("24:00") === "24:00" && bandHmLabelOf("23:30") === "23:30" && bandMinLabelOf(1560) === "26:00" && bandMinLabelOf(2880) === "48:00" && bandMinLabelOf(1200) === "20:00");
   const sb = src("app/(manage)/shift/shift-board.tsx");
   check("0189(E-3) 配線＝必要人数の選択肢と一覧が翌表記（bandHmLabelOf／bandMinLabelOf）", sb.includes("startAt={bandOptionsOf(bhRows, nDow).to.slice(-1)[0]") /* ★便 A M-76（2026-11-04）: 選択肢は TimePicker（範囲の末尾を初期値に）＝翌表記は部品が付ける */ && sb.includes("`${bandMinLabelOf(n.from_min)}〜${bandMinLabelOf(n.to_min)}`"));
 

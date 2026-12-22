@@ -137,6 +137,10 @@ async function bin5() {
   check("past(6-14) 飲み切り＝残量は空（null）・戻した時は選び直す", em.p_status === "empty" && em.p_remaining_pct === null && k.keepPickStatusOf(k.keepPickStatusOf(f0k, "empty"), "active").pct === null && k.keepStatusLabelOf("empty") === "飲み切り" && k.keepStatusLabelOf("removed") === "処分");
   check("past(6-15) 断りの字＝英字を出さない（0360 の 3 つと今の語）", ["keep pending", "keep status manager only", "keep fields manager only", "anonymized", "bad remaining", "bad status"].every((m) => { const j = k.keepUpdateErrJa(m); return !!j && !/[a-z]{4,}/.test(j); }) && k.keepUpdateErrJa("something else") === null);
   check("past(6-16) 旗 MIG_0360_APPLIED は boolean・レジの一覧は店で絞る・開いている伝票のお客様の分だけの時は 1 行出す", typeof fl.MIG_0360_APPLIED === "boolean" && src("components/nox/keep-list.tsx").includes('.eq("store_id"') && src("app/(manage)/register/bottle-keep-panel.tsx").includes('data-keep-limited="1"') && k.KEEP_LIMITED_NOTE === "いま来店中のお客様のボトルだけが出ます");
+  const km = src("components/nox/keep-edit-modal.tsx"), gc = src("app/globals.css");
+  check("past(6-17) 窓のお客様の名前＝題の下の 1 行目・白の太字 18・横に状態の札（見えない人は「—」）・ボトルの名は白の太字 16", km.includes('<p className="who" data-keep-who="1">{row ? <><b>{row.customers?.name ?? "—"}</b><em') && km.includes('<b className="bt" data-keep-bottle="1">{bottle}</b>') && gc.includes(".nox-keepw .who b { font-size: 18px; font-weight: 800; line-height: 1.4; color: #fff;") && gc.includes(".nox-keepw .box .bt { font-size: 16px; font-weight: 800; color: #fff; }"));
+  check("past(6-18) 残量の今の値（60% など）と「未設定」＝選んでいる札と同じ青の塗り", km.includes('<span className="now" style={on44} data-keep-pct-now="none">未設定</span>') && km.includes('<span className="now num" style={on44} data-keep-pct-now={form.pct}>'));
+  check("past(6-19) 登録の日と保管期限＝「12/21（月）」・今年でない時は「2025/12/21（日）」", k.keepDateLabelOf("2026-12-21", "2026-12-22") === "12/21（月）" && k.keepDateLabelOf("2025-12-21", "2026-12-22") === "2025/12/21（日）" && k.keepDateLabelOf("2027-03-31", "2026-12-22") === "2027/3/31（水）" && km.split("keepDateLabelOf(").length === 3);
 }
 
 // z お金の式・mig

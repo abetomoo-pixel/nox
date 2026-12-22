@@ -83,5 +83,11 @@ export function keepUpdateErrJa(msg: string | null | undefined): string | null {
   if (m.includes("bad status")) return "状態の指定が不正です";
   return null;
 }
+/** ★言葉の便（相談役 12/22 夜の 11）: 窓の日付＝「12/21（月）」・今年でない時は「2025/12/21（日）」 */
+export function keepDateLabelOf(ymd: string, todayYmd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd); if (!m) return ymd;
+  const dow = "日月火水木金土"[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()];
+  return `${m[1] === todayYmd.slice(0, 4) ? "" : `${m[1]}/`}${Number(m[2])}/${Number(m[3])}（${dow}）`;
+}
 /** 店の設定から営業日の切り替え（既定 06:00） */
 export const cutoffHmOf = (sj: Record<string, unknown> | null | undefined): string => (typeof sj?.biz_cutoff_hm === "string" && sj.biz_cutoff_hm ? sj.biz_cutoff_hm : "06:00");
