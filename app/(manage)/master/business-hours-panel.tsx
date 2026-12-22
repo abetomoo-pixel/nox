@@ -215,7 +215,7 @@ export default function BusinessHoursPanel({
   const modeHours = (() => {
     const cnt = new Map<string, number>();
     for (const f of openForms) {
-      const k = `${f.open}|${f.nextDay ? "翌" : ""}${f.close}`;
+      const k = `${f.open}|${f.nextDay ? min2hm(hm2min(f.close) + 1440) : f.close}`;
       cnt.set(k, (cnt.get(k) ?? 0) + 1);
     }
     let best: string | null = null; let n = 0;

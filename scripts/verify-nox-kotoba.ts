@@ -51,7 +51,7 @@ const words = (hit: RegExp): string[] => ["app", "components", "lib"].flatMap(wa
 }
 // (2) 夜中の時刻
 {
-  const okNext = ["app/(manage)/master/business-hours-panel.tsx", "app/(manage)/report/report-board.tsx", "lib/nox/payroll/attendance-sheet.ts", "lib/nox/register/history.ts", "lib/nox/time/hhmm.ts"]; // 「翌」の欄と比べる鍵・切り替えの説明・CSV・切り替えの後の時刻（2 つ）
+  const okNext = ["app/(manage)/report/report-board.tsx", "lib/nox/payroll/attendance-sheet.ts", "lib/nox/register/history.ts", "lib/nox/time/hhmm.ts"]; // 「翌」の欄と比べる鍵・切り替えの説明・CSV・切り替えの後の時刻（2 つ）
   const made = words(/翌$/).filter((x) => !okNext.includes(x.split("\t")[0]));
   check("kt(2-1) 「翌」を付けて時刻を作る所は、CSV・切り替えの後・営業日の説明だけ", made.length === 0, made);
   check("kt(2-2) 直に書いた「翌 2:00」の字は、切り替えの説明だけ", words(/翌\s?\d{1,2}:\d{2}/).every((x) => x.includes("営業日") || x.includes("前日の営業として") || x.startsWith("lib/nox/setup/v5.ts\tset_staffing_need") /* 移送の中の覚え書き＝画面に出ない */ || x.startsWith("lib/nox/shift/rank-time.ts\t終了は翌 23:59 まで") /* 入れられる終わりの説明 */), words(/翌\s?\d{1,2}:\d{2}/));
