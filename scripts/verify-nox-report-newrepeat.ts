@@ -77,6 +77,8 @@ check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は
   check("nr(17) 配線＝日報は名簿で数え、月報と分析は締めた日だけ・CSV は前と同じ全部の日", rb.includes("rosterNomOf((nomR.data ?? []) as RosterRow[])") && mr.includes("closedOnlyOf((csAll ?? [])") && ab.includes("closedOnlyOf(sales, new Set(daily.map((r) => r.biz_date)))") && ab.includes("...salesRankingAll.map((r, i) => [") && !mr.includes("get_store_nom_counts") && !ab.includes('rpc("get_store_nom_counts"'));
   check("nr(18) 締めの前に確かめの窓を 1 回：窓を通らずに締め・再締めの関数へ行かない", rb.indexOf("if (!opts?.confirmed) {") < rb.indexOf("setForce(!!opts?.forced);") && rb.indexOf("if (!confirmed) {") > 0 && rb.indexOf("if (!confirmed) {") < rb.indexOf('rpc("daily_report_reclose"'));
 }
+{ const css = fs.readFileSync("app/globals.css", "utf8"), rule = (css.match(/\.nox-rp \.rp-rank strong \{[^}]*\}/g) ?? []).join("");
+  check("nr(19) 月報の TOP5 の名前は切らずに折り返す（「…」にしない・途中で隠さない）", rule.includes("overflow-wrap: anywhere") && !/ellipsis|nowrap|overflow: hidden/.test(rule)); }
 check("nr(9) 0330 の旗＝true（便 3・12/15 に当てた後）・札は旗で切り替わる・顧客の詳細と一覧の窓は同じ関数",
   MIG_0330_APPLIED === true && mig0330On() && totalSpendLabelOf() === "累計利用額（人数で等分）"
   && (__set0330ForTest(false), totalSpendLabelOf() === "累計利用額（伝票の最初のお客様に全額）") && (__set0330ForTest(null), mig0330On())
