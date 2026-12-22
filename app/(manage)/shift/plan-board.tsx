@@ -352,6 +352,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 [data-plan-board] :is(button, a, summary) { scroll-margin-bottom: var(--p6-bar-space, 0px); }
 .nox-p6-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 [data-plan-board] .nox-p6-print-low { display: flex; margin: 10px 0 0; justify-content: center; } /* ★見本 NOX-select: どの幅でも表の下 */
+@media (min-width: 768px) { [data-plan-board] .nox-p6-print-low a { flex: 0 0 57% !important; } }
 .nox-p6-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; } /* ★シフトの便 3: 上の段を 1 行に */
 .nox-p6-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 300px; } /* ★便 3 の残り: 人から｜時間帯別｜月カレンダー＝3 等分 */
 /* ★便 3（相談役 12/21 夜の 9 の 2・3）: 390・430 の上の段を低く（表の頭まで 360px 以内）・字 14 以上・押せる高さ 44 */
@@ -381,6 +382,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   .nox-p6-week .nox-p6-thisweek-n { padding: 0 6px !important; }
 }
 @media (max-width: 479px) { .nox-p6-views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } .nox-p6-views > button { padding: 4px 6px !important; word-break: keep-all; } } /* ★便 3 の絵（390）: 「月カレンダー」を言葉の途中で割らない（字 16 のまま） */
+@media (max-width: 379px) { .nox-p6-views { min-width: 0; } .nox-p6-views > button { font-size: 15px !important; padding: 4px 2px !important; } }
+/* ★日付のチェックの絵（768）: 切り替えと週の送りが 1 段に並ぶ細い幅＝［月カレンダー］を折らない・週の字は短い形で［›］に触れない */
+@media (min-width: 480px) and (max-width: 999px) { .nox-p6-views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } .nox-p6-views > button { padding: 4px 6px !important; word-break: keep-all; } .nox-p6-wl-long { display: none; } .nox-p6-wl-short { display: inline !important; } .nox-p6-week [data-plan-wlabel] { font-size: 16px !important; text-align: center; } }
 .nox-p6-wkstat { display: inline-flex; flex: 1 1 100%; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; align-items: baseline; }
 @media (max-width: 767px) {
   [data-plan-board] .nox-p6-tools[data-plan-tools] { display: none !important; }
@@ -389,6 +393,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 @media (max-width: 899px) {
   .nox-p6-week { flex-direction: column; align-items: stretch; }
   .nox-p6-week > span { display: grid; gap: 6px; }
+  .nox-p6-week > .nox-p6-wkstat { display: flex; }
   .nox-p6-week > .nox-p6-wknav { grid-template-columns: 44px minmax(0, 1fr) 44px auto; }
   .nox-p6-week > .nox-p6-wktools { grid-template-columns: 1fr; }
   .nox-p6 .nox-p6-sum { width: 96px; min-width: 96px; }
@@ -423,6 +428,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         </ol>
         {howtoExtra && <div style={{ marginTop: 12 }} data-plan-howto-flow="1"><p style={{ fontSize: 16, fontWeight: 800, color: "var(--ink)", margin: "0 0 4px" }}>シフトの流れ</p><p style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", margin: "0 0 8px" }}>希望の受付 → 確認 → 確定</p>{howtoExtra}</div>}
       </span></HelpQ></div>
+        {wishList && <button type="button" onClick={wishList.open} style={{ ...(wishList.n > 0 ? t.btnGold : t.btnGhost), width: "100%", fontSize: 14, fontWeight: wishList.n > 0 ? 800 : 700, minHeight: 44, marginTop: 4, marginBottom: 6 }} data-plan-wish-list={wishList.n > 0 ? "fill" : "line"}>希望の一覧を見る{wishList.n > 0 ? `（${wishList.n}件）` : ""} ›</button>}{/* ★相談役 12/22 夜の 8（Agoora の決め）: 1 件からは青の塗り・0 件は青の枠 */}
         {canEdit && data && (() => {
           const wishN = entryCount.wish_days.items, offN = entryCount.all_but_off.people;
           const btn = (k: PlanEntry, top: string, n: string) => <button key={k} type="button" disabled={busy} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGhost, fontSize: 14, fontWeight: 700, minHeight: 56, padding: "2px 4px", lineHeight: 1.3, display: "block", whiteSpace: "normal", ...(wishN > 0 && offN > 0 ? {} : wishN > 0 ? { gridColumn: "1 / -1", minHeight: 44 } : {}) }} data-plan-entry={k}><span style={{ display: "inline-block", wordBreak: "keep-all" }}>{top}<wbr />下書きに入れる</span> <b className="num" style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: 16, fontWeight: 800, color: "var(--ink)" }}>{n}</b></button>;
@@ -434,7 +440,6 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
             </div>
           );
         })()}
-        {wishList && <button type="button" onClick={wishList.open} style={{ ...(wishList.n > 0 ? t.btnGold : t.btnGhost), width: "100%", fontSize: 14, fontWeight: wishList.n > 0 ? 800 : 700, minHeight: 44, marginTop: 6 }} data-plan-wish-list={wishList.n > 0 ? "fill" : "line"}>希望の一覧を見る{wishList.n > 0 ? `（${wishList.n}件）` : ""} ›</button>}{/* ★相談役 12/22 夜の 8（Agoora の決め）: 1 件からは青の塗り・0 件は青の枠 */}
       </div>
       </div>
 
