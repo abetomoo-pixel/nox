@@ -66,6 +66,7 @@ const item = (c: Call) => (c[1].p_items as { mark: string | null }[])[0].mark;
   check("dw(3-4) 予想人件費は見てよい人だけ・式は forecastDay のまま", dw.includes("canSeeLabor && data && !closedWord") && dw.includes("forecastDay("));
   check("dw(3-5) 日の窓からの追加は下書き（putDraft）・確定シフトと今日の追加は前のまま（day-add-panel）", dd.includes("putDraft(sb") && sb.split("<DayAddPanel ").length === 4);
   check("dw(3-6) 臨時休業＝配置が残る日は押せない（先に外してもらう字）・0 人なら確かめてから", sd.includes("disabled={busy || shiftCount > 0}") && sd.includes("配置が残っている日は、先に各キャストの編集から配置を外してください。") && sd.includes("を臨時休業にしますか？`}"));
+  check("dw(3-6b) 臨時休業の日の窓＝「臨時休業」の字は題の下の見出しの 1 つだけ（相談役 12/23 朝の 3）", sd.includes("{label && !(fold && special?.kind === \"closed\")") && dw.includes("data-day-win-closed={closedWord}"));
   check("dw(3-7) 日の窓で書いたら表も読み直す・確定シフトの日に入れ直したら外した印を消す", sb.includes("refreshKey={planTick}") && pb.includes("if (refreshKey) void reload();") && src(M + "day-add-panel.tsx").includes("await clearCutMarks(") && src(M + "shift-add-form.tsx").includes("await clearCutMarks("));
   check("dw(3-8) 「＋」はすぐ下書き・希望や出勤不可の登録がある空きは窓", pb.includes('if (c.state === "empty" && !c.wish && !unavailOf(c)) { await press(c); return; }'));
   check("dw(3-9) 360 の週の日付は［›］に触れない字の大きさ（12/22 夜の 4）・希望が未決定の字は 2 つの間だけで折れる", J(d.planDayWishTextOf(3)) === J(["希望 3 件が", "未決定"]) && J(d.planDayWishTextOf(12)) === J(["希望 12 件が", "未決定"]) && pc.includes("{a}</span><wbr />") && pb.includes("@media (max-width: 379px) {\n  .nox-p6-week [data-plan-wlabel] { font-size: 14px !important; letter-spacing: -.035em; }"));

@@ -64,7 +64,7 @@ export default function ShiftSpecialDay({ storeId, ymd, bizToday, isManagerUp, w
 
   return (
     <div className={fold ? "nox-daywin-special" : "nox-inset"} style={fold ? {} : { padding: "10px 12px", margin: "0 0 10px" }} data-shift-special={act.kind} data-shift-special-day={ymd}>
-      {label && <p style={{ margin: 0, fontSize: 13, fontWeight: 700, textAlign: "center" }} data-shift-special-label="1">{label}</p>}
+      {label && !(fold && special?.kind === "closed") /* ★相談役 12/23 朝の 3: 臨時休業の日の窓は、題の下の見出しに同じ字があるので出さない */ && <p style={{ margin: 0, fontSize: 13, fontWeight: 700, textAlign: "center" }} data-shift-special-label="1">{label}</p>}
       {act.kind === "make_open" && !asking && (
         <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={busy} onClick={() => { setAsking(true); setErr(null); }} data-shift-special-open="1">この日を臨時営業にする</button></div>
       )}
