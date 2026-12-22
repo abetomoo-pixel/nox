@@ -4349,7 +4349,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-hist-cards { grid-template-columns: 1fr 1fr; } .nox-hist-cards .pay { grid-column: 1 / -1; order: 1; } .nox-hist-cards .c:last-child { order: 2; }
   .nox-hist-tb .r.hd { display: none; } .nox-hist-tb .r.hd + .r { border-top: 0; }
   .nox-hist-tb:not(.keep) .r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tm ss" "st tot" "pp pp" "who who" "pay pay" "bt bt"; gap: 4px 8px; padding: 10px; }
-  .nox-hist-tb:not(.keep) .tm { grid-area: tm; font-size: 14px; } .nox-hist-tb:not(.keep) .ss { grid-area: ss; } .nox-hist-tb:not(.keep) .st { grid-area: st; font-size: 18px; } .nox-hist-tb:not(.keep) .tot { grid-area: tot; }
+  .nox-hist-tb:not(.keep) .tm { grid-area: tm; font-size: 14px; } .nox-hist-tb:not(.keep) .ss { grid-area: ss; justify-self: end; } .nox-hist-tb:not(.keep) .st { grid-area: st; font-size: 18px; } .nox-hist-tb:not(.keep) .tot { grid-area: tot; }
   .nox-hist-tb:not(.keep) .pp { grid-area: pp; font-size: 14px; } .nox-hist-tb:not(.keep) .who { grid-area: who; } .nox-hist-tb:not(.keep) .pay { grid-area: pay; } .nox-hist-tb:not(.keep) .bt { grid-area: bt; } .nox-hist-tb .bt .b { flex: 1 1 0; }
   .nox-hist-tb.keep .r, .nox-hist-tb.keep.reg .r { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px; }
   .nox-hist-tb.keep .r.hd { display: none; }
