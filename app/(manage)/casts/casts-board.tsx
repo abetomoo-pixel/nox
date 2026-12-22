@@ -1150,10 +1150,10 @@ export default function CastsBoard({
                 <div className="nox-w4norm" data-w4-norm={normStatusOf(c)} style={{ marginTop: 8, display: "grid", gap: 4 }}>
                   <div style={{ fontSize: 14, color: "var(--sub)" }}>ノルマ <b style={{ color: NORM_STATUS_COLOR[normStatusOf(c)] }}>{NORM_STATUS_LABEL[normStatusOf(c)]}</b><span className="nox-nb num" data-norm-pace={normPace} style={{ marginLeft: 8 }}>今日の目安 {normPace}%</span></div>
                   {axes.map((a) => (
-                    <div key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 14 }}>
+                    <div key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 6, rowGap: 3, alignItems: "center", fontSize: 14 }}>{/* ★便 4: 1 段目＝名と額・2 段目＝棒を幅いっぱい（1280 は額の字が長く、同じ段だと棒が 10px になっていた） */}
                       <span style={{ color: "var(--sub)" }}>{w4AxisLabelOf(a)}</span>
-                      <span style={{ height: 5, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: normBarOf(a) }} /></span>
-                      <span className="num">{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}</span>
+                      <span className="num nox-nb" style={{ textAlign: "right" }}>{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}</span>
+                      <span data-norm-bar={a.key} style={{ gridColumn: "1 / -1", height: 5, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: normBarOf(a) }} /></span>
                     </div>
                   ))}
                 </div>
