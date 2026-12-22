@@ -47,6 +47,33 @@ export function planHoursOf(date: string, bhRows: readonly BusinessHourRow[], sp
   return [o, `${String(Math.floor(cm / 60)).padStart(2, "0")}:${String(cm % 60).padStart(2, "0")}`];
 }
 
+/** 出勤ノルマ（日）を人ごとに（読むだけ・オーナーと店長だけが読める表）。読めない時は null */
+export async function loadNormDays(storeId: string, castIds: readonly string[], normMonth: string, bizToday: string): Promise<PlanData["normDays"]> {
+  const supabase = createClient();
+  let normDays: PlanData["normDays"] = null;
+  const [st, cp, pl, cn] = await Promise.all([
+    supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle(),
+    supabase.from("cast_plan").select("cast_id, plan_id, valid_from, valid_to").eq("store_id", storeId).limit(3000),
+    supabase.from("comp_plans").select("id, norm_days_target").eq("store_id", storeId).limit(500),
+    supabase.from("cast_norms").select("cast_id, days_target").eq("store_id", storeId).eq("period", normMonth).limit(3000),
+  ]);
+  if (!st.error && !cp.error && !pl.error && !cn.error) {
+    const axes = normAxesOf((st.data as { settings_json?: unknown } | null)?.settings_json);
+    const at = bizToday && bizToday.startsWith(normMonth) ? bizToday : monthLastOf(`${normMonth}-01`);
+    const planRows = (cp.data ?? []) as { cast_id: string; plan_id: string; valid_from: string | null; valid_to: string | null }[];
+    const planById = new Map(((pl.data ?? []) as { id: string; norm_days_target: number | null }[]).map((p) => [p.id, p]));
+    const normByCast = new Map(((cn.data ?? []) as { cast_id: string; days_target: number | null }[]).map((n) => [n.cast_id, n.days_target]));
+    normDays = {};
+    for (const id of castIds) {
+      if (!axes.days) { normDays[id] = null; continue; }
+      const pid = planIdForMonthOf(planRows, id, at);
+      const v = resolveNormTargetsOf(normTargetsOf(pid ? planById.get(pid) ?? null : null), { days: normByCast.get(id) ?? 0 }, axes).value.days;
+      normDays[id] = typeof v === "number" && v > 0 ? v : null;
+    }
+  }
+  return normDays;
+}
+
 export function usePlanData(storeId: string, castIds: readonly string[], from: string, to: string, normMonth: string | null = null /* ★シフトの便 2: 右端のノルマの月（owner／manager の時だけ渡す） */, bizToday = ""): { data: PlanData | null; err: string | null; reload: () => Promise<void>; loading: boolean } {
   const [data, setData] = useState<PlanData | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -106,29 +133,7 @@ export function usePlanData(storeId: string, castIds: readonly string[], from: s
       wishDates = ((wd ?? []) as { cast_id: string; date: string }[]).map((w) => ({ cast_id: w.cast_id, date: String(w.date).slice(0, 10) }));
     }
     // ★シフトの便 2（v6 の G）: 出勤ノルマ（日）＝/api/mine/norm-progress と同じ解決（cast_norms の当月の非 0 ＞ プランの既定）・店が出勤日数の軸を採っていなければ全員 null。owner／manager の RLS で読む（route も mig も使わない）
-    let normDays: PlanData["normDays"] = null;
-    if (normMonth) {
-      const [st, cp, pl, cn] = await Promise.all([
-        supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle(),
-        supabase.from("cast_plan").select("cast_id, plan_id, valid_from, valid_to").eq("store_id", storeId).limit(3000),
-        supabase.from("comp_plans").select("id, norm_days_target").eq("store_id", storeId).limit(500),
-        supabase.from("cast_norms").select("cast_id, days_target").eq("store_id", storeId).eq("period", normMonth).limit(3000),
-      ]);
-      if (!st.error && !cp.error && !pl.error && !cn.error) {
-        const axes = normAxesOf((st.data as { settings_json?: unknown } | null)?.settings_json);
-        const at = bizToday && bizToday.startsWith(normMonth) ? bizToday : monthLastOf(`${normMonth}-01`);
-        const planRows = (cp.data ?? []) as { cast_id: string; plan_id: string; valid_from: string | null; valid_to: string | null }[];
-        const planById = new Map(((pl.data ?? []) as { id: string; norm_days_target: number | null }[]).map((p) => [p.id, p]));
-        const normByCast = new Map(((cn.data ?? []) as { cast_id: string; days_target: number | null }[]).map((n) => [n.cast_id, n.days_target]));
-        normDays = {};
-        for (const id of (castKey ? castKey.split(",") : [])) {
-          if (!axes.days) { normDays[id] = null; continue; }
-          const pid = planIdForMonthOf(planRows, id, at);
-          const v = resolveNormTargetsOf(normTargetsOf(pid ? planById.get(pid) ?? null : null), { days: normByCast.get(id) ?? 0 }, axes).value.days;
-          normDays[id] = typeof v === "number" && v > 0 ? v : null;
-        }
-      }
-    }
+    const normDays: PlanData["normDays"] = normMonth ? await loadNormDays(storeId, castKey ? castKey.split(",") : [], normMonth, bizToday) : null; // ★便 4 の 2: 確定シフトの「人ごと」と同じ読み（下の関数へ出した・中身は同じ）
     const bhRaw = (bh.data ?? []) as unknown as BusinessHourRow[];
     // ★シフトの便 3（5）: 日ごとの必要人数（0351・本番に当たっている）。読めない時は空＝曜日の行だけ
     const { data: ovs, error: ovErr } = await supabase.from("staffing_need_overrides").select("date, from_min, to_min, required").eq("store_id", storeId).gte("date", from).lte("date", to).limit(3000);

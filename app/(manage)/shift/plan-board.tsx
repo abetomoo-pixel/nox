@@ -37,9 +37,11 @@ import {
   PLACE_WORD6, PLAN_CONFIRM_ALL_NOTE, PLAN_PRESET_WORD, PLAN_SUBMIT_WORD, PLAN_UNDO_MS, planAnchorOf, planCanStepOf, planCountSubOf, planCountTextOf,
   planDaysOf, planDefaultPeriodOf, planDraftsByDayOf, planEditableInModeOf, planEmptyWordOf, planHalfOf, planLoadRangeOf, planMonthDaysOf, planNormShortOf, planWishAskedOf, PLAN_WISH_MARK, PLAN_WISH_LEGEND, planSameWeekChangedOf, planSameWeekDraftsOf,
   planDayW390Of, PLAN_ENTRY_VIEWS, type PlanEntryView, planWeekInPeriodOf, planWeekConfirmOpenOf, planAllConfirmOf, PLAN_ALL_NONE, planPeriodErrOf, planPeriodFromSearchOf, planPeriodShortOf, planPeriodTextOf, planTimeLinesOf, planPlacedCountOf, planPresetOf, planShortDaysOf, planStepOf, planSubmitOf, planToneOf,
-  planUndoTextOf, planUndoableOf, planWeekRangeTextOf, planWeekRangeShortDowTextOf, planWishPeriodOf, type PlanPeriod, type PlanTone,
+  planPeriodConfirmOpenOf, planUndoTextOf, planUndoableOf, planWeekRangeTextOf, planWeekRangeShortDowTextOf, planWishPeriodOf, type PlanPeriod, type PlanTone,
   PLAN_BADGE, planDayHeadOf, planWeekCountOf, planWeekCountTextOf, planWeekLaborOf, planWeekRangeDowTextOf, PLAN_BANDS, planBandOf } from "@/lib/nox/shift/plan-v6";
 import { planHoursOf, usePlanData } from "./plan-data";
+import { attendNormOf } from "@/lib/nox/shift/board-cell"; // ★便 4 の 2
+import AttendNormText from "@/components/nox/attend-norm-text";
 
 const FALLBACK: readonly [string, string] = ["20:00", "26:00"];
 // ★シフトの便 3（相談役 12/21 夜の 5 の b）: 本人の確認待ち（proposed）の口は画面から外す（コードは消さない・DB と RPC と cron は前のまま・本人の頁の［確認する］［辞退］は残す）・表の札は「下書き」と同じ字で出す（押した時の動きは前のまま）
@@ -70,7 +72,9 @@ function errJa(msg: string | undefined): string {
 
 type Cast = { id: string; name: string };
 
-export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, offOnlyIds = [], comps = {}, canSeeLabor = false, howtoExtra = null, altViews = null, onPickCast }: {
+export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, offOnlyIds = [], comps = {}, canSeeLabor = false, howtoExtra = null, altViews = null, onPickCast, wishList = null }: {
+  /** ★便 4 の 1-2: ［希望の一覧を見る（N 件）］＝提出一覧のタブへ（店が決める店は出さない） */
+  wishList?: { n: number; open: () => void } | null;
   storeId: string; cutoff: string; casts: Cast[]; canEdit: boolean; onDone: () => void;
   /** ★シフトの便 2: 休み希望だけの人（未提出に数えない＝提出一覧と同じ） */
   offOnlyIds?: readonly string[];
@@ -182,6 +186,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     unavailByCast: data.unavailByCast, closedDows: data.closedDows, specials: data.specials, hoursOf: (d: string) => planHoursOf(d, data.bhRows, data.specials), fallback: FALLBACK,
   } : null), [data, entryDays]);
   const entryTargets = useMemo(() => (ctx && entry ? planEntryCastIdsOf(entry, castIds, ctx).map((id) => ({ id, name: casts.find((c) => c.id === id)?.name ?? "?", n: planEntryItemsOf(entry, id, ctx).length })).filter((p) => p.n > 0) : []), [ctx, entry, castIds, casts]);
+  /** ★便 4 の 1-2: 箱のボタンに出す数（窓を開いた時に入れられる枠と人・同じ計算） */
+  const entryCount = useMemo(() => { const of = (k: PlanEntry) => { const ns = ctx ? planEntryCastIdsOf(k, castIds, ctx).map((id) => planEntryItemsOf(k, id, ctx).length).filter((n) => n > 0) : []; return { people: ns.length, items: ns.reduce((a, n) => a + n, 0) }; }; return { wish_days: of("wish_days"), all_but_off: of("all_but_off") }; }, [ctx, castIds]);
+  const hasWish = !!data && data.wishes.some((w) => (w.kind ?? "work") !== "off" && w.date >= period.from && w.date <= period.to && castIds.includes(w.cast_id));
   const entryPicked = entryTargets.filter((p) => entrySel.has(p.id));
   const entryN = entryPicked.reduce((a, p) => a + p.n, 0);
 
@@ -397,13 +404,13 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     const badge = c.state === "empty" ? null : <span data-plan-badge={c.state} style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: c.state === "proposed" ? "var(--ink)" : k.fg, border: `1.5px solid ${c.state === "proposed" ? "var(--ink)" : k.fg}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35, whiteSpace: "nowrap", flex: "0 0 auto" }}>{PLAN_BADGE[c.state]}</span>/* ★便 3 の残り（相談役 12/21 夜）: 今ある確認待ち（proposed）の行は白の枠の「確認待ち」の札で出す（入口は旗 SHOW_PROPOSE の後ろのまま・DB は変えない） */;
     const wordJsx = c.state === "empty"
       ? <span style={{ display: "block", fontSize: !c.wish ? 18 : 16, fontWeight: 800, whiteSpace: "nowrap" }}>{word}</span>
-      : <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, padding: "0 6px" }} data-plan-badge-row="1">{badge}{wishMark}</span>;
+      : <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 4, padding: "0 6px" }} data-plan-badge-row="1">{badge}{wishMark}</span>;
     const timeEdit = !!time && canEdit && !closed && planEditableInModeOf(c.state, c.date, bizToday); // ★便 C の u（相談役 12/21 昼）: 下書き・確定のマスは時刻の段を押すと時刻の窓（上の段は今のまま）
     // ★シフトの便 3（相談役 12/21 夜の 1）: 時刻は白・16px（外したは取り消し線）。空きの希望の時刻（点線の日）も同じ白
     const timeJsx = time ? (() => { const [a, b] = planTimeLinesOf(time); return (
       <span className="num" style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--ink)", overflowWrap: "normal", padding: "0 6px", textDecoration: c.state === "excluded" ? "line-through" : undefined }} data-plan-time="1"><span style={{ whiteSpace: "nowrap" }} data-plan-time2="0">{a}</span>{b && <><wbr /><span style={{ whiteSpace: "nowrap" }} data-plan-time2="1">{b}</span></>}</span>); })() : null;
     if (timeEdit) return (
-      <div data-plan-cell-wrap={c.state} style={{ outline: k.ol, outlineOffset: -5, background: k.bg, color: k.fg, display: "grid", position: "relative" }}>
+      <div data-plan-cell-wrap={c.state} style={{ outline: k.ol, outlineOffset: -5, color: k.fg, display: "grid", position: "relative" }}>{/* ★便 4: 地の色はマス（td）に塗る＝名前の行が高い時も下まで届く */}
         <button type="button" disabled={!pressable || busy} onClick={() => void tap(c)} data-plan-cell={c.state} data-plan-tone={tone}
           aria-label={`${castName(c.castId)} ${planDayLabelOf(c.date)} ${PLACE_WORD[c.state]}`}
           style={{ display: "flex", alignItems: "center", width: "100%", minHeight: 44, border: 0, borderRadius: 0, background: "transparent", color: k.fg, padding: "6px 0 2px", cursor: pressable ? "pointer" : "default", textAlign: "left", lineHeight: 1.35 }}>
@@ -419,7 +426,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
     return (
       <button type="button" disabled={!pressable || busy} onClick={() => void tap(c)} data-plan-cell={c.state} data-plan-tone={tone}
         aria-label={`${castName(c.castId)} ${planDayLabelOf(c.date)} ${c.state === "empty" ? (c.wish ? wishTextOf(c.wish) : "下書きを入れる") : `${PLACE_WORD[c.state]}${time ? ` ${time}` : ""}`}`}
-        style={{ position: "relative", display: "grid", gridTemplateRows: time ? "minmax(44px, auto) minmax(44px, auto)" : undefined, alignItems: "center", width: "100%", minHeight: time ? 88 : 66, border: 0, borderRadius: 0, outline: k.ol, outlineOffset: -5, background: k.bg, color: k.fg, padding: "4px 0", cursor: pressable ? "pointer" : "default", textAlign: c.state === "empty" ? "center" : "left", lineHeight: 1.35, opacity: 1 }}>
+        style={{ position: "relative", display: "grid", gridTemplateRows: time ? "minmax(44px, auto) minmax(44px, auto)" : undefined, alignItems: "center", width: "100%", minHeight: time ? 88 : 66, border: 0, borderRadius: 0, outline: k.ol, outlineOffset: -5, background: "transparent", color: k.fg, padding: "4px 0", cursor: pressable ? "pointer" : "default", textAlign: c.state === "empty" ? "center" : "left", lineHeight: 1.35, opacity: 1 }}>
         {wordJsx}
         {timeJsx && <span style={{ textAlign: "center" }}>{timeJsx}</span>}
       </button>
@@ -446,10 +453,16 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   return (
     <div data-plan-board="1" data-plan-v6="1" style={{ ["--p6-bar-space" as string]: `${barSpace + 8}px` } as React.CSSProperties}>
       <style>{`
-.nox-p6-scroll { overflow-x: auto; border: 1px solid var(--line2); border-radius: 10px; }
-.nox-p6 { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: ${168 + 96 * 7 + 110}px; text-align: center; } /* 1280＝箱の幅に合わせる（日の列は残りを 7 等分） */
-.nox-p6 th, .nox-p6 td { padding: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
-.nox-p6 .nox-p6-name { position: sticky; left: 0; z-index: 2; width: 168px; /* ★直し c: 1280 は全角 8 字（18px 太）が 1 行に入る幅 */ background: var(--card); text-align: left; padding: 4px 8px; box-shadow: 1px 0 var(--line2); }
+.nox-p6-scroll { overflow-x: auto; border: 2px solid var(--shift-line); border-radius: 10px; } /* ★便 4 の 3-6: 線をはっきり（外枠 2px・マス 1px・頭の下と名前の右 2px） */
+.nox-p6 { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: ${236 + 96 * 7}px; text-align: center; } /* 1280＝箱の幅に合わせる（日の列は残りを 7 等分） */
+.nox-p6 th, .nox-p6 td { padding: 0; border-right: 1px solid var(--shift-line); border-bottom: 1px solid var(--shift-line); }
+.nox-p6 thead th { background: var(--shift-head); border-bottom: 2px solid var(--shift-line2); }
+.nox-p6 .nox-p6-name { position: sticky; left: 0; z-index: 2; width: 236px; /* ★直し c: 1280 は全角 8 字（18px 太）が 1 行に入る幅 */ background: var(--shift-name); text-align: left; padding: 4px 8px; border-right: 2px solid var(--shift-line2); }
+.nox-p6 thead .nox-p6-name { background: var(--shift-head); }
+[data-plan-board] .nox-helpq { position: relative; }
+[data-plan-board] .nox-helpq::after { content: ""; position: absolute; inset: -7px 0; } /* 見た目 30・押せる高さ 44 */
+.nox-p6-wishbox { border: 1px solid var(--line2); border-radius: 10px; padding: 6px 10px 8px; margin: 0 0 8px; }
+.nox-p6-wish2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 .nox-p6 .nox-p6-sum { width: 110px; }
 .nox-p6-bar { bottom: 0; }
 .nox-p6-totals { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line2); border-radius: 8px; margin-top: 12px; }
@@ -473,8 +486,6 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   .nox-p6-period > span:first-child > * { display: inline !important; }
   .nox-p6-top { gap: 6px; margin: 0 0 6px; }
   .nox-p6-views > button { min-height: 44px !important; }
-  .nox-p6-tools[data-plan-entry-tools] { gap: 6px; }
-  .nox-p6-tools[data-plan-entry-tools] > button { font-size: 14px !important; line-height: 1.25 !important; min-height: 44px !important; padding: 3px 6px !important; word-break: keep-all; } /* 「全部」の前でだけ折る（wbr） */
   [data-plan-board] .nox-p6-right { display: none !important; }
   .nox-p6-thisweek-n { display: inline-flex !important; align-items: center; justify-content: center; }
   .nox-p6-week { margin: 6px 0 !important; gap: 4px !important; }
@@ -491,10 +502,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 @media (max-width: 479px) { .nox-p6-views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } .nox-p6-views > button { padding: 4px 6px !important; word-break: keep-all; } } /* ★便 3 の絵（390）: 「月カレンダー」を言葉の途中で割らない（字 16 のまま） */
 .nox-p6-right { display: inline-flex; gap: 8px; margin-left: auto; }
 .nox-p6-wkstat { display: inline-flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
-@media (max-width: 899px) { .nox-p6-nh-long { display: none; } }
 @media (max-width: 767px) {
-  .nox-p6-tools[data-plan-entry-tools] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nox-p6-tools[data-plan-entry-tools] > button { white-space: normal; line-height: 1.3; padding: 6px 8px !important; }
   [data-plan-board] .nox-p6-tools[data-plan-tools], [data-plan-board] .nox-p6-print-hi { display: none !important; }
   .nox-p6-views { flex: 1 1 100%; }
   .nox-p6-right { margin-left: 0; flex: 1 1 100%; }
@@ -503,7 +511,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
 }
 @media (max-width: 899px) {
   .nox-p6 { width: max-content; min-width: 0; }
-  .nox-p6 .nox-p6-name { width: 82px; min-width: 82px; max-width: 82px; padding: 4px 6px; }
+  .nox-p6 .nox-p6-name { width: 104px; min-width: 104px; max-width: 104px; padding: 4px 6px; }
   .nox-p6 .nox-p6-day { width: var(--p6-dw, 92px); min-width: var(--p6-dw, 92px); max-width: var(--p6-dw, 92px); }
   .nox-p6-scroll { border-left: 0; border-right: 0; border-radius: 0; }
   .nox-p6-week { flex-direction: column; align-items: stretch; }
@@ -513,15 +521,16 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   .nox-p6-legend { display: grid; grid-template-columns: repeat(3, max-content); column-gap: 14px; row-gap: 4px; align-items: center; }
   .nox-p6 .nox-p6-sum { width: 96px; min-width: 96px; }
   .nox-p6-bar { bottom: var(--nox-bnav-h, 0px); }
-  .nox-p6-totals { grid-auto-flow: row; grid-template-columns: 1fr; }
-  .nox-p6-totals > * { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; font-size: 16px; text-align: left; }
-  .nox-p6-totals > * + * { border-left: 0; border-top: 1px solid var(--line2); }
-  .nox-p6-totals b { display: inline; }
+  .nox-p6-totals > * { padding: 8px 4px; }
+  .nox-p6-totals b { font-size: 18px; } /* ★便 4 の 1-5: 1 段に 3 つ */
   .nox-p6-tools > * { flex: 1 1 100%; }
 }`}</style>
       {/* ★B-2（相談役 12/17 20:36）: 手順は折りたたみに残す（★シフトの便 2: v6 の流れに字を合わせた） */}
       {/* ★シフトの便 3（相談役 12/21 夜の 3）: 「シフト作成の手順」は「？ 使い方」の中へ（字は変えない） */}
-      <div style={{ margin: "0 0 10px" }} data-plan-howto="1"><HelpQ word="使い方"><span style={{ display: "block" }}>
+      {/* ★便 4 の 1-2（見本 v8）: 希望の取り込みの箱（入口の 2 つ・字は希望した日／休み希望以外・右に使い方）。塗るのは確定のボタンだけ＝ここは青の枠 */}
+      <div className="nox-p6-wishbox" data-plan-wishbox="1">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><b style={{ fontSize: 16, fontWeight: 800 }}>希望の取り込み</b>
+      <div data-plan-howto="1"><HelpQ word="使い方"><span style={{ display: "block" }}>
         <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--ink)" }}>シフト作成の手順</span>
         <ol style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", lineHeight: 1.7, margin: "6px 0 0", paddingLeft: 22 }}>
           <li>期間を選ぶ（既定は今月・1 週ずつ表示）</li>
@@ -530,7 +539,20 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           <li>確定（下の［この週の下書き N 枠を確定］・確定すると本人に通知されます）</li>
         </ol>
         {howtoExtra && <div style={{ marginTop: 12 }} data-plan-howto-flow="1"><p style={{ fontSize: 16, fontWeight: 800, color: "var(--ink)", margin: "0 0 4px" }}>シフトの流れ</p><p style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", margin: "0 0 8px" }}>希望の受付 → 確認 → 確定</p>{howtoExtra}</div>}
-      </span></HelpQ></div>
+      </span></HelpQ></div></div>
+        {canEdit && data && (() => {
+          const wishN = entryCount.wish_days.items, offN = entryCount.all_but_off.people;
+          const btn = (k: PlanEntry, top: string, n: string) => <button key={k} type="button" disabled={busy} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGhost, fontSize: 14, fontWeight: 700, minHeight: 56, padding: "2px 4px", lineHeight: 1.3, display: "block", whiteSpace: "normal", ...(wishN > 0 && offN > 0 ? {} : wishN > 0 ? { gridColumn: "1 / -1", minHeight: 44 } : {}) }} data-plan-entry={k}><span style={{ display: "inline-block", wordBreak: "keep-all" }}>{top}<wbr />下書きに入れる</span> <b className="num" style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: 16, fontWeight: 800, color: "var(--ink)" }}>{n}</b></button>;
+          return (
+            <div className="nox-p6-wish2" data-plan-entry-tools="1">
+              {wishN > 0 ? btn("wish_days", "希望した日を", `＋${wishN} 枠`)
+                : <div data-plan-wish-done={hasWish ? "done" : "none"} style={{ minHeight: 44, borderRadius: 10, border: "1px solid var(--shift-done-line)", background: "var(--shift-done-bg)", color: "var(--shift-note)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 14, fontWeight: 700, padding: "4px 6px", ...(offN > 0 ? {} : { gridColumn: "1 / -1" }) }}>{hasWish ? "✓ すべての希望を下書きに反映済み" : "この期間の出勤の希望は、まだありません"}</div>}
+              {offN > 0 && btn("all_but_off", "休み希望以外を", `${offN} 人`)}
+            </div>
+          );
+        })()}
+        {wishList && <button type="button" onClick={wishList.open} style={{ ...t.btnGhost, width: "100%", fontSize: 14, fontWeight: 700, minHeight: 44, marginTop: 6 }} data-plan-wish-list="1">希望の一覧を見る{wishList.n > 0 ? `（${wishList.n} 件）` : ""} ›</button>}
+      </div>
 
       {/* A 期間 */}
       <button type="button" onClick={() => setPeriodWin({ from: period.from, to: period.to, err: null })} className="nox-p6-period" style={{ ...t.btnGhost, width: "100%", display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 8, textAlign: "left", minHeight: 44, padding: "6px 14px", marginBottom: 10 }} data-plan-period="1">
@@ -546,14 +568,6 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           <div role="tablist" aria-label="入れ方" className="nox-p6-views" data-plan-views="1">
             {PLAN_ENTRY_VIEWS.map(([k, w]) => (
               <button key={k} type="button" role="tab" aria-selected={entryView === k} onClick={() => setEntryView(k)} style={{ ...(entryView === k ? t.btnGold : t.btnGhost), minHeight: 48, fontSize: 16, lineHeight: 1.3, padding: "4px 12px", whiteSpace: "normal", fontWeight: entryView === k ? 800 : 700 }} data-plan-view={k} data-on={entryView === k ? "1" : "0"}>{w}</button>
-            ))}
-          </div>
-        )}
-        {/* E 入口の 2 つ（★便 C の r の直し 12/21: どちらの見方でも出す・字と窓は前のまま）。★シフトの便 3: 枠だけのボタン（前は青の塗り） */}
-        {canEdit && (
-          <div className="nox-p6-tools" data-plan-entry-tools="1" style={{ marginBottom: 0 }}>
-            {(["wish_days", "all_but_off"] as const).map((k) => (
-              <button key={k} type="button" disabled={busy || !data} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGhost, fontSize: 16, fontWeight: 800, minHeight: 48, padding: "0 16px" }} data-plan-entry={k}>{(() => { const [a, ...b] = PLAN_ENTRY_WORD[k].split("全部"); return b.length ? <>{a}<wbr />全部{b.join("全部")}</> : PLAN_ENTRY_WORD[k]; })()}</button>
             ))}
           </div>
         )}
@@ -583,12 +597,6 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         )}
       </div>
 
-      {/* 凡例（★シフトの便 3: 札だけ・言葉は「？ 説明」へ） */}
-      <div className="nox-p6-legend" data-plan-legend="1">
-        {(["draft", "fixed", "excluded"] as const).map((s) => { const k0 = TONE[s === "draft" ? "planned" : s === "fixed" ? "final" : "cut"]; return <span key={s} data-plan-legend-badge={s} style={{ color: k0.fg, border: `1.5px solid ${k0.fg}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35 }}>{PLAN_BADGE[s]}</span>; })}
-        <span style={{ color: "var(--ink)", border: "1.5px solid var(--ink)", borderRadius: 4, padding: "0 3px", lineHeight: 1.35 }} data-plan-legend-wish="1">{PLAN_WISH_MARK}</span>
-        <HelpQ word="説明"><span data-plan-legend-words="1">{`下書き＝まだ本人に知らせていない枠。✓ 確定＝確定して本人に知らせた枠。外した＝下書きから外した枠（シフトなし）。${PLAN_WISH_LEGEND}。時刻が点線の空きは、本人の出勤の希望（まだ入れていない）。上の段の札：OK＝必要と同じ・多い＝必要より多い・不足＝必要より少ない・未定＝だれも入っていない。`}</span>{/* ★便 3 の書込の絵の直し 4（相談役 12/21 夜の 4）: 表の下と数の下の「説明」の字をここへ寄せた（字は消さない） */}<span style={{ display: "block", marginTop: 8 }} data-plan-hint="1">{"下書きを押すと × で外れます（5 秒の間は［戻す］で戻せます）。× をもう一度押しても戻ります。空きの［＋］で下書きを入れます。確定のマスは押すと確かめの窓が出ます。"}</span>{labor && <span style={{ display: "block", marginTop: 8 }} data-plan-labor-note="1">予想人件費は、期間の全日のシフト時間×基本時給の概算です（時間帯の時給とスタッフの分は入りません{labor.unknown ? "・時給未設定の人がいます" : ""}）。バック・控除は含みません。実際の給与とは異なります。</span>}</HelpQ>
-      </div>
       {err && <p style={{ color: "var(--danger)", fontSize: 16, fontWeight: 700 }}>読めませんでした（{err}）</p>}
       {msg && <Message kind={msg.kind} style={{ marginBottom: 10 }}>{msg.text}</Message>}
 
@@ -598,7 +606,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           <table className="nox-p6" style={narrow ? ({ ["--p6-dw" as string]: `${narrow.dayW}px` } as React.CSSProperties) : undefined}>
             <thead>
               <tr>
-                <th className="nox-p6-name" style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere" }} data-plan-name-head="1">{entryView === "band" ? "時間帯" : "キャスト"}{entryView !== "band" && showNorm && <><br /><span data-plan-norm-head="1" style={{ wordBreak: "keep-all", overflowWrap: "normal" }}><span className="nox-p6-nh-long">入れた</span>日数／<wbr />ノルマ</span></>}</th>{/* ★便 C の v（相談役 12/21 昼）: 右端の列を外し、左の頭を 2 行に（字は Agoora の返事で変わるかもしれない） */}
+                <th className="nox-p6-name" style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere" }} data-plan-name-head="1">{entryView === "band" ? "時間帯" : "キャスト"}{entryView !== "band" && showNorm && <><br /><span data-plan-norm-head="1" style={{ wordBreak: "keep-all", overflowWrap: "normal" }}>出勤／<wbr />ノルマ</span></>}{entryView !== "band" && !showNorm && <><br />出勤</>}</th>{/* ★便 C の v（相談役 12/21 昼）: 右端の列を外し、左の頭を 2 行に（字は Agoora の返事で変わるかもしれない） */}
                 {days.map((d) => <th key={d} className="nox-p6-day" style={{ height: 48, ...todayStyle(d), background: closedOf(d) ? HATCH : undefined }} data-plan-day={d} data-plan-closed={closedOf(d) ? "1" : undefined}>{dayHead(d)}</th>)}
               </tr>
             </thead>
@@ -626,17 +634,17 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
                   ); })}
                 </tr>
               ))}
-              {entryView !== "band" && casts.map((c, ri) => { const sub = planSubmitOf(c.id, wishPeriod, data.wishDates, offOnly.has(c.id)); const nm = data.normDays ? planNormShortOf(planMonthDaysOf(c.id, cells, month), data.normDays[c.id] ?? null) : null; return (
+              {entryView !== "band" && casts.map((c, ri) => { const sub = planSubmitOf(c.id, wishPeriod, data.wishDates, offOnly.has(c.id)); const an = attendNormOf(planMonthDaysOf(c.id, cells, month), data.normDays ? data.normDays[c.id] ?? null : null) /* ★便 4 の 2: ノルマはオーナーと店長だけ（normDays が読めない人は「出勤 N 日」だけ） */; return (
                 <tr key={c.id} data-plan-row={c.id}>
                   <th className="nox-p6-name">
                     {onPickCast && canEdit /* ★便 C の r の直し（相談役 12/21）: 名前を押すと「名前から複数日」の窓（その人を選んだ形）。★シフトの便 3（相談役 12/21 夜の 1）: 名前は白・太・「›」（前は青の下線） */
-                      ? <button type="button" onClick={() => onPickCast(c.id)} aria-label={`${c.name} のシフトを名前から複数日で入れる`} style={{ display: "flex", alignItems: "center", gap: 4, width: "100%", padding: 0, border: 0, background: "transparent", color: "var(--ink)", textAlign: "left", fontSize: 18, fontWeight: 800, lineHeight: 1.3, cursor: "pointer", minHeight: 44 }} data-plan-pick-cast={c.id}><span style={{ overflowWrap: "anywhere", minWidth: 0 }}>{c.name}</span><span aria-hidden="true" style={{ flex: "0 0 auto", fontWeight: 800 }}>›</span></button>
-                      : <span style={{ display: "block", fontSize: 18, fontWeight: 800, overflowWrap: "anywhere", lineHeight: 1.3 }}>{c.name}</span>}
-                    {nm && <span className="num" style={{ display: "block", fontSize: 14, fontWeight: 800, color: nm.short ? "var(--bad)" : "var(--ink)", whiteSpace: "nowrap" }} data-plan-norm={c.id} data-plan-norm-short={nm.short ? "1" : "0"}>{nm.label}</span>}
+                      ? <button type="button" onClick={() => onPickCast(c.id)} aria-label={`${c.name} のシフトを名前から複数日で入れる`} style={{ display: "flex", alignItems: "center", gap: 4, width: "100%", padding: 0, border: 0, background: "transparent", color: "var(--ink)", textAlign: "left", fontSize: 16, fontWeight: 800, lineHeight: 1.3, cursor: "pointer", minHeight: 44 }} data-plan-pick-cast={c.id}><span style={{ overflowWrap: "anywhere", minWidth: 0 }}>{c.name}</span><span aria-hidden="true" style={{ flex: "0 0 auto", fontWeight: 800 }}>›</span></button>
+                      : <span style={{ display: "block", fontSize: 16, fontWeight: 800, overflowWrap: "anywhere", lineHeight: 1.3 }}>{c.name}</span>}
+                    <AttendNormText v={an} id={c.id} />
                     {sub && <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: sub === "not" ? "var(--bad)" : "var(--ink)" }} data-plan-submit={sub}>{PLAN_SUBMIT_WORD[sub]}</span>}
                   </th>
                   {days.map((d) => { const cell = cellOf(c.id, d); const last = ri === casts.length - 1; return (
-                    <td key={d} className="nox-p6-day" style={{ ...todayStyle(d, last), background: closedOf(d) && inPeriod(d) ? HATCH : undefined }}>
+                    <td key={d} className="nox-p6-day" style={{ ...todayStyle(d, last), background: !inPeriod(d) ? undefined : closedOf(d) ? HATCH : cell ? TONE[planToneOf(cell)].bg : undefined }}>
                       {!inPeriod(d) ? <span style={{ display: "block", fontSize: 16, padding: "20px 0" }}>—</span>
                         : closedOf(d) ? <span style={{ display: "block", minHeight: 66 }} aria-label="休業" data-plan-closed-cell="1" />
                         : cell ? cellBtn(cell) : null}
@@ -648,15 +656,20 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           </table>
         )}
       </div>
-      {/* ★便 3 の書込の絵の直し 4: 表の下の「説明」は凡例の横の 1 つへ寄せた */}
+      {/* 凡例（★便 4 の 1-8: 表の下へ・★シフトの便 3: 札だけ・言葉は「？ 説明」へ） */}
+      <div className="nox-p6-legend" style={{ marginTop: 10 }} data-plan-legend="1">
+        {(["draft", "fixed", "excluded"] as const).map((s) => { const k0 = TONE[s === "draft" ? "planned" : s === "fixed" ? "final" : "cut"]; return <span key={s} data-plan-legend-badge={s} style={{ color: k0.fg, border: `1.5px solid ${k0.fg}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35 }}>{PLAN_BADGE[s]}</span>; })}
+        <span style={{ color: "var(--ink)", border: "1.5px solid var(--ink)", borderRadius: 4, padding: "0 3px", lineHeight: 1.35 }} data-plan-legend-wish="1">{PLAN_WISH_MARK}</span>
+        <HelpQ word="説明"><span data-plan-legend-words="1">{`下書き＝まだ本人に知らせていない枠。✓ 確定＝確定して本人に知らせた枠。外した＝下書きから外した枠（シフトなし）。${PLAN_WISH_LEGEND}。時刻が点線の空きは、本人の出勤の希望（まだ入れていない）。上の段の札：OK＝必要と同じ・多い＝必要より多い・不足＝必要より少ない・未定＝だれも入っていない。`}</span>{/* ★便 3 の書込の絵の直し 4（相談役 12/21 夜の 4）: 表の下と数の下の「説明」の字をここへ寄せた（字は消さない） */}<span style={{ display: "block", marginTop: 8 }} data-plan-hint="1">{`入れた数（期間ぜんぶ・確定も入る）：${placed} 枠。`}{"下書きを押すと × で外れます（5 秒の間は［戻す］で戻せます）。× をもう一度押しても戻ります。空きの［＋］で下書きを入れます。確定のマスは押すと確かめの窓が出ます。"}</span>{labor && <span style={{ display: "block", marginTop: 8 }} data-plan-labor-note="1">予想人件費は、期間の全日のシフト時間×基本時給の概算です（時間帯の時給とスタッフの分は入りません{labor.unknown ? "・時給未設定の人がいます" : ""}）。バック・控除は含みません。実際の給与とは異なります。</span>}</HelpQ>
+      </div>
 
       </div>
       {/* F 下の数 */}
       {data && (
         <div className="nox-p6-totals" data-plan-totals="1">
-          <div data-plan-placed="1">入れた数（期間ぜんぶ）<b className="num">{placed} 枠</b></div>
+          <div data-plan-drafts="1">下書き<b className="num">{confirmIds.length} 枠</b></div>
+          <button type="button" onClick={() => setShortWin(true)} style={{ cursor: "pointer" }} aria-label={`不足の日（今日から） ${shortDays.length} 日 一覧を開く`} data-plan-short="1">不足の日 ›<b className="num" style={{ color: shortDays.length ? "var(--shift-bad)" : "var(--ok)" }}>{shortDays.length} 日</b></button>
           {labor && <div data-plan-labor="1">予想人件費<b className="num">¥{labor.total.toLocaleString()}</b></div>}
-          <button type="button" onClick={() => setShortWin(true)} style={{ cursor: "pointer" }} data-plan-short="1">不足の日（今日から）<b className="num" style={{ color: shortDays.length ? "var(--bad)" : "var(--ok)" }}>{shortDays.length} 日 ›</b></button>
         </div>
       )}
       {/* ★相談役 12/21 午後の 2: 767 以下は「この週を印刷」を数の 3 つの下へ（1280 は上のまま） */}
@@ -674,9 +687,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
             </div>
           )}
           <div style={{ maxWidth: 560, margin: "0 auto" }}>{/* ★便 C の s（相談役 12/19 17:45・Agoora の決め）: 確定は表示の週ごと（期間の字と期間ぜんぶのボタンは外した＝期間ぜんぶは窓の 2 つ目） */}
-            {entryView === "cal" /* ★便 C の r の直し（相談役 12/21）: 月カレンダーの時は期間ぜんぶ（同じ確かめの窓） */
-              ? <button type="button" disabled={busy || confirmIds.length === 0} onClick={() => { setAskScope("all"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", whiteSpace: "normal", height: "auto", opacity: confirmIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="all" data-plan-confirm-n={confirmIds.length}>{confirmIds.length > 0 ? planAllConfirmOf(period, confirmIds.length) : PLAN_ALL_NONE}</button>
-              : <button type="button" disabled={busy || weekIds.length === 0} onClick={() => { setAskScope("week"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", opacity: weekIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="week" data-plan-confirm-n={weekIds.length}>{weekIds.length > 0 ? `✓ ${planWeekConfirmOpenOf(weekIds.length)}` : planWeekConfirmOpenOf(0)}</button>}{/* ★シフトの便 3: 「✓ この週の下書き N 枠を確定」 */}
+            {entryView !== "table" /* ★便 4 の 1-6: 月カレンダーと時間帯別は期間・人からは週（日付は確かめの窓の中） */
+              ? <button type="button" disabled={busy || confirmIds.length === 0} onClick={() => { setAskScope("all"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", minHeight: 48, whiteSpace: "nowrap", opacity: confirmIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="all" data-plan-confirm-n={confirmIds.length}>{confirmIds.length > 0 ? `✓ ${planPeriodConfirmOpenOf(confirmIds.length)}` : PLAN_ALL_NONE}</button>
+              : <button type="button" disabled={busy || weekIds.length === 0} onClick={() => { setAskScope("week"); setAsk(true); }} style={{ ...t.btnPrimary56, width: "100%", minHeight: 48, whiteSpace: "nowrap", opacity: weekIds.length === 0 ? 0.45 : 1 }} data-plan-confirm="1" data-plan-confirm-scope="week" data-plan-confirm-n={weekIds.length}>{weekIds.length > 0 ? `✓ ${planWeekConfirmOpenOf(weekIds.length)}` : planWeekConfirmOpenOf(0)}</button>}
           </div>
         </div>
       )}

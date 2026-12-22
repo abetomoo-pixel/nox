@@ -964,7 +964,7 @@ export default function CastsBoard({
             </span>
           )}
           <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
-            {([["", "ノルマ: 全員"], ["done", "達成"], ["progress", NORM_STATUS_LABEL.progress], ["behind", NORM_STATUS_LABEL.behind]] as const).map(([k, l]) => <button key={k || "all"} type="button" className={`nox-chip${normFilter === k ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(normFilter === k ? CHIP_ON : {}) }} onClick={() => setNormFilter(k)}>{l}</button>)}
+            {([["", "ノルマ: 全員"], ["done", "達成"], ["progress", NORM_STATUS_LABEL.progress], ["behind", NORM_STATUS_LABEL.behind]] as const).map(([k, l]) => <button key={k || "all"} type="button" className={`nox-chip${normFilter === k ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, minHeight: 44, ...(normFilter === k ? CHIP_ON : {}) }} onClick={() => setNormFilter(k)}>{l}</button>)}
           </span>
           {wageTiers.length > 1 && (
             <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>

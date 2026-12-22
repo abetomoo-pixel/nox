@@ -62,7 +62,7 @@ export const planPeriodTextOf = (p: PlanPeriod): string => `${p.from.slice(0, 4)
 /** 期間の帯の 2 行目（★12/19 14:02 の d）: 年は、年をまたぐ時だけ出す */
 export const planPeriodShortOf = (p: PlanPeriod): string => (p.from.slice(0, 4) === p.to.slice(0, 4) ? `${md(p.from)} 〜 ${md(p.to)}` : `${p.from.slice(0, 4)}年 ${md(p.from)} 〜 ${p.to.slice(0, 4)}年 ${md(p.to)}`);
 /** 390 の日の列（★12/19 14:02 の c）: 箱の幅から名前の列 82 を引いて 3 日。92 が 3 つ入らない幅では（箱−82）÷3 にして時刻を 2 行に */
-export const PLAN_NAME_W390 = 82;
+export const PLAN_NAME_W390 = 104; // ★便 4 の 2: 「（ノルマ達成）」が入る幅（前 82）
 export const PLAN_DAY_W390 = 92;
 export const planDayW390Of = (boxW: number): number => (boxW - PLAN_NAME_W390 >= PLAN_DAY_W390 * 3 ? PLAN_DAY_W390 : Math.floor((boxW - PLAN_NAME_W390) / 3));
 /** 時刻を 2 行に分ける（「20:00〜」「25:00」） */
@@ -179,6 +179,8 @@ export const WISH_MARKED_JA = "この日は『外した』か『相談』の印�
 export const WISH_DUP_JA = "この日はもうシフトがあります（下書きか確定）。希望どおりにするには、シフト作成でその日の行の時間を直してください";
 export const PLAN_ALL_NONE = "この期間に下書きはありません";
 export const planAllConfirmOf = (p: PlanPeriod, m: number): string => `期間ぜんぶ（${md(p.from)} 〜 ${md(p.to)}）の下書き ${m} 枠を確定`;
+/** ★便 4 の 1-6: 下のボタン（月カレンダーと時間帯別）＝1 行・日付は確かめの窓の中 */
+export const planPeriodConfirmOpenOf = (m: number): string => `この期間の下書き ${m} 枠を確定`;
 export const PLAN_CONFIRM_ALL_NOTE = "表示中の週のほかも含めて、期間の中の下書きを確定します。× はシフトなしのままです。";
 
 // ═══ G 右端（月の出勤の日数とノルマ） ═══

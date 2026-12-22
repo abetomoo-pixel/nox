@@ -111,7 +111,7 @@ export function planRejectWishIdsOf(cells: readonly PlanCell[], wishes: readonly
 
 // ═══ 入口の 2 つ ═══
 export type PlanEntry = "all_but_off" | "wish_days";
-export const PLAN_ENTRY_WORD: Readonly<Record<PlanEntry, string>> = { all_but_off: "休み希望以外を全部入れる", wish_days: "希望した日を全部入れる" };
+export const PLAN_ENTRY_WORD: Readonly<Record<PlanEntry, string>> = { all_but_off: "休み希望以外を下書きに入れる", wish_days: "希望した日を下書きに入れる" };
 export type PlanEntryItem = { date: string; start_hm: string; end_hm: string; ask: boolean; origin: PlanOrigin };
 export type PlanEntryCtx = {
   days: readonly string[];

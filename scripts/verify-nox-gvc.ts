@@ -110,7 +110,7 @@ const bl = src("lib/nox/payroll/breakdown-lines.ts"), col = src("lib/nox/payroll
   check("gvc(5-2) C-14 凡例＝345 の語・休み希望のみ方式は「出られる日」・/mine は data-day-state＋凡例・/shift 月表示も同じ色（確定）",
     dayStateLabelOf("fixed") === "採用・確定" && dayStateLabelOf("wait") === "採用・確認待ち" && dayStateLabelOf("pending") === "審査中" && dayStateLabelOf("rejected") === "見送り"
     && dayStateLabelOf("open", "off_only").startsWith("出られる日") && wish.includes("data-day-state={ds.key}") && wish.includes('data-day-legend="1"') && wish.includes('supabase.from("shifts").select("date, start_hm, end_hm, status")')
-    && sb.includes('data-day-state={list.length > 0 ? "fixed" : undefined}') && css.includes('[data-day-state="fixed"]'));
+    && sb.includes('<PlanMonthCell key={ymd} mode="roster"') /* ★便 4 の 3-2: 確定シフトのマスは確定＝緑（tone-fixed） */ && css.includes(".nox-pmc.tone-fixed { background: #143322;") && css.includes('[data-day-state="fixed"]'));
   check("gvc(5-3) C-14e 今日タブ（≥1280）: 5 択は潰さない（flex 0 0 auto・overflow visible）・出勤記録の列に最小幅・送り／退勤は右寄せで折り返す",
     /@media \(min-width: 1280px\) \{\s*\.nox-todaywrap td\.wide \{ min-width: 470px; \}/.test(css) && css.includes(".nox-todaywrap .nox-attrow > .nox-seg { flex: 0 0 auto; overflow: visible; }") && css.includes(".nox-todaywrap .nox-attrow { flex-wrap: wrap; row-gap: 6px; }"));
   const ts = trialSettingsOf({ trial_guarantee_days: 5, default_plan_id: "pid" });

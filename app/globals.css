@@ -2725,8 +2725,6 @@ body {
 .nox-cald.nox-cald2.past { opacity: .7; filter: none; }
 .nox-cald.nox-cald2.past.sel, .nox-cald.nox-cald2.past.today { opacity: 1; }
 /* ★便 E（相談役 12/22 1 時台）: 確定シフトのカレンダーの「今日」の枠は金→青（シフト作成の月カレンダーの .nox-pmc.today と同じ var(--primary)）。選んだ日が今日でも青。ほかの選んだ日は金のまま。 */
-.nox-cald.nox-cald2.nox-cald--roster.today { outline: 2px solid var(--primary); outline-offset: -2px; }
-.nox-cald.nox-cald2.nox-cald--roster.today .nox-cald-n { color: #9cc9ff; }
 .nox-cald-bd { position: absolute; right: 3px; top: 3px; font-size: 8.5px; font-weight: 800; line-height: 1.3; padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
 .nox-cald-bd.stg-draft { background: var(--stg-draft-bg); color: var(--stg-draft-fg); }
 .nox-cald-bd.stg-open { background: var(--stg-open-bg); color: var(--stg-open-fg); }
@@ -2745,53 +2743,118 @@ body {
 .nox-callegend-sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
 .nox-callegend-sw.fill-ok { background: var(--cal-ok-bg); } .nox-callegend-sw.fill-warn { background: var(--cal-warn-bg); } .nox-callegend-sw.fill-ng { background: var(--cal-ng-bg); } .nox-callegend-sw.fill-none { background: var(--cal-none-bg); }
 @media (max-width: 430px) { .nox-callegend { grid-template-columns: 1fr; } .nox-cald.nox-cald2 { min-height: 58px; } .nox-cald2 .nox-cald-ctr { font-size: 11px; } .nox-cald-bd { font-size: 7.5px; padding: 1px 3px; } }
-/* ★シフトの便 3（相談役 12/21 夜の 2）: シフト作成の月カレンダーの新しい日のセル（.nox-pmc・前の .nox-cald2 は「配置を組む」用に残す）。地色で塗らない＝札で示す。
-   PC＝日付 18 太・札 14・「不足 あと N」14 太・人件費 14。390〜767＝日付 14・人数 18・「あと N」14 だけ（札と人件費は出さない）。日曜の頭は赤にしない */
+/* ★シフトの便 3 → ★便 4（相談役 12/22・見本 v8／v10）: シフト作成の月カレンダーと確定シフトのカレンダーの同じマス（.nox-pmc・前の .nox-cald2 は「配置を組む」用に残す）。
+   地の色＝下書き・一部確定は青／確定は緑／不足は赤／未定は灰／定休日は斜線／過ぎた日は灰／今日は青の枠。390〜767 は 日付・数・状態の字 の 3 段だけ */
 .nox-pmc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .nox-pmc-h { text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); padding: 4px 0; }
-.nox-pmc { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 118px; padding: 8px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
-.nox-pmc-hd { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
-.nox-pmc-d { font-size: 18px; font-weight: 800; }
-/* ★v7b の決め 4（相談役 12/21 夜の 2）: 札は地の色で塗る（確定＝灰・下書きと一部確定＝青）・未定だけ赤の枠と赤の字 */
-.nox-pmc-st { font-size: 14px; font-weight: 700; border-radius: 3px; padding: 2px 8px; line-height: 1.35; white-space: nowrap; background: #333943; color: #d1d7e0; }
-.nox-pmc-st.st-fixed { background: #333943; color: #d1d7e0; }
-.nox-pmc-st.st-mixed, .nox-pmc-st.st-draft { background: #25456e; color: #b8d8ff; }
-.nox-pmc-st.st-undecided { background: transparent; color: #ff9297; box-shadow: inset 0 0 0 1px #ff9297; }
-.nox-pmc[data-pmc-state="undecided"]:not(.past) { background: #1b1f27; } /* ★v7b の決め 8: 0 人のマスの地 */
-.nox-pmc-today { margin-left: 6px; font-size: 14px; font-weight: 700; color: #9cc9ff; } /* ★v7b の決め 6 */
-.nox-pmc-n { font-size: 22px; font-weight: 800; line-height: 1.1; }
+.nox-pmc { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 124px; padding: 6px 8px; border: 1px solid #2a2e36; border-radius: 8px; background: #14161a; color: #f2f3f5; text-align: left; cursor: pointer; font: inherit; }
+.nox-pmc-hd { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.nox-pmc-d { font-size: 16px; font-weight: 800; white-space: nowrap; }
+.nox-pmc-today { margin-left: 6px; font-size: 14px; font-weight: 700; color: #9cc9ff; }
+.nox-pmc-st { font-size: 14px; font-weight: 800; border-radius: 6px; padding: 1px 8px; line-height: 1.35; white-space: nowrap; }
+.nox-pmc-st .nw { display: none; }
+.nox-pmc-n { font-size: 18px; font-weight: 800; line-height: 1.2; }
 .nox-pmc-n small { font-size: 14px; font-weight: 700; }
-.nox-pmc-fit { align-self: flex-start; font-size: 14px; font-weight: 700; line-height: 1.35; white-space: nowrap; color: #b9c3d0; } /* ★v7b の決め 2・3: 枠なしの字 */
-.nox-pmc-fit.fit-short { color: #ff9297; }
-.nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { color: var(--ok); } /* ★便 3（相談役 12/21 夜の 9 の 6）: 「OK」「多い +N」は緑の字 */
-.nox-pmc-fit .nw { display: none; }
+.nox-pmc-n.nox-pmc-bad { color: #ff9297; }
+.nox-pmc-p { display: block; font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nox-pmc-p:not(.more) { display: flex; flex-wrap: wrap; column-gap: 6px; white-space: normal; }
+.nox-pmc-p .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nox-pmc-p .num { color: #b9c3d0; white-space: nowrap; } /* 名前と時刻が 1 行に入らない時は時刻を次の行へ（時刻は切らない） */
+.nox-pmc-p.more { color: #8fbcff; font-weight: 700; }
 .nox-pmc-y { font-size: 14px; font-weight: 700; margin-top: auto; }
-.nox-pmc.past { background: var(--card2); color: var(--sub); }
-.nox-pmc.past .nox-pmc-st { color: var(--sub); }
-.nox-pmc.closed { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--line2) 7px 9px); }
-.nox-pmc-cl { margin: auto; font-size: 14px; font-weight: 700; color: var(--sub); }
-.nox-pmc.today { box-shadow: inset 0 0 0 2px var(--primary); border-color: var(--primary); }
-.nox-pmc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0; font-size: 14px; font-weight: 700; color: var(--ink); }
-.nox-pmc-legend .it { display: inline-flex; align-items: center; gap: 6px; }
-.nox-pmc-legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--line2); }
-.nox-pmc-legend .sw-undecided { background: #1b1f27; border-color: #ff9297; }
-.nox-pmc-legend .sw-draft { background: #25456e; border-color: #697384; }
-.nox-pmc-legend .sw-fixed { background: #333943; border-color: #697384; }
-.nox-pmc-legend .sw-past { background: var(--card2); }
-.nox-pmc-legend .sw-closed { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--sub) 3px 4px); }
-.nox-pmc-legend .sw-today { border: 2px solid var(--primary); }
-.nox-pmc-legend .sw-short { background: var(--bad); border-color: var(--bad); }
+.nox-pmc.tone-draft { background: #16263f; border-color: #274a80; }
+.nox-pmc.tone-draft .nox-pmc-st { background: #274a80; color: #d8e8ff; }
+.nox-pmc.tone-fixed { background: #143322; border-color: #1f6a3f; }
+.nox-pmc.tone-fixed .nox-pmc-st { background: #1f6a3f; color: #d9ffe9; }
+.nox-pmc.tone-short { background: #3a171a; border-color: #7a2b30; }
+.nox-pmc.tone-short .nox-pmc-st { background: #7a2b30; color: #ffe1e3; }
+.nox-pmc.tone-undecided { background: #1b1f27; }
+.nox-pmc.tone-undecided .nox-pmc-st { color: #ff9297; box-shadow: inset 0 0 0 1px #ff9297; }
+.nox-pmc.past { background: #1c1d20; border-color: #2a2e36; color: #b9c3d0; }
+.nox-pmc.past .nox-pmc-st { background: #33363c; color: #d5dae2; }
+.nox-pmc.closed { background: repeating-linear-gradient(135deg, #1a1c20 0 5px, #24272d 5px 10px); }
+.nox-pmc.closed .nox-pmc-st { color: #b9c3d0; padding: 0; }
+.nox-pmc.today { outline: 2px solid #4c93ff; outline-offset: -1px; }
+.nox-pmc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0; font-size: 14px; color: #d5dae2; }
+.nox-pmc-legend .it { display: inline-flex; align-items: center; gap: 4px; }
+.nox-pmc-legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #3a3f49; flex: 0 0 auto; }
+.nox-pmc-legend .sw-draft { background: #16263f; border-color: #274a80; }
+.nox-pmc-legend .sw-fixed { background: #143322; border-color: #1f6a3f; }
+.nox-pmc-legend .sw-short { background: #3a171a; border-color: #7a2b30; }
+.nox-pmc-legend .sw-undecided { background: #1b1f27; }
+.nox-pmc-legend .sw-past { background: #33363c; }
+.nox-pmc-legend .sw-closed { background: repeating-linear-gradient(135deg, #1a1c20 0 3px, #3a3f49 3px 6px); }
+.nox-pmc-legend .sw-today { border: 2px solid #4c93ff; }
 @media (max-width: 767px) {
   .nox-pmc-grid { gap: 3px; }
-  .nox-pmc { min-height: 76px; padding: 5px 3px; gap: 2px; }
-  .nox-pmc-d { font-size: 14px; }
-  .nox-pmc-st, .nox-pmc-y, .nox-pmc-n small { display: none; }
-  .nox-pmc-n { font-size: 18px; }
-  .nox-pmc-fit.fit-ok, .nox-pmc-fit.fit-over { display: none; }
-  .nox-pmc-today { display: none; } /* ★便 3（相談役 12/21 夜の 9 の 4）: 390・430 は字を出さず青の枠だけ */
-  .nox-pmc-fit .w { display: none; }
-  .nox-pmc-fit .nw { display: inline; }
-  .nox-pmc-cl { font-size: 11px; }
+  .nox-pmc { min-height: 66px; padding: 3px 1px; gap: 1px; align-items: center; border-radius: 6px; }
+  .nox-pmc-hd { display: contents; }
+  .nox-pmc-d { align-self: flex-start; font-size: 14px; font-weight: 400; color: #d5dae2; padding-left: 3px; line-height: 1.1; }
+  .nox-pmc .nox-pmc-today, .nox-pmc .nox-pmc-p, .nox-pmc .nox-pmc-y { display: none; } /* 上の .nox-pmc-p:not(.more) と同じ強さで後ろに置く（弱いと 390 で名前がマスの外に重なる） */
+  .nox-pmc-n { font-size: 16px; line-height: 1.15; }
+  .nox-pmc .nox-pmc-st { order: 3; background: transparent !important; box-shadow: none !important; padding: 0; line-height: 1.15; }
+  .nox-pmc-st .w { display: none; } .nox-pmc-st .nw { display: inline; }
+  .nox-pmc.tone-draft .nox-pmc-st { color: #8fbcff; } .nox-pmc.tone-fixed .nox-pmc-st { color: #5fd896; } .nox-pmc.tone-short .nox-pmc-st { color: #ff9297; } .nox-pmc.past .nox-pmc-st { color: #b9c3d0; }
+}
+/* ★便 4 の 3-6: シフトの表の線と地（シフト作成と確定シフトで同じ） */
+:root { --shift-line: #4a505c; --shift-line2: #6b7380; --shift-head: #262a33; --shift-name: #1e2128; --shift-note: #b9c3d0; --shift-bad: #ff8087; --shift-done-bg: #1b1e24; --shift-done-line: #30343c; }
+/* ★便 4 の 3（見本 v10・v9）: 確定シフトの上の段・人ごとの表・表で見るの日ごとの箱 */
+.nox-shift-mnav .nox-monthnav button { min-width: 44px !important; min-height: 44px !important; }
+.nox-shift-mnav .nox-monthnav .nox-monthnav-h { color: var(--ink); font-size: 16px; } /* 金は題とヘルプだけ */
+.nox-rst-gr > .nm, .nox-p6 .nox-p6-name { word-break: keep-all; }
+.nox-rst-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.nox-rst-seg { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; }
+.nox-rst-out { margin-left: auto; display: flex; gap: 8px; }
+.nox-rst-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.nox-rst-nav b.t { font-size: 16px; white-space: nowrap; }
+.nox-rst-sum { margin-left: auto; font-size: 14px; color: var(--shift-note); }
+.nox-rst-sum b { color: #fff; font-size: 18px; }
+.nox-rst-tb { border: 2px solid var(--shift-line); border-radius: 10px; overflow: hidden; background: #14161a; }
+.nox-rst-gr { display: grid; grid-template-columns: 236px repeat(var(--rst-n, 7), minmax(0, 1fr)); }
+.nox-rst-gr > div { border-right: 1px solid var(--shift-line); border-bottom: 1px solid var(--shift-line); padding: 6px; min-height: 58px; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.nox-rst-gr > div.last { border-right: 0; }
+.nox-rst-gr > div.end { border-bottom: 0; }
+.nox-rst-gr > .hd { font-size: 16px; font-weight: 800; align-items: center; background: var(--shift-head); border-bottom: 2px solid var(--shift-line2); white-space: nowrap; }
+.nox-rst-gr > .hd.k { border-right: 2px solid var(--shift-line2); align-items: flex-start; font-size: 14px; }
+.nox-rst-gr > .nm { background: var(--shift-name); border-right: 2px solid var(--shift-line2); }
+.nox-rst-gr > .on { background: #143322; gap: 2px; }
+.nox-rst-gr > .on b { font-size: 16px; font-weight: 700; text-align: center; white-space: nowrap; }
+.nox-rst-gr > .off { color: var(--shift-note); align-items: center; }
+.nox-rst-gr > .hol { background-image: repeating-linear-gradient(135deg, #1a1c20 0 5px, #24272d 5px 10px); }
+.nox-rst-gr > .hd.today { box-shadow: inset 0 -3px #4c93ff; }
+.nox-okst { align-self: flex-start; font-size: 14px; font-weight: 800; color: #5fd896; border: 1px solid #1f6a3f; border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+.nox-an { display: block; font-size: 14px; font-weight: 400; color: #d5dae2; line-height: 1.35; }
+.nox-an .pp { display: inline-block; white-space: nowrap; }
+.nox-an .ok { color: #5fd896; font-weight: 700; } .nox-an .ng { color: var(--shift-bad); font-weight: 800; }
+.nox-rst-day { border: 1px solid var(--shift-line); border-radius: 10px; margin-top: 10px; background: #14161a; overflow: hidden; }
+.nox-rst-dh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; background: var(--shift-head); border-bottom: 2px solid var(--shift-line2); }
+.nox-rst-dh b { font-size: 18px; }
+.nox-rst-dh em { font-style: normal; font-size: 14px; font-weight: 800; color: #5fd896; border: 1px solid #1f6a3f; border-radius: 999px; padding: 2px 10px; }
+.nox-rst-r { display: grid; grid-template-columns: minmax(120px, 160px) minmax(130px, 190px) 90px 1fr auto; align-items: center; gap: 10px; padding: 6px 12px; min-height: 56px; }
+.nox-rst-r + .nox-rst-r { border-top: 1px solid var(--shift-line); }
+.nox-rst-r .n { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; } .nox-rst-r .tm { font-size: 16px; } .nox-rst-r .by { font-size: 14px; color: var(--shift-note); }
+.nox-rst-r .nox-okst { align-self: center; justify-self: start; }
+.nox-rst-r .ac { display: flex; gap: 6px; }
+.nox-rst-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nox-rst-chip { border: 1px solid #1f6a3f; color: #5fd896; border-radius: 999px; padding: 4px 10px; font-size: 14px; font-weight: 700; } .nox-rst-chip.w { border-color: #ff9297; color: #ff9297; }
+@media (max-width: 767px) {
+  .nox-rst-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .nox-rst-out { margin-left: 0; width: 100%; } .nox-rst-out > * { flex: 1; }
+  .nox-rst-sum { width: 100%; margin: 0; }
+  .nox-rst-tb { margin: 0 -12px; } /* 390: 時刻 16 と「（ノルマ：残 2 日）」が入る幅 */
+  .nox-rst-gr { grid-template-columns: 134px repeat(var(--rst-n, 3), minmax(0, 1fr)); }
+  .nox-rst-gr > div { padding: 6px 4px; }
+  .nox-rst-gr > .on b { white-space: normal; line-height: 1.2; }
+  .nox-an .pp { margin-left: -.5em; }
+  .nox-rst-r { grid-template-columns: 1fr auto; gap: 4px 8px; padding: 8px 10px; }
+  .nox-rst-r .n { grid-column: 1; } .nox-rst-r .nox-okst { grid-column: 2; grid-row: 1; justify-self: end; }
+  .nox-rst-r .tm, .nox-rst-r .by, .nox-rst-r .ac { grid-column: 1 / 3; } .nox-rst-r .ac > * { flex: 1; }
+}
+/* 印刷は紙の色（黒い字・地なし） */
+@media print {
+  .nox-pmc, .nox-rst-tb, .nox-rst-gr > div { background: #fff !important; color: #000 !important; border-color: #888 !important; outline: 0 !important; }
+  .nox-pmc *, .nox-rst-gr * { color: #000 !important; background: transparent !important; box-shadow: none !important; }
+  .nox-pmc { min-height: 0; break-inside: avoid; }
 }
 /* ★便 M2 M-15: 凡例 1 行（≤430 だけ）＝色帯の見本＋語・CalLegend の「進行状況（右上バッジ）」列は 390 では出さない */
 .nox-callegend-line { display: none; }
