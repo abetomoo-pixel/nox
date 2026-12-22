@@ -53,7 +53,7 @@ import LineKeepButton from "@/components/nox/line-keep-button";
 import CustomerPickModal, { customerChipLabelOf, customerChipLineOf, type CustomerPickTarget, type PickedCustomer } from "@/components/nox/customer-pick-modal";
 import { PEOPLE_PAID_NOTE, peoplePaidNoteShownOf } from "@/lib/nox/register/people-note"; // ★門 8（相談役 12/12 19:20 の 1）
 import { FLOOR_ALL_LABEL, floorGroupHeadShownOf } from "@/lib/nox/register/floor-head"; // ★便 E（相談役 12/21 夜の 13 の 2）
-import { GROUP_ADD_LABEL, GROUP_MAX, GROUP_MAX_NOTE, groupRemovableOf, groupRemoveOf, groupOnCheckChangeOf } from "@/lib/nox/register/pay-groups"; // ★便 E（相談役 12/21 夜の 7 の 1）
+import { GROUP_ADD_LABEL, GROUP_REMOVE_LABEL, GROUP_MAX, GROUP_MAX_NOTE, groupRemovableOf, groupRemoveOf, groupOnCheckChangeOf } from "@/lib/nox/register/pay-groups"; // ★便 E（相談役 12/21 夜の 7 の 1）
 import { MERGE_SPLIT_JA, SPLIT_DECIDE_LABEL, SPLIT_EVEN_LABEL, SPLIT_LABEL, SPLIT_TITLE, SPLIT_TOTAL_NOTE, mergeHasSplitOf, splitCountsOf, splitErrJaOf, splitEvenOf, splitFamilyOf, splitGuardJaOf, splitPartsOf, splitRestOf, splitShownOf, splitStepOf, splitTotalChangeOf, splitTotalOf } from "@/lib/nox/register/line-split"; // ★便 B の画面の便（相談役 12/21 夕・0357）: 人数の行を会計で分ける窓
 import OpenNominateStep from "@/components/nox/open-nominate-step"; // ★裁定591（N-3）: 開卓のお客様の窓の 2 段目＝指名のキャスト
 import { OPEN_NOM_FAIL_NOTE, OPEN_NOM_ADD_LABEL, OPEN_NOM_KIND_LABEL, OPEN_NOM_REMOVE_LABEL, OPEN_NOM_TITLE, initialOpenNomsOf, openNomPayloadOf, openNomRowShownOf, openNomSendOf, openNominateShownOf, tantouOf, toggleOpenNom, type OpenNom } from "@/lib/nox/register/open-nominate"; // ★裁定591（N-3）
@@ -2240,7 +2240,7 @@ export default function RegisterBoard({
           ))}
         </span>
       )}
-      <button type="button" style={{ ...btnLight, fontSize: 14.5 }}
+      <button type="button" style={{ ...btnLight, minHeight: 44, fontSize: 16 }} /* ★便 E の直し 1（12/22 昼の 2）: 入口 4 つとも青の枠・字 16・高さ 44 以上 */
         disabled={groupChoices.length >= GROUP_MAX} data-grp-add="seg"
         onClick={() => addSplitGroup(onChange)}>
         {GROUP_ADD_LABEL}
@@ -3993,7 +3993,7 @@ export default function RegisterBoard({
                       : remaining > 0 ? <span className="st rest num">残り {yen(remaining)}</span>
                       : <span className="st ok num">{yen(gi.due)}　入金済み ✓</span>}
                     {btn}
-                    {lineless && groupRemovableOf(g, lines, payments) && <button type="button" className="nox-paygrp-x" data-pay-grp-x={g} aria-label={`会計${g}を消す`} title={`会計${g}を消す`} disabled={check.status !== "open"} onClick={() => removeSplitGroup(g)}>✕</button>}{/* ★便 E（夜の 7 の 1）: 空の会計だけ */}
+                    {lineless && groupRemovableOf(g, lines, payments) && <button type="button" className="nox-paygrp-x" data-pay-grp-x={g} aria-label={`会計${g}を消す`} title={`会計${g}を消す`} disabled={check.status !== "open"} onClick={() => removeSplitGroup(g)}>{GROUP_REMOVE_LABEL}</button>}{/* ★便 E（夜の 7 の 1）: 空の会計だけ */}
                   </div>
                 );
                 });

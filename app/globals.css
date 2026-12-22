@@ -4085,8 +4085,9 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-paygrp .st.none { color: var(--sub); font-size: 14px; font-weight: 700; }
   .nox-paygrp-pay { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--primary-fill); color: #fff; font-size: 16px; font-weight: 900; white-space: nowrap; cursor: pointer; font-family: inherit; }
   .nox-paygrp-pay:disabled { opacity: .45; cursor: default; }
-  .nox-paygrp-split { min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--line2); border-radius: 12px; background: transparent; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
-  .nox-paygrp-x { min-width: 44px; min-height: 44px; padding: 0; border: 1.5px solid var(--line2); border-radius: 12px; background: transparent; color: var(--sub); font-size: 18px; font-weight: 900; cursor: pointer; font-family: inherit; } /* ★便 E（夜の 7 の 1）: 空の会計を消す「✕」 */
+  .nox-paygrp-split:disabled { opacity: .45; cursor: default; }
+  .nox-paygrp-split { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--primary); border-radius: 12px; background: transparent; color: var(--primary); font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .nox-paygrp-x { justify-self: start; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--primary); border-radius: 12px; background: transparent; color: var(--primary); font-size: 16px; font-weight: 800; white-space: nowrap; cursor: pointer; font-family: inherit; } /* ★便 E（夜の 7 の 1・12/22 昼の 2）: 空の会計を消す「✕ この会計を消す」 */
   .nox-paygrp-x:disabled { opacity: .45; cursor: default; }
   .nox-grp-max { flex-basis: 100%; margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--sub); } /* ★便 E: 6 つの時の字（title はスマホで出ない） */
   .nox-grpdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .55); }

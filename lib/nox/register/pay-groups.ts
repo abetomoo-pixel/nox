@@ -5,6 +5,7 @@
 
 /** 会計のタブを増やすボタンの字（4 つの入口で同じ） */
 export const GROUP_ADD_LABEL = "＋ 会計を増やす";
+export const GROUP_REMOVE_LABEL = "✕ この会計を消す"; // ★便 E の直し 2（相談役 12/22 昼の 2）: 印だけの広い箱をやめた
 /** 会計の数の上限（A〜F＝check_line_set_group の '^[A-F]$' に合う） */
 export const GROUP_MAX = 6;
 /** 上限の時にボタンの下へ出す字（title だけだとスマホで見えない） */
