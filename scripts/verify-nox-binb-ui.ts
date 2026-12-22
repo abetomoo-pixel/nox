@@ -53,7 +53,7 @@ check("bb(2-3) 入口は人の行だけ（splitShownOf）・分けた子の行�
 check("bb(2-4) 柵の字を各窓の写しの頭に（延長・席・時間・会計の付け替え・人数）", (rb.match(/splitGuardJaOf\(/g) ?? []).length >= 5);
 check("bb(2-5) 合算：pay_group で断られ、分けた行がある時は合算の字", rb.includes('error.message.includes("merge_conflict:pay_group") && mergeHasSplitOf(lines)') && rb.includes("setMergeErr(MERGE_SPLIT_JA)"));
 const pb = src("app/(manage)/shift/plan-board.tsx");
-check("bb(2-6) シフト作成：相談の行の字（相談役 12/21 夕の字のまま）", pb.includes("相談のままの行があります。相談の行は、マスの時刻を押して［出勤にする］か、外してください"));
+check("bb(2-6) シフト作成：相談の行の字（★日の窓の便の張り替え: マスのどこを押しても同じ窓＝「マスを押して」・字は plan-ops の 1 か所）", src("app/(manage)/shift/plan-ops.ts").includes("相談のままの行があります。相談の行は、マスを押して［出勤にする］か、外してください") && !pb.includes("マスの時刻を押して"));
 check("bb(2-7) 下の確定の帯：箱の幅いっぱいに地を敷く（両端に送った行が見えない）・地は透けない", pb.includes('className="nox-p6-bar" style={{ position: "sticky", ...(navH !== null ? { bottom: navH } : {}), zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 27px", margin: "12px -15px 0"'));
 check("bb(2-8) 月のカレンダーで下書き 0 件＝「この期間に下書きはありません」（押せない）", PLAN_ALL_NONE === "この期間に下書きはありません" && pb.includes("confirmIds.length > 0 ? `✓ ${planPeriodConfirmOpenOf(confirmIds.length)}` : PLAN_ALL_NONE") /* ★便 4 の 1-6 */ && pb.includes(": PLAN_ALL_NONE"));
 

@@ -2062,12 +2062,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       ); })()}
       {/* ★裁定406 配置の頭 ★裁定589・590 Q9（12/7 夜・R2a）: 期間の切替と「④ 公開シフトへ」は外した。代わりに「これから 14 日の不足日」（旧 ④ の不足日＝期間ごと）を置く。承認リストと月カレンダーは従来の queue／calendar パネル */}
       {(tab === "queue" || tab === "calendar") && isManagerUp && (<>{/* ★シフトの便 3（相談役 12/21 夜の 3）: シフト作成＝期間・切り替え・全部入れる・表・数・確定だけ。「② シフト配置／希望を見ながら…／閉じる ▴」と「確定シフト」の帯の見出しは外した（いつも開く）。必要人数は 1 行「必要人数を設定 ›」から窓で */}
-        <button type="button" onClick={() => setNeedsOpen(true)} data-shift-needs-open="1" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", minHeight: 48, padding: "8px 16px", margin: "0 0 10px", background: "transparent", border: "1px solid var(--line2)", borderRadius: 10, color: "var(--ink)", fontSize: 16, fontWeight: 800, textAlign: "left", cursor: "pointer" }}>
-          <span>必要人数を設定</span><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{needsUniform !== null && <span className="num" style={{ fontSize: 14, fontWeight: 400, color: "#b9c3d0" }} data-shift-needs-uniform={needsUniform}>1 日あたり <b style={{ fontSize: 16, color: "var(--ink)" }}>{needsUniform}</b> 人</span>}<span aria-hidden="true">›</span></span>
-        </button>
         <section className="nox-cardtop" style={{ ...card, marginBottom: 12, overflow: "clip" /* ★便 C の直し s（相談役 12/21）: card の overflow hidden は送りの箱になり、確定の帯の sticky が画面でなくこの箱の下を基準にしていた＝clip は送りの箱を作らない */ }} data-shift-place-plan="1"><PlanBoard refreshKey={planTick} storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} onDone={() => void load()} offOnlyIds={casts.filter((c) => resolveWishMode(c.shift_request_mode, storeSj?.shift_request_mode === "off_only" || storeSj?.shift_request_mode === "store" ? storeSj.shift_request_mode : "shift") === "off_only").map((c) => c.id)} comps={comps} canSeeLabor={canSeeLabor}
           wishList={storeDecides ? null : { n: wishes.length, open: () => setTab("submit") }} /* ★便 4 の 1-2: 件数は提出一覧のタブの札と同じ */
           howtoExtra={<ShiftFlow storeDecides={storeDecides} />}
+          needsBtn={/* ★相談役 12/22 夜の 8（見本 NOX-select）: 上の段の左＝作成期間の下（前は箱の外の上） */
+            <button type="button" onClick={() => setNeedsOpen(true)} data-shift-needs-open="1" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", minHeight: 48, padding: "8px 16px", background: "transparent", border: "1px solid var(--line2)", borderRadius: 10, color: "var(--ink)", fontSize: 16, fontWeight: 800, textAlign: "left", cursor: "pointer" }}>
+              <span>必要人数を設定</span><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{needsUniform !== null && <span className="num" style={{ fontSize: 14, fontWeight: 400, color: "#b9c3d0" }} data-shift-needs-uniform={needsUniform}>1 日あたり <b style={{ fontSize: 16, color: "var(--ink)" }}>{needsUniform}</b> 人</span>}<span aria-hidden="true">›</span></span>
+            </button>}
           altViews={{
             cal: <><div className="nox-shift-mnav"><MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} /></div>{placeMonthJsx}</>, /* ★シフトの便 3: 新しいセル（前は placeCalJsx） */
           }}

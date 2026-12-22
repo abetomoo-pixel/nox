@@ -23,15 +23,14 @@ export function planDayConfirmOf(cells: readonly PlanCell[], wishes: readonly Pl
   if (w > 0) return { kind: "wish", n: w };
   return day.some((c) => c.state === "fixed") ? { kind: "done" } : { kind: "none" };
 }
-/** ボタンの字（狭い列では 2 行に分ける） */
-export const planDayConfirmTextOf = (n: number): readonly [string, string] => ["この日を", `確定 ${n}枠`];
 export const PLAN_DAY_DONE = "✓ 確定済み";
-export const planDayWishTextOf = (n: number): readonly [string, string] => n >= 10 ? [`希望 ${n} 件`, "が未決定"] : [`希望 ${n} 件が`, "未決定"]; // ★相談役 12/22 夜の 4: 2 けたは 360 の列に入らない＝折る所だけ変える（続けて読む字は同じ）
+/** 下書きが 0 で、出勤の希望だけが残る日の字（狭い列では 2 つの間で折れる） */
+export const planDayWishTextOf = (n: number): readonly [string, string] => [`希望 ${n} 件が`, "未決定"];
 
-/** 選んだ日の下のボタン */
-export const planPickedConfirmOf = (days: number, n: number): string => `選択した ${days} 日・${n} 枠を確定`;
+/** チェックした日の下のボタン（★相談役 12/22 夜の 8・見本 NOX-select）: 1 日＝「12/21（月）の下書き 3枠を確定」・複数＝「選んだ N 日の下書き M枠を確定」。one＝1 日だけの時のその日の字 */
+export const planPickedConfirmOf = (days: number, n: number, one: string): string => (days === 1 ? `${one}の下書き ${n}枠を確定` : `選んだ ${days} 日の下書き ${n}枠を確定`);
 export const PLAN_WEEK_DONE = "✓ この週の下書きはすべて確定済みです";
-export const PLAN_PICK_GUIDE = "日付を押すと、複数の日を選んで確定できます。";
+export const PLAN_PICK_GUIDE = "日付にチェックすると、その日の下書きをまとめて確定できます。";
 
 /** 確定に入れる枠（選んだ日だけ・日付の順＝62 件ずつ送って途中で止まった時に「何日まで」と言える） */
 export function planConfirmIdsForDaysOf(cells: readonly PlanCell[], days: ReadonlySet<string>): string[] {
@@ -42,9 +41,9 @@ export const planNotifyCountOf = (ids: readonly string[], shifts: readonly PlanS
 export const planNotifyTextOf = (n: number): string => `確定すると、${n} 人に知らせます。`;
 
 // ═══ 表の幅（7 日を横に送らずに入れるか） ═══
-/** scroll＝〜767（7 日の表を横に送る・3 日が見える）／dense＝768〜で箱が狭い（名前の列を細く・ボタンは 2 行）／wide＝箱が広い（ボタンは 1 行） */
+/** scroll＝〜767（7 日の表を横に送る・2 日が見える）／dense＝768〜で箱が狭い（名前の列を細く）／wide＝箱が広い */
 export type PlanFit = "scroll" | "dense" | "wide";
-export const PLAN_WIDE_BOX = 1250; // 名前 236＋1 日 144（「この日を確定 12枠」が 1 行に入る）
+export const PLAN_WIDE_BOX = 1250; // 名前 236＋1 日 144
 export const planFitOf = (screenW: number, boxW: number): PlanFit => (screenW < 768 ? "scroll" : boxW >= PLAN_WIDE_BOX ? "wide" : "dense");
 /** dense の時の名前の列（箱 726 で 1 日の列 88） */
 export const planDenseNameWOf = (boxW: number): number => (boxW >= 1100 ? 200 : boxW >= 900 ? 150 : boxW >= 820 ? 120 : 104);

@@ -1,5 +1,5 @@
 "use client";
-// ★日の窓の便（相談役 12/22 夕の 5・Agoora の決め＝見本 v12 S2/参考_シフト確定_1222/NOX-shift-week-v12.html）: 確定の確かめの窓と、日ごとの［この日を確定］。
+// ★日の窓の便（相談役 12/22 夕の 5・Agoora の決め＝見本 v12 S2/参考_シフト確定_1222/NOX-shift-week-v12.html）: 確定の確かめの窓と、日ごとの残りの字（確定済み・希望が未決定）。
 //   人からの表・時間帯別（日ごと・選んだ日・この週・期間ぜんぶ）と、日の窓の下から同じ物を呼ぶ。書き込みは plan-ops.ts の confirmShifts（shift_plan_confirm に枠の番号の並びを渡すだけ・mig なし）。
 //   見送りにする希望は、確定する範囲の日だけに絞る（days）。知らせは 1 回の確定で 1 人 1 通。
 import { useMemo, useState } from "react";
@@ -9,7 +9,7 @@ import * as t from "@/lib/nox/ui/theme";
 import { createClient } from "@/lib/supabase/client";
 import { planDayLabelOf, planRejectWishIdsOf, planStoppedTextOf, planTimeOf, type PlanCell, type PlanShiftRow, type PlanWishRow } from "@/lib/nox/shift/plan";
 import { planCountSubOf } from "@/lib/nox/shift/plan-v6";
-import { PLAN_DAY_DONE, dayHeadTextOf, planConfirmIdsForDaysOf, planDayConfirmTextOf, planDayWishTextOf, planNotifyCountOf, planNotifyTextOf, type PlanDayConfirm } from "@/lib/nox/shift/plan-day";
+import { PLAN_DAY_DONE, dayHeadTextOf, planConfirmIdsForDaysOf, planDayWishTextOf, planNotifyCountOf, planNotifyTextOf, type PlanDayConfirm } from "@/lib/nox/shift/plan-day";
 import { confirmShifts } from "./plan-ops";
 
 export type PlanCount = { have: number; need: number | null; closed: boolean };
@@ -22,19 +22,15 @@ export function FitTag({ have, need }: { have: number; need: number | null }) {
   return <span style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: col, border: `1.5px solid ${col}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35, whiteSpace: "nowrap", wordSpacing: "-.15em" }} data-plan-fit={tone}>{text}</span>;
 }
 
-/** ［この日を確定 N枠］／「✓ 確定済み」／「希望 N 件が未決定」。two＝狭い列（2 行） */
-export function PlanDayConfirmBtn({ v, date, two, disabled, onConfirm, onWish }: { v: PlanDayConfirm; date: string; two: boolean; disabled: boolean; onConfirm: () => void; onWish: (() => void) | null }) {
-  if (v.kind === "none") return null;
-  if (v.kind === "done") return <span style={{ minHeight: 44, display: "inline-grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: "var(--ok)", whiteSpace: "nowrap" }} data-plan-day-done={date}>{PLAN_DAY_DONE}</span>;
-  const [a, b] = v.kind === "confirm" ? planDayConfirmTextOf(v.n) : planDayWishTextOf(v.n);
-  const word = two
-    ? <><span className="num" style={{ display: "block", whiteSpace: "nowrap" }}>{a}</span><span className="num" style={{ display: "block", whiteSpace: "nowrap" }}>{b}</span></>
-    : <span className="num" style={{ whiteSpace: "nowrap" }}>{a}{b}</span>;
-  const st: React.CSSProperties = { ...t.btnGhost, fontSize: 14, fontWeight: 700, minHeight: 44, width: two ? "calc(100% - 6px)" : undefined, padding: two ? "2px 0" : "4px 10px", lineHeight: 1.3, display: "inline-block", textAlign: "center" };
-  if (v.kind === "wish") return onWish
-    ? <button type="button" onClick={onWish} style={{ ...st, border: "1px solid var(--ink)", color: "var(--ink)", letterSpacing: two ? "-.03em" : undefined, wordSpacing: two ? "-.25em" : undefined /* 360 の列（74）で「希望 3 件が」が枠に入る */ }} aria-label={`${planDayLabelOf(date)} の希望 ${v.n} 件が未決定（希望の一覧を開く）`} data-plan-day-wish={date}>{word}</button>
-    : <span style={{ minHeight: 44, display: "inline-grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: "var(--ink)", lineHeight: 1.3 }} data-plan-day-wish={date}>{word}</span>;
-  return <button type="button" disabled={disabled} onClick={onConfirm} style={st} aria-label={`${planDayLabelOf(date)} の下書き ${v.n}枠を確定`} data-plan-day-confirm={date} data-plan-day-n={v.n}>{word}</button>;
+/** 日ごとの残り：「✓ 確定済み」／「希望 N 件が未決定」（押すと希望の一覧）。plain＝表の「配置／必要」の下＝赤い字だけ（★相談役 12/22 夜の 8: ボタンの形にしない）・無ければ日の窓の下＝枠のボタン。下書きがある日の確定は、表では日付のチェック・日の窓ではその窓のボタン */
+export function PlanDayNote({ v, date, plain = false, onWish }: { v: PlanDayConfirm; date: string; plain?: boolean; onWish: (() => void) | null }) {
+  if (v.kind === "none" || v.kind === "confirm") return null;
+  if (v.kind === "done") return <span style={{ minHeight: plain ? 26 : 44, display: "inline-grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: "var(--ok)", whiteSpace: "nowrap" }} data-plan-day-done={date}>{PLAN_DAY_DONE}</span>;
+  const [a, b] = planDayWishTextOf(v.n);
+  const word = <span className="num"><span style={{ whiteSpace: "nowrap" }}>{a}</span><wbr /><span style={{ whiteSpace: "nowrap" }}>{b}</span></span>;
+  const plainSt: React.CSSProperties = { width: "100%", minHeight: 44, border: 0, borderRadius: 0, background: "transparent", color: "var(--bad)", padding: "2px 0", fontSize: 14, fontWeight: 800, lineHeight: 1.35, textAlign: "center" };
+  if (!onWish) return <span style={{ ...plainSt, display: "inline-grid", placeItems: "center", color: plain ? "var(--bad)" : "var(--ink)" }} data-plan-day-wish={date}>{word}</span>;
+  return <button type="button" onClick={onWish} style={plain ? { ...plainSt, cursor: "pointer" } : { ...t.btnGhost, fontSize: 14, fontWeight: 700, minHeight: 44, padding: "4px 10px", lineHeight: 1.3, border: "1px solid var(--ink)", color: "var(--ink)" }} aria-label={`${planDayLabelOf(date)} の希望 ${v.n} 件が未決定（希望の一覧を開く）`} data-plan-day-wish={date}>{word}</button>;
 }
 
 export type PlanConfirmScope = { key: "day" | "picked" | "week" | "all"; title: string; days: readonly string[]; /** 終わりの字の頭（「この週」「12/22（火）」） */ word: string };

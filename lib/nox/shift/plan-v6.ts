@@ -61,10 +61,10 @@ const md = (ymd: string): string => `${Number(ymd.slice(5, 7))}/${Number(ymd.sli
 export const planPeriodTextOf = (p: PlanPeriod): string => `${p.from.slice(0, 4)}年 ${md(p.from)} 〜 ${md(p.to)}`;
 /** 期間の帯の 2 行目（★12/19 14:02 の d）: 年は、年をまたぐ時だけ出す */
 export const planPeriodShortOf = (p: PlanPeriod): string => (p.from.slice(0, 4) === p.to.slice(0, 4) ? `${md(p.from)} 〜 ${md(p.to)}` : `${p.from.slice(0, 4)}年 ${md(p.from)} 〜 ${p.to.slice(0, 4)}年 ${md(p.to)}`);
-/** 390 の日の列（★12/19 14:02 の c）: 箱の幅から名前の列 82 を引いて 3 日。92 が 3 つ入らない幅では（箱−82）÷3 にして時刻を 2 行に */
+/** 〜767 の日の列（★相談役 12/22 夜の 8）: 箱の幅から名前の列を引いて 2 日ぶん（150 より広くはしない） */
 export const PLAN_NAME_W390 = 104; // ★便 4 の 2: 「（ノルマ達成）」が入る幅（前 82）
-export const PLAN_DAY_W390 = 92;
-export const planDayW390Of = (boxW: number): number => (boxW - PLAN_NAME_W390 >= PLAN_DAY_W390 * 3 ? PLAN_DAY_W390 : Math.floor((boxW - PLAN_NAME_W390) / 3));
+export const PLAN_DAY_W390 = 150;
+export const planDayW390Of = (boxW: number): number => Math.min(PLAN_DAY_W390, Math.floor((boxW - PLAN_NAME_W390) / 2));
 /** 時刻を 2 行に分ける（「20:00〜」「25:00」） */
 export const planTimeLinesOf = (time: string): [string, string] => { const i = time.indexOf("〜"); return i < 0 ? [time, ""] : [time.slice(0, i + 1), time.slice(i + 1)]; };
 export const planWeekRangeTextOf = (days: readonly string[]): string => (days.length ? `${md(days[0])} 〜 ${md(days[days.length - 1])}` : "");
@@ -171,7 +171,7 @@ export function planWeekInPeriodOf(days: readonly string[], p: PlanPeriod): Plan
   const from = days[0] > p.from ? days[0] : p.from, to = days[days.length - 1] < p.to ? days[days.length - 1] : p.to;
   return from <= to ? { from, to } : null;
 }
-export const planWeekConfirmOpenOf = (n: number): string => (n > 0 ? `この週の下書き ${n} 枠を確定` : "この週に下書きはありません");
+export const planWeekConfirmOpenOf = (n: number): string => (n > 0 ? `この週の下書き ${n}枠を確定` : "この週に下書きはありません");
 /** ★便 B の画面の便（相談役 12/21 夕の 5）: 月カレンダーで下書き 0 の時の帯の字（押せない形） */
 /** ★便 B の画面の便（相談役 12/21 夕の a）: 希望の採用が duplicate（その人のその日にシフトがもうある＝下書き・確認待ち・確定のどれでも）で断られた時の字。前は英字のまま出ていた */
 /** ★0358（相談役 12/21 夜の 2）: 採用（shift_wish_decide）が「外した」か「相談」の印のある日を断る字（mig の前は来ない＝害なし） */

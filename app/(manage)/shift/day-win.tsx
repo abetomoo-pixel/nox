@@ -15,7 +15,7 @@ import { cellTagOf, dayClosedWordOf, dayCountsOf, dayHeadTextOf, dayRowsOf, dayT
 import { planHoursOf, usePlanData } from "./plan-data";
 import { PLAN_FALLBACK } from "./plan-ops";
 import PlanCellWin, { CELL_TAG, TAG_BASE } from "./plan-cell-win";
-import PlanConfirmWin, { FitTag, PlanDayConfirmBtn } from "./plan-confirm-win";
+import PlanConfirmWin, { FitTag, PlanDayNote } from "./plan-confirm-win";
 import DayDraftWin from "./day-draft-win";
 
 function Fold({ title, k, children }: { title: string; k: string; children: ReactNode }) {
@@ -138,7 +138,7 @@ export default function DayWin({ storeId, date, bizToday, cutoff, casts, photoUr
               <div style={{ marginTop: 14, textAlign: "center" }} data-day-win-confirm={v.kind}>
                 {v.kind === "confirm"
                   ? <button type="button" onClick={() => { setMsg(null); setConf(true); }} style={{ ...t.btnPrimary56, minHeight: 48 }} data-plan-day-confirm={date} data-plan-day-n={v.n}>この日を確定 {v.n}枠</button>
-                  : <PlanDayConfirmBtn v={v} date={date} two={false} disabled={false} onConfirm={() => undefined} onWish={wishOpen} />}
+                  : <PlanDayNote v={v} date={date} onWish={wishOpen} />}
               </div>
             )}
           </div>
