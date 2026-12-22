@@ -25,6 +25,7 @@ import { shiftChangedBody, shiftProposedBody } from "@/lib/nox/people/notify-tex
 import { useCallback, useEffect, useState } from "react";
 import { hmRangeErrorOf } from "@/lib/nox/time/hhmm"; // ★裁定318（便 X-9-2）: 時刻入力の共通部品（blur で HH:MM に正規化）
 import { createClient } from "@/lib/supabase/client";
+import { clearCutMarks } from "./plan-ops"; // ★日の窓の便: 外した日に入れ直したら「外した」の印を消す
 import * as t from "@/lib/nox/ui/theme";
 import Modal from "@/components/ui/modal";
 import ReasonModal from "@/components/nox/reason-modal"; // ★裁定443 18-⑦: 出勤不可の理由は Modal（キャストと日付を見せる・window.prompt は使わない）
@@ -339,6 +340,8 @@ export default function ShiftAddForm({
         else { okCount += 1; savedDays.push({ id: typeof nid === "string" ? nid : null, date: d, start: e.start, end: e.end }); }
       }
     }
+
+    if (newDays.length > 0 && !hardErr) await clearCutMarks(supabase, selCast.id, newDays.map(([d]) => d).filter((d) => !notes.some((n) => n.startsWith(`${d}: `)))); // ★日の窓の便: 外した日に入れ直したら「外した」の印を消す（入らなかった日はそのまま）
 
     // ② 希望日: accept →（時刻変更ありのみ）shift_set 更新の2段（裁定112-G'）
     for (const [d, e] of wishDays) {

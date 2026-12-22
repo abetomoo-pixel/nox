@@ -13,7 +13,9 @@ import { DOW_JA } from "@/lib/nox/business-hours-special";
 import type { BusinessHourRow } from "@/lib/nox/business-hours";
 import { CLOSE_KEEP_NOTE, CLOSE_REMOVE_NOTE, CLOSE_SHIFT_CHOICES, closeAskOf, closeDoneTextOf, openDowChoicesOf, openHoursOfDow, specialDayActionOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
 
-export default function ShiftSpecialDay({ storeId, ymd, bizToday, isManagerUp, weekdayClosed, special, bhRows, shiftCount, onChanged, onRemoveShifts }: {
+export default function ShiftSpecialDay({ storeId, ymd, bizToday, isManagerUp, weekdayClosed, special, bhRows, shiftCount, onChanged, onRemoveShifts, fold = false }: {
+  /** ★日の窓の便（相談役 12/22 夕の 7・見本 v2）: シフト作成の日の窓の畳みの中＝配置が残っている日は臨時休業を押せない（先に外してもらう）・0 人なら確かめてから。字は 14 以上・枠なし */
+  fold?: boolean;
   storeId: string; ymd: string; bizToday: string; isManagerUp: boolean; weekdayClosed: boolean; special: ShiftSpecialDay | null;
   bhRows: BusinessHourRow[]; shiftCount: number; onChanged: (text: string) => Promise<void> | void;
   /** ★2026-11-22（相談役 19:40 の 1-b）: その日のシフトを外す（今ある shift_remove・確定を外した人には今の shift_removed の知らせ）＝呼び出し側 */
@@ -61,7 +63,7 @@ export default function ShiftSpecialDay({ storeId, ymd, bizToday, isManagerUp, w
   const choices = openDowChoicesOf(bhRows);
 
   return (
-    <div className="nox-inset" style={{ padding: "10px 12px", margin: "0 0 10px" }} data-shift-special={act.kind} data-shift-special-day={ymd}>
+    <div className={fold ? "nox-daywin-special" : "nox-inset"} style={fold ? {} : { padding: "10px 12px", margin: "0 0 10px" }} data-shift-special={act.kind} data-shift-special-day={ymd}>
       {label && <p style={{ margin: 0, fontSize: 13, fontWeight: 700, textAlign: "center" }} data-shift-special-label="1">{label}</p>}
       {act.kind === "make_open" && !asking && (
         <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={busy} onClick={() => { setAsking(true); setErr(null); }} data-shift-special-open="1">この日を臨時営業にする</button></div>
@@ -79,10 +81,26 @@ export default function ShiftSpecialDay({ storeId, ymd, bizToday, isManagerUp, w
           </div>
         </div>
       )}
-      {act.kind === "make_closed" && !closing && (
+      {fold && <style>{`.nox-daywin-special p { font-size: 14px !important; color: var(--ink) !important; line-height: 1.7; } .nox-daywin-special button { min-height: 44px; font-size: 14px !important; }`}</style>}
+      {fold && act.kind === "make_closed" && !closing && (
+        <>
+          {shiftCount > 0 && <p style={{ margin: "0 0 10px", fontWeight: 600 }} data-shift-special-left={shiftCount}>配置が残っている日は、先に各キャストの編集から配置を外してください。</p>}
+          <button type="button" style={{ ...t.btnSecondary48, width: "100%", border: "1px solid var(--bad)", color: "var(--bad)", opacity: shiftCount > 0 ? 0.45 : 1 }} disabled={busy || shiftCount > 0} onClick={() => { setErr(null); setClosing(true); }} data-shift-special-close="1">この日を臨時休業にする</button>
+        </>
+      )}
+      {fold && act.kind === "make_closed" && closing && (
+        <div data-shift-special-closeask="1">
+          <p style={{ margin: "0 0 10px", fontWeight: 800 }}>{`${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))} を臨時休業にしますか？`}</p>
+          <div className="nox-actions">
+            <button type="button" style={t.btnSecondary48} disabled={busy} onClick={() => setClosing(false)}>戻る</button>
+            <button type="button" style={{ ...t.btnSecondary48, border: "1px solid var(--bad)", color: "var(--bad)" }} disabled={busy || shiftCount > 0} onClick={() => void makeClosed()} data-shift-special-closesave="1">臨時休業にする</button>
+          </div>
+        </div>
+      )}
+      {!fold && act.kind === "make_closed" && !closing && (
         <div className="nox-actions" style={{ marginTop: label ? 8 : 0 }}><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={busy} onClick={() => { setErr(null); if (shiftCount > 0) setClosing(true); else void makeClosed(); }} data-shift-special-close="1">この日を臨時休業にする</button></div>
       )}
-      {act.kind === "make_closed" && closing && (/* ★2026-11-22（相談役 19:40 の 1-b）: 入っているシフトを外す／残す（既定は外す） */
+      {!fold && act.kind === "make_closed" && closing && (/* ★2026-11-22（相談役 19:40 の 1-b）: 入っているシフトを外す／残す（既定は外す） */
         <div style={{ marginTop: 8 }} data-shift-special-closeask="1">
           <p style={{ margin: "0 0 6px", fontSize: 12.5, textAlign: "center" }}>{closeAskOf(ymd, shiftCount)}</p>
           <div className="nox-seg" role="group" aria-label="入っているシフト" style={{ justifyContent: "center" }}>

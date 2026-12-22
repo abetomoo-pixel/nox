@@ -1,0 +1,73 @@
+/*
+ * verify:nox-day-win — ★日の窓の便（相談役 12/22 夕の 5〜9・見本＝日の窓 v2・マスの窓 v13・週 v12）。DB 不触・env 不要。
+ *  (1) 純関数（lib/nox/shift/plan-day.ts）: 日ごとの確定の出し方・範囲の枠・知らせる人数・幅の分かれ目・札・時刻の字・日の窓の並びと数・追加の候補。
+ *  (2) 書き込みの順（plan-ops.ts を偽の client で流す）: 下書きを外す（印→消す→だめなら印を戻す）・確定を外す（消す→印→知らせ）・確定（62 件ずつ・途中で止まったら見送りを書かない）。
+ *  (3) 画面の形: 確かめの窓は選んだ日だけ・過ぎた日の確定は開かない・人がいる日の臨時休業は押せない・追加は下書き・閲覧だけの人に押す物を出さない。
+ *  使い方: npm run verify:nox-day-win
+ */
+import fs from "node:fs";
+import path from "node:path";
+import * as d from "../lib/nox/shift/plan-day";
+import type { PlanCell, PlanShiftRow, PlanWishRow } from "../lib/nox/shift/plan";
+import { cutDraft, cutFixed, confirmShifts, putDraft, saveSpan, clearCutMarks } from "../app/(manage)/shift/plan-ops";
+
+let pass = 0; const fails: string[] = [];
+const check = (l: string, ok: boolean, x?: unknown) => { if (ok) pass++; else fails.push(l + (x !== undefined ? ": " + JSON.stringify(x) : "")); };
+const src = (p: string) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+const J = JSON.stringify;
+const D = "2026-12-23";
+const cell = (castId: string, state: PlanCell["state"], x: Partial<PlanCell> = {}): PlanCell => ({ castId, date: D, state, shiftId: state === "empty" || state === "excluded" ? null : `s-${castId}`, mark: null, wish: null, start: state === "empty" ? null : "20:00", end: state === "empty" ? null : "25:00", ...x }) as PlanCell;
+const wish = (cast_id: string, x: Partial<PlanWishRow> = {}): PlanWishRow => ({ id: `w-${cast_id}`, cast_id, date: D, start_hm: "20:00", end_hm: "25:00", status: "pending", kind: "work", ...x });
+
+// ── (1) 純関数 ──
+check("dw(1-1) この日を確定＝下書きがある日だけ・数は下書きの枠", J(d.planDayConfirmOf([cell("a", "draft"), cell("b", "fixed")], [], D, false)) === J({ kind: "confirm", n: 1 }));
+check("dw(1-2) 全部確定＝確定済み・相談や確認待ちが残る日と、だれもいない日は何も出さない", d.planDayConfirmOf([cell("a", "fixed")], [], D, false).kind === "done" && d.planDayConfirmOf([cell("a", "fixed"), cell("b", "ask")], [], D, false).kind === "none" && d.planDayConfirmOf([cell("a", "fixed"), cell("b", "proposed")], [], D, false).kind === "none" && d.planDayConfirmOf([cell("a", "empty")], [], D, false).kind === "none");
+check("dw(1-3) 下書きが無く希望だけ残る＝希望 N 件・休み希望と決めた希望と枠のある人は数えない", J(d.planDayConfirmOf([cell("a", "empty"), cell("b", "empty"), cell("c", "fixed"), cell("e", "empty")], [wish("a"), wish("b", { kind: "off" }), wish("c"), wish("e", { status: "rejected" })], D, false)) === J({ kind: "wish", n: 1 }));
+check("dw(1-4) 休業の日は何も出さない（下書きが残っていても）", d.planDayConfirmOf([cell("a", "draft")], [wish("b")], D, true).kind === "none");
+check("dw(1-5) 確定に入れる枠＝選んだ日だけ・日付の順・知らせる人は 1 人 1 回", J(d.planConfirmIdsForDaysOf([cell("a", "draft", { date: "2026-12-25", shiftId: "s2" }), cell("a", "draft", { shiftId: "s1" }), cell("b", "draft", { date: "2026-12-24", shiftId: "s9" })], new Set([D, "2026-12-25"]))) === J(["s1", "s2"])
+  && d.planNotifyCountOf(["s1", "s2"], [{ id: "s1", cast_id: "a" }, { id: "s2", cast_id: "a" }, { id: "s3", cast_id: "b" }] as PlanShiftRow[]) === 1 && d.planNotifyTextOf(3) === "確定すると、3 人に知らせます。");
+check("dw(1-6) 幅＝767 まで横送り・768 から横送りなし・箱 1250 からボタンは 1 行", d.planFitOf(767, 700) === "scroll" && d.planFitOf(768, 1300) === "wide" && d.planFitOf(768, 1249) === "dense" && d.planFitOf(1280, 1000) === "dense" && d.planDenseNameWOf(726) === 104 && d.planDenseNameWOf(1000) === 150);
+check("dw(1-7) 札＝表では確認待ち・日の窓では下書き・空きは札なし", d.cellTagOf("proposed", false)?.word === "確認待ち" && d.cellTagOf("proposed", true)?.word === "下書き" && d.cellTagOf("excluded", true)?.word === "外した" && d.cellTagOf("fixed", true)?.word === "✓ 確定" && d.cellTagOf("empty", true) === null);
+check("dw(1-8) 翌日の字と時刻の確かめ", d.nextDayNoteOf("26:00") === "26:00 は翌日の午前 2 時です。" && d.nextDayNoteOf("24:30") === "24:30 は翌日の午前 0 時 30 分です。" && d.nextDayNoteOf("37:00") === "37:00 は翌日の午後 1 時です。" && d.nextDayNoteOf("23:30") === null && d.spanErrOf("20:00", "20:00") === d.SPAN_ERR && d.spanErrOf("20:00", "19:00", true) === null && d.spanErrOf("20:00", "26:00") === null);
+{ const nm = (id: string) => id; const rows = d.dayRowsOf([cell("b", "draft"), cell("a", "fixed"), cell("c", "excluded", { start: "19:00" }), cell("e", "empty"), cell("f", "ask", { start: "21:00" })], D, nm);
+  check("dw(1-9) 日の窓の並び＝早い順（同じなら名前の順）・空きは出さない・頭の数に外した人を入れない・相談は下書き", J(rows.map((r) => r.castId)) === J(["c", "a", "b", "f"]) && J(d.dayCountsOf(rows)) === J({ have: 3, fixed: 1, draft: 2 }) && d.dayHeadTextOf(3, 5) === "3 / 5人" && d.dayHeadTextOf(3, null) === "3人"); }
+{ const p = (castId: string, x: Partial<d.DayPick> = {}): d.DayPick => ({ castId, name: castId, wish: null, why: null, ask: false, span: { start: "19:00", end: "24:00" }, ...x });
+  const l = [p("u", { why: "unavail" }), p("o", { why: "off" }), p("n"), p("q", { ask: true }), p("w", { wish: { start: "20:00", end: "25:00" } })];
+  check("dw(1-10) 追加の候補＝希望 → ほか → 相談 → 休み希望・不可 → 出勤不可・名前で絞る", J(d.dayPicksSortOf(l).map((x) => x.castId)) === J(["w", "n", "q", "o", "u"]) && d.dayPicksSortOf(l, "o").length === 1);
+  check("dw(1-11) 時刻＝1 人はその人・2 人以上は共通・赤い字は 2 人以上なら名前つき・ボタンの字", d.dayPickTimesOf([l[2]], { start: "20:00", end: "26:00" }).start === "19:00" && d.dayPickTimesOf(l, { start: "20:00", end: "26:00" }).start === "20:00" && d.dayPickWarnOf([l[1]]) === "休み希望の日です" && d.dayPickWarnOf([l[1], l[2]]) === "休み希望の日です（o）" && d.dayPickWarnOf([l[2]]) === null && d.dayAddButtonOf(2) === "2枠を下書きに追加"); }
+
+// ── (2) 書き込みの順（偽の client）──
+type Call = [string, Record<string, unknown>];
+const fake = (fail: (n: string, a: Record<string, unknown>, i: number) => string | null = () => null, rows: unknown[] = []) => {
+  const calls: Call[] = [];
+  const q: Record<string, unknown> = {}; for (const k of ["select", "eq", "in", "is", "order", "limit", "maybeSingle", "single"]) q[k] = () => q; q.then = (r: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(r);
+  return { calls, sb: { rpc: async (n: string, a: Record<string, unknown>) => { const i = calls.push([n, a]) - 1; const e = fail(n, a, i); return { data: null, error: e ? { message: e } : null }; }, from: () => q, auth: { getSession: async () => ({ data: { session: null } }) } } as never };
+};
+const shiftCalls = (c: Call[]) => c.filter(([n]) => n.startsWith("shift_"));
+const item = (c: Call) => (c[1].p_items as { mark: string | null }[])[0].mark;
+(async () => {
+  { const f = fake(); const e = await cutDraft(f.sb, cell("a", "draft")); const c = shiftCalls(f.calls); check("dw(2-1) 下書きを外す＝「外した」の印 → 消す", e === null && J(c.map((x) => x[0])) === J(["shift_plan_marks_set", "shift_remove"]) && item(c[0]) === "excluded"); }
+  { const f = fake((n) => (n === "shift_remove" ? "x" : null)); const e = await cutDraft(f.sb, cell("a", "ask", { mark: { cast_id: "a", date: D, mark: "ask", origin: "pattern", start_hm: "20:00", end_hm: "25:00" } })); const c = shiftCalls(f.calls); check("dw(2-2) 消せない時は印を元（相談）に戻す", e !== null && c.length === 3 && item(c[2]) === "ask"); }
+  { const f = fake(); const s = { shiftId: "s1", castId: "a", date: D, start: "20:00", end: "25:00", origin: "pattern" as const }; const r = await cutFixed(f.sb, s); const c = shiftCalls(f.calls); check("dw(2-3) 確定を外す＝消す → 印（先に印は 'confirmed day'）", r.err === null && !r.markLost && J(c.map((x) => x[0])) === J(["shift_remove", "shift_plan_marks_set"]) && item(c[1]) === "excluded");
+    const g = fake((n) => (n === "shift_remove" ? "has punch" : null)); const r2 = await cutFixed(g.sb, s); check("dw(2-4) 打刻がある確定は外せない＝印も書かない", (r2.err ?? "").includes("出勤の打刻") && shiftCalls(g.calls).length === 1);
+    const h = fake((n) => (n === "shift_plan_marks_set" ? "x" : null)); check("dw(2-5) 印だけ書けない時は、外れた事と印が無い事を分けて返す", J(await cutFixed(h.sb, s)) === J({ err: null, markLost: true })); }
+  { const f = fake(); await putDraft(f.sb, cell("a", "excluded"), "20:00", "25:00"); await putDraft(f.sb, cell("b", "empty"), "20:00", "25:00"); const c = shiftCalls(f.calls); check("dw(2-6) 下書きに戻す＝planned で入れてから印を消す・空きは印を触らない", J(c.map((x) => x[0])) === J(["shift_set", "shift_plan_marks_set", "shift_set"]) && c[0][1].p_status === "planned" && item(c[1]) === null); }
+  { const f = fake(); await saveSpan(f.sb, cell("a", "fixed"), "20:00", "25:00"); check("dw(2-7) 時刻が同じなら書かない・確定は確定のまま", shiftCalls(f.calls).length === 0); await saveSpan(f.sb, cell("a", "fixed"), "21:00", "25:00"); check("dw(2-8) 確定の時刻を直しても confirmed", shiftCalls(f.calls)[0][1].p_status === "confirmed"); }
+  { const ids = Array.from({ length: 130 }, (_, i) => `i${i}`); let k = 0; const f = fake((n) => (n === "shift_plan_confirm" && ++k === 2 ? "marked rows: 1" : null)); const r = await confirmShifts(f.sb, ids, [], ["w1"]); const c = shiftCalls(f.calls); check("dw(2-9) 確定は 62 件ずつ・途中で止まったらできた数を返し、見送りは書かない", r.done === 62 && !!r.stop && c.length === 2 && !c.some(([n]) => n === "shift_wish_decide"), [r, c.length]);
+    const g = fake(); const r2 = await confirmShifts(g.sb, ids, [], ["w1"]); check("dw(2-10) 全部できたら外した日の希望を見送り（p_accept false）", r2.done === 130 && r2.stop === null && shiftCalls(g.calls).at(-1)![0] === "shift_wish_decide" && shiftCalls(g.calls).at(-1)![1].p_accept === false); }
+  { const f = fake(() => null, []); await clearCutMarks(f.sb, "a", [D]); const g = fake(() => null, [{ date: D }]); await clearCutMarks(g.sb, "a", [D]); check("dw(2-11) 入れ直した日の印を消す＝印の無い日は書かない", f.calls.length === 0 && g.calls.length === 1 && item(g.calls[0]) === null); }
+
+  // ── (3) 画面の形 ──
+  const M = "app/(manage)/shift/";
+  const pb = src(M + "plan-board.tsx"), dw = src(M + "day-win.tsx"), dd = src(M + "day-draft-win.tsx"), pc = src(M + "plan-confirm-win.tsx"), sb = src(M + "shift-board.tsx"), sd = src("components/nox/shift-special-day.tsx");
+  check("dw(3-1) 確かめの窓＝見送る希望も選んだ日だけに絞る", pc.includes("planRejectWishIdsOf(cells.filter((c) => daySet.has(c.date)), wishes)"));
+  check("dw(3-2) 日の窓・表の書き込みは plan-ops の 1 本（窓に rpc を直に書かない）", !/\.rpc\(/.test(dw) && !/\.rpc\(/.test(dd) && !/\.rpc\(/.test(pc));
+  check("dw(3-3) 閲覧だけの人には追加・編集・確定を出さない・過ぎた日の確定は編集を出さない", dw.includes("{canEdit && <button type=\"button\" disabled={!data") && dw.includes("const editable = (r: DayRow) => canEdit && !closedWord && (r.state !== \"fixed\" || placeFixedEditableOf(r.date, bizToday));") && dw.includes("{canEdit && v.kind !== \"none\" && ("));
+  check("dw(3-4) 予想人件費は見てよい人だけ・式は forecastDay のまま", dw.includes("canSeeLabor && data && !closedWord") && dw.includes("forecastDay("));
+  check("dw(3-5) 日の窓からの追加は下書き（putDraft）・確定シフトと今日の追加は前のまま（day-add-panel）", dd.includes("putDraft(sb") && sb.split("<DayAddPanel ").length === 4);
+  check("dw(3-6) 臨時休業＝配置が残る日は押せない（先に外してもらう字）・0 人なら確かめてから", sd.includes("disabled={busy || shiftCount > 0}") && sd.includes("配置が残っている日は、先に各キャストの編集から配置を外してください。") && sd.includes("を臨時休業にしますか？`}"));
+  check("dw(3-7) 日の窓で書いたら表も読み直す・確定シフトの日に入れ直したら外した印を消す", sb.includes("refreshKey={planTick}") && pb.includes("if (refreshKey) void reload();") && src(M + "day-add-panel.tsx").includes("await clearCutMarks(") && src(M + "shift-add-form.tsx").includes("await clearCutMarks("));
+  check("dw(3-8) 「＋」はすぐ下書き・希望や出勤不可の登録がある空きは窓", pb.includes('if (c.state === "empty" && !c.wish && !unavailOf(c)) { await press(c); return; }'));
+  if (fails.length) { console.error(`verify:nox-day-win FAIL ${fails.length} / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }
+  console.log(`verify:nox-day-win OK (${pass} checks)`);
+})();

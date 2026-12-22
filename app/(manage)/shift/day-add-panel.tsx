@@ -13,6 +13,7 @@
 //   ⑤出勤不可（休み希望・RPC の unavailable）は「それでも追加」＋理由必須（shift_set の p_override_reason）。保存は採用・確定＋本人へ通知（M-11／M-13）。
 import { notifyConfirmed } from "@/lib/nox/people/notify"; // ★便 M-11／M-13 ★裁定589-c（R2a）: 確定の知らせ（人ごとに 1 通・LINE は「シフトの確定」）
 import { useEffect, useMemo, useState } from "react";
+import { clearCutMarks } from "./plan-ops"; // ★日の窓の便: 外した日に入れ直したら「外した」の印を消す
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import CastAvatar from "@/components/ui/cast-avatar";
@@ -155,6 +156,7 @@ export default function DayAddPanel({
       if (error) rest.push({ ...r, err: rpcErrJa(error.message), needReason: r.needReason || error.message.includes("unavailable") });
       else { ok += 1; fixed.push({ id: typeof nid === "string" ? nid : null, cast_id: r.castId, date, start_hm: r.start, end_hm: r.end }); } // ★便 M-13: 本人へ通知（下でまとめて）
     }
+    for (const f of fixed) await clearCutMarks(supabase, f.cast_id, [date]); // ★日の窓の便: 印の無い人には何も書かない
     if (fixed.length > 0) void notifyConfirmed(supabase, fixed); // ★裁定589-c・590 Q7: 1 回の保存で人ごとに 1 通（この窓は 1 日なので 1 人 1 日）
     setRows(rest);
     setBusy(false);

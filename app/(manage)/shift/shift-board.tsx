@@ -32,7 +32,7 @@ import PlanBoard from "./plan-board"; // ★まとめて入れて外す（相談
 import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, bizDateRange, addDays } from "@/lib/nox/biz-date";
-import { fmtWin, fmtBand30, hm2min, min2hm, spanMinutes } from "@/lib/nox/shift-time";
+import { fmtWin, hm2min, min2hm, spanMinutes } from "@/lib/nox/shift-time";
 import { lateForPayOf, lateMinutesOf } from "@/lib/nox/shift/late"; // ★裁定268: 遅刻分数（KPI 未着判定と行表示の単一式）
 import { searchOfTab, shiftViewsOf, tabFromSearch, tabOfView, viewOfTab, type ShiftTab } from "@/lib/nox/shift/tabs"; // ★シフトの便 3: 1 列の 4 タブ（店が決める店は 3 タブ） // ★裁定406（便 SH-UI-b）: 上段 3 タブ＋手順 4 段・URL（?tab=make&step=3&period=） // ★裁定274（R15）: 3 タブの写像
 import { matchPunches, LATE_GRACE_MIN_DEFAULT } from "@/lib/nox/punch-match"; // ★裁定257 R20-a: 遅刻判定は給与側と同じ純関数
@@ -90,6 +90,8 @@ import { okuriAsks, okuriModeOf, okuriOutTextOf, okuriRecordedTextOf, type Okuri
 import StaffShiftBoard from "./staff-shift-board"; // ★C層② 面 b/c（スタッフ）
 import CastAvatar from "@/components/ui/cast-avatar";
 import DayAddPanel from "./day-add-panel";
+import DayWin from "./day-win"; // ★日の窓の便（相談役 12/22 夕の 6〜9・見本 v2）: シフト作成の日の窓
+import { CUT_MARK_LOST, cutFixed } from "./plan-ops"; // ★日の窓の便: 確定を外す＝外す → 「外した」の印 → 知らせ（表・日の窓と同じ 1 本）
 import DayNeedPanel from "./day-need-panel"; // ★シフトの便 3 の 5 の c: 日ごとの必要人数（0351 の set_staffing_need_day）
 import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
 import { forecastDay, type ForecastComp, type DayForecast } from "@/lib/nox/labor-forecast";
@@ -313,6 +315,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // ★裁定121: 日詳細モーダル内の追加バッファ（DayAddPanel）が未保存なら、閉じる操作は破棄確認を挟む。
   //   割当／配置の2面共通。閉じる口（×・overlay・他モーダルへの遷移）はすべて closeDay を通す。
   const [dayDirty, setDayDirty] = useState(false);
+  const [planTick, setPlanTick] = useState(0); // ★日の窓の便: 日の窓などで書いた後に、人からの表（PlanBoard）も読み直す
   const [needsOpen, setNeedsOpen] = useState(false); // ★シフトの便 3（相談役 12/21 夜の 3）: 必要人数（曜日・時間帯別）の窓
   const [payLockWins, setPayLockWins] = useState<PayLockWindow[]>([]); // ★0321（案 2・Agoora 12/15）: 確定・支払い済みの給与の期の窓（payroll_runs の RLS＝owner と自店の manager だけ読める＝ほかは空＝RPC が断る）
   const closeDay = (): boolean => {
@@ -736,8 +739,14 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   async function removeShift(s: Shift) {
     // ★裁定569（足す 2）→★裁定589-a: 本人に見えている行（確定・確認待ち・今日より前の店の仮）を外すときは「本人の画面からも消えます」
     const seen = s.status === "proposed" || s.status === "confirmed" || s.date < bizToday;
-    if (!confirm(`${castName(s.cast_id)} ${s.date} ${fmtWin(s.start_hm, s.end_hm)} のシフトを削除しますか？${s.wish_id ? "（元の希望は「キャスト希望」に戻ります）" : ""}${seen ? "本人の画面からも消えます。" : ""}`)) return;
+    if (!confirm(`${castName(s.cast_id)} ${s.date} ${fmtWin(s.start_hm, s.end_hm)} のシフトを${s.status === "confirmed" ? "外し" : "削除し"}ますか？${s.wish_id ? "（元の希望は「キャスト希望」に戻ります）" : ""}${seen ? "本人の画面からも消えます。" : ""}`)) return;
     setMsg(null);
+    if (s.status === "confirmed") { // ★日の窓の便（相談役 12/22 夕の 6・7）: 確定を外した時も「外した」の印を残す（表・日の窓の［外す］と同じ部品）
+      const r = await cutFixed(supabase, { shiftId: s.id, castId: s.cast_id, date: s.date, start: s.start_hm.slice(0, 5), end: s.end_hm.slice(0, 5), origin: s.wish_id ? "wish_based" : "pattern" });
+      setMsg(r.err ? `外せませんでした：${r.err}` : r.markLost ? CUT_MARK_LOST : `${castName(s.cast_id)} さんのシフトを外しました（本人に通知）`);
+      setPlanTick((v) => v + 1); await load();
+      return;
+    }
     const { error } = await supabase.rpc("shift_remove", { p_id: s.id });
     if (!error && s.status === "confirmed") void notifyCast(supabase, { castId: s.cast_id, kind: "shift_removed", body: shiftRemovedBody(s.date, s.start_hm, s.end_hm), ref: notifRefOf("shifts", s.id) }); // ★便 ON-3（0176 ★5 (d)）: 確定シフトの外し＝本人へ通知 ★裁定590 Q6: いつも
     setMsg(error
@@ -1099,18 +1108,6 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   const monthFcHasUnknown = Array.from(fcByDate.entries())
     .some(([d, f]) => d.startsWith(month) && f.unknownComp > 0);
 
-  // 日詳細＝選択日のシフトを「時間帯」でグルーピング（表示のみ・fmtBand30 で 30時間制表記）
-  const selShifts = shiftsOn(selDate);
-  const bandKey = (s: Shift) => `${hmLabelOf(s.start_hm)}|${hmLabelOf(s.end_hm)}`;
-  const bands = Array.from(new Set(selShifts.map(bandKey)))
-    .map((key) => {
-      const [start, end] = key.split("|");
-      const items = selShifts.filter((s) => bandKey(s) === key);
-      return { key, start, end, items, confirmed: items.filter((s) => s.status === "confirmed").length };
-    })
-    .sort((a, b) => hm2min(a.start) - hm2min(b.start));
-  const selStat = dayStat(selDate);
-  const selFc = fcOf(selDate);
   const selBands = bandStatsOf(selDate); // E8-4 #2: 日詳細にも時間帯別充足バー
   // ★SC-8 ⑥: atts が7日ぶんになったので (cast, 日) で引く。今日タブ本体は ymd=bizToday 固定で呼ぶ＝従来と同値。
   const attOf = (castId: string, ymd: string) => atts.find((x) => x.cast_id === castId && x.date === ymd);
@@ -2068,7 +2065,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         <button type="button" onClick={() => setNeedsOpen(true)} data-shift-needs-open="1" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", minHeight: 48, padding: "8px 16px", margin: "0 0 10px", background: "transparent", border: "1px solid var(--line2)", borderRadius: 10, color: "var(--ink)", fontSize: 16, fontWeight: 800, textAlign: "left", cursor: "pointer" }}>
           <span>必要人数を設定</span><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{needsUniform !== null && <span className="num" style={{ fontSize: 14, fontWeight: 400, color: "#b9c3d0" }} data-shift-needs-uniform={needsUniform}>1 日あたり <b style={{ fontSize: 16, color: "var(--ink)" }}>{needsUniform}</b> 人</span>}<span aria-hidden="true">›</span></span>
         </button>
-        <section className="nox-cardtop" style={{ ...card, marginBottom: 12, overflow: "clip" /* ★便 C の直し s（相談役 12/21）: card の overflow hidden は送りの箱になり、確定の帯の sticky が画面でなくこの箱の下を基準にしていた＝clip は送りの箱を作らない */ }} data-shift-place-plan="1"><PlanBoard storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} onDone={() => void load()} offOnlyIds={casts.filter((c) => resolveWishMode(c.shift_request_mode, storeSj?.shift_request_mode === "off_only" || storeSj?.shift_request_mode === "store" ? storeSj.shift_request_mode : "shift") === "off_only").map((c) => c.id)} comps={comps} canSeeLabor={canSeeLabor}
+        <section className="nox-cardtop" style={{ ...card, marginBottom: 12, overflow: "clip" /* ★便 C の直し s（相談役 12/21）: card の overflow hidden は送りの箱になり、確定の帯の sticky が画面でなくこの箱の下を基準にしていた＝clip は送りの箱を作らない */ }} data-shift-place-plan="1"><PlanBoard refreshKey={planTick} storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} onDone={() => void load()} offOnlyIds={casts.filter((c) => resolveWishMode(c.shift_request_mode, storeSj?.shift_request_mode === "off_only" || storeSj?.shift_request_mode === "store" ? storeSj.shift_request_mode : "shift") === "off_only").map((c) => c.id)} comps={comps} canSeeLabor={canSeeLabor}
           wishList={storeDecides ? null : { n: wishes.length, open: () => setTab("submit") }} /* ★便 4 の 1-2: 件数は提出一覧のタブの札と同じ */
           howtoExtra={<ShiftFlow storeDecides={storeDecides} />}
           altViews={{
@@ -2499,8 +2496,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                 setAddCast(c); setAddStatus("confirmed"); setAddModal(true); // ★便 M-11
                               }}>＋</button>
                             {/* ★N4（H30）: 確定行の削除＝shift_remove（出勤記録がある日は RPC が拒否） */}
-                            <button style={{ ...btnLight, color: "var(--bad)" }} title="このシフトを削除します（出勤・当欠・遅刻の記録がある日は削除できません）"
-                              onClick={() => void removeShift(s)}>削除</button>
+                            <button style={{ ...btnLight, color: "var(--bad)" }} title="このシフトを外します（出勤・当欠・遅刻の記録がある日は外せません）"
+                              onClick={() => void removeShift(s)}>外す</button>
                           </span>
                         )}
                       </td>
@@ -2676,89 +2673,34 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         </section>
         </Modal>
       )}
-      {dayModal === "calendar" && selInMonth && (
-        <Modal onClose={() => { closeDay(); }} maxWidth={520} scroll>
-          <div className="nox-modalhead">
-            <h3 style={{ ...secTitle, margin: 0 }} data-day-win-title="1"><span className="num">{Number(selDate.slice(5, 7))}/{Number(selDate.slice(8, 10))}（{DOW[new Date(selDate + "T00:00:00Z").getUTCDay()]}）</span>の配置</h3>{/* ★便 3 の書込の絵の直し 2（相談役 12/21 夜の 4）: 「2026-12-21 の割当」→「12/21（月）の配置」 */}
-            <button type="button" style={{ ...btnLight, padding: "2px 10px" }} onClick={() => { closeDay(); }}>×</button>
-          </div>
-          <div className="nox-modalbody">
-            {/* ★2026-11-22（相談役 14:10 の 3・裁定478）: 臨時営業・臨時休業をこの日のモーダルで登録／取消（店長以上・過去の日は出さない・既存の set_store_special_day／remove_store_special_day） */}
-            <ShiftSpecialDay storeId={storeId} ymd={selDate} bizToday={bizToday} isManagerUp={isManagerUp} weekdayClosed={isClosedDowDay(selDate)} special={specialDays.find((x) => x.day === selDate) ?? null} bhRows={bhRows} shiftCount={shiftsOn(selDate).length}
-              onChanged={async (text) => { setMsg(text); await load(); }} onRemoveShifts={() => removeShiftsOn(selDate)} />
-            {isManagerUp && selDate >= bizToday && !isClosedDay(selDate) && (/* ★シフトの便 3 の 5 の c（相談役 12/21 夜）: 日ごとの必要人数は日の窓に置く（過ぎた日・休みの日は出さない） */
-              <DayNeedPanel storeId={storeId} date={selDate} bands={needRowsForDayOf(selDate, needs, needOverrides, specialDays).map((n) => ({ from_min: n.from_min, to_min: n.to_min, required: n.required }))}
-                overridden={needOverrides.some((o) => o.date === selDate)} onSaved={async (text) => { setMsg(text); await load(); }} />
-            )}
-            {/* 充足ピル／内訳3値／余剰＝移設前の逐語（順序も語彙も不変） */}
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 9 }}>
-              <span className={`nox-stpill ${selStat.fill === "none" ? "" : selStat.fill}`}>
-                {fitTextOf(selStat.assigned, selStat.required)}{selStat.required > 0 ? ` ${selStat.assigned}/${selStat.required}` : ""}
-              </span>
-              {/* ★SC-2（裁定44）: 内訳は3値で出す（合計だけ見せて中身を隠さない）。
-                  余剰は裁定B のとおり灰＝「困っていない状態」を注意色で主張しない。 */}
-              <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>
-                <span data-day-win-counts="1">確定 {selStat.confirmed}・下書き {selStat.planned}{selStat.proposed > 0 && <>・確認待ち {selStat.proposed}</>}</span>{/* ★便 3 の書込の絵の直し 3: 「予定」→「下書き」・確認待ちは 0 の時は出さない */}
-                {selStat.over > 0 && <span style={{ marginLeft: 6 }}>・余剰 {selStat.over}</span>}
-              </span>
-            </div>
-            {/* ★字の便 3（Agoora 12/16 の (c)・相談役 12/16 の 1）: 主ボタン「＋ キャストを追加」（青い塗り・中央）は「不足 N/M」の札のすぐ下へ移した（前は時間帯の箱の下）。
-                ★裁定121: 日付起点の追加はこの面で完結（DayAddPanel＝配置面と共通）。
-                ShiftAddForm へ送る旧導線（裁定44-4）は撤去＝キャスト起点はウィザード「＋ キャスト別にまとめて追加」へ。
-                ★status は planned（仮シフトの面＝これから組む段）＝今日タブの confirmed とは意図が違う。 */}
-            {isManagerUp && (
-              <DayAddPanel date={selDate} casts={casts} photoUrls={photoUrls} bhRows={bhRowsForDayOf(selDate, bhRows, specialDays)} wishes={wishAll} closed={isClosedDay(selDate)} availByCast={availByCast} availTimeByCast={availTimeByCast} rankTimeByCast={rankTimeByCast} /* ★2026-11-16（A-6）: 日のセルの割当にも基本の働き方（相談・不可・時刻）＝今日の追加配置と同じ */
-                assignedCastIds={shiftsOn(selDate).map((s) => s.cast_id)}
-                onSaved={async () => { setMsg("配置を保存しました"); await load(); }} /* ★裁定589（R2a）: 確定の時に聞く窓は外した（日の割当の追加） */
-                onDirtyChange={setDayDirty} primary />
-            )}
-            {/* 段S-2: 選択日の予想人件費（モック .moneyrow）＋★必須注記（設計§1・常時表示）。
-                注記は moneyrow 直下に固定＝金額だけが独り歩きしない（BANZEN W1 §3.1 と同思想）。
-                ★D-15: 月外選択のときは以降を描かない（selInMonth を全ブロックの条件に足す）。 */}
-            {isManagerUp && selFc && (
-              <>
-                <div className="nox-moneyrow">
-                  <span>予想人件費{selFc.unknownComp > 0 ? `（時給未設定 ${selFc.unknownComp}人を除く）` : ""}</span>
-                  <b className="num">{yen(selFc.total)}</b>
-                </div>
-                <p className="nox-moneynote">
-                  シフト時間×基本時給の概算です（時間帯の時給とスタッフの分は入りません）。バック・控除は含みません。実際の給与とは異なります。
+      {dayModal === "calendar" && selInMonth && (() => { // ★日の窓の便（相談役 12/22 夕の 6〜9・見本 v2）: 中身は day-win.tsx。ここは必要人数の畳みと営業日の設定（どちらも今の部品）を渡すだけ
+        const changed = async () => { setPlanTick((v) => v + 1); await load(); };
+        const dayNeeds = needRowsForDayOf(selDate, needs, needOverrides, specialDays);
+        const needPeak = dayNeeds.reduce((m, n) => Math.max(m, n.required), 0);
+        return (
+          <DayWin key={selDate} storeId={storeId} date={selDate} bizToday={bizToday} cutoff={cutoff} casts={casts} photoUrls={photoUrls} canEdit={isManagerUp} canSeeLabor={canSeeLabor} comps={comps}
+            needText={dayNeeds.length ? `${needPeak}人` : "未設定"} wishOpen={storeDecides ? null : () => { if (closeDay()) setTab("submit"); }} onClose={() => { closeDay(); }} onChanged={changed}
+            needFold={<>
+              {/* E8-4 #2: 時間帯別の棒（前は窓の真ん中・今は畳みの中） */}
+              {selBands.length > 0 && <BandBars stats={selBands} />}
+              {onlyAllDay(selBands) && (/* ★SC-7（裁定51'）: 今日タブと同じ注記＋導線 */
+                <p style={{ fontSize: 14, color: "var(--ink)", margin: "6px 0 10px", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }} data-day-band-unset="1">
+                  時間帯別の内訳は未設定<HelpQ spot="shift.band_unset">いまは1日ぶんの人数だけを見ています（何時が足りないかは分かりません）。</HelpQ>
+                  {isManagerUp && <button type="button" style={{ ...btnLight, fontSize: 14, minHeight: 44 }} onClick={() => { if (closeDay()) gotoNeeds(); }}>時間帯を設定する</button>}
                 </p>
-              </>
-            )}
-            {/* E8-4 #2: 選択日の時間帯別充足バー（バンド設定のある曜日のみ） */}
-            {selBands.length > 0 && (
-              <div style={{ margin: "6px 0 8px" }}>
-                <BandBars stats={selBands} />
-                {/* ★SC-7（裁定51'）: 今日タブと同じ注記＋導線（同じ理由・同じ文言）。 */}
-                {onlyAllDay(selBands) && (/* ★字の便 3（Agoora 12/16 の (c)）: 箱をやめて主ボタンの下の小さい 1 行に（長い字は［？］へ・時間帯を設定するは小さい字のボタン） */
-                  <p style={{ fontSize: 11.5, color: "var(--v2-muted)", margin: "6px 0 0", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }} data-day-band-unset="1">
-                    時間帯別の内訳は未設定<HelpQ spot="shift.band_unset">いまは1日ぶんの人数だけを見ています（何時が足りないかは分かりません）。</HelpQ>
-                    <button type="button" style={{ ...btnLight, fontSize: 11.5 }} onClick={() => { if (closeDay()) gotoNeeds(); }}>時間帯を設定する</button>
-                  </p>
-                )}
-              </div>
-            )}
-            {/* ★字の便 3（Agoora 12/16 の (c)）: 「この日の割当はありません。下の…」は消した（主ボタンが札のすぐ下に在る） */}
-            {bands.map((b) => (
-              <div key={b.key} className="nox-band">
-                <div className="nox-bandh">
-                  <span className="t num">{fmtBand30(b.start, b.end)}</span>
-                  <span style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>確定 {b.confirmed} / 予定 {b.items.length - b.confirmed}</span>
-                </div>
-                {b.items.map((s) => (
-                  <div key={s.id} className="nox-crow">
-                    <CastAvatar name={castName(s.cast_id)} url={photoUrls.get(s.cast_id)} variant="flat" />
-                    <span style={{ flex: 1, minWidth: 0 }}>{castName(s.cast_id)}</span>
-                    <span className="num" style={{ fontSize: 11.5, color: "var(--v2-muted)" }}>{fmtWin(s.start_hm, s.end_hm)}</span>
-                    <span className={`nox-stpill ${s.status === "confirmed" ? "ok" : ""}`} style={s.status === "proposed" ? { color: "var(--gold2)", borderColor: "rgba(201, 162, 74, .45)" } : undefined}>{SHIFT_ST_LABEL[s.status] ?? s.status}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </Modal>
-      )}
+              )}
+              {isManagerUp && selDate >= bizToday && (/* ★シフトの便 3 の 5 の c（相談役 12/21 夜）: 日ごとの必要人数（過ぎた日は出さない） */
+                <DayNeedPanel storeId={storeId} date={selDate} bands={dayNeeds.map((n) => ({ from_min: n.from_min, to_min: n.to_min, required: n.required }))}
+                  overridden={needOverrides.some((o) => o.date === selDate)} onSaved={async (text) => { setMsg(text); await changed(); }} />
+              )}
+              {dayNeeds.length === 0 && <p style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)", margin: 0 }}>この曜日の必要人数はまだ決めていません（「必要人数を設定 ›」で決めます）。</p>}
+            </>}
+            special={(live, reload) => (isManagerUp && selDate >= bizToday) || specialOf(selDate) ? (
+              <ShiftSpecialDay fold storeId={storeId} ymd={selDate} bizToday={bizToday} isManagerUp={isManagerUp} weekdayClosed={isClosedDowDay(selDate)} special={specialDays.find((x) => x.day === selDate) ?? null} bhRows={bhRows} shiftCount={live}
+                onChanged={async (text) => { setMsg(text); await reload(); await changed(); }} onRemoveShifts={() => removeShiftsOn(selDate)} />
+            ) : null} />
+        );
+      })()}
 
       {/* ★SC-7（裁定52'）: 確定シフトタブの日詳細モーダル。
           ★カレンダーの下に置いていた頃は、狭い画面で日を押しても下スクロールしないと見えなかった
@@ -2810,8 +2752,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                           // ★C-12: 重ねない＝日詳細を閉じてから調整モーダルを開く（排他）。★219（12/8）: 閉じるのは closeDay（追加中の人がいれば確かめる）
                           if (!closeDay()) return;
                           setAdjTarget(x); setAStart(x.start_hm); setAEnd(x.end_hm);
-                        }}>時刻変更</button>{/* ★便 M-13: 公開済みのまま変更＝本人へ通知（adjustShift の shift_changed） */}
-                      <button style={{ ...btnLight, color: "var(--bad)" }} data-roster-remove={x.id} onClick={() => { if (!closeDay()) return; void removeShift(x); }}>削除</button>{/* ★便 M-13: 公開を戻さない・本人へ通知（shift_removed） */}
+                        }}>時間を直す</button>{/* ★便 M-13: 公開済みのまま変更＝本人へ通知（adjustShift の shift_changed） */}
+                      <button style={{ ...btnLight, color: "var(--bad)" }} data-roster-remove={x.id} onClick={() => { if (!closeDay()) return; void removeShift(x); }}>外す</button>{/* ★便 M-13: 公開を戻さない・本人へ通知（shift_removed） */}
                     </>)}
                   </div>
                 );
@@ -2829,7 +2771,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                 </div>
               )}
               <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "10px 0 0", lineHeight: 1.7 }}>
-                ここには<b>確定だけ</b>を出しています（採用・確認待ちは 提出一覧 の承認待ち）。追加・時刻変更・削除ができ、本人に通知が届きます。
+                ここには<b>確定だけ</b>を出しています（採用・確認待ちは 提出一覧 の承認待ち）。追加・時間を直す・外すができ、本人に通知が届きます。
               </p>
             </div>
           </Modal>
