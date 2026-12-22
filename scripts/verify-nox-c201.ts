@@ -58,9 +58,9 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
 // (3)
 {
   const rb = src("app/(manage)/report/report-board.tsx"), css = src("app/globals.css");
-  const i = rb.indexOf('<div className="l">売上（暫定）</div>'), seg = rb.slice(i, rb.indexOf("</div>\n          );", i));
-  const labels = [...seg.matchAll(/<div className="l">([^<{]+)<\/div>/g)].map((m) => m[1]);
-  check("c201(3-1) M-139 主要な数字のカード＝売上（暫定）・現金・組数・人数・未会計（この順）", JSON.stringify(labels) === JSON.stringify(["売上（暫定）", "現金", "組数", "人数", "未会計"]), labels);
+  const i = rb.indexOf('data-rp-stats="day"'), seg = rb.slice(i, rb.indexOf("</div>\n          );", i)); // ★便 6: 数の帯（.rp-stats）
+  const labels = [...seg.matchAll(/<div(?: data-rep-open=\{[^}]+\})?>([^<{\s]+)<b /g)].map((m) => m[1]);
+  check("c201(3-1) M-139 主要な数字のカード＝売上（暫定）・現金売上・組数・来客数・未会計（この順）", JSON.stringify(labels) === JSON.stringify(["現金売上", "組数", "来客数", "未会計"]) && seg.includes('closedFixSales != null ? "売上（締めた値）" : "売上（暫定）"'), labels);
   check("c201(3-2) M-139 内訳＝別のブロック（dl 2 列・項目名と右寄せの数字・375 は 1 列・表の横スクロールなし）",
     rb.includes('<dl className="nox-repdetail-list">') && rb.includes('<div key={label} className="row"><dt>{label}</dt><dd className="num">{v}</dd></div>') && !rb.includes('className="nox-tablewrap plain nw nox-rep-kpiband"')
     && css.includes(".nox-repdetail-list dd { margin: 0; font-weight: 700; color: var(--ink); text-align: right;") && css.includes("@media (max-width: 599px) { .nox-repdetail-list { grid-template-columns: 1fr; } }"));

@@ -77,9 +77,9 @@ const bl = src("lib/nox/payroll/breakdown-lines.ts"), col = src("lib/nox/payroll
 
 // ── (4) 日報・再読込・領収書
 {
-  check("gvc(4-1) C-11 締め: 予定額 28px・差額 ¥± を予定額の横・4 欄 .nox-close4（2×2／≤899 は 1 列）・¥ 接頭の YenField・締め確定は btnPrimary56",
-    rep.includes('data-close-expected="1"') && rep.includes('data-close-diff="1"') && rep.includes('className="nox-close4"') && rep.includes("function YenField(") && rep.includes('<span className="pre">¥</span>')
-    && rep.includes('style={t.btnPrimary56} data-close-submit="1"') && rep.includes('data-close-rows="1" style={{ borderCollapse: "collapse", width: "100%", fontSize: 14') && css.includes(".nox-close4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));") && /@media \(max-width: 899px\) \{ \.nox-close4 \{ grid-template-columns: 1fr; \} \}/.test(css));
+  check("gvc(4-1) C-11 締め（★便 6 の見本）: レジ内予定額・差は「未入力／一致／過剰／不足」の字・¥ 接頭の YenField・ボタンは［締め内容を確認］1 つ（52px）",
+    rep.includes('data-close-expected="1"') && rep.includes('data-close-diff="1"') && rep.includes("数えた現金は未入力") && rep.includes("一致　¥0") && rep.includes("function YenField(") && rep.includes('<span className="pre">¥</span>')
+    && rep.includes('className="rp-btn main" data-close-submit="1"') && rep.includes('data-close-ask-go="1"') && css.includes(".nox-rp .rp-btn.main { width: 100%; min-height: 52px;") && rep.includes('data-close-rows="1" style={{ borderCollapse: "collapse", width: "100%", fontSize: 14'));
   const lr = src("lib/nox/ui/use-live-reload.ts");
   check("gvc(4-2) C-12 useLiveReload（focus／visibility／60 秒・隠れている間は止める・重複抑止）をホーム・/shift・キャスト一覧に",
     lr.includes('window.addEventListener("focus"') && lr.includes('"visibilitychange"') && lr.includes("LIVE_RELOAD_INTERVAL_MS = 60_000") && lr.includes("inFlight")

@@ -25,7 +25,8 @@ import { bizToday } from "@/lib/nox/jst-today"; // ★起票145: JST の今日�
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
 import PageHead from "@/components/ui/page-head";
-import SegSelect from "@/components/ui/seg-select"; // ★裁定346: ランキングの軸切替
+import { RpFold, RpLine, RpMeter, RpSec, RpSwitch } from "@/components/nox/report/rp"; // ★便 6（見本 v4）
+import { closedOnlyOf, loadUnclosedDays, nomSumOf, unclosedNoteOf } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1・2: 指名とキャスト別は締めた日だけ
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { errJa as errJaDict } from "@/lib/nox/errors"; // ★2026-11-26（食い違い 308）: 読み込みの失敗を英字のまま出さない
@@ -44,9 +45,9 @@ import { castTableRowsOf, filterCastRows, sortCastRows, type CastSortKey } from 
 // ★B6-11（2026-09-11）: KPI 5 枚の差分行（前月比（月全体）・前年同月比）＝純関数 compare（diffOf／prevMonthOf／prevYearMonthOf）
 import { diffOf, prevMonthOf, prevYearMonthOf, type Diff, type DiffKind } from "@/lib/nox/analytics/compare";
 // ★B6-12（2026-09-11）: 指名（店合計）・集中度・出勤実績・商品／時間（明細）＝純関数 cast-stats（出勤扱いの状態集合もここに集約）
-import { top3ShareOf, productTimeOf, nomStoreOf } from "@/lib/nox/analytics/cast-stats";
+import { top3ShareOf, productTimeOf } from "@/lib/nox/analytics/cast-stats";
 import { attendedStatOf, loadAttendedDatesByCast } from "@/lib/nox/payroll/attend-days-load"; // ★門 17（484）: 出勤日数＝給与と同じ数え方
-import { castSalesRankingOf, RANK_AXIS_LABEL, type RankAxis } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: 売上軸＝給与の collect と同じ合算（純関数）
+import { castSalesRankingOf } from "@/lib/nox/payroll/cast-sales"; // ★裁定346: 売上軸＝給与の collect と同じ合算（純関数）
 
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { analyticsCategoryRpcOf, analyticsHourlyRpcOf, analyticsRankingRpcOf } from "@/lib/nox/analytics/closed-only"; // ★門 17（288）
@@ -156,7 +157,6 @@ export default function AnalyticsBoard({
   const [period, setPeriod] = useState(thisMonth);
   const [sales, setSales] = useState<SalesRow[]>([]);
   const [ranking, setRanking] = useState<RankRow[]>([]);
-  const [rankAxis, setRankAxis] = useState<RankAxis>("sales"); // ★裁定346: ランキングの軸（指名数／売上）→★裁定363（GV-11・便 GV-A）: 既定＝売上
   const [err, setErr] = useState<string | null>(null);
   // section3（B-2）: cast 別指名客ランキング
   const [castSel, setCastSel] = useState("");
@@ -170,12 +170,18 @@ export default function AnalyticsBoard({
   //   ★本ページは page.tsx で owner/manager 限定＝cast/staff は到達しない（金額ゲートは現行のまま）。
   const [daily, setDaily] = useState<DailyRow[]>([]);
   const [prevDaily, setPrevDaily] = useState<DailyRow[]>([]);
+  // ★便 6: 前年同月の日報（途中の月は最初の N 営業日で比べる）・比べる相手の選び・売上推移の日別／累計と押した日・締めていない日
+  const [prevYearDaily, setPrevYearDaily] = useState<DailyRow[]>([]);
+  const [cmpKind, setCmpKind] = useState(0);
+  const [cumOn, setCumOn] = useState(false);
+  const [pickDay, setPickDay] = useState<string | null>(null);
+  const [unclosed, setUnclosed] = useState<string[] | null>(null);
   const [labor, setLabor] = useState<Labor>({ state: "none", gross: 0 });
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
   // ── E8-6 #1: 4ビュー切替（既存セクションの収容先を切り替えるだけ・取得と state は共有）──
   const [view, setView] = useState<"summary" | "sales" | "casts" | "customers">("summary");
-  // E8-6 #2: 売上推移の期間4種（日別/前月重ね/3ヶ月/6ヶ月）
-  const [trendMode, setTrendMode] = useState<"daily" | "overlay" | "3m" | "6m">("daily");
+  // E8-6 #2: 前の月と比べる 3 種（前月重ね/3ヶ月/6ヶ月）。日別はサマリーの売上推移
+  const [trendMode, setTrendMode] = useState<"overlay" | "3m" | "6m">("overlay");
   const [trendMonths, setTrendMonths] = useState<{ month: string; sales: number; days: number }[]>([]);
   // E8-6 #9: 売掛の当月回収（ar_collections 直読）と未回収残高（receivables 直読・/report 売掛タブと同式）
   const [arCollected, setArCollected] = useState(0);
@@ -185,8 +191,7 @@ export default function AnalyticsBoard({
   // ★B6-11: 前月・前年同月の KPI 5 値（差分行用・当月経路とは別 state＝当月の 5 値は不変）
   const [cmpPrev, setCmpPrev] = useState<KpiSnap>(EMPTY_SNAP);
   const [cmpYear, setCmpYear] = useState<KpiSnap>(EMPTY_SNAP);
-  // ★B6-12: 指名（店合計）＝get_store_nom_counts の 1 行（null＝取得前／失敗＝「—」）・出勤実績＝attendance 店×月（null＝取得前）
-  const [nomStore, setNomStore] = useState<{ hon: number; jonai: number; dohan: number } | null>(null);
+  // ★B6-12: 出勤実績＝attendance 店×月（null＝取得前）
   const [attStat, setAttStat] = useState<{ days: number; casts: number } | null>(null);
   // E8-6 #11: キャスト詳細4スタットの出勤日数（attendance 直読・PRESENT= 出勤/同伴/遅刻）
   const [attDays, setAttDays] = useState<number | null>(null);
@@ -243,28 +248,36 @@ export default function AnalyticsBoard({
     const supabase = createClient();
     const cols = "biz_date, cash, card_gross, card_tax, uri, other, drink_sales, slips, guests";
     const prev = prevPeriodOf(period);
-    const [cur, pre] = await Promise.all([
+    const pyM = prevYearMonthOf(period);
+    const [cur, pre, pyr] = await Promise.all([
       supabase.from("daily_reports").select(cols).eq("store_id", storeId)
         .gte("biz_date", `${period}-01`).lte("biz_date", lastDayOf(period)).order("biz_date"),
       supabase.from("daily_reports").select(cols).eq("store_id", storeId)
         .gte("biz_date", `${prev}-01`).lte("biz_date", lastDayOf(prev)).order("biz_date"),
+      supabase.from("daily_reports").select(cols).eq("store_id", storeId)
+        .gte("biz_date", `${pyM}-01`).lte("biz_date", lastDayOf(pyM)).order("biz_date"),
     ]);
     const errs: string[] = []; // ★食い違い 308: 読みの失敗を集めて最後に 1 行
-    if (cur.error || pre.error) errs.push((cur.error ?? pre.error)!.message);
+    if (cur.error || pre.error || pyr.error) errs.push((cur.error ?? pre.error ?? pyr.error)!.message);
     setDaily((cur.data ?? []) as DailyRow[]);
     setPrevDaily((pre.data ?? []) as DailyRow[]);
+    setPrevYearDaily((pyr.data ?? []) as DailyRow[]);
+    setPickDay(null);
+    // ★便 6 決め 2: 会計済みの伝票があるのに日報の無い日
+    const cutoff = stores.find((x) => x.id === storeId)?.cutoffHm ?? "06:00";
+    setUnclosed(cur.error ? null : await loadUnclosedDays(supabase, { storeId, cutoff, from: `${period}-01`, to: lastDayOf(period), today: bizToday(cutoff), closed: new Set(((cur.data ?? []) as DailyRow[]).map((r) => r.biz_date)) }));
 
-    // E8-6 #9: 売掛の当月回収（ar_collections・biz_date 範囲）と未回収残高（open の amount−collected_amount）。
+    // E8-6 #9: 売掛の当月回収（ar_collections・biz_date 範囲）と未回収残高（open の amount−deducted_amount−collected_amount）。
     //   どちらも /report 売掛タブが使っている列の直読＝新規集計 RPC なし。
     const [arc, rcv] = await Promise.all([
       supabase.from("ar_collections").select("amount").eq("store_id", storeId)
         .gte("biz_date", `${period}-01`).lte("biz_date", lastDayOf(period)),
-      supabase.from("receivables").select("amount, collected_amount").eq("store_id", storeId).eq("status", "open"),
+      supabase.from("receivables").select("amount, deducted_amount, collected_amount").eq("store_id", storeId).eq("status", "open"),
     ]);
     if (arc.error || rcv.error) errs.push((arc.error ?? rcv.error)!.message);
     setArCollected(((arc.data ?? []) as { amount: number }[]).reduce((a, x) => a + x.amount, 0));
-    setArOpen(((rcv.data ?? []) as { amount: number; collected_amount: number }[])
-      .reduce((a, x) => a + (x.amount - (x.collected_amount ?? 0)), 0));
+    setArOpen(((rcv.data ?? []) as { amount: number; deducted_amount: number | null; collected_amount: number }[])
+      .reduce((a, x) => a + (x.amount - (x.deducted_amount ?? 0) - (x.collected_amount ?? 0)), 0)); // ★便 6: 月報と同じ残高の式（前は天引き済みを引いていなかった）
 
     // 人件費＝payslips.breakdown_json.pay.gross 合計（★/report month-report の式を逐語踏襲・
     //   確定（finalized/paid）した run だけを人件費とみなし、draft は「未確定」＝S-2 の予想人件費とは別物）。
@@ -282,7 +295,7 @@ export default function AnalyticsBoard({
     setLabor({ state: lc.state, gross: lc.gross });
     setCastGross(lc.byCast);
     setMonthErr(errs.length ? `締め済み日報・売掛・人件費の読み込みに失敗: ${errJaDict(errs[0])}` : null);
-  }, [storeId, period]);
+  }, [storeId, period, stores]);
   useEffect(() => { void loadMonth(); }, [loadMonth]);
 
   // ★B6-11: 比較月（前月・前年同月）の KPI 5 値を当月と同じ経路で再取得（RPC 不触・既存の当月経路には手を入れない）。
@@ -320,20 +333,13 @@ export default function AnalyticsBoard({
   }, [storeId, period]);
   useEffect(() => { void loadCompare(); }, [loadCompare]);
 
-  // ★B6-12: 指名（店合計）＝既存 RPC get_store_nom_counts を月初〜月末で 1 回（ランキング行・売上貢献行は足さない＝B6-5）。
-  //   出勤実績＝attendance の店×期間 直 SELECT 1 本（新規読取はこれのみ・RLS はキャスト詳細 attDays と同じ表）。
+  // ★B6-12: 出勤実績＝attendance の店×期間（RLS はキャスト詳細 attDays と同じ表）。指名（店合計）は get_cast_sales の締めた日の行の合計（★便 6 決め 1・2）
   const loadCastStats = useCallback(async () => {
     if (!storeId || !/^\d{4}-\d{2}$/.test(period)) return;
-    const supabase = createClient();
     // ★門 17（484・9-3）: 出勤実績＝給与と同じ数え方（attendedDatesOf）。前＝勤怠の記録（出勤・同伴・遅刻）の行の数
-    const [nom, att] = await Promise.all([
-      supabase.rpc("get_store_nom_counts", { p_store_id: storeId, p_from: `${period}-01`, p_to: lastDayOf(period) }),
-      loadAttendedDatesByCast(supabase, { storeId, month: period }).then((m) => ({ data: m, error: null as { message: string } | null }), (e: unknown) => ({ data: null, error: { message: e instanceof Error ? e.message : String(e) } })),
-    ]);
-    const row = (nom.data as { hon_count: number | null; jonai_count: number | null; dohan_count: number | null }[] | null)?.[0];
-    setNomStore(nom.error ? null : nomStoreOf(row));
-    setAttStat(att.error || !att.data ? null : attendedStatOf(att.data));
-    setStatErr(nom.error || att.error ? `指名・出勤の読み込みに失敗: ${errJaDict((nom.error ?? att.error)!.message)}` : null); // ★食い違い 308
+    const att = await loadAttendedDatesByCast(createClient(), { storeId, month: period }).then((m) => ({ data: m, error: null as string | null }), (e: unknown) => ({ data: null, error: e instanceof Error ? e.message : String(e) }));
+    setAttStat(att.data ? attendedStatOf(att.data) : null);
+    setStatErr(att.error ? `出勤の読み込みに失敗: ${errJaDict(att.error)}` : null); // ★食い違い 308
   }, [storeId, period]);
   useEffect(() => { void loadCastStats(); }, [loadCastStats]);
 
@@ -489,7 +495,11 @@ export default function AnalyticsBoard({
 
   // 売上貢献: 日次を cast 単位に月次合算 → sales 降順（同額は名前昇順で決定的に）
   // ★裁定346: 合算と並びは純関数 castSalesRankingOf（給与の collect と同じ sumCastSales）＝別計算を作らない
-  const salesRanking = useMemo(() => castSalesRankingOf(sales, castName), [sales, castName]);
+  // ★便 6 決め 2: 画面の表・上位・指名は締めた日の行だけ。CSV は前と同じ会計済みの全部の日（salesRankingAll）
+  const closedSales = useMemo(() => closedOnlyOf(sales, new Set(daily.map((r) => r.biz_date))), [sales, daily]);
+  const nomStore = nomSumOf(closedSales);
+  const salesRanking = useMemo(() => castSalesRankingOf(closedSales, castName), [closedSales, castName]);
+  const salesRankingAll = useMemo(() => castSalesRankingOf(sales, castName), [sales, castName]);
   // E8-6 #10: 構成%の分母＝按分売上の総和（同じ集計軸の中でだけ%を出す＝日報売上と混ぜない）
   const salesRankTotal = salesRanking.reduce((a, r) => a + r.sales, 0);
   // ★B6-12（9/11 改定）: 集中度（上位 3 名）＝上位 3 行の按分売上 ¥ 合計 ÷ salesRankTotal（小数 1 桁 %・丸め済み構成 % は足さない）。総和 0／行 0 は null（「—」）。
@@ -501,20 +511,17 @@ export default function AnalyticsBoard({
   const curSlips = sum(daily, (r) => r.slips ?? 0);
   // 「前月同期」＝前月の先頭から当月と同じ締め済み日数ぶん（営業日数を揃えて比べる）
   const prevSame = prevDaily.slice(0, daily.length);
-  const prevSales = sum(prevSame, salesOf);
-  const prevSlips = sum(prevSame, (r) => r.slips ?? 0);
   const per = (s: number, n: number) => (n > 0 ? Math.round(s / n) : 0);
   const laborRate = laborRatePct(labor.state, labor.gross, curSales); // ★B6-4: 純関数（final∧売上>0 のみ小数 1 桁 %）
   // 日別バー（締め済みの日だけ＝日報が無い日は棒を出さない）
-  const barMax = Math.max(1, ...daily.map(salesOf));
   const peak = daily.reduce<DailyRow | null>((best, r) => (!best || salesOf(r) > salesOf(best) ? r : best), null);
   const avgPerDay = daily.length > 0 ? Math.round(curSales / daily.length) : 0;
   // 支払構成（既存列そのまま）。E8-6 #4: ドーナツ＋構成比%は同じ payMix の再形（色は E8-2 日報ドーナツと同順）
   const payMix = [
-    { k: "現金", v: sum(daily, (r) => r.cash), color: "var(--gold)" },
-    { k: "カード（グロス）", v: sum(daily, (r) => r.card_gross), color: "var(--gold2)" },
-    { k: "売掛", v: sum(daily, (r) => r.uri), color: "var(--ok)" },
-    { k: "その他", v: sum(daily, (r) => r.other), color: "var(--sub)" },
+    { k: "現金", v: sum(daily, (r) => r.cash) },
+    { k: "カード", v: sum(daily, (r) => r.card_gross) },
+    { k: "売掛", v: sum(daily, (r) => r.uri) },
+    { k: "その他", v: sum(daily, (r) => r.other) },
   ];
   const payTotal = payMix.reduce((a, x) => a + x.v, 0);
   // ★売上内訳: daily_reports が持つのは drink_sales だけ＝モックの4分類
@@ -541,6 +548,7 @@ export default function AnalyticsBoard({
     return sumCategories(lines);
   }, [catRows]);
   // #8: 時間帯別売上（月内 Σ・JST 時計時刻）— 非ゼロ時間のみ・営業実態の範囲で並べる
+  const cutHour = Number((stores.find((s) => s.id === storeId)?.cutoffHm ?? "06:00").slice(0, 2));
   const hourBars = useMemo(() => {
     const m = new Map<number, { sales: number; checks: number }>();
     for (const r of hourly ?? []) {
@@ -548,8 +556,9 @@ export default function AnalyticsBoard({
       a.sales += Number(r.sales); a.checks += r.check_count;
       m.set(r.hour, a);
     }
-    return [...m.entries()].map(([hour, a]) => ({ hour, ...a })).sort((x, y) => x.hour - y.hour);
-  }, [hourly]);
+    // ★便 6: 営業日の順（締めの時刻より前の時は 24 を足す＝25時）
+    return [...m.entries()].map(([hour, a]) => ({ hour: hour < cutHour ? hour + 24 : hour, ...a })).sort((x, y) => x.hour - y.hour);
+  }, [hourly, cutHour]);
   const hourMax = Math.max(1, ...hourBars.map((h) => h.sales));
   // #7: 曜日×時間帯ヒートマップ（dow は RPC が biz_date から算出済み・0=日）
   const heat = useMemo(() => {
@@ -581,9 +590,9 @@ export default function AnalyticsBoard({
     per: daily.length ? per(curSales, curSlips) : null, laborRate, targetPct,
   };
   const diffRow = (key: keyof KpiSnap, kind: DiffKind) => (
-    <div className="sub" style={{ color: "var(--sub)" }}>
+    <span style={{ display: "block" }}>
       前月比（月全体） {fmtDiff(diffOf(curSnap[key], cmpPrev[key], kind), kind)}　前年同月比 {fmtDiff(diffOf(curSnap[key], cmpYear[key], kind), kind)}
-    </div>
+    </span>
   );
 
   // E8-6 #15: CSV 出力（表示中データの再形のみ・金額の再計算をしない）
@@ -594,9 +603,10 @@ export default function AnalyticsBoard({
     ]);
   }
   function exportRankingCsv() {
+    const salesRankTotal = salesRankingAll.reduce((a, r) => a + r.sales, 0);
     downloadCsv(`nox_ranking_${period}.csv`, [
       ["順位", "名前", "売上（按分）", "構成%", "本指名", "場内", "同伴", "報酬率%"],
-      ...salesRanking.map((r, i) => [
+      ...salesRankingAll.map((r, i) => [
         i + 1, r.name, r.sales,
         salesRankTotal > 0 ? (Math.round((r.sales / salesRankTotal) * 1000) / 10).toFixed(1) : "",
         r.hon, r.jonai, r.dohan,
@@ -609,15 +619,15 @@ export default function AnalyticsBoard({
   const selSalesRow = salesRanking.find((r) => r.castId === castSel);
   const selNomCount = selSalesRow ? selSalesRow.hon + selSalesRow.jonai + selSalesRow.dohan : 0;
 
-  // E8-6 #12: セグメント判定＝/customers と同じ語彙（新規 visits≤1・churn は RPC の churn_tier をそのまま）
+  // E8-6 #12: 顧客の 4 分類（重なりなし・churn は RPC の churn_tier をそのまま）。★便 6: 顧客一覧の「新規」（最終来店が何日前でも）とは分け方が違う＝画面の注
   const segs = useMemo(() => {
     const rows = custSummary ?? [];
     const isNew = (r: CustSummaryRow) => r.visits <= 1 && r.churn_tier === "none";
     return [
       { k: "新規（来店1回以下）", rows: rows.filter(isNew) },
       { k: "リピート", rows: rows.filter((r) => !isNew(r) && r.churn_tier === "none") },
-      { k: "離反リスク 中（30日〜）", rows: rows.filter((r) => r.churn_tier === "mid") },
-      { k: "離反リスク 高（60日〜）", rows: rows.filter((r) => r.churn_tier === "high") },
+      { k: "最終来店から30〜59日", rows: rows.filter((r) => r.churn_tier === "mid") },
+      { k: "最終来店から60日以上", rows: rows.filter((r) => r.churn_tier === "high") },
     ];
   }, [custSummary]);
 
@@ -694,25 +704,61 @@ export default function AnalyticsBoard({
       <p style={noneP} data-analytics-nostore="1">見られる店がありません。</p>
     </div>
   );
+  const [yy, mm] = period.split("-").map(Number);
+  const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8))}`;
+  const pctOf = (v: number, total: number) => (total > 0 ? Math.round((v / total) * 1000) / 10 : null);
+  // ★便 6（見本の「比較対象」）: 前月の最初の N 営業日・前月の月全体・前年同月（決め 4＝途中の月は最初の N 営業日どうし・終わった月は月全体）
+  const curGuests = sum(daily, (r) => r.guests ?? 0);
+  const finished = period < thisMonth;
+  const prevYear = finished ? prevYearDaily : prevYearDaily.slice(0, daily.length);
+  const cmpOpts: { l: string; rows: DailyRow[]; note?: string }[] = [
+    { l: `前月の最初の${daily.length}営業日`, rows: prevSame },
+    { l: "前月全体", rows: prevDaily, note: finished ? undefined : "今月は途中です" },
+    { l: finished ? "前年同月全体" : `前年同月の最初の${daily.length}営業日`, rows: prevYear },
+  ];
+  const cmpSel = cmpOpts[cmpKind];
+  const cmpSales = sum(cmpSel.rows, salesOf), cmpSlips = sum(cmpSel.rows, (r) => r.slips ?? 0);
+  const cmpDiff = curSales - cmpSales, cmpPct = cmp(curSales, cmpSales);
+  const noDaily = <p className="rp-note">{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>;
+  const noChecks = <p className="rp-note">この月の会計済み伝票がありません。</p>;
+  const allMark = allStores && isOwner ? "・全店舗" : "";
+  // 推移の棒（日別／累計）
+  let acc0 = 0;
+  const bars = daily.map((r) => { const v = salesOf(r); acc0 += v; return { d: r.biz_date, v, cum: acc0, slips: r.slips ?? 0 }; });
+  const barTop = Math.max(1, ...bars.map((b) => (cumOn ? b.cum : b.v)));
+  const pickIx = bars.findIndex((b) => b.d === pickDay);
+  const picked = bars[pickIx >= 0 ? pickIx : cumOn ? bars.length - 1 : bars.findIndex((b) => b.d === peak?.biz_date)] ?? null;
+  const pickAt = picked ? bars.indexOf(picked) : -1;
+  const man = (n: number) => String(Math.round(n / 1000) / 10);
+  const unclosedNote = unclosedNoteOf(unclosed);
+  const monthLbl = (ym: string) => `${Number(ym.slice(5, 7))}月`;
+  const prevM = prevPeriodOf(period);
+  const cohPrev = cohortTable.find((r) => r.month === prevM), cohCur = cohortTable.find((r) => r.month === period);
+  const sortKeys = [["sales", "売上順"], ["hon", "本指名順"], ["jonai", "場内指名順"], ["dohan", "同伴順"]] as const;
+  const sortTh = (key: CastSortKey, label: string, cls: string) => (
+    <th className={cls} aria-sort={castSort.key === key ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort={key} onClick={() => setCastSort((cs) => ({ key, dir: cs.key === key && cs.dir === "desc" ? "asc" : "desc" }))}>{label}{castSort.key === key ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
+  );
   return (
     <div className="nox-mv1 nox-mv1-sm">
       {/* 段0R 第2陣: モック .head を新シェルの nox-hero へ（/master・/home・/casts と同基準） */}
       {/* ★裁定160（v2.1 A1）: lead をモック逐語へ（器のある語のみ） */}
       <PageHead helpBtn title="売上・店舗分析"
         />
-
-      {/* 段0R 第2陣: モック .toolbar＝セグメントを左・期間表示を右端（.period）に。 */}
-      <div className="nox-ctoolbar">
-        <div className="nox-seg">
+      <RpSwitch cur="ana" tabs={["day", "month", "ana"]} />
+      {/* ★便 6（見本 v4 S2/参考_便6_1222/NOX-sales.html）: 題 → 頭の箱 3 つ → 5 つの数 → 4 つのタブ → 集計方法 */}
+      <div className="nox-rp" data-rp="ana">
+      <div className="rp-head">
+        <h2>{yy}年{mm}月</h2>
+        <small>締め済み {daily.length}日分</small>
+        <span className="pick">
           {([["today", "今月"], ["prev", "先月"]] as const).map(([k, label]) => {
             const target = k === "today" ? thisMonth : prevPeriodOf(thisMonth);
             return (
-              <button key={k} className={period === target ? "on" : ""} onClick={() => { setPeriod(target); setCastSel(""); }}>
+              <button key={k} type="button" className="rp-btn" aria-pressed={period === target} onClick={() => { setPeriod(target); setCastSel(""); }}>
                 {label}
               </button>
             );
           })}
-        </div>
         <PeriodSelect value={period} onChange={setPeriod} ariaLabel="対象月" />{/* ★X-13-28（便 P168）: 月の選択は共通 select */}
         {stores.length > 1 && (
           <select
@@ -725,707 +771,391 @@ export default function AnalyticsBoard({
             {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
+        </span>
+      </div>
         {/* E8-6 #17: 全店合算（owner のみ・時間帯/カテゴリ/リテンションの3区画にのみ効く） */}
         {isOwner && stores.length > 1 && (
-          <label style={{ fontSize: 14, color: "var(--sub)", display: "flex", alignItems: "center", gap: 4 }}>
+          <label style={{ fontSize: 14, color: "var(--rp-note)", display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
             <input type="checkbox" checked={allStores} onChange={(e) => setAllStores(e.target.checked)} />
             {/* ★DP2-② 裁定（2026-08-21）: 見出し3語の製品文言化に合わせて語彙を揃えた
                 （旧「リテンション」がこの行にだけ残り画面内で食い違っていた）。 */}
             全店舗で集計（時間帯別・カテゴリ別・商品売上・注目ポイントの売上と指名料・再来店）{/* ★食い違い 305: カテゴリの結果から作る 2 つの節も全店になる */}
           </label>
         )}
-        <span className="num" style={{ marginLeft: "auto", fontSize: 14, color: "var(--sub)" }}>
-          {period}・締め済み {daily.length}日分
-        </span>
-      </div>
-      {/* ★裁定161（v2.1 A7）: 集計前提の注記3行＋速報導線（モックの4行のうち「人件費: 給与未確定分は概算」は
-          現行が未確定＝「—」のため A19 実装後。導線先は既存の日報タブ＝集計は不変）。 */}
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", fontSize: 14, color: "var(--v2-muted)", margin: "0 0 10px" }}>
-        <span>集計: 締め済み営業日のみ</span>
-        <span>売上: 会計確定額</span>
-        <span>比較: 前月同期は同じ締め済み日数・前月比と前年同月比は月全体</span>{/* ★食い違い 308 */}
-        <Link href="/report" className="nox-link" style={{ marginLeft: "auto" }}>営業中の速報値は日報で確認 ›</Link>
-      </div>
 
       {err && <Message kind="error">{err}</Message>}
       {monthErr && <Message kind="error">{monthErr}</Message>}{/* ★食い違い 308 */}
       {cmpErr && <Message kind="error">{cmpErr}</Message>}
       {statErr && <Message kind="error">{statErr}</Message>}
 
-      {/* 段A2: KPI 帯4枚＝すべて締め済み daily_reports の再形（全ビュー共通で常時表示・材料も式も不変）。 */}
-      <div className="nox-kpis">
-        <div className="nox-kpi">
-          <div className="lbl">売上（締め済み）</div>
-          <div className="val num">{yen(curSales)}</div>
-          <div className="sub">
-            前月同期 {yen(prevSales)}{cmp(curSales, prevSales) !== null ? `（${cmp(curSales, prevSales)! >= 0 ? "+" : ""}${cmp(curSales, prevSales)}%）` : ""}
-          </div>
-          {diffRow("sales", "amount")}
+      {/* 頭の箱 3 つ＝今月の売上・比べる相手・月間目標（すべて締め済み daily_reports の再形） */}
+      <section className="rp-hero" style={{ marginTop: 14 }} data-rp-hero="1">
+        <div>{period === thisMonth ? "今月" : `${mm}月`}の売上<span className="big num">{yen(curSales)}</span>
+          <small>{daily.length > 0 ? `${md(daily[0].biz_date)}〜${md(daily[daily.length - 1].biz_date)}　` : ""}会計確定額</small>
         </div>
-        <div className="nox-kpi">
-          <div className="lbl">組数</div>
-          <div className="val num">{curSlips}<small>組</small></div>
-          <div className="sub">前月同期 {prevSlips}組</div>
-          {diffRow("slips", "count")}
+        <div>
+          <select className="nox-input rp-sel" aria-label="比べる相手" value={cmpKind} onChange={(e) => setCmpKind(Number(e.target.value))} data-cmp-kind={cmpKind}>
+            {cmpOpts.map((o, i) => <option key={i} value={i}>{o.l}</option>)}
+          </select>
+          {cmpSel.rows.length === 0 ? <div className="sp"><b>—</b><small>比べる月の日報がありません</small></div> : (<>
+            <div className="sp" aria-live="polite"><b className="num">{cmpDiff > 0 ? "+" : cmpDiff < 0 ? "−" : "±"}{yen(Math.abs(cmpDiff))}</b><b className="num" style={{ fontSize: 16 }}>{cmpPct === null ? "—" : `${cmpPct > 0 ? "+" : ""}${cmpPct}%`}</b></div>
+            <small className="num">{yen(cmpSales)}・{cmpSlips}組・組単価 {yen(per(cmpSales, cmpSlips))}{cmpSel.note ? `（${cmpSel.note}）` : ""}</small>
+          </>)}
         </div>
-        <div className="nox-kpi">
-          <div className="lbl">組単価</div>
-          <div className="val num">{yen(per(curSales, curSlips))}</div>
-          <div className="sub">前月同期 {yen(per(prevSales, prevSlips))}</div>
-          {diffRow("per", "amount")}
-        </div>
-        <div className="nox-kpi">
-          {/* ★下書き 12/8（食い違い 293 案 A）: 前「人件費率（概算）」＝値は給与確定（か支払済み）の月だけ出る（式は触らない） */}
-          <div className="lbl">人件費率（概算・給与確定の月だけ）</div>
-          <div className="val num">{laborRate == null ? "—" : `${laborRate}%`}</div>
-          <div className="sub">
-            {/* ★下書き 12/8（食い違い 294）: 確定でも売上 ¥0 以下は率が「—」＝その訳を下の行に出す */}
-            {labor.state === "final" ? (curSales > 0 ? `給与確定 ${yen(labor.gross)} ÷ 売上` : `給与確定 ${yen(labor.gross)} ÷ 売上（締め済みの売上が ¥0 のため出せません）`) : labor.state === "draft" ? "給与が未確定" : "給与データなし"}
-          </div>
-          {diffRow("laborRate", "rate")}
-        </div>
-        {/* E8-6 #3: 月間目標の進捗＝5枚目（分子は KPI 1枚目と同じ締め済み売上・目標は選択店単位） */}
-        <div className="nox-kpi">
-          <div className="lbl">月間目標</div>
-          <div className="val num">{target === null || target <= 0 /* ★食い違い 305: 0 円は未設定と同じ（「null%」を出さない） */ ? "未設定" : `${targetPct}%`}</div>
-          <div className="sub" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <span className="num">{target === null || target <= 0 ? "目標を設定すると進捗を表示" : `目標 ${yen(target)}`}</span>
-            <button
-              style={{ ...t.btnGhost, ...t.btnSm, padding: "1px 8px", fontSize: 14 }}
+        {/* E8-6 #3: 月間目標の進捗（分子は同じ締め済み売上・目標は選択店単位） */}
+        <div>
+          <div className="sp" style={{ marginTop: 0 }}>月間目標の達成率<b className="num">{target === null || target <= 0 /* ★食い違い 305: 0 円は未設定と同じ（「null%」を出さない） */ ? "未設定" : `${targetPct}%`}</b></div>
+          {target !== null && target > 0 && <div className="track"><i style={{ width: `${Math.min(100, targetPct ?? 0)}%` }} /></div>}
+          <div className="sp">
+            <small className="num">{target === null || target <= 0 ? "目標を設定すると進捗を表示" : `目標 ${yen(target)}・${curSales >= target ? "達成" : `あと ${yen(target - curSales)}`}`}</small>
+            <button type="button" className="rp-btn"
               onClick={() => { setTgtInput(target === null || target <= 0 ? "" : String(target)); setTgtMsg(null); setTgtOpen(true); }}
             >設定</button>
           </div>
-          {target !== null && target > 0 && (
-            <div style={{ marginTop: 6, height: 5, borderRadius: 3, background: "var(--line2)", overflow: "hidden" }}>
-              <div style={{ width: `${Math.min(100, targetPct ?? 0)}%`, height: "100%", background: (targetPct ?? 0) >= 100 ? "var(--ok)" : "var(--gold)" }} />
-            </div>
-          )}
-          {diffRow("targetPct", "rate")}
         </div>
+      </section>
+      <div className="rp-stats" data-rp-stats="ana">
+        <div>平均日商<b className="num">{yen(avgPerDay)}</b></div>
+        <div>組数<b className="num">{curSlips}組</b></div>
+        <div>組単価<b className="num">{yen(per(curSales, curSlips))}</b></div>
+        <div>来客数<b className="num">{curGuests}名</b></div>
+        <div>客単価<b className="num">{yen(per(curSales, curGuests))}</b></div>
       </div>
+      {unclosedNote && <p className="rp-warn" data-unclosed="ana">{unclosedNote}</p>}
 
       {t4Err && <Message kind="error">{t4Err}</Message>}
 
-      {/* ── E8-6 #1: 4ビュー切替（モック view-tabs 準拠・既存セクションの再配置のみ）── */}
-      <nav className="nox-subnav">
-        {([["summary", "サマリー"], ["sales", "売上"], ["casts", "キャスト"], ["customers", "顧客"]] as const).map(([k, label]) => (
-          <button key={k} className={view === k ? "on" : ""} onClick={() => setView(k)}>{label}</button>
+      {/* ── E8-6 #1: 4ビュー切替 ── */}
+      <nav className="rp-tabs" aria-label="分析の内容">
+        {([["summary", "サマリー"], ["sales", "売上内訳"], ["casts", "キャスト"], ["customers", "顧客"]] as const).map(([k, label]) => (
+          <button key={k} type="button" className="rp-btn" aria-pressed={view === k} data-ana-tab={k} onClick={() => setView(k)}>{label}</button>
         ))}
       </nav>
 
-      {/* ══ ビュー「サマリー」＝日別売上バー＋売上内訳（従来の要約面） ══ */}
+      {/* ══ タブ「サマリー」 ══ */}
       {view === "summary" && (
-      <div className="nox-acols">
-        <div>
-          <section className="nox-panel">
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <h3 style={{ marginRight: "auto" }}>日別売上（締め済み・{period}）</h3>
-              {/* E8-6 #15: 月次レポート CSV（表示中の daily の再形のみ） */}
-              {daily.length > 0 && (
-                <button style={{ ...t.btnGhost, ...t.btnSm }} onClick={exportMonthlyCsv}>CSV 出力</button>
-              )}
+      <div className="rp-stack">
+      <div className="rp-cols">
+        <RpSec title="売上推移" k="trend" note={<span className="rp-btns">
+          {([[false, "日別"], [true, "累計"]] as const).map(([k, label]) => <button key={label} type="button" className="rp-btn" aria-pressed={cumOn === k} onClick={() => { setCumOn(k); setPickDay(null); }}>{label}</button>)}
+          {/* E8-6 #15: 月次レポート CSV（表示中の daily の再形のみ） */}
+          {daily.length > 0 && <button type="button" className="rp-btn" onClick={exportMonthlyCsv}>CSV 出力</button>}
+        </span>}>
+          {daily.length === 0 ? noDaily : (<>
+            <div className="rp-line"><small>単位　万円</small><small>最高日　{peak ? `${md(peak.biz_date)}　${yen(salesOf(peak))}` : "—"}</small></div>
+            <div className={`rp-chart${bars.length > 11 ? " many" : ""}`}>
+              {bars.map((b, i) => {
+                const v = cumOn ? b.cum : b.v, n = Number(b.d.slice(8)), on = i === pickAt, few = bars.length <= 11;
+                return (
+                  <button key={b.d} type="button" aria-label={`${md(b.d)}（${DOW[dowOf(b.d)]}） ${yen(v)}`} aria-pressed={on} title={`${md(b.d)}（${DOW[dowOf(b.d)]}）・${yen(b.v)}・${b.slips}組`} onClick={() => setPickDay(b.d)}>
+                    <i style={{ height: `${(v / barTop) * 100}%` }} />
+                    {(few || on) && <em className="num" style={{ bottom: `${(v / barTop) * 100}%` }}>{man(v)}</em>}
+                    {(few || i === 0 || (n % 5 === 0 && i > 2)) && <small className="num">{n}</small>}
+                  </button>
+                );
+              })}
             </div>
-            {daily.length === 0
-              ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
-              : (
-                <>
-                  <div className="nox-barwrap">
-                    <div className="nox-bars">
-                      {daily.map((r) => {
-                        const v = salesOf(r);
-                        const d = Number(r.biz_date.slice(8));
-                        const dow = dowOf(r.biz_date);
-                        const weekend = dow === 0 || dow === 6;
-                        return (
-                          <div
-                            key={r.biz_date}
-                            className={`nox-bar ${weekend ? "hi" : ""}`}
-                            style={{ height: `${Math.max(4, Math.round((v / barMax) * 100))}%` }}
-                            title={`${r.biz_date}（${DOW[dow]}）・${yen(v)}・${r.slips ?? 0}組`}
-                          >
-                            {(d === 1 || d % 7 === 0 || weekend) && (
-                              <span className="bl num">{d}{weekend ? DOW[dow] : ""}</span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <div className="nox-barfoot">
-                    <span>最高 {peak ? `${yen(salesOf(peak))}（${peak.biz_date.slice(5).replace("-", "/")}）` : "—"}</span>
-                    <span>平均 {yen(avgPerDay)}/日（締め済み {daily.length}日分）</span>
-                  </div>
-                </>
-              )}
-          </section>
-        </div>
-        <div>
-          <section className="nox-panel">
-            <h3>売上内訳（{period}）</h3>
-            {daily.length === 0
-              ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
-              : breakdown.map((x) => (
-                  <div key={x.k} className="nox-srow">
-                    <span>{x.k}</span>
-                    <span className="v num">{yen(x.v)}</span>
-                  </div>
-                ))}
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              {/* ★下書き 12/8（食い違い 304 案 A）: 前「※日報が持つ内訳はドリンク・ボトルのみのため、…」＝日報の drink_sales にボトルは入らない */}
-              ※日報が持つ内訳はドリンク・シャンパンのみのため、それ以外（ボトル・フード等を含む）は「その他」にまとめています。
-            </p>
-          </section>
-          {/* E8-6 #5（mig0096 結線）: kind×fee_kind 生Σ → category-map 純関数で5分類（E8-2 日報と同じ写像）。
-              ★材料は明細（サービス料・丸め前）＝日報売上（丸め後・サ料込）とは一致しない＝注記で明示。 */}
-          <section className="nox-panel">
-            <h3>売上カテゴリ（5分類・{period}{allStores && isOwner ? "・全店舗" : ""}）</h3>
-            {catRows === null && <Loading />}
-            {catRows !== null && catSums.total === 0 && <p style={noneP}>この月の会計済み伝票がありません。</p>}
-            {catRows !== null && catSums.total > 0 && (
-              <>
-                {CATEGORY_ORDER.map((k) => {
-                  const v = catSums.cats[k];
-                  const pct = catSums.total > 0 ? Math.round((v / catSums.total) * 1000) / 10 : 0;
-                  const catMax = Math.max(1, ...CATEGORY_ORDER.map((x) => catSums.cats[x]));
-                  return (
-                    <div key={k} style={{ display: "flex", alignItems: "center", gap: 10, padding: "3px 0", fontSize: 14 }}>
-                      <span style={{ width: 92, flexShrink: 0, color: "var(--sub)" }}>{CATEGORY_LABEL[k]}</span>
-                      <div style={{ flex: 1, height: 8, borderRadius: 4, background: "var(--line2)", overflow: "hidden" }}>
-                        <div style={{ width: `${Math.round((v / catMax) * 100)}%`, height: "100%", background: "var(--gold)" }} />
-                      </div>
-                      <span className="num" style={{ maxWidth: 130, textAlign: "right", flexShrink: 1, minWidth: 0 }}>{/* ★裁定372①（GV-B W-2）: 固定幅をやめ横はみ出し 0 */}{yen(v)}（{pct}%）</span>
-                    </div>
-                  );
-                })}
-                {/* ★便 P173（裁定391）: 売上内訳の 2 分類（レジの小計 2 行・日報の set_ext_nom／products と同じ境目） */}
-                {(() => { const tc = twoClassOf(catSums); return (
-                  <div data-two-class="1" style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8, fontSize: 14 }}>
-                    <span>セット・延長・指名 <b className="num">{yen(tc.upper)}</b></span>
-                    <span>商品 <b className="num">{yen(tc.products)}</b></span>
-                  </div>
-                ); })()}
-                <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-                  ※会計済み伝票の明細合計（サービス料・丸め前）＝締め済み日報の売上とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サービス料・丸め前ではありません）。` : ""}
-                  値引き {yen(catSums.discount)} は別掲（5分類に含めていません）。
-                  指名・その他のうち指名料は 本{yen(catSums.nomFee.hon)}・場内{yen(catSums.nomFee.jonai)}・同伴{yen(catSums.nomFee.dohan)}。
-                </p>
-              </>
+            {picked && (
+              <div className="rp-pad" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 14px" }} aria-live="polite" data-ana-picked={picked.d}>
+                <button type="button" className="rp-btn" aria-label="前の日" disabled={pickAt <= 0} onClick={() => setPickDay(bars[pickAt - 1].d)}>‹</button>
+                <strong className="num">{md(picked.d)}（{DOW[dowOf(picked.d)]}）</strong><span className="num">当日 {yen(picked.v)}・{picked.slips}組</span><span className="num">累計 {yen(picked.cum)}</span>
+                <button type="button" className="rp-btn" aria-label="次の日" style={{ marginLeft: "auto" }} disabled={pickAt >= bars.length - 1} onClick={() => setPickDay(bars[pickAt + 1].d)}>›</button>
+              </div>
             )}
-          </section>
-
-          {/* ★B6-12: 商品売上（明細）＝drink＋champ＋bottle／時間料金（明細）＝time（既存 catSums の再形・5 分類ラベルは不触・KPI 売上とは基準が別） */}
-          <section className="nox-panel">
-            <h3>商品売上（明細）・時間料金（明細）（{period}{allStores && isOwner ? "・全店舗" : ""}）</h3>{/* ★食い違い 305 */}
-            {catRows === null ? <Loading /> : catSums.total === 0 ? (
-              <p style={noneP}>この月の会計済み伝票がありません。</p>
-            ) : (() => {
-              const pt = productTimeOf(catSums);
-              return (
-                <div className="nox-kpis">
-                  <div className="nox-kpi">
-                    <div className="lbl">商品売上（明細）</div>
-                    <div className="val num">{yen(pt.product)}</div>
-                    <div className="sub">ドリンク＋シャンパン＋ボトル</div>
-                  </div>
-                  <div className="nox-kpi">
-                    <div className="lbl">時間料金（明細）</div>
-                    <div className="val num">{yen(pt.time)}</div>
-                    <div className="sub">セット・延長・VIP チャージ</div>
-                  </div>
-                </div>
-              );
-            })()}
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>明細ベース（サ料前・丸め前）。上の売上（決済ベース）とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サ料前・丸め前ではありません）。` : ""}</p>
-          </section>
-
+          </>)}
+        </RpSec>
+        {/* E8-6 #4: 決済構成（材料は payMix のまま） */}
+        <RpSec title="決済構成" k="pay">
+          {payTotal === 0 ? noDaily : payMix.slice(0, 2).map((x) => <RpMeter key={x.k} l={x.k} v={yen(x.v)} pct={pctOf(x.v, payTotal)} />)}
+          <RpLine l="売掛（当月発生）" v={yen(payMix[2].v)} />
+          <RpLine l="その他（当月発生）" v={yen(payMix[3].v)} />
+          <RpLine l="売掛未回収（全期間）" v={yen(arOpen)} tone={arOpen > 0 ? "bad" : undefined} />
+          <p className="rp-note">カードは手数料を引く前の額です。未回収残高は今月の売上に加算しません。</p>
+        </RpSec>
+      </div>
+      <div className="rp-cols">
+        <RpSec title="売上内訳" note="締め済み日報" k="breakdown">
+          {daily.length === 0 ? noDaily : breakdown.map((x) => <RpMeter key={x.k} l={x.k} v={yen(x.v)} pct={pctOf(x.v, curSales)} />)}
+          <div className="rp-pad"><button type="button" className="rp-btn" onClick={() => setView("sales")}>伝票明細を見る ›</button></div>
+        </RpSec>
+        <RpSec title="キャスト別売上" note="按分額 上位3名" k="top3">
+          {salesRanking.length === 0 ? <p className="rp-note">締めた日の按分売上がありません。</p> : salesRanking.slice(0, 3).map((r) => <RpLine key={r.castId} l={`${r.rank}　${r.name}`} v={yen(r.sales)} />)}
+          <div className="rp-pad"><button type="button" className="rp-btn" onClick={() => setView("casts")}>{salesRanking.length > 0 ? `全${salesRanking.length}名を見る ›` : "キャストを見る ›"}</button></div>
+        </RpSec>
+      </div>
+      <RpFold title="前の月・前の年との比べ" k="compare">
+        {/* ★B6-11: 前月（月全体）・前年同月（月全体）との差。人件費率は給与確定の月だけ */}
+        {([["sales", "売上（締め済み）", yen(curSales), "amount"], ["slips", "組数", `${curSlips}組`, "count"], ["per", "組単価", yen(per(curSales, curSlips)), "amount"],
+          ["laborRate", "人件費率（概算・給与確定の月だけ）", laborRate == null ? "—" : `${laborRate}%`, "rate"], ["targetPct", "月間目標の達成率", targetPct === null ? "—" : `${targetPct}%`, "rate"]] as const).map(([k, l, v, kind]) => (
+          <RpLine key={k} l={l} v={v} sub={<>{diffRow(k, kind)}{k === "laborRate" && <span style={{ display: "block" }}>
+            {/* ★下書き 12/8（食い違い 294）: 確定でも売上 ¥0 以下は率が「—」＝その訳を下の行に出す */}
+            {labor.state === "final" ? (curSales > 0 ? `給与確定 ${yen(labor.gross)} ÷ 売上` : `給与確定 ${yen(labor.gross)} ÷ 売上（締め済みの売上が ¥0 のため出せません）`) : labor.state === "draft" ? "給与が未確定" : "給与データなし"}
+          </span>}</>} />
+        ))}
+        <p className="rp-note">どちらも月全体との差です。月の途中は、今月が途中までの数になります。</p>
+      </RpFold>
           {/* ★B4-4（DP-R 監査の欠落解消）: モック nox-analytics-dashboard の「注目ポイント」カード。
               ★自動インサイト生成（analytics #6）は**後送り裁定済み**＝文章を機械で書く部分は作らない。
-                ここに出すのは**既に画面が計算している数字の言い換えだけ**（新しい集計も新しい取得もゼロ）:
-                  ・最も大きい売上カテゴリとその構成比（catSums）
-                  ・指名料の内訳（catSums.nomFee）
-                  ・離反リスクの人数（segs＝顧客サマリの既存区分）
-                いずれも同じ画面の別カードに出ている数字で、**評価や推奨は書かない**
-                （「伸長」「好調」「推奨します」はデータからは出てこない＝モックの文言は借りない）。 */}
-          <section className="nox-panel">
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <h3 style={{ margin: 0 }}>注目ポイント{allStores && isOwner ? "（売上と指名料は全店舗）" : ""}</h3>{/* ★食い違い 305: 離反リスクの人数は選んだ店のまま */}
-            </div>
-            {catRows === null ? <Loading /> : catSums.total === 0 ? (
-              <p style={noneP}>この月の会計済み伝票がありません。</p>
-            ) : (() => {
+                ここに出すのは**既に画面が計算している数字の言い換えだけ**（評価や推奨は書かない）。 */}
+      <RpFold title={`注目ポイント${allStores && isOwner ? "（売上と指名料は全店舗）" : ""}`} k="points">{/* ★食い違い 305: しばらく来ていない人数は選んだ店のまま */}
+            {catRows === null ? <Loading /> : catSums.total === 0 ? noChecks : (() => {
               const top = CATEGORY_ORDER
                 .map((k) => [k, catSums.cats[k]] as const)
                 .sort((x, y) => y[1] - x[1])[0];
               const pct = Math.round((top[1] / catSums.total) * 1000) / 10;
               const nom = catSums.nomFee.hon + catSums.nomFee.jonai + catSums.nomFee.dohan;
-              const risk = segs.filter((g) => g.k.startsWith("離反リスク")).reduce((n, g) => n + g.rows.length, 0);
+              const risk = segs.filter((g) => g.k.startsWith("最終来店から")).reduce((n, g) => n + g.rows.length, 0);
               return (
-                <>
+                <div className="rp-pad">
                   {/* ★便 M5b M-59: 768px 以下は「見出し（＋説明）」の下に値＝名前／金額（いちばん大きく）／構成比の 3 行。広い幅は横並びのまま（.nox-hlrow） */}
                   <div className="nox-listrow nox-hlrow" data-hl="top">
-                    <span className="hd">
-                      いちばん大きい売上
-                      <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>5分類のうち構成比が最大のもの</span>
-                    </span>
+                    <span className="hd">いちばん大きい売上<small style={{ display: "block" }}>5分類のうち構成比が最大のもの</small></span>
                     <span className="val"><b className="nm">{CATEGORY_LABEL[top[0]]}</b><b className="num amt">{yen(top[1])}</b><span className="num pc">{pct}%</span></span>
                   </div>
                   <div className="nox-listrow nox-hlrow" data-hl="nom">
-                    <span className="hd">
-                      指名料の合計
-                      <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>
-                        本 {yen(catSums.nomFee.hon)} ／ 場内 {yen(catSums.nomFee.jonai)} ／ 同伴 {yen(catSums.nomFee.dohan)}
-                      </span>
-                    </span>
+                    <span className="hd">指名料の合計<small style={{ display: "block" }}>本 {yen(catSums.nomFee.hon)} ／ 場内 {yen(catSums.nomFee.jonai)} ／ 同伴 {yen(catSums.nomFee.dohan)}</small></span>
                     <span className="val"><b className="num amt">{yen(nom)}</b></span>
                   </div>
                   <div className="nox-listrow nox-hlrow" data-hl="risk">
-                    <span className="hd">
-                      しばらく来ていないお客様
-                      <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)" }}>30日以上・60日以上の合計（顧客ビューに内訳）</span>
-                    </span>
-                    <span className="val"><b className="num amt" style={risk > 0 ? { color: "var(--bad)" } : undefined}>
-                      {custSummary === null ? "—" : `${risk}名`}
-                    </b>
-                    <button style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => setView("customers")}>顧客を見る</button></span>
+                    <span className="hd">しばらく来ていないお客様<small style={{ display: "block" }}>30日以上・60日以上の合計（顧客のタブに内訳）</small></span>
+                    <span className="val"><b className={`num amt${custSummary !== null && risk > 0 ? " bad" : ""}`}>{custSummary === null ? "—" : `${risk}名`}</b>
+                    <button type="button" className="rp-btn" onClick={() => setView("customers")}>顧客を見る</button></span>
                   </div>
-                  <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0", lineHeight: 1.7 }}>
-                    ここに出しているのは<b>同じ画面の数字の言い換え</b>です。
-                  </p>
-                </>
+                </div>
               );
             })()}
-          </section>
-        </div>
+      </RpFold>
       </div>
       )}
 
-      {/* ══ ビュー「売上」＝売上推移（期間4種）＋決済構成ドーナツ＋決済別実績＋時間帯（準備中） ══ */}
+      {/* ══ タブ「売上内訳」＝伝票明細・指名・カードと売掛・前の月と比べる・時間帯 ══ */}
       {view === "sales" && (
-      <>
-      <section className="nox-panel">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <h3 style={{ marginRight: "auto" }}>売上推移（{period}）</h3>
-          {/* E8-6 #2: 期間4種＝日別／前月重ね／3ヶ月／6ヶ月（daily_reports 直読の範囲・式は salesOf のまま） */}
-          <div className="nox-seg">
-            {([["daily", "日別"], ["overlay", "前月比較"], ["3m", "3ヶ月"], ["6m", "6ヶ月"]] as const).map(([k, label]) => (
-              <button key={k} className={trendMode === k ? "on" : ""} onClick={() => setTrendMode(k)}>{label}</button>
-            ))}
+      <div className="rp-stack">
+      <div className="rp-cols">
+          {/* E8-6 #5（mig0096 結線）: kind×fee_kind 生Σ → category-map 純関数で5分類（E8-2 日報と同じ写像）。
+              ★材料は明細（サービス料・丸め前）＝日報売上（丸め後・サ料込）とは一致しない＝注記で明示。 */}
+          <RpSec title={`伝票明細の構成${allMark}`} note={catRows !== null && catSums.total > 0 ? `合計 ${yen(catSums.total)}` : undefined} k="detail">
+            {catRows === null ? <Loading /> : catSums.total === 0 ? noChecks : (() => {
+              const tc = twoClassOf(catSums), pt = productTimeOf(catSums);
+              return (<>
+                {CATEGORY_ORDER.map((k) => <RpMeter key={k} l={CATEGORY_LABEL[k]} v={yen(catSums.cats[k])} pct={pctOf(catSums.cats[k], catSums.total) ?? 0} />)}
+                <div data-two-class="1">{/* ★便 P173（裁定391）: 売上内訳の 2 分類（レジの小計 2 行・日報の set_ext_nom／products と同じ境目） */}
+                  <RpLine l="セット・延長・指名" v={yen(tc.upper)} />
+                  <RpLine l="商品" v={yen(tc.products)} />
+                </div>
+                <RpLine l="商品売上（明細）" sub="ドリンク＋シャンパン＋ボトル" v={yen(pt.product)} />{/* ★B6-12 */}
+                <RpLine l="時間料金（明細）" sub="セット・延長・VIP チャージ" v={yen(pt.time)} />
+                <RpLine l="値引き" sub="5分類に入れていません" v={yen(catSums.discount)} />
+                <p className="rp-note">会計済み伝票の明細の合計です（サービス料・丸め前）。締め済み日報の売上とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サービス料・丸め前ではありません）。` : ""}</p>
+              </>);
+            })()}
+          </RpSec>
+          <div className="rp-stack">
+          <RpSec title={`指名・その他の内訳${allMark}`} k="nomfee">
+            {catRows === null ? <Loading /> : catSums.total === 0 ? noChecks : (<>
+              <RpLine l="本指名料" v={yen(catSums.nomFee.hon)} />
+              <RpLine l="場内指名料" v={yen(catSums.nomFee.jonai)} />
+              <RpLine l="同伴料" v={yen(catSums.nomFee.dohan)} />
+              <RpLine l="その他（差額）" v={yen(catSums.cats.other - catSums.nomFee.hon - catSums.nomFee.jonai - catSums.nomFee.dohan)} />
+            </>)}
+          </RpSec>
+          {/* E8-6 #9: カード手数料（日報の凍結列）と売掛の発生/回収/残高（receivables/ar_collections 直読） */}
+          <RpSec title="カード決済" k="card">
+            <RpLine l="カード売上" v={yen(cardGross)} />
+            <RpLine l="手数料" sub="各営業日の締めの時点の率" v={yen(cardTax)} />
+            <RpLine l="入金見込み" v={yen(cardGross - cardTax)} />
+          </RpSec>
+          <RpSec title="売掛" k="ar">
+            <RpLine l="当月発生" v={yen(sum(daily, (r) => r.uri))} />
+            <RpLine l="当月回収" v={yen(arCollected)} />
+            <RpLine l="未回収残高（全期間）" v={yen(arOpen)} tone={arOpen > 0 ? "bad" : undefined} />
+            <p className="rp-note">残高は、給与から引いた分を除いた未回収の合計です。</p>
+          </RpSec>
           </div>
-        </div>
-        {trendMode === "daily" && (daily.length === 0
-          ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
-          : (
-            <div className="nox-barwrap">
-              <div className="nox-bars">
-                {daily.map((r) => {
-                  const v = salesOf(r);
-                  const d = Number(r.biz_date.slice(8));
-                  const dow = dowOf(r.biz_date);
-                  const weekend = dow === 0 || dow === 6;
-                  return (
-                    <div key={r.biz_date} className={`nox-bar ${weekend ? "hi" : ""}`}
-                      style={{ height: `${Math.max(4, Math.round((v / barMax) * 100))}%` }}
-                      title={`${r.biz_date}（${DOW[dow]}）・${yen(v)}・${r.slips ?? 0}組`}>
-                      {(d === 1 || d % 7 === 0 || weekend) && <span className="bl num">{d}{weekend ? DOW[dow] : ""}</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        {trendMode === "overlay" && (daily.length === 0
-          ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
-          : (
-            <>
-              {/* 前月重ね＝日番号で対応付けた2本組バー（当月=金・前月=muted）。高さは両月共通の最大値基準 */}
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 150, overflowX: "auto", padding: "4px 2px" }}>
-                {daily.map((r) => {
+      </div>
+      {/* E8-6 #2: 前月比較／3ヶ月／6ヶ月（日別はサマリーの売上推移） */}
+      <RpSec title="前の月と比べる" k="months" note={<span className="rp-btns">
+        {([["overlay", "前月比較"], ["3m", "3ヶ月"], ["6m", "6ヶ月"]] as const).map(([k, label]) => (
+          <button key={k} type="button" className="rp-btn" aria-pressed={trendMode === k} onClick={() => setTrendMode(k)}>{label}</button>
+        ))}
+      </span>}>
+        {trendMode === "overlay" && (daily.length === 0 ? noDaily : (<>
+              {/* 前月重ね＝日番号で対応付けた2本組の棒（当月=青・前月=灰）。高さは両月共通の最大値基準 */}
+              <div className="rp-chart">
+                {daily.map((r, i) => {
                   const d = Number(r.biz_date.slice(8));
                   const pv = prevDaily.find((p) => Number(p.biz_date.slice(8)) === d);
-                  const v = salesOf(r);
-                  const p = pv ? salesOf(pv) : 0;
+                  const v = salesOf(r), p = pv ? salesOf(pv) : 0;
                   return (
-                    <div key={r.biz_date} style={{ display: "flex", alignItems: "flex-end", gap: 1, flexShrink: 0 }}
-                      title={`${d}日 当月 ${yen(v)} ／ 前月 ${pv ? yen(p) : "—"}`}>
-                      <div style={{ width: 7, borderRadius: "2px 2px 0 0", background: "var(--line2)", height: Math.max(2, Math.round((p / overlayMax) * 140)) }} />
-                      <div style={{ width: 7, borderRadius: "2px 2px 0 0", background: "var(--gold)", height: Math.max(2, Math.round((v / overlayMax) * 140)) }} />
-                    </div>
+                    <span key={r.biz_date} title={`${d}日 当月 ${yen(v)} ／ 前月 ${pv ? yen(p) : "—"}`}>
+                      <i className="old" style={{ height: `${(p / overlayMax) * 100}%`, right: "52%" }} /><i style={{ height: `${(v / overlayMax) * 100}%`, left: "52%" }} />
+                      {(daily.length <= 11 || i === 0 || (d % 5 === 0 && i > 2)) && <small className="num">{d}</small>}
+                    </span>
                   );
                 })}
               </div>
-              <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>
-                金＝当月・グレー＝前月の同じ日付（前月に締めが無い日は前月側 0）。
-              </p>
-            </>
-          ))}
+              <p className="rp-note">青＝当月・グレー＝前月の同じ日付（前月に締めが無い日は棒なし）。</p>
+        </>))}
         {(trendMode === "3m" || trendMode === "6m") && (
           trendMonths.every((m) => m.days === 0)
-            ? <p style={noneP}>この期間の締め済み日報がありません。</p>
-            : (
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 18, height: 160, padding: "4px 2px" }}>
-                {trendMonths.map((m) => (
-                  <div key={m.month} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
-                    title={`${m.month}・${yen(m.sales)}・締め済み ${m.days}日分`}>
-                    <span className="num" style={{ fontSize: 14 }}>{yen(m.sales)}</span>
-                    <div style={{ width: 42, borderRadius: "3px 3px 0 0", background: m.month === period ? "var(--gold)" : "var(--line2)", height: Math.max(3, Math.round((m.sales / trendMonthMax) * 118)) }} />
-                    <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{m.month.slice(2).replace("-", "/")}</span>
-                  </div>
-                ))}
-              </div>
-            )
+            ? <p className="rp-note">この期間の締め済み日報がありません。</p>
+            : trendMonths.map((m) => <RpMeter key={m.month} l={<>{Number(m.month.slice(0, 4))}年{monthLbl(m.month)} <small>締め済み {m.days}日</small></>} v={yen(m.sales)} pct={null} bar={(m.sales / trendMonthMax) * 100} />)
         )}
-      </section>
+      </RpSec>
 
-      <div className="nox-acols">
-        <div>
-          {/* E8-6 #4: 決済構成＝ドーナツ＋構成比%（E8-2 日報ドーナツと同じ SVG stroke-dasharray 手法・材料は payMix のまま） */}
-          <section className="nox-panel">
-            <h3>決済構成（{period}）</h3>
-            {payTotal === 0
-              ? <p style={noneP}>{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>
-              : (
-                <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
-                  <svg width="110" height="110" viewBox="0 0 42 42" role="img" aria-label="決済構成">
-                    <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--card2)" strokeWidth="6" />
-                    {(() => {
-                      let acc = 0;
-                      return payMix.filter((x) => x.v > 0).map((x) => {
-                        const pct = (x.v / payTotal) * 100;
-                        const el = (
-                          <circle key={x.k} cx="21" cy="21" r="15.9155" fill="none" stroke={x.color} strokeWidth="6"
-                            strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={String(25 - acc)} />
-                        );
-                        acc += pct;
-                        return el;
-                      });
-                    })()}
-                  </svg>
-                  <div style={{ flex: 1, minWidth: "min(200px, 100%)" }}>
-                    {payMix.map((x) => (
-                      <div key={x.k} className="nox-srow">
-                        <span><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: x.color, marginRight: 6 }} />{x.k}</span>
-                        <span className="v num">{yen(x.v)}{payTotal > 0 ? `（${Math.round((x.v / payTotal) * 1000) / 10}%）` : ""}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              ※締め済み日報の集計。カードは手数料前のグロス、売掛は当月発生分です。
-            </p>
-          </section>
-        </div>
-        <div>
-          {/* E8-6 #9: 決済別実績＝カード手数料（日報の凍結列）と売掛の発生/回収/残高（receivables/ar_collections 直読） */}
-          <section className="nox-panel">
-            <h3>決済別実績（{period}）</h3>
-            <div className="nox-srow"><span>カード グロス</span><span className="v num">{yen(cardGross)}</span></div>
-            <div className="nox-srow"><span>カード手数料（締め時レート）</span><span className="v num">{yen(cardTax)}</span></div>
-            <div className="nox-srow"><span>カード入金見込み（ネット）</span><span className="v num">{yen(cardGross - cardTax)}</span></div>
-            <div className="nox-srow"><span>売掛 当月発生</span><span className="v num">{yen(sum(daily, (r) => r.uri))}</span></div>
-            <div className="nox-srow"><span>売掛 当月回収</span><span className="v num">{yen(arCollected)}</span></div>
-            <div className="nox-srow"><span>売掛 未回収残高（全期間）</span><span className="v num">{yen(arOpen)}</span></div>
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              ※手数料は各営業日の締めの時点の率で計算した合計。回収は入金記録（当月）・残高は給与天引き分を除いた未回収の合計です。
-            </p>
-          </section>
-        </div>
-      </div>
-
-      {/* E8-6 #8（mig0096 結線）: 時間帯別売上バー（JST 時計時刻・月内Σ・非ゼロ時間のみ） */}
-      <section className="nox-panel">
-        <h3>時間帯別売上（{period}{allStores && isOwner ? "・全店舗" : ""}）</h3>
-        {hourly === null && <Loading />}
-        {hourly !== null && hourBars.length === 0 && <p style={noneP}>この月の会計済み伝票がありません。</p>}
-        {hourly !== null && hourBars.length > 0 && (
-          <>
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 130, overflowX: "auto", padding: "4px 2px" }}>
+      {/* E8-6 #8（mig0096 結線）: 時間帯別売上（JST 時計時刻・月内Σ・非ゼロ時間のみ） */}
+      <RpSec title={`時間帯別売上${allMark}`} k="hourly">
+        {hourly === null ? <Loading /> : hourBars.length === 0 ? noChecks : (<>
+            <div className="rp-chart">
               {hourBars.map((h) => (
-                <div key={h.hour} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}
-                  title={`${h.hour}時台・${yen(h.sales)}・${h.checks}組`}>
-                  <div style={{ width: 26, borderRadius: "3px 3px 0 0", background: "var(--gold)", height: Math.max(3, Math.round((h.sales / hourMax) * 100)) }} />
-                  <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{h.hour}時</span>
-                </div>
+                <span key={h.hour} title={`${h.hour}時台・${yen(h.sales)}・${h.checks}組`}><i style={{ height: `${(h.sales / hourMax) * 100}%` }} /><small className="num">{h.hour}時</small></span>
               ))}
             </div>
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>
-              ※開卓時刻（時計時刻）ベースの卓合計（サ料込・丸め後）。
-              平均滞在 {avgStay === null ? "—" : `${avgStay}分`}（会計済み {stayCnt}組）。
-            </p>
-          </>
-        )}
-      </section>
+            <p className="rp-note">開卓時刻ごとの卓合計です（サ料込・丸め後）。平均滞在 {avgStay === null ? "—" : `${avgStay}分`}（会計済み {stayCnt}組）。</p>
+        </>)}
+      </RpSec>
 
-      {/* E8-6 #7（mig0096 結線）: 曜日×時間帯ヒートマップ＝7×24 の 168 グリッド client 展開 */}
-      <section className="nox-panel">
-        {/* ★DP2 T5（裁定 DP0-2）: 内部用語「ヒートマップ」を製品文言へ。
-            表そのもの（7×24 の色濃淡）は不変＝見出しの語彙だけを変える。 */}
-        <h3>曜日別・時間帯別の売上（{period}{allStores && isOwner ? "・全店舗" : ""}）</h3>
-        {hourly === null && <Loading />}
-        {hourly !== null && heat.size === 0 && <p style={noneP}>この月の会計済み伝票がありません。</p>}
-        {hourly !== null && heat.size > 0 && (
-          <>
-            <div style={{ overflowX: "auto" }}>
+      {/* E8-6 #7（mig0096 結線）: 曜日×時間帯＝7×24 の 168 グリッド client 展開 */}
+      <RpFold title={`曜日別・時間帯別の売上${allMark}`} k="heat">{/* ★DP2 T5（裁定 DP0-2）: 内部用語「ヒートマップ」を製品文言へ */}
+        {hourly === null ? <Loading /> : heat.size === 0 ? noChecks : (<>
+            <div className="rp-pad" style={{ overflowX: "auto" }}>
               <div style={{ display: "grid", gridTemplateColumns: "26px repeat(24, 22px)", gap: 2, alignItems: "center" }}>
                 <span />
-                {Array.from({ length: 24 }, (_, h) => (
-                  <span key={h} className="num" style={{ fontSize: 14, color: "var(--sub)", textAlign: "center" }}>{h}</span>
+                {Array.from({ length: 24 }, (_, i) => i + cutHour).map((h) => (
+                  <small key={h} className="num" style={{ textAlign: "center" }}>{h}</small>
                 ))}
                 {DOW.map((label, d) => (
                   <Fragment key={`r${d}`}>{/* ★#81: map 直下の Fragment に key（曜日行） */}
-                    <span key={`l${d}`} style={{ fontSize: 14, color: d === 0 ? "var(--bad)" : d === 6 ? "var(--champ)" : "var(--sub)" }}>{label}</span>
-                    {Array.from({ length: 24 }, (_, h) => {
-                      const v = heat.get(`${d}-${h}`) ?? 0;
+                    <small key={`l${d}`}>{label}</small>
+                    {Array.from({ length: 24 }, (_, i) => i + cutHour).map((h) => {
+                      const v = heat.get(`${d}-${h % 24}`) ?? 0;
                       const alpha = v > 0 ? 0.15 + 0.85 * (v / heatMax) : 0;
                       return (
                         <div key={`${d}-${h}`}
                           title={v > 0 ? `${label}曜 ${h}時台・${yen(v)}` : undefined}
-                          style={{ width: 22, height: 18, borderRadius: 3,
-                            background: v > 0 ? `rgba(201, 162, 74, ${alpha})` : "var(--card2)",
-                            border: "1px solid var(--line)" }} />
+                          style={{ width: 22, height: 22, borderRadius: 3,
+                            background: v > 0 ? `rgba(76, 147, 255, ${alpha})` : "var(--card2)",
+                            border: "1px solid var(--rp-line)" }} />
                       );
                     })}
                   </Fragment>
                 ))}
               </div>
             </div>
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              ※濃いほど売上が大きい時間帯（開卓時刻ベース・曜日は営業日の曜日＝深夜帯は前営業日側）。
-            </p>
-          </>
-        )}
-      </section>
-      </>
+            <p className="rp-note">濃いほど売上が大きい時間帯です（開卓時刻・曜日は営業日の曜日＝深夜帯は前営業日側）。</p>
+        </>)}
+      </RpFold>
+      </div>
       )}
 
-      {/* ══ ビュー「キャスト」＝売上貢献（列拡張）＋指名件数＋キャスト詳細＋主要客リスト ══ */}
+      {/* ══ タブ「キャスト」＝表 1 つ（★M-182: 行を押して主要客・見出しと上のボタンで並べ替え・検索欄で絞り込み） ══ */}
       {view === "casts" && (
-      <>
-      {/* ★B6-12: 小 KPI 3 枚（既存 .nox-kpis・差分行なし・色は既存 KPI と同じ）。指名（店合計）は RPC の 3 値そのまま（B6-5＝ランキング行を足さない）。 */}
-      <div className="nox-kpis">
-        <div className="nox-kpi">
-          <div className="lbl">指名（店合計）</div>
-          <div className="val num" style={{ fontSize: 16 }}>{nomStore ? `本${nomStore.hon}・場内${nomStore.jonai}・同伴${nomStore.dohan}` : "—"}</div>
-          <div className="sub">会計済み伝票の指名種別（店合計・{period}）</div>
-        </div>
-        <div className="nox-kpi">
-          <div className="lbl">集中度（上位 3 名）</div>
-          <div className="val num">{top3Share === null ? "—" : `${top3Share}%`}</div>
-          <div className="sub">按分売上の構成 % 上位 3 名の合計</div>
-        </div>
-        <div className="nox-kpi">
-          <div className="lbl">出勤実績</div>
-          <div className="val num">{attStat === null ? "—" : <>{attStat.days}<small>人日（{attStat.casts}名）</small></>}</div>
-          <div className="sub">出勤・同伴・遅刻の記録日数（{period}）</div>
-        </div>
-      </div>
-      <section className="nox-panel">
-        <div className="nox-rank-head" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }} data-rank-head="1">{/* ★M-113（2026-11-06・便 F）: 375 幅は CSV 出力を見出しの下に右寄せ 1 行（globals.css） */}
-          <h3 style={{ marginRight: "auto" }}>売上貢献ランキング（{period}・按分ベース）</h3>
+      <div className="rp-stack">
+      <section className="rp-sec" data-cast-a="1">
+        <h2 data-rank-head="1">キャスト別売上<small>按分額・{castRows.length}名</small></h2>
+        <div className="rp-pad" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          {sortKeys.map(([k, l]) => <button key={k} type="button" className="rp-btn" aria-pressed={castSort.key === k && castSort.dir === "desc"} data-cast-order={k} onClick={() => setCastSort({ key: k, dir: "desc" })}>{l}</button>)}
+          <input type="search" value={castQ} onChange={(e) => setCastQ(e.target.value)} placeholder="キャストを絞り込む（名前）" aria-label="キャストを絞り込む" data-cast-filter="1"
+            style={{ ...t.input, flex: "1 1 200px", minWidth: 0, minHeight: 44, fontSize: 16 }} />
           {/* E8-6 #15: ランキング CSV */}
-          {salesRanking.length > 0 && (
-            <button className="csv" style={{ ...t.btnGhost, ...t.btnSm }} onClick={exportRankingCsv}>CSV 出力</button>
-          )}
+          {salesRankingAll.length > 0 && <button type="button" className="csv rp-btn" onClick={exportRankingCsv}>CSV 出力</button>}
         </div>
-        {salesRanking.length === 0 && <p style={noneP}>該当なし（対象月に帰属売上のある伝票がありません）</p>}
-        {/* E8-6 #10: 構成%（分母＝按分売上の総和）と報酬率（確定給与 gross ÷ 按分売上・確定月のみ）を追加。
-            ★粗利（原価突合）とリピート率（月またぎの伝票走査）は集計経路が無いため保留（根拠列: product_costs / checks.customer_id）。 */}
-        {salesRanking.map((r, i) => {
-          const share = salesRankTotal > 0 ? Math.round((r.sales / salesRankTotal) * 1000) / 10 : null;
-          const rate = castLaborRatePct(labor.state, castGross, r.castId, r.sales); // ★B6-4: 純関数（旧 g!==undefined∧sales>0 と同条件）
-          return (
-            <div key={r.castId} className="nox-rk2" data-rank-row="1">{/* ★M-113（M-109 の型）: 375 幅は 1 行目 順位・写真・名前（nowrap）・右端に金額／2 行目 本・場内・同伴／3 行目 構成・報酬率（globals.css） */}
-              <span className={`nox-medal ${i === 0 ? "g1" : i === 1 ? "g2" : i === 2 ? "g3" : "gx"}`}>{i + 1}</span>
-              <CastAvatar name={r.name} url={photoUrls.get(r.castId)} variant="flat" />
-              <span className="nm">{r.name}</span>
-              <span className="cnt num">本{r.hon}・場内{r.jonai}・同伴{r.dohan}</span>
-              <span className="cnt2 num">{share !== null ? `構成${share}%` : ""}{share !== null && rate !== null ? "・" : ""}{rate !== null ? `報酬率${rate}%` : ""}</span>
-              <span className="amt num">{yen(r.sales)}</span>
-            </div>
-          );
-        })}
-        <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>
-          {/* ★下書き 12/8（食い違い 290）: 前「※卓合計（サ料込・丸め後）を在席指名の重みで按分した金額ベース。」＝手数料の除外と等分の設定が抜けていた */}
-          ※卓合計（サ料込・丸め後・お客様負担の手数料を除く）を在席指名の重みで按分した金額ベース（店の設定が「指名した全員で等分」なら本指名・場内の人で等分）。構成%は按分売上内の割合。
-          報酬率＝確定給与（源泉前）÷ 按分売上で、給与確定月のみ表示します。
-        </p>
-        {salesSubtotal && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="contrib">{SALES_DUE_NOTE}</p>}{/* ★287 */}
-      </section>
-
-      <section className="nox-panel">
-        <h3>キャストランキング（{period}・{RANK_AXIS_LABEL[rankAxis]}）</h3>
-        {/* ★裁定346: 軸の切替＝指名数（get_cast_ranking）／売上（按分後＝給与の collect と同じ純関数）。期間・対象（自店のアクティブ cast）・並び口は既存のまま */}
-        <div style={{ marginBottom: 8 }}>
-          <SegSelect value={rankAxis} onChange={(v) => setRankAxis(v as RankAxis)} options={[["nom", RANK_AXIS_LABEL.nom], ["sales", RANK_AXIS_LABEL.sales]] as const} />
-        </div>
-        {rankAxis === "nom" && ranking.length === 0 && <p style={noneP}>該当なし（アクティブなキャストがいません）</p>}
-        {rankAxis === "sales" && salesRanking.length === 0 && <p style={noneP}>該当なし（按分売上のある伝票がありません）</p>}
-        {rankAxis === "nom" && ranking.length > 0 && (
-          <div className="nox-tablewrap plain">{/* ★M1 第 2 レーン（裁定251・2026-09-18）: 横スクロール容器 */}
-          <table className="nox-table">
-            <thead>
-              <tr>
-                <th>順位</th>
-                <th>名前</th>
-                <th className="num">本指名</th>
-                <th className="num">場内</th>
-                <th className="num">同伴</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ranking.map((r) => (
-                <tr key={r.cast_id}>
-                  <td><span className={`nox-medal ${r.rank === 1 ? "g1" : r.rank === 2 ? "g2" : r.rank === 3 ? "g3" : "gx"}`}>{r.rank}</span></td>
-                  <td>{r.cast_name}</td>
-                  <td className="num">{r.hon_count}</td>
-                  <td className="num">{r.jonai_count}</td>
-                  <td className="num">{r.dohan_count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-        {rankAxis === "sales" && salesRanking.length > 0 && (
-          <div className="nox-tablewrap plain" data-rank-axis="sales">
-          <table className="nox-table">
-            <thead>
-              <tr>
-                <th>順位</th>
-                <th>名前</th>
-                <th className="num">売上（按分）</th>
-                <th className="num">本指名</th>
-                <th className="num">場内</th>
-                <th className="num">同伴</th>
-              </tr>
-            </thead>
-            <tbody>
-              {salesRanking.map((r) => (
-                <tr key={r.castId}>
-                  <td><span className={`nox-medal ${r.rank === 1 ? "g1" : r.rank === 2 ? "g2" : r.rank === 3 ? "g3" : "gx"}`}>{r.rank}</span></td>
-                  <td>{r.name}</td>
-                  <td className="num">¥{r.sales.toLocaleString()}</td>
-                  <td className="num">{r.hon}</td>
-                  <td className="num">{r.jonai}</td>
-                  <td className="num">{r.dohan}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-        <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>
-          {rankAxis === "nom"
-            ? "※伝票単位の指名回数（金額とは別軸＝売上貢献の件数と一致しないことがあります）。"
-            : salesSubtotal ? SALES_AXIS_NOTE_SUBTOTAL_STORE /* ★287: 小計の店では「給与と同じ」と言わない */
-            : "※売上は給与と同じ按分後の額（卓合計を在席指名の重みで按分）。キャストのマイページには他人の金額は出ません。"}
-        </p>
-      </section>
-
-      <section className="nox-panel" data-cast-a="1">{/* ★M-182（2026-11-12 Agoora＝案 A）: キャスト別の表の行を押して選ぶ（名前のボタンの縦並びはやめる）・見出しで並べ替え・検索欄は表の絞り込み・PC は表の右に主要客リスト（送っても右は留まる）・タブレットと 375 は押した行の真下 */}
-        <h3>主要客リスト（{period}・キャスト別指名客）</h3>
-        <input type="search" value={castQ} onChange={(e) => setCastQ(e.target.value)} placeholder="キャストを絞り込む（名前）" aria-label="キャストを絞り込む" data-cast-filter="1"
-          style={{ ...t.input, width: "100%", maxWidth: 360, margin: "4px 0 10px" }} />
         <div className="nox-ana-a">
           <div className="nox-ana-a-main" style={{ minWidth: 0 }}>
             <div className="nox-tablewrap plain">
-            <table className="nox-table nox-ana-casttable" data-cast-table="1">
+            <table className="rp-table cast nox-ana-casttable" data-cast-table="1">
               <thead><tr>
-                <th className={""} aria-sort={castSort.key === "name" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="name" onClick={() => setCastSort((cs) => ({ key: "name", dir: cs.key === "name" && cs.dir === "desc" ? "asc" : "desc" }))}>キャスト{castSort.key === "name" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
-                <th className={"num"} aria-sort={castSort.key === "sales" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="sales" onClick={() => setCastSort((cs) => ({ key: "sales", dir: cs.key === "sales" && cs.dir === "desc" ? "asc" : "desc" }))}>売上（按分）{castSort.key === "sales" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
-                <th className={"num"} aria-sort={castSort.key === "share" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="share" onClick={() => setCastSort((cs) => ({ key: "share", dir: cs.key === "share" && cs.dir === "desc" ? "asc" : "desc" }))}>構成{castSort.key === "share" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
-                <th className={"num"} aria-sort={castSort.key === "pay" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="pay" onClick={() => setCastSort((cs) => ({ key: "pay", dir: cs.key === "pay" && cs.dir === "desc" ? "asc" : "desc" }))}>報酬{castSort.key === "pay" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
-                <th className={"num"} aria-sort={castSort.key === "rate" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="rate" onClick={() => setCastSort((cs) => ({ key: "rate", dir: cs.key === "rate" && cs.dir === "desc" ? "asc" : "desc" }))}>報酬率{castSort.key === "rate" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
-                <th className={"num"} aria-sort={castSort.key === "hon" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="hon" onClick={() => setCastSort((cs) => ({ key: "hon", dir: cs.key === "hon" && cs.dir === "desc" ? "asc" : "desc" }))}>本指名{castSort.key === "hon" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
-                <th className={"num"} aria-sort={castSort.key === "jonai" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="jonai" onClick={() => setCastSort((cs) => ({ key: "jonai", dir: cs.key === "jonai" && cs.dir === "desc" ? "asc" : "desc" }))}>場内{castSort.key === "jonai" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
-                <th className={"num"} aria-sort={castSort.key === "dohan" ? (castSort.dir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="nox-sortbtn" data-cast-sort="dohan" onClick={() => setCastSort((cs) => ({ key: "dohan", dir: cs.key === "dohan" && cs.dir === "desc" ? "asc" : "desc" }))}>同伴{castSort.key === "dohan" ? (castSort.dir === "desc" ? " ▼" : " ▲") : ""}</button></th>
+                {sortTh("name", "キャスト", "")}{sortTh("sales", "売上", "num")}{sortTh("share", "構成比", "num share")}{sortTh("pay", "報酬", "num rp-pay")}{sortTh("rate", "報酬率", "num rp-pay")}{sortTh("hon", "本指名", "num")}{sortTh("jonai", "場内", "num")}{sortTh("dohan", "同伴", "num")}
               </tr></thead>
               <tbody>
-                {castRows.map((r) => (
+                {castRows.map((r, i) => (
                   <Fragment key={r.castId}>
                     <tr className={castSel === r.castId ? "sel" : undefined} data-cast-row={r.castId} onClick={() => setCastSel(castSel === r.castId ? "" : r.castId)} style={{ cursor: "pointer" }} aria-selected={castSel === r.castId}>
-                      <td>{r.name}</td>
+                      <td><span className="rp-who"><span className="num" style={{ marginRight: 8 }}>{i + 1}</span><span className="rp-ava"><CastAvatar name={r.name} url={photoUrls.get(r.castId)} variant="flat" /></span><button type="button" className="rp-name" aria-expanded={castSel === r.castId}>{r.name}</button></span></td>
                       <td className="num">{yen(r.sales)}</td>
-                      <td className="num">{r.share === null ? "—" : `${r.share}%`}</td>
-                      <td className="num">{r.pay === null ? "—" : yen(r.pay)}</td>
-                      <td className="num">{r.rate === null ? "—" : `${r.rate}%`}</td>
+                      <td className="num share">{r.share === null ? "—" : `${r.share}%`}</td>
+                      <td className="num rp-pay">{r.pay === null ? "—" : yen(r.pay)}</td>
+                      <td className="num rp-pay">{r.rate === null ? "—" : `${r.rate}%`}</td>
                       <td className="num">{r.hon}</td>
                       <td className="num">{r.jonai}</td>
                       <td className="num">{r.dohan}</td>
                     </tr>
-                    {castSel === r.castId && <tr className="nox-ana-inline" data-cast-inline="1"><td colSpan={8}>{castDetail}</td></tr>}
+                    {castSel === r.castId && <tr className="nox-ana-inline" data-cast-inline="1"><td colSpan={8} style={{ whiteSpace: "normal", textAlign: "left" }}>
+                      <p className="rp-note rp-payline" style={{ padding: "0 0 8px" }}>構成比 {r.share === null ? "—" : `${r.share}%`}・報酬 {r.pay === null ? "—" : yen(r.pay)}・報酬率 {r.rate === null ? "—" : `${r.rate}%`}</p>
+                      {castDetail}</td></tr>}
                   </Fragment>
                 ))}
               </tbody>
             </table>
             </div>
-            {castRows.length === 0 && <p style={noneP}>{castQ ? "該当するキャストがいません。" : "在籍のキャストがいません。"}</p>}
-            <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }}>見出しを押すと並べ替え（もう一度で逆順）。報酬＝確定した給与の総支給（未確定の月は「—」）・報酬率＝報酬 ÷ 売上（按分）。</p>
-            {salesSubtotal && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="casts">{SALES_DUE_NOTE}</p>}{/* ★287 */}
+            {castRows.length === 0 && <p className="rp-note">{castQ ? "該当するキャストがいません。" : "在籍のキャストがいません。"}</p>}
+            {salesSubtotal && <p className="rp-note" data-sales-due-note="casts">{SALES_DUE_NOTE}</p>}{/* ★287 */}
           </div>
-          <aside className="nox-ana-side" data-cast-side="1">{castSel ? castDetail : <p style={noneP}>表の行を押すと、そのキャストがこの月に指名された客の一覧を表示します。</p>}</aside>
+          <aside className="nox-ana-side" data-cast-side="1">{castSel ? <>{castRows.filter((r) => r.castId === castSel).map((r) => <p key={r.castId} className="rp-note" style={{ padding: "0 0 8px" }}><b>{r.name}</b>　報酬 {r.pay === null ? "—" : yen(r.pay)}・報酬率 {r.rate === null ? "—" : `${r.rate}%`}</p>)}{castDetail}</> : <p style={noneP}>表の行を押すと、そのキャストがこの月に指名された客の一覧を表示します。</p>}</aside>
         </div>
+        {unclosed !== null && unclosed.length > 0 && <p className="rp-note" data-cast-csv-note="1">CSV には、まだ締めていない日（{unclosed.length}日）の会計済みの分も入ります。</p>}
       </section>
-      </>
+      {/* ★B6-12 ★便 6 決め 1・2: 指名（店合計）＝締めた日のキャスト別の合計（前は get_store_nom_counts＝伝票の種別） */}
+      <RpSec title="店の合計" note="締めた日の分" k="caststats">
+        <RpLine l="指名（店合計）" sub="名簿の1人を1本" v={err ? "—" : `本${nomStore.hon}・場内${nomStore.jonai}・同伴${nomStore.dohan}`} />
+        <RpLine l="集中度（上位 3 名）" sub="按分売上の構成 % 上位 3 名の合計" v={top3Share === null ? "—" : `${top3Share}%`} />
+        <RpLine l="出勤実績" sub="出勤・同伴・遅刻の記録日数" v={attStat === null ? "—" : `${attStat.days}人日（${attStat.casts}名）`} />
+      </RpSec>
+      <RpFold title="キャスト別売上の数え方" k="casthow">
+          {/* ★下書き 12/8（食い違い 290）: 前「※卓合計（サ料込・丸め後）を在席指名の重みで按分した金額ベース。」＝手数料の除外と等分の設定が抜けていた */}
+          <p className="rp-note">※卓合計（サ料込・丸め後・お客様負担の手数料を除く）を在席指名の重みで按分した金額ベース（店の設定が「指名した全員で等分」なら本指名・場内の人で等分）。構成比は、締めた日の按分額の合計に対する割合です。</p>
+          <p className="rp-note">{salesSubtotal ? SALES_AXIS_NOTE_SUBTOTAL_STORE /* ★287: 小計の店では「給与と同じ」と言わない */
+            : "※売上は給与と同じ按分後の額（卓合計を在席指名の重みで按分）。キャストのマイページには他人の金額は出ません。"}</p>
+          <p className="rp-note">見出しを押すと並べ替え（もう一度で逆順）。報酬＝確定した給与の総支給（未確定の月は「—」）・報酬率＝報酬 ÷ 売上（按分）。</p>
+      </RpFold>
+      </div>
       )}
 
-      {/* ══ ビュー「顧客」＝セグメント4分類（/customers と同じ判定）＋リテンション（準備中） ══ */}
+      {/* ══ タブ「顧客」 ══ */}
       {view === "customers" && (
-      <>
-      <section className="nox-panel">
-        {/* ★DP2 T5（裁定 DP0-2）: 内部用語「セグメント」を製品文言へ。
-            配下のラベル（新規／リピート／離反リスク 中・高）は元から和文＝不触。 */}
-        <h3>客層の内訳</h3>
+      <div className="rp-stack">
+      <div className="rp-cols">
+      <RpSec title="顧客台帳の内訳" k="segs">
         {custSummaryErr && <Message kind="error">{custSummaryErr}</Message>}
         {custSummary === null && !custSummaryErr && <Loading />}
-        {custSummary !== null && !custSummaryErr && (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
-              {segs.map((s) => (
-                <div key={s.k} style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px" }}>
-                  <div style={{ fontSize: 14, color: "var(--sub)" }}>{s.k}</div>
-                  <div className="num" style={{ fontSize: 18, fontWeight: 700 }}>{s.rows.length}<small style={{ fontSize: 14 }}>人</small></div>
-                  <div className="num" style={{ fontSize: 14, color: "var(--v2-muted)" }}>
-                    累計 {yen(s.rows.reduce((a, r) => a + (r.total_spend ?? 0), 0))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              ※判定は顧客一覧と同じ（新規＝来店1回以下・離反リスク＝最終来店からの経過日数）。
-              個別の対応は <Link href="/customers" className="nox-link">顧客管理</Link> から。
-            </p>
-          </>
-        )}
-      </section>
-      {/* E8-6 #13（mig0096 結線）: コホートリテンション表＝直近6ヶ月の初来店月×経過月。
-          初来店月は全履歴で確定（窓外に履歴のある客は新規に数えない＝段53(9) 実測） */}
-      <section className="nox-panel">
-        {/* ★DP2 T5（裁定 DP0-2）: 内部用語「リテンション」を製品文言へ。
-            括弧内は元から和文の言い換えだったので、見出し語をその言い換えに寄せる。 */}
-        <h3>初来店の月ごとの再来店（直近6ヶ月{allStores && isOwner ? "・全店舗" : ""}）</h3>
+        {custSummary !== null && !custSummaryErr && (<>
+          {segs.map((s) => <RpLine key={s.k} l={s.k} sub={`累計 ${yen(s.rows.reduce((a, r) => a + (r.total_spend ?? 0), 0))}`} v={`${s.rows.length}人`} />)}
+          {/* ★便 6（12/22 の顧客の箱 7）: 顧客一覧の「新規」とは分け方が違う（前の注「判定は顧客一覧と同じ」は違っていた） */}
+          <p className="rp-note" data-seg-note="1">1人は1つの行だけに入ります。30日以上来ていない人は、来店1回でも下の2行に入れます。顧客一覧の「新規」は最終来店が何日前でも数えるため、人数が違います。個別の対応は <Link href="/customers" className="nox-link">顧客管理</Link> から。</p>
+        </>)}
+      </RpSec>
+      {/* E8-6 #13（mig0096 結線）: 初来店月×経過月。初来店月は全履歴で確定（窓外に履歴のある客は新規に数えない＝段53(9) 実測） */}
+      <RpSec title={`初回来店の翌月に再来店${allMark}`} k="cohort">
+        {cohort === null ? <Loading /> : (<>
+          <RpLine l={`${monthLbl(prevM)}初来店の${cohPrev?.base ?? 0}人`} sub={period === thisMonth ? `${monthLbl(period)}は途中です` : undefined} v={cohPrev && cohPrev.base > 0 ? `${cohPrev.cells[1]}人（${Math.round((cohPrev.cells[1] / cohPrev.base) * 100)}%）` : "—"} />
+          <RpLine l={`${monthLbl(period)}初来店の${cohCur?.base ?? 0}人`} v={period >= thisMonth ? "翌月未到来" : "翌月の画面で出ます"} />
+          <p className="rp-note">顧客が紐づいた会計済みの伝票だけが対象です。月報のリピート率は来客の数で出すため、この人数とは合いません。</p>
+        </>)}
+      </RpSec>
+      </div>
+      <RpFold title={`初来店の月ごとの再来店（直近6ヶ月${allMark}）`} k="cohort6">{/* ★DP2 T5（裁定 DP0-2）: 内部用語「リテンション」を製品文言へ */}
         {cohort === null && <Loading />}
         {cohort !== null && cohortTable.length === 0 && (
-          <p style={noneP}>この期間に初来店した客がいません（顧客が紐付いた会計済み伝票が対象）。</p>
+          <p className="rp-note">この期間に初来店した客がいません（顧客が紐付いた会計済み伝票が対象）。</p>
         )}
         {cohort !== null && cohortTable.length > 0 && (
           <>
             <div style={{ overflowX: "auto" }}>
-              <table className="nox-table">
+              <table className="rp-table">
                 <thead>
                   <tr>
                     <th>初来店月</th>
-                    <th className="num">人数</th>
-                    {Array.from({ length: 5 }, (_, i) => <th key={i} className="num">＋{i + 1}ヶ月</th>)}
+                    <th>人数</th>
+                    {Array.from({ length: 5 }, (_, i) => <th key={i}>＋{i + 1}ヶ月</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {cohortTable.map((r) => (
                     <tr key={r.month}>
-                      <td className="num">{r.month}</td>
+                      <td className="num">{r.month.replace("-", "/")}</td>
                       <td className="num">{r.base}人</td>
                       {r.cells.slice(1).map((v, i) => (
-                        <td key={i} className="num" style={{ color: v > 0 ? "var(--ok)" : "var(--v2-muted)" }}>
+                        <td key={i} className="num">
                           {r.base > 0 && v > 0 ? `${v}人（${Math.round((v / r.base) * 100)}%）` : v > 0 ? `${v}人` : "—"}
                         </td>
                       ))}
@@ -1434,15 +1164,22 @@ export default function AnalyticsBoard({
                 </tbody>
               </table>
             </div>
-            <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "8px 0 0" }}>
-              ※各行＝その月に初来店した客の数と、n ヶ月後にも来店した人数（%は初来店人数比）。
-              顧客が紐付いていない伝票は対象外。初来店月は全期間の履歴で判定します。
-            </p>
+            <p className="rp-note">各行＝その月に初来店した客の数と、n ヶ月後にも来店した人数（%は初来店人数比）。初来店月は全期間の履歴で判定します。</p>
           </>
         )}
-      </section>
-      </>
+      </RpFold>
+      </div>
       )}
+
+      {/* ★裁定161（v2.1 A7）: 集計の前提 */}
+      <div style={{ marginTop: 16 }}>
+      <RpFold title="集計方法・比較期間について" k="how">
+        <p className="rp-note">売上・組数・来客数は、締め済みの営業日の会計確定額です。営業中の数は<Link href="/report" className="nox-link">日報</Link>で見られます。</p>
+        <p className="rp-note">「前月の最初のN営業日」は、当月の締め済みの日数と同じ数だけ前の月の初めから取ります。前年同月は、月の途中は最初の同じ営業日数どうし、終わった月は月全体で比べます。</p>
+        <p className="rp-note">組単価は売上÷組数、客単価は売上÷来客数です。日報の内訳はドリンク・シャンパンだけなので、それ以外（ボトル・フード等を含む）は「その他」にまとめています。指名とキャスト別売上は、締めた日の分だけです。</p>
+      </RpFold>
+      </div>
+      </div>
 
       {/* E8-6 #3: 目標設定モーダル（store_sales_target_set・空欄で保存=クリア） */}
       {tgtOpen && (

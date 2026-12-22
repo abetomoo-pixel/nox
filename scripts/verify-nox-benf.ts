@@ -34,12 +34,11 @@ check("benf(1-3) liff-bridge＝401 bad id_token は sessionStorage の鍵（nox_
 
 // (2) M-112・(3) M-113
 const rb = src("app/(manage)/report/report-board.tsx"), ab = src("app/(manage)/analytics/analytics-board.tsx"), css = src("app/globals.css");
-check("benf(2-1) 日報プレビュー＝見出し（nox-rep-prevhead＝lbl nowrap・sw・bh）と指標の帯（nox-rep-kpiband）に印・480px 以下は縦積みと 4 列（td 25%）",
-  rb.includes('<div className="nox-rep-prevhead"') && rb.includes('<span className="lbl" style={{ fontSize: 14, color: "var(--v2-text)", whiteSpace: "nowrap" }}>営業日</span>') && rb.includes('<span className="sw"') && rb.includes('<span className="bh"') && rb.includes('<div className="nox-repdetail" data-report-kpiband="1" data-report-detail="1">') /* ★M-139（2026-11-11）: 帯の表 → 内訳のブロック */
+check("benf(2-1) 日報の見出し（★便 6: 題の下の 1 行に sw・bh）と内訳のブロック（畳みの中）・599px 以下は 1 列",
+  rb.includes('data-report-prevhead="1"') && rb.includes('<span className="sw"') && rb.includes('<span className="bh"') && rb.includes('<div data-report-detail="1">') /* ★M-139（2026-11-11）: 帯の表 → 内訳のブロック */
   && css.includes(".nox-rep-prevhead .sw, .nox-rep-prevhead .bh { flex-basis: 100%; }") && css.includes(".nox-repdetail-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));") && css.includes("@media (max-width: 599px) { .nox-repdetail-list { grid-template-columns: 1fr; } }") /* ★M-139 */);
-check("benf(3-1) ランキング＝行は nm／cnt（本・場内・同伴）／cnt2（構成・報酬率）／amt に分け、480px 以下は grid 3 行（medal avatar name amt／cnt／cnt2）・CSV は見出しの下に右寄せ",
-  ab.includes('<span className="nm">{r.name}</span>') && ab.includes('<span className="cnt num">本{r.hon}・場内{r.jonai}・同伴{r.dohan}</span>') && ab.includes('<span className="cnt2 num">') && ab.includes('<div className="nox-rank-head"') && ab.includes('<button className="csv"')
-  && css.includes('grid-template-areas: "medal avatar name amt" "cnt cnt cnt cnt" "cnt2 cnt2 cnt2 cnt2";') && css.includes(".nox-rank-head .csv { flex-basis: 100%; margin-left: auto;"));
+check("benf(3-1) ランキング（★便 6: キャストの表 1 つに）＝狭い幅は構成比と報酬の列を隠し、行を押した所に出す・CSV は表の上",
+  ab.includes('className="rp-name"') && ab.includes('<td className="num share">') && ab.includes("rp-payline") && ab.includes('className="csv rp-btn"') && css.includes(".nox-rp .rp-table.cast .share { display: none; }") && css.includes(".nox-rp .rp-pay { display: none; }"));
 
 // (4) M-114＝裁定459
 check("benf(4-1) 純関数＝既定はお知らせだけ ON・シフト系（公開／変更／催促）OFF・settings の line_notify で上書き・型違いは既定", J(lineNotifyOf(null)) === J(LINE_NOTIFY_DEFAULT) && LINE_NOTIFY_DEFAULT.notice === true && !LINE_NOTIFY_DEFAULT.shift_published && !LINE_NOTIFY_DEFAULT.shift_changed && !LINE_NOTIFY_DEFAULT.remind

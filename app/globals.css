@@ -4392,3 +4392,100 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 @media (max-width: 600px) { .nox-pcd-act .b { flex: 1 1 auto; padding: 0 10px; } .nox-pcd-act .b.on { flex: 1 1 100%; } }
 .nox-keepw .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } .nox-keepw .chips .now { display: inline-flex; align-items: center; box-sizing: border-box; } .nox-pcd.nox-keepw .top > div { min-width: 0; } .nox-pcd.nox-keepw .top .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; } .nox-keepw .who b { font-size: 18px; font-weight: 800; line-height: 1.4; color: #fff; overflow-wrap: anywhere; } .nox-keepw .box { align-items: baseline; } .nox-keepw .box .bt { font-size: 16px; font-weight: 800; color: #fff; } .nox-keepw input { margin-top: 8px; }
 .nox-keepw .chips button:disabled { opacity: .45; cursor: default; }
+
+/* ═══ 便 6：日報・月報・分析（見本 v4 S2/参考_便6_1222）═══
+   .nox-rp の中だけに効く。金は題とレジ内予定額だけ・重要な数字は白・グラフは青・赤は未処理と過不足と売掛残高・緑は一致と締め済み。 */
+.nox-rp { --rp-line: #30343b; --rp-note: #d5dae2; --rp-blue: #4c93ff; --rp-red: #ff8087; --rp-green: #7ce2b8; color: #fff; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; min-width: 0; }
+.nox-rp .bad { color: var(--rp-red) !important; } .nox-rp .ok { color: var(--rp-green) !important; } .nox-rp .gold { color: var(--champ) !important; }
+.nox-rp small { font-size: 14px; font-weight: 400; color: var(--rp-note); }
+.nox-rp .rp-note { font-size: 14px; line-height: 1.7; color: var(--rp-note); margin: 0; padding: 10px 18px; }
+.nox-rp .rp-warn { font-size: 14px; line-height: 1.6; color: var(--rp-red); margin: 0 0 12px; font-weight: 700; }
+.nox-rp .rp-btn, .rp-switch a, .rp-switch button, .rp-switch strong { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 7px 14px; border: 1px solid #579aff; border-radius: 5px; background: transparent; color: #99c7ff; font: inherit; font-size: 16px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.nox-rp .rp-btn:hover, .rp-switch a:hover, .rp-switch button:hover { border-color: #b2d6ff; color: #fff; }
+.nox-rp .rp-btn[aria-pressed="true"], .rp-switch strong { background: #2164c9; border-color: #2164c9; color: #fff; font-weight: 700; }
+.nox-rp .rp-btn.main { width: 100%; min-height: 52px; background: #2164c9; border-color: #2164c9; color: #fff; font-weight: 700; }
+.nox-rp .rp-btn:disabled { background: #313945; border-color: #313945; color: #fff; cursor: default; }
+.rp-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; } .rp-switch .push { margin-left: auto; }
+.nox-rp .rp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; } .nox-rp .rp-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--champ); }
+.nox-rp .rp-head .pick { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nox-rp .rp-head select, .nox-rp .rp-sel { min-height: 44px; font-size: 16px !important; max-width: 100%; }
+.nox-rp .rp-state { border: 1px solid currentColor; border-radius: 4px; padding: 4px 8px; font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; }
+.nox-rp .rp-period { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 8px 0 0; font-size: 14px; color: var(--rp-note); }
+.nox-rp .rp-period > span + span::before { content: "｜"; margin: 0 8px; color: #6b7280; }
+.nox-rp .rp-stats { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); margin: 16px 0; padding: 16px 0; border: 1px solid var(--rp-line); border-radius: 7px; background: #14161a; }
+.nox-rp .rp-stats > div { padding: 0 16px; font-size: 14px; color: var(--rp-note); min-width: 0; } .nox-rp .rp-stats > div + div { border-left: 1px solid var(--rp-line); }
+.nox-rp .rp-stats b { display: block; font-size: 22px; line-height: 1.35; color: #fff; white-space: nowrap; } .nox-rp .rp-stats > div:first-child b { font-size: 28px; } .nox-rp .rp-stats small { display: block; line-height: 1.5; }
+.nox-rp .rp-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; } .nox-rp .rp-cols.one { grid-template-columns: minmax(0, 1fr); }
+.nox-rp .rp-stack { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.nox-rp .rp-sec, .nox-rp .rp-fold { background: #16181c; border: 1px solid var(--rp-line); border-radius: 7px; overflow: hidden; min-width: 0; }
+.nox-rp .rp-sec > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 12px 18px; min-height: 52px; font-size: 18px; font-weight: 800; color: #fff; } .nox-rp .rp-sec > h2 small { margin-left: auto; }
+.nox-rp .rp-line { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 48px; padding: 8px 18px; border-top: 1px solid var(--rp-line); color: var(--rp-note); }
+.nox-rp .rp-line > span { min-width: 0; } .nox-rp .rp-line small { display: block; } .nox-rp .rp-line > b { flex: 0 0 auto; color: #fff; text-align: right; white-space: nowrap; }
+.nox-rp .rp-line.total > b { font-size: 22px; }
+.nox-rp .rp-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .nox-rp .rp-pairs .rp-line:nth-child(even) { border-left: 1px solid var(--rp-line); }
+.nox-rp .rp-pad { padding: 12px 18px; border-top: 1px solid var(--rp-line); }
+.nox-rp .rp-fold > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 18px; color: #99c7ff; font-size: 16px; cursor: pointer; list-style: none; } .nox-rp .rp-fold > summary::-webkit-details-marker { display: none; }
+.nox-rp .rp-fold > summary > span:first-child { flex: 1 1 auto; } .nox-rp .rp-fold > summary > b { color: #fff; } .nox-rp .rp-fold > summary::after { content: "＋"; font-weight: 700; } .nox-rp .rp-fold[open] > summary::after { content: "−"; }
+.nox-rp .rp-fold p.rp-note + p.rp-note { padding-top: 0; }
+.nox-rp .rp-sec .rp-fold { border: 0; border-top: 1px solid var(--rp-line); border-radius: 0; }
+.nox-rp .rp-btns { display: flex; flex-wrap: wrap; gap: 6px; } .nox-rp .rp-sec > h2 .rp-btns { margin-left: auto; }
+/* レジ締めの欄：名前を左・¥ と入力を右 */
+.nox-rp .nox-yenfield { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 18px; border-top: 1px solid var(--rp-line); }
+.nox-rp .nox-yenfield .l { font-size: 16px; font-weight: 400; color: var(--rp-note); } .nox-rp .nox-yenfield .f { flex: 0 0 48%; border: 0; border-radius: 0; background: transparent; gap: 6px; }
+.nox-rp .nox-yenfield .pre { padding: 0; border: 0; background: transparent; font-size: 16px; color: #fff; } .nox-rp .nox-yenfield input { min-height: 44px; width: 100%; border: 1px solid #47505d; border-radius: 4px; background: #0e1116; color: #fff; }
+.nox-rp .nox-yenfield input:disabled { opacity: .65; }
+.nox-rp .nox-payoutrow { padding: 4px 18px; border-top: 1px solid var(--rp-line); font-size: 16px; color: var(--rp-note); grid-template-columns: minmax(0, 1fr) auto auto; } .nox-rp .nox-payoutrow .amt { min-height: 44px; } .nox-rp .nox-payoutrow .nox-rowbtn { min-height: 44px; font-size: 14px; } .nox-rp .nox-payoutrow--other { grid-template-columns: minmax(0, 1fr) 48%; padding-bottom: 10px; } .nox-rp .nox-payoutrow--other input { min-height: 44px; font-size: 16px; }
+.nox-rp textarea { width: 100%; box-sizing: border-box; min-height: 68px; padding: 10px; border: 1px solid #47505d; border-radius: 4px; background: #0e1116; color: #fff; font: inherit; font-size: 16px; resize: vertical; }
+/* 表：広い幅は表・700 以下は項目ごとに 2 段 */
+.nox-rp .rp-table { width: 100%; border-collapse: collapse; font-size: 16px; } .nox-rp .rp-table th, .nox-rp .rp-table td { padding: 11px 12px; text-align: right; border-top: 1px solid var(--rp-line); color: var(--rp-note); font-weight: 400; white-space: nowrap; } .nox-rp .rp-table th:first-child, .nox-rp .rp-table td:first-child { text-align: left; padding-left: 18px; }
+.nox-rp .rp-table thead th { background: #22272e; font-size: 14px; } .nox-rp .rp-table td { color: #fff; }
+.nox-rp .rp-table td.full, .nox-rp .rp-table th.full { background: #16263f; border-color: #304a70; color: #fff; font-weight: 700; } .nox-rp .rp-table tr.group th { background: #222730; font-size: 14px; text-align: left; padding: 7px 18px; }
+.nox-rp .rp-hist button.day { min-height: 44px; padding: 0; border: 0; background: transparent; color: #99c7ff; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .nox-rp .rp-hist td:last-child { font-weight: 700; }
+/* 棒のグラフ */
+.nox-rp .rp-chart { display: flex; align-items: flex-end; gap: 2%; height: 150px; margin: 26px 18px 40px; background: repeating-linear-gradient(to top, #323740 0 1px, transparent 1px 33.33%); } .nox-rp .rp-chart.many { gap: 2px; }
+.nox-rp .rp-chart > * { position: relative; flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; } .nox-rp .rp-chart button { cursor: pointer; }
+.nox-rp .rp-chart i { position: absolute; inset: auto 0 0 0; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--rp-blue); } .nox-rp .rp-chart button[aria-pressed="true"] i { box-shadow: 0 0 0 2px #fff; } .nox-rp .rp-chart i.old { background: #59616e; }
+.nox-rp .rp-chart small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 6px; white-space: nowrap; } .nox-rp .rp-chart em { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 14px; white-space: nowrap; color: #eee; }
+.nox-rp .rp-half { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rp-line); } .nox-rp .rp-half > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 12px 18px; color: var(--rp-note); } .nox-rp .rp-half > span + span { border-left: 1px solid var(--rp-line); } .nox-rp .rp-half b { color: #fff; }
+.nox-rp .rp-rank { display: grid; grid-template-columns: 20px minmax(72px, 1fr) minmax(0, 1fr) 100px; align-items: center; gap: 10px; min-height: 48px; padding: 6px 18px; border-top: 1px solid var(--rp-line); color: var(--rp-note); } .nox-rp .rp-rank strong { color: #fff; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nox-rp .rp-rank b { color: #fff; text-align: right; } .nox-rp .track { height: 8px; border-radius: 4px; background: #393a40; overflow: hidden; } .nox-rp .track i { display: block; height: 100%; background: var(--rp-blue); }
+.nox-rp .rp-meter { padding: 10px 18px; border-top: 1px solid var(--rp-line); color: var(--rp-note); } .nox-rp .rp-meter > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-bottom: 6px; } .nox-rp .rp-meter b { color: #fff; margin-left: auto; white-space: nowrap; } .nox-rp .rp-meter b small { display: inline-block; min-width: 56px; text-align: right; }
+/* 分析の頭の箱 3 つ */
+.nox-rp .rp-hero { display: grid; grid-template-columns: 1.1fr 1fr 1fr; padding: 18px 0; border: 1px solid var(--rp-line); border-radius: 7px; background: #16181c; } .nox-rp .rp-hero > div { padding: 0 20px; min-width: 0; color: var(--rp-note); } .nox-rp .rp-hero > div + div { border-left: 1px solid var(--rp-line); } .nox-rp .rp-hero .big { display: block; font-size: 28px; font-weight: 800; color: #fff; line-height: 1.4; } .nox-rp .rp-hero .sp { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; margin: 6px 0; } .nox-rp .rp-hero b { font-size: 22px; color: #fff; } .nox-rp .rp-hero .rp-sel { width: 100%; }
+.nox-rp .rp-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 16px 0; } .nox-rp .rp-tabs .rp-btn { font-weight: 700; padding: 7px 4px; }
+.nox-rp .nox-tablewrap, .nox-rp .rp-fold .nox-tablewrap { max-width: 100%; }
+.nox-rp .nox-sortbtn { min-height: 44px; }
+.nox-rp .rp-pay { display: none; } @media (min-width: 1500px) { .nox-rp .rp-pay { display: table-cell; } }
+@media (max-width: 990px) { .nox-rp .rp-cols { grid-template-columns: minmax(0, 1fr); } .nox-rp .rp-stats > div { padding: 0 10px; } .nox-rp .rp-stats b { font-size: 18px; } .nox-rp .rp-stats > div:first-child b { font-size: 24px; } }
+@media (max-width: 700px) {
+  .nox-rp .rp-stats { grid-template-columns: 1fr 1fr; padding: 0; margin: 13px 0; } .nox-rp .rp-stats > div { padding: 10px; border-bottom: 1px solid var(--rp-line); } .nox-rp .rp-stats > div:first-child { grid-column: 1 / -1; } .nox-rp .rp-stats > div:nth-child(even) { border-left: 0; } .nox-rp .rp-stats > div:nth-last-child(-n+2) { border-bottom: 0; }
+  .nox-rp .rp-head .pick { margin-left: 0; width: 100%; } .rp-switch a, .rp-switch button, .rp-switch strong { padding: 7px 10px; }
+  .nox-rp .rp-sec > h2 { padding: 10px 12px; font-size: 16px; } .nox-rp .rp-line, .nox-rp .rp-pad, .nox-rp .rp-note, .nox-rp .rp-meter, .nox-rp .rp-rank, .nox-rp .rp-half > span, .nox-rp .nox-yenfield, .nox-rp .nox-payoutrow, .nox-rp .rp-fold > summary { padding-left: 12px; padding-right: 12px; } .nox-rp .rp-pairs .rp-line { padding: 8px; font-size: 14px; flex-wrap: wrap; } .nox-rp .rp-pairs .rp-line > b { margin-left: auto; }
+  .nox-rp .rp-hero { grid-template-columns: minmax(0, 1fr); padding: 0; } .nox-rp .rp-hero > div { padding: 14px 12px; } .nox-rp .rp-hero > div + div { border-left: 0; border-top: 1px solid var(--rp-line); }
+  .nox-rp .rp-tabs { grid-template-columns: 1fr 1fr; } .nox-rp .rp-chart { margin-left: 12px; margin-right: 12px; }
+  .nox-rp .rp-table.split, .nox-rp .rp-table.split tbody { display: block; } .nox-rp .rp-table.split thead { display: none; }
+  .nox-rp .rp-table.split tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 9px 12px; border-top: 1px solid var(--rp-line); align-items: center; } .nox-rp .rp-table.split th, .nox-rp .rp-table.split td { border: 0; padding: 0; background: transparent; font-size: 14px; }
+  .nox-rp .rp-table.split tr > th:first-child, .nox-rp .rp-table.split tr > td:first-child { padding-left: 0; font-weight: 700; color: #fff; } .nox-rp .rp-table.split td[data-l]::before { content: attr(data-l) " "; color: var(--rp-note); font-weight: 400; } .nox-rp .rp-table.split td:nth-child(3) { text-align: left; }
+  .nox-rp .rp-table.split tr.group { padding: 0; display: block; } .nox-rp .rp-table.split tr.group th { display: block; padding: 7px 12px; background: #222730; font-weight: 400; color: var(--rp-note); }
+  .nox-rp .rp-table.rp-hist tr { grid-template-columns: auto 1fr 1fr; } .nox-rp .rp-table.rp-hist td:first-child { grid-column: 1 / 3; } .nox-rp .rp-table.rp-hist td:last-child { grid-area: 1 / 3; } .nox-rp .rp-table.rp-hist td:nth-child(2) { text-align: left; } .nox-rp .rp-table.rp-hist td:nth-child(3) { text-align: right; }
+  .nox-rp .rp-table.cast th, .nox-rp .rp-table.cast td { padding: 11px 5px; font-size: 14px; } .nox-rp .rp-table.cast th:first-child, .nox-rp .rp-table.cast td:first-child { padding-left: 10px; white-space: normal; } .nox-rp .rp-table.cast .share { display: none; }
+}
+@media print { .nox-rp { --rp-line: #c8c8c8; --rp-note: #000; --rp-blue: #666; --rp-red: #000; --rp-green: #000; color: #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; } .nox-rp :is(h2, b, strong, td, th, summary, small, em, span) { color: #000 !important; } .nox-rp :is(.rp-sec, .rp-fold, .rp-stats, th, td, tr) { background: #fff !important; } .nox-rp .rp-sec { break-inside: avoid; } .nox-rp .rp-print-pad, .nox-mainarea:has(.nox-rp) { padding: 10mm !important; } }
+/* 便 6：分析のキャストの表（名前・写真・右の欄） */
+.nox-rp .rp-ava { display: inline-block; vertical-align: middle; margin-right: 8px; }
+.nox-rp .rp-name { min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.nox-rp .nox-ana-side { margin: 12px 12px 12px 0; }
+@media (max-width: 1023px) { .nox-rp .rp-ava { display: none; } }
+@media (min-width: 1024px) { .nox-rp .rp-payline { display: none; } }
+.nox-rp .nox-ana-a { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 0; }
+.nox-rp .nox-ana-casttable th, .nox-rp .nox-ana-casttable td { padding-left: 8px; padding-right: 8px; }
+.nox-rp .nox-repdetail-list { padding: 0 18px; } @media (max-width: 700px) { .nox-rp .nox-repdetail-list { padding: 0 12px; } }
+.nox-rp .nox-time-btn, .nox-rp .nox-helpq, .nox-rp td button { min-height: 44px !important; } .nox-rp .rp-fold td { white-space: nowrap; }
+.nox-rp .nox-ana-detail .nox-table { min-width: 0; } .nox-rp .nox-ana-detail :is(th, td) { padding: 8px 4px; white-space: normal; overflow-wrap: anywhere; } .nox-rp .nox-ana-detail th { white-space: nowrap; }
+.nox-rp .rp-who { display: flex; align-items: center; }
+.nox-rp .rp-note a.nox-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
+.nox-rp [data-all-stores-month] :is(b, table, th, td) { font-size: 14px !important; } .nox-rp .nox-hlrow .val .pc { font-size: 14px; }
+@media (max-width: 767px) { .nox-rp .nox-ana-casttable th, .nox-rp .nox-ana-casttable td { padding-left: 4px; padding-right: 4px; } }
+.nox-rp [data-all-stores-month] :is(th, td) { white-space: nowrap; } .nox-rp .rp-ava .nox-ava2 { font-size: 14px; }
+.nox-rp .rp-rank { grid-template-columns: 16px minmax(0, 1fr) 72px 88px; gap: 8px; }
+@media (max-width: 767px) { .nox-rp .rp-rank { grid-template-columns: 16px minmax(0, 1fr) 40px 88px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .nox-rp .rp-hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 1fr); } .nox-rp .rp-hero > div { padding: 0 14px; } }

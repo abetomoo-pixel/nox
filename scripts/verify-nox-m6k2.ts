@@ -57,7 +57,7 @@ check("m6(4-2) 月給の日割り＝合計は月額と一致（端数は最後�
 const days = [{ bizDate: "2026-11-02", minutes: 300 }, { bizDate: "2026-11-04", minutes: 360 }];
 check("m6(4-3) 時給＝実働×時給・当欠の日は 0・日給＝出勤日・月給は当欠でも減らさない（相談役確認待ち）", staffLaborOf({ pay_kind: "hourly", hourly: 1200, fixed_allowance: 0 }, days, new Set(["2026-11-04"]), bd).total === 6000
   && staffLaborOf({ pay_kind: "daily", hourly: 0, fixed_allowance: 0, daily: 9000 }, days, new Set(), bd).total === 18000 && staffLaborOf({ pay_kind: "monthly", hourly: 0, fixed_allowance: 0, monthly: 250000 }, days, new Set(["2026-11-04"]), bd).total === 250000);
-check("m6(4-4) 月報に「スタッフ人件費（見込み／確定）」の行（確定＝staff_attendance_locks・社保の事業主負担は含まない）", fs.readFileSync("app/(manage)/report/month-report.tsx", "utf8").includes("rows.push([`スタッフ人件費（${staffLabor.confirmed ? \"確定\" : \"見込み\"}）`"));
+check("m6(4-4) 月報に「スタッフ人件費（見込み／確定）」の行（確定＝staff_attendance_locks・社保の事業主負担は含まない）", fs.readFileSync("app/(manage)/report/month-report.tsx", "utf8").includes("<RpLine l={`スタッフ人件費（${staffLabor.confirmed ? \"確定\" : \"見込み\"}）`}"));
 
 // (5) ★#109（Agoora の決め 2026-11-29 16:58 の 3）: スタッフの勤怠・報酬の表と月の確定に並べる人＝在籍中の人＋在籍を解除した人のうち、その月に打刻か確定額の行がある人。額の式は変えない（月給は今の式のまま）
 {

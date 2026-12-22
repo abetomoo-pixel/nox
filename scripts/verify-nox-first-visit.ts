@@ -238,7 +238,7 @@ ok("(8-3) ④料金のプレビュー（readers 34）：当たったセットの
 const reportSrc = fs.readFileSync("app/(manage)/report/report-board.tsx", "utf8"), anaSrc = fs.readFileSync("app/(manage)/analytics/analytics-board.tsx", "utf8"), sbrSrc = fs.readFileSync("components/nox/sales-basis-rows.tsx", "utf8");
 const noteMark = "mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}";
 ok("(8-4) ④注記（readers 27・36）：日報・分析・売上の基準に「初回料金は税・サ込みの額」の 1 文（旗の後ろ・旗 false の間は今の文のまま）",
-  FIRST_VISIT_ALL_IN_NOTE.includes("税・サ込みの額") && reportSrc.includes(noteMark) && anaSrc.split(noteMark).length - 1 === 2
+  FIRST_VISIT_ALL_IN_NOTE.includes("税・サ込みの額") && reportSrc.includes(noteMark) && anaSrc.split(noteMark).length - 1 === 1 /* ★便 6: 5 分類と商品／時間を 1 つの箱に */
   && sbrSrc.includes('{SALES_BASIS_ROW_NOTE}{mig0210On() ? FIRST_VISIT_SALES_NOTE : ""}') && FIRST_VISIT_SALES_NOTE.includes("税・サ込みの額"));
 const flagSrc = fs.readFileSync("lib/nox/rules-0175/flag.ts", "utf8");
 ok("(8-5) ⑤R1 は税理士の確認済み（11/25）＝0210 を当てた便 H1 で true（旗の注）", (FIRST_VISIT_RECEIPT_R1 as boolean) === true && flagSrc.includes("税理士の確認済み（2026-11-25・R1 でよい）＝0210 を本番に当てる便で true にしてよい"));

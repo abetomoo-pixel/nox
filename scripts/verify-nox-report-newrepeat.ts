@@ -9,7 +9,8 @@
 import fs from "node:fs";
 import { checkMembersOf, reportNewRepeatOf, type DayCheck } from "../lib/nox/report/new-repeat";
 import { analyticsNomWindowOf, noCustNomCountOf, noCustNomNoteOf, type NomRow } from "../lib/nox/analytics/no-cust-nom";
-import { MIG_0330_APPLIED, __set0330ForTest, mig0330On, totalSpendLabelOf } from "../lib/nox/rules-0175/flag";
+import { closedOnlyOf, gapsOf, newRepeatSumOf, nomSumOf, repeatRateOf, rosterNomOf, unclosedNoteOf, yearBaseOf } from "../lib/nox/report/closed-days"; // ★便 6
+import { MIG_0362_APPLIED, __set0362ForTest, mig0362On, MIG_0330_APPLIED, __set0330ForTest, mig0330On, totalSpendLabelOf } from "../lib/nox/rules-0175/flag";
 
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: unknown) => { if (ok) pass++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
@@ -46,7 +47,7 @@ check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は
   && rb.includes('.in("customer_id", custIds).eq("status", "closed").lt("started_at", startIso)')
   && rb.includes('.select("customer_id, checks!inner(status, started_at)")') && rb.includes('.eq("checks.status", "closed").lt("checks.started_at", startIso)')
   && rb.includes('from("check_customers").select("check_id, customer_id").in("check_id", ids)')
-  && rb.includes('["新規", preview.newCust === null ? "—" : `${preview.newCust}人`]') && rb.includes('["リピート", preview.repeatCust === null ? "—" : `${preview.repeatCust}人`]') && rb.includes("{preview.newCust}<small>人</small>") /* ★便 8: 断られた時は「—」 */
+  && rb.includes('["新規客", preview.newCust === null ? "—" : `${preview.newCust}人`]') && rb.includes('["リピート客", preview.repeatCust === null ? "—" : `${preview.repeatCust}人`]') /* ★便 8: 断られた時は「—」 */
   && !rb.includes("const newCust = closed.length - repeatCust"));
 
 // ★便 8（相談役 12/16 の 6・12/17 08:32 の 3）: 前の来店は関数 daily_report_repeat_ids 1 本・直読みに戻るのは関数が無い時（PGRST202／42883）だけ・ほかのエラーは戻らず「—」
@@ -58,6 +59,23 @@ check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は
     i > 0 && j > i && k > j && seg.split(".limit(1000)").length === 3 && rb.split(".limit(1000)").length === seg.split(".limit(1000)").length + (rb.slice(0, j).split(".limit(1000)").length - 1) + (rb.slice(k).split(".limit(1000)").length - 1)
     && !rb.slice(0, i).includes('.in("customer_id", custIds).eq("status", "closed")') && !rb.slice(k).includes('.in("customer_id", custIds).eq("status", "closed")')
     && rb.includes("const newCust = repeatFailed ? null : nr.newCust, repeatCust = repeatFailed ? null : nr.repeatCust;"));
+}
+// ★便 6（日報・月報・分析の数え方をそろえる・決め 1〜4）
+{ const R = (check_id: string, cast_id: string, nom_kind: string | null, is_dohan = false) => ({ check_id, cast_id, nom_kind, is_dohan });
+  check("nr(10) 指名＝名簿の 1 人＝1 本：同じ伝票に同じ人が 2 行でも 1 本・本指名が 2 人なら 2 本・同伴は別に数える", J(rosterNomOf([R("k1", "a", "hon"), R("k1", "a", "hon", true), R("k1", "b", "hon"), R("k2", "a", "jonai"), R("k2", "c", null)])) === J({ hon: 2, jonai: 1, dohan: 1 }) && J(rosterNomOf([])) === J({ hon: 0, jonai: 0, dohan: 0 }));
+  const S = (biz_date: string, hon: number) => ({ biz_date, hon, jonai: 1, dohan: 0 });
+  check("nr(11) 月報・分析＝締めた日の行だけの合計", J(nomSumOf(closedOnlyOf([S("2026-12-01", 2), S("2026-12-02", 5), S("2026-12-03", 1)], new Set(["2026-12-01", "2026-12-03"])))) === J({ hon: 3, jonai: 2, dohan: 0 }));
+  check("nr(12) リピート率＝リピート ÷（新規＋リピート）・登録 0 人は null（「—」）", repeatRateOf(3, 1) === 25 && repeatRateOf(0, 0) === null && repeatRateOf(2, 1) === 33.3);
+  const Y = [{ biz_date: "2025-12-03", sales: 30 }, { biz_date: "2025-12-01", sales: 10 }, { biz_date: "2025-12-02", sales: 20 }];
+  check("nr(13) 前年同月比の相手＝途中の月は最初の n 営業日・終わった月は月全体・前年なしは null", J(yearBaseOf(Y, 2, false)) === J({ sales: 30, days: 2 }) && J(yearBaseOf(Y, 2, true)) === J({ sales: 60, days: 3 }) && yearBaseOf([], 5, true) === null);
+  check("nr(14) 締めた日を除いた範囲（続く日は 1 つに）・注の字", J(gapsOf("2026-12-01", "2026-12-06", new Set(["2026-12-03"]))) === J([["2026-12-01", "2026-12-02"], ["2026-12-04", "2026-12-06"]]) && unclosedNoteOf([]) === null && unclosedNoteOf(null) === null && (unclosedNoteOf(["2026-12-03", "2026-12-09"]) ?? "").startsWith("締めていない日が 2日あります（12/3・12/9）"));
+  const nrRows = [{ biz_date: "2026-12-15", new_people: 2, repeat_people: 1, unregistered_guests: 3 }, { biz_date: "2026-12-16", new_people: 1, repeat_people: 4, unregistered_guests: 0 }];
+  check("nr(15) 0362 の行の前期・後期＝15 日で分ける", J(newRepeatSumOf(nrRows, "h1")) === J({ newN: 2, repeatN: 1, unreg: 3 }) && J(newRepeatSumOf(nrRows, "h2")) === J({ newN: 1, repeatN: 4, unreg: 0 }) && J(newRepeatSumOf(nrRows, "all")) === J({ newN: 3, repeatN: 5, unreg: 3 }));
+  const mr = src("app/(manage)/report/month-report.tsx"), ab = src("app/(manage)/analytics/analytics-board.tsx");
+  __set0362ForTest(null);
+  check("nr(16) 0362 の旗＝false（当てるまで）・月報は旗の後ろだけで関数を呼ぶ", mig0362On() === MIG_0362_APPLIED && MIG_0362_APPLIED === false && mr.indexOf('rpc("month_report_new_repeat"') > mr.indexOf("if (mig0362On()) {") && mr.split('rpc("month_report_new_repeat"').length === 2);
+  check("nr(17) 配線＝日報は名簿で数え、月報と分析は締めた日だけ・CSV は前と同じ全部の日", rb.includes("rosterNomOf((nomR.data ?? []) as RosterRow[])") && mr.includes("closedOnlyOf((csAll ?? [])") && ab.includes("closedOnlyOf(sales, new Set(daily.map((r) => r.biz_date)))") && ab.includes("...salesRankingAll.map((r, i) => [") && !mr.includes("get_store_nom_counts") && !ab.includes('rpc("get_store_nom_counts"'));
+  check("nr(18) 締めの前に確かめの窓を 1 回：窓を通らずに締め・再締めの関数へ行かない", rb.indexOf("if (!opts?.confirmed) {") < rb.indexOf("setForce(!!opts?.forced);") && rb.indexOf("if (!confirmed) {") > 0 && rb.indexOf("if (!confirmed) {") < rb.indexOf('rpc("daily_report_reclose"'));
 }
 check("nr(9) 0330 の旗＝true（便 3・12/15 に当てた後）・札は旗で切り替わる・顧客の詳細と一覧の窓は同じ関数",
   MIG_0330_APPLIED === true && mig0330On() && totalSpendLabelOf() === "累計利用額（人数で等分）"

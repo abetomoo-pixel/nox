@@ -184,7 +184,7 @@ check("x13g(20) W-19 ① customers-keep の snapshot は検証 org の範囲・�
     cashPayoutWithOtherOf(parts, 1200) === 23179 && otherPayoutMemoMissing(1200, " ") && !otherPayoutMemoMissing(0, "")
     && n1 === "【その他の現金支払 ¥1,200：備品】 雨" && back.amount === 1200 && back.memo === "備品" && back.rest === "雨" && noteWithOtherPayoutOf("", 0, "") === null
     && manualPayoutDiffLineOf(25000, 23179) === "手入力との差 +¥1,821" && manualPayoutDiffLineOf(23179, 23179) === null
-    && rp.includes('data-payout-readonly="1"') && !rp.includes('<YenField label="現金支払（送り・日払い等）"') && rp.includes("const locked = !!closedReport && !recloseTarget;")
+    && rp.includes('data-payout-total="1"') /* ★便 6: 合計は「現金支出の内訳」の右（入力の欄なし） */ && !rp.includes('<YenField label="現金支払（送り・日払い等）"') && rp.includes("const locked = !!closedReport && !recloseTarget;")
     && ci.includes("<DailyPayForm key={pick}") && ci.includes('only="advance"') && ci.includes('mode="issueOnly"') && ci.includes('"transport_issue_bulk"')
     && css.includes(".nox-payoutrow { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px;"));
 }

@@ -614,3 +614,8 @@ export const MIG_0360_APPLIED = true;
 let override0360: boolean | null = null;
 export function mig0360On(): boolean { return override0360 ?? MIG_0360_APPLIED; }
 export function __set0360ForTest(v: boolean | null): void { override0360 = v; }
+/** ★0362（便 6・月報の新規客・リピート客・リピート率・12/22 の下書き・当てない）: month_report_new_repeat（締めた営業日ごと 1 行）。当てるまで月報は「—」で、関数を呼ばない。 */
+export const MIG_0362_APPLIED = false;
+let override0362: boolean | null = null;
+export function mig0362On(): boolean { return override0362 ?? MIG_0362_APPLIED; }
+export function __set0362ForTest(v: boolean | null): void { override0362 = v; }

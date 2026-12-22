@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 // 日報（staff=閲覧・manager 以上=締め/再締め・★便 P173（裁定389）: レジ使用 ON のキャスト＝通常の締め）。
 // プレビュー集計はクライアント TS＋biz-date 純関数（daily_report_aggregate は内部専用のまま＝呼ばない）。
-export default async function ReportPage() {
+export default async function ReportPage({ searchParams }: { searchParams?: Promise<{ tab?: string }> }) {
   await managePageGate(); // ★教訓142（2026-11-11）: 柵（キャストの入場・規約・初期設定）はページの先頭で＝画面の移動でも効く
   const supabase = await createClient();
   const { role } = await getSessionRole();
@@ -26,8 +26,13 @@ export default async function ReportPage() {
   const cur = mig0203On() ? await currentStoreIdOf(supabase) : null; // ★0203（■2-e）: 日報タブは今見ている店（旗 false＝今のまま＝先頭の店）
   const store = (cur ? stores?.find((x) => x.id === cur) : undefined) ?? stores?.[0];
   const settings = (store?.settings_json ?? {}) as Record<string, unknown>;
+  // ★便 6 決め 8: 会計の許可の無いスタッフは伝票が読めない＝数を「—」で出す（layout のナビと同じ関数）
+  const { data: canReg } = role === "staff" ? await supabase.rpc("auth_staff_can_register") : { data: true };
+  const tabQ = (await searchParams)?.tab;
   return (
     <ReportBoard
+      noRead={canReg !== true}
+      initialTab={tabQ === "month" || tabQ === "ar" ? tabQ : "day"}
       storeId={store?.id ?? ""}
       cutoff={typeof settings.biz_cutoff_hm === "string" && settings.biz_cutoff_hm ? (settings.biz_cutoff_hm as string) : "06:00"}
       cardTaxRate={Number(store?.card_tax_rate ?? 5)}

@@ -5,9 +5,9 @@ import { dayAdjOfSource, loadDayAdjSource, staffDayAdjStoreOf } from "@/lib/nox/
 import AllStoresMonth from "@/components/nox/all-stores-month"; // ★0203
 
 // A4 月報（裁定8 N1-b・裁定12）。会計 write RPC は叩かない・daily_report_aggregate 非改修。
-// 取得＝売上系は daily_reports 直 SELECT（月内 biz_date 合算）・指名は get_store_nom_counts（mig0054・
-//   半期split で3回呼び）・人件費は payslips.breakdown_json.pay.gross 合計（owner/mgr のみ・裁定④ draft は未確定）。
-// 半期境界は営業日(biz_date) の日で統一：前期=1〜15 / 後期=16〜末（daily_reports 振り分けと nom_counts 範囲呼びで一致）。
+// 取得＝売上系は daily_reports 直 SELECT（月内 biz_date 合算）・指名は get_cast_sales の締めた日の行（★便 6 決め 1・2）・
+//   人件費は payslips.breakdown_json.pay.gross 合計（owner/mgr のみ・裁定④ draft は未確定）。
+// 半期境界は営業日(biz_date) の日で統一：前期=1〜15 / 後期=16〜末（daily_reports と get_cast_sales の行を同じ日で分ける）。
 // 役割別（裁定⑤）：人件費/人件費率は isManagerUp のみ（staff は payroll RLS でも 0行＝二重）。cast は layout で /mine へ（本タブに来ない）。
 // 客単価＝売上/来客数（モック現物 sales/guests。相談役の「売上/組数」指示とは分母が異なるため報告で申告）。
 import { bizDaysOfMonth, staffLaborOf, type StaffLaborContract } from "@/lib/nox/staff/labor"; // ★便 M6
@@ -26,19 +26,22 @@ import PeriodSelect from "@/components/nox/period-select"; // ★X-13-28（便 P
 // ★B6-4（2026-09-11）: 人件費式は純関数 labor-cost（analytics-board と共用）。率は小数 1 桁 %（旧 Math.round(x*100) の整数 % から統一）
 import { finalRunOf, laborCostOf, laborRatePct, type LaborRun, type LaborSlip } from "@/lib/nox/payroll/labor-cost";
 
+import { RpFold, RpLine, RpSec } from "@/components/nox/report/rp"; // ★便 6（見本 v4）
+import { closedOnlyOf, loadUnclosedDays, newRepeatSumOf, nomSumOf, repeatRateOf, unclosedNoteOf, yearBaseOf, type NewRepeatRow, type NewRepeatSum, type NomCounts } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1〜4
+import { mig0362On } from "@/lib/nox/rules-0175/flag"; // ★0362（当てるまで「—」）
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { monthLastDayOf } from "@/lib/nox/month";
-import { bizToday } from "@/lib/nox/jst-today"; // ★食い違い 292
+import { bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★食い違い 292
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 臨時営業の日の印
 import { SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { DOW_JA } from "@/lib/nox/business-hours-special"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 type Store = { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（page が付ける） */ };
 type DR = { biz_date: string; cash: number; card_gross: number; uri: number; other: number; slips: number; guests: number; dohan_checks: number; drink_sales: number };
-type Split = { sales: number; groups: number; guests: number; dohan: number; drink: number; shimei: number };
+type Split = { sales: number; groups: number; guests: number; dohan: number; drink: number };
 type Labor = { state: "final" | "draft" | "none"; gross: number };
 
 const yen = (n: number) => "¥" + n.toLocaleString();
-const empty = (): Split => ({ sales: 0, groups: 0, guests: 0, dohan: 0, drink: 0, shimei: 0 });
+const empty = (): Split => ({ sales: 0, groups: 0, guests: 0, dohan: 0, drink: 0 });
 const per = (s: Split) => (s.guests > 0 ? Math.round(s.sales / s.guests) : 0); // 客単価＝売上/来客数（モック準拠）
 export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutoff = "06:00" }: {
   stores: Store[]; defaultStoreId: string; isManagerUp: boolean;
@@ -62,20 +65,27 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
   const salesSubtotal = stores.find((s) => s.id === storeId)?.salesSubtotal === true; // ★287: 選んでいる店が小計の基準か（TOP5 の注の出し分けだけ・数は変えない）
   // E8-2 #11: KPI 追加材料（売掛残高・前年同月売上）
   const [arBalance, setArBalance] = useState(0);
-  const [prevYearSales, setPrevYearSales] = useState<number | null>(null);
+  const [yearBase, setYearBase] = useState<{ sales: number; days: number } | null>(null); // ★便 6 決め 4: 途中の月は前年の最初の N 営業日
+  const [finished, setFinished] = useState(false);
+  // ★便 6 決め 1・2: 指名＝get_cast_sales の締めた日の行だけ（通期・前期・後期）。スタッフは関数が断る＝null＝「—」
+  const [noms, setNoms] = useState<NomCounts | null>(null);
+  const [noms1, setNoms1] = useState<NomCounts | null>(null);
+  const [noms2, setNoms2] = useState<NomCounts | null>(null);
+  const [unclosed, setUnclosed] = useState<string[] | null>(null);
+  const [newRepeat, setNewRepeat] = useState<NewRepeatRow[] | null>(null);
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]); // ★M-130（裁定471・MIG_0200 配下）: 月報の経費一覧
   const [payDay, setPayDay] = useState<number | null>(null); // ★0164（便 W5-2b・裁定334）: 見出しに「締め 月末・支払日 翌月 N 日」（表示のみ・集計は不変）
 
   const load = useCallback(async () => {
     if (!storeId || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return;
     setLoading(true); setMsg(null);
-    { const { data: st } = await supabase.from("stores").select("pay_day").eq("id", storeId).maybeSingle(); setPayDay(typeof st?.pay_day === "number" ? st.pay_day : null); } // ★0164
+    const { data: st } = await supabase.from("stores").select("pay_day, settings_json").eq("id", storeId).maybeSingle(); setPayDay(typeof st?.pay_day === "number" ? st.pay_day : null); // ★0164
+    const storeCutoff = cutoffHmOf(st?.settings_json); // ★便 6: 選んだ店の締めの時刻（締めていない日の数え方）
     // 月境界（period_bounds・営業月）
     const { data: pb, error: ePb } = await supabase.rpc("period_bounds", { p_period: period });
     const pbr = (pb as Array<{ period_start: string; period_end: string }> | null)?.[0];
     if (ePb || !pbr) { setMsg("期間の解決に失敗しました"); setLoading(false); return; }
     const start = pbr.period_start, end = pbr.period_end;         // YYYY-MM-01 / YYYY-MM-末
-    const d15 = `${start.slice(0, 8)}15`, d16 = `${start.slice(0, 8)}16`; // 15日 / 16日（営業日基準の半期境界）
 
     // 売上系＝daily_reports 直 SELECT → biz_date の日で前期/後期へ振り分け合算
     const { data: drs } = await supabase.from("daily_reports")
@@ -91,11 +101,23 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
     setDays(((drs ?? []) as DR[])
       .map((r) => ({ d: r.biz_date, sales: r.cash + r.card_gross + r.uri + r.other }))
       .sort((a, b) => a.d.localeCompare(b.d)));
-    // E8-2 #10: キャスト別売上 TOP5（get_cast_sales を月範囲で1回・名前は casts へ1回）
+    // ★便 6 決め 2: 会計済みの伝票があるのに日報の無い日
+    const closedDays = new Set(((drs ?? []) as DR[]).map((r) => r.biz_date));
+    const today = bizToday(storeCutoff);
+    setUnclosed(await loadUnclosedDays(supabase, { storeId, cutoff: storeCutoff, from: start, to: end, today, closed: closedDays }));
+    // ★0362（当てるまで呼ばない）: 新規客・リピート客
+    if (mig0362On()) {
+      const { data: nrR, error: eNr } = await supabase.rpc("month_report_new_repeat", { p_store_id: storeId, p_period: period });
+      setNewRepeat(eNr ? null : ((nrR ?? []) as NewRepeatRow[]));
+    } else setNewRepeat(null);
+    // E8-2 #10: キャスト別売上 TOP5（get_cast_sales を月範囲で1回・名前は casts へ1回）★便 6 決め 2: 締めた日の行だけ
+    setNoms(null); setNoms1(null); setNoms2(null);
     if (isManagerUp) {
-      const { data: cs } = await supabase.rpc("get_cast_sales", { p_store_id: storeId, p_from: start, p_to: end });
+      const { data: csAll, error: eCs } = await supabase.rpc("get_cast_sales", { p_store_id: storeId, p_from: start, p_to: end });
+      const cs = closedOnlyOf((csAll ?? []) as (NomCounts & { cast_id: string; biz_date: string; sales: number })[], closedDays);
+      if (!eCs) { setNoms(nomSumOf(cs)); setNoms1(nomSumOf(cs.filter((r) => Number(r.biz_date.slice(8, 10)) <= 15))); setNoms2(nomSumOf(cs.filter((r) => Number(r.biz_date.slice(8, 10)) > 15))); }
       const byCast = new Map<string, number>();
-      for (const r of (cs ?? []) as Array<{ cast_id: string; sales: number }>) {
+      for (const r of cs) {
         byCast.set(r.cast_id, (byCast.get(r.cast_id) ?? 0) + r.sales);
       }
       const top = [...byCast.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -112,20 +134,11 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
       .reduce((a, r) => a + r.amount - r.deducted_amount - r.collected_amount, 0));
     const py = `${Number(period.slice(0, 4)) - 1}${period.slice(4)}`;
     const { data: pdrs } = await supabase.from("daily_reports")
-      .select("cash, card_gross, uri, other").eq("store_id", storeId)
+      .select("biz_date, cash, card_gross, uri, other").eq("store_id", storeId)
       .gte("biz_date", `${py}-01`).lte("biz_date", monthLastDayOf(py)); // ★便 X13-H H-9: 「-31」は 30 日の月で不正な日付（22008）→ 前年同月が 0 件だった
-    setPrevYearSales((pdrs ?? []).length
-      ? ((pdrs ?? []) as Array<{ cash: number; card_gross: number; uri: number; other: number }>)
-          .reduce((a, r) => a + r.cash + r.card_gross + r.uri + r.other, 0)
-      : null);
-    // 指名(本)＝hon+jonai（同伴=dohan は別行ゆえ除外・get_store_nom_counts を半期split で2回呼び）
-    const nc = async (from: string, to: string): Promise<number> => {
-      const { data } = await supabase.rpc("get_store_nom_counts", { p_store_id: storeId, p_from: from, p_to: to });
-      const r = (data as Array<{ hon_count: number; jonai_count: number }> | null)?.[0];
-      return r ? r.hon_count + r.jonai_count : 0;
-    };
-    s1.shimei = await nc(start, d15);
-    s2.shimei = await nc(d16, end);
+    const fin0 = end < today; // 対象の月が終わっているか（営業日）
+    setFinished(fin0);
+    setYearBase(yearBaseOf(((pdrs ?? []) as Array<{ biz_date: string; cash: number; card_gross: number; uri: number; other: number }>).map((r) => ({ biz_date: r.biz_date, sales: r.cash + r.card_gross + r.uri + r.other })), closedDays.size, fin0));
 
     // 人件費＝payslips.breakdown_json.pay.gross 合計（owner/mgr のみ・裁定④ draft は未確定）
     let lab: Labor = { state: "none", gross: 0 };
@@ -197,164 +210,144 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
 
   const full: Split = {
     sales: h1.sales + h2.sales, groups: h1.groups + h2.groups, guests: h1.guests + h2.guests,
-    dohan: h1.dohan + h2.dohan, drink: h1.drink + h2.drink, shimei: h1.shimei + h2.shimei,
+    dohan: h1.dohan + h2.dohan, drink: h1.drink + h2.drink,
   };
   const rate = laborRatePct(labor.state, labor.gross, full.sales); // ★B6-4: 純関数＝小数 1 桁 %（旧は整数 %・Agoora 判断 2026-09-11 で統一）
-  const barMax = Math.max(h1.sales, h2.sales, 1);
-
-  // 4列テーブルの行（daily 系は3列・人件費/率は payroll が月次ゆえ通期のみ）
-  const rows: Array<[string, string, string, string]> = [
-    ["売上", yen(h1.sales), yen(h2.sales), yen(full.sales)],
-    ["組数", String(h1.groups), String(h2.groups), String(full.groups)],
-    ["来客数", String(h1.guests), String(h2.guests), String(full.guests)],
-    ["客単価", yen(per(h1)), yen(per(h2)), yen(per(full))],
-    ["同伴", `${h1.dohan}件`, `${h2.dohan}件`, `${full.dohan}件`],
-    ["指名（本指名+場内）", `${h1.shimei}本`, `${h2.shimei}本`, `${full.shimei}本`],
+  const [py, pm] = period.split("-").map(Number);
+  const lastDay = monthLastDayOf(period).slice(8);
+  const yoy = yearBase && yearBase.sales > 0 && days.length > 0 ? Math.round(((full.sales - yearBase.sales) / yearBase.sales) * 100) : null;
+  const nr = (h: "all" | "h1" | "h2") => (newRepeat ? newRepeatSumOf(newRepeat, h) : null); // ★0362: 当てるまで null＝「—」
+  const [nAll, nH1, nH2] = [nr("all"), nr("h1"), nr("h2")];
+  const rateOf = (x: NewRepeatSum | null) => { const r = x ? repeatRateOf(x.newN, x.repeatN) : null; return r === null ? "—" : `${r.toFixed(1)}%`; };
+  const nomOf = (f: (n: NomCounts) => number): [string, string, string] => [noms, noms1, noms2].map((x) => (x ? `${f(x)}本` : "—")) as [string, string, string];
+  // 表の行（通期・前期・後期）。人件費は月次のため表に入れず下の箱
+  type Row = { g: string } | { l: string; v: [string, string, string] };
+  const rows: Row[] = [
+    { l: "売上", v: [yen(full.sales), yen(h1.sales), yen(h2.sales)] },
+    { l: "組数", v: [`${full.groups}組`, `${h1.groups}組`, `${h2.groups}組`] },
+    { l: "来客数", v: [`${full.guests}名`, `${h1.guests}名`, `${h2.guests}名`] },
+    { l: "客単価", v: [yen(per(full)), yen(per(h1)), yen(per(h2))] },
+    { g: "来客の内訳・リピート率" },
+    { l: "新規客", v: [nAll, nH1, nH2].map((x) => (x ? `${x.newN}名` : "—")) as [string, string, string] },
+    { l: "リピート客", v: [nAll, nH1, nH2].map((x) => (x ? `${x.repeatN}名` : "—")) as [string, string, string] },
+    { l: "リピート率", v: [rateOf(nAll), rateOf(nH1), rateOf(nH2)] },
+    { g: "指名・同伴" },
+    { l: "本指名", v: nomOf((n) => n.hon) },
+    { l: "場内指名", v: nomOf((n) => n.jonai) },
+    { l: "指名合計", v: nomOf((n) => n.hon + n.jonai) },
+    { l: "同伴", v: [`${full.dohan}件`, `${h1.dohan}件`, `${h2.dohan}件`] },
   ];
-  if (isManagerUp) {
-    const laborCell = labor.state === "final" ? yen(labor.gross) : "未確定";
-    rows.push(["人件費（源泉前）", "—", "—", laborCell]);
-    rows.push(["人件費率", "—", "—", rate == null ? "—" : `${rate}%`]);
-    if (staffLabor) rows.push([`スタッフ人件費（${staffLabor.confirmed ? "確定" : "見込み"}）`, "—", "—", yen(staffLabor.total)]); // ★便 M6: 社保の事業主負担は含まない
-  }
-
-  const th: React.CSSProperties = { fontSize: 14, color: "var(--sub)", textAlign: "right", padding: "4px 6px" };
-  const td: React.CSSProperties = { ...t.num, textAlign: "right", padding: "5px 6px", fontSize: 14 };
+  const unclosedNote = unclosedNoteOf(unclosed);
+  const dayMax = Math.max(...days.map((x) => x.sales), 1);
+  const topMax = Math.max(...castTop.map((x) => x.sales), 1);
 
   return (
-    // 段0R 第3陣: 器のみ nox-panel へ（同一画面の日報タブと器を揃える・集計/取得は非改変）
-    <section className="nox-panel">
+    // ★便 6（見本 v4 S2/参考_便6_1222/NOX-monthly.html）: 題 → 数の帯 → 営業実績の表・人件費と経費・日別売上・キャスト別 TOP 5 → 集計方法
+    <div className="nox-rp" data-rp="month">
       {mig0203On() && isManagerUp && stores.length > 1 && <AllStoresMonth stores={stores.map((s) => ({ id: s.id, name: s.name }))} period={period} />}{/* ★0203（■2-f）: 全店の合計（読むだけ・2 店以上） */}
-      <h3>
-        月報
+      <div className="rp-head">
+        <h2>{py}年{pm}月の月報</h2>
+        <span className="pick nox-noprint">
+          {stores.length > 1 && (
+            <select value={storeId} onChange={(e) => setStoreId(e.target.value)} aria-label="店舗" style={{ ...t.input, width: "auto", fontSize: 14, fontWeight: 400 }}>
+              {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          )}
+          <PeriodSelect value={period} onChange={setPeriod} ariaLabel="対象月" />{/* ★X-13-28（便 P168）: 月の選択は共通 select */}
+          <button type="button" className="rp-btn" data-month-print="1" onClick={() => window.print()}>印刷</button>
+        </span>
+      </div>
+      <p className="rp-period">
         {/* ★0164（便 W5-2b・裁定334）: 締め日は月末固定・支払日は店設定 pay_day（翌月 N 日）＝見出しの注記（表示のみ） */}
-        {payDay !== null && <span style={{ fontSize: 14, fontWeight: 400, color: "var(--sub)", marginLeft: 8 }} title="締め日（月末固定）と支払日（店舗設定 › 給与）">締め 月末・支払日 翌月 {payDay} 日</span>}
-        {specialMarks.length > 0 && <span style={{ fontSize: 14, fontWeight: 400, color: "var(--sub)", marginLeft: 8 }} data-month-special="1">{specialMarks.join("・")}</span>}
-        {stores.length > 1 && (
-          <select value={storeId} onChange={(e) => setStoreId(e.target.value)} aria-label="店舗" style={{ ...t.input, width: "auto", fontSize: 14, fontWeight: 400 }}>
-            {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        )}
-        <PeriodSelect value={period} onChange={setPeriod} ariaLabel="対象月" />{/* ★X-13-28（便 P168）: 月の選択は共通 select */}
-        <span style={{ fontSize: 14, color: "var(--sub)", fontWeight: 400 }}>営業月・半期は営業日15日で分割</span>
-      </h3>
+        {payDay !== null && <span title="締め日（月末固定）と支払日（店舗設定 › 給与）">締め 月末・支払日 翌月 {payDay} 日</span>}
+        <span>前期と後期は営業日の15日で分けます</span>
+        {specialMarks.length > 0 && <span data-month-special="1">{specialMarks.join("・")}</span>}
+        {loading && <span>集計中…</span>}
+      </p>
       {/* ★裁定151（裁定120 適用）: エラー文＝Danger 系の文字色（--danger-ink＝暗面上で可読・裁定124）。他の --bad 系はこの面では触らない */}
       {msg && <Toast msg={msg} />}
 
-      {/* E8-2 #11: 月報 KPI 5枚（売上/営業日数/平均日商/売掛残高/前年同月比＝取得済み材料の再形） */}
-      {(() => {
-        const bizDays = days.length;
-        const avgDaily = bizDays > 0 ? Math.round(full.sales / bizDays) : 0;
-        const yoy = prevYearSales != null && prevYearSales > 0
-          ? Math.round(((full.sales - prevYearSales) / prevYearSales) * 100) : null;
-        return (
-          <div className="nox-repsum five">
-            <div className="nox-rs"><div className="l">売上（通期）</div><div className="v num">{yen(full.sales)}</div></div>
-            <div className="nox-rs"><div className="l">営業日数</div><div className="v num">{bizDays}日</div></div>
-            <div className="nox-rs"><div className="l">平均日商</div><div className="v num">{yen(avgDaily)}</div></div>
-            <div className="nox-rs"><div className="l">売掛残高</div><div className="v num" style={arBalance > 0 ? { color: "var(--bad)" } : undefined}>{yen(arBalance)}</div></div>
-            <div className="nox-rs">
-              <div className="l">前年同月比</div>
-              <div className="v num" style={yoy != null ? { color: yoy >= 0 ? "var(--ok)" : "var(--bad)" } : undefined}>
-                {yoy != null ? `${yoy >= 0 ? "+" : ""}${yoy}%` : "—"}
-              </div>
-              {prevYearSales != null && <div className="l" style={{ marginTop: 2 }}>前年 {yen(prevYearSales)}</div>}
-            </div>
-          </div>
-        );
-      })()}
-
-      <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr 1fr", gap: "4px 4px", alignItems: "center" }}>
-        <div />
-        <div style={th}>前期 1–15</div>
-        <div style={th}>後期 16–末</div>
-        <div style={{ ...th, color: "var(--champ)" }}>通期</div>
-        {rows.map((r) => (
-          <div key={r[0]} style={{ display: "contents" }}>
-            <div style={{ fontSize: 14, color: "var(--ink)", padding: "5px 2px" }}>{r[0]}</div>
-            <div style={td}>{r[1]}</div>
-            <div style={td}>{r[2]}</div>
-            <div style={{ ...td, color: "var(--champ)", fontWeight: 700 }}>{r[3]}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* 売上バー（半期2本・裁定⑤） */}
-      <div style={{ marginTop: 14 }}>
-        <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>売上（半期）</div>
-        {([["前期 1–15", h1.sales], ["後期 16–末", h2.sales]] as Array<[string, number]>).map(([lbl, v]) => (
-          <div key={lbl} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-            <span style={{ fontSize: 14, color: "var(--sub)", width: 74 }}>{lbl}</span>
-            <div style={{ flex: 1, height: 14, background: "var(--card2)", borderRadius: 7, overflow: "hidden" }}>
-              <div style={{ width: `${Math.round((v / barMax) * 100)}%`, height: "100%", background: "var(--gold)" }} />
-            </div>
-            <span style={{ ...t.num, fontSize: 14, width: 96, textAlign: "right", color: "var(--ink)" }}>{yen(v)}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* E8-2 #9: 日別売上推移（締め済み daily_reports の日次バー＝取得済み drs の再形のみ） */}
-      {days.length > 0 && (() => {
-        const dayMax = Math.max(...days.map((x) => x.sales), 1);
-        return (
-          <div style={{ marginTop: 14 }}>
-            <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>日別売上（締め済み {days.length} 日）</div>
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 72, overflowX: "auto", paddingBottom: 2 }}>
-              {days.map((x) => (
-                <div key={x.d} title={`${x.d} ${yen(x.sales)}`}
-                  style={{ flex: "1 0 10px", minWidth: 10, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                  <div style={{
-                    width: "100%", borderRadius: "3px 3px 0 0", background: "var(--gold)",
-                    height: `${Math.max(3, Math.round((x.sales / dayMax) * 60))}px`,
-                  }} />
-                  <span className="num" style={{ fontSize: 14, color: "var(--sub)" }}>{Number(x.d.slice(8, 10))}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* E8-2 #10: キャスト別売上 TOP5（get_cast_sales 月合算・owner/manager のみ・金額按分は既存 RPC の定義どおり） */}
-      {isManagerUp && castTop.length > 0 && (() => {
-        const topMax = Math.max(...castTop.map((x) => x.sales), 1);
-        return (
-          <div style={{ marginTop: 14 }}>
-            <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>キャスト別売上 TOP5</div>
-            {castTop.map((x, i) => (
-              <div key={x.name + i} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <span className="num" style={{ fontSize: 14, color: i === 0 ? "var(--gold)" : "var(--sub)", width: 16, fontWeight: 800 }}>{i + 1}</span>
-                <span style={{ fontSize: 14, color: "var(--ink)", width: 86, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.name}</span>
-                <div style={{ flex: 1, height: 10, background: "var(--card2)", borderRadius: 5, overflow: "hidden" }}>
-                  <div style={{ width: `${Math.round((x.sales / topMax) * 100)}%`, height: "100%", background: i === 0 ? "var(--gold)" : "var(--gold2)" }} />
-                </div>
-                <span className="num" style={{ fontSize: 14, width: 90, textAlign: "right", color: "var(--ink)" }}>{yen(x.sales)}</span>
-              </div>
-            ))}
-            {salesSubtotal && <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0" }} data-sales-due-note="month">{SALES_DUE_NOTE}</p>}{/* ★287 */}
-          </div>
-        );
-      })()}
-
-      {isManagerUp && expenses.length > 0 && (/* ★M-130（裁定471）: 経費一覧＝支払い記録は「利益には含めない」（損益の人件費は上の確定額／見込みの 1 本） */
-        <div style={{ marginTop: 14 }} data-month-expenses={expenses.length}>
-          <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 5 }}>経費一覧</div>
-          {expenses.map((e) => (
-            <div key={e.kind} className="nox-listrow" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 14 }} data-month-expense={e.kind}>
-              <span style={{ flex: "1 1 140px", minWidth: 0 }}>{e.label}{e.date && <span className="num" style={{ color: "var(--sub)", marginLeft: 6 }}>{e.date.slice(5).replace("-", "/")}</span>}{e.note && <span style={{ color: "var(--sub)", marginLeft: 6 }}>{e.note}</span>}</span>
-              {!e.inProfit && <span className="nox-stpill" data-not-in-profit="1">{NOT_IN_PROFIT_MARK}</span>}
-              <span className="num" style={{ fontWeight: 700 }}>{yen(e.amount)}</span>
-            </div>
-          ))}
-          <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0 0", lineHeight: 1.6 }}>給与（スタッフ）は支払いの記録です。人件費は上の「スタッフ人件費」（確定／見込み）で数えるため、利益には含めません。</p>
+      {/* E8-2 #11: 月報 KPI 5 つ（売上/営業日数/平均日商/売掛残高/前年同月比＝取得済み材料の再形） */}
+      <div className="rp-stats" data-rp-stats="month">
+        <div>売上（通期）<b className="num">{yen(full.sales)}</b></div>
+        <div>営業日数<b className="num">{days.length}日</b><small>締め済み</small></div>
+        <div>平均日商<b className="num">{yen(days.length > 0 ? Math.round(full.sales / days.length) : 0)}</b></div>
+        <div>売掛残高<b className={`num${arBalance > 0 ? " bad" : ""}`}>{yen(arBalance)}</b><small>今日の時点</small></div>
+        <div>前年同月比<b className="num">{yoy != null ? `${yoy >= 0 ? "+" : ""}${yoy}%` : "—"}</b>
+          {yearBase && days.length > 0 && <small>前年{finished ? "" : `の最初の${yearBase.days}営業日`} {yen(yearBase.sales)}</small>}
         </div>
-      )}
+      </div>
+      {unclosedNote && <p className="rp-warn" data-unclosed="month">{unclosedNote}</p>}
 
-      <p style={{ fontSize: 14, color: "var(--sub)", marginTop: 12, lineHeight: 1.7 }}>
-        売上・組数・来客数・同伴・ドリンクは締め済み日報の合算。指名は本指名+場内の件数（同伴は別行）。
-        {isManagerUp && "人件費は給与確定（源泉前 gross 合計）＝月次のため通期のみ・未確定月は「未確定」。"}
-        {loading && " 集計中…"}
-      </p>
-    </section>
+      <div className="rp-cols">
+        <div className="rp-stack">
+          <RpSec title="営業実績" note={`前期 1〜15日　後期 16〜${lastDay}日`} k="result">
+            <table className="rp-table split" aria-label="営業実績">
+              <thead><tr><th>項目</th><th className="full">通期</th><th>前期</th><th>後期</th></tr></thead>
+              <tbody>
+                {rows.map((r) => ("g" in r ? <tr key={r.g} className="group"><th colSpan={4}>{r.g}</th></tr> : (
+                  <tr key={r.l} data-month-row={r.l}>
+                    <th scope="row">{r.l}</th><td className="num full">{r.v[0]}</td><td className="num" data-l="前期">{r.v[1]}</td><td className="num" data-l="後期">{r.v[2]}</td>
+                  </tr>
+                )))}
+              </tbody>
+            </table>
+            <p className="rp-note">
+              {mig0362On() ? `リピート率は、リピート客 ÷（新規客＋リピート客）です。${nAll && nAll.unreg > 0 ? `登録のない来客 ${nAll.unreg}名は入っていません。` : ""}同じ日の2回目は1人に数えます。` : "新規客・リピート客・リピート率は、まだ数えていないため「—」です。"}
+              {!isManagerUp && "指名の本数は、店長とオーナーだけが見られます。"}
+            </p>
+          </RpSec>
+          {isManagerUp && (
+            <RpSec title="人件費・経費" note="通期" k="labor">
+              <RpLine l="人件費（源泉前）" v={labor.state === "final" ? yen(labor.gross) : "未確定"} />
+              <RpLine l="人件費率" v={rate == null ? "—" : `${rate}%`} />
+              {staffLabor && <RpLine l={`スタッフ人件費（${staffLabor.confirmed ? "確定" : "見込み"}）`} v={yen(staffLabor.total)} />}{/* ★便 M6: 社保の事業主負担は含まない */}
+              {expenses.length > 0 && (/* ★M-130（裁定471）: 経費一覧＝支払い記録は「利益には含めない」（損益の人件費は上の確定額／見込みの 1 本） */
+                <div data-month-expenses={expenses.length}>
+                  {expenses.map((e) => (
+                    <div key={e.kind} className="rp-line" style={{ flexWrap: "wrap" }} data-month-expense={e.kind}>
+                      <span style={{ flex: "1 1 140px" }}>{e.label}{e.date && <span className="num" style={{ marginLeft: 6 }}>{e.date.slice(5).replace("-", "/")}</span>}{e.note && <span style={{ marginLeft: 6 }}>{e.note}</span>}</span>
+                      {!e.inProfit && <span className="nox-stpill" data-not-in-profit="1">{NOT_IN_PROFIT_MARK}</span>}
+                      <b className="num">{yen(e.amount)}</b>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </RpSec>
+          )}
+        </div>
+
+        <div className="rp-stack">
+          {/* E8-2 #9: 日別売上（締め済み daily_reports の日次バー＝取得済み drs の再形のみ）＋半期の 2 つの数 */}
+          <RpSec title="日別売上" note={`締め済み ${days.length}日`} k="daily">
+            {days.length > 0 ? (
+              <div className={`rp-chart${days.length > 11 ? " many" : ""}`} role="img" aria-label={days.map((x) => `${Number(x.d.slice(8, 10))}日 ${yen(x.sales)}`).join("、")}>
+                {days.map((x, i) => { const n = Number(x.d.slice(8, 10)); return (
+                  <span key={x.d} title={`${x.d} ${yen(x.sales)}`}><i style={{ height: `${(x.sales / dayMax) * 100}%` }} />{(days.length <= 11 || i === 0 || (n % 5 === 0 && i > 2)) && <small className="num">{n}</small>}</span>
+                ); })}
+              </div>
+            ) : <p className="rp-note">締め済みの日報はありません。</p>}
+            <div className="rp-half"><span>前期 1〜15日<b className="num">{yen(h1.sales)}</b></span><span>後期 16〜{lastDay}日<b className="num">{yen(h2.sales)}</b></span></div>
+          </RpSec>
+          {/* E8-2 #10: キャスト別売上 TOP5（get_cast_sales の締めた日だけ・owner/manager のみ・金額按分は既存 RPC の定義どおり） */}
+          {isManagerUp && castTop.length > 0 && (
+            <RpSec title="キャスト別売上 TOP 5" note="締めた日の分" k="top5">
+              {castTop.map((x, i) => (
+                <div key={x.name + i} className="rp-rank"><b className="num">{i + 1}</b><strong>{x.name}</strong><div className="track"><i style={{ width: `${Math.round((x.sales / topMax) * 100)}%` }} /></div><b className="num">{yen(x.sales)}</b></div>
+              ))}
+              {salesSubtotal && <p className="rp-note" data-sales-due-note="month">{SALES_DUE_NOTE}</p>}{/* ★287 */}
+            </RpSec>
+          )}
+        </div>
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <RpFold title={isManagerUp ? "集計方法と人件費の扱い" : "集計方法"} k="how">
+          <p className="rp-note">売上・組数・来客数・同伴は、締め済みの日報の合計です。指名とキャスト別売上も、締めた日の分だけを数えます。指名は名簿の1人を1本と数え、指名合計は本指名と場内指名です（同伴は入れません）。</p>
+          <p className="rp-note">前年同月比は、月の途中は前年の同じ月の最初の同じ営業日数と、終わった月は前年の月全体と比べます。</p>
+          {isManagerUp && <p className="rp-note">人件費は、確定した給与（源泉前）の合計です。確定していない月は「未確定」と出ます。給与（スタッフ）は支払いの記録です。人件費は上の「スタッフ人件費」（確定／見込み）で数えるため、利益には含めません。</p>}
+        </RpFold>
+      </div>
+    </div>
   );
 }
