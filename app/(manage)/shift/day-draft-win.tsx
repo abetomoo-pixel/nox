@@ -66,7 +66,7 @@ export default function DayDraftWin({ date, picks, cellOf, common, photoUrls, on
         <div role="group" aria-label="追加する人" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8, maxHeight: "38vh", overflowY: "auto", marginBottom: 12 }}>
           {shown.map((p) => { const on = sel.includes(p.castId); return (
             <button key={p.castId} type="button" aria-pressed={on} disabled={busy} onClick={() => { setErr(null); setSel((o) => (o.includes(p.castId) ? o.filter((x) => x !== p.castId) : [...o, p.castId])); }} data-day-draft-pick={p.castId} data-day-draft-why={p.why ?? (p.wish ? "wish" : p.ask ? "ask" : "")}
-              style={{ ...t.btnGhost, display: "flex", alignItems: "center", gap: 8, textAlign: "left", minHeight: 56, padding: "6px 8px", color: "var(--ink)", lineHeight: 1.35, ...(on ? { border: "2px solid var(--primary)", background: "var(--primary-soft)" } : { border: "1px solid var(--line2)" }) }}>
+              style={{ ...t.btnGhost, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 8, textAlign: "left", minHeight: 56, padding: "6px 8px", color: "var(--ink)", lineHeight: 1.35, ...(on ? { border: "2px solid var(--primary)", background: "var(--primary-soft)" } : { border: "1px solid var(--line2)" }) }}>
               <CastAvatar name={p.name} url={photoUrls.get(p.castId)} variant="flat" />
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: 16, fontWeight: 800, overflowWrap: "anywhere" }}>{p.name}</span>

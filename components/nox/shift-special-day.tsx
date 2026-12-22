@@ -81,7 +81,7 @@ export default function ShiftSpecialDay({ storeId, ymd, bizToday, isManagerUp, w
           </div>
         </div>
       )}
-      {fold && <style>{`.nox-daywin-special p { font-size: 14px !important; color: var(--ink) !important; line-height: 1.7; } .nox-daywin-special button { min-height: 44px; font-size: 14px !important; }`}</style>}
+      {fold && <style>{`.nox-daywin-special p { font-size: 14px !important; color: var(--ink) !important; line-height: 1.7; } .nox-daywin-special button { min-height: 44px !important; font-size: 14px !important; }`}</style>}
       {fold && act.kind === "make_closed" && !closing && (
         <>
           {shiftCount > 0 && <p style={{ margin: "0 0 10px", fontWeight: 600 }} data-shift-special-left={shiftCount}>配置が残っている日は、先に各キャストの編集から配置を外してください。</p>}

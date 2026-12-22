@@ -19,7 +19,7 @@ export function FitTag({ have, need }: { have: number; need: number | null }) {
   const { text, tone } = planCountSubOf(have, need);
   if (!text) return null;
   const col = tone === "ok" ? "var(--ok)" : "var(--bad)";
-  return <span style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: col, border: `1.5px solid ${col}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35, whiteSpace: "nowrap" }} data-plan-fit={tone}>{text}</span>;
+  return <span style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: col, border: `1.5px solid ${col}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35, whiteSpace: "nowrap", wordSpacing: "-.15em" }} data-plan-fit={tone}>{text}</span>;
 }
 
 /** ［この日を確定 N枠］／「✓ 確定済み」／「希望 N 件が未決定」。two＝狭い列（2 行） */
@@ -32,7 +32,7 @@ export function PlanDayConfirmBtn({ v, date, two, disabled, onConfirm, onWish }:
     : <span className="num" style={{ whiteSpace: "nowrap" }}>{a}{b}</span>;
   const st: React.CSSProperties = { ...t.btnGhost, fontSize: 14, fontWeight: 700, minHeight: 44, width: two ? "calc(100% - 6px)" : undefined, padding: two ? "2px 0" : "4px 10px", lineHeight: 1.3, display: "inline-block", textAlign: "center" };
   if (v.kind === "wish") return onWish
-    ? <button type="button" onClick={onWish} style={{ ...st, border: "1px solid var(--ink)", color: "var(--ink)", letterSpacing: two ? "-.03em" : undefined }} aria-label={`${planDayLabelOf(date)} の希望 ${v.n} 件が未決定（希望の一覧を開く）`} data-plan-day-wish={date}>{word}</button>
+    ? <button type="button" onClick={onWish} style={{ ...st, border: "1px solid var(--ink)", color: "var(--ink)", letterSpacing: two ? "-.03em" : undefined, wordSpacing: two ? "-.25em" : undefined /* 360 の列（74）で「希望 3 件が」が枠に入る */ }} aria-label={`${planDayLabelOf(date)} の希望 ${v.n} 件が未決定（希望の一覧を開く）`} data-plan-day-wish={date}>{word}</button>
     : <span style={{ minHeight: 44, display: "inline-grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: "var(--ink)", lineHeight: 1.3 }} data-plan-day-wish={date}>{word}</span>;
   return <button type="button" disabled={disabled} onClick={onConfirm} style={st} aria-label={`${planDayLabelOf(date)} の下書き ${v.n}枠を確定`} data-plan-day-confirm={date} data-plan-day-n={v.n}>{word}</button>;
 }

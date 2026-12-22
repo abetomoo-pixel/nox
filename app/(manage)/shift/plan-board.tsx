@@ -180,7 +180,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const after = async (text: string | null, warn = false) => { await reload(); onDone(); if (text) setMsg({ kind: warn ? "warn" : "success", text }); };
 
   useEffect(() => { if (refreshKey) void reload(); }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps -- ★日の窓の便: 日の窓で書いた後に読み直す
-  useEffect(() => { setPicked(new Set()); }, [days[0], period, entryView, box.fit === "scroll"]); // eslint-disable-line react-hooks/exhaustive-deps -- ★日の窓の便: 週・期間・見方を替えたら選んだ日を消す
+  useEffect(() => { setPicked(new Set()); }, [days[0], period, entryView]); // eslint-disable-line react-hooks/exhaustive-deps -- ★日の窓の便: 週・期間・見方を替えたら選んだ日を消す
 
   const unavailOf = (c: PlanCell) => !!data?.unavailByCast[c.castId]?.has(c.date);
   /** すぐ書く 2 つ：空きの［＋］（下書きに入れる）と［↶ 戻す］（外した時の時刻で下書きに戻す） */
@@ -289,7 +289,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   /** ★シフトの便 3（相談役 12/21 夜の 1）: 日の頭「21（月）」。★日の窓の便（v12）: 768 から上は、下書きのある日の日付を押して選ぶ */
   const dayHead = (d: string) => canPick && dayConfOf(d).kind === "confirm" ? (() => { const on = picked.has(d); return (
     <button type="button" aria-pressed={on} disabled={busy} onClick={() => setPicked((o) => { const n = new Set(o); if (n.has(d)) n.delete(d); else n.add(d); return n; })} aria-label={`${planDayLabelOf(d)} を選ぶ`} data-plan-pick={d}
-      style={{ width: "100%", minHeight: 48, border: 0, borderRadius: 0, background: "transparent", color: "var(--ink)", padding: 0, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+      style={{ width: "100%", minHeight: 48, border: 0, borderRadius: 0, background: "transparent", color: "var(--ink)", padding: 0, cursor: "pointer", display: "inline-flex", flexDirection: box.fit === "dense" && box.nameW <= 104 ? "column" : undefined /* 1 日の列が 84 の幅＝四角と日付が横に並ばない（測り 12/22）＝縦に重ねる */, alignItems: "center", justifyContent: "center", gap: box.fit === "dense" && box.nameW <= 104 ? 1 : 4 }}>
       <span aria-hidden="true" style={{ width: 17, height: 17, flex: "0 0 auto", borderRadius: 4, border: `1px solid ${on ? "var(--primary-hover)" : "var(--shift-line2)"}`, background: on ? "var(--primary)" : "transparent", color: "var(--ink)", fontSize: 14, fontWeight: 800, lineHeight: "15px", textAlign: "center" }}>{on ? "✓" : ""}</span>
       <b className="num" style={{ fontSize: 16, fontWeight: 800, whiteSpace: "nowrap", letterSpacing: box.fit === "dense" ? "-.03em" : undefined }} data-plan-day-head={d}>{planDayHeadOf(d)}</b>
     </button>); })() : <b className="num" style={{ fontSize: 16, fontWeight: 800, whiteSpace: "nowrap" }} data-plan-day-head={d}>{planDayHeadOf(d)}</b>;

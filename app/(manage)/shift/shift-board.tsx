@@ -166,13 +166,13 @@ const bandLabel = (n: { from_min: number; to_min: number }) =>
   n.from_min === 0 && n.to_min === 1440 ? "終日" : `${bandMinLabelOf(n.from_min)}〜${bandMinLabelOf(n.to_min)}`; // ★0189: 24:00 超は「翌02:00」
 type BandStat = Need & { assigned: number; fill: Fill };
 // E8-4 #2: 時間帯別充足バー（今日タブ・日詳細で共用）。バー幅は assigned/required の頭打ち100%。
-function BandBars({ stats }: { stats: BandStat[] }) {
+function BandBars({ stats, big = false }: { stats: BandStat[]; big?: boolean }) { // big＝★日の窓の便: 日の窓の畳みの中は 14
   return (
     <div>
       {stats.map((b) => {
         const pct = b.required > 0 ? Math.min(100, Math.round((b.assigned / b.required) * 100)) : 0;
         return (
-          <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 0", fontSize: 12.5 }}>
+          <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 0", fontSize: big ? 14 : 12.5 }}>
             <span className="num" style={{ width: 96, flexShrink: 0, color: "var(--sub)" }}>{bandLabel(b)}</span>
             <div style={{ flex: 1, height: 8, borderRadius: 4, background: "var(--line2)", overflow: "hidden" }}>
               <div style={{ width: `${pct}%`, height: "100%", background: FILL_COLOR[b.fill] }} />
@@ -2682,7 +2682,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             needText={dayNeeds.length ? `${needPeak}人` : "未設定"} wishOpen={storeDecides ? null : () => { if (closeDay()) setTab("submit"); }} onClose={() => { closeDay(); }} onChanged={changed}
             needFold={<>
               {/* E8-4 #2: 時間帯別の棒（前は窓の真ん中・今は畳みの中） */}
-              {selBands.length > 0 && <BandBars stats={selBands} />}
+              {selBands.length > 0 && <BandBars stats={selBands} big />}
               {onlyAllDay(selBands) && (/* ★SC-7（裁定51'）: 今日タブと同じ注記＋導線 */
                 <p style={{ fontSize: 14, color: "var(--ink)", margin: "6px 0 10px", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }} data-day-band-unset="1">
                   時間帯別の内訳は未設定<HelpQ spot="shift.band_unset">いまは1日ぶんの人数だけを見ています（何時が足りないかは分かりません）。</HelpQ>
