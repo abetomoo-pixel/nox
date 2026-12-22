@@ -610,7 +610,7 @@ let override0359: boolean | null = null;
 export function mig0359On(): boolean { return override0359 ?? MIG_0359_APPLIED; }
 export function __set0359ForTest(v: boolean | null): void { override0359 = v; }
 /** ★0360（便 5・Agoora の決め 案 2・12/22）: レジ＋顧客の権限のあるスタッフが、自店のボトルキープの残量・棚・タグ名を直せる（bottle_keep_update）。会計前の行は断る。当てる前はスタッフは見るだけ。 */
-export const MIG_0360_APPLIED = false;
+export const MIG_0360_APPLIED = true;
 let override0360: boolean | null = null;
 export function mig0360On(): boolean { return override0360 ?? MIG_0360_APPLIED; }
 export function __set0360ForTest(v: boolean | null): void { override0360 = v; }
