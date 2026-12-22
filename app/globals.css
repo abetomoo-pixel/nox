@@ -2143,6 +2143,7 @@ body {
   background: var(--v2-ava); color: var(--v2-muted);
   font-family: var(--font-serif); font-weight: 700; font-size: 12px; flex-shrink: 0;
 }
+[data-day-draft-win] .nox-ava2 { font-size: 14px; } /* ★相談役 12/23 朝の 2 の 3: 日の窓の「キャストを追加」の丸い印の 1 字（12→14・丸の大きさ 26 は同じ） */
 .nox-stpill { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--v2-line); color: var(--v2-muted); white-space: nowrap; }
 .nox-stpill.ok   { color: var(--ok); border-color: rgba(127, 199, 155, .45); }
 .nox-stpill.warn { color: var(--gold2); border-color: rgba(201, 162, 74, .45); }
@@ -2341,7 +2342,7 @@ body {
   font-size: 12.5px; padding: 0 12px; white-space: nowrap;
 }
 @media (max-width: 641px) { .nox-subnav button { min-width: 96px; font-size: 12px; } }
-@media (max-width: 767px) { .nox-subnav.nox-subnav--eq { display: grid; grid-template-columns: repeat(var(--subnav-n, 4), minmax(0, 1fr)); overflow-x: visible; } .nox-subnav.nox-subnav--eq button { min-width: 0; font-size: 14px; padding: 0 2px; } } /* ★便 3（相談役 12/21 夜の 9 の 5）: シフトの上のタブは等分で全部見せる（字 14） */
+@media (max-width: 767px) { .nox-subnav.nox-subnav--eq { display: grid; grid-template-columns: repeat(var(--subnav-n, 4), minmax(max-content, 1fr)); overflow-x: visible; } .nox-subnav.nox-subnav--eq button { min-width: 0; font-size: 14px; padding: 0 2px; } } /* ★便 3（相談役 12/21 夜の 9 の 5）: シフトの上のタブは等分で全部見せる（字 14） */
 
 /* B2（2026-08-21）: R3 のモック実値写しを全画面へ展開する。
    モック13枚を実測すると **3つのサイズ系統**しか無い（値は下表・padding は上下左右）:
@@ -2727,7 +2728,7 @@ body {
 @media (max-width: 430px) { .nox-callegend { grid-template-columns: 1fr; } .nox-cald.nox-cald2 { min-height: 58px; } .nox-cald2 .nox-cald-ctr { font-size: 11px; } .nox-cald-bd { font-size: 7.5px; padding: 1px 3px; } }
 /* ★シフトの便 3 → ★便 4（相談役 12/22・見本 v8／v10）: シフト作成の月カレンダーと確定シフトのカレンダーの同じマス（.nox-pmc・前の .nox-cald2 は「配置を組む」用に残す）。
    地の色＝下書き・一部確定は青／確定は緑／不足は赤／未定は灰／定休日は斜線／過ぎた日は灰／今日は青の枠。390〜767 は 日付・数・状態の字 の 3 段だけ */
-.nox-pmc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.nox-pmc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; container: pmcgrid / inline-size; }
 .nox-pmc-h { text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); padding: 4px 0; }
 .nox-pmc { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 124px; padding: 6px 8px; border: 1px solid #2a2e36; border-radius: 8px; background: #14161a; color: #f2f3f5; text-align: left; cursor: pointer; font: inherit; }
 .nox-pmc-hd { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -2757,6 +2758,25 @@ body {
 .nox-pmc.closed { background: repeating-linear-gradient(135deg, #1a1c20 0 5px, #24272d 5px 10px); }
 .nox-pmc.closed .nox-pmc-st { color: #b9c3d0; padding: 0; }
 .nox-pmc.today { outline: 2px solid #4c93ff; outline-offset: -1px; }
+/* ★相談役 12/23 朝の 2 の 1: 札（日付の右の色の地）がマスに入らない幅では札を出さず、スマホと同じ「日付・数・状態の字」の 3 段に。分け目は画面の幅でなく、マスの並びの幅（左のメニューの開閉でも変わる）。
+   日付 19＋空き 4＋「一部確定」72＋余白と枠 18＝113〜115 → 並び 840 未満（マス 116 未満）。「今日」の字があるマスは 34 広く要る → 「下書き・一部確定」1064 未満・「あとN」980 未満は、そのマスだけ札なし */
+@media (min-width: 768px) {
+  @container pmcgrid (max-width: 839px) {
+    .nox-pmc .nox-pmc-hd { display: contents; }
+    .nox-pmc .nox-pmc-d { order: 0; } .nox-pmc .nox-pmc-n { order: 1; } .nox-pmc .nox-pmc-st { order: 2; align-self: flex-start; padding: 0; background: transparent !important; box-shadow: none !important; } .nox-pmc .nox-pmc-p { order: 3; } .nox-pmc .nox-pmc-y { order: 4; }
+    .nox-pmc.tone-draft .nox-pmc-st { color: #8fbcff; } .nox-pmc.tone-fixed .nox-pmc-st { color: #5fd896; } .nox-pmc.tone-short .nox-pmc-st { color: #ff9297; } .nox-pmc.past .nox-pmc-st { color: #b9c3d0; }
+  }
+  @container pmcgrid (max-width: 1063px) {
+    .nox-pmc.today.tone-draft .nox-pmc-hd { display: contents; }
+    .nox-pmc.today.tone-draft .nox-pmc-d { order: 0; } .nox-pmc.today.tone-draft .nox-pmc-n { order: 1; } .nox-pmc.today.tone-draft .nox-pmc-st { order: 2; align-self: flex-start; padding: 0; background: transparent !important; box-shadow: none !important; } .nox-pmc.today.tone-draft .nox-pmc-p { order: 3; } .nox-pmc.today.tone-draft .nox-pmc-y { order: 4; }
+    .nox-pmc.today.tone-draft .nox-pmc-st { color: #8fbcff; }
+  }
+  @container pmcgrid (max-width: 979px) {
+    .nox-pmc.today.tone-short .nox-pmc-hd { display: contents; }
+    .nox-pmc.today.tone-short .nox-pmc-d { order: 0; } .nox-pmc.today.tone-short .nox-pmc-n { order: 1; } .nox-pmc.today.tone-short .nox-pmc-st { order: 2; align-self: flex-start; padding: 0; background: transparent !important; box-shadow: none !important; } .nox-pmc.today.tone-short .nox-pmc-p { order: 3; } .nox-pmc.today.tone-short .nox-pmc-y { order: 4; }
+    .nox-pmc.today.tone-short .nox-pmc-st { color: #ff9297; }
+  }
+}
 .nox-pmc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0; font-size: 14px; color: #d5dae2; }
 .nox-pmc-legend .it { display: inline-flex; align-items: center; gap: 4px; }
 .nox-pmc-legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #3a3f49; flex: 0 0 auto; }
