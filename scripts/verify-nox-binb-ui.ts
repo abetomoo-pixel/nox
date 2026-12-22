@@ -61,7 +61,7 @@ const sb = src("app/(manage)/shift/shift-board.tsx");
 check("bb(2-9) 相談役 12/21 夕の a：希望の採用の 'duplicate' は日本語の字（行の採用・一括採用・調整の 3 つは同じ写し）・知らない語も英字のまま出さない（共通の写しへ）",
   WISH_DUP_JA.startsWith("この日はもうシフトがあります") && sb.includes('if (msg === "duplicate" || msg.includes(": duplicate") || /^duplicate$/m.test(msg)) return WISH_DUP_JA;') && sb.includes("  return rpcErrJaCommon(msg); // ★便 B の画面の便（12/21 夕の a）") && !/\n  return msg;\n\}\n\n\/\/ ★B4-c/.test(sb));
 
-const css = src("app/globals.css"); const navBlk = css.slice(css.indexOf("═══ 下のナビの形（相談役 12/21 夕"));
+const css = src("app/globals.css"); const navAt = css.indexOf("═══ 下のナビの形（相談役 12/21 夕"); const navBlk = navAt < 0 ? "" : css.slice(navAt, css.indexOf("\n}\n", navAt) + 2); /* ★12/22 夕の 10: 節の終わり（@media の閉じ）まで。前はファイルの終わりまで＝後ろに足した別の画面の決まりに当たった */
 check("bb(2-10) 下のナビの形（相談役 12/21 夕）：≤899 だけ・高さ＝--nox-bnav-h 64＋安全域・5 つ等分・押せる高さ 56 以上・選んだタブは塗りをやめて上の縁の青の短い帯（幅の半分・高さ 4・角丸）と青の字（--primary-hover）・ほかは --ink・印 24・字 14・地は透けない・上の縁に線・金を使わない",
   navBlk.length > 0 && navBlk.includes("@media screen and (max-width: 899px)") && navBlk.includes("--nox-bnav-h: 64px; --nox-bnav-on: var(--primary-hover);")
   && navBlk.includes("height: calc(var(--nox-bnav-h) + env(safe-area-inset-bottom, 0px)); padding: 0 0 env(safe-area-inset-bottom, 0px);") && navBlk.includes("background: rgb(13, 13, 18); border-top: 1px solid var(--line2);")

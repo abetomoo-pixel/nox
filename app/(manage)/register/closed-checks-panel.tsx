@@ -188,7 +188,7 @@ export default function ClosedChecksPanel({ storeId, seats, casts = [], isManage
         <span data-closed-hint="1"><HelpQ word="説明">{closedListHintOf(!!cur && cur.to === todayBiz, isManagerUp)}</HelpQ></span>
       </div>
       {opts.hiddenCustomers && <p className="nox-hist-note">お客様の名前は、顧客の権限のある人にだけ出ます。</p>}
-      {okMsg && <Message kind="success" style={{ margin: "0 0 6px" }}><span data-hist-voided="1">{okMsg}</span></Message>}
+      {okMsg && <Message kind="success" style={{ margin: "0 0 6px" }}>{okMsg}</Message>}
       {over && rows !== null && rows.length > 0 && <Message kind="error" style={{ margin: "0 0 6px" }}><span data-past-over="1">{pastOverTextOf(rows[rows.length - 1], cut)}</span></Message>}{/* ★決め 2: 切れている事が分かる字・★14:07 の 1: 警告は赤（Message の error・部品の色は変えない） */}
       {closedDays.length > 0 && <p className="nox-hist-note" data-hist-closed-note="1">{HIST_CLOSED_NOTE}</p>}
       {isToday && closedDays.includes(todayBiz) && <Message kind="warn" style={{ margin: "0 0 6px" }}>{closedDayNoticeOf(todayBiz, isManagerUp)}</Message>}

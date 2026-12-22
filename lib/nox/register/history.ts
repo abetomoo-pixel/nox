@@ -2,6 +2,7 @@
 //   数の札は日報（report-board.tsx の aggregate）と同じ数え方＝会計済み（status 'closed'）の伝票だけ・伝票は started_at で営業日に帰属・
 //   売上＝payments の和（現金・カード・売掛・その他）・割引＝check_lines の kind 'discount' の額。お金の式は足さない（内訳は dueBreakdownOf をそのまま呼ぶ）。
 import { addDays, bizDateRange } from "@/lib/nox/biz-date";
+import { monthLastDayOf } from "@/lib/nox/month";
 import { dueBreakdownOf, type CheckDueSettings, type DueBreakdown, type DueLine } from "@/lib/nox/check-calc";
 
 const p2 = (n: number) => String(n).padStart(2, "0");
@@ -19,13 +20,12 @@ export const HIST_PRESETS: readonly { key: HistPreset; label: string }[] = [
   { key: "lastweek", label: "先週" }, { key: "month", label: "今月" }, { key: "lastmonth", label: "先月" },
 ];
 const cap = (ymd: string, today: string) => (ymd > today ? today : ymd);
-const monthEndOf = (ymd: string) => { const [y, m] = ymd.split("-").map(Number); return `${ymd.slice(0, 7)}-${p2(new Date(Date.UTC(y, m, 0)).getUTCDate())}`; };
 /** その日を含む期間（週は月曜から・終わりは今日の営業日まで） */
 export function histRangeOf(kind: HistKind, day: string, today: string): HistRange {
   const d = cap(day, today);
   if (kind === "day") return { kind, from: d, to: d };
   if (kind === "week") { const from = addDays(d, -((dowOf(d) + 6) % 7)); return { kind, from, to: cap(addDays(from, 6), today) }; }
-  return { kind, from: `${d.slice(0, 7)}-01`, to: cap(monthEndOf(d), today) };
+  return { kind, from: `${d.slice(0, 7)}-01`, to: cap(monthLastDayOf(d), today) };
 }
 export function histPresetRangeOf(k: HistPreset, today: string): HistRange {
   switch (k) {
@@ -39,7 +39,7 @@ export function histPresetRangeOf(k: HistPreset, today: string): HistRange {
 }
 /** ‹ ›＝同じ長さの前・次。今日より先へは送れない（null） */
 export function histShiftOf(r: HistRange, dir: -1 | 1, today: string): HistRange | null {
-  const day = dir < 0 ? addDays(r.from, -1) : r.kind === "month" ? addDays(monthEndOf(r.from), 1) : addDays(r.from, r.kind === "week" ? 7 : 1);
+  const day = dir < 0 ? addDays(r.from, -1) : r.kind === "month" ? addDays(monthLastDayOf(r.from), 1) : addDays(r.from, r.kind === "week" ? 7 : 1);
   return day > today ? null : histRangeOf(r.kind, day, today);
 }
 /** いま選んでいる札（どれでもなければ null） */
