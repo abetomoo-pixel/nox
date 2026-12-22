@@ -26,7 +26,7 @@ export function planDayConfirmOf(cells: readonly PlanCell[], wishes: readonly Pl
 /** ボタンの字（狭い列では 2 行に分ける） */
 export const planDayConfirmTextOf = (n: number): readonly [string, string] => ["この日を", `確定 ${n}枠`];
 export const PLAN_DAY_DONE = "✓ 確定済み";
-export const planDayWishTextOf = (n: number): readonly [string, string] => [`希望 ${n} 件が`, "未決定"];
+export const planDayWishTextOf = (n: number): readonly [string, string] => n >= 10 ? [`希望 ${n} 件`, "が未決定"] : [`希望 ${n} 件が`, "未決定"]; // ★相談役 12/22 夜の 4: 2 けたは 360 の列に入らない＝折る所だけ変える（続けて読む字は同じ）
 
 /** 選んだ日の下のボタン */
 export const planPickedConfirmOf = (days: number, n: number): string => `選択した ${days} 日・${n} 枠を確定`;

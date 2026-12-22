@@ -364,6 +364,11 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   .nox-p6-legend [data-plan-legend-badge], .nox-p6-legend [data-plan-legend-wish] { white-space: nowrap; }
   .nox-p6-band-w { font-size: 16px !important; }
 }
+/* ★日の窓の便の直し（相談役 12/22 夜の 4）: 360 は週の日付が［›］に触れた＝字 14・［今週］の左右を詰める（430・390 は今のまま） */
+@media (max-width: 379px) {
+  .nox-p6-week [data-plan-wlabel] { font-size: 14px !important; letter-spacing: -.035em; }
+  .nox-p6-week .nox-p6-thisweek-n { padding: 0 6px !important; }
+}
 @media (max-width: 479px) { .nox-p6-views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } .nox-p6-views > button { padding: 4px 6px !important; word-break: keep-all; } } /* ★便 3 の絵（390）: 「月カレンダー」を言葉の途中で割らない（字 16 のまま） */
 .nox-p6-right { display: inline-flex; gap: 8px; margin-left: auto; }
 .nox-p6-wkstat { display: inline-flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
