@@ -5,6 +5,7 @@
 import { resolveMasterNav } from "@/lib/nox/master/nav";
 import { SHIFT_VIEWS, viewOfTab, tabFromSearch } from "@/lib/nox/shift/tabs";
 import { SUPPORT_TAB_KEY } from "@/lib/nox/support/grant-entry";
+import { GEAR_LABEL } from "@/lib/nox/ui/nav-tabs"; // ★言葉の便: 画面の名は 1 つの値
 
 /** メニューの名前（道は完全一致）。(manage) のナビ＋キャストのマイページのナビ（同じ字） */
 export const HELP_MENU_NAME: Readonly<Record<string, string>> = {
@@ -20,7 +21,7 @@ export const HELP_MENU_NAME: Readonly<Record<string, string>> = {
   "/customers": "顧客",
   "/analytics": "分析",
   "/receipts": "領収書",
-  "/master": "マスタ",
+  "/master": GEAR_LABEL,
   "/notices": "お知らせ",
   "/audit": "監査",
   "/billing": "ご契約",
@@ -57,12 +58,12 @@ export function helpScreenNameOf(from: string | null | undefined, hash = ""): He
   }
   if (menu) return { menu, full: menu };
   if (path.startsWith("/master/")) {
-    if (MASTER_EXTRA[path]) return { menu: MASTER_EXTRA[path], full: `マスタ › ${MASTER_EXTRA[path]}` };
-    if (path === "/master/system" && (sp.get("tab") === SUPPORT_TAB_KEY || hash.replace(/^#/, "") === SUPPORT_TAB_KEY)) return { menu: "サポート許可", full: "マスタ › 店の端末 › サポート許可" }; // ★足し 3 の 1: 画面のタブの字（system/page.tsx:180「◇ サポート許可」）
+    if (MASTER_EXTRA[path]) return { menu: MASTER_EXTRA[path], full: `${GEAR_LABEL} › ${MASTER_EXTRA[path]}` };
+    if (path === "/master/system" && (sp.get("tab") === SUPPORT_TAB_KEY || hash.replace(/^#/, "") === SUPPORT_TAB_KEY)) return { menu: "サポート許可", full: `${GEAR_LABEL} › 店の端末 › サポート許可` }; // ★足し 3 の 1: 画面のタブの字（system/page.tsx:180「◇ サポート許可」）
     const hit = resolveMasterNav(path, q ? `?${q}` : "", hash.replace(/^#/, ""));
     if (!hit) return null;
     const tab = hit.tab && hit.tab.label !== hit.page.label ? ` › ${hit.tab.label}` : "";
-    return { menu: hit.page.label, full: `マスタ › ${hit.page.label}${tab}` }; // ★便 9 c（Agoora 12/17）: マスタの下はボタンの字と窓の見出しを頁の名前に（例「報酬設定で分からない時はこちら」・タブの名前は使わない・/master は「マスタ」のまま）
+    return { menu: hit.page.label, full: `${GEAR_LABEL} › ${hit.page.label}${tab}` }; // ★便 9 c（Agoora 12/17）: マスタの下はボタンの字と窓の見出しを頁の名前に（例「報酬設定で分からない時はこちら」・タブの名前は使わない・/master は「マスタ」のまま）
   }
   return null;
 }

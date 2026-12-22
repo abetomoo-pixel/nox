@@ -118,7 +118,7 @@ export default function TimeInput(props: TimeInputProps) {
   };
   const am = after ? /^(\d{1,2}):(\d{2})/.exec(after) : null;
   const beforeAfter = !!cur && !!am && Number(cur[1]) < 24 && Number(cur[1]) * 60 + Number(cur[2]) < (Number(am[1]) % 24) * 60 + Number(am[2]);
-  const label = value ? (nextDayMark ? (beforeAfter ? `翌${value}` : hmLabelOf(value)) : value) : (startAt ? hmLabelOf(startAt) : placeholder);
+  const label = value ? (nextDayMark ? (beforeAfter ? `${Number(cur![1]) + 24}:${cur![2]}` : hmLabelOf(value)) : value) : (startAt ? hmLabelOf(startAt) : placeholder);
   const openPop = () => {
     // ④開く向き＝下に 330px 入らず上の方が広ければ上
     const r = box.current?.getBoundingClientRect(); const below = r ? window.innerHeight - r.bottom : 999; const above = r ? r.top : 0;
@@ -153,7 +153,7 @@ export default function TimeInput(props: TimeInputProps) {
           )}
           <span className="nox-time-cols">
             <span ref={hourCol} className="nox-time-col" aria-label="時" data-time-hours={hours.length}>{hours.map(({ h, next }) => (
-              <button key={`${next ? "n" : "d"}${h}`} type="button" className={`num${selH === h ? " on" : ""}`} data-center={selH === null && startH === h ? "1" : undefined} onClick={() => setHour(h)}>{next ? "翌" : ""}{String(h).padStart(2, "0")}</button>
+              <button key={`${next ? "n" : "d"}${h}`} type="button" className={`num${selH === h ? " on" : ""}`} data-center={selH === null && startH === h ? "1" : undefined} onClick={() => setHour(h)}>{String(next ? h + 24 : h).padStart(2, "0")}</button>
             ))}</span>
             <span ref={minCol} className="nox-time-col" aria-label="分" data-time-minutes={minutes.length}>{minutes.map((m) => (
               <button key={m} type="button" className={`num${selH !== null && selM === m ? " on" : ""}`} data-time-min-on={selH !== null && selM === m ? "1" : undefined} disabled={selH === null} onClick={() => { if (selH !== null) pick(selH, m); }}>{String(m).padStart(2, "0")}</button>

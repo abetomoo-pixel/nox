@@ -69,6 +69,9 @@ export const KEEP_EMPTY_NOTE = "飲み切りで保存すると、残量は空に
 export const KEEP_ANON_NOTE = "削除（匿名化）したお客様のボトルです。タグ名は変えられません";
 export const KEEP_VIEW_NOTE = "見るだけです。直せるのは、店長・オーナーと、レジと顧客の許可があるスタッフです";
 export const KEEP_LIMITED_NOTE = "いま来店中のお客様のボトルだけが出ます";
+/** ★言葉の便（相談役 12/22 夕の 7）:［ボトルキープを登録］が押せない訳（ボタンの下に 14 で） */
+export const KEEP_NO_BOTTLE_TEXT = "種類が「ボトル」の商品がまだありません。商品管理で登録すると、ここから登録できます。";
+export const KEEP_NO_CUSTOMER_TEXT = "お客様がまだ登録されていません。顧客管理で登録すると、ここから登録できます。";
 /** bottle_keep_update の断りの字（F-11）。無い語は null＝共通の辞書へ */
 export function keepUpdateErrJa(msg: string | null | undefined): string | null {
   const m = msg ?? "";

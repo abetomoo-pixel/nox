@@ -7,7 +7,7 @@ export const COMPANY_NAME = "株式会社レクソル";
 export const SUPPORT_EMAIL = "support@noxapp.jp";
 /** ★裁定511-1a（#316・2026-11-26 Agoora）: 解約は運営への問い合わせで受ける（裁定479 の 4＝お支払い管理では解約を出さない）。
  *  特定商取引法の表示と課金画面の 1 行はこの定数から（文を 2 か所で別々に書かない）。 */
-export const CANCEL_HOW_TEXT = `管理画面の「マスタ › 運営への問い合わせ」またはメール（${SUPPORT_EMAIL}）でお申し出ください`;
+export const CANCEL_HOW_TEXT = `管理画面の「設定 › 運営への問い合わせ」またはメール（${SUPPORT_EMAIL}）でお申し出ください`;
 
 export const TOKUSHOHO_ROWS: readonly (readonly [string, string])[] = [
   ["販売事業者", COMPANY_NAME],

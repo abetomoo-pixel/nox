@@ -268,7 +268,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
               <span style={label}>送りの基本額<HelpQ spot="store.okuri_base" /></span>
               <MoneyInput value={form.okuri_base_amount} disabled={busy || !loaded || !form.okuri_actual} width="100%" style={{ padding: "8px 10px", fontSize: 14 }} ariaLabel="送りの基本額"
                 onChange={(v) => setForm((f) => ({ ...f, okuri_base_amount: v.slice(0, 5) }))} />
-              {!form.okuri_actual && loaded && <span style={{ display: "block", fontSize: 14, color: "var(--ink)", marginTop: 4 }} data-field-state="okuri-off">送りの方式が「なし」の店では使いません（送りの方式は「マスタ › キャスト・報酬 › 控除・送り」で切り替えます）</span>}
+              {!form.okuri_actual && loaded && <span style={{ display: "block", fontSize: 14, color: "var(--ink)", marginTop: 4 }} data-field-state="okuri-off">送りの方式が「なし」の店では使いません（送りの方式は「設定 › キャスト・報酬 › 控除・送り」で切り替えます）</span>}
               {form.okuri_actual && loaded && form.okuri_base_amount === "" && <span style={{ display: "block", fontSize: 14, color: "var(--ink)", marginTop: 4 }} data-field-state="okuri-unset">未設定（店が締めで金額を決めます）</span>}{/* ★字の便 1（判定 21 (イ)・紙 2-4）: 空欄の意味は状態・範囲（0〜99,999）は断りの字 */}
             </label>}
             {/* ★0172（裁定349・便 P172）: 精算方式（源泉の暦日数の単位＝月次／半月／週次／日次）と途中払い（なし／前払）＝settings_json の 2 キー（set_store_profile の白名単） */}
@@ -362,7 +362,7 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                 <p style={{ fontSize: 14, color: "var(--sub)", margin: "4px 0" }} data-tax-display-source="price_display">消費税の表示（内税／外税）は、料金・会計 › 会計設定 の「価格表示」に従います（今は{form.ops.tax_inclusive_display ? "内税" : "外税"}表示）。変えるときは 商品・料金 › 料金・会計 › 会計設定 で（内税と外税では会計の計算も変わります）。</p>{/* ★0201b の前提（2026-11-11）: スイッチは撤去＝正本は price_display */}
               </div>}
               {on("opsReg") && <div style={{ minWidth: 0 }}>
-                <span style={label}>フロア<HelpQ spot="store.floor">OFF の席種はレジの卓席と席マスタの選択肢に出しません（登録済みの席は残ります）</HelpQ></span>
+                <span style={label}>フロア<HelpQ spot="store.floor">OFF の席種はレジの卓席と席・卓の選択肢に出しません（登録済みの席は残ります）</HelpQ></span>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
                   <span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 14 }}>VIP {onOff(form.ops.use_vip, "VIP 席を使う", (b) => setOps({ use_vip: b }))}</span>
                   <span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 14 }}>カウンター {onOff(form.ops.use_counter, "カウンターを使う", (b) => setOps({ use_counter: b }))}</span>

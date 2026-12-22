@@ -53,7 +53,7 @@ export default function StaffPlaceForm({ staffName, patterns, wishPatternIds, pl
   return (
     <div>
       <b style={{ fontSize: 13 }}><span style={{ color: "var(--champ)" }}>{staffName}</span> を配置</b>
-      {patterns.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }}>この日に有効な枠がありません（マスタ ▸ スタッフの勤務パターンで枠を作ってください）。</p>}
+      {patterns.length === 0 && <p style={{ fontSize: 12, color: "var(--sub)", margin: "6px 0 0" }}>この日に有効な枠がありません（設定 ▸ スタッフの勤務パターンで枠を作ってください）。</p>}
       {avail?.avail === "ng" && <p style={{ fontSize: 12, color: "var(--bad)", fontWeight: 700, margin: "6px 0 0" }} data-staff-avail-note="ng">{staffAvailNgTextOf(avail.dowJa)}</p>}{/* ★M-118 ① */}
       {avail?.avail === "ask" && <p style={{ fontSize: 12, color: "var(--gold2)", fontWeight: 700, margin: "6px 0 0" }} data-staff-avail-note="ask">{STAFF_AVAIL_ASK_TEXT}</p>}{/* ★M-118 ② */}
       {patterns.length > 0 && (

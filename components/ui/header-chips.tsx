@@ -44,7 +44,7 @@ export function HeaderGear({ groups }: { groups: NavGroup[] }) {
   const active = activeHrefOf(path, items);
   const on = !!active || path === "/master" || path.startsWith("/master/");
   return (
-    <Link href="/master" className={on ? "nox-hdrbtn on" : "nox-hdrbtn"} aria-label={GEAR_LABEL} title={`${GEAR_LABEL}（マスタ）`} aria-current={on ? "page" : undefined}>
+    <Link href="/master" className={on ? "nox-hdrbtn on" : "nox-hdrbtn"} aria-label={GEAR_LABEL} title={GEAR_LABEL} aria-current={on ? "page" : undefined}>
       <span aria-hidden="true">⚙</span>
     </Link>
   );
@@ -143,7 +143,7 @@ export function UserChip({ name, email, roleJa, storeLabel, storeInLabel = false
               {storeLabel && <><dt>店舗</dt><dd>{storeLabel}</dd></>}
             </dl>
             {/* ★X-13-2（便 X-13a）: メールは PC・スマホとも非表示（ログイン ID を画面に出さない）。変更の案内 1 行は残す。≤900px は Modal の既存シート（variant top は ≥901 のみ） */}
-            {/* ★門 16（347・3 節の案 1） */}{isOwner && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0 0" }} data-user-edit-note="1">オーナーの登録名・メールは、この画面では変えられません。変えたいときは、マスタ › 運営への問い合わせ から依頼してください。</p>}
+            {/* ★門 16（347・3 節の案 1） */}{isOwner && <p style={{ fontSize: 11.5, color: "var(--sub)", margin: "8px 0 0" }} data-user-edit-note="1">オーナーの登録名・メールは、この画面では変えられません。変えたいときは、設定 › 運営への問い合わせ から依頼してください。</p>}
             {editHref && <p style={{ margin: "10px 0 0", fontSize: 13 }}><a href={editHref} className="nox-link" data-user-edit-link="1">自分の情報を編集 ›</a></p>}{/* ★M-177: 連絡先・住所・緊急連絡先・PIN（全体の読み込み＝モーダルを閉じて移る） */}
             <div className="nox-navsheet-g nox-actions" style={{ marginTop: 14 }}>
               {kioskPerson ? (<p data-kiosk-person-no-logout="1" style={{ margin: 0, fontSize: 12.5, color: "var(--sub)", lineHeight: 1.6 }}>{KIOSK_PERSON_NO_LOGOUT_NOTE}</p>) : (/* ★起票342: 端末の本人の間はログアウトを出さない（押すと端末がログインの画面で止まった） */

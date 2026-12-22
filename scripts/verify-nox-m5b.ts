@@ -1,6 +1,6 @@
 /*
  * verify:nox-m5b — 便 M5b（2026-11-02・client のみ・DDL なし）: 共通部品（単位つき入力・時刻・さらに表示・追加ボタン）と配線。
- *  (1) M-51 純関数＝hmLabelOf（24 時以上は「翌02:00」）・hmPickOf（開始より前は翌日＝+24 時・上限を超えない）
+ *  (1) M-51 純関数＝hmLabelOf（24 時以上は「26:00」）・hmPickOf（開始より前は翌日＝+24 時・上限を超えない）
  *  (2) M-50 単位つき入力＝.nox-unit（¥ は左の箱・円／% は右の箱）・MoneyInput は ¥ の箱で「円」を付けない・UnitInput は ¥ と 円 を両方描かない
  *  (3) M-51 時刻＝type="time" の欄が app／components に残らない・HmInput を使う画面が残らない（部品は残る）・基本の働き方は TimeInput（15 分・店の営業時間）
  *  (4) M-52／M-53／M-55／M-56／M-57／M-58／M-59／M-60 の配線
@@ -17,7 +17,7 @@ const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true })
 const tsx = [...walk("app"), ...walk("components")];
 
 // (1)
-check("m5b(1-1) hmLabelOf: 26:00→翌02:00・24:30→翌00:30・20:00→20:00・9:05→09:05・空は空・形違いはそのまま", hmLabelOf("26:00") === "翌02:00" && hmLabelOf("24:30") === "翌00:30" && hmLabelOf("20:00") === "20:00" && hmLabelOf("9:05") === "09:05" && hmLabelOf("") === "" && hmLabelOf(null) === "" && hmLabelOf("abc") === "abc");
+check("m5b(1-1) hmLabelOf: 26:00→26:00・24:30→24:30・20:00→20:00・9:05→09:05・空は空・形違いはそのまま", hmLabelOf("26:00") === "26:00" && hmLabelOf("24:30") === "24:30" && hmLabelOf("20:00") === "20:00" && hmLabelOf("9:05") === "09:05" && hmLabelOf("") === "" && hmLabelOf(null) === "" && hmLabelOf("abc") === "abc");
 check("m5b(1-2) hmPickOf: 開始 20:00 で 02:00→26:00・21:00→21:00・開始なしは当日・上限 23 は +24 しない", hmPickOf(2, 0, "20:00") === "26:00" && hmPickOf(21, 0, "20:00") === "21:00" && hmPickOf(2, 0, null) === "02:00" && hmPickOf(2, 0, "20:00", 23) === "02:00" && hmPickOf(20, 0, "20:00") === "20:00");
 
 // (2)
@@ -36,7 +36,7 @@ const av = src("components/nox/availability-editor.tsx");
 check("m5b(3-2) 基本の働き方＝TimeInput（15 分刻み・開始は店の営業開始・終了は開始より前なら翌日）・入力型のテキスト欄は無い", av.includes("<TimeInput value={hm(r.from_min)} step={15} maxHour={23} startAt={bh[r.dow]?.open ?? null}") && av.includes("<TimeInput value={hm(r.to_min)} step={15} after={hm(r.from_min) || bh[r.dow]?.open || null}") && av.includes('from("store_business_hours")') && !av.includes('placeholder="26:00"'));
 check("m5b(3-3) 特別営業日の時刻の初期値＝店の営業時間（固定 20:00〜26:00 をやめた）", src("components/nox/special-days-panel.tsx").includes('from("store_business_hours")'));
 const tl = tsx.filter((f) => /\{hmLabelOf\(/.test(src(f))).length;
-check("m5b(3-4) 日をまたぐ時刻の表示＝hmLabelOf（「翌02:00」）を 10 画面以上で使う", tl >= 10, tl);
+check("m5b(3-4) 日をまたぐ時刻の表示＝hmLabelOf（「26:00」）を 10 画面以上で使う", tl >= 10, tl);
 
 // (4)
 const wz = src("app/(manage)/setup/setup-wizard.tsx");

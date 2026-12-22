@@ -93,8 +93,8 @@ check("mr(5-6) 262 casts-board: 一覧の達成状況の個別の目標も cast_
   && cb.includes("resolveQuotaOf(planDefaultQuotaOf(normTargetsOf(pl ?? null), axes), w4.quotas[c.id] ?? null, axes, scope)") && route.includes("const castQ: Partial<Quota> | null = nr ? { hon: pos(nr.shimei_target), jonai: null, dohan: pos(nr.dohan_target), sales: pos(nr.sales_target) } : null;"));
 {
   const planEd = src("app/(manage)/master/cast-comp/plan/plan-editor.tsx");
-  check("mr(5-7) 262 plan-editor: プラン既定の目標の説明＝個別の目標の置き場は「マスタ › ノルマ設定の「キャスト別の目標」」（説明の文に前の置き場の名前は出さない）",
-    planEd.includes("このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（マスタ › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は、どの節の保存ボタンでも、このプランの全部の欄が一緒に保存されます。") && !planEd.includes("キャスト個別の目標（キャスト詳細「今月のノルマ」）"));
+  check("mr(5-7) 262 plan-editor: プラン既定の目標の説明＝個別の目標の置き場は「設定 › ノルマ設定の「キャスト別の目標」」（説明の文に前の置き場の名前は出さない）",
+    planEd.includes("このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（設定 › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は、どの節の保存ボタンでも、このプランの全部の欄が一緒に保存されます。") && !planEd.includes("キャスト個別の目標（キャスト詳細「今月のノルマ」）"));
 }
 
 if (fails.length) {

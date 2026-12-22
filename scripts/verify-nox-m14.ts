@@ -5,7 +5,7 @@
  *  読取＝shift_set／punch_correction_request は過去日を拒まない（日付の下限なし）・確定済みの期は画面で開かない（rowEditableOf）＝DB の相乗りなし
  */
 import fs from "node:fs";
-import { kintaiOutCellOf, noShiftSpanOptionsOf } from "../lib/nox/payroll/attendance-sheet";
+import { hm47CsvJa, kintaiOutCellOf, noShiftSpanOptionsOf } from "../lib/nox/payroll/attendance-sheet";
 
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: unknown) => { if (ok) pass++; else fails.push(`${label}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`); };
@@ -14,7 +14,7 @@ const J = JSON.stringify;
 
 check("m14(1-1) 退のセル＝今日は「勤務中」（赤字ではない）・過去日の退勤なしは「退勤記録なし」・それ以外は時刻",
   kintaiOutCellOf({ working: true, missingOut: false, outHm: null }).kind === "working" && kintaiOutCellOf({ working: true, missingOut: false, outHm: null }).text === "勤務中"
-  && kintaiOutCellOf({ working: false, missingOut: true, outHm: null }).text === "退勤記録なし" && kintaiOutCellOf({ working: false, missingOut: false, outHm: "25:30" }).text === "翌01:30");
+  && kintaiOutCellOf({ working: false, missingOut: true, outHm: null }).text === "退勤記録なし" && kintaiOutCellOf({ working: false, missingOut: false, outHm: "25:30" }).text === "25:30" /* ★言葉の便: 画面は 25:00 の形 */ && kintaiOutCellOf({ working: false, missingOut: false, outHm: "25:30" }, hm47CsvJa).text === "翌01:30" /* CSV は前のまま */);
 const sh = src("lib/nox/payroll/attendance-sheet.ts");
 check("m14(1-2) 行の判定＝missingOut は今日を除く・working＝今日で出あり退なし・missingIn＝過去日で退だけある",
   sh.includes("missingOut: !!d && !future && bizDate !== input.todayBiz && d.raw.in.type !== \"no_shift\"") && sh.includes("working: bizDate === input.todayBiz && !!inHm && !outHm,") && sh.includes("missingIn: !future && bizDate !== input.todayBiz && !inHm && !!outHm,"));

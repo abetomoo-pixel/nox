@@ -46,8 +46,8 @@ check("mt(2-5) ★GV-63（便 P173）: 報酬設定（path で分かれるタブ
   lab("/master/cast-comp/plan?tab=quota") === "キャスト・報酬/報酬設定/待遇プラン" && lab("/master/cast-comp/plan?tab=sim") === "キャスト・報酬/報酬設定/待遇プラン" && lab("/master/cast-comp/norma?tab=x") === "キャスト・報酬/報酬設定/ノルマ設定（店）"
   && lab("/master/pricing?tab=rules") === "商品・料金/料金・会計/料金適用ルール" && lab("/master/store-profile?tab=info") === "店舗・運用/店舗設定/店舗情報" && lab("/master/pricing?tab=zzz").endsWith("/-"),
   [lab("/master/cast-comp/plan?tab=quota"), lab("/master/pricing?tab=zzz")].join(" | "));
-check("mt(2-2) 解決の形（MC2）: categories→商品管理/商品カテゴリ・pricing?tab=rules→料金適用ルール・pricing（無指定）→料金マスタ・cast-comp/systems（alias）→店舗設定/利用機能・system#features（alias）→店舗設定/利用機能・store-profile（無指定）→店舗設定/利用機能・store-profile?tab=info→店舗情報・store-profile?tab=data→権限・情報管理/データ管理・register→権限・情報管理/キャスト会計の許可・#secrets→権限・情報管理/機密情報・norma→報酬設定/ノルマ・system（無指定）→端末・印刷/打刻・レジ端末",
-  lab("/master/categories") === "商品・料金/商品管理/商品カテゴリ" && lab("/master/pricing?tab=rules") === "商品・料金/料金・会計/料金適用ルール" && lab("/master/pricing") === "商品・料金/料金・会計/料金マスタ"
+check("mt(2-2) 解決の形（MC2）: categories→商品管理/商品カテゴリ・pricing?tab=rules→料金適用ルール・pricing（無指定）→料金表・cast-comp/systems（alias）→店舗設定/利用機能・system#features（alias）→店舗設定/利用機能・store-profile（無指定）→店舗設定/利用機能・store-profile?tab=info→店舗情報・store-profile?tab=data→権限・情報管理/データ管理・register→権限・情報管理/キャスト会計の許可・#secrets→権限・情報管理/機密情報・norma→報酬設定/ノルマ・system（無指定）→端末・印刷/打刻・レジ端末",
+  lab("/master/categories") === "商品・料金/商品管理/商品カテゴリ" && lab("/master/pricing?tab=rules") === "商品・料金/料金・会計/料金適用ルール" && lab("/master/pricing") === "商品・料金/料金・会計/料金表"
   && lab("/master/cast-comp/systems") === "店舗・運用/店舗設定/給与" && lab("/master/system#features") === "店舗・運用/店舗設定/給与" && lab("/master/store-profile") === "店舗・運用/店舗設定/店舗情報"
   && lab("/master/store-profile?tab=info") === "店舗・運用/店舗設定/店舗情報" && lab("/master/store-profile?tab=data") === "スタッフ・システム/権限・情報管理/データ管理"
   && lab("/master/cast-comp/register") === "スタッフ・システム/権限・情報管理/キャスト会計の許可" && lab("/master/system#secrets") === "スタッフ・システム/権限・情報管理/機密情報"
@@ -72,13 +72,13 @@ check("mt(4-1) master-board: MASTER_NAV.map で 4 パネル・検索＝masterSea
 const sn = src("app/(manage)/master/master-subnav.tsx");
 check("mt(5-1) master-subnav: resolveMasterNav(pathname, search, hash)・hashchange 購読・群／入口の select 2 つ・入口内タブ＝.nox-seg の Link（on＝cur.tab）・「マスタ」は /master への Link",
   sn.includes("resolveMasterNav(pathname, search, hash)") && sn.includes('window.addEventListener("hashchange", apply)') && (sn.match(/<select/g) ?? []).length === 2 && sn.includes('aria-label="入口を切り替え"')
-  && sn.includes("const on = p.href === cur?.tab?.href;") && sn.includes('<Link href="/master" style={crumbRoot}>マスタ</Link>') && sn.includes('className="nox-seg nox-segtabs nox-segtabs--grid2"') /* ★裁定382（便 GV-B）: 48px・幅 100% のセグメント・★2026-11-16（Agoora 17:20）: スマホは 2 列 */);
+  && sn.includes("const on = p.href === cur?.tab?.href;") && sn.includes('<Link href="/master" style={crumbRoot}>{GEAR_LABEL}</Link>') && sn.includes('className="nox-seg nox-segtabs nox-segtabs--grid2"') /* ★裁定382（便 GV-B）: 48px・幅 100% のセグメント・★2026-11-16（Agoora 17:20）: スマホは 2 列 */);
 
 // (6) 在庫画面・料金画面
 const sb = src("app/(manage)/master/stock/stock-board.tsx"), pb = src("app/(manage)/master/pricing/pricing-board.tsx"), pbC = codeOf(pb);
 check("mt(6-1) stock-board: 発注推奨の警告（.nox-alert danger・reorder_point 判定）／pricing-board: ?tab= を読み初期タブ・内側ピル（.nox-pillbar）は無い（MC2）・「ルールで設定」は router.push(?tab=rules)・内容の 3 分岐（tab === ）は不変",
   sb.includes('className="nox-alert danger"') && sb.includes("const lowItems = useMemo(() => lowStockOf(managedProducts.filter((p) => p.is_active), stock), [managedProducts, stock]);") && src("lib/nox/stock/stocktake.ts").includes("export const isLowStock = (current: number, reorderPoint: number | null | undefined): boolean => reorderPoint != null && current <= reorderPoint;") /* ★2026-11-18 夜（相談役 ⑥ C-2）: 判定は lowStockOf（式は同じ＝在庫 ≤ reorder_point）へ */
-  && pb.includes("useSearchParams()") && pb.includes('sp?.get("tab")') && pb.includes('useState<"master" | "rules" | "checkout">(initTab)') && !pbC.includes("nox-pillbar") && !pbC.includes('["master", "料金マスタ"], ["rules", "料金適用ルール"]')
+  && pb.includes("useSearchParams()") && pb.includes('sp?.get("tab")') && pb.includes('useState<"master" | "rules" | "checkout">(initTab)') && !pbC.includes("nox-pillbar") && !pbC.includes('["master", "料金表"], ["rules", "料金適用ルール"]')
   && pb.includes('router.push("/master/pricing?tab=rules")') && pb.includes('{tab === "rules" && (') && pb.includes('{tab === "master" && (') && pb.includes('{tab === "checkout" && ('));
 
 // (7) 店舗設定ページ・パネルの節・system

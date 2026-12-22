@@ -164,7 +164,7 @@ export function castRegisterReasonOfAccess(reason: string | null | undefined, st
 export type CastMineRegisterReason = CastRegisterDenyReason;
 export const CAST_MINE_REGISTER_NOTE: Record<CastMineRegisterReason, string> = {
   store_off: "レジ：店が許可していない（この店ではキャストのレジ操作は使いません）",
-  not_allowed: "レジ：本人の許可がない（店が マスタ › 権限・情報管理 › キャスト会計の許可 で許可すると使えます）",
+  not_allowed: "レジ：本人の許可がない（店が 設定 › 権限・情報管理 › キャスト会計の許可 で許可すると使えます）",
   store_device_only: "レジ：店の端末からだけ使えます（自分のスマホからは開けません）",
   off_duty: "レジ：出勤中だけ使えます（出勤の後にナビに出ます）",
 };

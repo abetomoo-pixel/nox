@@ -118,7 +118,7 @@ check("pk(6-5) 給与 › スタッフ: 外すかどうかと外れる額は雇�
   check("pk(7-3) ★N2 setup-wizard：給与の候補は setupPayBasisOptsOf(st.kind)・固定の時給・月給・日給の 3 つは無い",
     wz.includes("options={setupPayBasisOptsOf(st.kind)}") && !wz.includes('options={[["時給", "時給"], ["月給", "月給"], ["日給", "日給"]] as const}'));
   check("pk(7-4) ★N2 版 2 前の下書きの合わない組は行の下に赤の 1 行（Message error・字は見本のまま）・合う組は出さない",
-    setupPayBasisMismatchTextOf("正社員", "日給") === "雇用形態「正社員」では給与の形「日給」を選べません。時給か月給を選んでください（選ばないと、この人の働き方は「後で（マスタから）」になります）"
+    setupPayBasisMismatchTextOf("正社員", "日給") === "雇用形態「正社員」では給与の形「日給」を選べません。時給か月給を選んでください（選ばないと、この人の働き方は「後で（設定の画面から）」になります）"
     && setupPayBasisMismatchTextOf("正社員", "月給") === null && setupPayBasisMismatchTextOf("業務委託", "月給") === null
     && wz.includes('{setupPayBasisMismatchTextOf(st.kind, st.basis) && <div style={{ gridColumn: "1 / -1" }} data-setup-paykind-mismatch={i}><Message kind="error">{setupPayBasisMismatchTextOf(st.kind, st.basis)}</Message></div>}'));
 }

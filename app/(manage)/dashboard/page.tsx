@@ -11,6 +11,7 @@ import { mig0201On, mig0201qOn, mig0203On } from "@/lib/nox/rules-0175/flag";
 import { salesBasisOf } from "@/lib/nox/payroll/sales-basis"; // ★287: 小計の店だけ売上ランキングに「請求額」の注
 import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★相談役 11/26 の便 M の M2-7
 import { managePageGate } from "@/lib/nox/nav/page-gate";
+import { GEAR_LABEL } from "@/lib/nox/ui/nav-tabs"; // ★言葉の便: 画面の名は 1 つの値
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
           { href: "/analytics", label: "分析" },
           { href: "/payroll", label: "給与" },
           { href: "/casts", label: "キャスト" },
-          { href: "/master", label: "マスタ" },
+          { href: "/master", label: GEAR_LABEL },
         ]
       : []),
   ];

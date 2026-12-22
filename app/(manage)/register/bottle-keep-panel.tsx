@@ -19,7 +19,7 @@ import Modal from "@/components/ui/modal";
 import Picker from "@/components/nox/picker";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
 import KeepList from "@/components/nox/keep-list"; // ★便 5（F-2）: 一覧と見る・直す窓は顧客管理の表と同じ部品
-import { KEEP_LIMITED_NOTE, tagLabelDefaultOf, type KeepEditLevel } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
+import { KEEP_LIMITED_NOTE, KEEP_NO_BOTTLE_TEXT, KEEP_NO_CUSTOMER_TEXT, tagLabelDefaultOf, type KeepEditLevel } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
 import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2（ボトルキープ）
 import { errJa as dictErrJa } from "@/lib/nox/errors"; // ★231（12/8）: 専用の文言に無い語は共通の辞書へ（'off duty' など）
 
@@ -45,6 +45,7 @@ export default function BottleKeepPanel({ storeId, products, limited = false, ed
   const { msg, setMsg } = useToast();
   const bottles = products.filter((p) => p.type === "bottle");
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loaded, setLoaded] = useState(false); // ★言葉の便: 読み終わるまで「まだ登録されていません」を出さない
   const [reloadKey, setReloadKey] = useState(0);
   const [open, setOpen] = useState(false);
   const [fCustomer, setFCustomer] = useState("");
@@ -57,7 +58,7 @@ export default function BottleKeepPanel({ storeId, products, limited = false, ed
 
   const load = useCallback(async () => {
     const { data: cs } = await supabase.from("customers").select("id, name, furigana, store_id, is_active").order("name"); // ★231（12/8）: 店と在籍を持つ（選ぶ候補は今の店・在籍だけ＝下の pickCustomers・一覧の名前は全部から引く）
-    setCustomers((cs ?? []) as Customer[]);
+    if (cs) { setCustomers(cs as Customer[]); setLoaded(true); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -88,18 +89,21 @@ export default function BottleKeepPanel({ storeId, products, limited = false, ed
   // ★連続便 3 追補 P-9: 顧客・ボトルを選ぶとタグ名の既定値を入れる（手で直したら上書きしない）
   useEffect(() => { if (!rules0175On() || tagTouched) return; if (selCustomer && selBottle) setFTag(tagLabelDefaultOf(selCustomer.name, selBottle.name)); }, [selCustomer, selBottle, tagTouched]);
 
+  const noAdd = customers.length === 0 || bottles.length === 0;
+  const whyNot: React.CSSProperties = { fontSize: 14, color: "var(--sub)", margin: "6px 0 0", textAlign: "center", lineHeight: 1.6 };
   return (
     <section className="nox-cardtop" style={{ ...card, width: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <h2 style={{ ...t.cardTitle, margin: 0, color: "var(--v2-text)" }}>ボトルキープ{limited && <HelpQ spot="keep.limited" />}</h2>{/* ★字の便 2: 一覧が絞られている説明は［？］NX-0468 へ */}
       </div>
       <div className="nox-actions" style={{ marginTop: 8 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}
-        <button style={{ ...t.btnGold, ...t.btnSm, minHeight: 44 }} disabled={customers.length === 0 || bottles.length === 0} onClick={openModal}>
+        <button style={noAdd ? { ...t.btnGhost, ...t.btnSm, minHeight: 44, borderColor: "var(--line2)", color: "var(--sub)", cursor: "default" } : { ...t.btnGold, ...t.btnSm, minHeight: 44 }} disabled={noAdd} onClick={openModal} data-keep-add={noAdd ? "off" : "on"}>{/* ★言葉の便（相談役 12/22 夕の 7）: 青の塗りは押せる物だけ＝押せない形は灰の枠と灰の字 */}
           ボトルキープを登録
         </button>
       </div>
+      {bottles.length === 0 && <p style={whyNot} data-keep-why="product">{KEEP_NO_BOTTLE_TEXT}</p>}
+      {loaded && customers.length === 0 && <p style={whyNot} data-keep-why="customer">{limited ? "顧客が見えない権限では登録できません" : KEEP_NO_CUSTOMER_TEXT}</p>}
       <Toast msg={msg} />
-      {customers.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>顧客が見えない権限では登録できません</p>}
       {limited && <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }} data-keep-limited="1">{KEEP_LIMITED_NOTE}</p>}{/* ★便 5（相談役 12/22 夕の 3）: レジの許可だけのスタッフとレジ中のキャスト＝開いている伝票のお客様の分だけ（RLS のまま） */}
       <div style={{ marginTop: 10 }}><KeepList storeId={storeId || null} mode="register" level={edit} reloadKey={reloadKey} customerLink={!limited} /></div>
 

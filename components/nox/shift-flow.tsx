@@ -4,6 +4,7 @@ import { FLOW_LABEL, FLOW_NOTE, FLOW_STAGES, FLOW_STATE_NAMES, type FlowStage } 
 
 export default function ShiftFlow({ current = null, storeDecides = false }: { current?: FlowStage | null; storeDecides?: boolean }) {
   return (
+    <div className="nox-shiftflow-box">
     <ol className="nox-shiftflow" aria-label="シフトの流れ" data-shift-flow={current ?? "none"}>
       {FLOW_STAGES.map((k, i) => (
         <li key={k} className={`${current === k ? "on" : ""}${storeDecides && k === "wish" ? " skip" : ""}`} data-flow-stage={k}>
@@ -13,5 +14,6 @@ export default function ShiftFlow({ current = null, storeDecides = false }: { cu
         </li>
       ))}
     </ol>
+    </div>
   );
 }

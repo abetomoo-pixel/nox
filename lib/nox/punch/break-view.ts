@@ -7,6 +7,7 @@
 //     ＝画面は「休憩を終えずに退勤（退勤の時刻で終了扱い）」。退勤も無い過去の日は「休憩の終了も退勤も記録なし」（店の直し break_set は終了が必須＝直しで閉じる）。
 import { minOfBizDay } from "./day-window";
 import { hm2min, min2hm } from "../shift-time";
+import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便: 夜中の時刻は 25:00 の形（1 つの関数）
 
 /** punch_breaks の 1 行（day-adj-load の DayAdjSource.breaks と同じ形） */
 export type BreakRaw = { castId: string | null; membershipId: string | null; bizDate: string; startedAt: string; endedAt: string | null };
@@ -24,8 +25,8 @@ export const BREAK_OPEN_JA: Record<Exclude<BreakOpenKind, "none">, string> = {
 };
 export const BREAK_NOT_COUNTED_NOTE = "この店は確定シフトどおり（または打刻しない）の計算のため、休憩は勤務時間から引いていません";
 
-/** 0〜47 時の 'HH:MM' → 「翌01:30」（24 時以上）。勤怠の表の hm47Ja と同じ書き方 */
-export const breakHmJa = (hm: string): string => { const m = hm2min(hm); return m >= 1440 ? `翌${min2hm(m % 1440)}` : hm; };
+/** 0〜47 時の 'HH:MM' → 「25:30」。勤怠の表の hm47Ja と同じ書き方 */
+export const breakHmJa = (hm: string): string => hmLabelOf(hm);
 
 /** 1 人 1 営業日の休憩の見え方。行が無ければ null。outHm＝その日の最後の退勤（0〜47 時・無ければ null）・appliedMin＝給与と同じ数（勤怠の表の adj.breakMin・無ければ null） */
 export function breakDayViewOf(input: { bizDate: string; breaks: readonly Pick<BreakRaw, "startedAt" | "endedAt">[]; outHm: string | null; todayBiz: string; counted: boolean; appliedMin?: number | null }): BreakDayView | null {

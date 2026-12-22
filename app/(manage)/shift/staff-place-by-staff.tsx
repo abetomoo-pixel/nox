@@ -226,7 +226,7 @@ export default function StaffPlaceByStaffModal({ storeId, bizToday, initialMonth
                           </button>
                         );
                       })}
-                      {choices.length === 0 && <span style={{ fontSize: 12, color: "var(--sub)" }}>選択した日に有効な枠がありません（マスタ ▸ スタッフの勤務パターンで枠を作ってください）。</span>}
+                      {choices.length === 0 && <span style={{ fontSize: 12, color: "var(--sub)" }}>選択した日に有効な枠がありません（設定 ▸ スタッフの勤務パターンで枠を作ってください）。</span>}
                     </div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
                       <span style={t.fieldLabel}>開始</span>

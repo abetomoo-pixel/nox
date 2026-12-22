@@ -16,6 +16,7 @@ import { bizDateOf } from "../biz-date"; // ★便 SH-UI-c2 C2-2: 出／退の p
 import { DAILY_PAY_COLUMNS, dailyPayCellsOf, type DailyPayRow } from "./daily-pay"; // ★便 SH-UI-c2 C2-3: 日別の算定給与の列
 import { dayWindowOf, type DayAdj } from "../punch/day-window";
 import { attendedDayOf } from "./attend-days"; // ★門 17（484） // ★0213／0214: 日の窓（丸め・休憩＝給与の collect と同じ関数）
+import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便: 夜中の時刻は 25:00 の形（1 つの関数）
 
 export type SheetPunch = PunchRow & { id?: string; source?: string | null; okuri?: boolean | null };
 export type SheetAttendance = AttendanceRow & { eta?: string | null; reason?: string | null; source?: string | null; updated_at?: string | null };
@@ -68,8 +69,10 @@ export type AttendanceDayRow = {
 };
 export type AttendanceSummary = { days: number; hours: number; lateN: number; absentN: number; earlyN: number; okuriN: number; missingOutN: number };
 
-/** 0-47 域の HH:MM → 「翌01:30」表記（24:00 以上）。null は — */
-export function hm47Ja(hm: string | null | undefined): string {
+/** 0-47 域の HH:MM → 画面と印刷の字「25:30」（★言葉の便・相談役 12/22）。null は — */
+export const hm47Ja = (hm: string | null | undefined): string => (hm ? hmLabelOf(hm) : "—");
+/** ★言葉の便: 勤怠の CSV だけの字＝「翌01:30」（24:00 以上）。CSV は前と 1 バイトも変えない決まり（相談役 12/22）＝画面の hm47Ja と分ける */
+export function hm47CsvJa(hm: string | null | undefined): string {
   if (!hm) return "—";
   const m = hm2min(hm);
   return m >= 1440 ? `翌${min2hm(m % 1440)}` : hm;
@@ -215,19 +218,19 @@ export const correctionTextOf = (c: AttendanceDayRow["corrections"][number], wit
   `${c.kind === "in" ? "出勤" : "退勤"} ${c.before ?? "（なし）"}→${c.after ?? "（削除）"}${withBy && c.by ? `・${c.by}` : ""}${c.at ? `・${c.at}` : ""}・${c.reason}`;
 
 /** ★273-a（束 H-2・12/01）: 日ごとの行の「確定シフト」の字＝同じ日に 2 本以上あれば全部を「・」でつなぐ（開始の早い順）・1 本なら今と同じ・無ければ空 */
-export const shiftCellOf = (r: Pick<AttendanceDayRow, "shift" | "shiftAll">): string =>
-  (r.shiftAll && r.shiftAll.length >= 2 ? r.shiftAll : r.shift ? [r.shift] : []).map((s) => `${s.start}–${hm47Ja(s.end)}`).join("・");
+export const shiftCellOf = (r: Pick<AttendanceDayRow, "shift" | "shiftAll">, hmOf: (hm: string) => string = hm47Ja): string =>
+  (r.shiftAll && r.shiftAll.length >= 2 ? r.shiftAll : r.shift ? [r.shift] : []).map((s) => `${s.start}–${hmOf(s.end)}`).join("・");
 /** ②の列（CSV と印刷で同じ順） */
 export const SHEET_COLUMNS = ["日付", "確定シフト", "出勤", "退勤", "店の修正", "遅刻・当欠・早退", "実働h", "基準", "送り", "備考"] as const;
 /** ★0213／0214（相談役 11/25）: 丸め・休憩を使う店の CSV だけ足す列（丸めない店・休憩の無い店の CSV は今と 1 バイト同じ） */
 export const SHEET_ADJ_COLUMNS = ["出勤（丸めた後）", "退勤（丸めた後）", "休憩（分）"] as const;
-export const sheetAdjCellsOf = (r: AttendanceDayRow): string[] => [hm47Ja(r.adj?.inRoundedHm ?? r.inHm), r.adj?.outRoundedHm ? hm47Ja(r.adj.outRoundedHm) : (r.outHm ? hm47Ja(r.outHm) : ""), r.adj && r.adj.breakMin > 0 ? String(r.adj.breakMin) : (r.adj?.openBreak ? "0（終了なし）" : "")];
+export const sheetAdjCellsOf = (r: AttendanceDayRow): string[] => [hm47CsvJa(r.adj?.inRoundedHm ?? r.inHm), r.adj?.outRoundedHm ? hm47CsvJa(r.adj.outRoundedHm) : (r.outHm ? hm47CsvJa(r.outHm) : ""), r.adj && r.adj.breakMin > 0 ? String(r.adj.breakMin) : (r.adj?.openBreak ? "0（終了なし）" : "")];
 export function sheetRowCellsOf(r: AttendanceDayRow, opts: { withBy?: boolean; withPay?: boolean; withAdj?: boolean } = {}): string[] {
   const payCells = opts.withPay ? dailyPayCellsOf(r.pay) : []; // ★便 SH-UI-c2 C2-3: CSV・印刷用にも同じ列
   return [
     r.bizDate,
-    shiftCellOf(r), /* ★273-a: 同じ日の確定シフトを全部 */
-    hm47Ja(r.inHm), kintaiOutCellOf(r).text, /* ★便 M-14: 画面と同じ（今日＝勤務中・過去日＝退勤記録なし） */
+    shiftCellOf(r, hm47CsvJa), /* ★言葉の便: CSV の字は前のまま */ /* ★273-a: 同じ日の確定シフトを全部 */
+    hm47CsvJa(r.inHm), kintaiOutCellOf(r, hm47CsvJa).text, /* ★便 M-14: 画面と同じ（今日＝勤務中・過去日＝退勤記録なし） */
     r.corrections.map((c) => correctionTextOf(c, opts.withBy ?? true)).join(" / "),
     flagsTextOf(r),
     r.hours > 0 ? String(r.hours) : "",
@@ -305,8 +308,8 @@ export function noShiftSpanOptionsOf(r: Pick<AttendanceDayRow, "bizDate" | "inHm
   return out;
 }
 /** ★便 M-14 ①: 退のセル＝勤務中（今日）／退勤記録なし（過去日＝押すと時刻修正）／時刻 */
-export function kintaiOutCellOf(r: Pick<AttendanceDayRow, "missingOut" | "working" | "outHm">): { text: string; kind: "working" | "missing" | "plain" } {
+export function kintaiOutCellOf(r: Pick<AttendanceDayRow, "missingOut" | "working" | "outHm">, hmOf: (hm: string | null | undefined) => string = hm47Ja): { text: string; kind: "working" | "missing" | "plain" } {
   if (r.working) return { text: "勤務中", kind: "working" };
   if (r.missingOut) return { text: "退勤記録なし", kind: "missing" };
-  return { text: hm47Ja(r.outHm), kind: "plain" };
+  return { text: hmOf(r.outHm), kind: "plain" };
 }

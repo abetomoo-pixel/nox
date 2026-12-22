@@ -21,14 +21,14 @@ check("m83(1-1) 30 分あたり＝extAmount×30÷extMin（13,000／60→6,500・
 check("m83(1-2) 表＝各パターンの見出しに 30 分あたり（data-ext-estimate-per30）", src("components/nox/ext-estimate-table.tsx").includes("data-ext-estimate-per30={extPer30Of(p.extAmount, p.extMin)}") && src("components/nox/ext-estimate-table.tsx").includes("extPer30TextOf(p.extAmount, p.extMin, units > 1 || perPerson)"));
 // (2) M-85
 const biz = "2026-11-05"; const at = (hm: string) => Date.parse(`${biz}T${hm}:00+09:00`);
-check("m85(2-1) 未出勤＝「今日の出勤 20:00〜翌02:00（あと 4 時間 30 分）」（15 分単位に丸め）・開始を過ぎたら「開始から 40 分 経過」・ちょうど 1 時間／30 分の表記",
-  todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "none", inAt: null, nowMs: at("15:28"), bizToday: biz }) === "今日の出勤 20:00〜翌02:00（あと 4 時間 30 分）"
-  && todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "none", inAt: null, nowMs: at("20:40"), bizToday: biz }) === "今日の出勤 20:00〜翌02:00（開始から 40 分 経過）"
+check("m85(2-1) 未出勤＝「今日の出勤 20:00〜26:00（あと 4 時間 30 分）」（15 分単位に丸め）・開始を過ぎたら「開始から 40 分 経過」・ちょうど 1 時間／30 分の表記",
+  todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "none", inAt: null, nowMs: at("15:28"), bizToday: biz }) === "今日の出勤 20:00〜26:00（あと 4 時間 30 分）"
+  && todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "none", inAt: null, nowMs: at("20:40"), bizToday: biz }) === "今日の出勤 20:00〜26:00（開始から 40 分 経過）"
   && todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "23:30" }, state: "none", inAt: null, nowMs: at("19:00"), bizToday: biz }) === "今日の出勤 20:00〜23:30（あと 1 時間）"
   && todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "23:30" }, state: "none", inAt: null, nowMs: at("19:35"), bizToday: biz }) === "今日の出勤 20:00〜23:30（あと 30 分）");
-check("m85(2-2) 出勤中＝「出勤 19:35（退勤予定 翌02:00）」・退勤済み＝「（退勤済み）」・確定シフトが無い日＝「今日のシフトはありません」",
-  todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "open", inAt: new Date(at("19:35")).toISOString(), nowMs: at("21:00"), bizToday: biz }) === "出勤 19:35（退勤予定 翌02:00）"
-  && todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "closed", inAt: null, nowMs: at("23:00"), bizToday: biz }) === "今日の出勤 20:00〜翌02:00（退勤済み）"
+check("m85(2-2) 出勤中＝「出勤 19:35（退勤予定 26:00）」・退勤済み＝「（退勤済み）」・確定シフトが無い日＝「今日のシフトはありません」",
+  todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "open", inAt: new Date(at("19:35")).toISOString(), nowMs: at("21:00"), bizToday: biz }) === "出勤 19:35（退勤予定 26:00）"
+  && todayShiftLineOf({ shift: { start_hm: "20:00", end_hm: "26:00" }, state: "closed", inAt: null, nowMs: at("23:00"), bizToday: biz }) === "今日の出勤 20:00〜26:00（退勤済み）"
   && todayShiftLineOf({ shift: null, state: "none", inAt: null, nowMs: at("19:00"), bizToday: biz }) === "今日のシフトはありません");
 check("m85(2-3) /mine＝打刻枠の先頭の 1 行（data-mine-today-shift・todayShiftLineOf・今日の confirmed シフト）", src("app/mine/page.tsx").includes("data-mine-today-shift=") && src("app/mine/page.tsx").includes("todayShiftLineOf({ shift: (((shiftsAll ?? []) as ShiftLite[]).find((x) => x.date === bizToday && x.status === \"confirmed\")) ?? null, state: ps.state, inAt: ps.inAt, nowMs: Date.now(), bizToday })"));
 // (3) M-86
@@ -41,8 +41,8 @@ check("m90(4-1) effectivePayKindOf＝pay_kind 'hourly'（列の既定）でも �
   && effectivePayKindOf({ pay_kind: "hourly", hourly: 1300, fixed_allowance: 10000 }) === "hourly" && effectivePayKindOf({ pay_kind: "monthly", hourly: 0, fixed_allowance: 0, monthly: 300000 }) === "monthly" && effectivePayKindOf(null) === "hourly");
 check("m90(4-2) 働き方の編集欄＝給与側 openContract と /staff の formOf が effectivePayKindOf で開く", src("app/(manage)/staff/staff-work-panel.tsx").includes("const pk = effectivePayKindOf(c);") && src("components/nox/staff-work-section.tsx").includes("const pk0 = effectivePayKindOf(c);"));
 // (5) M-91
-check("m91(5-1) 時刻の制限のラベル＝badge「23:00〜翌01:00」・cell「23:00〜01:00」・availHmOf（1500→25:00）・初期時間＝希望 → 基本の働き方 → 営業時間 → 既定",
-  availTimeBadgeOf({ from: 1380, to: 1500 }) === "23:00〜翌01:00" && availTimeCellOf({ from: 1380, to: 1500 }) === "23:00〜01:00" && availTimeBadgeOf(null) === null && availHmOf(1500) === "25:00" && availHmOf(1200) === "20:00"
+check("m91(5-1) 時刻の制限のラベル＝badge「23:00〜25:00」・cell「23:00〜25:00」・availHmOf（1500→25:00）・初期時間＝希望 → 基本の働き方 → 営業時間 → 既定",
+  availTimeBadgeOf({ from: 1380, to: 1500 }) === "23:00〜25:00" && availTimeCellOf({ from: 1380, to: 1500 }) === "23:00〜25:00" && availTimeBadgeOf(null) === null && availHmOf(1500) === "25:00" && availHmOf(1200) === "20:00"
   && J(initialSpanOf({ start_hm: "21:00:00", end_hm: "25:00:00" }, { from: 1200, to: 1500 }, ["20:00", "26:00"], ["20:00", "26:00"])) === J({ start: "21:00", end: "25:00" })
   && J(initialSpanOf(null, { from: 1200, to: 1500 }, ["19:00", "26:00"], ["20:00", "26:00"])) === J({ start: "20:00", end: "25:00" }) && J(initialSpanOf(null, null, ["19:00", "26:00"], ["20:00", "26:00"])) === J({ start: "19:00", end: "26:00" }) && J(initialSpanOf(null, null, null, ["20:00", "26:00"])) === J({ start: "20:00", end: "26:00" }));
 {

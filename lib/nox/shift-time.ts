@@ -36,11 +36,11 @@ export function netMinutes(start: string, end: string, breakMin: number): number
   return Math.max(0, spanMinutes(start, end) - (breakMin || 0));
 }
 
-// 時間帯表示。日跨ぎは「翌」を付ける（24h 超表記は 00:00-23:59 に正規化して表示）。
+// 時間帯表示。★言葉の便（相談役 12/22）: 日跨ぎの終わりは「26:00」の形（前は「翌02:00」）。
 export function fmtWin(from: string | null, to: string | null): string {
   if (!from && !to) return "";
   if (from && to) {
-    return crossesMidnight(from, to) ? `${from}–翌${min2hm(hm2min(to) % 1440)}` : `${from}–${to}`;
+    return crossesMidnight(from, to) ? `${from}–${min2hm((hm2min(to) % 1440) + 1440)}` : `${from}–${to}`;
   }
   return from ? `${from}–` : `–${to}`;
 }

@@ -561,7 +561,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           </div>
           <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px" }} data-l-info="pb">{/* ★10:41 の L */}<HelpQ word="説明">
             {draft.productBackMode === "product_rule"
-              ? "※商品ごとの設定（下のプリセット／商品マスタのバック額）で会計時に計算します。"
+              ? "※商品ごとの設定（下のプリセット／商品管理のバック額）で会計時に計算します。"
               : draft.productBackMode === "plan_rate"
                 ? "※商品売上（按分後）× 割合を会計締め時に確定します。商品ごとのバック額は使いません（pt は別系統）。"
                 : "※販売数（按分後）× 固定額（杯・品とも同一）を会計締め時に確定します。商品ごとのバック額は使いません（pt は別系統）。"}
@@ -748,7 +748,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
       {/* ── ⑥ ノルマ（プラン既定の目標）── ★裁定347（0171・便 P171）: 4 軸の既定目標（空＝継承なし）。キャスト別（キャスト詳細「今月のノルマ」／キャスト別ノルマ目標）が上書き。採用 OFF の軸（店設定 norm_axes）は入力口を出さない */}
       {isSystemOn(settings, "sys_norms") && (<section id="norm-defaults" /* ★便 GV-C C-5（R-5 の漏れ 5）: ノルマの既定目標は sys_norms だけで判定（planTabQuota の OR をやめる） */ className="nox-cardtop" style={secCard} data-section="norm-defaults">
         {/* ★67（12/8 の下書き）: 見出しを SecHead に＝ノルマの 4 つを直すと「未保存」の札が付く（旧＝札なし・鍵に無く気づかずに別の節の保存で一緒に保存された）。保存は今も set_comp_plan 1 本で全部の欄＝字をその動きに合わせた */}
-        <SecHead title="ノルマ（プラン既定の目標）" keys={NORM_KEYS} section="ノルマ" desc="このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（マスタ › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は、どの節の保存ボタンでも、このプランの全部の欄が一緒に保存されます。" />
+        <SecHead title="ノルマ（プラン既定の目標）" keys={NORM_KEYS} section="ノルマ" desc="このプランのキャストに継承される月の目標。空＝既定なし。キャスト個別の目標（設定 › ノルマ設定の「キャスト別の目標」）があればそちらが優先されます。保存は、どの節の保存ボタンでも、このプランの全部の欄が一緒に保存されます。" />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
           {NORM_AXES.filter((k) => normAxesOf(settings)[k]).map((k) => {
             const field = ({ days: "normDays", dohan: "normDohan", sales: "normSales", shimei: "normShimei" } as const)[k];

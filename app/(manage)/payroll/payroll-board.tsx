@@ -463,7 +463,7 @@ ${nf.text}`; }
     // ★裁定432 ③: 社員（manual）で控除が未入力の人がいれば 1 回だけ知らせる（止めない＝確定は続けられる）
     if (mig0183On()) { const md = missingEmployeeDeductionsOf((rows ?? []).map((x) => { const p = x.breakdown?.pay as { withholdingKind?: WithholdingKind; employeeDeductions?: { amount: number; kind: string; label: string }[] } | undefined; return { kind: (p?.withholdingKind ?? "hostess") as WithholdingKind, rows: (p?.employeeDeductions ?? []).map((e) => ({ kind: e.kind as EmployeeDeductionKind, name: e.label, amount: e.amount })) }; })); if (md.message) normNote += `
 ${md.message}（入れずに確定すると控除 0 のまま確定します）`; }
-    if (!confirm(`${period} の給与を確定します。確定後はマスタ変更の影響を受けません。よろしいですか？${normNote}`)) return;
+    if (!confirm(`${period} の給与を確定します。確定後は、設定を変えても影響を受けません。よろしいですか？${normNote}`)) return;
     setBusy(true);
     setMsg("");
     try {
@@ -833,7 +833,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
                 {issues.map((x, i) => (
                   <li key={i} style={{ color: x.kind === "blocker" ? "var(--bad)" : undefined }}>
                     {x.castName}: {x.label} — <span style={{ color: "var(--sub)" }}>{x.detail}</span>
-                    {x.href && <> <a href={x.href} className="nox-link">マスタ › キャスト・報酬 ›</a></>}
+                    {x.href && <> <a href={x.href} className="nox-link">設定 › キャスト・報酬 ›</a></>}
                   </li>
                 ))}
               </ul>

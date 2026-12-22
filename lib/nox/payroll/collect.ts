@@ -142,7 +142,7 @@ async function loadMasters(admin: SupabaseClient, storeId: string, period: strin
     admin.from("stores").select("settings_json").eq("id", storeId).maybeSingle(), // ★324（便 L-2-3）: pay_time_basis／_next／_next_from（配列の末尾＝分割代入の stR と対応）
   ]);
   for (const r of [plansR, castPlanR, penR, dedR, cbR, normR, taxR, compR, stR]) {
-    if (r.error) throw new Error(`マスタ読み取り: ${r.error.message}`);
+    if (r.error) throw new Error(`設定の読み取り: ${r.error.message}`);
   }
   const compsByPlan = new Map<string, CompPlan["components"]>();
   for (const r of (compR.data ?? []) as Record<string, unknown>[]) {

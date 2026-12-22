@@ -529,8 +529,8 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       {/* ★シフトの便 3（相談役 12/21 夜の 3）: 「シフト作成の手順」は「？ 使い方」の中へ（字は変えない） */}
       {/* ★便 4 の 1-2（見本 v8）: 希望の取り込みの箱（入口の 2 つ・字は希望した日／休み希望以外・右に使い方）。塗るのは確定のボタンだけ＝ここは青の枠 */}
       <div className="nox-p6-wishbox" data-plan-wishbox="1">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><b style={{ fontSize: 16, fontWeight: 800 }}>希望の取り込み</b>
-      <div data-plan-howto="1"><HelpQ word="使い方"><span style={{ display: "block" }}>
+      {/* ★言葉の便（相談役 12/22 夕の 13）: 説明は題の行の下に、箱の幅いっぱいで開く（題とボタンは動かさない） */}
+      <div data-plan-howto="1"><HelpQ word="使い方" row={{ left: <b style={{ fontSize: 16, fontWeight: 800 }}>希望の取り込み</b>, style: { justifyContent: "space-between" } }}><span style={{ display: "block" }}>
         <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--ink)" }}>シフト作成の手順</span>
         <ol style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", lineHeight: 1.7, margin: "6px 0 0", paddingLeft: 22 }}>
           <li>期間を選ぶ（既定は今月・1 週ずつ表示）</li>
@@ -539,7 +539,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
           <li>確定（下の［この週の下書き N 枠を確定］・確定すると本人に通知されます）</li>
         </ol>
         {howtoExtra && <div style={{ marginTop: 12 }} data-plan-howto-flow="1"><p style={{ fontSize: 16, fontWeight: 800, color: "var(--ink)", margin: "0 0 4px" }}>シフトの流れ</p><p style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", margin: "0 0 8px" }}>希望の受付 → 確認 → 確定</p>{howtoExtra}</div>}
-      </span></HelpQ></div></div>
+      </span></HelpQ></div>
         {canEdit && data && (() => {
           const wishN = entryCount.wish_days.items, offN = entryCount.all_but_off.people;
           const btn = (k: PlanEntry, top: string, n: string) => <button key={k} type="button" disabled={busy} onClick={() => { setEntry(k); setEntrySel(new Set()); }} style={{ ...t.btnGhost, fontSize: 14, fontWeight: 700, minHeight: 56, padding: "2px 4px", lineHeight: 1.3, display: "block", whiteSpace: "normal", ...(wishN > 0 && offN > 0 ? {} : wishN > 0 ? { gridColumn: "1 / -1", minHeight: 44 } : {}) }} data-plan-entry={k}><span style={{ display: "inline-block", wordBreak: "keep-all" }}>{top}<wbr />下書きに入れる</span> <b className="num" style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: 16, fontWeight: 800, color: "var(--ink)" }}>{n}</b></button>;

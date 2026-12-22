@@ -201,7 +201,7 @@ export default function BusinessHoursPanel({
     setForms((fs) => fs.map((f, i) => target.includes(i)
       ? { ...f, closed: false, open: bulkOpen, close: bulkClose, nextDay: bulkNext, dirty: true }
       : f));
-    setMsg(`${BULK_LABEL[bulkTarget]}に ${bulkOpen}〜${bulkNext ? "翌" : ""}${bulkClose} を入力しました（保存ボタンで確定します）`);
+    setMsg(`${BULK_LABEL[bulkTarget]}に ${bulkOpen}〜${bulkNext ? min2hm(hm2min(bulkClose) + 1440) : bulkClose} を入力しました（保存ボタンで確定します）`);
   }
 
   // 表示用の集計（forms の再形のみ＝新規取得なし）
@@ -367,7 +367,7 @@ export default function BusinessHoursPanel({
           </table>
         </div>
         <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0", lineHeight: 1.8 }}>
-          <b>深夜営業：</b>閉店が翌日になる場合は「翌」をオンにします（例 20:00〜翌1:00）。
+          <b>深夜営業：</b>閉店が翌日になる場合は「翌」をオンにします（例 20:00〜25:00）。
           ※定休日は予約を受け付けません（深夜は前営業日扱い＝例: 日曜定休なら月曜早朝も不可）。
           営業時間外の予約は警告つきで登録できます。未設定の曜日は制限しません。
         </p>

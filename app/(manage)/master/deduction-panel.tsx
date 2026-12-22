@@ -108,7 +108,7 @@ export default function DeductionPanel({
               <button key={m} onClick={() => switchMode(m)} disabled={modeBusy || okuriMode === m || !selectable} style={okuriMode === m ? btnOn : { ...btn, opacity: selectable ? 1 : 0.5 }}
                 title={selectable ? OKURI_MODE_NOTE[m] : OKURI_MODE_PENDING_NOTE} data-okuri-mode-btn={m} data-okuri-pending={selectable ? undefined : "1"}>{OKURI_MODE_LABEL[m]}{selectable ? "" : "（適用後）"}</button>
             ); })}
-            <span style={{ fontSize: 14, color: "var(--sub)" }}>※定額の月額固定控除（控除マスタ）は別物のまま。送りの記録は方式を刻み、実費＝現金支払＋控除／定額＝控除のみ／店負担＝諸経費。</span>
+            <span style={{ fontSize: 14, color: "var(--sub)" }}>※定額の月額固定控除は別物のまま。送りの記録は方式を刻み、実費＝現金支払＋控除／定額＝控除のみ／店負担＝諸経費。</span>
           </div>
         ) : (
           <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>※送り方式の変更は owner のみ可能です。</p>

@@ -58,13 +58,20 @@ export function hmRangeErrorOf(value: string | null | undefined, maxHour = 47): 
   return null;
 }
 
-/** ★便 M5b M-51 追補（2026-11-02）: 日をまたぐ時刻の表示＝「翌02:00」（24 時以上）。それ以外・形が違う値はそのまま。保存する値の形（26:00）は変えない */
+/** ★言葉の便（相談役 12/22）: 日をまたぐ時刻の表示＝「26:00」（保存する値と同じ形・前は「翌02:00」）。時を 2 けたにそろえ、形が違う値はそのまま。画面・知らせの時刻は全部この 1 つを通る */
 export function hmLabelOf(hm: string | null | undefined): string {
   if (!hm) return "";
   const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(hm.trim());
   if (!m) return hm;
   const h = Number(m[1]);
-  return h >= 24 ? `翌${String(h - 24).padStart(2, "0")}:${m[2]}` : `${String(h).padStart(2, "0")}:${m[2]}`;
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}
+/** ★言葉の便: 営業日の 0 時からの分 → 表示。営業日の切り替え（翌日の cutoffMin 分）までは「25:30」・それより後は「翌 11:34」（会計履歴の D-4 と同じ決まり）・2 日より後は「2 日後 11:34」 */
+export function bizMinLabelOf(min: number, cutoffMin: number): string {
+  const f = (x: number) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+  if (min < 1440 + cutoffMin) return f(Math.max(0, min));
+  const day = Math.floor(min / 1440);
+  return `${day === 1 ? "翌" : `${day} 日後`} ${f(min - day * 1440)}`;
 }
 /** ★便 M5b M-51: 選んだ時（0〜23）と分を値へ。after（開始の時刻）より前なら翌日＝+24 時（maxHour を超えるなら当日のまま） */
 export function hmPickOf(h: number, m: number, after: string | null, maxHour = 47): string {

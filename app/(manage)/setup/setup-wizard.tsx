@@ -94,7 +94,7 @@ function Opt({ title, sub, children, dimmed }: { title: string; sub?: React.Reac
     </div>
   );
 }
-const later = (why: string) => <span className="nox-stpill" style={{ marginLeft: 6, fontSize: 10.5 }} data-setup-later="1">後で（マスタから）・{why}</span>;
+const later = (why: string) => <span className="nox-stpill" style={{ marginLeft: 6, fontSize: 10.5 }} data-setup-later="1">後で（設定の画面から）・{why}</span>;
 
 export default function SetupWizard({ store, counts, isOwner, initialStep, initialType, lockedType = null, copy = null, multiStore = false, storePayDay = null, switchStores = null }: {
   /** ★2026-11-26（食い違い 283）: 2 店以上のオーナー＝初期設定の画面からほかの店へ戻る切り替え（旗 0203 の後ろ・出すかは page が storeSwitchShownOf で決める） */
@@ -412,7 +412,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           {STORE_COPY_PARTS.filter((p) => copy.parts.includes(p)).map((p) => (
             <label key={p} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13 }}><input type="checkbox" checked={copyParts.includes(p)} onChange={() => setCopyParts((xs) => (xs.includes(p) ? xs.filter((x) => x !== p) : [...xs, p]))} style={{ marginTop: 3 }} />
               <span><b>{STORE_COPY_LABEL[p].name}</b><span style={{ display: "block", color: "var(--sub)", fontSize: 11.5 }}>{STORE_COPY_LABEL[p].what}</span></span></label>))}
-          <p style={{ ...note, margin: 0 }}>「この内容で始める」のときに写します。写すものの STEP の入力は使いません（確定の後にマスタで直せます）。{STORE_COPY_NEVER}</p>
+          <p style={{ ...note, margin: 0 }}>「この内容で始める」のときに写します。写すものの STEP の入力は使いません（確定の後に「設定」の画面で直せます）。{STORE_COPY_NEVER}</p>
         </div>)}
       {staleBy && (/* ★枝 night1121-ops-v2: 運営の代行の下書きが新しい＝自動保存を止めた */
         <div data-setup-stale="1" style={{ marginBottom: 12 }}>
@@ -599,7 +599,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 5 キャスト待遇 ── */}
       {S.step === 4 && (() => { const p = S.pay, b = S.back, pr = S.payroll; const axes: [keyof V5State["normaAxes"], string, string, string, string][] = [["days", "出勤日数", "不足 1 日ごと", "円／日", "日／月"], ["hon", "本指名", "不足 1 件ごと", "円／件", "件／月"], ["dohan", "同伴", "不足 1 回ごと", "円／回", "回／月"], ["sales", "売上", "不足 1 万円ごと", "円／1 万円", "円／月"]]; return (
-        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow" data-title-long="1"><h2>キャスト待遇</h2><HelpScreenBtn /></div><p>使う仕組みを選び、選んだものだけ数字を入れます。細かい設定はあとでマスタの待遇プランから。</p><HelpSetupStepLink step={5} /></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow" data-title-long="1"><h2>キャスト待遇</h2><HelpScreenBtn /></div><p>使う仕組みを選び、選んだものだけ数字を入れます。細かい所はあとで 設定 › 待遇プラン から。</p><HelpSetupStepLink step={5} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>時給</h3>
           <div style={grid(180)}>
@@ -785,13 +785,13 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
         <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow" data-title-long="0"><h2>会計・レジ</h2><HelpScreenBtn /></div><p>レジの使い方・支払い・領収書の設定です。</p><HelpSetupStepLink step={8} /></div>
           <section className="nox-cardtop" style={card}>
           <h3 style={h3}>使う機能</h3>
-          <Opt title="店の端末（タブレット）" sub="入口やレジに置く共用の iPad。打刻のほか、本人を選んで PIN を入れると、その人の権限でレジ・シフト・在庫・日報が使えます（給与・マスタ・顧客・分析は出ません）。端末ごとに専用のアカウントを発行します。"><OnOff on={r.kiosk} onChange={(v) => up((s) => { s.reg.kiosk = v; })} label="店の端末" /></Opt>
+          <Opt title="店の端末（タブレット）" sub="入口やレジに置く共用の iPad。打刻のほか、本人を選んで PIN を入れると、その人の権限でレジ・シフト・在庫・日報が使えます（給与・設定・顧客・分析は出ません）。端末ごとに専用のアカウントを発行します。"><OnOff on={r.kiosk} onChange={(v) => up((s) => { s.reg.kiosk = v; })} label="店の端末" /></Opt>
           <Opt title="売掛" sub="ツケ払い。回収はレジから。"><OnOff on={r.uri} onChange={(v) => up((s) => { s.reg.uri = v; })} label="売掛" /></Opt>
           <Opt title="キャストのレジ使用" sub={CAST_REGISTER_SETUP_NOTE}>{/* ★2026-11-16（■6-3）: 実際の最初の値（全卓・店の端末だけ・本人ごとの許可も要る）に合わせた */}<SegSelect value={r.castReg} onChange={(v) => up((s) => { s.reg.castReg = v as "off" | "order" | "pay"; })} options={[["off", "使わない"], ["order", "注文まで"], ["pay", "会計まで"]] as const} ariaLabel="キャストのレジ使用" /></Opt>
           <Opt title="スタッフの割引・手数料カット" sub="スタッフ権限の人がレジで割引や手数料カットをするとき。"><SegSelect value={r.staffDisc ?? "approve"} onChange={(v) => up((s) => { s.reg.staffDisc = v as "approve" | "limit" | "no"; })} options={[["approve", "店長の承認を待つ"], ["limit", "上限内なら即時"], ["no", "できない"]] as const} ariaLabel="スタッフの割引・手数料カット" wrap /></Opt>
           {r.kiosk && (<>
             <h3 style={h3} data-setup-field="devReg">店の端末</h3>
-            <p style={lead}>いま使っているこの iPad を店の端末として登録します（端末ごとに専用アカウント・初回ログインの端末に固定）。ほかの端末はあとでマスタ › 店の端末から足せます。</p>
+            <p style={lead}>いま使っているこの iPad を店の端末として登録します（端末ごとに専用アカウント・初回ログインの端末に固定）。ほかの端末はあとで 設定 › 店の端末から足せます。</p>
             {S.devReg ? <Message kind="success">✓ この端末を「{S.devName}」として登録します（「この内容で始める」で端末アカウントを発行し、ログイン ID と初期パスワードを完了画面に出します）。<button type="button" style={{ ...t.link, marginLeft: 8 }} onClick={() => up((s) => { s.devReg = false; })}>登録を外す</button></Message>
               : <><div style={grid(220)}><Field label="端末の名前"><Text value={S.devName} onChange={(v) => up((s) => { s.devName = v; })} width="100%" ariaLabel="端末の名前" /></Field></div><div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => up((s) => { s.devReg = true; })} data-devreg="1">この iPad を店の端末として登録</button></div></>}
           </>)}
@@ -817,7 +817,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
 
       {/* ── 9 確認 ── */}
       {S.step === 8 && (() => { const p = S.pay, r = S.reg, pr = S.payroll; return (
-        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow" data-title-long="0"><h2>確認</h2><HelpScreenBtn /></div><p>この内容で始めます。あとからマスタでいつでも変えられます。</p></div>
+        <><div className="nox-setup-head" data-setup-head="1"><div className="nox-pagehead-titlerow" data-title-long="0"><h2>確認</h2><HelpScreenBtn /></div><p>この内容で始めます。あとから「設定」の画面でいつでも変えられます。</p></div>
           {mig0202bOn() && assistedMarksOf(assisted).length > 0 && (/* ★枝 night1121-ops-v2: 運営が入れた STEP の札 */
             <section className="nox-cardtop" style={card} data-setup-assisted="1">
               <h3 style={h3}>運営が入力した所</h3>
@@ -836,7 +836,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           )}
           {W.length > 0 && (<div style={{ ...t.card, padding: 10, borderColor: "var(--warn, #6b5626)" }} data-setup-checks={W.length}><h3 style={{ margin: "0 0 6px", fontSize: 13 }}>要確認 {W.length} 件<span style={{ ...note, display: "inline", marginLeft: 10 }}>このまま始められます</span></h3>
             {W.map(([i, w, key], k) => <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line)", fontSize: 12.5 }}><span>{w}</span><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} data-setup-fix={key} onClick={() => fixCheck(i, key)}>直す</button></div>)}</div>)}
-          {planAll.deferred.length > 0 && <div style={{ marginTop: 10 }} data-setup-deferred={planAll.deferred.length}><Message kind="info">後で（マスタから）になる項目 {planAll.deferred.length} 件: {planAll.deferred.map((d) => `${d.item}（${d.note}）`).join("・")}</Message></div>}
+          {planAll.deferred.length > 0 && <div style={{ marginTop: 10 }} data-setup-deferred={planAll.deferred.length}><Message kind="info">後で（設定の画面から）になる項目 {planAll.deferred.length} 件: {planAll.deferred.map((d) => `${d.item}（${d.note}）`).join("・")}</Message></div>}
           <div style={{ ...grid(260), marginTop: 10 }}>
             {box(0, "お店", [["タイプ", v5TypeName(type)], ["店舗名", shop.name], ["営業時間", `${shop.open}〜${shop.close}`], ["定休日", shop.holidays.length ? shop.holidays.join("・") : "なし"]])}
             {box(1, "席・卓", [["カウンター", `${seats.counter} 席`], ["テーブル", `${seats.table} 卓`], ["VIP", `${seats.vip} 卓`]])}

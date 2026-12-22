@@ -26,7 +26,7 @@ const D = "2026-11-20", TODAY = "2026-11-26";
 const v1 = breakDayViewOf({ bizDate: D, breaks: [{ startedAt: at(D, "23:00"), endedAt: at(D, "23:15") }, { startedAt: at(D, "21:00"), endedAt: at(D, "21:30") }], outHm: "25:00", todayBiz: TODAY, counted: true });
 ok("(1-1) 時刻は開始の順・分は 1 回ずつ・合計は和（30＋15＝45）・閉じている", !!v1 && J(v1.spans) === J([{ startHm: "21:00", endHm: "21:30", min: 30 }, { startHm: "23:00", endHm: "23:15", min: 15 }]) && v1.totalMin === 45 && v1.open === "none", v1);
 const v1b = breakDayViewOf({ bizDate: D, breaks: [{ startedAt: at(D, "24:50"), endedAt: at(D, "25:20") }], outHm: "26:00", todayBiz: TODAY, counted: true });
-ok("(1-2) 締めをまたぐ休憩は翌の書き方（翌00:50〜翌01:20（30 分））", !!v1b && breakSpanTextOf(v1b.spans[0]) === "翌00:50〜翌01:20（30 分）" && breakHmJa("25:20") === "翌01:20" && breakHmJa("21:00") === "21:00", v1b && breakSpanTextOf(v1b.spans[0]));
+ok("(1-2) 締めをまたぐ休憩は翌の書き方（24:50〜25:20（30 分））", !!v1b && breakSpanTextOf(v1b.spans[0]) === "24:50〜25:20（30 分）" && breakHmJa("25:20") === "25:20" && breakHmJa("21:00") === "21:00", v1b && breakSpanTextOf(v1b.spans[0]));
 const w = dayWindowOf(hm("20:07"), hm("25:52"), { rounding: { unit: 15, mode: "staff_favor" }, breaks: [{ startMin: hm("22:05"), endMin: hm("22:40") }] });
 const v1c = breakDayViewOf({ bizDate: D, breaks: [{ startedAt: at(D, "22:05"), endedAt: at(D, "22:40") }], outHm: "25:52", todayBiz: TODAY, counted: true, appliedMin: w?.breakMin ?? null });
 ok("(1-3) 合計の分は給与と同じ数（丸めた休憩＝22:15〜22:30 の 15 分・生の 35 分ではない）・時刻は生のまま", !!w && w.breakMin === 15 && !!v1c && v1c.totalMin === 15 && v1c.spans[0].min === 35 && breakSpanTextOf(v1c.spans[0]) === "22:05〜22:40（35 分）", [w, v1c]);
@@ -68,7 +68,7 @@ const ob = onBreakCastIdsOf([{ cast_id: "a", ended_at: null }, { cast_id: "b", e
 ok("(3-7) シフトの画面の「休憩中」＝閉じていない行の cast（閉じた行・スタッフ・退勤のある人は出さない）", J([...ob]) === J(["a"]) && ON_BREAK_BADGE === "休憩中");
 const adjRow = attendanceDayRowsOf({ punches: [{ id: "p1", punched_at: at(D, "20:00"), type: "in" }, { id: "p2", punched_at: at(D, "25:00"), type: "out" }], shifts: [{ id: "s1", date: D, start_hm: "20:00", end_hm: "25:00" }], attendance: [], cutoffHm: "06:00", closeHm: "26:00", todayBiz: TODAY, dayAdj: () => ({ rounding: null, breaks: [{ startMin: minOfBizDay(at(D, "22:00"), D), endMin: minOfBizDay(at(D, "22:30"), D) }, { startMin: hm("24:00"), endMin: null }] }) })[0];
 const va = breakDayViewOfAdj(adjRow);
-ok("(3-8) 勤怠の表の行（adj.breaks）からも同じ見え方（/mine の今月の勤怠の表）＝合計は adj.breakMin（30＋60）・閉じ忘れ", !!va && va.totalMin === 90 && adjRow.adj?.breakMin === 90 && va.open === "closed_at_out" && J(va.spans.map(breakSpanTextOf)) === J(["22:00〜22:30（30 分）", "翌00:00〜（終了なし）"]), [va, adjRow.adj]);
+ok("(3-8) 勤怠の表の行（adj.breaks）からも同じ見え方（/mine の今月の勤怠の表）＝合計は adj.breakMin（30＋60）・閉じ忘れ", !!va && va.totalMin === 90 && adjRow.adj?.breakMin === 90 && va.open === "closed_at_out" && J(va.spans.map(breakSpanTextOf)) === J(["22:00〜22:30（30 分）", "24:00〜（終了なし）"]), [va, adjRow.adj]);
 ok("(3-9) 休憩の無い行は null（今と同じ＝何も出さない）", breakDayViewOfAdj({ bizDate: D, outHm: "25:00" }) === null && breakDayViewOfAdj({ bizDate: D, outHm: "25:00", adj: { breakMin: 0, openBreak: false } }) === null);
 
 // ── (4) 明細 ──

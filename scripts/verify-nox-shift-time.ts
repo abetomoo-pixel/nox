@@ -64,8 +64,8 @@ eq("net 休憩0", netMinutes("20:00", "23:00", 0), 180);
 
 // ── fmtWin ──
 eq("fmtWin 同日", fmtWin("20:00", "23:00"), "20:00–23:00");
-eq("fmtWin 跨ぎ＝翌", fmtWin("23:00", "02:00"), "23:00–翌02:00");
-eq("fmtWin 24h超は正規化して翌", fmtWin("23:00", "26:00"), "23:00–翌02:00");
+eq("fmtWin 跨ぎ＝翌", fmtWin("23:00", "02:00"), "23:00–26:00");
+eq("fmtWin 24h超は正規化して翌", fmtWin("23:00", "26:00"), "23:00–26:00");
 eq("fmtWin from のみ", fmtWin("20:00", null), "20:00–");
 eq("fmtWin to のみ", fmtWin(null, "23:00"), "–23:00");
 eq("fmtWin 両方 null", fmtWin(null, null), "");

@@ -21,8 +21,8 @@ export const MASTER_NAV: MasterNavGroup[] = [
     pages: [
       { label: "商品管理", href: "/master/products", desc: "商品一覧・商品カテゴリ",
         tabs: [{ label: "商品一覧", href: "/master/products" }, { label: "商品カテゴリ", href: "/master/categories" }] },
-      { label: "料金・会計", href: "/master/pricing", desc: "料金マスタ・適用ルール・会計設定",
-        tabs: [{ label: "料金マスタ", href: "/master/pricing?tab=master" }, { label: "料金適用ルール", href: "/master/pricing?tab=rules" }, { label: "会計設定", href: "/master/pricing?tab=checkout" }] },
+      { label: "料金・会計", href: "/master/pricing", desc: "料金表・適用ルール・会計設定",
+        tabs: [{ label: "料金表", href: "/master/pricing?tab=master" }, { label: "料金適用ルール", href: "/master/pricing?tab=rules" }, { label: "会計設定", href: "/master/pricing?tab=checkout" }] },
     ],
   },
   {

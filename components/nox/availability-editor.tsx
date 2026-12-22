@@ -106,7 +106,7 @@ export default function AvailabilityEditor({ castId, storeId, employment, bySelf
                     <td>{DOW_JA[r.dow]}</td>
                     {closedDows.has(r.dow) ? <td colSpan={3} data-avail-self-closed="1" style={{ color: "var(--sub)" }}>定休日（店の設定）</td> : (<>
                     <td style={{ color: r.avail === "ng" ? "var(--bad)" : r.avail === "ask" ? "var(--gold2)" : undefined, fontWeight: 700 }}>{AVAIL_LABEL[r.avail]}</td>
-                    <td className="num">{r.avail !== "ng" && r.from_min !== null && r.to_min !== null ? `${hm(r.from_min)}〜${r.to_min >= 1440 ? `翌${hm(r.to_min - 1440)}` : hm(r.to_min)}` : "—"}</td>
+                    <td className="num">{r.avail !== "ng" && r.from_min !== null && r.to_min !== null ? `${hm(r.from_min)}〜${hm(r.to_min)}` : "—"}</td>
                     <td>{r.memo || "—"}</td>
                     </>)}
                   </tr>

@@ -133,10 +133,11 @@ export type V5State = {
 // ── モック R()／M()／TPL／MENU 逐語 ──
 const R = (name: string, when: string, set: number, min: number, ext: V5Ext[], seat?: string): V5Rule => ({ name, when, set, min, ext, seat: seat ?? "全席", from: "", to: "", days: [] });
 const pad = (t: string) => (t.length === 4 ? "0" + t : t);
+const pad2h = (t: string) => `${String(Number(t.slice(0, 2)) - 24).padStart(2, "0")}:${t.slice(3)}`; // ★言葉の便: 字は 26:00・登録する値は前と同じ 02:00
 export function normRule(x: V5Rule, shop: V5State["shop"]): V5Rule {
   const m = /(\d{1,2}:\d{2})〜(?:翌)?(\d{1,2}:\d{2}|LAST)/.exec(x.when || "");
   let from = shop.open, to = shop.close;
-  if (m) { from = pad(m[1]); to = m[2] === "LAST" ? shop.close : pad(m[2]); if (from === "24:00") from = "00:00"; }
+  if (m) { from = pad(m[1]); to = m[2] === "LAST" ? shop.close : pad(m[2]); if (from === "24:00") from = "00:00"; if (Number(to.slice(0, 2)) > 24) to = pad2h(to); }
   const seat = ({ "全席": "all", "VIP": "vip", "カウンター": "counter", "テーブル": "table" } as Record<string, string>)[x.seat] || x.seat || "all";
   return { ...x, from, to, seat, days: x.days && x.days.length ? x.days : WD.filter((d) => shop.holidays.indexOf(d) < 0) };
 }
@@ -153,16 +154,16 @@ export const V5_MENU: Record<V5Type, () => V5Cat[]> = {
 };
 type Tpl = { rules: V5Rule[]; fees: V5State["fees"]; svc: number; svcVip?: number; join: "join" | "extend"; seats: { counter: number; table: number; vip: number }; pay: { base: number; slide: V5State["pay"]["slide"]; norma: boolean; bonus: boolean }; back: V5State["back"]; reg: boolean; vip: [boolean, number, number] };
 export const V5_TPL: Record<V5Type, () => Tpl> = {
-  cabaret: () => ({ rules: [R("平日アーリー", "20:00〜21:00", 5000, 60, [[30, 2500, 1]]), R("通常", "21:00〜翌2:00", 7000, 60, [[30, 3500, 1], [60, 7000, 0]]), R("VIP", "20:00〜翌2:00", 10000, 60, [[30, 5000, 1]], "VIP")],
+  cabaret: () => ({ rules: [R("平日アーリー", "20:00〜21:00", 5000, 60, [[30, 2500, 1]]), R("通常", "21:00〜26:00", 7000, 60, [[30, 3500, 1], [60, 7000, 0]]), R("VIP", "20:00〜26:00", 10000, 60, [[30, 5000, 1]], "VIP")],
     fees: { hon: 3000, jo: 2000, dohan: 3000 }, svc: 20, svcVip: 25, join: "join", seats: { counter: 0, table: 10, vip: 2 }, pay: { base: 3000, slide: "sales", norma: true, bonus: true }, back: { hon: 1000, jo: 500, dohan: 1500, drink: 50, bottle: 10 }, reg: false, vip: [true, 5000, 2500] }),
   girlsbar: () => ({ rules: [R("通常チャージ", "全時間帯", 3000, 60, [[30, 1500, 1]], "カウンター"), R("深夜帯", "24:00〜LAST", 3500, 60, [[30, 1800, 1]], "カウンター")],
     fees: { hon: 1000, jo: 0, dohan: 2000 }, svc: 10, join: "extend", seats: { counter: 10, table: 2, vip: 0 }, pay: { base: 1500, slide: "none", norma: false, bonus: false }, back: { hon: 500, jo: 0, dohan: 1000, drink: 50, bottle: 10 }, reg: true, vip: [false, 3000, 1500] }),
   snack: () => ({ rules: [R("通常セット", "全時間帯", 5000, 90, [[30, 2000, 1]])],
     fees: { hon: 0, jo: 0, dohan: 0 }, svc: 10, join: "extend", seats: { counter: 8, table: 3, vip: 0 }, pay: { base: 2000, slide: "none", norma: false, bonus: false }, back: { hon: 0, jo: 0, dohan: 0, drink: 50, bottle: 0 }, reg: true, vip: [false, 3000, 1500] }),
-  lounge: () => ({ rules: [R("通常", "20:00〜翌2:00", 8000, 60, [[30, 4000, 1]]), R("VIP", "20:00〜翌2:00", 12000, 60, [[30, 6000, 1]], "VIP")],
+  lounge: () => ({ rules: [R("通常", "20:00〜26:00", 8000, 60, [[30, 4000, 1]]), R("VIP", "20:00〜26:00", 12000, 60, [[30, 6000, 1]], "VIP")],
     fees: { hon: 3000, jo: 2000, dohan: 5000 }, svc: 20, svcVip: 30, join: "join", seats: { counter: 0, table: 8, vip: 3 }, pay: { base: 4000, slide: "sales", norma: true, bonus: true }, back: { hon: 1500, jo: 500, dohan: 2000, drink: 50, bottle: 10 }, reg: false, vip: [true, 8000, 4000] }),
   // ★2026-11-21 夜（3）: host_standard＝CLUB VESPER（セット 7,000 円／60 分・延長 30 分 3,000 円・本指名 3,000・場内 2,000・サービス料 30%・卓 7・時給 0・バック 本指名 1,000／場内 500／同伴 2,000）
-  host: () => ({ rules: [R("平日アーリー", "20:00〜21:00", 7000, 60, [[30, 3000, 1]]), R("通常", "21:00〜翌1:00", 7000, 60, [[30, 3000, 1]])],
+  host: () => ({ rules: [R("平日アーリー", "20:00〜21:00", 7000, 60, [[30, 3000, 1]]), R("通常", "21:00〜25:00", 7000, 60, [[30, 3000, 1]])],
     fees: { hon: 3000, jo: 2000, dohan: 0 }, svc: 30, join: "join", seats: { counter: 0, table: 7, vip: 0 }, pay: { base: 0, slide: "none", norma: false, bonus: false }, back: { hon: 1000, jo: 500, dohan: 2000, drink: 0, bottle: 0 }, reg: false, vip: [false, 0, 0] }),
   bar: () => ({ rules: [R("チャージ", "全時間帯", 1000, 0, [])],
     fees: { hon: 0, jo: 0, dohan: 0 }, svc: 0, join: "extend", seats: { counter: 10, table: 2, vip: 0 }, pay: { base: 1200, slide: "none", norma: false, bonus: false }, back: { hon: 0, jo: 0, dohan: 0, drink: 30, bottle: 0 }, reg: true, vip: [false, 0, 0] }),
@@ -381,7 +382,7 @@ export const setupPayBasisForKindOf = (kind: string, basis: string): string => {
 };
 /** ★#102 版 2（相談役 12/3 14:30・B2）: 前の下書きに雇用形態と合わない給与の形が残った時の赤の 1 行（合う時は null）。字は見本（N2 の shots）のまま */
 export const setupPayBasisMismatchTextOf = (kind: string, basis: string): string | null =>
-  setupPayKindOf(kind, basis) !== null ? null : `雇用形態「${kind}」では給与の形「${basis}」を選べません。${setupPayBasisOptsOf(kind).map(([, l]) => l).join("か")}を選んでください（選ばないと、この人の働き方は「後で（マスタから）」になります）`;
+  setupPayKindOf(kind, basis) !== null ? null : `雇用形態「${kind}」では給与の形「${basis}」を選べません。${setupPayBasisOptsOf(kind).map(([, l]) => l).join("か")}を選んでください（選ばないと、この人の働き方は「後で（設定の画面から）」になります）`;
 export const OKURI_MODE_OF: Record<V5State["payroll"]["okuriMode"], "flat" | "actual" | "store" | "none"> = { fixed: "flat", actual: "actual", store: "store", none: "none" };
 
 export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred: { item: string; note: string }[] } {
@@ -467,7 +468,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     r.ext.forEach((e, j) => { const c = commonOf(r, i); const key = uncap ? `${seatKind(r.seat) ?? "all"}:${c.p_dow_mask ?? "all"}:${c.p_time_from_min ?? "-"}-${c.p_time_to_min ?? "-"}:${e[0]}` : `${seatKind(r.seat) ?? "all"}:${e[0]}`; if (extLeft <= 0 || extSeen.has(key)) { extDropped++; return; } extSeen.add(key); extLeft--; const isDef = !defSet && !!e[2]; if (isDef) defSet = true;
       ruleBase(`rule_${i}_ext_${j}`, `${r.name} 延長 ${e[0]}分`, { ...commonOf(r, i), p_fee_kind: "extension", p_amount: e[1], p_duration_min: e[0], p_is_default_ext: isDef }); });
   });
-  if (extDropped > 0) deferred.push({ item: `延長パターン ${extDropped} 本`, note: uncap ? "同じ席種・曜日・時間帯・長さの重なり（直すならマスタ › 料金で）" : "店で 3 本まで（残りはマスタ › 料金で）" });
+  if (extDropped > 0) deferred.push({ item: `延長パターン ${extDropped} 本`, note: uncap ? "同じ席種・曜日・時間帯・長さの重なり（直すなら 設定 › 料金・会計 で）" : "店で 3 本まで（残りは 設定 › 料金・会計 で）" });
   if (S.vip.on) { ruleBase("rule_vip", `VIP 料金（${S.vip.mode === "table" ? "卓ごと" : "人ごと"}）`, { p_fee_kind: "vip_charge", p_seat_kind: "VIP", p_amount: S.vip.amt, p_billing_unit: S.vip.mode === "person" ? "person" : "table" });
     push({ key: "rule_vip_timing", group: "pricing", label: `VIP 料金のタイミング（${S.vip.per === "set" ? "セットごと" : "入店時に 1 回"}）`, rpc: "set_pricing_rule_vip", useResult: { from: "rule_vip", as: "p_id" }, args: { p_vip_timing: S.vip.per === "set" ? "per_set" : "on_entry", p_vip_ext_amount: S.vip.per === "set" ? S.vip.ext : null } }); }
   // 5) 商品（既存 0 のときだけ）＋バックの上書き

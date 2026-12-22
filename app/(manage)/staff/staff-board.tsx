@@ -78,7 +78,7 @@ const PERM_DEFS: Array<[ PermKey, string, string? ]> = [
   ["can_crm", "顧客"],
   ["can_shift", "シフト", "*"],
   ["can_close", "締め"],   // ★C③-11: 日報の締め・差異承認（staff∧can_close）
-  ["can_reopen", "解除"],  // ★C③-11: 日報／給与の解除（staff∧can_reopen）
+  ["can_reopen", "解除"],  // ★C③-11: 日報の締めの解除（staff∧can_reopen・給与の締めの解除は入らない＝店長以上）
 ];
 
 export default function StaffBoard({
@@ -414,7 +414,7 @@ export default function StaffBoard({
         let pinDigits = 0;
         if (body.membership_id && aPin !== "") {
           const { error: eK } = await supabase.rpc("set_staff_pin", { p_membership_id: body.membership_id, p_pin: aPin });
-          if (eK) setMsg((m) => `${m ? `${m}・` : ""}PIN の保存に失敗: ${eK.message.includes("bad pin") ? "PIN は数字 4〜6 桁で入力してください" : rpcErrJa(eK.message)}（マスタ › 操作担当PIN で設定できます）`);
+          if (eK) setMsg((m) => `${m ? `${m}・` : ""}PIN の保存に失敗: ${eK.message.includes("bad pin") ? "PIN は数字 4〜6 桁で入力してください" : rpcErrJa(eK.message)}（設定 › 操作担当PIN で登録できます）`);
           else pinDigits = aPin.length;
         }
         setAPinMark(pinDigits);
@@ -466,7 +466,7 @@ export default function StaffBoard({
   const pinMarkLine = (
     <div style={t.bdRow} data-staff-pin-mark={aPinMark > 0 ? "1" : "0"}>
       <span style={t.bdKey}>PIN</span>
-      <span style={t.bdVal}>{aPinMark > 0 ? `PIN 発行済み（${aPinMark} 桁）` : "PIN 未発行（マスタ › 操作担当PIN で設定）"}</span>
+      <span style={t.bdVal}>{aPinMark > 0 ? `PIN 発行済み（${aPinMark} 桁）` : "PIN 未発行（設定 › 操作担当PIN で設定）"}</span>
     </div>
   );
 
@@ -547,7 +547,7 @@ export default function StaffBoard({
         <p style={{ ...t.sub, margin: "8px 0 0" }} data-staff-shift-note={mig0183On() ? "manager" : "open"}>{mig0183On() ? "* シフト＝キャストのシフトの作成・配置・承認まで（スタッフのシフトは店長以上）。OFF のスタッフはメニューに出ず、開いてもホームへ戻ります。" : "* シフト＝シフト画面を開ける権限（OFF のスタッフはメニューに出ず、開いてもホームへ戻ります）。"}</p>{/* ★便 M-9（裁定429）: 0183 手貼り後に注記を「店長と同じ」に */}{/* ★裁定381（GV-B W-10）: can_shift を効かせた（shift/page.tsx・layout.tsx） */}
         {/* ★下書き 12/8（食い違い 326）: 上の注を動きに合わせた（スタッフシフトの配置・確定は関数 staff_shift_can_manage＝店長以上のまま）。 */}
         {/* ★下書き 12/8（食い違い 46）: 「† バック＝…」の注はチップと一緒に外した。★下書き 12/8（食い違い 47）: 締め・解除の注を 1 行 */}
-        <p style={{ ...t.sub, margin: "3px 0 0" }} data-staff-close-note="1">締め＝日報の締めと差異の承認／解除＝日報と給与の締めの解除</p>
+        <p style={{ ...t.sub, margin: "3px 0 0" }} data-staff-close-note="1">会計＝レジの操作（開卓・注文・取消・入金・確定・領収書・ボトルキープ）／締め＝日報の締めと差異の承認／解除＝日報の締めを解除</p>
       </section>
 
       {/* 編集パネル（Q-1 編集5RPC）。★裁定253 R5（2026-09-14）: インラインの nox-panel をやめ共通 Modal へ（器のみ＝5 RPC・引数・confirm は不変）。

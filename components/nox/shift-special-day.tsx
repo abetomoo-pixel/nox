@@ -40,7 +40,7 @@ export default function ShiftSpecialDay({ storeId, ymd, bizToday, isManagerUp, w
   const makeOpen = () => {
     if (dow === null) return;
     const h = openHoursOfDow(dow, bhRows);
-    if (!h) { setErr(`${DOW_JA[dow]}曜の営業時間が未設定です（マスタ › 営業時間・定休日）`); return; }
+    if (!h) { setErr(`${DOW_JA[dow]}曜の営業時間が未設定です（設定 › 営業時間・定休日）`); return; }
     void call("set_store_special_day", { p_store_id: storeId, p_day: ymd, p_kind: "open", p_open_hm: h.open, p_close_hm: h.close, p_note: null, p_price_dow: dow }, `${ymd} を臨時営業にしました（${DOW_JA[dow]}曜と同じ）`);
   };
   const makeClosed = async () => {

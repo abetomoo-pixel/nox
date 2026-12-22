@@ -18,7 +18,7 @@ import { usePathname } from "next/navigation";
 import Modal from "./modal"; // ★裁定251（M2）: メニューのシートは共通 Modal 部品を通す
 import { NavIcon } from "./nav-icons";
 import { NavListRow } from "./header-chips";
-import { GEAR_LABEL, MENU_LABEL, OPEN_MENU_EVENT, activeHrefOf, splitNav, type NavGroup, type NavItem } from "@/lib/nox/ui/nav-tabs";
+import { SHEET_GEAR_LABEL, MENU_LABEL, OPEN_MENU_EVENT, activeHrefOf, splitNav, type NavGroup, type NavItem } from "@/lib/nox/ui/nav-tabs";
 
 export type { NavItem, NavGroup };
 
@@ -119,7 +119,7 @@ export function TabBar({ groups, spPriority, hideSide = false }: { groups: NavGr
         <Modal onClose={closeSheet} maxWidth={760} scroll>{/* ★裁定362（GV-10）: ≥900 は 3 列のため 760 */}
           <div className="nox-navsheet">
             <div className="nox-formmodal-head" style={{ marginBottom: 10 }}>
-              <h2 className="nox-navsheet-h" style={{ margin: 0 }}>{section === "settings" ? GEAR_LABEL : MENU_LABEL}</h2>
+              <h2 className="nox-navsheet-h" style={{ margin: 0 }}>{section === "settings" ? SHEET_GEAR_LABEL : MENU_LABEL}</h2>
               <button type="button" className="nox-formmodal-x" aria-label="閉じる" onClick={closeSheet}>×</button>
             </div>
             {sheetGroups.map((g, gi) => (
@@ -133,7 +133,7 @@ export function TabBar({ groups, spPriority, hideSide = false }: { groups: NavGr
             {/* ★306-11: 「設定」節（gear 群）＝≤899px の 歯車 はここから開く（ページ内パネルを差し込まない） */}
             {gearItems.length > 0 && (
               <div id="nox-sheet-settings" className="nox-navsheet-g">
-                <div className="nox-navgroup-h">{GEAR_LABEL}</div>
+                <div className="nox-navgroup-h">{SHEET_GEAR_LABEL}</div>
                 <div className="nox-navsheet-grid">
                   {gearItems.map((it) => <NavListRow key={it.href} href={it.href} label={it.label} on={it.href === active} onClick={it.href === active ? closeSheet : pickFromSheet} replace />)}
                 </div>

@@ -307,7 +307,7 @@ export default function KioskPage() {
         {phase === "denied" && (
           <div className="nox-cardtop" style={{ ...t.card, textAlign: "center" }}>
             <p style={{ fontSize: 15, fontWeight: 700, margin: "0 0 6px" }}>{bindMsg && bindMsg.includes("固定されています") ? "この端末では使えません" : "このアカウントは店の端末ではありません"}</p>
-            <p style={{ ...t.sub, margin: 0 }} data-kiosk-bind-msg={bindMsg ? "1" : "0"}>{bindMsg ? <NoteKeep text={bindMsg} keep={KIOSK_UNBIND_PATH} /> : "端末アカウント（管理者がマスタ管理で発行）でログインし直してください。"}</p>{/* ★下書き 12/10（食い違い 348 版 2）: 断りの字は区切りで折れる形（道筋は 1 かたまり） */}{/* ★0190: 'device bound' の案内 */}
+            <p style={{ ...t.sub, margin: 0 }} data-kiosk-bind-msg={bindMsg ? "1" : "0"}>{bindMsg ? <NoteKeep text={bindMsg} keep={KIOSK_UNBIND_PATH} /> : "端末アカウント（管理者が 設定 › 店の端末 で発行）でログインし直してください。"}</p>{/* ★下書き 12/10（食い違い 348 版 2）: 断りの字は区切りで折れる形（道筋は 1 かたまり） */}{/* ★0190: 'device bound' の案内 */}
             <button onClick={async () => { await supabase.auth.signOut(); setPhase("login"); }}
               style={{ ...t.btnGhost, marginTop: 14 }}>ログアウト</button>
             <p style={{ ...t.sub, margin: "8px 0 0" }} data-kiosk-logout-note="1">{KIOSK_LOGOUT_ALL_NOTE}</p>{/* ★下書き 12/10（食い違い 348・決め (B)）: 動きは今のまま・字で知らせる */}

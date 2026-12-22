@@ -2,6 +2,7 @@
 //   判定は RPC（0161 punch_seq_check）と同じ＝当日営業日の最終打刻が in なら「出勤中」・out なら「退勤済み」・無ければ「未出勤」。
 //   前営業日以前の未閉鎖 in は当日の打刻に含まれない＝UI でも「未出勤」（RPC も塞がない）。渡す配列は呼び出し側が営業日窓で絞る（/mine の todayPunches）。
 import { hmJstOf } from "./today-row";
+import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便: 夜中の時刻は 25:00 の形（1 つの関数）
 
 export type PunchState = "none" | "open" | "closed";
 export type TodayPunch = { type: string; punched_at: string };
@@ -46,7 +47,7 @@ export function punchHeadOf(state: PunchState, inAt: string | null): string | nu
 /** ★M-85（2026-11-05）: /mine 打刻枠の先頭の 1 行＝今日の確定シフト。未出勤＝「今日の出勤 20:00〜翌02:00（あと 4 時間 30 分）」（残りは 15 分単位に丸め・開始を過ぎたら「開始から ○分 経過」）・
  *  出勤中＝「出勤 19:35（退勤予定 翌02:00）」・退勤済み＝「今日の出勤 20:00〜翌02:00（退勤済み）」・確定シフトが無い日＝「今日のシフトはありません」。hm は 0〜47 時（翌は hm47Ja と同じ表記）。 */
 export function todayShiftLineOf(p: { shift: { start_hm: string; end_hm: string } | null; state: PunchState; inAt: string | null; nowMs: number; bizToday: string }): string {
-  const hm47 = (hm: string): string => { const [h, m] = hm.split(":").map(Number); return h >= 24 ? `翌${String(h - 24).padStart(2, "0")}:${String(m).padStart(2, "0")}` : `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; };
+  const hm47 = (hm: string): string => hmLabelOf(hm);
   if (!p.shift) return "今日のシフトはありません";
   const span = `${hm47(p.shift.start_hm)}〜${hm47(p.shift.end_hm)}`;
   if (p.state === "open" && p.inAt) return `出勤 ${hmJstOf(p.inAt)}（退勤予定 ${hm47(p.shift.end_hm)}）`;

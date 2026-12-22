@@ -2,6 +2,7 @@
 //   検索欄が空＝一覧は出さず「最近来店 5 人」と「担当キャストの顧客（5 人まで）」だけ。
 //   1 文字以上＝名前／ふりがな／電話の部分一致・最終来店日の降順（来店なしは後ろ・同日は名前順）・10 件ずつ（「さらに表示」で +10）。
 //   伝票に付いている顧客は候補から外す。入力＝customers の直読（id・name・furigana・tel）＋ customer_list_summary の戻り（last_visit・cast_id・visits）。
+import { bizDateOf } from "../biz-date";
 export type CandidateSource = { id: string; name: string; furigana?: string | null; tel?: string | null };
 export type CandidateSummary = { customer_id: string; last_visit?: string | null; cast_id?: string | null; visits?: number | null };
 export type Candidate = { id: string; name: string; furigana: string | null; tel: string | null; lastVisit: string | null; castId: string | null; visits: number };
@@ -62,13 +63,13 @@ export const lastVisitLabelOf = (iso: string | null): string => {
   return `最終 ${j.getUTCFullYear()}/${j.getUTCMonth() + 1}/${j.getUTCDate()}`;
 };
 
-/** ★便 GV-C C-8（GV-50）: 最終来店の相対表示＝営業日基準（cutoff＝店の営業日の切替時刻・既定 06:00）。
+/** ★便 GV-C C-8（GV-50）: 最終来店の相対表示＝営業日基準（cutoff＝店の営業日の切替時刻）。
+ *  ★言葉の便（相談役 12/22 夜の 2）: 既定の 06:00 を無くした＝渡し忘れると型で止まる。数え方は bizDateOf＝DB の biz_date_of（顧客の一覧の days_since・0361）と同じ。
  *  当営業日＝「今日」・n 営業日前＝「n日前」・未来（予約や時計ずれ）＝相対を出さない（"-n日前" を作らない） */
-export function lastVisitRelOf(iso: string, nowIso: string, cutoffHm = "06:00"): string | null {
+export function lastVisitRelOf(iso: string, nowIso: string, cutoffHm: string): string | null {
   const t = Date.parse(iso), n = Date.parse(nowIso);
   if (!Number.isFinite(t) || !Number.isFinite(n)) return null;
-  const bd = (ms: number) => { const j = new Date(ms + 9 * 3600 * 1000); const hm = `${String(j.getUTCHours()).padStart(2, "0")}:${String(j.getUTCMinutes()).padStart(2, "0")}`; const day = Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()); return hm < cutoffHm ? day - 86_400_000 : day; };
-  const days = Math.round((bd(n) - bd(t)) / 86_400_000);
+  const days = Math.round((Date.parse(bizDateOf(nowIso, cutoffHm)) - Date.parse(bizDateOf(iso, cutoffHm))) / 86_400_000);
   if (days < 0) return null;
   return days === 0 ? "今日" : `${days}日前`;
 }

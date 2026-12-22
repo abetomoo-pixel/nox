@@ -159,7 +159,7 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
       {/* ★2026-11-18 夜（相談役 ⑥ C-2）: 件数に加えて、足りない順に先頭 3 件の「商品名 現在庫／基準」・残りは「ほか n 件」 */}
       {lowStock > 0 && (
         <div className="nox-alert danger" data-low-stock={lowStock}>
-          <div>在庫が発注点を下回っている商品が <span className="num">{lowStock}</span> 件あります。商品マスターから発注点を確認してください。</div>{/* ★下書き 12/8（食い違い 151）: 呼び名を商品マスタの欄の名「発注点」に（前「発注基準」「補充基準」） */}
+          <div>在庫が発注点を下回っている商品が <span className="num">{lowStock}</span> 件あります。商品管理から発注点を確認してください。</div>{/* ★下書き 12/8（食い違い 151）: 呼び名を商品マスタの欄の名「発注点」に（前「発注基準」「補充基準」） */}
           <div className="num" style={{ marginTop: 4, fontWeight: 700, overflowWrap: "anywhere" }} data-low-stock-list="1">
             {lowSummary.shown.join("・")}{lowSummary.rest > 0 && <span style={{ fontWeight: 400 }}>　ほか {lowSummary.rest} 件</span>}
           </div>

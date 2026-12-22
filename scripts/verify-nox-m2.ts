@@ -41,7 +41,7 @@ check("m2(15-2) CSV／印刷は横並び（≤899＝セグメントは全幅 1 �
 check("m2(16-1) 時間帯の選択肢＝30 分刻み 00:00〜24:00（49 個）・開始は 23:30 まで・終了は 00:30 から",
   HALF_HOUR_HMS.length === 49 && HALF_HOUR_HMS[0] === "00:00" && HALF_HOUR_HMS[1] === "00:30" && HALF_HOUR_HMS[47] === "23:30" && HALF_HOUR_HMS[48] === "24:00"
   && sb.includes("<TimeInput value={nFrom} onChange={setNFrom} step={30} maxHour={47} startAt={bandOptionsOf(bhRows, nDow).from[0]") && sb.includes("<TimeInput value={nTo} onChange={setNTo} step={30} maxHour={47} after={nFrom}") /* ★便 A M-76（2026-11-04）: 開始・終了は TimePicker（30 分刻み・範囲の正は RPC） */
-  && sb.includes("時間は 00:00 から翌日の 23:59 まで（例 20:00〜翌02:00）。") && !sb.includes("時間は 30 分刻みで 00:00〜24:00") /* ★下書き 12/8（食い違い 225）: 欄の上限（maxHour 47）に合わせた字 */);
+  && sb.includes("時間は 00:00 から翌日の 23:59 まで（例 20:00〜26:00）。") && !sb.includes("時間は 30 分刻みで 00:00〜24:00") /* ★下書き 12/8（食い違い 225）: 欄の上限（maxHour 47）に合わせた字 */);
 check("m2(16-2) 期間作成の日付欄は ≤899 で全幅（ラベルの下に欄）・「時間帯を設定する」は .nox-actions（中央）",
   css.includes('.nox-periodform .pf-row > label:has(> input[type="date"]) { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; }')
   && sb.includes('<div className="nox-actions" style={{ marginTop: 8 }}><button style={btnLight} onClick={gotoNeeds}>時間帯を設定する</button></div>'));
@@ -85,13 +85,13 @@ check("m2(18-6) 配線＝CastPicker は grouped で状態の文字と色（castS
   const eo = etaOptionsOf("23:00");
   check("m2(16-5) 390 の必要人数フォームは 2 段（曜日／終日・開始〜終了・人数・追加）・M-3 の「その他」も 30 分刻みの選択式（24 時超えは翌）・期間一覧は「10/26〜11/1・締切 10/21」で折り返さない",
     sb.includes('<span className="nox-bandform-br" aria-hidden="true" />') && css.includes("@media (max-width: 599px) { .nox-bandform-br { display: block; flex-basis: 100%; height: 0; } }")
-    && eo[0].value === "23:00" && eo[2].value === "24:00" && eo[2].label === "翌00:00" && src("app/mine/attendance-form.tsx").includes("etaOptionsOf(startHm).map") && !src("app/mine/attendance-form.tsx").includes("HmInput")
+    && eo[0].value === "23:00" && eo[2].value === "24:00" && eo[2].label === "24:00" && src("app/mine/attendance-form.tsx").includes("etaOptionsOf(startHm).map") && !src("app/mine/attendance-form.tsx").includes("HmInput")
     && periodShortOf("2026-10-26", "2026-11-01", "2026-10-21") === "10/26〜11/1・締切 10/21" && periodShortOf("2026-11-02", "2026-11-15", null) === "11/2〜11/15・締切 —" && css.includes(".nox-period-short { white-space: nowrap; }"), eo.slice(0, 3));
 }
 {
   const cp2 = src("components/nox/cast-picker.tsx"), rp2 = src("app/(manage)/register/reservation-panel.tsx");
   check("m2(18-7) 補遺＝キャスト一覧の上に凡例 1 行（既存トークン）・遅刻連絡は「遅刻連絡 見込み HH:MM」（打刻まで遅刻＝赤）・390 の新規予約は日付・時刻・人数を 1 段",
-    cp2.includes('data-cast-status-legend="1"') && lateContactLabelOf("21:30") === "遅刻連絡 見込み 21:30" && lateContactLabelOf("25:00") === "遅刻連絡 見込み 翌01:00" && lateContactLabelOf(null) === "遅刻連絡"
+    cp2.includes('data-cast-status-legend="1"') && lateContactLabelOf("21:30") === "遅刻連絡 見込み 21:30" && lateContactLabelOf("25:00") === "遅刻連絡 見込み 25:00" && lateContactLabelOf(null) === "遅刻連絡"
     && src("app/(manage)/register/register-board.tsx").includes("for (const id of lateEta.keys()) if (!todayIds.has(id) && !outIds.has(id)) late.add(id);")
     && rp2.includes('className="nox-rsv-dtp"') && css.includes(".nox-rsv-dtp { display: grid;"));
 }
@@ -106,7 +106,7 @@ check("m2(19-1) 確定シフトの日モーダル＝その日専用の DayAddPan
   const so = shiftHmOptionsOf(true), eo2 = shiftHmOptionsOf(false);
   check("m2(19-2) 補遺＝一覧はその日の状態つき（希望あり 青／シフトなし グレー／出勤不可 赤）・その日に入っている人は出さない・時間の既定は希望→店の営業時間（30 分刻み・翌表記）・複数人を同じ時間に・定休日はブロック・出勤不可は理由必須で p_override_reason",
     dayAddStateOf([{ start_hm: "21:00", end_hm: "25:00" }]).state === "wish" && dayAddStateOf([{ start_hm: "00:00", end_hm: "00:00", kind: "off" }]).state === "unavailable" && dayAddStateOf([]).state === "none"
-    && so[0].value === "00:00" && so.at(-1)!.value === "23:30" && eo2.at(-1)!.label === "翌23:30"
+    && so[0].value === "00:00" && so.at(-1)!.value === "23:30" && eo2.at(-1)!.label === "47:30"
     && dp.includes("casts.filter((c) => !assigned.has(c.id))") && dp.includes("const span = initialSpanOf(st.wish, availTimeByCast[c.id]?.[dow] ?? null, preset ?? null, [FALLBACK_START, FALLBACK_END], rankTimeByCast[c.id] ?? null);") /* ★M-91: 希望 → 基本の働き方の時刻 → 営業時間 ★0208（2026-11-25）: 基本の働き方の後・営業時間の前にランクの時刻 */ && dp.includes('data-day-add-all="1"') && dp.includes(">時間をそろえる</button>")
     && dp.includes("if (closed) {") && dp.includes("p_override_reason: r.needReason ? r.reason.trim() : null") && dp.includes("const blocked = rows.some((r) => r.needReason && r.reason.trim() === \"\");")
     && sb.split("<DayAddPanel date={selDate} casts={casts} photoUrls={photoUrls} bhRows={bhRowsForDayOf(selDate, bhRows, specialDays)} wishes={wishAll} closed={isClosedDay(selDate)}").length - 1 === 3 /* ★2026-11-22（相談役 14:10 の 3）: 臨時営業の日は既定の時刻をその日の時刻に */);

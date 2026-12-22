@@ -8,7 +8,10 @@ export type NavGroup = { label: string | null; items: NavItem[]; gear?: boolean 
 /** ≤899 の下タブに出す優先 4 本（裁定275 M13 の並び） */
 export const BOTTOM_PRIORITY = ["/dashboard", "/register", "/report", "/shift"] as const;
 export const MENU_LABEL = "メニュー";
+/** ★言葉の便（相談役 12/22 夜）: 画面 /master の名＝歯車と同じ 1 つの値（左のメニュー・ホーム・画面の題・道順の頭・ヘルプの表がこれを使う） */
 export const GEAR_LABEL = "設定";
+/** ★言葉の便: 下のメニューの中の見出し（中は 設定・監査・ご契約）＝「設定 › 設定」と重ならない名 */
+export const SHEET_GEAR_LABEL = "管理";
 /** メニューに移す gear 群の項目（275 追補2-1: お知らせはメニュー） */
 export const MENU_FROM_GEAR = ["/notices"] as const;
 

@@ -431,12 +431,12 @@ export default function CustomersBoard({
       {/* ★見やすさ 1 の後半（相談役 12/18 10:38 の I）: 該当 0 人なら箱ごと出さない。1 人以上の時だけ赤い 1 行の帯「⚠ 保持期限到来（匿名化の候補） N 人 ›」（押すと今の一覧）＋「ⓘ 説明」（文は 1 字も変えずに中へ）。出る人の条件・見える役（owner）・読み（今の 1 本）は変えない */}
       {isOwner && anonCands !== null && anonCands.length > 0 && (
         <section className="nox-alertband" style={{ marginBottom: 12 }} data-anon-band={anonCands.length}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {/* ★言葉の便: 説明は帯の行の下に（帯のボタンと［説明］は動かさない） */}
+          <HelpQ word="説明" row={{ left: (
             <button type="button" className="nox-alertband-btn" aria-expanded={anonOpen} onClick={() => setAnonOpen((v) => !v)} data-anon-open="1">⚠ 保持期限到来（匿名化の候補） <span className="num">{anonCands.length}</span> 人 {anonOpen ? "▾" : "›"}</button>
-            <HelpQ word="説明">
+          ) }}>
               最終来店（来店が無ければ登録）から店設定の保持年数を過ぎた顧客。匿名化は各顧客の詳細で行います（理由必須・元に戻せません）。
             </HelpQ>
-          </div>
           {anonOpen && (
               <div style={{ display: "grid", gap: 6 }}>
                 {anonCands.map((c) => (

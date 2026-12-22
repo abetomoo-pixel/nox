@@ -9,18 +9,18 @@ import { extEstimateEndLabelOf, extPer30Of, extPer30TextOf, type ExtEstimatePatt
 const yen = (n: number) => `¥${n.toLocaleString("en-US")}`;
 
 /** ★Agoora 指摘（2026-11-04 20:59）: 延長パターンごと（平日通常／週末通常／VIP 延長…）に 1 表。今の既定パターンは「適用中」の印 */
-export default function ExtEstimateTable({ patterns, startedAtMs, units, note = true }: {
-  patterns: readonly ExtEstimatePattern[]; startedAtMs: number; units: number; note?: boolean;
+export default function ExtEstimateTable({ patterns, startedAtMs, units, cutoffHm, note = true }: {
+  patterns: readonly ExtEstimatePattern[]; startedAtMs: number; units: number; /** ★言葉の便: 営業日の切り替え */ cutoffHm: string; note?: boolean;
 }) {
   return (
     <div data-ext-estimate={patterns.length} style={{ display: "grid", gap: 10 }}>
-      {patterns.map((p) => <PatternTable key={p.key} p={p} startedAtMs={startedAtMs} units={units} />)}
+      {patterns.map((p) => <PatternTable key={p.key} p={p} startedAtMs={startedAtMs} units={units} cutoffHm={cutoffHm} />)}
       {note && <p style={{ margin: 0 }} data-ext-estimate-note="1"><HelpQ spot="check.ext_estimate" /></p>}{/* ★字の便 2: 説明は［？］NX-0150 へ */}
     </div>
   );
 }
 
-function PatternTable({ p, startedAtMs, units }: { p: ExtEstimatePattern; startedAtMs: number; units: number }) {
+function PatternTable({ p, startedAtMs, units, cutoffHm }: { p: ExtEstimatePattern; startedAtMs: number; units: number; cutoffHm: string }) {
   const rows: readonly ExtEstimateRow[] = p.rows;
   const perPerson = rows.some((r) => r.perPerson !== null);
   return (
@@ -37,7 +37,7 @@ function PatternTable({ p, startedAtMs, units }: { p: ExtEstimatePattern; starte
           {rows.map((r) => (
             <tr key={r.n} data-ext-estimate-row={r.n} data-ext-estimate-total={r.total}>
               <td className="num">{r.n} 回目</td>
-              <td className="num">{extEstimateEndLabelOf(r.endAtMs, startedAtMs)}</td>
+              <td className="num">{extEstimateEndLabelOf(r.endAtMs, startedAtMs, cutoffHm)}</td>
               <td className="num">+{yen(r.add)}</td>
               <td className="num" style={{ fontWeight: 800 }}>{yen(r.total)}</td>
               {perPerson && <td className="num">{r.perPerson !== null ? yen(r.perPerson) : "—"}</td>}
@@ -49,7 +49,7 @@ function PatternTable({ p, startedAtMs, units }: { p: ExtEstimatePattern; starte
       <ol className="nox-extest-list" data-ext-estimate-list={rows.length}>
         {rows.map((r) => (
           <li key={r.n} data-ext-estimate-srow={r.n}>
-            <span className="num w">{r.n} 回目 {extEstimateEndLabelOf(r.endAtMs, startedAtMs)} まで</span>
+            <span className="num w">{r.n} 回目 {extEstimateEndLabelOf(r.endAtMs, startedAtMs, cutoffHm)} まで</span>
             <span className="num a">＋{yen(r.add)}</span>
             <span className="num t">合計 {yen(r.total)}{perPerson && r.perPerson !== null ? `（1 人 ${yen(r.perPerson)}）` : ""}</span>
           </li>

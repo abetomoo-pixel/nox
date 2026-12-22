@@ -2670,7 +2670,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               disabled={!nAllDay && (hmRangeErrorOf(nFrom) !== null || hmRangeErrorOf(nTo) !== null)} onClick={addNeed}>追加</button>{/* ★318 追補: 範囲外は非活性 */}
           </div>
           <p style={{ fontSize: 11, color: "var(--sub)", margin: "8px 0 0" }}>
-            人数の変更はフォーカスアウトで保存。時間は 00:00 から翌日の 23:59 まで（例 20:00〜翌02:00）。{/* ★下書き 12/8（食い違い 225）: 欄は TimeInput maxHour 47（翌 23 時台まで）・小窓の分は 15 分刻み・打てば 1 分単位も入る＝旧「30 分刻みで 00:00〜24:00」は合わない */}
+            人数の変更はフォーカスアウトで保存。時間は 00:00 から翌日の 23:59 まで（例 20:00〜26:00）。{/* ★下書き 12/8（食い違い 225）: 欄は TimeInput maxHour 47（翌 23 時台まで）・小窓の分は 15 分刻み・打てば 1 分単位も入る＝旧「30 分刻みで 00:00〜24:00」は合わない */}
             同じ曜日で時間帯が重なる設定はできません（同じ開始時刻は上書き）。
           </p>
         </section>

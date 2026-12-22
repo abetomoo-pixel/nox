@@ -112,13 +112,13 @@ const dowOf = (ymd: string) => {
 const prevYmdOf = (ymd: string) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 
 // ★B2-a（裁定205・D6）: 営業時間の表示用（store_business_hours の close_hm は 24h 超表記＝30:00＝翌06:00・
-//   business-hours-panel と同じ規則で「翌HH:MM」へ。open 以下の close も翌日扱い＝表示のみ・保存値は不変）。
+//   business-hours-panel と同じ規則で 26:00 の形へ（★言葉の便）。open 以下の close も翌日扱い＝表示のみ・保存値は不変）。
 const hm2min = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
 const fmtCloseHm = (open: string, close: string) => {
   const mi = hm2min(close);
   const next = mi >= 1440 || mi <= hm2min(open);
-  const m2 = mi >= 1440 ? mi - 1440 : mi;
-  return (next ? "翌" : "") + String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(m2 % 60).padStart(2, "0");
+  const m2 = next && mi < 1440 ? mi + 1440 : mi; // ★言葉の便: 26:00 の形
+  return String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(m2 % 60).padStart(2, "0");
 };
 type BizHour = { dow: number; is_closed: boolean; open_hm: string | null; close_hm: string | null };
 // ★#66（2026-09-09）: 月の上限は「翌月 1 日 lt」で切る（`${ym}-31` の lte は 30 日月／2 月で Postgres 22008＝KPI が 0 に落ちる）。
@@ -1168,9 +1168,9 @@ export default function ReportBoard({
           </span>
           )}
           {!closedReport && (preview?.open ?? 0) > 0 && (
-            <span className="nox-repwarn" data-repwarn="1">{/* ★見やすさ 1 の後半（相談役 12/18 09:53 の 1）: 札の行の下に 16px の太字で 1 行（件数だけ）・説明の字は同じまま［？］の中へ（390 で 2 行に折れていた） */}
-              未会計の伝票 {preview?.open}件<HelpQ label="締めの条件">締めるには全伝票の会計が必要{isManagerUp ? "（店長は強行も可）" : ""}</HelpQ>
-            </span>
+            <div className="nox-repwarn" data-repwarn="1">{/* ★見やすさ 1 の後半（相談役 12/18 09:53 の 1）: 札の行の下に 16px の太字で 1 行（件数だけ）・説明の字は同じまま［？］の中へ（390 で 2 行に折れていた） */}
+              <HelpQ label="締めの条件" row={{ left: <span>未会計の伝票 {preview?.open}件</span>, style: { gap: 6 } }}>締めるには全伝票の会計が必要{isManagerUp ? "（店長は強行も可）" : ""}</HelpQ>
+            </div>
           )}
           {closedReport && closedReport.reclosed_count > 0 && (
             <span style={{ fontSize: 14, color: "var(--v2-muted)" }}>再締め {closedReport.reclosed_count}回</span>
@@ -1376,7 +1376,7 @@ export default function ReportBoard({
           </dl>
           </div>
         )}
-        {preview && <div style={{ margin: "6px 0 0", display: "flex", justifyContent: "flex-end" }} data-report-note-tip="1"><HelpQ label="手数料の説明">カード決済手数料（店負担）は店舗設定の率で算出した経費の見込み。手数料（お客様負担）は入金時に伝票へ立てた行の合計（キャスト売上には含めません）。</HelpQ></div>}{/* ★見やすさ 1（相談役 12/18 04:15 の 5）: 表の下の小さい注は［？］へ（字は同じ） */}{/* ★裁定252（M9）: 短縮したラベルの注記 */}
+        {preview && <div style={{ margin: "6px 0 0" }} data-report-note-tip="1"><HelpQ label="手数料の説明" row={{ style: { justifyContent: "flex-end" } }}>カード決済手数料（店負担）は店舗設定の率で算出した経費の見込み。手数料（お客様負担）は入金時に伝票へ立てた行の合計（キャスト売上には含めません）。</HelpQ></div>}{/* ★見やすさ 1（相談役 12/18 04:15 の 5）: 表の下の小さい注は［？］へ（字は同じ） */}{/* ★裁定252（M9）: 短縮したラベルの注記 */}
       </section>
 
       {/* 締めは manager 以上のみ（RPC 側も owner/manager 強制＝二重）・★便 P173（裁定389）: ON のキャストも通常の締め */}

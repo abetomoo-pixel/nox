@@ -84,14 +84,15 @@ async function main() {
     const lsEnd = await readLines();
     check("m70(4-1) 反転: 単価＋500 円の見積は実際の合計（3 回後）と一致しない（計算が伝票の凍結値を見ている証拠）", rowsX[2].total !== dueOf(lsEnd) && rowsX[2].total > dueOf(lsEnd), { x: rowsX.map((r) => r.total), due: dueOf(lsEnd) });
     // (5) 純関数・client の pin
-    check("m70(5-1) 純関数＝extAddedBlocksOf（extension の行数）・終了時刻の表示（日付をまたぐと「翌」）・max は 1〜3 に丸める",
+    check("m70(5-1) 純関数＝extAddedBlocksOf（extension の行数）・終了時刻の表示（切り替えまでは 26:00 の形・後は「翌 06:30」）・max は 1〜3 に丸める",
       extAddedBlocksOf([{ fee_kind: "extension" }, { fee_kind: "set" }, { fee_kind: "extension" }]) === 2
-      && extEstimateEndLabelOf(Date.UTC(2026, 10, 4, 17, 0) /* 02:00 JST 翌日 */, Date.UTC(2026, 10, 4, 11, 0) /* 20:00 JST */) === "翌02:00"
-      && extEstimateEndLabelOf(Date.UTC(2026, 10, 4, 13, 30), Date.UTC(2026, 10, 4, 11, 0)) === "22:30"
+      && extEstimateEndLabelOf(Date.UTC(2026, 10, 4, 17, 0) /* 02:00 JST 翌日 */, Date.UTC(2026, 10, 4, 11, 0) /* 20:00 JST */, "06:00") === "26:00" /* ★言葉の便: 25:00 の形 */
+      && extEstimateEndLabelOf(Date.UTC(2026, 10, 4, 21, 30) /* 06:30 JST＝切り替えの後 */, Date.UTC(2026, 10, 4, 11, 0), "06:00") === "翌 06:30" && extEstimateEndLabelOf(Date.UTC(2026, 10, 4, 17, 0), Date.UTC(2026, 10, 4, 15, 30) /* 00:30 JST の開卓＝前の営業日 */, "06:00") === "26:00"
+      && extEstimateEndLabelOf(Date.UTC(2026, 10, 4, 13, 30), Date.UTC(2026, 10, 4, 11, 0), "06:00") === "22:30"
       && extEstimateRowsOf({ ...base, max: 9 }).length === 3 && extEstimateRowsOf({ ...base, max: 0 }).length === 1);
     const rb = src("app/(manage)/register/register-board.tsx"), tb = src("components/nox/ext-estimate-table.tsx");
     check("m70(5-2) client＝会計タブ「時間料金」（自動・手動）の枠に見積の表・操作バーの「見積」ボタン（注文・指名・席タブからも同じ表をポップオーバー＝Modal）・自動店は実時計の回数・手動店は追加済みの行数から・同じ部品 ExtEstimateTable",
-      rb.includes('data-ext-estimate-open="1"') && rb.includes("<ExtEstimateTable patterns={extEstimatePatterns}") && (rb.match(/<ExtEstimateTable patterns=\{extEstimatePatterns\}/g) ?? []).length === 3
+      rb.includes('data-ext-estimate-open="1"') && rb.includes("<ExtEstimateTable cutoffHm={cutoffHm} patterns={extEstimatePatterns}") && (rb.match(/<ExtEstimateTable patterns=\{extEstimatePatterns\}/g) ?? []).length === 3
       && rb.includes("baseBlocks: timeMode === \"auto\" ? timeStatusOf(") && rb.includes("extAddedBlocksOf(lines)") && rb.includes("{extEstimateOpen && check && (") && tb.includes('data-ext-estimate-row={r.n}') && tb.includes("1 人あたり"));
     // ★Agoora 指摘（20:59）: パターンごと＝snap の全行（平日通常／週末通常／VIP）にそれぞれ表・適用中の印・snap なしは既定 1 つ
     const snap = [{ rule_id: "r60", duration_min: 60, amount: 13000, label: "平日通常 延長 60 分", is_default: true }, { rule_id: "rv", duration_min: 30, amount: 9000, label: "VIP 延長" }, { rule_id: "rw", duration_min: 30, amount: 4000, label: "週末通常 延長" }];

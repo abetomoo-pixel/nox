@@ -34,7 +34,7 @@ export type ExtPickItem = ExtMenuItem & { band?: { from: number; to: number } | 
 /** 今の時間帯に合う（now）・時間帯なし（allday）・ほかの時間帯（other） */
 export type ExtPickGroup = "now" | "allday" | "other";
 export const EXT_PICK_GROUP_LABEL: Record<ExtPickGroup, string> = { now: "今の時間帯", allday: "時間帯なし", other: "ほかの時間帯" };
-const hmOf = (biz: number): string => { const m = ((biz % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+const hmOf = (biz: number): string => { const m = Math.max(0, biz); /* ★言葉の便: 24 時より後は 26:00 の形（前は 02:00） */ return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 /** 時間帯の表記「20:00〜22:00」（営業日の分＝締めの後は +1440 を戻す）・時間帯なし＝null */
 export const extBandTextOf = (band: ExtPickItem["band"]): string | null => (band ? `${hmOf(band.from)}〜${hmOf(band.to)}` : null);
 /** レジの延長パターンの一覧の並び＝今の時間帯に合うもの → 時間帯なし → ほかの時間帯（各群の中は凍結メニューの順＝既定→priority→作成順）。

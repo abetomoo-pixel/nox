@@ -4,7 +4,7 @@
 
 const BY_RPC: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   set_cast_employment: { "bad valid_from": "契約区分の開始日は給与期の初日（月の 1 日）だけです", "period finalized": "その月の給与は確定済みのため、契約区分を変えられません", "bad employment": "契約区分は「業務委託」か「雇用」です" },
-  set_cast_plan: { "bad valid_from": "待遇プランの開始日が正しくありません", "plan inactive": "選んだ待遇プランが使われていません（マスタで有効にしてください）", "bad overrides": "待遇の設定値が正しくありません", "bad pay_rule for employment": "この報酬型は契約区分（雇用／業務委託）では選べません" },
+  set_cast_plan: { "bad valid_from": "待遇プランの開始日が正しくありません", "plan inactive": "選んだ待遇プランが使われていません（「設定」の画面で有効にしてください）", "bad overrides": "待遇の設定値が正しくありません", "bad pay_rule for employment": "この報酬型は契約区分（雇用／業務委託）では選べません" },
   set_cast_pin: { "bad pin": "PIN は 4〜6 桁の数字です", "pin weak": "推測されやすい PIN は使えません（別の番号にしてください）", "pin taken": "この PIN はほかの人が使っています（別の番号にしてください）" },
   set_cast_okuri_tier: { "bad tier": "送りの距離区分が正しくありません" },
 };

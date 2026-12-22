@@ -13,6 +13,7 @@
 import { jstToday, jstThisMonth } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
+import { cutoffHmOf } from "@/lib/nox/jst-today";
 import { lastVisitRelOf } from "@/lib/nox/register/customer-candidates"; // ★便 GV-C C-8（GV-50）
 import Link from "next/link";
 import { totalSpendLabelOf } from "@/lib/nox/rules-0175/flag"; // ★0330（門 18a）: 累計利用額の札
@@ -124,6 +125,9 @@ export default function CustomerDetail({
     [casts, cust],
   );
 
+  /** ★言葉の便（相談役 12/22 夜の 2）: 「N 日前」はこのお客様の店の営業日で数える（一覧の離反リスク＝0361 と同じ）。読めるまで・読めない時は null＝相対の字を出さない */
+  const [cutoffHm, setCutoffHm] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     const supabase = createClient();
     setErr(null);
@@ -134,6 +138,7 @@ export default function CustomerDetail({
       .maybeSingle();
     if (eC || !c) { setErr("顧客が見つかりません"); setCust(null); return; }
     setCust(c as CustRow);
+    void supabase.from("stores").select("settings_json").eq("id", (c as CustRow).store_id).maybeSingle().then(({ data: st }) => setCutoffHm(st ? cutoffHmOf(st.settings_json) : null));
     const { data: s, error: eS } = await supabase.rpc("customer_summary", { p_customer_id: customerId });
     if (eS) { setErr(`集計の読み込みに失敗: ${eS.message}`); return; }
     setSummary(((s ?? []) as Summary[])[0] ?? null);
@@ -344,7 +349,7 @@ export default function CustomerDetail({
           <div style={t.kpi}>
             <div style={t.kpiLabel}>最終来店</div>
             <div style={{ ...t.kpiVal, fontSize: 17 }}>
-              {last ? <>{fmtWhen(last)}{(() => { const rel = lastVisitRelOf(last, new Date().toISOString()); return rel ? <span style={{ fontSize: 14, color: "var(--sub)" }}>（{rel}）</span> : null; })()}</> : "来店なし"}
+              {last ? <>{fmtWhen(last)}{(() => { const rel = cutoffHm ? lastVisitRelOf(last, new Date().toISOString(), cutoffHm) : null; return rel ? <span style={{ fontSize: 14, color: "var(--sub)" }}>（{rel}）</span> : null; })()}</> : "来店なし"}
             </div>
           </div>
           <div style={t.kpi}>

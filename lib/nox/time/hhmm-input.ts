@@ -23,7 +23,7 @@ export function typedTimeOf(raw: string | null | undefined, maxHour = 47): Typed
   else if ((mt = s.match(/^(\d{1,2}):?$/))) { h = Number(mt[1]); m = 0; }                // 26／9（今のまま＝00 分）
   else return { kind: "bad", err: TYPED_TIME_FORMAT_ERR };
   if (h > maxHour) {
-    return { kind: "bad", err: maxHour <= 23 ? "この欄は 23:59 までです（24 時以降は入れられません）" : `時は ${String(maxHour).padStart(2, "0")} 時（翌${String(maxHour - 24).padStart(2, "0")}時台）までです` };
+    return { kind: "bad", err: maxHour <= 23 ? "この欄は 23:59 までです（24 時以降は入れられません）" : `時は ${String(maxHour).padStart(2, "0")} 時までです` };
   }
   if (m > 59) return { kind: "bad", err: "分は 00〜59 で入れてください" };
   return { kind: "ok", value: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`, h, m };

@@ -35,7 +35,7 @@ const ownerGroups: NavGroup[] = [
   { label: "スタッフ", items: [{ href: "/shift", label: "シフト" }, { href: "/casts", label: "キャスト" }, { href: "/staff", label: "スタッフ" }, { href: "/payroll", label: "給与" }] },
   { label: "顧客", items: [{ href: "/customers", label: "顧客" }] },
   { label: "分析", items: [{ href: "/analytics", label: "分析" }, { href: "/receipts", label: "領収書" }] },
-  { label: "店舗", gear: true, items: [{ href: "/master", label: "マスタ" }, { href: "/notices", label: "お知らせ" }, { href: "/audit", label: "監査" }, { href: "/billing", label: "ご契約" }] },
+  { label: "店舗", gear: true, items: [{ href: "/master", label: "設定" }, { href: "/notices", label: "お知らせ" }, { href: "/audit", label: "監査" }, { href: "/billing", label: "ご契約" }] },
 ];
 const o = splitNav(ownerGroups, BOTTOM_PRIORITY);
 check("nv(2-1) owner: 優先 4 本＝ホーム／レジ／日報／シフトの順", JSON.stringify(o.primary.map((i) => i.href)) === JSON.stringify(["/dashboard", "/register", "/report", "/shift"]));

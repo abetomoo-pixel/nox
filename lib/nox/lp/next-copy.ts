@@ -32,7 +32,7 @@ export const LPN_PILLARS: readonly LpnPillar[] = [
     lead: "キャバクラ・ラウンジ・ホストクラブ。料金の決め方も、報酬の決め方も、店のルールのまま設定します。",
     points: ["ホストクラブ：初回料金（税・サ込みのきっかりの額・時間で終わり）", "時間で終わりの卓は、店長以上が延長に切り替え", "時間帯ごとの時給", "日給の保証と、歩合の段"],
     shots: [
-      { src: "/lp/next/first-visit.jpg", alt: "料金マスタの初回料金（公開デモ）", caption: "初回料金：額の持ち方と時間の終わり方を選ぶ", w: 796, h: 946, phone: true },
+      { src: "/lp/next/first-visit.jpg", alt: "料金表の初回料金（公開デモ）", caption: "初回料金：額の持ち方と時間の終わり方を選ぶ", w: 796, h: 946, phone: true },
       { src: "/lp/next/hourly.jpg", alt: "待遇プランの時間帯の時給（公開デモ）", caption: "時間帯の時給：18:00〜21:00 と 21:00〜26:00 で別の額", w: 720, h: 778, phone: true },
     ],
   },

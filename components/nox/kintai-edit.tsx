@@ -124,7 +124,7 @@ export default function KintaiEdit({ storeId, castId, castName, row, periodStart
     setErr(null);
     const inHm = inTxt.trim() === "" ? null : inTxt.trim(), outHm = outTxt.trim() === "" ? null : outTxt.trim(); // ★便 A M-67: TimePicker の値（0〜47 時）
     if ((inHm && !/^([0-3]?[0-9]|4[0-7]):([0-5][0-9])$/.test(inHm)) || (outHm && !/^([0-3]?[0-9]|4[0-7]):([0-5][0-9])$/.test(outHm))) { setErr("時刻を選んでください"); return; }
-    if (inHm && outHm && hm2min(outHm) <= hm2min(inHm)) { setErr("退は出より後の時刻にしてください（翌日は「翌01:30」）"); return; }
+    if (inHm && outHm && hm2min(outHm) <= hm2min(inHm)) { setErr("退は出より後の時刻にしてください（翌日は 25:30 の形）"); return; }
     if (add) {
       if (!date || date < periodStart || date > periodEnd) { setErr("この月の日付を選んでください"); return; }
       if (date > todayBiz) { setErr("未来の日は追加できません"); return; }

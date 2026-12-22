@@ -41,7 +41,7 @@ async function loadMasters(sb: SupabaseClient, storeId: string): Promise<StoreMa
     sb.from("deductions").select("id, name, amount, per, kind, basis_confirmed_at").eq("store_id", storeId).eq("is_active", true),
     sb.from("custom_back_defs").select("id, name, basis, value, cond_json").eq("store_id", storeId).eq("is_active", true),
   ]);
-  for (const r of [penR, dedR, cbR]) if (r.error) throw new Error(`sim マスタ読み取り: ${r.error.message}`);
+  for (const r of [penR, dedR, cbR]) if (r.error) throw new Error(`sim 設定の読み取り: ${r.error.message}`);
   const pen = penR.data as Record<string, unknown> | null;
   return {
     penalty: {

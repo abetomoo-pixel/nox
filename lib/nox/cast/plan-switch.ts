@@ -91,9 +91,9 @@ export function planSwitchErrJa(msg: string | null | undefined): string {
   const m = msg ?? "";
   if (m.includes("period finalized")) return "確定済みの給与期には適用できません（確定した期の次の日以降を指定してください）"; // ★0205 v2: set_cast_plan の新しい語（今の DB は出さない）
   if (m.includes("bad valid_from")) return mig0205On() ? "適用開始日は、現在の割当の開始日より後にしてください" : "適用開始日は今日以降で、現在の割当の開始日より後にしてください";
-  if (m.includes("plan inactive")) return "そのプランは無効です（マスタで有効にしてください）";
+  if (m.includes("plan inactive")) return "そのプランは無効です（「設定」の画面で有効にしてください）";
   if (m.includes("bad pay_rule for employment")) return "契約区分と報酬型の組み合わせが合いません";
-  if (m.includes("bad overrides")) return "個別の上書きに不正な値があります（マスタで確認してください）";
+  if (m.includes("bad overrides")) return "個別の上書きに不正な値があります（「設定」の画面で確認してください）";
   if (m.includes("billing locked")) return "ご契約の状態により、この操作は現在できません" /* ★下書き 12/8（食い違い 172 案 A）: 前「ご契約の状態により変更できません」＝辞書 lib/nox/errors の字へ */;
   if (m.includes("forbidden")) return "権限がありません（owner／manager 自店のみ）";
   return errJa(m || "unknown"); // ★裁定467（M-126）

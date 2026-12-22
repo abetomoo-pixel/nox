@@ -70,8 +70,8 @@ const bl = src("lib/nox/payroll/breakdown-lines.ts"), col = src("lib/nox/payroll
   check("gvc(3-2) C-9 ON/OFF の状態文字（2 値・3 値の既定）",
     onOffStateTextOf(true) === "ON・この店で使う" && onOffStateTextOf(false) === "OFF・この店では使わない" && onOffStateTextOf("inherit", true) === "既定に従う（いまは ON）");
   check("gvc(3-3) C-8 最終来店の相対日＝営業日（cutoff 06:00）・今日／n日前・未来は null",
-    lastVisitRelOf("2026-10-19T03:00:00+09:00", "2026-10-18T23:00:00+09:00") === "今日" && lastVisitRelOf("2026-10-16T22:00:00+09:00", "2026-10-19T22:00:00+09:00") === "3日前"
-    && lastVisitRelOf("2026-10-20T22:00:00+09:00", "2026-10-19T22:00:00+09:00") === null);
+    lastVisitRelOf("2026-10-19T03:00:00+09:00", "2026-10-18T23:00:00+09:00", "06:00") === "今日" && lastVisitRelOf("2026-10-16T22:00:00+09:00", "2026-10-19T22:00:00+09:00", "06:00") === "3日前"
+    && lastVisitRelOf("2026-10-20T22:00:00+09:00", "2026-10-19T22:00:00+09:00", "06:00") === null);
   check("gvc(3-4) C-7 マスタの説明は 1 行（data-hub-desc）", src("app/(manage)/master/master-board.tsx").includes('data-hub-desc="1"'));
 }
 

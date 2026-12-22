@@ -779,7 +779,7 @@ export default function ReservationPanel({
                           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                             {spDows.map((d) => <button key={d} type="button" style={{ ...t.btnGhost, minWidth: 56 }} disabled={busy} onClick={() => void confirmRsvSpecialOpen(r, d)} data-rsv-special-open-dow={d}>{DOW_JA[d]}曜</button>)}
                           </div>
-                          {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（マスタ › 営業時間・定休日 を確かめてください）</div>}
+                          {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（設定 › 営業時間・定休日 を確かめてください）</div>}
                           <button type="button" style={{ ...t.btnCancel44, display: "block", margin: "12px auto 0" }} disabled={busy} onClick={() => setRsvSp({ ...rsvSp, step: "ask" })}>もどる</button>
                         </>
                       )}

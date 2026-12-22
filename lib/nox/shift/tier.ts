@@ -91,11 +91,9 @@ export function tierTableIssuesOf(rows: readonly TierRow[]): string[] {
 
 /** 分 → 'HH:MM'（24 時以降は 25:00 の形） */
 export const tierHmOf = (min: number): string => rankShiftHmOf(min);
-/** 段の時刻の表示（「20:00〜翌01:00」） */
+/** 段の時刻の表示（「20:00〜25:00」） */
 export function tierSpanLabelOf(t: Pick<TierRow, "shift_start_min" | "shift_end_min">): string {
-  const e = t.shift_end_min;
-  const endLabel = e >= 1440 ? `翌${tierHmOf(e - 1440)}` : tierHmOf(e);
-  return `${tierHmOf(t.shift_start_min)}〜${endLabel}`;
+  return `${tierHmOf(t.shift_start_min)}〜${tierHmOf(t.shift_end_min)}`;
 }
 
 /** シフトを作るときの初期値に使う段の時刻（日付ごと＝D9）。その期の段 → 無ければその日より前のいちばん新しい期の段（判定前・対象外の人は前の段を引き継ぐ） */

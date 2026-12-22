@@ -12,6 +12,7 @@
  *  - outside（時間外）= UI 警告のみ（RPC は通す）。
  *  - unset（行なし）= 判定なし（後方互換・警告もブロックもしない）。 */
 import { hm2min, min2hm, spanMinutes } from "@/lib/nox/shift-time";
+import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便: 夜中の時刻は 25:00 の形（1 つの関数）
 
 export type BusinessHourRow = {
   dow: number; is_closed: boolean; open_hm: string | null; close_hm: string | null;
@@ -47,11 +48,10 @@ export function businessHoursStatus(
   return { status: open <= minutes && minutes <= close ? "inside" : "outside", row, dow };
 }
 
-// 営業時間の表示（24h超表記は「翌HH:MM」へ・例 20:00-30:00 → 「20:00-翌06:00」）
+// 営業時間の表示（★言葉の便: 24 時より後は 26:00 の形・例「20:00-26:00」）
 export function fmtHoursLabel(row: BusinessHourRow): string {
   if (row.is_closed || !row.open_hm || !row.close_hm) return "定休日";
-  const close = hm2min(row.close_hm);
-  return `${row.open_hm}-${close >= 1440 ? `翌${min2hm(close - 1440)}` : row.close_hm}`;
+  return `${row.open_hm}-${hmLabelOf(row.close_hm)}`;
 }
 
 /* ── B-5 スライスB: シフト用判定（date 直・cutoff 変換なし） ──
@@ -103,7 +103,7 @@ export function shiftHoursErrOf(start: string, end: string): string | null {
   if (!start && !end) return null;
   if (!start || !end) return "始まりと終わりの両方を入れるか、両方を空にしてください（空＝営業時間と同じ）";
   if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(start) || !/^([0-3][0-9]|4[0-7]):[0-5][0-9]$/.test(end)) return "時刻の形を確かめてください";
-  if (hm2min(end) <= hm2min(start)) return "終わりは始まりより後にしてください（日をまたぐ時は「翌」を付けます）";
+  if (hm2min(end) <= hm2min(start)) return "終わりは始まりより後にしてください（日をまたぐ時は 26:00 の形）";
   return null;
 }
 export const SHIFT_HOURS_NOTE = "出勤を組める時間です。空のときは営業時間と同じです。新しいシフトの初めの時刻と、時間の外の黄色の注意（保存はできます）に使います。時給の時間帯とは別です（「出勤は 16 時、時給は 20 時から」は、ここを 16:00 にして、時間帯の時給で 16:00〜20:00 を 0 円にします）。";

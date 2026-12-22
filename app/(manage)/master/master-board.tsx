@@ -8,6 +8,7 @@ import { hubCountOf, hubStatusOf, type HubLoadState } from "@/lib/nox/ui/hub-cou
 import { MASTER_NAV, masterSearchHit, type MasterNavPage } from "@/lib/nox/master/nav";
 import { SUPPORT_CARD, supportCardHitOf } from "@/lib/nox/support/grant-entry"; // ★起票152
 import { INQUIRY_CARD, inquiryCardHitOf } from "@/lib/nox/inquiry/labels"; // ★0212
+import { GEAR_LABEL } from "@/lib/nox/ui/nav-tabs"; // ★言葉の便: 画面の名は 1 つの値
 import {
   fetchProducts, fetchProductCategories,
   type MasterProduct as Product, type MasterCategory as Category,
@@ -88,7 +89,7 @@ export default function MasterBoard({ storeId = null, showSupport = false, showI
   return (
     <div className="nox-mv1">
       {/* aaa .hero＝ページ名＋説明＋検索（★MC1: 入口・タブ名で検索） */}
-      <PageHead helpBtn eyebrow="MASTER SETTINGS" title="マスタ"
+      <PageHead helpBtn eyebrow="MASTER SETTINGS" title={GEAR_LABEL}
        
         right={<><input className="nox-search" value={hubSearch} onChange={(e) => setHubSearch(e.target.value)}
           placeholder="設定を検索（商品・端末など）" aria-label="設定を検索" /></>} />
@@ -96,7 +97,7 @@ export default function MasterBoard({ storeId = null, showSupport = false, showI
       {/* aaa .summary＝KPI ステートカード（すべて実在件数。★MC1: 発注推奨は在庫画面へ） */}
       <section className="nox-summary">
         {/* ★Z152: 取得完了前は「—」（数値を描かない）・失敗は「取得できませんでした」 */}
-        <div className="nox-stat2"><small>商品マスター</small><strong>{hubCountOf(hubState, products.length).text}</strong><em>{hubState === "ok" ? `公開中 ${activeProds}件` : hubCountOf(hubState, 0).note ?? "—"}</em></div>
+        <div className="nox-stat2"><small>商品管理</small><strong>{hubCountOf(hubState, products.length).text}</strong><em>{hubState === "ok" ? `公開中 ${activeProds}件` : hubCountOf(hubState, 0).note ?? "—"}</em></div>
         <div className="nox-stat2"><small>商品カテゴリ</small><strong>{hubCountOf(hubState, categories.length).text}</strong><em>{hubState === "ok" ? (categories.length > 0 ? "全件有効" : "未登録") : hubCountOf(hubState, 0).note ?? "—"}</em></div>
         <div className="nox-stat2"><small>卓・席</small><strong>{hubCountOf(hubState, seats.length).text}</strong><em>{hubState === "ok" ? `稼働可能 ${activeSeats}卓` : hubCountOf(hubState, 0).note ?? "—"}</em></div>
         <div className="nox-stat2"><small>入口</small><strong>{MASTER_NAV.reduce((n, g) => n + g.pages.length, 0)}</strong><em className="mute">4 つの分類パネル</em></div>

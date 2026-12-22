@@ -1,6 +1,7 @@
 // ★便 AT2（2026-09-24・週末バックログ 1）: /shift 今日タブの行＝退勤ボタンの出し分けと出退勤時刻の表示文字列（純関数・DB を知らない）。
 //   仮決め（docs/tmp/0924_at_decisions.md）: 時刻は punches（実打刻）だけから作る。attendance（出勤／遅刻／同伴＝区分）は時刻を持たないため、
 //   打刻の無い行は区分だけを出し偽の時刻は作らない。退勤ボタンは「出勤区分が押された行」に出し、in 打刻が無ければ押せない（orphan_out を作らない＝裁定257 R20-b）。
+import { hmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便: 夜中の時刻は 25:00 の形（1 つの関数）
 export type AttStatus = "shukkin" | "dohan" | "late" | "off" | "absent";
 
 /** 出勤区分（出勤・遅刻・同伴）＝店に来る区分。休み・当欠・未記録は false */
@@ -49,7 +50,7 @@ export const punchInAfterAtt = (input: { status: string | null | undefined; hasI
  *   予定なし／出勤予定 HH:MM〜翌HH:MM／出勤中 HH:MM〜（予定 翌HH:MM）／退勤 HH:MM〜HH:MM／未出勤 HH:MM 予定／休み希望・当欠（attendance off／absent）。
  *   「〜翌HH:MM」＝end_hm が 24:00 以上なら翌日表記（fmtWin と同じ読み替え・24 を引く）。now は使わない（判定は材料の有無だけ＝今日タブと同じ） */
 export type TodayState = { key: "none" | "planned" | "working" | "done" | "absentPlanned" | "off" | "absent"; label: string };
-const hmNext = (hm: string | null | undefined): string => { if (!hm) return ""; const [h, m] = hm.split(":").map(Number); return h >= 24 ? `翌${String(h - 24).padStart(2, "0")}:${String(m).padStart(2, "0")}` : hm; };
+const hmNext = (hm: string | null | undefined): string => hmLabelOf(hm);
 export function todayStateOf(input: { shift: { start_hm: string; end_hm: string; status: string } | null; attStatus: string | null | undefined; inHm: string | null; outHm: string | null }): TodayState {
   const { shift, attStatus, inHm, outHm } = input;
   if (attStatus === "off") return { key: "off", label: "休み希望" };

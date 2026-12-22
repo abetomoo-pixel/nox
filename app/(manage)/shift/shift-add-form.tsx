@@ -74,10 +74,9 @@ function hoursOf(date: string, bhRows: BusinessHourRow[]): [string, string] | nu
 
 /** ★2026-11-20 午後（相談役 ⑤）: 開始・終了の時刻の欄の幅＝時計＋「翌01:00」が欄の中に収まる幅（日をまたがない時刻でも同じ幅＝並びが崩れない） */
 const SHIFT_TIME_W = 120;
-/** 日跨ぎ hm の表示写像（26:00 → 翌02:00）。器は hm のまま＝表示のみ。 */
+/** 日跨ぎ hm の表示（★言葉の便: 26:00 の形のまま）。 */
 function fmtNext(hm: string): string {
-  const h = Number(hm.slice(0, 2));
-  return h >= 24 ? `翌${String(h - 24).padStart(2, "0")}:${hm.slice(3)}` : hm;
+  return hmLabelOf(hm);
 }
 
 // RPC エラーの日本語化（shift_set / bulk_daily / unavailable 系）

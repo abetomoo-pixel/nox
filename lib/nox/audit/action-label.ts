@@ -14,7 +14,7 @@ const EXACT: Record<string, string> = {
   set_cast_sensitive: "キャストの機微情報を変更", set_staff_sensitive: "スタッフの機微情報を登録", read_member_profile: "本人の情報（住所・電話・口座）を閲覧", member_profile_store_save: "本人の情報（住所・電話・口座）を店が登録", // ★319（12/8 小さい物）
   set_membership_role: "役割を変更", owner_transfer: "オーナーを移譲", /* ★319 */ set_cast_tax_profile: "キャストの税の設定",
   cast_create: "キャストを登録", cast_invite: "キャストを招待", cast_leave: "キャストの退店", set_cast_plan: "待遇プランを設定", set_cast_guarantee: "保証時給を設定", set_cast_pin: "キャストの PIN を設定",
-  set_cast_register: "キャストのレジ使用を設定", set_cast_photo: "キャストの写真を変更", set_cast_norm: "キャストのノルマを設定", cast_contract_ack: "キャストが契約を確認",
+  set_cast_register: "キャストのレジ使用を設定", set_cast_close: "キャストの締めの許可を設定", /* ★言葉の便: 前は決まりの言い方で「キャストを設定」 */ set_cast_photo: "キャストの写真を変更", set_cast_norm: "キャストのノルマを設定", cast_contract_ack: "キャストが契約を確認",
   staff_create: "スタッフを登録", staff_deactivate: "スタッフの在籍を外す", staff_reactivate: "スタッフを復帰", staff_update_profile: "スタッフの情報を変更", staff_change_role: "スタッフの役職を変更",
   staff_transfer_store: "スタッフの店舗を移動", set_staff_perms: "スタッフの権限を変更", set_staff_pin: "スタッフの PIN を設定",
   trial_register: "体験入店を登録", trial_hire: "体験入店から本採用", trial_reject: "体験入店を見送り", trial_update: "体験入店を変更",

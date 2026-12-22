@@ -5,7 +5,7 @@
 //   答えの窓：質問 → 短い答え → 開く画面（別のタブ）→ 確認すること →「解決しないので問い合わせる」「すべての記事を見る」（店の端末では 2 つとも出さない＝判定 6）。
 //   店の端末＝/kiosk の下か、本人セッション（(manage) の殻の data-kiosk-person="1"）。
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import InfoTip from "@/components/ui/info-tip";
+import InfoTip, { InfoTipRow, type InfoRow } from "@/components/ui/info-tip";
 import HelpWin from "@/components/nox/help/help-win";
 import HelpInquiryBody from "@/components/nox/help/help-inquiry";
 import { fetchHelpAnswer, fetchHelpQaList, useHelpSession, HELP_SESSION_NONE } from "@/components/nox/help/help-session";
@@ -66,7 +66,7 @@ export function helpKioskOf(el: Element | null): boolean {
   return window.location.pathname.startsWith("/kiosk") || !!el?.closest('[data-kiosk-person="1"]');
 }
 
-export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIfReady = false, word: wordIn = null, note = null }: { nx?: string; spot?: string; children?: ReactNode; label?: string; onlyIfReady?: boolean; word?: string | null; note?: ReactNode }) { // ★便 A の j（相談役 12/19 14:38）: note＝その画面だけの添え書き（答えの窓の頭に出す・問いの本文は変えない） // ★見やすさ 1 の後半（e(7c)）: word＝番号が無い時の ⓘ の横の字（「説明」など）
+export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIfReady = false, word: wordIn = null, note = null, row = null }: { /** ★言葉の便: 番号の無い［？］を「行の下に開く」形で出す */ row?: InfoRow | null; nx?: string; spot?: string; children?: ReactNode; label?: string; onlyIfReady?: boolean; word?: string | null; note?: ReactNode }) { // ★便 A の j（相談役 12/19 14:38）: note＝その画面だけの添え書き（答えの窓の頭に出す・問いの本文は変えない） // ★見やすさ 1 の後半（e(7c)）: word＝番号が無い時の ⓘ の横の字（「説明」など）
   const no = nx ?? helpSpotNxOf(spot);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"answer" | "inquiry">("answer");
@@ -83,7 +83,7 @@ export default function HelpQ({ nx, spot, children, label = HELP_Q_LABEL, onlyIf
     return () => { alive = false; };
   }, [onlyIfReady, no]);
   const word = wordIn ?? helpSpotWordOf(spot) ?? (spot && HELP_SPOT_ICON_ONLY.has(spot) ? null : "説明"); // ★便 C の n（12/19 16:00）: ⓘ だけの丸をやめて「？ 説明」＝言葉の表に無い鍵は「説明」（字の入らない 2 つの鍵だけ丸のまま）
-  if (!no) return children ? <><style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS }} /><InfoTip gold word={word}>{children}</InfoTip></> : null;
+  if (!no) return children ? <><style dangerouslySetInnerHTML={{ __html: HELP_Q_CSS }} />{row ? <InfoTipRow word={word ?? "説明"} label={label === HELP_Q_LABEL ? word ?? "説明" : label} row={row}>{children}</InfoTipRow> : <InfoTip gold word={word}>{children}</InfoTip>}</> : null;
   if (!ready) return null;
   const start = (el: Element) => {
     setKiosk(helpKioskOf(el)); setView("answer"); setOpen(true); setGot("loading"); loadSession();

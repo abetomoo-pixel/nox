@@ -274,7 +274,7 @@ const AP_STATUS_COLOR: Record<string, string> = { pending: "var(--gold2)", appro
 // キャストドリンク（mig0067）代理起票・取消のエラー日本語化（握り潰さない＝seatErrJa と同流儀）
 function claimErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";
-  if (msg.includes("not exempt product")) return "この商品はキャストドリンク指定ではありません（マスタで指定してください）";
+  if (msg.includes("not exempt product")) return "この商品はキャストドリンク指定ではありません（「設定」の画面で指定してください）";
   if (msg.includes("already claimed")) return "この行にはすでにキャストが付いています";
   if (msg.includes("already declared")) return "このキャストは同じ伝票で同じ商品をドリンク申告しています（同じ杯に 2 回付けないため断りました。申告の承認で杯数を直してください）"; // ★0243（裁定511-21b）
   if (msg.includes("not approved")) return "この付与はすでに取り消されています";
@@ -345,7 +345,7 @@ function timeErrJa(msg: string | undefined): string {
   { const y = leaveYErrJa(msg); if (y && !msg.includes("has payments")) return y; } // ★案 Y（12/9）: 'below prepaid'
   if (msg.includes("leave copied")) return LEAVE_COPIED_JA; // ★束 E-2（0283・頼み 2-b）
   if (msg.includes("not open")) return "この伝票は締められています（反映できません）";
-  if (msg.includes("bad time settings")) return "店の時間料金設定が不正です（マスタで確認してください）";
+  if (msg.includes("bad time settings")) return "店の時間料金が正しくありません（設定 › 料金・会計 で確認してください）";
   if (msg.includes("auto mode")) return "自動計算の店です（時間料金は会計タブで自動反映されます）"; // R-A3: check_extension_add の manual 専用ガード
   { const fv = firstVisitErrJa(msg); if (fv) return fv; } // ★0210（起票140）: no extension・not end
   if (isBillingLocked(msg)) return BILLING_LOCKED_MSG;
@@ -2505,7 +2505,7 @@ export default function RegisterBoard({
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {spDows.map((d) => <button key={d} type="button" style={{ ...t.btnGhost, minWidth: 56 }} disabled={openBusy} onClick={() => void confirmSpecialOpen(d)} data-special-open-dow={d}>{DOW_JA[d]}曜</button>)}
                   </div>
-                  {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（マスタ › 営業時間・定休日 を確かめてください）</div>}
+                  {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（設定 › 営業時間・定休日 を確かめてください）</div>}
                   <button type="button" style={{ ...t.btnCancel44, display: "block", margin: "12px auto 0" }} disabled={openBusy} onClick={() => setSpAsk({ ...spAsk, step: "ask" })}>もどる</button>
                 </>
               )}
@@ -3624,7 +3624,7 @@ export default function RegisterBoard({
       {extEstimateOpen && check && (/* ★便 B M-70: 見積のポップオーバー＝時間料金の枠と同じ部品 */
         <Modal onClose={() => setExtEstimateOpen(false)} maxWidth={520}>
           <h3 style={{ margin: "0 0 10px" }}>{EXT_ESTIMATE_TITLE}（セット {check.set_min}分・{timeMode === "auto" ? "自動延長" : "手動延長"}）</h3>
-          <ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />
+          <ExtEstimateTable cutoffHm={cutoffHm} patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />
           {vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="popover">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}
           <div className="nox-actions" style={{ marginTop: 10 }}><button type="button" style={btnLight} onClick={() => setExtEstimateOpen(false)}>閉じる</button></div>
         </Modal>
@@ -4341,7 +4341,7 @@ export default function RegisterBoard({
             ) : check.status === "open" ? (
               <div style={{ display: "grid", gap: 8 }}>
                 {referrers.length === 0 && (
-                  <p style={{ fontSize: 14.5, color: "var(--sub)", margin: 0 }}>紹介者が未登録です（マスタ「紹介者」で登録してください）</p>
+                  <p style={{ fontSize: 14.5, color: "var(--sub)", margin: 0 }}>紹介者が未登録です（設定 › 紹介者・紹介料 で登録してください）</p>
                 )}
                 <Picker dense items={referrers.map((r) => ({ id: r.id, label: r.kind === "staff" ? `${r.name}（スタッフ）` : r.name }))} value={refPick}
                   onPick={setRefPick} onClear={() => setRefPick(null)} placeholder="紹介者を検索" />
@@ -4471,7 +4471,7 @@ export default function RegisterBoard({
               </div>
             )}
             {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 延長シミュレーション（自動店＝実時計の回数から・パターンごと） */
-              <div style={{ marginTop: 10 }} data-ext-estimate-card="auto"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="auto">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}</div>
+              <div style={{ marginTop: 10 }} data-ext-estimate-card="auto"><ExtEstimateTable cutoffHm={cutoffHm} patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="auto">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}</div>
             )}
             {timeMsg && <Toast msg={timeMsg} style={{ margin: "8px 0 0" }} />}
           </div>
@@ -4548,7 +4548,7 @@ export default function RegisterBoard({
               </div>
             )}
             {extBtn.extend && extEstimatePatterns.length > 0 && (/* ★便 B M-70: 延長シミュレーション（手動店＝追加済みの回数からの続き・パターンごと） */
-              <div style={{ marginTop: 10 }} data-ext-estimate-card="manual"><ExtEstimateTable patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="manual">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}</div>
+              <div style={{ marginTop: 10 }} data-ext-estimate-card="manual"><ExtEstimateTable cutoffHm={cutoffHm} patterns={extEstimatePatterns} startedAtMs={new Date(check.started_at).getTime()} units={check.time_per === "person" ? (check.people ?? 1) : 1} />{vipExtPerExt > 0 && <p style={{ ...t.sub, margin: "6px 0 0" }} data-vip-ext-note="manual">{vipExtStateOf(vipExtPerExt)}<HelpQ spot="check.vip_ext" /></p>}{/* ★332 */}</div>
             )}
             {extBtn.extend && mig0187On() && extGuideRows.length > 0 && (/* ★0187（便 EXT）: お客様に見せる全画面＝今の時間帯の延長時間を全部・タップで追加（確認 1 回）・主ボタン中央 */
               <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={btnLight} data-ext-guide-open="1" onClick={() => { setExtGuideConfirm(null); setExtGuide(true); }}>延長のご案内（お客様向け）</button></div>
@@ -4652,7 +4652,7 @@ export default function RegisterBoard({
               </div>
             );
           })}
-          {products.length === 0 && <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 8px" }}>商品が未登録です（マスタで登録してください）。</p>}
+          {products.length === 0 && <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "0 0 8px" }}>商品が未登録です（「設定」の画面で登録してください）。</p>}
         </div>
         )}
 

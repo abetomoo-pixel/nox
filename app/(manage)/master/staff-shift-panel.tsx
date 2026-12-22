@@ -30,8 +30,8 @@ const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10
 const btnDark: React.CSSProperties = { ...t.btnGold, ...t.btnSm };
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
 
-/** 30 時間制の終了を表示用へ（30:00 → 翌06:00） */
-export const fmtEnd30 = (hm: string) => { const m = hm2min(hm); return m >= 1440 ? `翌${min2hm(m - 1440)}` : hm; };
+/** 30 時間制の終了を表示用へ（★言葉の便: 26:00 の形のまま） */
+export const fmtEnd30 = (hm: string) => hmLabelOf(hm);
 
 export function staffShiftErrJa(msg: string | undefined): string {
   if (!msg) return "不明なエラー";

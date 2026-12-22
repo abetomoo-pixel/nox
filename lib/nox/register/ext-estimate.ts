@@ -3,6 +3,7 @@
 //   ＝check_extension_add が実際に足す行と同じ形（verify:nox-m70 で 1〜3 回足した伝票の合計と 1 円もズレないことを確かめる）。
 //   単価・延長単位は伝票の凍結値（checks.ext_fee／ext_min）・人数制（time_per 'person'）は人数倍。自動店は実時計の回数から・手動店は追加済みの回数からの続き。
 import { groupDueFull, type CheckDueSettings, type DueLine } from "@/lib/nox/check-calc";
+import { bizMinLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便
 
 export const EXT_ESTIMATE_MAX = 3;
 
@@ -58,11 +59,11 @@ export function extEstimateRowsOf(p: ExtEstimateInput): ExtEstimateRow[] {
 /** 手動店の「追加済みの回数」＝延長の行数（人数制でも 1 回＝1 行） */
 export const extAddedBlocksOf = (lines: readonly { fee_kind?: string | null }[]): number => lines.filter((l) => l.fee_kind === "extension").length;
 
-/** 終了時刻の表示（翌日は「翌」） */
-export function extEstimateEndLabelOf(endAtMs: number, startedAtMs: number): string {
-  const d = new Date(endAtMs + 9 * 3600_000), s = new Date(startedAtMs + 9 * 3600_000);
-  const hm = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-  return d.getUTCDate() !== s.getUTCDate() ? `翌${hm}` : hm;
+/** 終了時刻の表示（★言葉の便・相談役 12/22）: 開卓した営業日の切り替えまでは「25:30」・それより後は「翌 11:34」 */
+export function extEstimateEndLabelOf(endAtMs: number, startedAtMs: number, cutoffHm: string): string {
+  const [ch, cm] = cutoffHm.split(":").map(Number); const cut = (ch || 0) * 60 + (cm || 0);
+  const s = Math.floor((startedAtMs + 9 * 3600_000) / 60_000), biz0 = Math.floor((s - cut) / 1440) * 1440; // 営業日の 0 時（切り替えの前の開卓は前の日）
+  return bizMinLabelOf(Math.floor((endAtMs + 9 * 3600_000) / 60_000) - biz0, cut);
 }
 
 /** ★Agoora 指摘（2026-11-04 20:59）: 伝票の凍結メニュー（ext_menu_snap＝平日通常／週末通常／VIP 延長…）の全行についてそれぞれ見積を出す。snap が無い（旧伝票）は伝票の既定（ext_fee／ext_min）1 つ。current＝今の既定パターン（ext_rule_id・無ければ額と分の一致） */

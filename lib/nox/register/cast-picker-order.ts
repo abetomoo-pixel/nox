@@ -36,10 +36,10 @@ export function castStatusOf(id: string, s: CastPickSets): CastStatus {
 }
 /** 状態の文字（off は退勤した人＝「退勤」・それ以外＝「休み」） */
 export const castStatusLabelOf = (id: string, s: CastPickSets): string => { const st = castStatusOf(id, s); return st === "off" && s.outIds?.has(id) ? "退勤" : CAST_STATUS_LABEL[st]; };
-/** ★便 M2 M-18（補遺）: 遅刻連絡＝「遅刻連絡 見込み HH:MM」（見込みなし＝「遅刻連絡」・24 時超えは翌） */
+/** ★便 M2 M-18（補遺）: 遅刻連絡＝「遅刻連絡 見込み HH:MM」（見込みなし＝「遅刻連絡」・24 時より後は 25:00 の形） */
 export const lateContactLabelOf = (eta: string | null | undefined): string => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(eta ?? ""); if (!m) return "遅刻連絡";
-  const h = Number(m[1]); return `遅刻連絡 見込み ${h >= 24 ? `翌${String(h - 24).padStart(2, "0")}` : String(h).padStart(2, "0")}:${m[2]}`;
+  const h = Number(m[1]); return `遅刻連絡 見込み ${String(h).padStart(2, "0")}:${m[2]}`;
 };
 export function castPickGroupOf(id: string, s: CastPickSets): CastPickGroup {
   return CAST_STATUS_ORDER[castStatusOf(id, s)];

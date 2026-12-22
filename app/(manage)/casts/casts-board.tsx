@@ -671,7 +671,7 @@ export default function CastsBoard({
   async function saveRule(c: CastLogin) {
     if (!ruleForm) return;
     const a = castPlanOf[c.id];
-    if (!a) { setRuleMsg({ kind: "error", text: "先に待遇プランを割り当ててください（マスタ ▸ 待遇プラン）" }); return; }
+    if (!a) { setRuleMsg({ kind: "error", text: "先に待遇プランを割り当ててください（設定 ▸ 待遇プラン）" }); return; }
     if ((a.ov as Record<string, unknown>).guarantee === true) { setRuleMsg({ kind: "warn", text: "保証時給の期間中は報酬型を変更できません（保証の終了後に設定してください）" }); return; }
     const amount = amountKeyOf(ruleForm.rule) ? Number(ruleForm.amount.replace(/[,，¥￥\s]/g, "")) : null;
     const ov = overridesWithRule(a.ov, ruleForm.rule, amountKeyOf(ruleForm.rule) ? (Number.isFinite(amount as number) ? (amount as number) : null) : null);
@@ -907,9 +907,10 @@ export default function CastsBoard({
       {/* ★見やすさ 1 の後半（相談役 12/18 10:38 の H）: 該当 0 人なら箱ごと出さない。1 人以上の時だけ赤い 1 行の帯「⚠ マイナンバーの廃棄候補 N 人 ›」（押すと今の一覧）＋「ⓘ 説明」（長い文は 1 字も変えずに中へ・機密情報へのリンクも中に残す）。出る人の条件・見える役（owner）・読み（今の 1 本）は変えない */}
       {isOwner && discardCands !== null && discardCands.length > 0 && (
         <section className="nox-alertband" style={{ marginBottom: 12 }} data-discard-band={discardCands.length}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {/* ★言葉の便: 説明は帯の行の下に（帯のボタンと［説明］は動かさない） */}
+          <HelpQ word="説明" row={{ left: (
             <button type="button" className="nox-alertband-btn" aria-expanded={discardOpen} onClick={() => setDiscardOpen((v) => !v)} data-discard-open="1">⚠ マイナンバーの廃棄候補 <span className="num">{discardCands.length}</span> 人 {discardOpen ? "▾" : "›"}</button>
-            <HelpQ word="説明">
+          ) }}>
             <span style={{ display: "block", lineHeight: 1.7 }}>
               {/* ★裁定483（2026-11-11）: 「法定保存期間満了」「7 年を過ぎ」の言い切りを外す（年数は店の運用の目安・判断はオーナー） */}
               {mig0201fOn()
@@ -919,7 +920,6 @@ export default function CastsBoard({
               でキャストを選んで行います（理由必須・元に戻せません）。
             </span>
             </HelpQ>
-          </div>
           {discardOpen && (
               <div style={{ display: "grid", gap: 6 }}>
                 {discardCands.map((c) => (
@@ -1070,7 +1070,7 @@ export default function CastsBoard({
                 ) : (
                   <li>
                     <b style={{ color: "var(--v2-text)" }}>待遇プラン</b>：
-                    <Link href="/master/cast-comp/plan" className="nox-link">マスタ ▸ 待遇プラン</Link>
+                    <Link href="/master/cast-comp/plan" className="nox-link">設定 ▸ 待遇プラン</Link>
                     で割り当てます。
                   </li>
                 )}
@@ -1614,7 +1614,7 @@ export default function CastsBoard({
               {mig0195On() && (/* ★0195（裁定447 ④）: 控除＝店のルールの一覧・使う／使わない・額の上書き（空＝店の額）。行が無い＝店の額で全員に適用。確定済みの月には遡らない */
                 <div style={{ marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--line2)" }} data-cast-ded-rules={String(dedRules.length)}>
                   <div style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", marginBottom: 4 }}>控除（店のルールの適用）</div>
-                  {dedRules.length === 0 ? <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>この店に有効な控除ルールはありません（マスタ › 控除）</p> : dedRules.map((d) => {
+                  {dedRules.length === 0 ? <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: 0 }}>この店に有効な控除ルールはありません（設定 › 控除）</p> : dedRules.map((d) => {
                     const rc = dedRuleCasts.find((x) => x.rule_id === d.id && x.cast_id === selCast.id) ?? null;
                     const on = rc ? rc.enabled : true; const ov = rc?.amount_override ?? null; const canEditDed = isOwner || selCast.store_id === myStoreId;
                     return (
@@ -1647,7 +1647,7 @@ export default function CastsBoard({
               {/* ★待遇プランの編集経路は現行この画面に存在しない（マスタ側）。
                   新規 RPC も新規フォームも作らず、管理場所への案内だけを置く＝機能不変。 */}
               <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "0 0 10px", lineHeight: 1.8 }}>
-                待遇プランの中身（基本時給・スライド・指名バック単価）は<strong style={{ color: "var(--v2-text)" }}>マスタ</strong>で管理します。キャストへの割当（切替）は上の「変更」から（306-13）。
+                待遇プランの中身（基本時給・スライド・指名バック単価）は<strong style={{ color: "var(--v2-text)" }}>「設定」の画面</strong>で管理します。キャストへの割当（切替）は上の「変更」から（306-13）。
               </p>
               <div className="nox-actions">{/* ★便 M3 M-24 */}
                 <Link href="/master/cast-comp/plan" style={{ ...btnGhost, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-cast-link-plan="1">待遇プラン・報酬シミュレーター</Link>
@@ -1694,7 +1694,7 @@ export default function CastsBoard({
                     onClick={() => { setPinTarget(selCast); setPinVal(""); setPinConfirm(""); setPinErr(null); setPinDone(false); }}>
                     店の端末の PIN を設定
                   </button>
-                  <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)", marginTop: 4 }}>設定済み／失敗回数は マスタ › システム › PIN の一覧で見られます</span>
+                  <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)", marginTop: 4 }}>設定済み／失敗回数は 設定 › 店の端末 › 操作担当PIN で見られます</span>
                 </span>
               </div>
               <div className="nox-frow">

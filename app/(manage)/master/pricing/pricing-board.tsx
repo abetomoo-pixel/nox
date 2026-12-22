@@ -1,4 +1,5 @@
 "use client";
+import { bizMinLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便
 import { mig0279On } from "@/lib/nox/rules-0175/flag"; // ★束 E-3（U9）
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
@@ -964,19 +965,19 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     if (rule?.rank_id) return `${ranks.find((k) => k.id === rule.rank_id)?.name ?? "ランク"}ランク`;
     return "料金ルール";
   };
-  // ★裁定127（P16）: セット終了時刻＝入店日時＋セット分（表示計算のみ・日跨ぎは「翌」）
+  // ★裁定127（P16）: セット終了時刻＝入店日時＋セット分（表示計算のみ・★言葉の便: 切り替えまでは 25:00 の形・後は「翌 11:34」）
   const pvSetEnd = (atLocal: string, min: number): string => {
     const start = new Date(atLocal);
     if (Number.isNaN(start.getTime())) return "—";
     const end = new Date(start.getTime() + min * 60000);
-    const hm = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`;
-    return end.getDate() !== start.getDate() ? `翌 ${hm}` : hm;
+    const sMin = start.getHours() * 60 + start.getMinutes(); // ★言葉の便: 入店の営業日の 0 時から数える（切り替えの前の入店は前の日）
+    return bizMinLabelOf((sMin < cutoffMin ? sMin + 1440 : sMin) + Math.floor((end.getTime() - start.getTime()) / 60000), cutoffMin);
   };
 
   // ── 表示ヘルパー ──────────────────────────────────────────────
   const bandTimeLabel = (b: Band) => {
     if (b.from === null) return "終日";
-    const f = (m: number) => `${m < cutoffMin ? "翌" : ""}${minToHm(m)}`;
+    const f = (m: number) => minToHm(m < cutoffMin ? m + 1440 : m);
     const toLabel = b.to === 0 ? "24:00" : f(b.to as number);
     return `${f(b.from)}〜${toLabel}`;
   };
@@ -1702,7 +1703,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
               );
             })()}
             <p style={{ fontSize: 14, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.7 }}>
-              この表は別のマスタではありません。同じ名前を持つ料金ルールをまとめて見せているだけです。
+              この表は別に登録する物ではありません。同じ名前を持つ料金ルールをまとめて見せているだけです。
               どの時間帯・席種・区分に当たるかは「料金適用ルール」タブで決めます。
             </p>
           </section>
