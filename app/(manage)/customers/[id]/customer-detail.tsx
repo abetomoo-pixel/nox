@@ -22,7 +22,8 @@ import { TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B
 import Modal from "@/components/ui/modal"; // ★裁定253 R7: 顧客編集はモーダル
 import Picker from "@/components/nox/picker";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
-import { keepTagOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
+import KeepEditModal from "@/components/nox/keep-edit-modal"; // ★便 5
+import { keepPctLabelOf, keepStatusLabelOf, keepTagOf, type KeepEditLevel } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
 
 import Toast, { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★0155（便 S-4）: 'already anonymized'／'bad reason'／'forbidden' の日本語化
@@ -65,9 +66,9 @@ function fmtWhen(iso: string): string {
 // ★便 GV-C C-8（GV-50）: 最終来店の相対表示は営業日基準（lastVisitRelOf＝当営業日は「今日」・未来は相対なし）。旧 daysSince（暦の経過時間÷24h）は撤去
 
 export default function CustomerDetail({
-  customerId, casts, canAssign, isOwner = false,
+  customerId, casts, canAssign, isOwner = false, keepEdit,
 }: {
-  customerId: string; casts: Cast[]; canAssign: boolean; isOwner?: boolean; // ★0155（裁定309-4・便 S-4）: 匿名化は owner のみ（節ごと未描画＝S-6）
+  customerId: string; casts: Cast[]; canAssign: boolean; keepEdit: KeepEditLevel; isOwner?: boolean; // ★0155（裁定309-4・便 S-4）: 匿名化は owner のみ（節ごと未描画＝S-6）
 }) {
   // ★0155（裁定309-4／309 追補1 (c)(d)）: 匿名化（customer_anonymize＝owner のみ・理由必須 ≤200・元に戻せない）
   const [anonOpen, setAnonOpen] = useState(false);
@@ -85,21 +86,8 @@ export default function CustomerDetail({
   const [noteBusy, setNoteBusy] = useState(false);
   const [noteMsg, setNoteMsg] = useState<string | null>(null);
   const keepsScrolled = useRef(false); // ★食い違い 229: #keeps で開いたら、キープを読んだ後に 1 回だけその節へ送る
-  // ★連続便 3 追補 P-9（裁定419 候補）: キープの行内編集（タグ名・棚・残量・状態）＝bottle_keep_update（+p_tag_label）。フラグ false では列も編集も出ない
-  const [keepEdit, setKeepEdit] = useState<{ id: string; tag: string; shelf: string; remaining: string; status: string } | null>(null);
-  const [keepBusy, setKeepBusy] = useState(false);
-  async function saveKeep(k: KeepRow) {
-    if (!keepEdit || keepEdit.id !== k.id || keepBusy) return;
-    setKeepBusy(true); setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("bottle_keep_update", {
-      p_id: k.id, p_remaining_pct: keepEdit.remaining === "" ? null : Number(keepEdit.remaining), p_expires_on: k.expires_on ?? null, p_shelf_no: keepEdit.shelf.trim() || null,
-      p_status: keepEdit.status, p_note: k.note ?? null, p_bottle_name: k.bottle_name, p_tag_label: keepEdit.tag.trim(),
-    });
-    setKeepBusy(false);
-    if (error) { setMsg(`キープの更新に失敗: ${error.message === "anonymized" ? "匿名化済みの顧客のキープは、タグ名・メモ・ボトル名を変更できません（状態・残量・棚は変更できます）" : rpcErrJa(error.message)}`); return; } // ★0253: bottle_keep_update の 'anonymized'
-    setMsg("キープを更新しました"); setKeepEdit(null); await load();
-  }
+  // ★便 5（F-2・相談役 12/22）: キープを直すのは、レジ・顧客管理の表と同じ窓（keep-edit-modal.tsx）。前の行の中の編集は外した
+  const [keepOpen, setKeepOpen] = useState<string | null>(null);
   const [salesFrom, setSalesFrom] = useState(() => jstThisMonth() + "-01");
   const [salesTo, setSalesTo] = useState(() => jstToday());
   const [sales, setSales] = useState<SalesRow | null | undefined>(undefined); // ★0153 D2（undefined＝未取得・null＝期間内 0）
@@ -388,13 +376,13 @@ export default function CustomerDetail({
               <tbody>
                 {keeps.map((k) => (
                   <tr key={k.id} data-keep-id={k.id}>
-                    {rules0175On() && <td data-label="タグ名" style={{ fontWeight: 800 }}>{keepEdit?.id === k.id ? <input value={keepEdit.tag} maxLength={60} aria-label="タグ名" onChange={(e) => setKeepEdit({ ...keepEdit, tag: e.target.value })} style={{ ...t.input, width: 160, padding: "4px 8px" }} /> : keepTagOf(k, cust?.name, k.bottle_name ?? k.products?.name)}</td>}
+                    {rules0175On() && <td data-label="タグ名" style={{ fontWeight: 800 }}>{keepTagOf(k, cust?.name, k.bottle_name ?? k.products?.name)}</td>}
                     <td>{k.bottle_name ?? k.products?.name ?? "（商品）"}</td>
-                    <td className="num" data-label="残量">{rules0175On() && keepEdit?.id === k.id ? <input value={keepEdit.remaining} inputMode="numeric" aria-label="残量" onChange={(e) => setKeepEdit({ ...keepEdit, remaining: e.target.value.replace(/[^0-9]/g, "").slice(0, 3) })} style={{ ...t.input, width: 60, padding: "4px 8px" }} /> : (k.remaining_pct != null ? `${k.remaining_pct}%` : "—")}</td>
+                    <td className="num" data-label="残量">{keepPctLabelOf(k.remaining_pct)}</td>
                     <td className="num" data-label="最終利用日">{k.last_used_at ? fmtWhen(k.last_used_at) : "—"}</td>
-                    <td data-label="棚">{rules0175On() && keepEdit?.id === k.id ? <input value={keepEdit.shelf} maxLength={20} aria-label="棚" onChange={(e) => setKeepEdit({ ...keepEdit, shelf: e.target.value })} style={{ ...t.input, width: 70, padding: "4px 8px" }} /> : (k.shelf_no ?? "—")}</td>
-                    <td data-label="状態">{rules0175On() && keepEdit?.id === k.id ? <select value={keepEdit.status} aria-label="状態" onChange={(e) => setKeepEdit({ ...keepEdit, status: e.target.value })} style={{ ...t.input, width: "auto", padding: "4px 8px" }}><option value="active">保管中</option><option value="empty">空</option><option value="removed">返却</option></select> : (k.status === "active" ? "保管中" : k.status === "pending" ? "会計前" : k.status === "empty" ? "空" : "終了")}{/* ★便 P173（裁定392） */}</td>
-                    {rules0175On() && <td data-label="">{keepEdit?.id === k.id ? (<span style={{ display: "inline-flex", gap: 4 }}><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={keepBusy} onClick={() => setKeepEdit(null)}>取消</button><button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={keepBusy} onClick={() => void saveKeep(k)}>保存</button></span>) : (<button type="button" style={{ ...t.btnGhost, ...t.btnSm }} disabled={k.status === "pending"} onClick={() => setKeepEdit({ id: k.id, tag: keepTagOf(k, cust?.name, k.bottle_name ?? k.products?.name), shelf: k.shelf_no ?? "", remaining: k.remaining_pct != null ? String(k.remaining_pct) : "", status: k.status === "pending" ? "active" : k.status })}>編集</button>)}</td>}
+                    <td data-label="棚">{k.shelf_no ?? "—"}</td>
+                    <td data-label="状態">{keepStatusLabelOf(k.status)}{/* ★便 P173（裁定392） */}</td>
+                    {rules0175On() && <td data-label=""><button type="button" style={{ ...t.btnGhost, ...t.btnSm, minHeight: 44 }} data-keep-open={k.id} onClick={() => setKeepOpen(k.id)}>{keepEdit === "none" || k.status === "pending" ? "見る" : "編集"}</button></td>}
                   </tr>
                 ))}
               </tbody>
@@ -402,6 +390,8 @@ export default function CustomerDetail({
           </div>
         )}
       </section>
+
+      {keepOpen && <KeepEditModal keepId={keepOpen} level={keepEdit} onClose={() => setKeepOpen(null)} onSaved={() => { setKeepOpen(null); setMsg("ボトルキープを直しました"); void load(); }} />}
 
       {/* ★0153（裁定305-9・D2）: 顧客別売上（注文者つき行＝この顧客・なし＝伝票の顧客で均等割り・端数は最初の顧客） */}
       <section className="nox-cardtop" style={t.card}>

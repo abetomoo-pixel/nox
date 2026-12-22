@@ -3,21 +3,12 @@
 //   読む表と RLS（最後の定義）: checks・check_lines・check_nominations・payments＝0201e3_policy_initplan.sql（日付と status の絞りは無い）／
 //     check_customers＝0153_customers_keep.sql:71-76／customers＝0023_f3a2_customers.sql:96-107（スタッフは顧客の権限のある人だけ名前が読める）／
 //     receipt_issues＝0099_receipt_issues.sql:57-61（オーナー・自店の店長だけ）。
-import { addDays, bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
+import { bizDateOf } from "@/lib/nox/biz-date";
 import { mdJa } from "@/lib/nox/register/closed-void";
+import { histTimeOf } from "@/lib/nox/register/history"; // ★便 5: 時刻は 25:00 の形・期間と数の札はこの先
 
-/** 期間（選んだ営業日から遡る日数）。1＝その日だけ（今までの形） */
-export const PAST_RANGE_DAYS = [1, 7, 31] as const;
-export type PastRangeDays = (typeof PAST_RANGE_DAYS)[number];
-export const pastRangeLabel = (n: PastRangeDays) => (n === 1 ? "この日だけ" : `${n}日分`);
 /** 1 回に読む上限（超えたら期間を短くしてもらう） */
 export const PAST_LIMIT = 300;
-
-/** 選んだ営業日 day を最後の日として n 日分の [start, end)＝伝票は started_at で営業日に帰属（bizDateRange と同じ規則） */
-export function pastRangeOf(day: string, days: PastRangeDays, cutoffHm: string): { fromDay: string; startIso: string; endIso: string } {
-  const fromDay = addDays(day, -(days - 1));
-  return { fromDay, startIso: bizDateRange(fromDay, cutoffHm).startIso, endIso: bizDateRange(day, cutoffHm).endIso };
-}
 
 /** ★取り消した伝票（void）を誰に見せるか＝案 A（相談役 12/3 13:59 決め 1・店長以上に「取消済み」として見せる・スタッフには出さない）。
  *  会計の前に取り消した伝票（closed_at なし）も同じ扱い（status 'void' で読む）。案 B（見せない）にするなら false を返すだけ（読みの status も closed だけに戻る） */
@@ -30,6 +21,8 @@ export type PastRow = {
   id: string; seat_id: string | null; started_at: string; closed_at: string | null; total: number;
   status: "closed" | "void"; people: number | null; voided_at: string | null; void_reason: string | null;
   castIds: string[]; custs: PastCust[];
+  noms: { id: string; nominated: boolean }[]; // ★便 5: 指名（本指名・場内）と着席だけ（フリー）を分けて出す
+  methods: string[]; // ★便 5: 支払い方法（重なりなし・現金 → カード → 売掛 → その他）
 };
 type RawEmb<T> = T | T[] | null | undefined;
 const arr = <T,>(v: RawEmb<T>): T[] => (Array.isArray(v) ? v : v ? [v] : []);
@@ -37,16 +30,20 @@ const arr = <T,>(v: RawEmb<T>): T[] => (Array.isArray(v) ? v : v ? [v] : []);
 export function pastRowOf(raw: {
   id: string; seat_id: string | null; started_at: string; closed_at: string | null; total: number; status: string;
   people?: number | null; voided_at?: string | null; void_reason?: string | null;
-  check_nominations?: RawEmb<{ cast_id: string }>;
+  check_nominations?: RawEmb<{ cast_id: string; nom_kind?: string | null }>;
+  payments?: RawEmb<{ method: string }>;
   check_customers?: RawEmb<{ customer_id: string; position?: number | null; customers?: RawEmb<{ name: string | null }> }>;
 }): PastRow {
-  const noms = arr(raw.check_nominations).map((n) => n.cast_id);
+  const nomRows = arr(raw.check_nominations); const noms = Array.from(new Set(nomRows.map((n) => n.cast_id)));
+  const ms = new Set(arr(raw.payments).map((p) => (p.method in PAY_METHOD_JA ? p.method : "other")));
   const cs = arr(raw.check_customers).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
     .map((c) => ({ id: c.customer_id, name: arr(c.customers)[0]?.name ?? null }));
   return {
     id: raw.id, seat_id: raw.seat_id, started_at: raw.started_at, closed_at: raw.closed_at, total: raw.total,
     status: raw.status === "void" ? "void" : "closed", people: raw.people ?? null, voided_at: raw.voided_at ?? null, void_reason: raw.void_reason ?? null,
-    castIds: Array.from(new Set(noms)), custs: cs,
+    castIds: noms, custs: cs,
+    noms: noms.map((id) => ({ id, nominated: nomRows.some((n) => n.cast_id === id && (n.nom_kind ?? "free") !== "free") })),
+    methods: Object.keys(PAY_METHOD_JA).filter((k) => ms.has(k)),
   };
 }
 
@@ -92,7 +89,7 @@ export function pastCutOf<T>(all: readonly T[]): { list: T[]; over: boolean } {
 
 /** ★決め 2: 300 件で切れた時の字（一覧の上の黄色の帯）＝どこまで出ているかを言う。oldest＝出ている中で一番古い伝票 */
 export function pastOverTextOf(oldest: Pick<PastRow, "started_at">, cutoffHm: string): string {
-  const t = new Date(oldest.started_at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
+  const t = histTimeOf(oldest.started_at, pastRowDayOf(oldest, cutoffHm), cutoffHm);
   return `この期間の伝票は ${PAST_LIMIT} 件より多いので、一覧は ${PAST_LIMIT} 件で切れています（出ているのは新しい方から ${mdJa(pastRowDayOf(oldest, cutoffHm))}の営業日 ${t} の伝票まで）。それより前は、期間を短くするか営業日を選び直してください。`;
 }
 
@@ -102,15 +99,6 @@ export const pastRowDayOf = (r: Pick<PastRow, "started_at">, cutoffHm: string) =
 export const pastVoidableOf = (r: Pick<PastRow, "status" | "started_at">, isManagerUp: boolean, todayBiz: string, cutoffHm: string) =>
   isManagerUp && r.status === "closed" && pastRowDayOf(r, cutoffHm) === todayBiz;
 
-/** 一覧の頭の字 */
-export function pastListNoteOf(a: { days: PastRangeDays; fromDay: string; day: string; shown: number; read: number; over: boolean; filtered: boolean; hiddenCustomers: boolean; voidVisible: boolean }): string {
-  const span = a.days === 1 ? `${mdJa(a.day)}の営業日` : `${mdJa(a.fromDay)}〜${mdJa(a.day)}の営業日`;
-  const n = a.filtered ? `${a.read} 件のうち ${a.shown} 件` : `${a.shown} 件`;
-  return `${span}・${n}${a.over ? `（${PAST_LIMIT} 件で切れています）` : ""}。`
-    + (a.hiddenCustomers ? "お客様の名前は、顧客の権限のある人にだけ出ます。" : "")
-    + (a.voidVisible ? "取り消した伝票は「取消済み」で出ます（売上・入金には入りません）。" : "");
-}
-
 export const PAY_METHOD_JA: Record<string, string> = { cash: "現金", card: "カード", ar: "売掛", other: "その他" };
 export const payMethodJa = (m: string, detail?: string | null) => (PAY_METHOD_JA[m] ?? m) + (detail ? `（${detail}）` : "");
 export const NOM_KIND_JA: Record<string, string> = { hon: "本指名", jonai: "場内", free: "フリー" };
@@ -119,11 +107,11 @@ export const pastStatusJa = (s: PastRow["status"]) => (s === "void" ? "取消済
 
 export type PastLine = { id: string; kind: string; pay_group: string; name_snapshot: string; unit_price_snapshot: number; qty: number; line_total: number; cast_id: string | null; customer_id?: string | null };
 export type PastPayment = { pay_group: string; method: string; amount: number; tendered: number | null; method_detail: string | null; paid_at: string };
-/** 明細を会計（pay_group）ごとに（並びは A, B, …・行の順は読んだ順のまま）。計は line_total の足し算だけ（サービス料・税は伝票の合計にだけ入っている） */
+/** 明細を会計（pay_group）ごとに（並びは A, B, …・行の順は読んだ順のまま）。計は line_total の足し算だけ・割引の行は引く（★便 5: 前は足していた）（サービス料・税は伝票の合計にだけ入っている） */
 export function pastLinesByGroupOf(lines: readonly PastLine[]): { group: string; lines: PastLine[]; sum: number }[] {
   const m = new Map<string, PastLine[]>();
   for (const l of lines) (m.get(l.pay_group) ?? m.set(l.pay_group, []).get(l.pay_group)!).push(l);
-  return Array.from(m.keys()).sort().map((g) => ({ group: g, lines: m.get(g)!, sum: m.get(g)!.reduce((s, l) => s + l.line_total, 0) }));
+  return Array.from(m.keys()).sort().map((g) => ({ group: g, lines: m.get(g)!, sum: m.get(g)!.reduce((s, l) => s + (l.kind === "discount" ? -Math.abs(l.line_total) : l.line_total), 0) }));
 }
 export const pastPaidSumOf = (ps: readonly PastPayment[]) => ps.reduce((s, p) => s + p.amount, 0);
 /** 伝票の中身の窓の下の注（合計と明細の計が違う訳） */

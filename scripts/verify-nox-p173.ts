@@ -62,7 +62,7 @@ check("p173(4-5) register: orderLines で描画・小計 2 行（data-sum-upper�
 // ── (5) 392
 check("p173(5-1) customer-pick-modal: check_line_set_customer に p_keep: isBottle（ボトルのお客様＝会計前キープ）", cpm.includes("p_customer_id: customerId, p_keep: isBottle }"));
 check("p173(5-2) line-keep-button: bottle_keep_register に p_status 'pending'・文言「会計前＝会計で確定」", lkb.includes('p_status: "pending"') && lkb.includes("（会計前＝会計で確定）"));
-check("p173(5-3) customer-detail: pending_bottles を本数に含め「（うち会計前 n）」・状態「会計前」", cd.includes("summary?.pending_bottles ?? 0") && cd.includes("うち会計前") && cd.includes('k.status === "pending" ? "会計前"'));
+check("p173(5-3) customer-detail: pending_bottles を本数に含め「（うち会計前 n）」・状態「会計前」", cd.includes("summary?.pending_bottles ?? 0") && cd.includes("うち会計前") && cd.includes("{keepStatusLabelOf(k.status)}") /* ★レジの便 5: 状態の字は keeps.ts の 1 か所（pending＝会計前） */);
 
 // ── (6) 393
 check("p173(6-1) payFeeKeyOf: cash／ar＝null・card→card・emoney→emoney・qr／other→other", payFeeKeyOf("cash") === null && payFeeKeyOf("ar") === null && payFeeKeyOf("card") === "card" && payFeeKeyOf("emoney") === "emoney" && payFeeKeyOf("qr") === "other" && payFeeKeyOf("other") === "other");

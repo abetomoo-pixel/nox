@@ -1,12 +1,11 @@
 "use client";
-import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
 
 // ボトルキープ登録（A2・裁定8 N1-a）。書込は bottle_keep_register（mig0023）のみ＝
 // can_register 準拠ゲート・顧客/商品の org/店照合・audit は RPC 側で完備（UI だけが無かった）。
 // 配置は会計タブ内（NOX8 裁定「ボトル登録は checkout フロー」）。
 // 顧客ピッカーは customers の SELECT（owner/manager＋staff∧can_crm）＝can_crm の無い staff は
 // 候補 0件で登録ボタン無効（fail-closed・RPC 側も invalid customer で拒否＝二重）。
-// 一覧は保管中（status='active'）のみ＝登録直後の確認用。ステータス変更 UI は A2 の範囲外。
+// ★レジの便 5（相談役 12/22）: レジの頭の［ボトルキープ］の中身。一覧は店の保管中・会計前・飲み切り（30 本で切らない）・行を押すと見る・直す窓。
 // ★裁定543-5（キープの行を読める人）: 一覧は RLS が返す行だけ＝オーナー・店長・顧客の権限のあるスタッフは自店の全部／
 //   レジの線の人（レジ権限だけのスタッフ・キャスト）は開いている伝票のお客様のキープだけ（limited＝注記を 1 行）。
 // ★裁定254（2026-09-14・R8）: 顧客 select／ボトル select の二段をやめ、「ボトルキープを登録」→モーダル
@@ -19,14 +18,13 @@ import Toast, { useToast } from "@/components/ui/toast";
 import Modal from "@/components/ui/modal";
 import Picker from "@/components/nox/picker";
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
-import { bizDateOf } from "@/lib/nox/biz-date"; // ★12/01: 開けた日は店の営業日
-import { tagLabelDefaultOf } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
+import KeepList from "@/components/nox/keep-list"; // ★便 5（F-2）: 一覧と見る・直す窓は顧客管理の表と同じ部品
+import { KEEP_LIMITED_NOTE, tagLabelDefaultOf, type KeepEditLevel } from "@/lib/nox/rules-0175/keeps"; // ★連続便 3 追補 P-9（裁定419 候補）
 import HelpQ from "@/components/nox/help/help-q"; // ★字の便 2（ボトルキープ）
 import { errJa as dictErrJa } from "@/lib/nox/errors"; // ★231（12/8）: 専用の文言に無い語は共通の辞書へ（'off duty' など）
 
 type Product = { id: string; name: string; type: string; price: number };
 type Customer = { id: string; name: string; furigana?: string | null; store_id?: string; is_active?: boolean };
-type Keep = { id: string; customer_id: string | null; product_id: string; opened_at: string; note: string | null };
 
 const card: React.CSSProperties = t.card;
 const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
@@ -42,12 +40,12 @@ function errJa(msg: string | undefined): string {
   return dictErrJa(msg); // ★231（12/8）: 前は生の語（'off duty' が英字のまま）
 }
 
-export default function BottleKeepPanel({ storeId, products, limited = false, cutoffHm = "06:00" }: { storeId: string; products: Product[]; limited?: boolean; /** ★12/01: 開けた日を店の営業日で出すための切替時刻（店の biz_cutoff_hm・既定 06:00） */ cutoffHm?: string }) {
+export default function BottleKeepPanel({ storeId, products, limited = false, edit }: { storeId: string; products: Product[]; limited?: boolean; /** ★便 5（F-9）: 直せる範囲（keepEditLevelOf） */ edit: KeepEditLevel }) {
   const supabase = createClient();
   const { msg, setMsg } = useToast();
   const bottles = products.filter((p) => p.type === "bottle");
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [keeps, setKeeps] = useState<Keep[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
   const [open, setOpen] = useState(false);
   const [fCustomer, setFCustomer] = useState("");
   const [fProduct, setFProduct] = useState("");
@@ -59,11 +57,7 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
 
   const load = useCallback(async () => {
     const { data: cs } = await supabase.from("customers").select("id, name, furigana, store_id, is_active").order("name"); // ★231（12/8）: 店と在籍を持つ（選ぶ候補は今の店・在籍だけ＝下の pickCustomers・一覧の名前は全部から引く）
-    const { data: ks } = await supabase.from("bottle_keeps")
-      .select((mig0203On() ? "id, customer_id, product_id, opened_at, note, store_id" : "id, customer_id, product_id, opened_at, note") as string)
-      .eq("status", "active").order("opened_at", { ascending: false }).limit(30);
     setCustomers((cs ?? []) as Customer[]);
-    setKeeps(((ks ?? []) as unknown as (Keep & { store_id?: string })[]).filter((k) => !(mig0203On() && storeId) || k.store_id === storeId)); // ★0203（■2-e）: 今見ている店のボトルだけ（旗 false＝今のまま）
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -84,11 +78,9 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
     });
     setBusy(false);
     setMsg(error ? `登録に失敗: ${errJa(error.message)}` : "ボトルを登録しました");
-    if (!error) { setOpen(false); setFNote(""); await load(); }
+    if (!error) { setOpen(false); setFNote(""); setReloadKey((n) => n + 1); }
   }
 
-  const customerName = (id: string | null) => (id && customers.find((c) => c.id === id)?.name) ?? "—";
-  const productName = (id: string) => bottles.find((p) => p.id === id)?.name ?? products.find((p) => p.id === id)?.name ?? "?";
   // ★231（12/8）: 登録で選べるお客様＝今の店・在籍（匿名化すると is_active が false＝0155／0229）。前は 2 店以上のオーナーに全店と休眠・削除済みが並び、よその店を選ぶと 'invalid customer' で断られた
   const pickCustomers = customers.filter((c) => c.store_id === storeId && c.is_active === true);
   const selCustomer = pickCustomers.find((c) => c.id === fCustomer) ?? null;
@@ -99,27 +91,17 @@ export default function BottleKeepPanel({ storeId, products, limited = false, cu
   return (
     <section className="nox-cardtop" style={{ ...card, width: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <h2 style={{ ...t.cardTitle, margin: 0 }}>ボトルキープ{limited && <HelpQ spot="keep.limited" />}</h2>{/* ★字の便 2: 一覧が絞られている説明は［？］NX-0468 へ */}
+        <h2 style={{ ...t.cardTitle, margin: 0, color: "var(--v2-text)" }}>ボトルキープ{limited && <HelpQ spot="keep.limited" />}</h2>{/* ★字の便 2: 一覧が絞られている説明は［？］NX-0468 へ */}
       </div>
       <div className="nox-actions" style={{ marginTop: 8 }}>{/* ★便 BTN（裁定242）: 主ボタンは行の中央 */}
-        <button style={{ ...t.btnGold, ...t.btnSm }} disabled={customers.length === 0 || bottles.length === 0} onClick={openModal}>
+        <button style={{ ...t.btnGold, ...t.btnSm, minHeight: 44 }} disabled={customers.length === 0 || bottles.length === 0} onClick={openModal}>
           ボトルキープを登録
         </button>
       </div>
       <Toast msg={msg} />
       {customers.length === 0 && <p style={{ fontSize: 14, color: "var(--sub)", margin: "6px 0 0" }}>顧客が見えない権限では登録できません</p>}
-      {keeps.length > 0 && (
-        <div style={{ marginTop: 8 }}>
-          {keeps.map((k) => (
-            <div key={k.id} className="nox-listrow" style={{ padding: "5px 0", fontSize: 14 }}>
-              <span style={{ width: 140 }}>{customerName(k.customer_id)}</span>
-              <span style={{ flex: 1 }}>{productName(k.product_id)}</span>
-              <span style={{ ...t.num, color: "var(--sub)" }}>{bizDateOf(k.opened_at, cutoffHm)}</span>{/* ★12/01 相談役: 開けた日は店の営業日（前は DB の時刻の字＝UTC の頭 10 字） */}
-              {k.note && <span style={{ color: "var(--sub)", fontSize: 14 }}>{k.note}</span>}
-            </div>
-          ))}
-        </div>
-      )}
+      {limited && <p style={{ fontSize: 14, color: "var(--sub)", margin: "8px 0 0" }} data-keep-limited="1">{KEEP_LIMITED_NOTE}</p>}{/* ★便 5（相談役 12/22 夕の 3）: レジの許可だけのスタッフとレジ中のキャスト＝開いている伝票のお客様の分だけ（RLS のまま） */}
+      <div style={{ marginTop: 10 }}><KeepList storeId={storeId || null} mode="register" level={edit} reloadKey={reloadKey} customerLink={!limited} /></div>
 
       {open && (
         <Modal onClose={() => !busy && setOpen(false)} maxWidth={520} scroll>

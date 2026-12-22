@@ -24,6 +24,7 @@ import CastAvatar from "@/components/ui/cast-avatar";
 import Modal from "@/components/ui/modal";
 import Picker from "@/components/nox/picker";
 import { rules0175On, totalSpendLabelOf } from "@/lib/nox/rules-0175/flag"; // ★連続便 3 追補 P-9
+import { KEEP_EMPTY_NOTE, keepStatusLabelOf, keepUpdateErrJa, type KeepEditLevel } from "@/lib/nox/rules-0175/keeps"; // ★便 5
 import KeepList from "@/components/nox/keep-list"; // ★連続便 3 追補 P-9（裁定419 候補）
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
@@ -86,9 +87,9 @@ function fmtLastVisit(iso: string): string {
 }
 
 export default function CustomersBoard({
-  isOwner, isManagerUp, stores, casts, myStoreId, canDormant,
+  isOwner, isManagerUp, stores, casts, myStoreId, canDormant, keepEdit,
 }: {
-  isOwner: boolean; isManagerUp: boolean; stores: Store[]; casts: Cast[]; myStoreId: string; canDormant: boolean;
+  isOwner: boolean; isManagerUp: boolean; stores: Store[]; casts: Cast[]; myStoreId: string; canDormant: boolean; keepEdit: KeepEditLevel;
 }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -289,7 +290,7 @@ export default function CustomersBoard({
     // 規約7: 素通し送信（全値明示＝空欄は null）。RPC 側が bad remaining / bad status を権威判定。
     const { error } = await supabase.rpc("bottle_keep_update", {
       p_id: btlPick.id,
-      p_remaining_pct: btlForm.remaining === "" ? null : Number(btlForm.remaining),
+      p_remaining_pct: btlForm.status === "empty" || btlForm.remaining === "" ? null : Number(btlForm.remaining),
       p_expires_on: btlForm.expires || null,
       p_shelf_no: btlForm.shelf.trim() || null,
       p_status: btlForm.status,
@@ -299,10 +300,7 @@ export default function CustomersBoard({
       p_bottle_name: btlPick.bottle_name ?? null,
     });
     setMsg(error
-      ? (error.message.includes("bad remaining") ? "残量は 0〜100 の整数で入力してください"
-        : error.message.includes("bad status") ? "状態の指定が不正です"
-        : error.message.includes("anonymized") ? "匿名化済みの顧客のキープは、メモを変更できません（状態・残量・保管期限・棚は変更できます）" // ★0253: bottle_keep_update の 'anonymized'
-        : error.message)
+      ? keepUpdateErrJa(error.message) ?? rpcErrJaCommon(error.message) // ★便 5（F-11）: 断りの字は keeps.ts の 1 か所
       : "ボトル情報を更新しました");
     if (!error) setBtlPick(null);
     await loadDetail(sel);
@@ -377,7 +375,7 @@ export default function CustomersBoard({
   // ★連続便 3 追補 P-9（裁定419 候補・0175 v2 ★22）: 「キープボトル」タブ＝店の全キープの一覧（タグ名｜顧客｜担当｜ボトル｜残量｜棚｜最終利用日｜状態）。フラグ false＝このタブ自体が無い
   const viewTabs = rules0175On() ? (
     <div className="nox-dtabs" data-cust-view={view} style={{ marginBottom: 12 }}>
-      {([["list", "顧客一覧"], ["keeps", "キープボトル"]] as const).map(([k, label]) => (
+      {([["list", "顧客一覧"], ["keeps", "ボトルキープ"]] as const).map(([k, label]) => (
         <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => setView(k)}>{label}</button>
       ))}
     </div>
@@ -387,7 +385,7 @@ export default function CustomersBoard({
       <div className="nox-mv1 nox-mv1-m">
         <PageHead helpBtn eyebrow="CUSTOMER MANAGEMENT" title="顧客管理" />
         {viewTabs}
-        <KeepList storeId={isOwner ? (storeSel || null) : myStoreId} casts={casts} />
+        <KeepList storeId={isOwner ? (storeSel || null) : myStoreId} casts={casts} level={keepEdit} customerLink />
       </div>
     );
   }
@@ -771,7 +769,7 @@ export default function CustomersBoard({
                       </span>
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
                         <span className={`st ${b.status === "active" ? "act" : "emp"}`}>
-                          {b.status === "active" ? "保管中" : b.status === "pending" ? "会計前" : b.status === "empty" ? "空" : "返却"}{/* ★食い違い 208: 会計前を「返却」と出さない・★食い違い 228: 札の字は lib の表（keeps.ts の KEEP_STATUS_LABEL）にそろえた */}
+                          {keepStatusLabelOf(b.status)}{/* ★食い違い 208: 会計前を「返却」と出さない・★食い違い 228: 札の字は lib の表（keeps.ts の KEEP_STATUS_LABEL）にそろえた */}
                           {b.opened_at ? `（${fmtLastVisit(b.opened_at)}）` : ""}
                         </span>
                         {isManagerUp && b.status === "pending" && (
@@ -847,9 +845,10 @@ export default function CustomersBoard({
               </p>
               <div style={{ display: "grid", gap: 8 }}>
                 <label style={{ ...t.fieldLabel, fontSize: 14 }}>残量（%・空欄可）{" "}
-                  <input type="number" min={0} max={100} value={btlForm.remaining}
+                  <input type="number" min={0} max={100} value={btlForm.status === "empty" ? "" : btlForm.remaining} disabled={btlForm.status === "empty"}
                     onChange={(e) => setBtlForm((f) => ({ ...f, remaining: e.target.value }))} style={{ ...input, width: 90 }} />
                 </label>
+                {btlForm.status === "empty" && <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{KEEP_EMPTY_NOTE}</p>}{/* ★便 5（F-14） */}
                 <label style={{ ...t.fieldLabel, fontSize: 14 }}>保管期限（空欄可）{" "}
                   <input type="date" value={btlForm.expires}
                     onChange={(e) => setBtlForm((f) => ({ ...f, expires: e.target.value }))} style={input} />
@@ -860,13 +859,13 @@ export default function CustomersBoard({
                 </label>
                 <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   <span style={{ fontSize: 14, color: "var(--sub)" }}>状態</span>
-                  {([["active", "保管中"], ["empty", "空"], ["removed", "返却"]] as const).map(([v, label]) => (
+                  {([["active", "保管中"], ["empty", "飲み切り"], ["removed", "処分"]] as const).map(([v, label]) => (
                     <button key={v} type="button"
                       style={{
                         ...t.btnGhost, ...t.btnSm, padding: "3px 12px", fontSize: 14,
                         ...(btlForm.status === v ? { border: "1px solid var(--gold)", color: "var(--champ)", background: "var(--goldface2)" } : {}), /* ★#80 */
                       }}
-                      onClick={() => setBtlForm((f) => ({ ...f, status: v }))}>{label}</button>
+                      onClick={() => setBtlForm((f) => ({ ...f, status: v, remaining: v === "empty" || f.status === "empty" ? (v === f.status ? f.remaining : "") : f.remaining }))}>{label}</button>
                   ))}
                 </div>
                 <label style={{ ...t.fieldLabel, fontSize: 14 }}>メモ{" "}

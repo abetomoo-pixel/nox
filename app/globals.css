@@ -802,18 +802,6 @@ body {
 /* ★M-109（2026-11-06・Agoora 実機）: 375 幅の卓カードで「あと 59 分で延長」と金額が重なる＝480px 以下は金額を自分の行（右寄せ）に折る（M-62 と同じ型＝2 行）
    ★12/2（相談役 17:03・席種のタブの見本 s1／s2 の 1280）: 幅 1280 でも「滞在 NN 分」と金額が重なった＝幅に関わらず金額はいつも自分の行（右寄せ）＝卓の箱の幅で重ならない */
 .nox-seat .amt { position: static; display: block; text-align: right; margin-top: 4px; font-size: 15px; font-weight: 700; color: var(--v2-text); }
-/* ★12/2（相談役 17:03）: 席種のタブ（レジの床・data-seat-tabs）＝字の太さと余白を 1 か所に。幅 480 以下は余白と字を詰めて 4 つまで 1 行に収める。
-   収まらない時（5 つ以上・長い名前）は横に送る＝右端と左端に送れる事が分かる影（背景の local／scroll の重ね＝送った分だけ影が消える） */
-.nox-seattabs button { font-weight: 800; font-size: 13px; padding: 9px 14px; white-space: nowrap; }
-.nox-seattabs {
-  background:
-    linear-gradient(to right, var(--card) 30%, transparent) left / 24px 100% no-repeat local,
-    linear-gradient(to left, var(--card) 30%, transparent) right / 24px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.45), transparent) left / 10px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.45), transparent) right / 10px 100% no-repeat scroll;
-  background-color: var(--card); /* 覆いの色と同じ地（覆いが地と同じ色の時だけ影が送った分だけ消えて見える） */
-}
-@media (max-width: 480px) { .nox-seattabs button { font-size: 12px; padding: 8px 8px; letter-spacing: -0.01em; } }
 /* 着卓キャストの顔（重ねて並べる＝席の狭い面積に複数人を出す） */
 .nox-seat .heads { display: flex; margin-top: 6px; }
 .nox-seat .heads > * { margin-right: -6px; border: 1.5px solid #1A1820; }
@@ -3817,7 +3805,6 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-kpi2-v small { font-size: 14px; font-weight: 700; }
   .nox-kpi2-s { font-size: 14px; }
   .nox-panel > h3 { font-size: 18px; font-weight: 800; }
-  .nox-seattabs button { font-size: 16px; }
   .nox-pagehead .eyebrow { font-size: 14px; }
   .nox-pagehead p { font-size: 14px; }
   /* ページの題：金で大きく（横のヘルプのボタンは今の形） */
@@ -3827,7 +3814,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-tab.on, .nox-nav-bottom .nox-tab.on { background: var(--primary-fill); color: #fff; font-weight: 800; border-radius: 10px; }
   .nox-chip.on, .nox-cat.on, .nox-pill.on, .nox-custchip.on, .nox-nomcard .chip.on,
   .nox-dtabs button.on, .nox-seg button.on, .nox-seg a.on, .nox-seg.gold button.on,
-  .nox-subnav button.on, .nox-subnav2 button.on, .nox-ptabs button.on, .nox-seattabs button.on {
+  .nox-subnav button.on, .nox-subnav2 button.on, .nox-ptabs button.on {
     background: var(--primary-fill); border-color: var(--primary-fill); color: #fff; font-weight: 800;
   }
   .nox-pill.on .n { background: rgba(255,255,255,.22); color: #fff; }
@@ -4016,11 +4003,6 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-alertband { border: 1.5px solid var(--bad); border-radius: 12px; background: rgba(255, 111, 105, .08); padding: 6px 10px; }
   .nox-alertband-btn { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; background: none; border: 0; color: var(--bad); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; padding: 0 4px; }
 }
-/* ★見やすさ 1 の後半（相談役 12/18 10:02 の C）: レジの題の横の小さい［予約 N］／［‹ 卓席へ戻る］ */
-@media screen {
-  .nox-rsvbtn { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line2); border-radius: 999px; background: var(--card2, #1b1b18); color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-  .nox-rsvbtn .num { color: var(--champ, #f0cf82); }
-}
 /* ★見やすさ 2 の Q（相談役 12/18 12:06）: 数の丸は 3 つ＝赤に白（やる事）・青に白（今入れた数）・灰（ただの数＝.nox-pill .n は触らない）。金の丸は使わない。字は 14 以上・800。
    .nox-tab-badge の元の行（:240）は検査が字で読むので変えず、ここで上書きする */
 @media screen {
@@ -4077,14 +4059,9 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-pagehead-crumb { font-size: 14px; font-weight: 700; color: var(--sub); margin: 0 0 2px; }
   .nox-pthead-main { flex: 1 1 auto; }
   .nox-headrow2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
-  .nox-headrow2 .nox-seattabs { flex: 0 1 auto; min-width: 0; }
-  .nox-headrow2-r { margin-left: auto; flex: 0 0 auto; display: inline-flex; }
 }
 @media screen and (max-width: 641px) {
   .nox-pagehead-titlerow h1, .nox-pthead .title h2 { font-size: 24px; }
-}
-@media screen and (max-width: 600px) {
-  .nox-headrow2 .nox-seattabs { width: auto !important; flex: 1 1 0; }
 }
 /* ★見やすさ 2 の O: /shift の「キャスト ▾」（タブの行の左） */
 @media screen {
@@ -4295,3 +4272,109 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-field.nox-backmode .nox-seg[role="group"] > button { font-size: 16px !important; min-height: 44px; min-width: 0 !important; white-space: normal; text-align: center; justify-content: center; }
   .nox-field.nox-backmode .nox-seg[role="group"] > button + button { border-top: 1px solid var(--v2-line); }
 }
+
+/* ═══ レジの便 5（相談役 12/22・見本 v11）═══ */
+/* 頭の切り替え（A-1）: 選んだ物だけ青の塗り＋白の太字・ほかは青の枠・字 16・高さ 44／600 以下は等分・字 14 */
+.nox-regtabs { display: flex; gap: 6px; margin: 0 0 10px; }
+.nox-regtabs button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--primary); border-radius: 10px; background: transparent; color: var(--primary-hover); font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.nox-regtabs button.on { background: var(--primary-fill); border-color: var(--primary-fill); color: #fff; font-weight: 800; }
+@media (max-width: 600px) {
+  .nox-regtabs { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 4px; }
+  .nox-regtabs button { font-size: 14px; padding: 0; letter-spacing: -0.06em; }
+}
+/* フロアの箱の頭（A-3・A-4）: 左＝全体 使用中・右＝丸い札 */
+.nox-floorhead { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.nox-seatpills { display: flex; gap: 6px; flex-wrap: wrap; }
+.nox-seatpills button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.nox-seatpills button.on { border-color: var(--primary-hover); background: rgba(31, 107, 214, .22); color: #fff; font-weight: 800; }
+.nox-reghint { margin: 10px 0 0; padding: 14px 10px; border: 1px dashed var(--shift-line2); border-radius: 10px; text-align: center; font-size: 14px; color: var(--shift-note); }
+/* 会計履歴（B）: 数の札・日の送りと絞り込み・一覧。線と地は便 4 の表（--shift-*）と同じ */
+.nox-hist { width: 100%; }
+.nox-hist .b, .nox-pcd-act .b { min-height: 44px; min-width: 44px; padding: 0 13px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--primary); border-radius: 10px; background: transparent; color: var(--primary-hover); font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.nox-hist .b { font-size: 14px; }
+.nox-hist .b.on, .nox-pcd-act .b.on { background: var(--primary-fill); border-color: var(--primary-fill); color: #fff; font-weight: 800; }
+.nox-hist .b.bad { border-color: var(--bad); color: var(--shift-bad); }
+.nox-hist .b:disabled, .nox-pcd-act .b:disabled { opacity: .4; cursor: default; }
+.nox-hist-cards { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr; gap: 8px; margin-bottom: 10px; }
+.nox-hist-cards .c { border: 1px solid var(--line2); border-radius: 10px; background: #14161a; padding: 10px 12px; min-width: 0; }
+.nox-hist-cards .l { display: block; font-size: 14px; color: var(--shift-note); }
+.nox-hist-cards b { font-size: 22px; font-weight: 900; color: #fff; overflow-wrap: anywhere; }
+.nox-hist-cards small { font-size: 14px; color: var(--shift-note); }
+.nox-hist-cards .ng { font-size: 16px; font-weight: 800; color: var(--shift-bad); }
+.nox-hist-cards .wait, .nox-hist-cards .none { font-size: 14px; color: var(--shift-note); }
+.nox-hist-cards .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+.nox-hist-cards .bar i { flex: 0 0 0; min-width: 2px; }
+.nox-hist-cards .m { display: grid; grid-template-columns: 10px 1fr auto 44px; align-items: center; gap: 6px; font-size: 14px; }
+.nox-hist-cards .m > i { width: 10px; height: 10px; border-radius: 2px; }
+.nox-hist-cards .m .p { text-align: right; }
+.nox-hist-cards i.cash { background: #5fd896; } .nox-hist-cards i.card { background: #69a5ff; } .nox-hist-cards i.ar { background: #f0a35e; } .nox-hist-cards i.other { background: #b9a5f0; }
+.nox-hist-note { margin: 0 0 8px; font-size: 14px; color: var(--shift-note); line-height: 1.6; }
+.nox-hist-none { margin: 0; padding: 14px 0; font-size: 14px; color: var(--shift-note); }
+.nox-hist-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 1px solid var(--line2); border-radius: 10px; background: #14161a; padding: 8px; margin-bottom: 12px; }
+.nox-hist-bar .day, .nox-hist-bar .presets, .nox-hist-bar .picks { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.nox-hist-bar .day { flex-wrap: nowrap; }
+.nox-hist-bar .nox-time-btn { min-height: 44px; border: 0; background: transparent; padding: 0 6px; font-size: 16px; font-weight: 800; color: #fff; white-space: nowrap; }
+.nox-hist-bar .v { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; white-space: nowrap; }
+.nox-hist-bar .v input { width: 20px; height: 20px; }
+.nox-pl-btn { min-height: 44px; max-width: 220px; min-width: 0; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line2); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.nox-pl-btn .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nox-pl-btn.on { border-color: var(--primary-hover); color: #fff; font-weight: 800; }
+.nox-pl-btn:disabled { opacity: .5; cursor: default; }
+.nox-pl-pop { position: fixed; z-index: 1000; min-width: 180px; max-width: calc(100vw - 16px); max-height: min(420px, calc(100dvh - 16px)); overflow: auto; padding: 6px; display: grid; gap: 2px; background: var(--card, #14161a); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.nox-pl-pop button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.nox-pl-pop button.on { background: var(--primary-fill); color: #fff; font-weight: 800; }
+.nox-hist-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 0 0 6px; font-size: 14px; color: var(--shift-note); }
+.nox-hist-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: #fff; }
+.nox-hist-tb { border: 2px solid var(--shift-line); border-radius: 10px; overflow: hidden; background: #14161a; }
+.nox-hist-tb .r { display: grid; grid-template-columns: 170px 88px 56px minmax(0, 1fr) 118px 88px 112px 196px; align-items: center; gap: 8px; padding: 6px 12px; min-height: 56px; box-sizing: border-box; font-size: 16px; }
+.nox-hist-tb .r + .r { border-top: 1px solid var(--shift-line); }
+.nox-hist-tb .r.hd { min-height: 40px; background: var(--shift-head); border-bottom: 2px solid var(--shift-line2); font-size: 14px; font-weight: 800; }
+.nox-hist-tb .r.hd + .r { border-top: 0; }
+.nox-hist-tb .r > * { min-width: 0; overflow-wrap: anywhere; }
+.nox-hist-tb small { display: block; font-size: 14px; color: var(--shift-note); }
+.nox-hist-tb .tm { white-space: nowrap; } .nox-hist-tb .pp { white-space: nowrap; }
+.nox-hist-tb .who, .nox-hist-tb .pay { font-size: 14px; }
+.nox-hist-tb .why { display: block; }
+.nox-hist-tb .tot { text-align: right; } .nox-hist-tb .tot b { font-size: 18px; font-weight: 900; color: #fff; white-space: nowrap; }
+.nox-hist-tb .bt { display: flex; justify-content: flex-end; gap: 6px; }
+.nox-hist-tb .bt .b { padding: 0 10px; }
+.nox-hist-tb .void .st, .nox-hist-tb .void .tot b { text-decoration: line-through; color: #9aa3b0; }
+.nox-hist-tb em, .nox-pcd em { display: inline-block; font-style: normal; font-size: 14px; font-weight: 800; border: 1px solid; border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+.nox-hist-tb em.ok, .nox-pcd em.ok { color: #5fd896; border-color: #1f6a3f; } .nox-hist-tb em.bad, .nox-pcd em.bad { color: var(--shift-bad); border-color: #8a2f35; } .nox-hist-tb em.mu, .nox-pcd em.mu { color: var(--shift-note); border-color: var(--shift-line2); }
+/* ボトルキープの一覧（F-3）: 行を押すと窓 */
+.nox-hist-tb.keep .r { grid-template-columns: 1.4fr 1.1fr 1fr 1.2fr 70px 80px 90px 90px; }
+.nox-hist-tb.keep.reg .r { grid-template-columns: 1.1fr 1.5fr 1.5fr 70px 90px 90px 80px; }
+.nox-hist-tb.keep .r.go { cursor: pointer; } .nox-hist-tb.keep .r.go:hover { background: var(--shift-name); } .nox-hist-tb.keep .r.go:focus-visible { outline: 2px solid var(--primary-hover); outline-offset: -2px; }
+@media (max-width: 1023px) {
+  .nox-hist-cards { grid-template-columns: 1fr 1fr; } .nox-hist-cards .pay { grid-column: 1 / -1; order: 1; } .nox-hist-cards .c:last-child { order: 2; }
+  .nox-hist-tb .r.hd { display: none; } .nox-hist-tb .r.hd + .r { border-top: 0; }
+  .nox-hist-tb:not(.keep) .r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tm ss" "st tot" "pp pp" "who who" "pay pay" "bt bt"; gap: 4px 8px; padding: 10px; }
+  .nox-hist-tb:not(.keep) .tm { grid-area: tm; font-size: 14px; } .nox-hist-tb:not(.keep) .ss { grid-area: ss; } .nox-hist-tb:not(.keep) .st { grid-area: st; font-size: 18px; } .nox-hist-tb:not(.keep) .tot { grid-area: tot; }
+  .nox-hist-tb:not(.keep) .pp { grid-area: pp; font-size: 14px; } .nox-hist-tb:not(.keep) .who { grid-area: who; } .nox-hist-tb:not(.keep) .pay { grid-area: pay; } .nox-hist-tb:not(.keep) .bt { grid-area: bt; } .nox-hist-tb .bt .b { flex: 1 1 0; }
+  .nox-hist-tb.keep .r, .nox-hist-tb.keep.reg .r { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px; }
+  .nox-hist-tb.keep .r.hd { display: none; }
+  .nox-hist-tb.keep .r > .k1 { flex: 1 1 60%; } .nox-hist-tb.keep .r > .k6 { order: 1; margin-left: auto; } .nox-hist-tb.keep .r > .k1 { order: 0; } .nox-hist-tb.keep .r > .k2, .nox-hist-tb.keep .r > .k3 { order: 2; flex: 1 1 100%; font-size: 14px; } .nox-hist-tb.keep .r > .k4, .nox-hist-tb.keep .r > .k5, .nox-hist-tb.keep .r > .k7 { order: 3; font-size: 14px; }
+  .nox-hist-tb.keep .r > .k1 { flex: 1 1 0; }
+  .nox-hist-tb.keep .r > [data-l]::before { content: attr(data-l) " "; color: var(--shift-note); }
+}
+@media (max-width: 600px) {
+  .nox-hist-bar { display: grid; gap: 6px; }
+  .nox-hist-bar .presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; } .nox-hist-bar .presets .b { padding: 0; min-width: 0; }
+  .nox-hist-bar .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .nox-hist-bar .picks > .nox-pl-btn { width: 100%; max-width: none; }
+  .nox-hist-bar .day { justify-content: flex-start; } .nox-hist-bar .d.long .nox-time-btn { font-size: 14px; padding: 0 2px; }
+}
+/* 中身の窓（C）とボトルの窓 */
+.nox-pcd .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; } .nox-pcd .top p { margin: 4px 0 0; font-size: 14px; color: var(--shift-note); }
+.nox-pcd .x { flex: 0 0 auto; width: 44px; height: 44px; border: 1px solid var(--shift-line2); border-radius: 10px; background: transparent; color: #fff; font-size: 16px; cursor: pointer; }
+.nox-pcd .box { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--shift-line); border-radius: 10px; background: #1b1e26; font-size: 14px; } .nox-pcd dt { color: var(--shift-note); } .nox-pcd dd { margin: 0; overflow-wrap: anywhere; }
+.nox-pcd h4 { margin: 16px 0 4px; padding-bottom: 5px; border-bottom: 2px solid var(--shift-line2); font-size: 16px; font-weight: 800; color: #fff; }
+.nox-pcd .grp { margin: 8px 0 0; font-size: 14px; font-weight: 800; color: var(--primary-hover); }
+.nox-pcd .ln { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--shift-line); font-size: 16px; } .nox-pcd .ln .n { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; } .nox-pcd .ln small { display: block; font-size: 14px; color: var(--shift-note); }
+.nox-pcd .ln .num { white-space: nowrap; } .nox-pcd .ln .q { font-size: 14px; color: var(--shift-note); } .nox-pcd .ln .a { min-width: 84px; text-align: right; color: #fff; }
+.nox-pcd .ln.sum, .nox-pcd .ln.bd { border-bottom: 0; font-size: 14px; color: var(--shift-note); padding: 4px 0; } .nox-pcd .ln.bd { color: var(--ink); }
+.nox-pcd .ln.total { border-bottom: 0; } .nox-pcd .ln.total.line { border-top: 2px solid var(--shift-line2); margin-top: 4px; } .nox-pcd .ln.total .num { font-size: 26px; font-weight: 900; color: var(--champ); }
+.nox-pcd .none { margin: 6px 0 0; font-size: 14px; color: var(--shift-note); line-height: 1.6; } .nox-pcd .lk { color: var(--primary-hover); font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.nox-pcd-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+@media (max-width: 600px) { .nox-pcd-act .b { flex: 1 1 auto; padding: 0 10px; } .nox-pcd-act .b.on { flex: 1 1 100%; } }
+.nox-keepw .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } .nox-keepw .chips .now { font-size: 16px; font-weight: 800; padding: 0 6px; } .nox-keepw input { margin-top: 8px; }
+.nox-keepw .chips button:disabled { opacity: .45; cursor: default; }

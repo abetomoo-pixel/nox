@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { mig0203On } from "@/lib/nox/rules-0175/flag"; // ★0203
+import { mig0203On, mig0360On } from "@/lib/nox/rules-0175/flag"; // ★0203・★0360
+import { keepEditLevelOf } from "@/lib/nox/rules-0175/keeps"; // ★便 5（F-9）
 import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★0203
 import { deniedHrefOf } from "@/lib/nox/nav/denied"; // ★M-169
 import { createClient } from "@/lib/supabase/server";
@@ -28,8 +29,10 @@ export default async function CustomersPage() {
   const { data: casts } = await supabase.from("casts").select("id, name, store_id, is_active");
   const { data: myStoreId0 } = await supabase.rpc("auth_store_id");
   const myStoreId = mig0203On() ? await currentStoreIdOf(supabase) : myStoreId0; // ★0203（■2-e）: オーナーは今見ている店（旗 false・owner でない＝auth_store_id のまま）
+  const { data: canReg } = role === "staff" && mig0360On() ? await supabase.rpc("auth_staff_can_register") : { data: false }; // ★便 5（F-9）
   return (
     <CustomersBoard
+      keepEdit={keepEditLevelOf({ isManagerUp, canRegister: canReg === true, canCrm: !isManagerUp, on: mig0360On() })}
       isOwner={role === "owner"}
       isManagerUp={isManagerUp}
       stores={(stores ?? []) as { id: string; name: string }[]}

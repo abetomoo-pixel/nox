@@ -1,80 +1,87 @@
 "use client";
-
-// ★連続便 3 追補 P-9（裁定419 候補・0175 v2 ★22）: 顧客管理の上段タブ「キープボトル」＝店の全キープの一覧
-//   列＝タグ名｜顧客｜担当｜ボトル｜残量｜棚｜最終利用日｜状態。検索＝タグ名・顧客名・ボトル名の部分一致。並び＝棚→最終利用日。行を押すと顧客詳細のキープの節へ。
-//   390px＝カード型（タグ名を大きく・棚と残量を 2 行目）。RULES_0175_APPLIED=false の間は mount されない（customers-board が rules0175On() で出し分け）。
+// ★連続便 3 追補 P-9（裁定419 候補・0175 v2 ★22）: 店の全キープの一覧＝検索つき。顧客管理の「ボトルキープ」のタブで使う。
+// ★レジの便 5（F-1〜F-3・相談役 12/22）: レジの［ボトルキープ］でも同じ一覧（mode="register"＝列はお客様・ボトル・タグ名・残量・棚・状態・登録の日・メモ／新しい順）。行を押すと見る・直す窓（keep-edit-modal.tsx）。
+//   読みは店で絞ってから最後まで（1,000 件で切れない）。見える行は RLS のまま＝オーナー・店長・顧客の権限のあるスタッフは自店の全部／レジの許可だけのスタッフとキャストは開いている伝票のお客様の分だけ（裁定543-5）。
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
+import Loading from "@/components/ui/loading";
 import { Message } from "@/components/ui/toast"; // ★裁定281: メッセージ表示の共通部品
-import { keepSearchOf, keepSortOf, keepStatusLabelOf, keepTagOf, type KeepListRow } from "@/lib/nox/rules-0175/keeps";
-import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import { LoadMoreBar, useLoadMore } from "@/components/ui/load-more";
+import KeepEditModal from "@/components/nox/keep-edit-modal";
+import { bizDateOf } from "@/lib/nox/biz-date";
+import { histReadAllOf } from "@/lib/nox/register/history";
+import { keepPctLabelOf, keepSearchOf, keepSortOf, keepStatusLabelOf, keepTagOf, cutoffHmOf, type KeepEditLevel, type KeepListRow } from "@/lib/nox/rules-0175/keeps";
 
-type Raw = { id: string; customer_id: string | null; product_id: string; bottle_name: string | null; tag_label: string | null; remaining_pct: number | null; shelf_no: string | null; last_used_at: string | null; status: string; store_id: string };
+type Raw = { id: string; customer_id: string | null; bottle_name: string | null; tag_label: string | null; remaining_pct: number | null; shelf_no: string | null; last_used_at: string | null; status: string; note: string | null; opened_at: string | null; created_at: string; customers: { name: string; cast_id: string | null } | null; products: { name: string } | null };
+type Row = KeepListRow & { note: string | null; opened: string };
+const md = (iso: string | null, cutoffHm: string) => { if (!iso) return "—"; const d = bizDateOf(iso, cutoffHm); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`; };
 
-export default function KeepList({ storeId, casts }: { storeId: string | null; casts: { id: string; name: string }[] }) {
-  const router = useRouter();
-  const [rows, setRows] = useState<KeepListRow[] | null>(null);
+export default function KeepList({ storeId, casts = [], mode = "customers", level, reloadKey = 0, customerLink = false }: {
+  storeId: string | null; casts?: { id: string; name: string }[]; mode?: "customers" | "register"; level: KeepEditLevel; reloadKey?: number; customerLink?: boolean;
+}) {
+  const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [cutoffHm, setCutoffHm] = useState("06:00"); // 日付は店の営業日で
+  const reg = mode === "register";
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    let kq = supabase.from("bottle_keeps").select("id, customer_id, product_id, bottle_name, tag_label, remaining_pct, shelf_no, last_used_at, status, store_id").in("status", ["active", "pending", "empty"]);
-    if (storeId) kq = kq.eq("store_id", storeId);
-    const { data: ks, error } = await kq;
-    if (error) { setErr(`キープの読み込みに失敗: ${errJa(error.message)}`); setRows([]); return; }
-    const raw = (ks ?? []) as Raw[];
-    const cids = [...new Set(raw.map((k) => k.customer_id).filter((x): x is string => !!x))];
-    const pids = [...new Set(raw.map((k) => k.product_id))];
-    const [{ data: cs }, { data: ps }] = await Promise.all([
-      cids.length ? supabase.from("customers").select("id, name, cast_id").in("id", cids) : Promise.resolve({ data: [] as { id: string; name: string; cast_id: string | null }[] }),
-      pids.length ? supabase.from("products").select("id, name").in("id", pids) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-    ]);
-    const cName = new Map(((cs ?? []) as { id: string; name: string; cast_id: string | null }[]).map((c) => [c.id, c]));
-    const pName = new Map(((ps ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
+    if (storeId) { const { data: st } = await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle(); setCutoffHm(cutoffHmOf((st as { settings_json: Record<string, unknown> | null } | null)?.settings_json)); }
+    const raw = await histReadAllOf<Raw>(async (a, b) => {
+      let kq = supabase.from("bottle_keeps").select("id, customer_id, bottle_name, tag_label, remaining_pct, shelf_no, last_used_at, status, note, opened_at, created_at, customers(name, cast_id), products(name)").in("status", ["active", "pending", "empty"]);
+      if (storeId) kq = kq.eq("store_id", storeId);
+      const { data, error } = await kq.order("created_at", { ascending: false }).order("id").range(a, b);
+      return error ? null : ((data ?? []) as unknown as Raw[]);
+    });
+    if (!raw) { setErr("ボトルキープを読めませんでした。もう一度開いてください。"); setRows([]); return; }
+    setErr(null);
     setRows(raw.map((k) => {
-      const c = k.customer_id ? cName.get(k.customer_id) : undefined;
-      const bottle = k.bottle_name ?? pName.get(k.product_id) ?? "（ボトル）";
-      return { id: k.id, tag: keepTagOf(k, c?.name, bottle), customer: c?.name ?? "—", cast: (c?.cast_id && casts.find((x) => x.id === c.cast_id)?.name) || "フリー", bottle, remaining_pct: k.remaining_pct, shelf_no: k.shelf_no, last_used_at: k.last_used_at, status: k.status, customer_id: k.customer_id };
+      const bottle = k.bottle_name ?? k.products?.name ?? "（ボトル）";
+      return { id: k.id, tag: keepTagOf(k, k.customers?.name, bottle), customer: k.customers?.name ?? "—", cast: (k.customers?.cast_id && casts.find((x) => x.id === k.customers?.cast_id)?.name) || "フリー", bottle, remaining_pct: k.remaining_pct, shelf_no: k.shelf_no, last_used_at: k.last_used_at, status: k.status, customer_id: k.customer_id, note: k.note, opened: k.opened_at ?? k.created_at };
     }));
-  }, [storeId, casts]);
-  useEffect(() => { void load(); }, [load]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId, casts.length]);
+  useEffect(() => { void load(); }, [load, reloadKey]);
 
-  const shown = useMemo(() => keepSortOf(keepSearchOf(rows ?? [], q)), [rows, q]);
-  const go = (r: KeepListRow) => { if (r.customer_id) router.push(`/customers/${r.customer_id}#keeps`); };
-  const fmt = (iso: string | null) => (iso ? iso.slice(0, 10).replace(/^\d{4}-/, "").replace("-", "/") : "—");
+  const shown = useMemo(() => { const f = keepSearchOf(rows ?? [], q); return reg ? f : keepSortOf(f); }, [rows, q, reg]);
+  const lm = useLoadMore(shown, 50, q);
+  const press = (id: string) => ({ role: "button", tabIndex: 0, onClick: () => { setOk(null); setOpen(id); }, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOk(null); setOpen(id); } } });
+  const st = (r: Row) => <em className={r.status === "active" ? "ok" : "mu"}>{keepStatusLabelOf(r.status)}</em>;
 
   return (
-    <section className="nox-cardtop" style={t.card} data-keep-list="1">
+    <div data-keep-list={mode}>
       <div className="nox-ctoolbar" style={{ marginBottom: 10 }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="タグ名・顧客名・ボトル名で検索" aria-label="キープの検索" style={{ ...t.input, width: 260 }} />
-        <span style={{ fontSize: 12, color: "var(--sub)" }}>{rows === null ? "読み込み中…" : `${shown.length} 本`}</span>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="タグ名・お客様・ボトル名で検索" aria-label="ボトルキープの検索" style={{ ...t.input, width: 280, minHeight: 44 }} />
+        <span style={{ fontSize: 14, color: "var(--sub)" }}>{rows === null ? "読み込み中…" : `${shown.length} 本`}</span>
       </div>
       {err && <Message kind="error">{err}</Message>}
-      {rows !== null && shown.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>キープはありません</p>}
-      {shown.length > 0 && (
-        <div className="nox-tablewrap">
-          <table className="nox-table cardrows" style={{ width: "100%", fontSize: 13 }}>
-            <thead><tr><th>タグ名</th><th>顧客</th><th>担当</th><th>ボトル</th><th>残量</th><th>棚</th><th>最終利用日</th><th>状態</th></tr></thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.id} data-keep-row={r.id} onClick={() => go(r)} style={{ cursor: r.customer_id ? "pointer" : "default" }}>
-                  <td data-label="タグ名" style={{ fontWeight: 800 }}>{r.tag}</td>
-                  <td data-label="顧客">{r.customer}</td>
-                  <td data-label="担当">{r.cast}</td>
-                  <td data-label="ボトル">{r.bottle}</td>
-                  <td data-label="残量" className="num">{r.remaining_pct != null ? `${r.remaining_pct}%` : "—"}</td>
-                  <td data-label="棚">{r.shelf_no ?? "—"}</td>
-                  <td data-label="最終利用日" className="num">{fmt(r.last_used_at)}</td>
-                  <td data-label="状態">{keepStatusLabelOf(r.status)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {ok && <Message kind="success" style={{ margin: "0 0 8px" }}>{ok}</Message>}
+      {rows === null ? <Loading /> : shown.length === 0 && !err ? <p className="nox-hist-none">{q ? "合うボトルはありません。" : "ボトルキープはありません。"}</p> : (
+        <div className={reg ? "nox-hist-tb keep reg" : "nox-hist-tb keep"}>
+          <div className="r hd" aria-hidden="true">{(reg ? ["お客様", "ボトル", "タグ名", "残量", "棚", "状態", "登録の日"] : ["タグ名", "お客様", "担当", "ボトル", "残量", "棚", "最終利用日", "状態"]).map((h) => <span key={h}>{h}</span>)}</div>
+          {lm.shown.map((r) => (
+            <div key={r.id} className="r go" data-keep-row={r.id} aria-label={`${r.customer}・${r.bottle}を開く`} {...press(r.id)}>
+              {reg ? (
+                <>
+                  <b className="k1">{r.customer}</b><span className="k2">{r.bottle}{r.note && <small>{r.note}</small>}</span><span className="k3">{r.tag}</span>
+                  <span className="k4" data-l="残量">{keepPctLabelOf(r.remaining_pct)}</span><span className="k5" data-l="棚">{r.shelf_no ?? "—"}</span><span className="k6">{st(r)}</span><span className="k7 num" data-l="登録">{md(r.opened, cutoffHm)}</span>
+                </>
+              ) : (
+                <>
+                  <b className="k1">{r.tag}</b><span className="k2">{r.customer}</span><span className="k3" data-l="担当">{r.cast}</span><span className="k2">{r.bottle}</span>
+                  <span className="k4" data-l="残量">{keepPctLabelOf(r.remaining_pct)}</span><span className="k5" data-l="棚">{r.shelf_no ?? "—"}</span><span className="k7 num" data-l="最終利用">{md(r.last_used_at, cutoffHm)}</span><span className="k6">{st(r)}</span>
+                </>
+              )}
+            </div>
+          ))}
         </div>
       )}
-    </section>
+      <LoadMoreBar {...lm} unit="本" testId="keeps" />
+      {open && <KeepEditModal keepId={open} level={level} customerLink={customerLink} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); setOk("ボトルキープを直しました"); void load(); }} />}
+    </div>
   );
 }

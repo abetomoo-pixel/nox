@@ -117,13 +117,13 @@ async function main() {
       const visits = await q<{ id: string; last_visit_at: string | null; retention_until: string | null }>("select id, last_visit_at::text as last_visit_at, retention_until::text as retention_until from public.customers where id = any($1)", [Object.values(custs)]);
       const exp5 = (await one<{ d: string }>("select (now() + interval '5 years')::date::text d")).d;
       check("ck(3-2) check_close: 伝票の顧客 3 人の last_visit_at＝now・retention_until＝＋5 年（既定）", pay.ok && cl.ok && visits.length === 3 && visits.every((v) => v.last_visit_at !== null && v.retention_until === exp5), [pay, cl].map(errOf).join(" | "));
-      const lines = await q<{ customer_id: string | null; line_total: number }>("select customer_id, line_total from public.check_lines where check_id=$1", [chk]);
+      const lines = await (await q<{ customer_id: string | null; line_total: number; kind: string }>("select customer_id, line_total, kind from public.check_lines where check_id=$1", [chk])).map((l) => (l.kind === "discount" ? { ...l, line_total: -l.line_total } : l)); // ★0361: 割引の行は引く（この伝票に割引の行は無い＝分け方は ck(8-2)）
       const ccs = await cc();
       const exp: Record<string, number> = {}; for (const c of ccs) exp[c.customer_id] = 0;
       for (const l of lines) { if (l.customer_id) exp[l.customer_id] = (exp[l.customer_id] ?? 0) + l.line_total; else { const n = ccs.length; const base = Math.trunc(l.line_total / n); for (const c of ccs) exp[c.customer_id] += base + (c.position === 0 ? l.line_total - base * n : 0); } }
       const ss = await as(mgr, "select * from public.customer_sales_summary($1,$2::date,$3::date)", [A1.id, today, today]);
       const got: Record<string, number> = ss.ok ? Object.fromEntries(ss.rows.map((r) => [r.customer_id as string, Number(r.amount)])) : {};
-      check("ck(3-3) customer_sales_summary: 注文者つき行＝その顧客・なし＝均等割り・端数は position 0（10 円→4/3/3）・cast は forbidden", ss.ok && ccs.every((c) => got[c.customer_id] === exp[c.customer_id]) && !(await as(castU, "select * from public.customer_sales_summary($1,$2::date,$3::date)", [A1.id, today, today])).ok, JSON.stringify({ got, exp }));
+      check("ck(3-3) customer_sales_summary（★0361: 割引は引く）: 注文者つき行＝その顧客・なし＝均等割り・端数は position 0（10 円→4/3/3）・cast は forbidden", ss.ok && ccs.every((c) => got[c.customer_id] === exp[c.customer_id]) && !(await as(castU, "select * from public.customer_sales_summary($1,$2::date,$3::date)", [A1.id, today, today])).ok, JSON.stringify({ got, exp }));
       // (4)
       const PF = (await one<{ id: string }>("insert into public.comp_plans (org_id, store_id, name, base, product_back_mode, product_back_fixed, product_back_fixed_hon, product_back_fixed_jonai, product_back_fixed_free) values ($1,$2,'ck-plan_fixed',1000,'plan_fixed',100,500,300,200) returning id", [A1.org_id, A1.id])).id;
       await db.query("delete from public.cast_plan where cast_id = any($1)", [[castA, castB]]);
@@ -162,6 +162,31 @@ async function main() {
       const cl5 = await as(mgr, "select public.check_close($1,$2) id", [chk5, randomUUID()]);
       const exp3 = (await one<{ d: string }>("select (now() + interval '3 years')::date::text d")).d;
       check("ck(4-5) 店設定 3 年で close → retention_until＝＋3 年", cl5.ok && (await one<{ r: string }>("select retention_until::text r from public.customers where id=$1", [custs["フリー"]])).r === exp3, errOf(cl5));
+      // (8) ★0361（相談役 12/22・レジの便 5 に入れる検査 3 つ）: 顧客の数。お客様 3 人と伝票はこの塊の中だけ（ROLLBACK で消える）
+      {
+        await T.asPg();
+        const N: string[] = []; for (const n of ["ck0361-X", "ck0361-Y", "ck0361-Z"]) N.push((await one<{ id: string }>("insert into public.customers (org_id, store_id, name) values ($1,$2,$3) returning id", [A1.org_id, A1.id, n])).id);
+        const [X, Y, Z] = N;
+        const yday = (await one<{ d: string }>("select (public.biz_date_of($1, now()) - 1)::text d", [A1.id])).d;
+        const mk = async (h: number, tot: number, ls: [string, string, number, string | null, string | null][]) => {
+          const id = (await one<{ id: string }>("insert into public.checks (org_id, store_id, seat_id, service_rate, round_unit, round_mode, created_by, status, total, customer_id, started_at, closed_at) values ($1,$2,$3,0,1,'down',$4,'closed',$5,$6,($7::date + make_interval(hours => $8)) at time zone 'Asia/Tokyo',($7::date + make_interval(hours => $8 + 2)) at time zone 'Asia/Tokyo') returning id", [A1.org_id, A1.id, seat, mgr.id, tot, X, yday, h])).id;
+          for (let i = 0; i < 3; i++) await db.query("insert into public.check_customers (org_id, store_id, check_id, customer_id, position) values ($1,$2,$3,$4,$5)", [A1.org_id, A1.id, id, N[i], i]);
+          for (const [kind, g, amt, c, fk] of ls) await db.query("insert into public.check_lines (org_id, store_id, check_id, kind, pay_group, name_snapshot, unit_price_snapshot, qty, line_total, customer_id, fee_kind) values ($1,$2,$3,$4,$5,'ck0361',$6,1,$6,$7,$8)", [A1.org_id, A1.id, id, kind, g, amt, c, fk]);
+        };
+        for (const [a, d, c, st] of [[10000, 2000, 3000, "open"], [5000, 0, 0, "open"], [9000, 0, 9000, "collected"]] as const) await db.query("insert into public.receivables (org_id, store_id, amount, deducted_amount, collected_amount, status, customer_id) values ($1,$2,$3,$4,$5,$6,$7)", [A1.org_id, A1.id, a, d, c, st, X]);
+        const o8 = await as(mgr, "select (select l.open_receivable from public.customer_list_summary($1, true) l where l.customer_id = $2)::int a, (select m.open_receivable from public.customer_summary($2) m)::int b", [A1.id, X]);
+        check("ck(8-1) ★0361: 一部回収の売掛＝残り（10,000−2,000−3,000 ＋ 5,000＝10,000）・一覧と詳細が同じ・回収済みは入らない", o8.ok && Number(o8.rows[0].a) === 10000 && Number(o8.rows[0].b) === 10000, o8.ok ? JSON.stringify(o8.rows[0]) : errOf(o8));
+        await T.asPg();
+        await mk(21, 17100, [["drink", "A", 10000, X, null], ["set", "A", 9000, null, null], ["discount", "A", 1900, null, "pay_discount"]]);
+        await mk(22, 1900, [["drink", "A", 1000, X, null], ["drink", "B", 1000, Y, null], ["discount", "B", 100, null, "pay_discount"]]);
+        await mk(23, 9000, [["set", "A", 10000, null, null], ["discount", "A", 1000, null, "pay_discount_total"]]);
+        const s8 = await as(mgr, "select customer_id, amount::int amount, check_count::int n from public.customer_sales_summary($1,$2::date,$2::date) where customer_id = any($3)", [A1.id, yday, N]);
+        const amt = (id: string) => (s8.ok ? Number(s8.rows.find((r) => r.customer_id === id)?.amount ?? 0) : -1);
+        check("ck(8-2) ★0361: 割引の分け方＝同じ会計の中で額の割合で引く（X 15,701・Y と Z で 12,299・足すと払った額 28,000・端数は 1 円も余らない・伝票 3 枚）", s8.ok && amt(X) === 15701 && amt(Y) + amt(Z) === 12299 && amt(X) + amt(Y) + amt(Z) === 28000 && Math.min(amt(X), amt(Y), amt(Z)) > 0 && Number(s8.rows.find((r) => r.customer_id === X)?.n) === 3, s8.ok ? JSON.stringify(s8.rows) : errOf(s8));
+        const h8 = await as(mgr, "select (select sum(check_count)::int from public.store_hourly_aggregate($1,$2::date,$2::date,$3)) x, (select sum(check_count)::int from public.store_hourly_aggregate($1,$2::date,$2::date,$4)) y, (select sum(check_count)::int from public.store_hourly_aggregate($1,$2::date,$2::date,$5)) z", [A1.id, yday, X, Y, Z]);
+        check("ck(8-3) ★0361: 来店傾向＝2 人目・3 人目のお客様でも、同席した伝票が数に入る（3 枚ずつ）", h8.ok && [h8.rows[0].x, h8.rows[0].y, h8.rows[0].z].every((v) => Number(v) === 3), h8.ok ? JSON.stringify(h8.rows[0]) : errOf(h8));
+        await T.asPg();
+      }
       // (5)
       const src = Object.fromEntries((await q<{ proname: string; prosrc: string }>("select proname, prosrc from pg_proc where pronamespace='public'::regnamespace and proname in ('demo_org_reset','bottle_keep_out','check_customer_names')")).map((r) => [r.proname, r.prosrc]));
       const arr = (t: string) => t.slice(t.indexOf("array["), t.indexOf("];"));

@@ -66,7 +66,7 @@ check("m3(29-4) ★食い違い 121 の足し（121-3）: 操作担当の解除�
   && src("lib/nox/audit/action-label.ts").includes('kiosk_reissue_revoke: "端末の認証情報を再発行",'));
 // M-30
 const rb = src("app/(manage)/register/register-board.tsx");
-check("m3(30-1) 行削除＝pending のキープを bottle_keep_update（removed）で取り消してから check_remove_line（RPC 側＝0191 ★5）", rb.includes('.eq("status", "pending"); // ★便 M3 M-30') && rb.includes('p_status: "removed"') && rb.indexOf("★便 M3 M-30") < rb.indexOf('supabase.rpc("check_remove_line", { p_line_id: lineId })'));
+check("m3(30-1) 行削除＝check_remove_line だけ（会計前のキープは RPC が消す＝0191 ★5）・★レジの便 5（F-12・相談役 12/22）: 前に bottle_keep_update（removed）を先に送っていた物は外した（0360 の後は 'keep pending' で断られるため）", rb.includes('supabase.rpc("check_remove_line", { p_line_id: lineId })') && !rb.includes('rpc("bottle_keep_update"') && src("supabase/migrations/0191_setup_v5_gaps.sql").includes("bottle_keeps"));
 
 if (fails.length) { console.error(`verify:nox-m3 FAIL ${fails.length}（pass ${pass}）\n` + fails.map((f) => ` - ${f}`).join("\n")); process.exit(1); }
 console.log(`verify:nox-m3 OK ${pass} checks（便 M3＝M-20〜M-30）`);

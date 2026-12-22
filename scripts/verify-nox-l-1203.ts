@@ -40,7 +40,7 @@ check("l(4-7) ★114（裁定588）：在籍を解除する前の確かめに、
 check("l(4-6) 112：確かめと済みの字は「次に読み込んだ時に」戻る（その場で戻るとは言わない・12/4 相談役 3b）", STAFF_RETIRE_CONFIRM("A").includes("開いている画面は、次に読み込んだ時にログインの画面へ戻ります") && !STAFF_RETIRE_CONFIRM("A").includes("開いている画面もログインの画面に戻します") && BAN_REDO_DONE.includes("次に読み込んだ時に"));
 // (6) 12/4 相談役 3d：過去の伝票の窓の脚
 const pcd = src("app/(manage)/register/past-check-detail.tsx"), css = src("app/globals.css");
-check("l(6-1) 過去の伝票の窓の脚＝.nox-actions--stack（幅 480 以下は縦に 1 列・同じ幅・中央・字は折り返さない）", pcd.includes('<div className="nox-actions nox-actions--stack" style={{ marginTop: 12 }} data-past-actions="1">') && css.includes("@media (max-width: 480px) { .nox-actions.nox-actions--stack { flex-direction: column; align-items: stretch; } .nox-actions.nox-actions--stack > * { width: 100%; box-sizing: border-box; text-align: center; white-space: nowrap; } }"));
+check("l(6-1) 過去の伝票の窓の脚＝.nox-actions--stack（幅 480 以下は縦に 1 列・同じ幅・中央・字は折り返さない）", pcd.includes('className="nox-pcd-act"') /* ★レジの便 5: 窓の脚は .nox-pcd-act（中央・600 以下は［領収書を出す］が 1 段・ほかが 1 段・字は折らない・高さ 44） */ && css.includes(".nox-pcd-act { display: flex; flex-wrap: wrap; justify-content: center;") && css.includes("@media (max-width: 480px) { .nox-actions.nox-actions--stack { flex-direction: column; align-items: stretch; } .nox-actions.nox-actions--stack > * { width: 100%; box-sizing: border-box; text-align: center; white-space: nowrap; } }"));
 check("l(1-5) 0273 の注：アクセストークンの期限は本番 1,440 分（≤1 時間の字は無い）", mig.includes("本番の期限は 1,440 分") && !mig.includes("≤1 時間"));
 // (5)
 const kdp = src("app/(manage)/master/kiosk-device-panel.tsx");

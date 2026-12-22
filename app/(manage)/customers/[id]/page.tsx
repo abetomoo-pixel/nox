@@ -3,6 +3,8 @@ import { deniedHrefOf } from "@/lib/nox/nav/denied"; // ★M-169
 import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
 import CustomerDetail from "./customer-detail";
+import { mig0360On } from "@/lib/nox/rules-0175/flag";
+import { keepEditLevelOf } from "@/lib/nox/rules-0175/keeps"; // ★便 5（F-9）
 import { managePageGate } from "@/lib/nox/nav/page-gate";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +26,10 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
     if (canCrm !== true) redirect(deniedHrefOf("customers")) /* ★M-169: レジではなくホームへ・理由を 1 行 */;
   }
   const { data: casts } = await supabase.from("casts").select("id, name, store_id, is_active");
+  const { data: canReg } = role === "staff" && mig0360On() ? await supabase.rpc("auth_staff_can_register") : { data: false }; // ★便 5（F-9）
   return (
     <CustomerDetail
+      keepEdit={keepEditLevelOf({ isManagerUp, canRegister: canReg === true, canCrm: !isManagerUp, on: mig0360On() })}
       customerId={id}
       casts={(casts ?? []) as { id: string; name: string; store_id: string; is_active: boolean }[]}
       canAssign={isManagerUp}

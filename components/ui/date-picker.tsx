@@ -21,7 +21,7 @@ export function dateLabelOf(ymd: string | null | undefined): string {
   return `${y}/${mo}/${d}（${DOW_JA[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]}）`;
 }
 
-export default function DatePicker({ value, onChange, min, max, disabled, ariaLabel, placeholder = "日付を選ぶ", width, closedDows, isDisabled, todayYmd, testId }: {
+export default function DatePicker({ value, onChange, min, max, disabled, ariaLabel, placeholder = "日付を選ぶ", width, closedDows, isDisabled, todayYmd, testId, labelText }: {
   /** "YYYY-MM-DD"・空＝未入力 */
   value: string; onChange: (v: string) => void;
   min?: string | null; max?: string | null;
@@ -33,6 +33,8 @@ export default function DatePicker({ value, onChange, min, max, disabled, ariaLa
   /** 「今日」の印（営業日の今日を渡す） */
   todayYmd?: string | null;
   testId?: string;
+  /** ★便 5: ボタンの字を替える（会計履歴＝「12/21（月）」や期間）。渡さなければ今のまま */
+  labelText?: string;
 }) {
   const [open, setOpen] = useState(false);
   const base = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : (todayYmd ?? jstToday());
@@ -81,7 +83,7 @@ export default function DatePicker({ value, onChange, min, max, disabled, ariaLa
       <button type="button" className="nox-time-btn num" disabled={disabled} aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} data-empty={value ? undefined : "1"}
         onClick={() => { setHost((box.current?.closest(".nox-dark") as HTMLElement | null) ?? document.body); setOpen((o) => !o); if (/^\d{4}-\d{2}-\d{2}$/.test(value)) setYm([Number(value.slice(0, 4)), Number(value.slice(5, 7))]); }}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-        <span>{value ? dateLabelOf(value) : placeholder}</span>
+        <span>{labelText ?? (value ? dateLabelOf(value) : placeholder)}</span>
       </button>
       {open && host && createPortal(
         <span ref={pop} className="nox-time-pop is-fixed" role="dialog" aria-label={`${ariaLabel ?? "日付"}を選ぶ`} data-date-pop="1" style={pos ? { width: 252, left: pos.left, top: pos.top ?? "auto", bottom: pos.bottom ?? "auto" } : { width: 252, visibility: "hidden" }}>

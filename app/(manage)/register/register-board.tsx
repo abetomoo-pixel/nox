@@ -10,7 +10,10 @@ import { opsProfileOf } from "@/lib/nox/store/ops-profile"; // ★0164（便 W5-
 import { groupDueFull, timeStatusOf } from "@/lib/nox/check-calc";
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date"; // ★B3 裁定209: attendance の営業日判定（純関数）
 import { checkCustHeadOf } from "@/lib/nox/register/line-groups"; // ★便 X13-G W-3
-import { isVipSeatOf, seatGroupsOf, seatTabsOf, seatTabRestoreOf, seatTabStorageKeyOf, SEAT_TAB_ALL } from "@/lib/nox/register/seat-tabs"; // ★席種のタブ（Agoora 12/1 19:21・v2 19:26＝見出しの群・VIP の線）
+import { isVipSeatOf, seatGroupsOf, seatTabsOf, seatTabRestoreOf, seatTabStorageKeyOf, SEAT_TAB_ALL } from "@/lib/nox/register/seat-tabs";
+import { REG_FLOOR_HINT, regTabsOf, type RegTab } from "@/lib/nox/register/history"; // ★レジの便 5
+import { keepEditLevelOf } from "@/lib/nox/rules-0175/keeps"; // ★便 5（F-9）
+// ★席種のタブ（Agoora 12/1 19:21・v2 19:26＝見出しの群・VIP の線）
 import SeatKindTag from "@/components/nox/seat-kind-tag"; // ★v2（Agoora 12/1 19:26）: 席種の札（床・席を選ぶ窓・伝票の上の帯で使い回す）
 import { bizClockOf, openEstimateOf, taxMarkOf, type EstimateRule, type EstimateStore } from "@/lib/nox/register/open-estimate"; // ★便 X13-G W-14／W-15
 import { dueBreakdownOf } from "@/lib/nox/check-calc"; // ★便 X13-G W-15: 合計の内訳（表示だけ）
@@ -80,7 +83,7 @@ import { errJa } from "@/lib/nox/errors";
 import { useLiveReload } from "@/lib/nox/ui/use-live-reload"; // ★329（12/8）: 卓の一覧の読み直し
 import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478）: 定休日の開卓＝臨時営業の問い
 import { mig0210On } from "@/lib/nox/rules-0175/flag";
-import { mig0359On } from "@/lib/nox/rules-0175/flag"; // ★便 E（0359・取消の理由）
+import { mig0359On, mig0360On } from "@/lib/nox/rules-0175/flag"; // ★便 E（0359・取消の理由）
 import { VOID_PAID_NOTE, VOID_REASON_CHIPS, type VoidReasonChip, voidCanSubmitOf, voidReasonLabelOf, voidReasonTextOf } from "@/lib/nox/register/void-reason"; // ★便 E（相談役 12/21 夜の 13 の 1・夜の 14）
 import { mig0279On, mig0281On, mig0282On, mig0283On, mig0284On, mig0285On, mig0286On, mig0287On } from "@/lib/nox/rules-0175/flag"; // ★束 E（裁定583・0281）・★0282（32／145／149）・★束 E-2（0283〜0285）
 import { STARTED_AT_FIX_LABEL, STARTED_AT_PREPAY_NOTE, STARTED_AT_FIX_TITLE, JOIN_ASK_TITLE, JOIN_ASK_ADD, JOIN_ASK_ONLY, LINE_QTY_LABEL, OVERSTAY_STAYED, OVERSTAY_LEFT, LEAVE_COPIED_JA, startedAtFixOf, extBlocksOf, leaveTimeOf, leaveClampNoteOf, leaveFutureNoteOf, leaveFutureExtOf, overstayDueOf, overstayBannerOf, overstayWhoOf, CLOSE_BLOCK_OVERSTAY_JA, extLineOfV2, EXT_V2_REMOVE_JA, joinAskOf, lineQtyFixableOf, removeBlockedByCopyOf, e2ErrJa, type LeaveRow } from "@/lib/nox/register/e2-time"; // ★束 E-2（裁定583 追記 1〜3・12/8 の人数の決め・頼み 2-b〜2-d・17:45 の件）
@@ -417,11 +420,11 @@ export default function RegisterBoard({
   // ★0231（相談役 11/27 12:10）: キャスト本人（段階を問わず）には「キャストに付ける」（drink_claim_submit_proxy）と申告の「取消」（drink_claim_void）を出さない＝関数にキャストの枝が無い・キャストの申告はマイページ
   const castSelf = castLevel !== null;
   // タブ（canonical の register セグメント。顧客・ボトルタブは顧客 UI 実装時に追加）
-  const [tab, setTab] = useState<"tables" | "reserve">("tables");
+  const [tab, setTab] = useState<RegTab>("floor"); // ★便 5: レジの頭の切り替え
   // ★見やすさ 1 の後半（10:02 の C）: 題の横の［予約 N］＝今日の営業日の予約（予約・承認待ち）の数（読み 1 本・head の数だけ）。?tab=reserve（ホームの予約のリンク・端末のナビ）で予約を開く（前は読まれずに卓席が開いていた）
   const [rsvToday, setRsvToday] = useState<number | null>(null);
   useEffect(() => {
-    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "reserve") setTab("reserve");
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "reserve" && showReserve) setTab("reserve");
   }, []);
   const [openMap, setOpenMap] = useState<Record<string, string>>({});
   // 段R2: 伝票詳細の3タブ（注文／指名・席／会計）＝現行カード縦積みの収容先を切り替えるだけ。
@@ -1095,7 +1098,7 @@ export default function RegisterBoard({
   useEffect(() => {
     const h = (e: Event) => {
       if ((e as CustomEvent).detail !== "/register") return;
-      setTab("tables");
+      setTab("floor");
       void closeDetail();
     };
     window.addEventListener("nox:nav-reclick", h);
@@ -1708,8 +1711,7 @@ export default function RegisterBoard({
     if (!(await tb.flush())) return; // money 系: 保留を先に確定（失敗＝中止）
     setMsg(null);
     const target = lines.find((l) => l.id === lineId); // 削除後は lines から消えるので先に控える
-    { const { data: pk } = await supabase.from("bottle_keeps").select("id, remaining_pct, expires_on, shelf_no, note, bottle_name, tag_label").eq("check_line_id", lineId).eq("status", "pending"); // ★便 M3 M-30: 行を消す前に pending のキープを取り消す（bottle_keep_update → removed・RPC 側＝0191 ★5 が削除）
-      for (const k of (pk ?? []) as { id: string; remaining_pct: number | null; expires_on: string | null; shelf_no: string | null; note: string | null; bottle_name: string | null; tag_label: string | null }[]) await supabase.rpc("bottle_keep_update", { p_id: k.id, p_remaining_pct: k.remaining_pct, p_expires_on: k.expires_on, p_shelf_no: k.shelf_no, p_status: "removed", p_note: k.note, p_bottle_name: k.bottle_name, p_tag_label: k.tag_label }).then(() => undefined, () => undefined); }
+    // ★便 5（F-12）: 会計前のキープを先に removed にする送りは外した（0360 の後は 'keep pending' で断られる）。会計前の行は check_remove_line が消す（0191 ★5）
     const { error } = await supabase.rpc("check_remove_line", { p_line_id: lineId });
     if (error) {
       setMsg({ to: MSG_DETAIL, text: (mig0281On() ? leaveRemoveErrJa(error.message ?? "") : null) ?? rpcErrJaCommon(error.message), kind: "bad" }); // ★束 E（裁定583・0281）（E-Q5）・★0281（裁定596）: 途中でお帰りの方の会計へ写した分がある行の断り 2 つ（'group paid'・'time line'）
@@ -2094,6 +2096,15 @@ export default function RegisterBoard({
     setSplit({ open: false, rows: [], busy: false });
   }
 
+  // ★便 5（A-7）: 頭の切り替え＝開いた伝票は残したまま。押したばかりの注文を先に送り終える（送れなかったら切り替えない＝伝票に断りの字が出る）
+  async function goTab(k: RegTab) {
+    if (k === tab) return;
+    if (check && tab === "floor" && !(await tb.flush())) return;
+    if (tab === "reserve") setReservePrefillSeat(null);
+    setTab(k);
+    if (k === "floor") void loadOpenMap(); // 前の［‹ 卓席へ戻る］と同じ読み直し
+  }
+
   // 段B: 伝票詳細シート（≤900）の背景タップで閉じる＝保留を確定してから閉じる（失敗＝中止・シート維持）
   async function closeDetail() {
     if (!(await tb.flush())) return;
@@ -2308,6 +2319,7 @@ export default function RegisterBoard({
   // ★席種のタブ（Agoora 12/1 19:21）: タブ（席種が 1 つの店は []）・今のタブ（無い席種は「すべて」）・床に並べる席（並びは今のまま）
   const seatTabs = seatTabsOf(seats, openMap);
   const seatTabNow = seatTabRestoreOf(seatTab, seatTabs);
+  const regTabs = regTabsOf({ showReserve, showHistory: castLevel === null, showKeep: !orderOnly }); // ★便 5（A-9）: キャストに会計履歴は出さない・注文までのキャストにボトルキープは出さない
   const seatGroups = seatGroupsOf(seats, seatTabNow, seatTabs); // ★v2: 「すべて」は席種ごとの見出しの群・席種のタブとタブの無い店は見出し無しの 1 群
 
   return (
@@ -2315,29 +2327,18 @@ export default function RegisterBoard({
     <div className="nox-printpage nox-mv1">
       {/* ★見やすさ 1（相談役 12/18 04:15 の 1・見-5）: レジの題「レジ・卓席管理」（予約のタブの時も同じ題）。横にヘルプのボタン（便 11 の形・前は卓の段の右の末に置いていた物を題の横へ） */}
       <div className="nox-pagehead" data-register-title="1"><div><div className="nox-pagehead-titlerow" data-title-long="1"><h1>レジ・卓席管理</h1><span data-help-floor="1"><HelpScreenBtn /></span></div></div></div>
-      {/* ★見やすさ 2 の O（相談役 12/18 13:32）: 2 行目＝席種のタブ（左）と［予約 N］／［‹ 卓席へ戻る］（右の端）。席種のタブは前は卓の段の中（中央）にあった＝頭の 2 行目へ上げた（押した時の動きは同じ） */}
-      {((tab !== "reserve" && seatTabs.length > 0) || showReserve) && (
-        <div className="nox-headrow2" data-head-row2="1">
-          {tab !== "reserve" && seatTabs.length > 0 && (
-            <div className="nox-seg nox-seattabs" role="tablist" aria-label="席種" data-seat-tabs="1"
-              style={{ width: "fit-content", maxWidth: "100%", margin: 0, overflowX: "auto", overflowY: "hidden" }}>
-              {seatTabs.map((tb) => (
-                <button key={tb.key} type="button" role="tab" aria-selected={seatTabNow === tb.key} data-seat-tab={tb.key}
-                  className={seatTabNow === tb.key ? "on" : undefined}
-                  onClick={() => pickSeatTab(tb.key)}>{/* ★12/2（相談役 17:03）: 字と余白は globals.css の .nox-seattabs（幅 480 以下は詰める） */}
-                  {tb.label} <span className="num">{tb.used} / {tb.total}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <span className="nox-headrow2-r">{showReserve && (tab === "reserve" ? (
-        <button type="button" className="nox-rsvbtn" data-rsv-back="1" onClick={() => { setTab("tables"); setReservePrefillSeat(null); void loadOpenMap(); }}>‹ 卓席へ戻る</button>
-      ) : (
-        <button type="button" className="nox-rsvbtn" data-rsv-btn={rsvToday ?? 0} onClick={() => setTab("reserve")}>予約{rsvToday ? <span className="num"> {rsvToday}</span> : null}</button>
-      ))}</span>
+      {/* ★レジの便 5（相談役 12/22・見本 v11 の A-1）: 2 行目＝切り替え［フロア N / M｜予約 N｜会計履歴｜ボトルキープ］。席種の絞り込みはフロアの箱の右上へ。役ごとに出す物は今の柵のまま（regTabsOf） */}
+      {regTabs.length > 0 && (
+        <div className="nox-regtabs" role="tablist" aria-label="レジの画面" data-head-row2="1" style={{ "--n": regTabs.length } as React.CSSProperties}>
+          {regTabs.map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : undefined} data-reg-tab={k} data-rsv-btn={k === "reserve" ? rsvToday ?? 0 : undefined} onClick={() => void goTab(k)}>
+              {k === "floor" ? <>フロア <span className="num">{seats.filter((x) => !!openMap[x.id]).length} / {seats.length}</span></>
+                : k === "reserve" ? <>予約{rsvToday ? <span className="num"> {rsvToday}</span> : null}</>
+                : k === "history" ? "会計履歴" : "ボトルキープ"}
+            </button>
+          ))}
         </div>
       )}
-      {/* ★見やすさ 1 の後半（相談役 12/18 10:02 の C・10:05 の Agoora の決め）: 大きいタブ「卓席・会計｜予約」をやめ、題の横の小さい［予約］（今日の予約が N 件なら「予約 N」）。予約の中では［‹ 卓席へ戻る］（前のタブの「卓席・会計」と同じ動き＝openMap を読み直す）。出す役は今のタブと同じ showReserve */}
 
       {tab === "reserve" && showReserve ? (
         <ReservationPanel
@@ -3661,7 +3662,15 @@ export default function RegisterBoard({
           適格請求書事項（登録番号・内税10%＝ePOS 既在項目と同型）・公開 URL の QR。 */}
       {/* ★便 GV-C C-13: 印字実体は共用部品（/receipts の行ごとの印刷と同じ） */}
       {closeInfo && rcptIssued.length > 0 && <ReceiptPrintSheet items={rcptIssued} storeName={storeName} invoiceRegNo={regNoForCheckOf(invoiceRegNo, invoiceRegOn, closeBizDay)} />}{/* ★119（決めの問い 119-1＝はい）: 会計の営業日が店のインボイス登録日より前なら番号を出さない（receipt_issue と同じ判定） */}
-      {check ? (
+      {tab === "history" && castLevel === null ? (
+        /* ★便 5（A-6）: 前はフロアの下にあった箱。領収書の窓（closeInfo）はこの外＝ここから押しても出る（A-8） */
+        <ClosedChecksPanel storeId={storeId} seats={seats} casts={casts} isManagerUp={isManagerUp} refreshKey={closeInfo ? 1 : 0} /* ★過去の伝票: キャストで絞る・指名の名前（casts は今の読みのまま＝在籍中の人だけ） */
+          onReceipt={(id, total, day) => void reopenReceipt(id, total, day)}
+          onVoided={() => void loadOpenMap()} />
+      ) : tab === "keep" && !orderOnly ? (
+        /* A2（裁定8）: ボトルキープ。★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない＝出さない */
+        <BottleKeepPanel storeId={storeId} products={products} limited={!keepsAll} edit={keepEditLevelOf({ isManagerUp, canRegister: castLevel === null, canCrm: keepsAll, on: mig0360On() })} />
+      ) : check ? (
       /* ── 伝票ビュー（全面）── */
       <div className="nox-checkview">
         {/* backbar（sticky）＝「← フロア」は既存 closeDetail の再利用（新規ロジックなし）＋卓名・滞在・合計 */}
@@ -5112,12 +5121,23 @@ export default function RegisterBoard({
       {/* nox-regfloor＝2カラム時に1列目を受け持つマーカー。旧 flex 時代の flex/minWidth 指定は
           grid では死んでいる（幅は列が決める）ので撤去＝段0R その5「幅は親が決める」と同型。 */}
       <section className="nox-cardtop nox-regfloor" style={card}>
-        <h2 style={{ ...t.cardTitle, display: "flex", alignItems: "center", gap: 8, color: "var(--v2-text)" }} data-floor-head="1">{/* ★便 E（相談役 12/21 夜の 13 の 2）: 1 行目は店ぜんぶ＝「全体 使用中 3 / 6 卓」・金の「卓」の字は外した */}
+        <div className="nox-floorhead">{/* ★便 5（A-3・A-4）: 左＝全体 使用中 N / M 卓・右＝丸い札の絞り込み（働きと選びを覚えるのは前の席種のタブのまま） */}
+        <h2 style={{ ...t.cardTitle, display: "flex", alignItems: "center", gap: 8, margin: 0, color: "var(--v2-text)" }} data-floor-head="1">{/* ★便 E（相談役 12/21 夜の 13 の 2）: 1 行目は店ぜんぶ＝「全体 使用中 3 / 6 卓」・金の「卓」の字は外した */}
           {FLOOR_ALL_LABEL}
           <span style={{ fontSize: 16, fontWeight: 700, color: "var(--v2-muted)" }}>
             使用中 <span className="num" data-floor-used="1" style={{ color: "var(--v2-text)", fontSize: 22, fontWeight: 900 }}>{seats.filter((x) => !!openMap[x.id]).length}</span> / {seats.length} 卓{/* ★見やすさ 1: 数は 22px の白い太字。数えるのは今の店の卓だけ（前は Object.keys(openMap)＝オーナーが 2 号店を見ると他店の開いた伝票も数えた・12/18 の写しで 6 / 6 と出た） */}
           </span>
         </h2>
+        {seatTabs.length > 0 && (
+          <div className="nox-seatpills" role="tablist" aria-label="席種" data-seat-tabs="1">
+            {seatTabs.map((tb) => (
+              <button key={tb.key} type="button" role="tab" aria-selected={seatTabNow === tb.key} data-seat-tab={tb.key} className={seatTabNow === tb.key ? "on" : undefined} onClick={() => pickSeatTab(tb.key)}>
+                {tb.label} <span className="num">{tb.used} / {tb.total}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        </div>
         {mig0210On() && (() => { // ★0210（起票140）: 時間の卓（時間で終わりの初回の卓で時間を過ぎた卓）＝押すとその卓
           const od = overdueTablesOf(seats.filter((s) => openStarted[s.id] && openTime[s.id]).map((s) => ({ seat: s, firstVisit: openTime[s.id].firstVisit, timeEnd: openTime[s.id].timeEnd, startedAtMs: new Date(openStarted[s.id]).getTime(), setMin: openTime[s.id].setMin })), nowMs);
           return od.length > 0 ? (
@@ -5222,15 +5242,7 @@ export default function RegisterBoard({
           <Message kind={msg.kind === "ok" ? "success" : "error"} style={{ margin: "10px 0 0" }}>{msg.text}</Message>
         )}{/* ★裁定281（便 AB） */}
       </section>
-      <p style={{ fontSize: 14, color: "var(--sub)", padding: 16 }}>卓を選択してください。</p>
-      {/* ★裁定514-2（#63／#39）: 今日の営業日の会計済みの伝票＝領収書を後から出す（窓を開き直す）・取消（店長以上・関数は今のまま・★裁定526＝締めた日も画面では止めず文で知らせる・★裁定527＝領収書を先に取り消してから伝票）。キャスト本人のレジには出さない */}
-      {castLevel === null && (
-        <ClosedChecksPanel storeId={storeId} seats={seats} casts={casts} isManagerUp={isManagerUp} /* ★過去の伝票: キャストで絞る・指名の名前（casts は今の読みのまま＝在籍中の人だけ） */
-          onReceipt={(id, total, day) => void reopenReceipt(id, total, day)}
-          onVoided={(text) => { setMsg({ to: MSG_FLOOR, text, kind: "ok" }); void loadOpenMap(); }} />
-      )}
-      {/* A2（裁定8）: ボトルキープ登録＝checkout フロー内（NOX8 裁定）。会計タブ末尾の全幅カード */}
-      {!orderOnly && <BottleKeepPanel storeId={storeId} products={products} limited={!keepsAll} cutoffHm={cutoffHm} /* ★12/01: 開けた日は店の営業日 */ />}{/* ★0231（相談役 11/27 12:10）: 段階 1 はキープを登録しない */}
+      <p className="nox-reghint" data-reg-hint="1">{REG_FLOOR_HINT}</p>
       </>
       )}
     </div>
