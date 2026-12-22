@@ -18,6 +18,7 @@ import ReservationDecide from "@/components/nox/reservation-decide"; // ★M-117
 import { SUPPORT_GRANT_PATH } from "@/lib/nox/support/grant-entry"; // ★0207
 import { supportAskErrJa, supportAskLineOf } from "@/lib/nox/support/support-ask"; // ★0207
 import { INQUIRY_PATH, inquiryReplyLineOf } from "@/lib/nox/inquiry/labels"; // ★0212
+import { NORM_FORECAST_LABEL } from "@/lib/nox/payroll/norm-forecast-label"; // ★便 4 の 5-5: ホームは今の月だけ＝いつも「見込み」
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 
 export const PENDING_CARD_ID = "pending-card";
@@ -151,7 +152,7 @@ export default function PendingCard({ storeId, role, registerLinkShown = true }:
           ))}
           {data.proposals.map((p) => (
             <li key={p.castId} className="nox-pending-row" data-pending-proposal={p.castId}>
-              <span className="nox-pending-l1"><span className="nox-stpill" style={{ marginRight: 6 }}>ノルマ未達の提案</span>{p.castName}</span>
+              <span className="nox-pending-l1"><span className="nox-stpill" style={{ marginRight: 6 }}>{NORM_FORECAST_LABEL}</span>{p.castName}</span>
               <span className="nox-pending-l2"><span className="num">¥{p.amount.toLocaleString("en-US")}</span><Link href={`/payroll?store=${storeId}#attention`} className="nox-link" style={{ fontSize: 12 }}>給与の要対応へ ›</Link></span>
             </li>
           ))}

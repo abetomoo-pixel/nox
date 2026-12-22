@@ -34,6 +34,7 @@ import { headCastRowsOf, headCastPartsOf, headCastMaxUnitsOf } from "@/lib/nox/r
 import CastPicker, { pickerDefaultChipOf, nomKindBadgesOf } from "@/components/nox/cast-picker"; // ★裁定384（GV-B W-14）: 既定チップ
 import Picker from "@/components/nox/picker"; // ★裁定272-2 追補（紹介料の紹介者＝裁定259 の picker）
 import { useTapBatch } from "@/lib/nox/ui/use-tap-batch";
+import { dueUnpaidOf } from "@/lib/nox/register/due-tone"; // ★便 4 の 4: 支払いがない伝票の額は赤
 import { groupProducts } from "@/lib/nox/ui/product-groups";
 import * as t from "@/lib/nox/ui/theme";
 import { defaultWeights, redistribute, renormalizeKeepZeros, weightsAfterRemovalOf, removeShareConfirmTextOf, NOM_X_CLOSED_REASON, NOM_X_DAY_CLOSED_REASON, weightKindsOf, dohanShareOf } from "@/lib/nox/nom-shares"; // ★裁定462（M-121）★b1（12/9・決め D3）: weightKindsOf＝既定分配でフリー＋同伴の人を本指名の側で数える（等分の店は今のまま）
@@ -439,6 +440,7 @@ export default function RegisterBoard({
   const [refMemo, setRefMemo] = useState("");
   // 段R2: 席タイルの会計金額・着卓キャスト・低在庫（いずれも既存テーブルの読取＝presentation）
   const [openTotal, setOpenTotal] = useState<Record<string, number>>({});
+  const [openPaidKnown, setOpenPaidKnown] = useState(false); // ★便 4 の 4: openPaid を読めたか（読めない時は額を赤にしない）
   const [openPaid, setOpenPaid] = useState<Record<string, number>>({}); // ★見やすさ 1（4・一部入金）: checkId → 入金の和（読めない時は空＝今の合計のまま）
   const [openNoms, setOpenNoms] = useState<Record<string, string[]>>({});
   const [openCusts, setOpenCusts] = useState<Record<string, string[]>>({}); // ★便 S（S-5）: checkId → お客様名[]（position 順・卓タイルの 1 行）
@@ -941,12 +943,13 @@ export default function RegisterBoard({
       }
     }
     // ★見やすさ 1（4・一部入金）: 開いた伝票の入金の和（payments の RLS は伝票の詳細の読みと同じ役・読めない時は札を出さない）
-    const pd: Record<string, number> = {};
+    const pd: Record<string, number> = {}; let pdKnown = true; // ★便 4 の 4: 入金を読めた時だけ、支払いがない伝票の額を赤にする
     if (openIds.length > 0) {
       const { data: pays2, error: payErr2 } = await supabase.from("payments").select("check_id, amount").in("check_id", openIds);
+      pdKnown = !payErr2;
       if (!payErr2) for (const p of (pays2 ?? []) as { check_id: string; amount: number }[]) pd[p.check_id] = (pd[p.check_id] ?? 0) + (p.amount ?? 0);
     }
-    setOpenPaid(pd);
+    setOpenPaid(pd); setOpenPaidKnown(pdKnown);
     setOpenTotal(tt); setOpenNoms({ ...(kioskNoms ?? {}), ...nm }); // ★便 E: 端末は kiosk_register_state の指名を下敷きに（本店の RLS の行があればそちら）
     // ★便 S（S-5）: 卓タイルのお客様＝open 伝票の check_customers（RLS owner／manager／register の staff・cast 0 行）＋customers.name の埋め込み（1 クエリ・N+1 なし）。
     //   名前が読めない行（customers の RLS で null）は飛ばす＝出さない
@@ -2204,6 +2207,7 @@ export default function RegisterBoard({
   const sumDue = groupInfo.reduce((a, gi) => a + gi.due, 0);
   // ★見やすさ 1（4・一部入金・Agoora OK 案 a）: 頭・会計のタブ・注文のタブで出す「入金済み」と「残り」＝groupInfo と同じ値（計算は変えない・出す所を足すだけ）
   const headPaid = groupInfo.reduce((a, gi) => a + gi.paid, 0);
+  const headUnpaid = check?.status === "open" && dueUnpaidOf(sumDue, headPaid, !payRefreshing); // ★便 4 の 4: 支払いがない＝伝票の頭の「合計」と明細の下の「合計（税込）」を赤（入金を読み直している間は今のまま）
   const headRem = groupInfo.reduce((a, gi) => a + Math.max(0, gi.remaining), 0);
   // 割引申請フォームの上限＝選択 group の割引前小計（既存 discount を除いた bx）
   const apGroupBx = groupInfo.find((gi) => gi.g === apGroup)?.bx ?? 0;
@@ -2501,7 +2505,7 @@ export default function RegisterBoard({
                     {spDows.map((d) => <button key={d} type="button" style={{ ...t.btnGhost, minWidth: 56 }} disabled={openBusy} onClick={() => void confirmSpecialOpen(d)} data-special-open-dow={d}>{DOW_JA[d]}曜</button>)}
                   </div>
                   {spDows.length === 0 && <div style={{ color: "var(--sub)" }}>営業する曜日がありません（マスタ › 営業時間・定休日 を確かめてください）</div>}
-                  <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer", color: "var(--sub)", marginTop: 8 }} disabled={openBusy} onClick={() => setSpAsk({ ...spAsk, step: "ask" })}>もどる</button>
+                  <button type="button" style={{ ...t.btnCancel44, display: "block", margin: "12px auto 0" }} disabled={openBusy} onClick={() => setSpAsk({ ...spAsk, step: "ask" })}>もどる</button>
                 </>
               )}
             </div>
@@ -2512,7 +2516,7 @@ export default function RegisterBoard({
           )}
           <div className="nox-actions" style={{ display: "flex", gap: 18, justifyContent: "center", alignItems: "center", marginTop: 12 }}>
             {/* ★見やすさ 1 の後半（10:05 の決め）: 開卓の窓の「予約を入れる」は外した（予約は題の横の［予約］から） */}
-            <button type="button" className="nox-link" style={{ background: "none", border: 0, fontSize: 14, cursor: "pointer", color: "var(--sub)" }} disabled={openBusy}
+            <button type="button" style={t.btnCancel44} disabled={openBusy}
               onClick={() => setOpenSeatTarget(null)} data-open-cancel="1">やめる</button>
           </div>
           </div>
@@ -3689,7 +3693,7 @@ export default function RegisterBoard({
           {openedBy && <span style={{ fontSize: 14, color: "var(--sub)" }} data-opened-by="1">開卓: {openedBy.name}{openedBy.role === "cast" ? "（キャスト）" : ""}</span>}
           {headPaid > 0 && !payRefreshing
             ? <span className="total num rest" data-head-rest={headRem}><small>残り</small>{yen(headRem)}<em className="sub">合計 {yen(sumDue)}・入金済み {yen(headPaid)}</em></span>
-            : <span className="total num"><small>合計</small>{yen(check.total)}</span>}{/* ★見やすさ 1（4）: 入金がある伝票は「残り」を特大（赤）・下に合計と入金済み（先払いの時も「残り」＝見-12）。入金 0 は今のまま合計 */}
+            : <span className={`total num${headUnpaid ? " unpaid" : ""}`} data-head-total="1"><small>合計</small>{yen(check.total)}</span>}{/* ★見やすさ 1（4）: 入金がある伝票は「残り」を特大（赤）・下に合計と入金済み（先払いの時も「残り」＝見-12）。入金 0 は今のまま合計 */}
         </div>
         {/* 段R2: 3タブ（planA .dtabs）。★キー・ラベル・切替ハンドラは不変＝収容先だけを変えた。
             ★裁定360（GV-8・便 GV-A）: 3 分割セグメント（等幅・高さ 1.5 倍・アイコン・選択中 金塗り・会計は右端で主ボタン色）＝伝票上部に sticky（裁定367 の器） */}
@@ -4862,10 +4866,10 @@ export default function RegisterBoard({
                     </td>
                     {/* E8-1b F1: person 制の時間行は「×N名」（qty=units=人数の意味を明示） */}
                     <td className="up" style={{ ...t.num, padding: 6, textAlign: "right", color: "var(--sub)" }}>
-                      {isDisc ? "" : `${yen(l.unit_price_snapshot)} × ${grp.qty}${l.kind === "time" && check?.time_per === "person" ? "名" : ""}`}
+                      {isDisc ? "" : <span className="nox-nb">{`${yen(l.unit_price_snapshot)} × ${grp.qty}${l.kind === "time" && check?.time_per === "person" ? "名" : ""}`}</span>}{/* ★便 4 の 4-2: 単価と数は 1 つの塊（途中で折らない） */}
                     </td>
                     <td className="am" style={{ ...t.num, padding: 6, textAlign: "right", color: isDisc ? "var(--bad)" : "var(--ink)" }}>
-                      {isDisc ? `−${yen(grp.total)}` : yen(grp.total)}{taxMk && <small className="nox-taxmark">{exclTax ? "税抜" : "税込"}</small>}{/* ★便 X13-G W-15 */}
+                      <span className="nox-nb">{isDisc ? `−${yen(grp.total)}` : yen(grp.total)}{taxMk && <small className="nox-taxmark">{exclTax ? "税抜" : "税込"}</small>}</span>{/* ★便 X13-G W-15 */}
                     </td>
                     {/* キャストドリンク列＝除外指定の行だけに出す（非除外は空セル＝既存行の見え方は不変） */}
                     <td className="cd" style={{ padding: 6 }}>
@@ -4965,7 +4969,7 @@ export default function RegisterBoard({
                 {exclTax && <div className="nox-sumrow" data-sum-tax="1"><span>消費税（外税 10%）</span><span className="num">{yen(sumBd.tax)}</span></div>}
                 {sumBd.rounding !== 0 && <div className="nox-sumrow"><span>端数調整</span><span className="num">{sumBd.rounding > 0 ? "" : "−"}{yen(Math.abs(sumBd.rounding))}</span></div>}
                 {sumBd.allIn > 0 && <div className="nox-sumrow" data-sum-allin="1"><span>料金（税・サービス料込）</span><span className="num">{yen(sumBd.allIn)}</span></div> /* ★0210 v2: 込みの額（サ料・税・丸めを足さない）＝DB check_group_due と同じ段 */}
-                <div className="nox-sumrow total" data-sum-total="1"><span>合計（税込）</span><span className="num">{yen(sumDue)}</span></div>
+                <div className={`nox-sumrow total${headUnpaid ? " unpaid" : ""}`} data-sum-total="1"><span>合計（税込）</span><span className="num">{yen(sumDue)}</span></div>
                 {headPaid > 0 && (<>{/* ★見やすさ 1（4）: 入金がある時は「入金済み −¥」と「残り ¥」（赤・合計と同じ大きさ） */}
                   <div className="nox-sumrow paid" data-sum-paid={headPaid}><span>入金済み</span><span className="num">−{yen(headPaid)}</span></div>
                   <div className="nox-sumrow total rest" data-sum-rest={headRem}><span>残り</span><span className="num">{yen(headRem)}</span></div>
@@ -5159,7 +5163,7 @@ export default function RegisterBoard({
                     const total = openTotal[cid] ?? 0; const paid = openPaid[cid] ?? 0;
                     if (paid > 0 && total - paid <= 0) return <div className="amtbox"><div className="amt num">{yen(total)}</div><span className="okpill" data-seat-paid="all">入金済み</span></div>;
                     if (paid > 0) return <div className="amtbox"><div className="amt rest num" data-seat-rest="1">残り {yen(Math.max(0, total - paid))}</div><div className="paidnote num">入金済み {yen(paid)}</div></div>;
-                    return <div className="amtbox"><div className="amt num">{yen(total)}</div></div>;
+                    return <div className="amtbox"><div className={`amt num${dueUnpaidOf(total, paid, openPaidKnown) ? " unpaid" : ""}`} data-seat-total="1">{yen(total)}</div></div>;{/* ★便 4 の 4: 支払いがない＝赤 */}
                   })()}
                 </div>
                 {/* ★便 S（S-5）: 伝票の最初のお客様を 1 行（長い名前は省略記号・未登録は出さない） */}

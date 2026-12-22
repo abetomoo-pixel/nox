@@ -59,7 +59,7 @@ import Picker from "@/components/nox/picker"; // ★裁定306-13: 待遇プラ�
 import { isSystemOn } from "@/lib/nox/store-systems";
 import { firstInLastOut, isTodayWorking, todayStateOf, type TodayState } from "@/lib/nox/shift/today-row"; // ★裁定353（便 N1014 A-2）: 今日の状態＝今日タブと同じ純関数
 import { bizDateOf } from "@/lib/nox/biz-date";
-import { NORM_STATUS_LABEL, castNormStatusOf, currentWageOf, monthElapsedOf, normRateOf, wageTiersOf, type CurrentWage, type NormStatus } from "@/lib/nox/cast/current-wage"; // ★裁定374（GV-B W-4）: 今期の時給（プレビューと同じ純関数）・達成状況
+import { NORM_STATUS_COLOR, NORM_STATUS_LABEL, castNormStatusOf, currentWageOf, monthElapsedOf, normAxisOnPaceOf, normPacePctOf, normRateOf, wageTiersOf, type CurrentWage, type NormStatus } from "@/lib/nox/cast/current-wage"; // ★裁定374（GV-B W-4）: 今期の時給（プレビューと同じ純関数）・達成状況
 import { SALES_SUBTOTAL_AXIS_LABEL, salesRpcOfSettings } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 達成状況の売上＝給与の判定と同じ売上（小計の店は小計）
 import { mig0201qOn } from "@/lib/nox/rules-0175/flag"; // ★287: 売上の基準（0201q の鍵）
 import { sumCastSales, type CastSalesRow } from "@/lib/nox/payroll/cast-sales"; // ★裁定374: 実績＝/mine と同じ合算（get_cast_sales 月レンジ）
@@ -846,6 +846,8 @@ export default function CastsBoard({
     const act = salesByCast.get(c.id) ?? { hon: 0, jonai: 0, dohan: 0, sales: 0 };
     return cardAxesOf({ days: axes.days ? daysT.value.days : null, ...resolved.quota }, { days: w4.inDays[c.id] ?? 0, hon: act.hon, jonai: act.jonai, dohan: act.dohan, sales: act.sales });
   };
+  const normPace = normPacePctOf(monthElapsedOf(calToday)); // ★便 4 の 5-3: 今日の目安（%）
+  const normBarOf = (a: CardAxis): string => (normAxisOnPaceOf(a, monthElapsedOf(calToday)) ? "var(--ok)" : "var(--bad)"); // ★便 4 の 5-3: 目安以上＝緑・目安より下＝赤
   const normStatusOf = (c: CastLogin): NormStatus => castNormStatusOf(normAxesOfCast(c), monthElapsedOf(calToday));
   const wageTiers = wageTiersOf(loginCasts.filter((c) => c.is_active).map((c) => wageOf(c)?.hourly ?? 0));
   const planNames = [...new Set(loginCasts.filter((c) => c.is_active).map((c) => { const a = castPlanOf[c.id]; return a ? plansById[a.planId]?.name ?? "" : ""; }).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
@@ -962,7 +964,7 @@ export default function CastsBoard({
             </span>
           )}
           <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
-            {([["", "ノルマ: 全員"], ["done", "達成"], ["progress", "進行中"], ["behind", "未達"]] as const).map(([k, l]) => <button key={k || "all"} type="button" className={`nox-chip${normFilter === k ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(normFilter === k ? CHIP_ON : {}) }} onClick={() => setNormFilter(k)}>{l}</button>)}
+            {([["", "ノルマ: 全員"], ["done", "達成"], ["progress", NORM_STATUS_LABEL.progress], ["behind", NORM_STATUS_LABEL.behind]] as const).map(([k, l]) => <button key={k || "all"} type="button" className={`nox-chip${normFilter === k ? " on" : ""}`} style={{ ...btnGhost, ...t.btnSm, ...(normFilter === k ? CHIP_ON : {}) }} onClick={() => setNormFilter(k)}>{l}</button>)}
           </span>
           {wageTiers.length > 1 && (
             <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
@@ -1107,7 +1109,7 @@ export default function CastsBoard({
         <div className="nox-cardgrid">
           {shownCasts.length === 0 && (
             <p style={{ ...t.sub, margin: 0 }}>
-              {filter === "trial" ? "体入中のキャストはいません。" : filter === "active" ? "在籍キャストがいません。" : filter === "today" ? "今日の出勤（確定シフト・出勤中・退勤）はいません。" : "退店済みのキャストはいません。"}
+              {loginCasts.some((c) => (filter === "trial" ? isTrialCast(c) : filter === "today" ? c.is_active && isTodayWorking(todayStateOfCast(c.id)) : c.is_active === (filter === "active"))) ? "この条件に合うキャストはいません" /* ★便 4 の 5-3-6: 絞り込みで 0 人の時 */ : filter === "trial" ? "体入中のキャストはいません。" : filter === "active" ? "在籍キャストがいません。" : filter === "today" ? "今日の出勤（確定シフト・出勤中・退勤）はいません。" : "退店済みのキャストはいません。"}
             </p>
           )}
           {pageCasts.shown.map((c) => (
@@ -1146,11 +1148,11 @@ export default function CastsBoard({
               </div>
               {(() => { const axes = normAxesOfCast(c); return axes.length > 0 ? (/* ★裁定374: ノルマ達成状況＝採用軸ごとの 実績／目標＋進捗バー（/mine と同値） */
                 <div className="nox-w4norm" data-w4-norm={normStatusOf(c)} style={{ marginTop: 8, display: "grid", gap: 4 }}>
-                  <div style={{ fontSize: 14, color: "var(--sub)" }}>ノルマ <b style={{ color: normStatusOf(c) === "done" ? "var(--ok)" : normStatusOf(c) === "behind" ? "var(--bad)" : "var(--champ)" }}>{NORM_STATUS_LABEL[normStatusOf(c)]}</b></div>
+                  <div style={{ fontSize: 14, color: "var(--sub)" }}>ノルマ <b style={{ color: NORM_STATUS_COLOR[normStatusOf(c)] }}>{NORM_STATUS_LABEL[normStatusOf(c)]}</b><span className="nox-nb num" data-norm-pace={normPace} style={{ marginLeft: 8 }}>今日の目安 {normPace}%</span></div>
                   {axes.map((a) => (
                     <div key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 14 }}>
                       <span style={{ color: "var(--sub)" }}>{w4AxisLabelOf(a)}</span>
-                      <span style={{ height: 5, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: a.done ? "var(--ok)" : "var(--gold)" }} /></span>
+                      <span style={{ height: 5, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: normBarOf(a) }} /></span>
                       <span className="num">{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}</span>
                     </div>
                   ))}
@@ -1318,11 +1320,11 @@ export default function CastsBoard({
                   <div className="nox-frow" data-w4-detail="norm">
                     <span className="k">ノルマ達成状況</span>
                     <span className="v" style={{ display: "grid", gap: 4 }}>
-                      <b style={{ fontSize: 14 }}>{NORM_STATUS_LABEL[normStatusOf(selCast)]}</b>
+                      <span style={{ fontSize: 14 }}><b style={{ color: NORM_STATUS_COLOR[normStatusOf(selCast)] }}>{NORM_STATUS_LABEL[normStatusOf(selCast)]}</b><span className="nox-nb num" style={{ marginLeft: 8, color: "var(--sub)" }}>今日の目安 {normPace}%</span></span>
                       {axes.map((a) => (
                         <span key={a.key} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 6, alignItems: "center", fontSize: 14 }}>
                           <span style={{ color: "var(--sub)" }}>{w4AxisLabelOf(a)}</span>
-                          <span style={{ height: 6, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: a.done ? "var(--ok)" : "var(--gold)" }} /></span>
+                          <span style={{ height: 6, background: "var(--line)", borderRadius: 3, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${a.pct}%`, background: normBarOf(a) }} /></span>
                           <span className="num">{cardFmt(a.key, a.actual)} / {cardFmt(a.key, a.target)}（{a.pct}%）</span>
                         </span>
                       ))}

@@ -14,12 +14,13 @@ import { normApplyErrOf, normReasonOf, type NormProposal } from "@/lib/nox/payro
 import { useEffect } from "react";
 import { mig0183On } from "@/lib/nox/rules-0175/flag"; // ★便 M-7（0183）: 意思の保存
 import { normIntentBadgeOf, normIntentChangedOf, type NormIntent } from "@/lib/nox/payroll/norm-intent";
+import { NORM_FORECAST_LABEL, NORM_FORECAST_NOTE } from "@/lib/nox/payroll/norm-forecast-label"; // ★便 4 の 5-5
 import LegalNotice from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
 
 export type NormProposalRow = { castId: string; castName: string; normProposal: NormProposal & { applied?: number } };
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
 
-export default function NormProposals({ rows, runId, period, storeId, onDone }: { rows: NormProposalRow[]; runId: string | null; period: string; storeId: string; onDone: (text: string) => void | Promise<void> }) {
+export default function NormProposals({ rows, runId, period, storeId, onDone, midMonth = false }: { midMonth?: boolean; /* 月が終わっていない（finalizeGuardOf） */ rows: NormProposalRow[]; runId: string | null; period: string; storeId: string; onDone: (text: string) => void | Promise<void> }) {
   const contractor = rows.filter((r) => r.normProposal.employment === "委託");
   const employee = rows.filter((r) => r.normProposal.employment === "雇用");
   // ★便 M-7（0183）: 意思（適用／除外）＝norm_shortfall_intents（run × cast）。フラグ false の間は読まない（表が無い）
@@ -33,15 +34,17 @@ export default function NormProposals({ rows, runId, period, storeId, onDone }: 
       {contractor.length > 0 && (
         <div>
           <LegalNotice k="c" />
-          <strong style={{ color: "var(--champ)" }} data-norm-summary="1">ノルマ未達 {contractor.length} 名・提案額 合計 {yen(sum(contractor))}</strong>
+          <strong style={{ color: "var(--champ)" }} data-norm-summary="1">{midMonth ? <>{NORM_FORECAST_LABEL} {contractor.length} 名（月の途中）・提案額の見込み 合計 {yen(sum(contractor))}</> : <>ノルマ未達 {contractor.length} 名・提案額 合計 {yen(sum(contractor))}</>}</strong>
           <span style={{ ...t.sub, marginLeft: 8 }}>委託キャストのみ。適用した分だけ精算調整の行になります（確定前の提案）。</span>
+          {midMonth && <p data-norm-forecast-note="1" style={{ fontSize: 14, color: "var(--v2-text)", margin: "4px 0 0" }}>{NORM_FORECAST_NOTE}</p>}
           <div style={{ display: "grid", gap: 6, marginTop: 6 }}>{contractor.map((r) => <ProposalRow key={r.castId} r={r} runId={runId} period={period} storeId={storeId} onDone={onDone} intent={intents.get(r.castId) ?? null} onIntent={reloadIntents} />)}</div>
         </div>
       )}
       {employee.length > 0 && (
         <div>
           <LegalNotice k="b" />
-          <strong style={{ color: "var(--champ)" }}>ノルマ未達の懲戒減給（雇用・労基法 91 条の上限内）</strong>
+          <strong style={{ color: "var(--champ)" }}>{midMonth ? <>{NORM_FORECAST_LABEL} {employee.length} 名（月の途中）・懲戒減給（雇用・労基法 91 条の上限内）</> : <>ノルマ未達の懲戒減給（雇用・労基法 91 条の上限内）</>}</strong>
+          {midMonth && <p data-norm-forecast-note="1" style={{ fontSize: 14, color: "var(--v2-text)", margin: "4px 0 0" }}>{NORM_FORECAST_NOTE}</p>}
           <div style={{ display: "grid", gap: 6, marginTop: 6 }}>{employee.map((r) => <ProposalRow key={r.castId} r={r} runId={runId} period={period} storeId={storeId} onDone={onDone} intent={intents.get(r.castId) ?? null} onIntent={reloadIntents} />)}</div>
         </div>
       )}

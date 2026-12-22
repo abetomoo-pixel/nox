@@ -644,7 +644,7 @@ export default function ShiftAddForm({
         <small style={{ color: "var(--sub)" }} className="num">{selCast?.name ?? "—"} ／ {selCount}日分</small>
         {pastWishDays.length > 0 && <small data-past-wish-skip={pastWishDays.length} style={{ color: "var(--warn, #e0b341)", fontWeight: 700 }}>{pastWishSkipJa(pastWishDays.length)}</small>}{/* ★r3 195（12/9 夜）: 回さない件数の 1 行 */}
         <span className="nox-bulkadd-btns nox-actions" style={{ display: "inline-flex", gap: 9 }}>
-          <button style={btnLight} className="nox-bulkadd-cancel" onClick={onClose}>キャンセル</button>
+          <button style={t.btnCancel44} className="nox-bulkadd-cancel" onClick={onClose}>キャンセル</button>
           <button style={{ ...btnLight, opacity: selCount === 0 || conflicts.length > 0 || busy || hmBad ? 0.45 : 1 }}
             disabled={selCount === 0 || conflicts.length > 0 || busy || hmBad}
             onClick={() => void save(true)}>保存して次のキャスト</button>

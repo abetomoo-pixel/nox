@@ -1044,8 +1044,17 @@ body {
 .nox-srow2 .nm { font-weight: 700; color: var(--v2-text); }
 .nox-srow2 .role { font-size: 11px; color: var(--v2-muted); }
 .nox-perms { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+/* ★便 4 の 5-4: キャストの許可（レジ会計・締め）＝1 人 1 行・390 は名前の下に 2 つ */
+.nox-castperm { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--v2-line); font-size: 14px; color: var(--v2-text); }
+.nox-castperm:last-of-type { border-bottom: 0; }
+.nox-castperm .nm { font-weight: 700; font-size: 16px; }
+.nox-castperm .sw { margin-left: auto; display: flex; gap: 4px 20px; flex-wrap: wrap; align-items: center; }
+.nox-castperm label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; white-space: nowrap; }
+.nox-castperm label.off { cursor: default; color: var(--v2-muted); }
+.nox-castperm input { width: 20px; height: 20px; accent-color: var(--primary); }
+@media (max-width: 600px) { .nox-castperm .sw { margin-left: 0; flex-basis: 100%; } }
 /* 権限チップ＝金の3役③（状態バッジ）。off は neutral。 */
-.nox-perm { font-size: 10px; border-radius: 4px; padding: 2px 8px; border: 1px solid var(--v2-line); color: var(--v2-muted); background: transparent; font-family: inherit; cursor: pointer; }
+.nox-perm { font-size: 14px; /* ★便 4 の 5-4-9: 前 10 */ border-radius: 4px; padding: 2px 8px; border: 1px solid var(--v2-line); color: var(--v2-muted); background: transparent; font-family: inherit; cursor: pointer; }
 .nox-perm.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-hover); font-weight: 700; } /* ★夜間レーン */
 .nox-perm:disabled { cursor: default; opacity: .75; }
 /* ★便 GV-D #7: 役職で固定／退店済みの権限＝表示専用の灰ピル（青枠＝押せるボタンに見えない） */
@@ -2874,7 +2883,7 @@ body {
   .nox-modal-card:has([data-bulk-add]) .nox-seg { flex-direction: column; align-items: stretch; width: 100%; }
   .nox-modal-card:has([data-bulk-add]) .nox-bulkadd-foot { position: sticky; bottom: 0; background: var(--card); flex-wrap: wrap; z-index: 2; }
   .nox-modal-card:has([data-bulk-add]) .nox-bulkadd-btns { width: 100%; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; margin-left: 0 !important; }
-  .nox-modal-card:has([data-bulk-add]) .nox-bulkadd-cancel { grid-column: 1 / -1; order: 3; background: none !important; border: 0 !important; color: var(--sub) !important; text-decoration: underline; min-height: 36px; }
+  .nox-modal-card:has([data-bulk-add]) .nox-bulkadd-cancel { grid-column: 1 / -1; order: 3; } /* ★便 4 の 5: 字だけの形をやめた（青の枠・高さ 44＝btnCancel44） */
 } /* ★便 M-2: 合計表の行名と注記は折り返す（先頭が欠けない） */
 .nox-kintai-table td.opt, .nox-kintai-table th.opt { white-space: normal; }
 /* ★裁定492（2026-11-12 Agoora 実機）: 見出しは折り返さない（「店の修正」「遅刻・当欠・早退」が 1 文字ずつ縦に折れていた）＝本文の .opt は今までどおり折り返す・はみ出す分は表の外枠が横に送る */
@@ -3167,6 +3176,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 }
 
 /* ★便 X13-G W-15: 金額の後ろの（税抜）／（税込）の小さな印 */
+.nox-nb { white-space: nowrap; display: inline-block; } /* ★便 4 の 4-2: 額と「税抜／税込」・単価と「× N」を途中で折らない（足りない時は塊ごと次の行へ） */
 .nox-taxmark { font-size: 9.5px; color: var(--sub); margin-left: 3px; font-weight: 400; }
 
 /* ★便 X13-G W-16: 精算調整のひな形＝900px 未満は 1 ひな形 1 カード（名称・対象・既定額・根拠を縦積み・削除は右上） */
@@ -3782,6 +3792,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-seat .amtbox { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
   .nox-seatgrid.floor .nox-seat .amt { margin: 0; font-size: 24px; font-weight: 900; color: var(--ink); white-space: nowrap; }
   .nox-seatgrid.floor .nox-seat .amt.rest { color: #ff6f69; font-size: 22px; }
+  .nox-seatgrid.floor .nox-seat .amt.unpaid, .nox-backbar .total.unpaid, .nox-sumrow.total.unpaid .num { color: #ff6f69; } /* ★便 4 の 4（相談役 12/22）: 支払いがない伝票の額＝赤（字「合計」は今のまま） */
   .nox-seat .paidnote { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
   .nox-seat .okpill, .nox-seatgrid.floor .nox-seat .empty { display: inline-block; background: #1f7a45; color: #fff; font-size: 16px; font-weight: 800; padding: 2px 10px; border-radius: 6px; opacity: 1; margin: 0; }
   .nox-seatgrid.floor .nox-seat .cust { font-size: 18px; font-weight: 800; color: var(--ink); }
@@ -3823,6 +3834,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-sumrow .num { font-size: 17px; font-weight: 700; }
   .nox-sumrow.total { font-size: 17px; font-weight: 800; border-top: 1px solid var(--line2); }
   .nox-sumrow.total .num { font-size: 34px; font-weight: 900; color: var(--champ); }
+  .nox-sumrow.total.unpaid .num { color: #ff6f69; } /* ★便 4 の 4 */
   .nox-sumrow.paid .num { font-size: 24px; font-weight: 800; }
   .nox-sumrow.total.rest, .nox-sumrow.total.rest .num { color: #ff6f69; }
   .nox-payhead-amt .l { font-size: 17px; }

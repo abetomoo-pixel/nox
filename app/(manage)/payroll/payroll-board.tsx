@@ -840,7 +840,7 @@ ${md.message}（入れずに確定すると控除 0 のまま確定します）`
             )}
             {rows && !rows.some((r) => r.frozen) && (/* ★便 X13-I I-5: ノルマ未達の減額の提案（確定前のプレビューだけ） */
               <NormProposals rows={rows.filter((r) => !!r.normProposal).map((r) => ({ castId: r.castId, castName: r.castName, normProposal: r.normProposal! }))}
-                runId={runInfo && runInfo.status === "draft" ? runInfo.id : null} period={period} storeId={storeId}
+                runId={runInfo && runInfo.status === "draft" ? runInfo.id : null} period={period} storeId={storeId} midMonth={!finalizeGuardOf(periodEndOf(period), bizDateOf(new Date().toISOString(), cutoffHm)).ok}
                 onDone={async (text) => { setMsg(text); await loadRun(); await preview(); }} />
             )}
           </div>

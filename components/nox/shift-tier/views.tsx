@@ -64,7 +64,7 @@ export function TierTableEditor({ rows, onSave, onRemove, busy = false }: {
       <span className="nox-actions" style={{ flexBasis: "100%", gap: 6 }}>
         <button type="button" disabled={busy} onClick={() => void save(key, d, isBase)} style={{ ...t.btnGold, ...t.btnSm }}>保存</button>
         {removable && <button type="button" disabled={busy} onClick={() => void remove(key)} style={{ ...t.btnGhost, ...t.btnSm }}>外す</button>}
-        {key === "new" && <button type="button" disabled={busy} onClick={() => setAdding(null)} style={{ ...t.btnSm, border: "none", background: "transparent", color: "var(--sub)" }}>やめる</button>}
+        {key === "new" && <button type="button" disabled={busy} onClick={() => setAdding(null)} style={{ ...t.btnCancel44, minWidth: 0 }}>やめる</button>}
       </span>
       {msg?.key === key && <Message kind={msg.bad ? "error" : "success"} style={{ margin: 0, fontSize: 12, flexBasis: "100%" }}>{msg.text}</Message>}
     </div>
@@ -166,7 +166,7 @@ export function TierPeriodList({ periodKey, ranAt, tiers, casts, assignments, pr
                         </select>
                         <input value={ed.reason} onChange={(e) => setEditing({ ...ed, reason: e.target.value })} placeholder="理由（任意）" maxLength={200} aria-label="理由" style={{ ...t.input, width: 140 }} />
                         <button type="button" disabled={busy} style={{ ...t.btnGold, ...t.btnSm }} onClick={async () => { const e = await onAssign(c.id, ed.tierId, ed.reason); setMsg({ key: c.id, text: e ?? "直しました（この期だけ・次の期は自動に戻ります）", bad: !!e }); if (!e) setEditing(null); }}>保存</button>
-                        <button type="button" style={{ ...t.btnSm, border: "none", background: "transparent", color: "var(--sub)" }} onClick={() => setEditing(null)}>やめる</button>
+                        <button type="button" style={{ ...t.btnCancel44, minWidth: 0 }} onClick={() => setEditing(null)}>やめる</button>
                       </span>
                     )}
                     {msg?.key === c.id && <Message kind={msg.bad ? "error" : "success"} style={{ margin: "6px 0 0", fontSize: 12 }}>{msg.text}</Message>}

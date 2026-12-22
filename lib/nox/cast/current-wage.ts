@@ -112,7 +112,9 @@ export function currentWageOf(pay: PreviewPayLike | null | undefined, opts: { pl
 }
 
 export type NormStatus = "none" | "done" | "progress" | "behind";
-export const NORM_STATUS_LABEL: Record<NormStatus, string> = { none: "目標なし", done: "達成", progress: "進行中", behind: "未達" };
+export const NORM_STATUS_LABEL: Record<NormStatus, string> = { none: "目標なし", done: "達成", progress: "順調", behind: "遅れ" }; // ★便 4 の 5-3（12/22）: 前は 進行中／未達
+/** ★便 4 の 5-3: 達成＝緑・順調＝ふつうの字・遅れ＝赤（黄と金は使わない） */
+export const NORM_STATUS_COLOR: Record<NormStatus, string> = { none: "var(--sub)", done: "var(--ok)", progress: "var(--v2-text)", behind: "var(--bad)" };
 
 /** 達成状況＝目標なし／達成（全軸 done）／未達（いずれかの軸が「月の経過率」より遅れ）／進行中。elapsed＝月の経過率 0〜1 */
 export function castNormStatusOf(axes: readonly CardAxis[], elapsed: number): NormStatus {
@@ -121,6 +123,11 @@ export function castNormStatusOf(axes: readonly CardAxis[], elapsed: number): No
   const need = Math.max(0, Math.min(1, elapsed)) * 100;
   return axes.some((a) => a.pct < need - 1e-9) ? "behind" : "progress";
 }
+
+/** ★便 4 の 5-3: 今日の目安（%）。項目の % は整数なので、切り上げれば「字の比べ」と「見分け（上の need）」がいつも同じ向きになる */
+export const normPacePctOf = (elapsed: number): number => Math.ceil(Math.max(0, Math.min(1, elapsed)) * 100 - 1e-9);
+/** 項目が今日の目安に届いているか（castNormStatusOf と同じ比べ方） */
+export const normAxisOnPaceOf = (a: CardAxis, elapsed: number): boolean => a.done || !(a.pct < Math.max(0, Math.min(1, elapsed)) * 100 - 1e-9);
 
 /** 月の経過率（暦日ベース）: today＝YYYY-MM-DD */
 export function monthElapsedOf(today: string): number {

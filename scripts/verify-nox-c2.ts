@@ -23,6 +23,7 @@ import { aheadDaysOf, cellTextOf, fillOf, LEGEND_FILL, queueHeadTextOf, queueTot
 import { businessHoursStatus } from "../lib/nox/business-hours"; // ★C2-20
 import { castBadgesOf } from "../lib/nox/register/reservation-badges"; // ★C2-20
 import { VIP_SERVICE_RATE_ERR, VIP_SERVICE_RATE_HINT, VIP_SERVICE_RATE_LABEL, VIP_SERVICE_RATE_NOTE, VIP_SERVICE_RATE_OWNER_ONLY, serviceRateBySeatPatchOf, vipServiceRateErrOf, vipServiceRateTextOf } from "../lib/nox/pricing/vip-service-rate"; // ★144
+import { dueUnpaidOf } from "../lib/nox/register/due-tone"; // ★便 4 の 4
 
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); };
@@ -174,7 +175,7 @@ check("c2(2-8) CSV・印刷用にも同じ列＝従来の 10 列＋時給分｜�
 // ── (7) C2-12 会計タブ「①請求を確認」の列見出し ──
 {
   const rb = src("app/(manage)/register/register-board.tsx"), kr = "" /* ★裁定469（M-128・2026-11-09）: 包み（kiosk-workspace）は廃止＝本人セッションは本店の RegisterBoard そのもの */;
-  check("c2(7-1) C2-12 見出し＝外税の店「請求（税・サ込）」・内税の店「請求（サ込・内税）」（伝票の凍結値 price_display で判定）・値は明細の「合計（税込）」と同じ due（gi.due）・キオスクも同じ", rb.includes('data-due-head="1" title={dueHeadTip}>請求</th>') && rb.includes('const dueHeadTip = `この伝票の表の「請求」は${check?.price_display === "tax_excluded" && (check?.business_tax_status ?? "taxable") === "taxable" ? "（税・サ込）" : "（サ込・内税）"}の額です。`') && rb.includes('<HelpQ spot="check.groups" note={dueHeadTip} />') /* ★便 A の j（相談役 12/19 14:38）: 頭は「請求」の 1 行・出し分けの字は ⓘ 集計方法の中へ移した（消していない） */ && rb.includes('<div className="nox-sumrow total" data-sum-total="1"><span>合計（税込）</span>') && rb.includes("{yen(gi.due)}") /* ★0190 K-0（2026-10-30）: キオスクのレジは register-board と同一部品＝見出しも同じ（写しの文字列は無い） */ && !rb.includes("請求（サ料込）</th>") && !kr.includes("請求（サ料込）</th>"));
+  check("c2(7-1) C2-12 見出し＝外税の店「請求（税・サ込）」・内税の店「請求（サ込・内税）」（伝票の凍結値 price_display で判定）・値は明細の「合計（税込）」と同じ due（gi.due）・キオスクも同じ", rb.includes('data-due-head="1" title={dueHeadTip}>請求</th>') && rb.includes('const dueHeadTip = `この伝票の表の「請求」は${check?.price_display === "tax_excluded" && (check?.business_tax_status ?? "taxable") === "taxable" ? "（税・サ込）" : "（サ込・内税）"}の額です。`') && rb.includes('<HelpQ spot="check.groups" note={dueHeadTip} />') /* ★便 A の j（相談役 12/19 14:38）: 頭は「請求」の 1 行・出し分けの字は ⓘ 集計方法の中へ移した（消していない） */ && rb.includes(' data-sum-total="1"><span>合計（税込）</span><span className="num">{yen(sumDue)}</span>') /* ★便 4 の 4: 支払いがない時は class に unpaid が付く */ && rb.includes("{yen(gi.due)}") /* ★0190 K-0（2026-10-30）: キオスクのレジは register-board と同一部品＝見出しも同じ（写しの文字列は無い） */ && !rb.includes("請求（サ料込）</th>") && !kr.includes("請求（サ料込）</th>"));
 }
 
 // ── (8) C2-13 HOME の要承認 ──
@@ -276,6 +277,15 @@ check("c2(2-8) CSV・印刷用にも同じ列＝従来の 10 列＋時給分｜�
   const sites = ["components/ui/side-nav.tsx", "app/(manage)/layout.tsx", "app/login/page.tsx", "app/demo/page.tsx", "app/lp/page.tsx", "app/mine/layout.tsx", "components/nox/receipt-print.tsx", "components/payslip-slip.tsx"];
   const singles = sites.filter((f) => f !== "components/payslip-slip.tsx").every((f) => !/<BrandLogo[^>]*\bprint\b/.test(src(f)));
   check("c2(16-1) C2-21 明細の見出し＝BrandLogo（print）の 2 枚は inline に display を持たない（CSS .nox-logo-screen＝block／.nox-logo-print＝none・印刷で反転）＝画面に 1 枚だけ・明細は 1 か所（height 22・左寄せ）・領収書は light 1 枚・A-2 の 8 か所のうち print は明細だけ", bl.includes("const printBase: CSSProperties = { ...base }; delete printBase.display;") && bl.includes('className="nox-logo-screen" style={printBase}') && css.includes(".nox-logo-screen { display: block; }") && css.includes(".nox-logo-print { display: none; }") && (ps.match(/<BrandLogo height=\{22\} print \/>/g) ?? []).length === 2 && rc.includes('<BrandLogo height={34} variant="light" />') && singles);
+}
+
+// ★便 4 の 4（相談役 12/22）: 支払いがない伝票の額＝赤（卓の札・伝票の頭・明細の下の合計の 3 か所）／一部支払いがある時と、入金を読み直している間は赤にしない
+{
+  const rb4 = src("app/(manage)/register/register-board.tsx"), g4 = src("app/globals.css");
+  check("c2(17-1) 支払いなしの色＝0 円の伝票・一部支払いあり・読み直し中は付けない・3 か所で同じ見分け・赤 #ff6f69",
+    dueUnpaidOf(1000, 0, true) && !dueUnpaidOf(1000, 1, true) && !dueUnpaidOf(1000, 0, false) && !dueUnpaidOf(0, 0, true)
+    && rb4.includes('${dueUnpaidOf(total, paid, openPaidKnown) ? " unpaid" : ""}`} data-seat-total="1"') && rb4.includes('${headUnpaid ? " unpaid" : ""}`} data-head-total="1"') && rb4.includes('${headUnpaid ? " unpaid" : ""}`} data-sum-total="1"')
+    && g4.includes(".nox-seatgrid.floor .nox-seat .amt.unpaid, .nox-backbar .total.unpaid, .nox-sumrow.total.unpaid .num { color: #ff6f69; }"));
 }
 
 if (fails.length) { console.error(`verify:nox-c2 FAIL ${fails.length}（pass ${pass}）\n` + fails.map((f) => ` - ${f}`).join("\n")); process.exit(1); }

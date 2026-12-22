@@ -15,6 +15,7 @@
 import fs from "node:fs";
 import { normPenaltyModeOf, normPenaltyOneOf, normPenaltyOf } from "../lib/nox/pay";
 import { kanaRowOf, pickDefaultTabOf, customerPickTitleOf } from "../components/nox/customer-pick-modal";
+import { castNormStatusOf, normAxisOnPaceOf, normPacePctOf } from "../lib/nox/cast/current-wage"; // ★便 4 の 5-3
 let pass = 0; const fails: string[] = [];
 function check(label: string, ok: boolean, detail?: string) { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); }
 const src = (p: string) => fs.readFileSync(p, "utf8");
@@ -42,7 +43,8 @@ check("gvb(3-2) PenaltyTab＝軸ごとに「定額／不足 1 件ごと」のセ
 // (4) 374
 const cb = src("app/(manage)/casts/casts-board.tsx"); const cw = src("lib/nox/cast/current-wage.ts");
 check("gvb(4-1) /casts＝今期の時給（給与プレビュー＝/api/payroll/preview から読む・別計算なし）・ノルマ達成状況（cardAxesOf）・絞り込み（プラン／達成／時給の段）・並び替え", cb.includes('"/api/payroll/preview"') && cb.includes("currentWageOf(") && cb.includes("castNormStatusOf(") && cb.includes("data-w4-filters") && cb.includes("data-w4-wage") && cb.includes("data-w4-norm") && cb.includes("sortKey"));
-check("gvb(4-2) current-wage.ts＝currentWageOf（wdays 最終日の hourly／basis・保証中・体験入店）・castNormStatusOf（none／done／progress／behind）・monthElapsedOf", cw.includes("export function currentWageOf(") && cw.includes("export function castNormStatusOf(") && cw.includes("export function monthElapsedOf(") && cw.includes('NORM_STATUS_LABEL: Record<NormStatus, string> = { none: "目標なし", done: "達成", progress: "進行中", behind: "未達" }'));
+check("gvb(4-2) current-wage.ts＝currentWageOf（wdays 最終日の hourly／basis・保証中・体験入店）・castNormStatusOf（none／done／progress／behind）・monthElapsedOf", cw.includes("export function currentWageOf(") && cw.includes("export function castNormStatusOf(") && cw.includes("export function monthElapsedOf(") && cw.includes('NORM_STATUS_LABEL: Record<NormStatus, string> = { none: "目標なし", done: "達成", progress: "順調", behind: "遅れ" }') /* ★便 4 の 5-3 */
+  && [0, 1, 11, 16, 22, 30, 31].every((d) => Array.from({ length: 101 }, (_, p) => p).every((p) => { const a = [{ key: "hon", label: "", actual: p, target: 101, rate: p, pct: p, done: false }] as never; const e = d / 31; return (p >= normPacePctOf(e)) === (castNormStatusOf(a, e) !== "behind") && normAxisOnPaceOf(a[0], e) === (castNormStatusOf(a, e) !== "behind"); })) && normPacePctOf(22 / 31) === 71); // ★便 4 の 5-3: 目安の字・バーの色・見分けが食い違わない
 // (5) 375
 const rb = src("app/(manage)/register/register-board.tsx");
 check("gvb(5-1) 会計①＝伝票／請求（サ料込）／入金済／残額の 4 列（小計・割引の列なし）・「入金へ進む」主 56（data-pay-next）・「会計を分ける」副 48・残額 0 で非表示（!allCovered）",

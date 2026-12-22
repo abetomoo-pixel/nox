@@ -17,7 +17,7 @@ import { SET_CAST_TRIAL_RPC, TRIAL_BACK_OPTIONS, TRIAL_DECIDE_RPC, trialCastArgs
 import { CATEGORY_DEFAULTS_RPC, categoryDefaultsArgsOf, categoryDefaultsLabelOf, productDefaultsOfCategory } from "../lib/nox/master/category-defaults";
 import { canMarkDeductOf, castCloseOf } from "../lib/nox/report/gates";
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
-import { CAST_CLOSE_RPC, castCloseArgsOf, castCloseRowsOf } from "../lib/nox/staff/cast-close";
+import { CAST_CLOSE_RPC, castCloseArgsOf, castCloseRowsOf, castPermLevelNoteOf } from "../lib/nox/staff/cast-close";
 import { DRINK_WITHDRAW_RPC, RSV_WITHDRAW_RPC, WITHDRAW_LABEL, canWithdrawOf, rsvCancelNoteOf } from "../lib/nox/mine/withdraw";
 import { STAFF_MY_WORK_RPC, staffMyWorkViewOf } from "../lib/nox/staff/my-work";
 
@@ -118,7 +118,8 @@ const LATIN = /[A-Za-z]/;
     J(rows.map((r) => [r.castId, r.membershipId, r.canRegister, r.canClose])) === J([["c1", "m1", true, true], ["c2", null, false, false], ["c3", null, false, false]]));
   check("b6(5-2) set_cast_close の引数は明示の boolean", CAST_CLOSE_RPC === "set_cast_close" && J(castCloseArgsOf("m1", false)) === J({ p_membership_id: "m1", p_on: false }) && J(castCloseArgsOf("m1", true)) === J({ p_membership_id: "m1", p_on: true }));
   const cp = src("app/(manage)/staff/cast-close-panel.tsx"), pg = src("app/(manage)/staff/page.tsx");
-  check("b6(5-3) スタッフ管理に「キャストの締めの許可」（キャストごとのスイッチ・フラグ配下）",
+  check("b6(5-3) スタッフ管理に「キャストの許可（レジ会計・締め）」（★便 4 の 5-4: 前は「キャストの締めの許可」・キャストごとのスイッチ 2 つ・レジ会計を外す時は先に締めを外す・段階の 1 行・フラグ配下）",
+    castPermLevelNoteOf(2, null) === null && (castPermLevelNoteOf(0, "本店") ?? "").startsWith("本店：今、キャストはレジを使えない設定です") && (castPermLevelNoteOf(1, null) ?? "").startsWith("この店は『注文まで』の設定です") && cp.includes("const clearClose = castRegisterOffClearsCloseOf(r, next);") && cp.indexOf("castCloseArgsOf(r.membershipId, false)") > 0 && cp.indexOf("castCloseArgsOf(r.membershipId, false)") < cp.indexOf('supabase.rpc("set_cast_register", { p_membership_id: r.membershipId, p_can_register: next })') &&
     cp.includes("await createClient().rpc(CAST_CLOSE_RPC, castCloseArgsOf(r.membershipId, next))") && cp.includes('data-cast-close-toggle="1"') && cp.includes('.select("id, user_id, store_id, can_register, cast_can_close").eq("role", "cast")')
     && pg.includes("{mig0201eOn() && <div className=\"nox-mv1 nox-mv1-m\"><CastClosePanel "));
   check("b6(5-4) 日報のキャストの締め＝許可∧出勤中（auth_cast_close_ok）∧今日の営業日・キャスト以外は false・フラグ false は従来（キャストは締める）",

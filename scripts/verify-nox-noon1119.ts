@@ -63,7 +63,7 @@ check("g(1-2) 使える（allowed）＝案内なし（卓の一覧をそのま�
 {
   check("e(1-1) 締めのスイッチ＝付けるのはレジの許可がある人だけ・すでに締めの許可だけを持つ人は外す向きだけ押せる", castCloseTogglableOf({ canRegister: true, canClose: false }) && castCloseTogglableOf({ canRegister: true, canClose: true }) && castCloseTogglableOf({ canRegister: false, canClose: true }) && !castCloseTogglableOf({ canRegister: false, canClose: false }));
   check("e(1-2) レジの許可を外す向き∧締めの許可あり＝先に締めの許可を外す・付ける向きや締めの許可なしは外さない", castRegisterOffClearsCloseOf({ canClose: true }, false) && !castRegisterOffClearsCloseOf({ canClose: true }, true) && !castRegisterOffClearsCloseOf({ canClose: false }, false) && !castRegisterOffClearsCloseOf({}, false));
-  check("e(1-3) 文言＝「レジの許可を外すと、締めの許可も外れます。」・付けられない人の行の注", CAST_REGISTER_OFF_CLEARS_CLOSE === "レジの許可を外すと、締めの許可も外れます。" && CAST_CLOSE_NEEDS_REGISTER.startsWith("レジの許可がある人だけ付けられます"));
+  check("e(1-3) 文言＝「レジの許可を外すと、締めの許可も外れます。」・付けられない人の行の注", CAST_REGISTER_OFF_CLEARS_CLOSE === "レジの許可を外すと、締めの許可も外れます。" && CAST_CLOSE_NEEDS_REGISTER === "締めは、レジ会計の許可がある人だけ付けられます" /* ★便 4 の 5-4 */);
   const cp = fs.readFileSync("app/(manage)/staff/cast-close-panel.tsx", "utf8");
   check("e(2-1) スタッフ管理の締めのスイッチ＝レジの許可が無い人は付けられない（disabled・押しても付けない）・行に注", cp.includes("disabled={busy || !castCloseTogglableOf(r)}") && cp.includes("if (next && !r.canRegister) return;") && cp.includes("{CAST_CLOSE_NEEDS_REGISTER}</span>"));
   const rp = fs.readFileSync("app/(manage)/master/cast-register-panel.tsx", "utf8");

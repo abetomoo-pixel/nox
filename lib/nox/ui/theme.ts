@@ -167,6 +167,8 @@ export const btnGhostLg: CSSProperties = { ...btnGhost, width: "100%", padding: 
 // ★裁定369（GV-20・便 GV-A）: ボタン基準＝主ボタン 高さ 56px・幅 100%・中央／副ボタン 高さ 48px・横並び中央／行内操作（削除・キープ・お客様）は btnSm の枠ボタンのまま。
 //   適用＝レジ（お客様モーダル）・開卓モーダル・退勤ダイアログ・場内→本指名の切替確認。
 export const btnPrimary56: CSSProperties = { ...btnGold, width: "100%", minHeight: 56, fontSize: 16, fontWeight: 800 };
+/** ★便 4 の 5（相談役 12/22・足しの 3）: 窓の「やめる・もどる・キャンセル」＝字だけにしない（青の枠・字 16・高さ 44 以上・最小の幅 120） */
+export const btnCancel44: CSSProperties = { ...btnGhost, minHeight: 44, minWidth: 120, padding: "0 18px", fontSize: 16, fontWeight: 700 };
 export const btnSecondary48: CSSProperties = { ...btnGhost, minHeight: 48, padding: "0 18px", fontSize: 16, fontWeight: 800 };
 export const btnRow48: CSSProperties = { display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 10, flexWrap: "wrap" };
 // ★裁定240／244（2026-09-11）: ボタン行の共通ラッパ（inline style 派生用・globals.css .nox-actions と同値）。並び順＝Danger 左端・補助・実行右端／ダイアログはキャンセル左・確定右。

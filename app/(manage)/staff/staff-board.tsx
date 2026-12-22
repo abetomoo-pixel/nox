@@ -526,7 +526,7 @@ export default function StaffBoard({
               <div className="nox-perms" onClick={(e) => e.stopPropagation()}>
                 {PERM_DEFS.map(([k, label, mark]) => (m.role !== "staff" || !m.is_active) ? (
                   <span key={k} className={`nox-perm ro ${m[k] ? "on" : ""}`} data-perm-ro="1"
-                    title={m.role !== "staff" ? "管理者/店長は役職で権限固定（権限の切替の対象外）" : "退店済み（権限は変えられません）"}>{label}{mark && <sup style={{ fontSize: 9, marginLeft: 1 }}>{mark}</sup>}</span>
+                    title={m.role !== "staff" ? "管理者/店長は役職で権限固定（権限の切替の対象外）" : "退店済み（権限は変えられません）"}>{label}{mark && <sup style={{ fontSize: 14, marginLeft: 1 }}>{mark}</sup>}</span>
                 ) : (
                   <button
                     key={k} type="button"
@@ -535,10 +535,10 @@ export default function StaffBoard({
                     title={m.role !== "staff" ? "管理者/店長は役職で権限固定（権限の切替の対象外）" : `${label}権限を切り替え`}
                     onClick={() => void toggleFlag(m, k)}
                   >
-                    {label}{mark && <sup style={{ fontSize: 9, marginLeft: 1 }}>{mark}</sup>}{/* ★下書き 12/8（食い違い 47）: 注の印（名の字には入れない） */}
+                    {label}{mark && <sup style={{ fontSize: 14, marginLeft: 1 }}>{mark}</sup>}{/* ★下書き 12/8（食い違い 47）: 注の印（名の字には入れない） */}
                   </button>
                 ))}
-                {m.role !== "staff" && <span style={{ ...t.sub, fontSize: 10, alignSelf: "center" }}>固定</span>}
+                {m.role !== "staff" && <span style={{ ...t.sub, fontSize: 14, alignSelf: "center" }}>固定</span>}
               </div>
             </div>
           );

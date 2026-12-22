@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
 import { mig0201eOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★追補 3 R-8 ★0201e: 締めの許可
 import CastClosePanel from "./cast-close-panel"; // ★0201e（裁定481）: キャストの締めの許可（キャストごと）
+import { castRegisterLevelOf } from "@/lib/nox/rules-0175/cast-register"; // ★便 4 の 5-4: 店の段階（使わない／注文まで／会計まで）
 import StaffBoard from "./staff-board";
 import { STAFF_WORK_HREF, staffTabOf } from "@/lib/nox/staff/tabs";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
@@ -28,7 +29,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: stores } = await supabase.from("stores").select("id, name").order("name");
+  const { data: stores } = await supabase.from("stores").select("id, name, settings_json").order("name");
   const { data: myStoreId0 } = await supabase.rpc("auth_store_id");
   const myStoreId = mig0203On() ? await currentStoreIdOf(supabase) : myStoreId0; // ★0203（■2-e）: オーナーは今見ている店（旗 false・owner でない＝auth_store_id のまま）
   // ★M-64: タブの代わりに案内 1 行（勤怠の正本は 給与 › 勤怠（スタッフ））・★便 A M-80 追記: 働き方は行を押して編集
@@ -40,12 +41,12 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     <StaffBoard
       isOwner={role === "owner"}
       roleRaw={rules0175On() ? (roleRaw ?? role ?? "") : (role ?? "")} // ★追補 3 R-8（裁定425 候補）: 本来の役割（admin）＝任命・解除の出し分け
-      stores={(stores ?? []) as { id: string; name: string }[]}
+      stores={(stores ?? []).map((s) => ({ id: s.id as string, name: s.name as string }))}
       myStoreId={(myStoreId as string | null) ?? ""}
       myAuthUserId={user?.id ?? ""}
       tabs={tabs}
     />
-    {mig0201eOn() && <div className="nox-mv1 nox-mv1-m"><CastClosePanel stores={(stores ?? []) as { id: string; name: string }[]} /></div>}{/* ★0201e（裁定481）: キャストの締めは店が許可した人だけ（既定 OFF） */}
+    {mig0201eOn() && <div className="nox-mv1 nox-mv1-m"><CastClosePanel stores={(stores ?? []).map((s) => ({ id: s.id as string, name: s.name as string, level: castRegisterLevelOf(s.settings_json as Record<string, unknown> | null) }))} /></div>}{/* ★0201e（裁定481）: キャストの締めは店が許可した人だけ（既定 OFF） */}
     </>
   );
 }
