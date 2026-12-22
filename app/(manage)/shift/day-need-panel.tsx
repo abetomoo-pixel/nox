@@ -54,7 +54,8 @@ export default function DayNeedPanel({ storeId, date, bands, overridden, onSaved
 
   return (
     <div style={{ border: "1px solid var(--line2)", borderRadius: 10, padding: "10px 12px", margin: "0 0 10px" }} data-day-need="1">
-      <p style={{ fontSize: 16, fontWeight: 800, margin: "0 0 4px", color: "var(--ink)" }}>この日の必要人数{overridden && <span className="nox-stpill" style={{ marginLeft: 8, fontSize: 14 }} data-day-need-over="1">この日だけ</span>}</p>
+      {/* ★相談役 12/23 朝の 4: 題「この日の必要人数」は日の窓の畳みの見出しに在るので、ここには出さない（この日だけの札は残す） */}
+      {overridden && <p style={{ margin: "0 0 4px" }}><span className="nox-stpill" style={{ fontSize: 14 }} data-day-need-over="1">この日だけ</span></p>}
       <p style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px", color: "var(--ink)" }}>{overridden ? "この日だけの人数です。曜日の設定に戻すこともできます。" : "曜日の設定の人数です。変えるとこの日だけの人数になります。"}</p>
       {bands.map((b, i) => (
         <label key={`${b.from_min}-${b.to_min}`} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, fontSize: 16, fontWeight: 700 }}>
