@@ -30,7 +30,7 @@ check("gvb(1-1) responsive-kit: ResponsiveTable（data-rtable・thead→td data-
 check("gvb(1-2) 適用＝機能の公開（ResponsiveTable＋FieldStack）・時間料金設定（FieldStack＋SegmentTabs）・料金適用ルール（ResponsiveTable）・ノルマ表／減額（ResponsiveTable＋SegmentTabs）・承認待ち（ResponsiveTable）・サブタブ／待遇プラン（.nox-segtabs）",
   ff.includes("<ResponsiveTable") && ff.includes("<FieldStack") && tp.includes("<FieldStack") && tp.includes("<SegmentTabs") && pb.includes("<ResponsiveTable") && cs.includes("<ResponsiveTable") && cs.includes("<SegmentTabs")
   && sb.includes("<ResponsiveTable>{/* ★裁定382") && sn.includes("nox-segtabs") && plb.includes("nox-segtabs"));
-check("gvb(1-3) 英字チップ（eyebrow）は非表示＝page-head aria-hidden＋CSS display none", ph.includes("aria-hidden") && css.includes(".nox-pagehead .eyebrow { display: none; }"));
+check("gvb(1-3) 英字チップ（eyebrow）は無い＝page-head の口も CSS も消した（言葉の便の直し 3・相談役 12/22 夜の 4）", !ph.includes("{eyebrow}") && !ph.includes("eyebrow:") && !css.includes(".nox-pagehead .eyebrow"));
 // (2) 372
 check("gvb(2-1) 横はみ出し 0＝html／body overflow-x hidden・main min-width 0・<600 は .nox-rwrap の表をカード化（td[data-label]::before）・disabled は opacity .45",
   css.includes("html, body { overflow-x: hidden; }") && css.includes(".nox-mainarea, .nox-mainwrap, .nox-main { min-width: 0; }") && css.includes("td[data-label]::before") && css.includes("button:disabled, .nox-btn:disabled { opacity: .45; cursor: not-allowed; }"));

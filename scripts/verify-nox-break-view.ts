@@ -68,7 +68,7 @@ const ob = onBreakCastIdsOf([{ cast_id: "a", ended_at: null }, { cast_id: "b", e
 ok("(3-7) シフトの画面の「休憩中」＝閉じていない行の cast（閉じた行・スタッフ・退勤のある人は出さない）", J([...ob]) === J(["a"]) && ON_BREAK_BADGE === "休憩中");
 const adjRow = attendanceDayRowsOf({ punches: [{ id: "p1", punched_at: at(D, "20:00"), type: "in" }, { id: "p2", punched_at: at(D, "25:00"), type: "out" }], shifts: [{ id: "s1", date: D, start_hm: "20:00", end_hm: "25:00" }], attendance: [], cutoffHm: "06:00", closeHm: "26:00", todayBiz: TODAY, dayAdj: () => ({ rounding: null, breaks: [{ startMin: minOfBizDay(at(D, "22:00"), D), endMin: minOfBizDay(at(D, "22:30"), D) }, { startMin: hm("24:00"), endMin: null }] }) })[0];
 const va = breakDayViewOfAdj(adjRow);
-ok("(3-8) 勤怠の表の行（adj.breaks）からも同じ見え方（/mine の今月の勤怠の表）＝合計は adj.breakMin（30＋60）・閉じ忘れ", !!va && va.totalMin === 90 && adjRow.adj?.breakMin === 90 && va.open === "closed_at_out" && J(va.spans.map(breakSpanTextOf)) === J(["22:00〜22:30（30 分）", "24:00〜（終了なし）"]), [va, adjRow.adj]);
+ok("(3-8) 勤怠の表の行（adj.breaks）からも同じ見え方（/mine の今月の勤怠の表）＝合計は adj.breakMin（30＋60）・閉じ忘れ", !!va && va.totalMin === 90 && adjRow.adj?.breakMin === 90 && va.open === "closed_at_out" && J(va.spans.map((x) => breakSpanTextOf(x))) === J(["22:00〜22:30（30 分）", "24:00〜（終了なし）"]), [va, adjRow.adj]);
 ok("(3-9) 休憩の無い行は null（今と同じ＝何も出さない）", breakDayViewOfAdj({ bizDate: D, outHm: "25:00" }) === null && breakDayViewOfAdj({ bizDate: D, outHm: "25:00", adj: { breakMin: 0, openBreak: false } }) === null);
 
 // ── (4) 明細 ──
@@ -91,7 +91,7 @@ ok("(5-2) 勤怠の表の組み立て：旗の後ろで休憩を読み、人ご�
   ks.includes("const breakRaw = mig0214On() ? await loadCastBreakRaw(admin, storeId, win.periodStart, win.periodEnd, opts.castId ?? null) : [];") && ks.includes("appliedMin: r?.adj ? r.adj.breakMin : null") && ks.includes("...(breakDays.length ? { breakDays } : {})")
   && ks.includes("dayAdjOfSource(mig0213On() || mig0214On() ? await loadDayAdjSource(admin, storeId, win.periodStart, win.periodEnd) : EMPTY_DAY_ADJ"));
 ok("(5-3) 勤怠の表の 1 行：休憩の合計（開くと時刻）・閉じていない休憩の扱いの色・店長は「休憩を直す」（日の編集を開く）・390px は開いた行に",
-  kr.includes("const bv = breakDay ?? breakDayViewOfAdj(r);") && kr.includes("data-kintai-break={bv.totalMin} data-kintai-break-open={bv.open}") && kr.includes("<summary style={{ cursor: \"pointer\" }}>{breakDaySummaryOf(bv)}</summary>")
+  kr.includes("const bv = breakDay ?? breakDayViewOfAdj(r);") && kr.includes("data-kintai-break={bv.totalMin} data-kintai-break-open={bv.open}") && kr.includes("<summary style={{ cursor: \"pointer\" }}>{breakDaySummaryOf(bv, cut)}</summary>")
   && kr.includes("data-kintai-break-edit={r.bizDate}>休憩を直す</button>") && kr.includes("data-kintai-more-break={bv.totalMin}") && kr.includes("data-kintai-break-not-counted"));
 ok("(5-4) 店長の勤怠：行に breakDay・人ごとの合計（1 人の表の見出し 2 か所・合計表の開いた行）・直しの初期値は生の時刻・休憩の直しは今の柵のまま（旗・編集・出勤のある日）",
   ab.includes("breakDay={sel.breakDays?.find((b) => b.bizDate === r.bizDate) ?? null} />") && (ab.match(/data-kintai-sel-break="1"/g) ?? []).length === 2 && ab.includes("data-kintai-sum-break={c.castId}")
@@ -101,7 +101,7 @@ ok("(5-5) 休憩の直し＝break_set（理由は必須・監査は RPC）・断
   /* ★35（12/8 小さい物）の張り替え 1 対 1：キャストか所属（スタッフ）のどちらか */ be.includes('rpc("break_set", { p_cast_id: castId ?? null, p_membership_id: castId ? null : (membershipId ?? null), p_biz_date: bizDate, p_rows: breakSetRowsOf(bizDate, rows), p_reason: reason.trim() })') && be.includes("setMsg(breakSetErrJa(error.message) ?? rpcErrJa(error.message))") && be.includes("を全部消しますか"));
 ok("(5-6) /mine の今月の勤怠一覧：日ごとの休憩（押すと時刻）と月の合計・旗 false は空・読めない時は自分の行（RLS）・今月の勤怠の表は今の呼び出しのまま",
   mine.includes("const mineBreakDays: BreakDayView[] = !mig0214On() || !meCast || !myStore ? [] : kintaiBuilt ? (kintaiBuilt.casts[0]?.breakDays ?? [])") && mine.includes("loadCastBreakRaw(supabase, myStore.id as string") && mine.includes("data-mine-break={bv.totalMin} data-mine-break-open={bv.open}")
-  && mine.includes('data-mine-break-total="1"') && mine.includes("<KintaiRow key={r.bizDate} r={r} withBy={false} link={false} />") && mine.includes("hoursLabelOf(r.hours)"));
+  && mine.includes('data-mine-break-total="1"') && mine.includes("<KintaiRow key={r.bizDate} r={r} withBy={false} link={false} cutoffHm={cutoff} />") && mine.includes("hoursLabelOf(r.hours)"));
 ok("(5-7) シフトの今日タブ：「休憩中」＝その営業日の閉じていない休憩（読むだけ・旗の後ろ・退勤のある人は出さない）",
   sb.includes("if (mig0214On()) {") && sb.includes('.from("punch_breaks").select("cast_id, ended_at").eq("store_id", storeId).eq("biz_date", todayDate).is("ended_at", null)') && sb.includes("onBreakIds.has(s.cast_id) && !io?.outHm && <span className=\"nox-stpill warn\" data-on-break={s.cast_id}>{ON_BREAK_BADGE}</span>"));
 ok("(5-8) 明細：collect は日の窓の breakMin を足すだけ（時間の計算は変えない）→ core が 0 円の注記 → 明細と給与の右パネルが同じ関数で時間の行の下に",

@@ -248,7 +248,7 @@ export default function AuditBoard({ users, stores }: {
   return (
     <div className="nox-mv1 nox-mv1-sm">
       {/* 段0R 第3陣: ヘッダを新シェルの nox-hero へ（他画面と同基準・表示のみ） */}
-      <PageHead helpBtn eyebrow="AUDIT & COMPLIANCE" title="監査・操作履歴"
+      <PageHead helpBtn title="監査・操作履歴"
         />
 
       {/* ★DP-R 第4弾: 改ざん防止バナー（モック冒頭）。**事実の表記のみ**＝audit_logs は

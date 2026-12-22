@@ -10,8 +10,8 @@ export const BOTTOM_PRIORITY = ["/dashboard", "/register", "/report", "/shift"] 
 export const MENU_LABEL = "メニュー";
 /** ★言葉の便（相談役 12/22 夜）: 画面 /master の名＝歯車と同じ 1 つの値（左のメニュー・ホーム・画面の題・道順の頭・ヘルプの表がこれを使う） */
 export const GEAR_LABEL = "設定";
-/** ★言葉の便: 下のメニューの中の見出し（中は 設定・監査・ご契約）＝「設定 › 設定」と重ならない名 */
-export const SHEET_GEAR_LABEL = "管理";
+/** ★言葉の便の直し 2（相談役 12/22 夜の 4）: 歯車の組の名＝PC の左のメニューの組の名と同じ 1 つの値（携帯のメニューの見出しもこれ） */
+export const GEAR_GROUP_LABEL = "店舗";
 /** メニューに移す gear 群の項目（275 追補2-1: お知らせはメニュー） */
 export const MENU_FROM_GEAR = ["/notices"] as const;
 

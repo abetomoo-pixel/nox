@@ -151,7 +151,6 @@ export default function StockBoard({ isManagerUp, initial, users, storeId = null
       <Toast msg={msg} />
 
       <MasterPageHead
-        eyebrow="INVENTORY LEDGER"
         title="在庫（棚卸し・履歴）"
        
       />

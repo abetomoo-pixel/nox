@@ -826,7 +826,7 @@ export default function ReportBoard({
       {/* 段0R 第3陣: ヘッダを新シェルの nox-hero へ（他画面と同基準・表示のみ） */}
       {/* ★裁定147（v2.1 D1）: lead をモック逐語へ（月次集計＝月報タブ・売掛回収＝売掛タブは器あり） */}
       {/* ★M-171（2026-11-11 夜）: 締めの権限が無い人＝見出しは「日報」＋「締めは店長が行います」（できない操作の説明を出さない） */}
-      <PageHead helpBtn eyebrow="DAILY REPORT" title={canClose ? "日報・締め管理" : "日報"}
+      <PageHead helpBtn title={canClose ? "日報・締め管理" : "日報"}
         desc={canClose ? undefined : "締めは店長が行います。"} /* ★ヘルプの窓 段 2（12/15）: 説明の字は消し、締めの権限が無い人への断りの 1 文だけ残す（M-171） */ />
       <Toast msg={msg} />
       {/* ★0156（裁定309-9・便 V-5）: 締め前の「今日の送り」確認モーダル（actual 店・未発行 1 件以上のとき） */}

@@ -13,7 +13,7 @@ import Link from "next/link";
 import { TabBar, type NavGroup } from "@/components/ui/nav";
 import { HeaderGear, UserChip } from "@/components/ui/header-chips";
 import HelpEntry from "@/components/nox/help/help-entry"; // ★ヘルプの入口（2 本目・12/10 夜便・下書き）: 帯の「？」（店の端末で本人として入っている間は出さない） // ★N4（裁定275 追補2）: ヘッダー右＝歯車＋「登録名｜役割」
-import { GEAR_LABEL, splitNav } from "@/lib/nox/ui/nav-tabs";
+import { GEAR_LABEL, GEAR_GROUP_LABEL, splitNav } from "@/lib/nox/ui/nav-tabs";
 import SideNav from "@/components/ui/side-nav";
 import BillingBanner from "@/components/ui/billing-banner";
 import { trialReminderOf, trialReminderTextOf } from "@/lib/billing/trial-reminder"; // ★裁定475 追補1 の 2: お試しの終了の案内（7 日前・前日）
@@ -189,7 +189,7 @@ export default async function ManageLayout({ children }: { children: React.React
           ...(isManagerUp ? [{ href: "/receipts", label: "領収書" }] : []),
         ] },
         // ★裁定275（M12/M13）: 店舗群＝歯車の口（≤899 は歯車 Modal・900+ はサイドバー下部＝並びは従来どおり最後）。項目集合・role 条件は不変。
-        { label: "店舗", gear: true, items: [
+        { label: GEAR_GROUP_LABEL, gear: true, items: [
           ...(isManagerUp ? [{ href: "/master", label: GEAR_LABEL }] : []),
           { href: "/notices", label: noticePending > 0 ? `お知らせ（${noticePending}）` : "お知らせ" }, // ★0201i: 未確認・未回答の数
           // 監査ログは owner 限定（RLS も owner 限定＝mig0002・非 owner は 0行。ここは表示ナビ）

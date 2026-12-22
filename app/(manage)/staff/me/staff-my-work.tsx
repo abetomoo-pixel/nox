@@ -11,6 +11,8 @@ import { dayAdjOfSource, loadDayAdjSource, staffDayAdjStoreOf } from "@/lib/nox/
 import { createClient } from "@/lib/supabase/client";
 import Toast from "@/components/ui/toast";
 import * as t from "@/lib/nox/ui/theme";
+import { punchHmLabelOf } from "@/lib/nox/time/hhmm";
+import { useStoreHours } from "@/components/ui/store-hours-context";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import { staffMonthRangeOf } from "@/lib/nox/staff/pay";
 import { STAFF_MY_WORK_HIDDEN_NOTE, STAFF_MY_WORK_RPC, staffMyWorkViewOf, type StaffMyWorkView } from "@/lib/nox/staff/my-work";
@@ -24,6 +26,7 @@ export default function StaffMyWork({ storeId }: { storeId: string | null }) {
   const [month, setMonth] = useState(monthNow());
   const [view, setView] = useState<StaffMyWorkView | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const cutoff = useStoreHours().cutoff; // ★言葉の便の直し 4
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -86,8 +89,8 @@ export default function StaffMyWork({ storeId }: { storeId: string | null }) {
                   {view.rows.map((d) => (
                     <tr key={d.bizDate} style={{ borderBottom: "1px solid var(--line)" }} data-staff-my-day={d.bizDate}>
                       <td style={td} className="num">{dayLabel(d.bizDate)}</td>
-                      <td style={td} className="num">{d.inHm ?? "—"}</td>
-                      <td style={td} className="num">{d.working ? "勤務中" : d.missingOut ? "退勤の記録なし" : d.outHm ?? "—"}</td>
+                      <td style={td} className="num">{punchHmLabelOf(d.inHm, cutoff) || "—"}</td>
+                      <td style={td} className="num">{d.working ? "勤務中" : d.missingOut ? "退勤の記録なし" : punchHmLabelOf(d.outHm, cutoff) || "—"}</td>
                       <td style={td} className="num">{d.hours ? `${d.hours}h` : "—"}</td>
                       {!view.hidden && <td style={td} className="num">{d.dayPay !== null ? yen(d.dayPay) : "—"}</td>}
                       <td style={td}>{d.statusLabel ?? ""}</td>

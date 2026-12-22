@@ -1,7 +1,7 @@
 // ★0154 D1（2026-09-24・裁定291 追補1 D／294-1〜4／295-1）: 打刻の修正申請の純関数（DB を知らない）。
 //   店側（今日タブ「修正」＝owner／manager の申請＝確定）と本人側（/mine の申請フォーム・申請一覧・確認／異議）で共有。
 //   用語＝casts.employment で「労働時間」（雇用）／「稼働実績」（委託・null）を出し分け（291 追補1 A）。
-import { HM_FORMAT_ERR, normalizeHHMM } from "../time/hhmm"; // ★裁定318（便 X-9-2）: 検証は正規化後
+import { HM_FORMAT_ERR, normalizeHHMM, punchHmLabelOf } from "../time/hhmm"; // ★裁定318（便 X-9-2）: 検証は正規化後
 
 export type PunchKind = "in" | "out";
 export type Decision = "pending" | "approved" | "rejected";
@@ -95,11 +95,11 @@ export function disputedOf<T extends Pick<CorrectionRow, "decision" | "ack">>(ro
 }
 
 /** 一覧の 1 行の要約: 「出勤 9/22 20:00 → 20:30」／削除は「→ 取消」／新規は「（追加）」 */
-export function correctionSummaryOf(row: Pick<CorrectionRow, "kind" | "biz_date" | "before_at" | "after_at">): string {
+export function correctionSummaryOf(row: Pick<CorrectionRow, "kind" | "biz_date" | "before_at" | "after_at">, cutoffHm?: string | null): string {
   const md = (() => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(row.biz_date); return m ? `${Number(m[1])}/${Number(m[2])}` : row.biz_date; })();
   const k = KIND_LABEL[row.kind as PunchKind] ?? row.kind;
-  const b = row.before_at ? hmOnBizOf(row.before_at, row.biz_date) : null;
-  const a = row.after_at ? hmOnBizOf(row.after_at, row.biz_date) : null;
+  const b = row.before_at ? punchHmLabelOf(hmOnBizOf(row.before_at, row.biz_date), cutoffHm ?? "06:00") : null; // ★言葉の便の直し 4: 切り替えを過ぎたら「翌 07:00」
+  const a = row.after_at ? punchHmLabelOf(hmOnBizOf(row.after_at, row.biz_date), cutoffHm ?? "06:00") : null;
   if (b && a) return `${k} ${md} ${b} → ${a}`;
   if (b && !a) return `${k} ${md} ${b} → 取消`;
   return `${k} ${md} ${a ?? "—"}（追加）`;

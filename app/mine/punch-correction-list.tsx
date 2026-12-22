@@ -10,7 +10,7 @@ import * as t from "@/lib/nox/ui/theme";
 import { CORRECTION_HELD_JA } from "@/lib/nox/shift/open-break"; // ★門 17（案 1）
 import { ackLabelOf, ackOptionsOf, correctionSummaryOf, decisionLabelOf, type Ack, type CorrectionRow } from "@/lib/nox/shift/punch-correction";
 
-export default function PunchCorrectionList({ rows, term, heldIds }: { rows: CorrectionRow[]; term: string; heldIds?: string[] }) {
+export default function PunchCorrectionList({ rows, term, heldIds, cutoffHm }: { cutoffHm: string; rows: CorrectionRow[]; term: string; heldIds?: string[] }) {
   const held = new Set(heldIds ?? []); // ★門 17（案 1）: 審査中の退勤の申請で、その日に終わっていない休憩がある物
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export default function PunchCorrectionList({ rows, term, heldIds }: { rows: Cor
           const col = r.decision === "approved" ? "var(--ok)" : r.decision === "rejected" ? "var(--bad)" : "var(--gold)";
           return (
             <li key={r.id} className="nox-listrow" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", fontSize: 12.5 }}>
-              <span className="num" style={{ flex: "1 1 160px" }}>{correctionSummaryOf(r)}</span>
+              <span className="num" style={{ flex: "1 1 160px" }}>{correctionSummaryOf(r, cutoffHm)}</span>
               <span style={{ color: col, fontWeight: 700 }}>{decisionLabelOf(r.decision)}</span>
               {held.has(r.id) && <span style={{ color: "var(--bad)", fontWeight: 700 }} data-corr-held="1">{CORRECTION_HELD_JA}</span>}{/* ★門 17（案 1）: 状態の字だけ */}
               {r.decision === "rejected" && r.decide_reason && <span style={{ color: "var(--sub)" }}>理由: {r.decide_reason}</span>}

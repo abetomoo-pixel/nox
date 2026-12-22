@@ -247,7 +247,7 @@ export default function DashboardBoard({ storeId, storeName, cutoff, casts, cast
       {/* ★便 SH-UI-c2 C2-13: 最上段（デモ帯の直下）＝要承認カード（店長・オーナー＝種別ごとの行と承認／却下・スタッフ＝自分の申請の状態） */}
       <PendingCard storeId={curStoreId} role={isManagerUp ? "manager" : "staff"} registerLinkShown={registerLinkShown} />
       {/* 段0R 第1陣: モック .head を新シェルの nox-hero へ（ページ名＋店名＋営業日） */}
-      <PageHead helpBtn eyebrow="STORE OVERVIEW" title="ホーム"
+      <PageHead helpBtn title="ホーム"
        
         right={<>
           {/* ★裁定192（B1・M6）: 店舗セレクタ＝owner かつ 2 店以上のときだけ（件数可変＝プルダウン可・教訓27）。

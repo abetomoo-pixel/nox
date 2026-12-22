@@ -31,6 +31,7 @@ import { rankTotalOf, rankTotalSuffixOf } from "@/lib/nox/mine/rank-total"; // �
 import * as t from "@/lib/nox/ui/theme";
 import PunchActions from "./punch-actions";
 import PunchPending from "./punch-pending"; // ★2026-11-13（相談役【3】a）: 打刻の直後の古い行を「反映中…」に
+import { punchHmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便の直し 4
 import PunchCorrectionForm from "./punch-correction-form"; // ★0154 D1
 import PunchCorrectionList from "./punch-correction-list"; // ★0154 D1
 import { termOf, type CorrectionRow } from "@/lib/nox/shift/punch-correction";
@@ -390,12 +391,12 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
                 {attRows.map((r) => (
                   <tr key={r.bizDate}>
                     <td className="num" style={tdL}>{mdLabelOf(r.bizDate)}</td>
-                    <td className="num" style={tdR}>{r.inHm ?? "—"}{r.inRoundedHm && r.inRoundedHm !== r.inHm ? <span style={{ fontSize: 11, color: "var(--sub)" }} data-mine-rounded-in={r.inRoundedHm}>（{r.inRoundedHm}）</span> : null}</td>{/* ★0213 */}
-                    <td className="num" style={tdR}>{r.outHm ?? "—"}{r.outRoundedHm && r.outRoundedHm !== r.outHm ? <span style={{ fontSize: 11, color: "var(--sub)" }} data-mine-rounded-out={r.outRoundedHm}>（{r.outRoundedHm}）</span> : null}</td>
+                    <td className="num" style={tdR}>{punchHmLabelOf(r.inHm, cutoff) || "—"}{r.inRoundedHm && r.inRoundedHm !== r.inHm ? <span style={{ fontSize: 11, color: "var(--sub)" }} data-mine-rounded-in={r.inRoundedHm}>（{punchHmLabelOf(r.inRoundedHm, cutoff)}）</span> : null}</td>{/* ★0213 */}
+                    <td className="num" style={tdR}>{punchHmLabelOf(r.outHm, cutoff) || "—"}{r.outRoundedHm && r.outRoundedHm !== r.outHm ? <span style={{ fontSize: 11, color: "var(--sub)" }} data-mine-rounded-out={r.outRoundedHm}>（{punchHmLabelOf(r.outRoundedHm, cutoff)}）</span> : null}</td>
                     <td className="num" style={tdR}>{hoursLabelOf(r.hours)}{r.statusJa ? <span style={{ fontSize: 11, color: "var(--sub)", marginLeft: 4 }} data-mine-att-status={r.statusJa}>{r.statusJa}</span> : null}{(() => { const bv = mineBreakBy.get(r.bizDate); return bv ? (/* ★起票170: 休憩の合計（押すと 1 回ずつの時刻） */
                       <details style={{ fontSize: 11, color: bv.open === "none" ? "var(--sub)" : bv.open === "on_break" ? "var(--gold2)" : "var(--bad)" }} data-mine-break={bv.totalMin} data-mine-break-open={bv.open}>
-                        <summary style={{ cursor: "pointer" }}>{breakDaySummaryOf(bv)}</summary>
-                        <ul style={{ margin: "2px 0 0", paddingLeft: 14, textAlign: "left", color: "var(--sub)" }}>{bv.spans.map((sp, i) => <li key={i}>{breakSpanTextOf(sp)}</li>)}</ul>
+                        <summary style={{ cursor: "pointer" }}>{breakDaySummaryOf(bv, cutoff)}</summary>
+                        <ul style={{ margin: "2px 0 0", paddingLeft: 14, textAlign: "left", color: "var(--sub)" }}>{bv.spans.map((sp, i) => <li key={i}>{breakSpanTextOf(sp, cutoff)}</li>)}</ul>
                       </details>) : null; })()}</td>{/* ★0197 フラグ便（裁定456 の 17）: 打刻しない店の状態 */}
                   </tr>
                 ))}
@@ -551,7 +552,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
           <div style={{ overflowX: "auto" }}>
             <table className="nox-table nox-kintai-table" style={{ width: "100%", fontSize: 12.5 }}>
               <KintaiHead withPay={!!kintaiPay} />
-              <tbody>{kintaiRows.map((r) => <KintaiRow key={r.bizDate} r={r} withBy={false} link={false} />)}</tbody>
+              <tbody>{kintaiRows.map((r) => <KintaiRow key={r.bizDate} r={r} withBy={false} link={false} cutoffHm={cutoff} />)}</tbody>
               {kintaiPay && (<tfoot data-mine-kintai-month="1">
                 <tr><td colSpan={9} style={{ ...t.td, fontWeight: 800 }}>日計の合計</td><td className="opt pay" colSpan={4} style={t.td} /><td className="pay num" style={{ ...t.td, textAlign: "right", fontWeight: 800 }} data-kintai-sum-daily={kintaiPay.month.sumDaily}>{yenCellOf(kintaiPay.month.sumDaily)}</td></tr>
                 {kintaiPay.month.rows.map((m) => (<tr key={m.key} data-kintai-month-row={m.key}><td colSpan={9} style={{ ...t.td, color: m.key === "net" ? undefined : "var(--sub)" }}>{m.key === "net" ? m.label : `月のまとめ：${m.label}`}</td><td className="opt pay" colSpan={4} style={t.td} /><td className="pay num" style={{ ...t.td, textAlign: "right", fontWeight: m.key === "net" ? 800 : 500 }}>{m.key === "deductions" ? yenCellOf(m.amount, { neg: m.amount > 0 }) : yenCellOf(m.amount)}</td></tr>))}
@@ -581,7 +582,7 @@ export default async function MinePage({ searchParams }: { searchParams?: Promis
           <PunchCorrectionForm castId={meCast.id as string} bizToday={bizToday} punches={(todayPunches ?? []) as { id: string; type: string; punched_at: string }[]} term={term}
             finalizedPeriods={finalizedPeriodsMine} />{/* ★裁定315（便 AB-3）: 明細がある期＝確定済み */}
           <div style={{ marginTop: 10 }}>
-            <PunchCorrectionList rows={(corrRows ?? []) as CorrectionRow[]} term={term} heldIds={corrHeldIds} />
+            <PunchCorrectionList rows={(corrRows ?? []) as CorrectionRow[]} term={term} heldIds={corrHeldIds} cutoffHm={cutoff} />
           </div>
         </section>
       )}

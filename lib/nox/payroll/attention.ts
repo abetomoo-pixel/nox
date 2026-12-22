@@ -1,5 +1,6 @@
 // ★裁定315（0158・便 AB-2）: 確定後の打刻修正の「要対応」（payroll_attentions）を給与画面に出すための純関数（DB を知らない）。
 //   行の文言・翌期（YYYY-MM）・翌期の調整入力の prefill（種別と備考）・未解決／解決済みの仕分け。読取と解決は RPC（payroll_attentions_of／payroll_attention_resolve）。
+import { punchHmLabelOf } from "../time/hhmm";
 import { hmOnBizOf, KIND_LABEL, type PunchKind } from "../shift/punch-correction";
 import { mdLabelOf } from "./finalize-guard";
 
@@ -16,7 +17,8 @@ export const attentionKindLabelOf = (kind: string): string => ATTENTION_KIND_LAB
 export const attentionCanCarry = (row: Pick<AttentionRow, "kind">): boolean => row.kind === "post_finalize_punch";
 
 const kindLabelOf = (k: string | null | undefined): string => (k === "in" || k === "out" ? KIND_LABEL[k as PunchKind] : "打刻");
-const hmOf = (iso: string | null | undefined, biz: string | null | undefined): string => (iso ? hmOnBizOf(iso, biz) : "なし");
+// ★言葉の便の直し 4: cutoffHm を渡した時（画面）だけ「翌 07:00」の形。渡さない時（調整の理由＝DB に書く字）は前のまま
+const hmOf = (iso: string | null | undefined, biz: string | null | undefined, cutoffHm?: string): string => { if (!iso) return "なし"; const hm = hmOnBizOf(iso, biz); return cutoffHm ? punchHmLabelOf(hm, cutoffHm) : hm; };
 
 /** 「出勤 20:00→20:30」（打刻の追加は「なし→20:00」・削除は「20:00→なし」）。時刻は営業日基準（翌 2:00 は 26:00） */
 /** ★0321（案 2・決め 5）: 出勤日数の差の目安（after−before・打刻の出勤の有無だけ＝記録と当欠は読まない）。0321 より前の行・分からない時は null */
@@ -26,18 +28,18 @@ export function attentionDaysDiffOf(row: Pick<AttentionRow, "detail">): number |
   return (d.attend_after ? 1 : 0) - (d.attend_before ? 1 : 0);
 }
 
-export function attentionChangeOf(row: AttentionRow): string {
+export function attentionChangeOf(row: AttentionRow, cutoffHm?: string): string {
   const d = row.detail ?? {};
   const dd = attentionDaysDiffOf(row); // ★0321: 日数が変わる時だけ「・出勤日数 +1／−1」
-  return `${kindLabelOf(d.punch_kind)} ${hmOf(d.before, d.biz_date)}→${hmOf(d.after, d.biz_date)}${dd ? `・出勤日数 ${dd > 0 ? "+" : "−"}${Math.abs(dd)}` : ""}`;
+  return `${kindLabelOf(d.punch_kind)} ${hmOf(d.before, d.biz_date, cutoffHm)}→${hmOf(d.after, d.biz_date, cutoffHm)}${dd ? `・出勤日数 ${dd > 0 ? "+" : "−"}${Math.abs(dd)}` : ""}`;
 }
 
 /** 一覧の 1 行: 「確定後の打刻修正: 玲奈・9/10・出勤 20:00→20:30」／★0161「未閉鎖の出勤（前営業日以前）: 玲奈・9/29・出勤 20:00（退勤なし）」 */
-export function attentionLineOf(row: AttentionRow): string {
+export function attentionLineOf(row: AttentionRow, cutoffHm?: string): string {
   const biz = row.detail?.biz_date;
   const day = biz ? mdLabelOf(biz) : "日付なし";
-  if (row.kind === "open_punch") return `${ATTENTION_KIND_LABEL.open_punch}: ${row.cast_name}・${day}・出勤 ${hmOf(row.detail?.punched_at, biz)}（退勤なし）`;
-  return `確定後の打刻修正: ${row.cast_name}・${day}・${attentionChangeOf(row)}`;
+  if (row.kind === "open_punch") return `${ATTENTION_KIND_LABEL.open_punch}: ${row.cast_name}・${day}・出勤 ${hmOf(row.detail?.punched_at, biz, cutoffHm)}（退勤なし）`;
+  return `確定後の打刻修正: ${row.cast_name}・${day}・${attentionChangeOf(row, cutoffHm)}`;
 }
 
 /** 'YYYY-MM' の翌月 */

@@ -888,7 +888,7 @@ export default function CastsBoard({
     <div className="nox-mv1">
       {/* 段0R 第1陣: モック .head を新シェルの nox-hero へ（/master・/home と同基準） */}
       {/* ★裁定141（v3.1 K2）: lead はモック語彙のうち器のある語だけで寄せる（「勤務条件・連絡先」は器なし＝書かない） */}
-      <PageHead helpBtn eyebrow="CAST MANAGEMENT" title="キャスト管理"
+      <PageHead helpBtn title="キャスト管理"
         />
       <Toast msg={msg} />
       <ContactChangesPanel canConfirm={isOwner || !!myStoreId} />{/* ★便 ON-3（0176 ★4）: 連絡先の変更（未確認）＝0 件なら出ない */}

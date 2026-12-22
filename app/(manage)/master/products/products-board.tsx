@@ -486,7 +486,6 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
       <section className="nox-cardtop" style={card}>
         {/* ★レーン④a-3 ヘッダ: 3ページ共通部品（MasterPageHead）へ寄せてスケールを揃える。 */}
         <MasterPageHead
-        eyebrow="PRODUCT MASTER"
           title="商品"
           count={filtered.length}
          

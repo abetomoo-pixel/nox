@@ -482,7 +482,7 @@ export default function StaffBoard({
       {/* 段0R 第3陣: ヘッダを新シェルの nox-hero へ（他画面と同基準・表示のみ）。
           ＋追加ボタンは casts/customers と同じくツールバー行（nox-ctoolbar）の右端へ＝
           onClick も disabled 条件も文言も1文字も変えていない。 */}
-      <PageHead helpBtn eyebrow="STAFF ACCOUNTS" title="スタッフ"
+      <PageHead helpBtn title="スタッフ"
         />
       <Toast msg={msg} />
       {tabs}{/* ★0172（裁定356・便 P172）: 一覧／勤怠・報酬 → ★M-64: 案内 1 行（勤怠の正本は 給与 › 勤怠（スタッフ）） */}

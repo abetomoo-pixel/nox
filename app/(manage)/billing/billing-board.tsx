@@ -89,7 +89,7 @@ export default function BillingBoard({ view }: { view: BillingView }) {
 
   return (
     <div className="nox-mv1 nox-mv1-m">
-      <PageHead helpBtn eyebrow="BILLING & PLAN" title="ご契約"
+      <PageHead helpBtn title="ご契約"
         />
       <Toast msg={msg} />
 

@@ -1508,7 +1508,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     // ★R3 第1弾: タイポ・余白のモック実値写し（globals.css の .nox-mv1 ブロック）。
     //   この画面と /notices だけに効く＝共有クラスの素の定義は変えていない。
     <div className={tab === "roster" ? "nox-mv1 nox-printpage" : "nox-mv1"}>{/* ★B4-c 裁定223（H37）: 確定シフトタブだけ印刷隔離（.nox-print 以外は印刷時に落ちる） */}
-      <PageHead eyebrow="SHIFT MANAGEMENT" title="シフト管理" helpBtn />{/* ★ヘルプの窓 段 1（相談役 12/14 夜）: 見出しの横に窓の入口・説明の字は消した */}
+      <PageHead title="シフト管理" helpBtn />{/* ★ヘルプの窓 段 1（相談役 12/14 夜）: 見出しの横に窓の入口・説明の字は消した */}
       <Toast msg={msg} />
       {/* ★裁定590 Q14（12/7 夜・R2a）: 未提出の人へのお知らせ（催促）の窓は外した */}
       {/* ★0154 D4: 精算調整モーダル（委託のみ・成功＝同じ枠に success） */}
@@ -1704,7 +1704,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12.5 }}>
                 {pending.map((r) => (
                   <li key={r.id} style={{ marginBottom: 4 }}>
-                    {castName(r.cast_id)}: {correctionSummaryOf(r)}（{r.reason}・申請 {requestedLabelOf(r.requested_at)}）
+                    {castName(r.cast_id)}: {correctionSummaryOf(r, cutoff)}（{r.reason}・申請 {requestedLabelOf(r.requested_at)}）
                     <span style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
                       <button type="button" className="nox-btn" style={{ padding: "2px 8px", fontSize: 11.5 }} onClick={() => setDecideRow({ row: r, approve: true })}>承認</button>
                       <button type="button" style={{ ...t.btnGhost, ...t.btnSm, marginLeft: 4, color: "var(--bad)", border: "1px solid var(--bad)" }} onClick={() => setDecideRow({ row: r, approve: false })}>却下</button>
@@ -1719,7 +1719,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             <Message kind="warn" style={{ marginBottom: 10 }}>
               出退勤の修正に「異議あり」が {disputed.length} 件あります。
               <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12.5 }}>
-                {disputed.map((r) => <li key={r.id}>{castName(r.cast_id)}: {correctionSummaryOf(r)}（{r.reason}）</li>)}
+                {disputed.map((r) => <li key={r.id}>{castName(r.cast_id)}: {correctionSummaryOf(r, cutoff)}（{r.reason}）</li>)}
               </ul>
             </Message>
           )}

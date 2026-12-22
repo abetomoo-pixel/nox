@@ -21,6 +21,7 @@ import BottomSheet, { useNarrow } from "@/components/ui/bottom-sheet";
 import { attendanceCsvFileNameOf, attendanceCsvOf, BASIS_MARK, rowEditableOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet";
 import { payTotalsNoteOf, sumCastPayTotalsOf, yenCellOf } from "@/lib/nox/payroll/daily-pay";
 import type { KintaiCast, KintaiSheet } from "@/lib/nox/payroll/kintai-sheet";
+import { punchHmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便の直し 4
 import KintaiRow, { KintaiHead } from "@/components/nox/kintai-row";
 import KintaiEdit from "@/components/nox/kintai-edit";
 import PunchCorrectionModal from "@/components/nox/punch-correction-modal"; // ★便 M-14 ①: 今日タブの時刻修正と同じ部品（修正前後と理由を audit＝punch_correction_request）
@@ -121,7 +122,7 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
   const todayOut = sel && sheet ? sel.rows.find((r) => r.bizDate === sheet.todayBiz && !!r.outHm && !r.cancelled) ?? null : null;
   async function cancelOut() {
     if (!sel || busy) return;
-    if (!window.confirm(`${sel.castName} の今日の退勤（${todayOut?.outHm ?? ""}）を取り消して出勤中に戻しますか`)) return;
+    if (!window.confirm(`${sel.castName} の今日の退勤（${punchHmLabelOf(todayOut?.outHm, sheet?.cutoffHm)}）を取り消して出勤中に戻しますか`)) return;
     setBusy(true); setMsg(null);
     const { error } = await createClient().rpc("punch_cancel_out", { p_cast_id: sel.castId });
     setBusy(false);
@@ -147,7 +148,7 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
         <tbody>
           {visibleRowsOf(sel).map((r) => (
             <KintaiRow key={r.bizDate} r={r} castId={sel.castId} withBy withPay={!!sel.pay} onEdit={canEdit && rowEditableOf(r, finalized) ? (row) => setEdit({ mode: "edit", row }) : null}
-              onFix={canEdit && rowEditableOf(r, finalized) ? (row, kind) => setFix({ row, kind }) : null} onConfirmShift={canEdit && rowEditableOf(r, finalized) ? (row) => setNsConfirm(row) : null} breakDay={sel.breakDays?.find((b) => b.bizDate === r.bizDate) ?? null} />
+              cutoffHm={sheet?.cutoffHm} onFix={canEdit && rowEditableOf(r, finalized) ? (row, kind) => setFix({ row, kind }) : null} onConfirmShift={canEdit && rowEditableOf(r, finalized) ? (row) => setNsConfirm(row) : null} breakDay={sel.breakDays?.find((b) => b.bizDate === r.bizDate) ?? null} />
           ))}
         </tbody>
         {sel.pay && (
@@ -263,7 +264,7 @@ export default function AttendanceBoard({ stores, initialStoreId, initialPeriod,
           onClose={() => setFix(null)} onDone={(text) => { setFix(null); void onSaved(text); }} />
       )}
       {nsConfirm && sel && (/* ★便 M-14 ②: シフト無し出勤→シフトとして確定（採用・確定・時給分が付く） */
-        <NoShiftConfirm castId={sel.castId} castName={sel.castName} row={nsConfirm} bhRows={bhRows} onClose={() => setNsConfirm(null)} onSaved={(m) => { setNsConfirm(null); return onSaved(m); }} />
+        <NoShiftConfirm castId={sel.castId} castName={sel.castName} row={nsConfirm} bhRows={bhRows} cutoffHm={sheet?.cutoffHm ?? "06:00"} onClose={() => setNsConfirm(null)} onSaved={(m) => { setNsConfirm(null); return onSaved(m); }} />
       )}
     </div>
   );

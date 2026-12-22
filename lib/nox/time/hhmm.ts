@@ -73,6 +73,13 @@ export function bizMinLabelOf(min: number, cutoffMin: number): string {
   const day = Math.floor(min / 1440);
   return `${day === 1 ? "翌" : `${day} 日後`} ${f(min - day * 1440)}`;
 }
+/** ★言葉の便の直し 4（相談役 12/22 夜の 4）: 打刻の時刻だけの字＝営業日の切り替え（既定 06:00）までは「25:30」・過ぎたら「翌 07:00」（「31:00」と出さない）。シフトの予定の時刻と勤怠の CSV は通さない */
+export function punchHmLabelOf(hm: string | null | undefined, cutoffHm: string | null | undefined = "06:00"): string {
+  const m = hm ? /^(\d{1,2}):(\d{2})$/.exec(hm.trim()) : null;
+  if (!m) return hm ?? "";
+  const c = /^(\d{1,2}):(\d{2})/.exec(cutoffHm ?? "") ?? ["", "6", "0"];
+  return bizMinLabelOf(Number(m[1]) * 60 + Number(m[2]), Number(c[1]) * 60 + Number(c[2]));
+}
 /** ★便 M5b M-51: 選んだ時（0〜23）と分を値へ。after（開始の時刻）より前なら翌日＝+24 時（maxHour を超えるなら当日のまま） */
 export function hmPickOf(h: number, m: number, after: string | null, maxHour = 47): string {
   const pad = (n: number) => String(n).padStart(2, "0");

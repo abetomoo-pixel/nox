@@ -689,7 +689,7 @@ export default function AnalyticsBoard({
   const castRows = sortCastRows(filterCastRows(castTableRowsOf(castOptions, salesRanking, labor.state, castGross), castQ), castSort.key, castSort.dir);
   if (!storeId) return (/* ★食い違い 308: 見られる店が 1 つも無い＝どの読みも始まらない（「読み込み中…」のまま止めない） */
     <div className="nox-mv1 nox-mv1-sm">
-      <PageHead helpBtn eyebrow="BUSINESS INSIGHTS" title="売上・店舗分析"
+      <PageHead helpBtn title="売上・店舗分析"
         />
       <p style={noneP} data-analytics-nostore="1">見られる店がありません。</p>
     </div>
@@ -698,7 +698,7 @@ export default function AnalyticsBoard({
     <div className="nox-mv1 nox-mv1-sm">
       {/* 段0R 第2陣: モック .head を新シェルの nox-hero へ（/master・/home・/casts と同基準） */}
       {/* ★裁定160（v2.1 A1）: lead をモック逐語へ（器のある語のみ） */}
-      <PageHead helpBtn eyebrow="BUSINESS INSIGHTS" title="売上・店舗分析"
+      <PageHead helpBtn title="売上・店舗分析"
         />
 
       {/* 段0R 第2陣: モック .toolbar＝セグメントを左・期間表示を右端（.period）に。 */}

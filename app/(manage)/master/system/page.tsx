@@ -187,7 +187,6 @@ export default async function MasterSystemPage({ searchParams }: { searchParams:
   return (
     <div className="nox-mv1">
       <MasterPageHead
-        eyebrow="STAFF & SYSTEM"
         title="スタッフ・システム"
        
       />

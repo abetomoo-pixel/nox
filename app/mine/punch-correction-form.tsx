@@ -11,6 +11,8 @@ import SegSelect from "@/components/ui/seg-select";
 import Toast from "@/components/ui/toast";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import * as t from "@/lib/nox/ui/theme";
+import { punchHmLabelOf } from "@/lib/nox/time/hhmm";
+import { useStoreHours } from "@/components/ui/store-hours-context";
 import { KIND_LABEL, hmOnBizOf, requestArgsOf, type PunchKind } from "@/lib/nox/shift/punch-correction";
 import { isFinalizedDay, POST_FINALIZE_NOTE } from "@/lib/nox/payroll/attention"; // ★裁定315（便 AB-3）: 確定済み期の日も申請できる＝注記を添える
 import { Message } from "@/components/ui/toast";
@@ -27,6 +29,7 @@ export default function PunchCorrectionForm({ castId, bizToday, punches, term, f
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const cutoff = useStoreHours().cutoff; // ★言葉の便の直し 4
   const candidates = punches.filter((p) => p.type === kind);
 
   async function submit(e: React.FormEvent) {
@@ -53,11 +56,11 @@ export default function PunchCorrectionForm({ castId, bizToday, punches, term, f
       {candidates.length > 0 && date === bizToday && (
         <select value={target} onChange={(e) => { setTarget(e.target.value); const p = candidates.find((x) => x.id === e.target.value); if (p) setHm(hmOnBizOf(p.punched_at, bizToday)); }} style={{ ...input, width: "100%" }} aria-label="直す打刻">
           <option value="new">打刻を追加する</option>
-          {candidates.map((p) => <option key={p.id} value={p.id}>{KIND_LABEL[kind]} {hmOnBizOf(p.punched_at, bizToday)} を直す</option>)}
+          {candidates.map((p) => <option key={p.id} value={p.id}>{KIND_LABEL[kind]} {punchHmLabelOf(hmOnBizOf(p.punched_at, bizToday), cutoff)} を直す</option>)}
         </select>
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <TimeInput value={hm} onChange={setHm} placeholder="時刻（例 2000・20:00／翌日は 24:00〜）" required style={{ ...input, width: 190 }} ariaLabel="時刻" />
+        <TimeInput value={hm} onChange={setHm} punch placeholder="時刻（例 2000・20:00／翌日は 24:00〜）" required style={{ ...input, width: 190 }} ariaLabel="時刻" />
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="理由（必須・200 字まで）" maxLength={200} required style={{ ...input, flex: "1 1 200px" }} aria-label="理由" />
         <button type="submit" disabled={busy || hmRangeErrorOf(hm) !== null} style={{ ...t.btnGold, ...t.btnSm, opacity: busy || hmRangeErrorOf(hm) !== null ? 0.7 : 1 }}>{busy ? "送信中…" : "修正を申請"}</button>{/* ★318 追補: 範囲外は送信非活性 */}
       </div>

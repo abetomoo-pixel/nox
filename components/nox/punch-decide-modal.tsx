@@ -7,6 +7,7 @@ import { useState } from "react";
 import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
+import { useStoreHours } from "@/components/ui/store-hours-context";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
 import * as t from "@/lib/nox/ui/theme";
 import { correctionSummaryOf, decideArgsOf, requestedLabelOf, type CorrectionRow } from "@/lib/nox/shift/punch-correction";
@@ -17,6 +18,7 @@ export default function PunchDecideModal({ row, castName, approve, onClose, onDo
   onClose: () => void; onDone: (text: string) => void;
 }) {
   const supabase = createClient();
+  const cutoff = useStoreHours().cutoff; // ★言葉の便の直し 4
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export default function PunchDecideModal({ row, castName, approve, onClose, onDo
     const { error } = await supabase.rpc("punch_correction_decide", a.args);
     setBusy(false);
     if (error) { setErr(isOpenBreakErr(error.message) ? OPEN_BREAK_DECIDE_JA : rpcErrJa(error.message)); return; } // ★門 17（0320）: 承認が休憩で断られた時
-    onDone(approve ? `${castName} の申請（${correctionSummaryOf(row)}）を承認しました（記録に反映されます）` : `${castName} の申請（${correctionSummaryOf(row)}）を却下しました（理由は本人に表示されます）`);
+    onDone(approve ? `${castName} の申請（${correctionSummaryOf(row, cutoff)}）を承認しました（記録に反映されます）` : `${castName} の申請（${correctionSummaryOf(row, cutoff)}）を却下しました（理由は本人に表示されます）`);
     onClose();
   }
 
@@ -42,7 +44,7 @@ export default function PunchDecideModal({ row, castName, approve, onClose, onDo
         <strong>修正申請を{verb}</strong>
         <button type="button" className="nox-formmodal-x" aria-label="閉じる" disabled={busy} onClick={onClose}>×</button>
       </div>
-      <p style={{ fontSize: 12.5, margin: "0 0 6px" }}>{castName}・{correctionSummaryOf(row)}</p>
+      <p style={{ fontSize: 12.5, margin: "0 0 6px" }}>{castName}・{correctionSummaryOf(row, cutoff)}</p>
       <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>本人の理由: {row.reason}（申請 {requestedLabelOf(row.requested_at)}）</p>
       <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 6px" }}>{verb}の理由は必須です（200 字まで・本人に表示され、監査に残ります）</p>
       <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} autoFocus

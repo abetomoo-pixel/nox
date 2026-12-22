@@ -89,7 +89,7 @@ export default function MasterBoard({ storeId = null, showSupport = false, showI
   return (
     <div className="nox-mv1">
       {/* aaa .hero＝ページ名＋説明＋検索（★MC1: 入口・タブ名で検索） */}
-      <PageHead helpBtn eyebrow="MASTER SETTINGS" title={GEAR_LABEL}
+      <PageHead helpBtn title={GEAR_LABEL}
        
         right={<><input className="nox-search" value={hubSearch} onChange={(e) => setHubSearch(e.target.value)}
           placeholder="設定を検索（商品・端末など）" aria-label="設定を検索" /></>} />

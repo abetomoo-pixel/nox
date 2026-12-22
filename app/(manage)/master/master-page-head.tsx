@@ -10,9 +10,7 @@ import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘル�
 
 // ★B1（2026-08-21）: モック .pagehead と同形の**英字イーブロー**を1段足す。
 //   マスタ配下は第2ナビで行き来するため、ここを直せば7ページとも同時に揃う。
-export default function MasterPageHead({ eyebrow, title, count, unit = "件", desc, action }: {
-  /** 英字イーブロー（モック逐語）。省略時は出さない。 */
-  eyebrow?: string;
+export default function MasterPageHead({ title, count, unit = "件", desc, action }: {
   title: string;
   /** 件数バッジ。undefined なら出さない。 */
   count?: number;
@@ -27,7 +25,6 @@ export default function MasterPageHead({ eyebrow, title, count, unit = "件", de
   return (
     <div className="nox-pthead">
       <div className="nox-pthead-main">
-        {eyebrow && <div className="nox-pth-eye">{eyebrow}</div>}
         {crumb && <div className="nox-pagehead-crumb" data-head-crumb="1">{crumb} ›</div>}
         <div className="title" data-title-long={[...h2].length > 5 ? "1" : "0"}>
           <h2>{h2}</h2>

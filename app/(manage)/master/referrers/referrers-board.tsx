@@ -145,7 +145,7 @@ export default function ReferrersBoard({ storeId, isManagerUp, initial, members 
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
-      <MasterPageHead eyebrow="Referrers" title="紹介者" count={rows.filter((r) => r.is_active).length} unit="名"
+      <MasterPageHead title="紹介者" count={rows.filter((r) => r.is_active).length} unit="名"
         desc="外部キャッチ・スタッフの紹介者と、紹介料の支払を管理します。紹介はレジの「指名・席」タブで伝票に付けます（1 伝票 1 紹介）。"
         action={isManagerUp ? <button type="button" className="nox-btn" onClick={openNew}>＋ 紹介者を追加</button> : undefined} />
       {msg && <Message kind={msg.kind} onDismiss={() => setMsg(null)}>{msg.text}</Message>}

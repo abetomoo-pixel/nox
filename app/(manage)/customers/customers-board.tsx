@@ -383,7 +383,7 @@ export default function CustomersBoard({
   if (rules0175On() && view === "keeps") {
     return (
       <div className="nox-mv1 nox-mv1-m">
-        <PageHead helpBtn eyebrow="CUSTOMER MANAGEMENT" title="顧客管理" />
+        <PageHead helpBtn title="顧客管理" />
         {viewTabs}
         <KeepList storeId={isOwner ? (storeSel || null) : myStoreId} casts={casts} level={keepEdit} customerLink />
       </div>
@@ -393,7 +393,7 @@ export default function CustomersBoard({
   return (
     <div className="nox-mv1 nox-mv1-m">
       {/* 段0R 第2陣: モック .head を新シェルの nox-hero へ（/master・/home・/casts と同基準） */}
-      <PageHead helpBtn eyebrow="CUSTOMER MANAGEMENT" title="顧客管理"
+      <PageHead helpBtn title="顧客管理"
         />
       {viewTabs}{/* ★連続便 3 追補 P-9 */}
 

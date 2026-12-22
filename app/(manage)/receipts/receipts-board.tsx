@@ -140,7 +140,7 @@ export default function ReceiptsBoard({ stores, isManagerUp }: { stores: Store[]
 
   return (
     <div className="nox-mv1 nox-mv1-m nox-printpage">
-      <PageHead helpBtn eyebrow="RECEIPT LEDGER" title="領収書"
+      <PageHead helpBtn title="領収書"
         />
       {printItem && <ReceiptPrintSheet items={[printItem]} storeName={curStore?.name ?? ""} invoiceRegNo={printRegNo} />}
       <Toast msg={msg} />

@@ -8,11 +8,13 @@ import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Message } from "@/components/ui/toast";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
+import { useStoreHours } from "@/components/ui/store-hours-context";
 import * as t from "@/lib/nox/ui/theme";
 import { attentionCanCarry, attentionCarryOf, attentionLineOf, splitAttentions, type AttentionCarry, type AttentionRow } from "@/lib/nox/payroll/attention";
 
 export default function PayrollAttentions({ runId, runPeriod, onCarry }: { runId: string; runPeriod: string; onCarry: (c: AttentionCarry) => void }) {
   const supabase = createClient();
+  const cutoff = useStoreHours().cutoff; // ★言葉の便の直し 4
   const [rows, setRows] = useState<AttentionRow[] | null>(null);
   const [target, setTarget] = useState<string | null>(null); // 解決の理由を入力中の行
   const [reason, setReason] = useState("");
@@ -49,7 +51,7 @@ export default function PayrollAttentions({ runId, runPeriod, onCarry }: { runId
       <p style={{ color: "var(--sub)", margin: "4px 0 6px" }}>確定後の打刻修正: 確定済みの給与は変わりません。差額は翌期の調整で扱います。／未閉鎖の出勤: 前営業日以前の退勤がありません。店側の打刻修正で退勤を入れ、「解決」を押してください。</p>
       {open.map((r) => (
         <div key={r.id} style={{ borderTop: "1px solid var(--line2)", padding: "8px 0" }}>
-          <div style={{ overflowWrap: "anywhere" }}>{attentionLineOf(r)}</div>
+          <div style={{ overflowWrap: "anywhere" }}>{attentionLineOf(r, cutoff)}</div>
           {target === r.id ? (
             <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
               <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="理由（任意・200 字まで）" style={{ ...t.input, width: "100%" }} /* ★便 GV-C C-14b（GV-61）: 任意の欄＝autofocus なし */ />
@@ -71,7 +73,7 @@ export default function PayrollAttentions({ runId, runPeriod, onCarry }: { runId
         <details style={{ borderTop: "1px solid var(--line2)", paddingTop: 6, marginTop: 4 }}>
           <summary style={{ cursor: "pointer", color: "var(--sub)" }}>解決済み {resolved.length} 件</summary>
           <ul style={{ margin: "6px 0 0", paddingLeft: 18, color: "var(--sub)" }}>
-            {resolved.map((r) => <li key={r.id} style={{ overflowWrap: "anywhere" }}>{attentionLineOf(r)}</li>)}
+            {resolved.map((r) => <li key={r.id} style={{ overflowWrap: "anywhere" }}>{attentionLineOf(r, cutoff)}</li>)}
           </ul>
         </details>
       )}

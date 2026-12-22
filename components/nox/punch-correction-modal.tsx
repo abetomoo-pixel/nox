@@ -12,9 +12,10 @@ import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
+import { useStoreHours } from "@/components/ui/store-hours-context";
 import * as t from "@/lib/nox/ui/theme";
 import { KIND_LABEL, requestArgsOf, requestInitOf, type PunchKind } from "@/lib/nox/shift/punch-correction";
-import { hmRangeErrorOf, normalizeHHMM } from "@/lib/nox/time/hhmm";
+import { hmRangeErrorOf, normalizeHHMM, punchHmLabelOf } from "@/lib/nox/time/hhmm";
 import { isFinalizedDay, POST_FINALIZE_NOTE } from "@/lib/nox/payroll/attention";
 
 export type PunchCorrectionProps = {
@@ -47,6 +48,7 @@ export function PunchCorrectionForm({ castId, castName, biz, kind, punchId, punc
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [castId, biz]);
+  const cutoff = useStoreHours().cutoff; // ★言葉の便の直し 4
   const postFinalize = isFinalizedDay(biz, finalizedPeriods);
 
   async function submit() {
@@ -58,7 +60,7 @@ export function PunchCorrectionForm({ castId, castName, biz, kind, punchId, punc
     const { error } = await supabase.rpc("punch_correction_request", a.args);
     setBusy(false);
     if (error) { setErr(rpcErrJa(error.message)); return; }
-    onDone(`${castName} の${label}を ${normalizeHHMM(hm) ?? hm} に修正しました（${term}の記録に反映されます）`);
+    onDone(`${castName} の${label}を ${punchHmLabelOf(normalizeHHMM(hm) ?? hm, cutoff)} に修正しました（${term}の記録に反映されます）`);
     onClose();
   }
 
@@ -72,11 +74,11 @@ export function PunchCorrectionForm({ castId, castName, biz, kind, punchId, punc
         </div>
       )}
       <p style={{ fontSize: 12.5, margin: "0 0 10px" }}>
-        {castName}・{biz}（{init.mode === "update" ? `現在 ${init.hm}` : "打刻なし＝新しく記録します"}）
+        {castName}・{biz}（{init.mode === "update" ? `現在 ${punchHmLabelOf(init.hm, cutoff)}` : "打刻なし＝新しく記録します"}）
       </p>
       <label style={{ ...t.fieldLabel, display: "block", marginBottom: 6 }}>
         {label}時刻（例 2000・20:00／翌日は 24:00〜47:59）
-        <TimeInput value={hm} onChange={setHm} placeholder={kind === "in" ? "20:00" : "26:00"} /* ★便 GV-C C-14b（GV-61）: 既定値あり＝autofocus なし */ style={{ ...t.input, width: "100%", marginTop: 4 }} />
+        <TimeInput value={hm} onChange={setHm} punch placeholder={kind === "in" ? "20:00" : "26:00"} /* ★便 GV-C C-14b（GV-61）: 既定値あり＝autofocus なし */ style={{ ...t.input, width: "100%", marginTop: 4 }} />
       </label>
       <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 6px" }}>理由は必須です（200 字まで・本人に表示され、監査に残ります）</p>
       <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="例: 打刻忘れ（本人申告）" style={{ ...t.input, width: "100%" }} />

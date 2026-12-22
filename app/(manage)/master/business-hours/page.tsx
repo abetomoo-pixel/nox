@@ -47,7 +47,6 @@ export default async function MasterBusinessHoursPage() {
   return (
     <div className="nox-mv1">
       <MasterPageHead
-        eyebrow="BUSINESS HOURS"
         title="営業時間・定休日"
         desc="店舗情報・シフト運用の設定と、曜日ごとの営業時間と定休日。シフト登録の警告・ブロックに使われます。"
       />

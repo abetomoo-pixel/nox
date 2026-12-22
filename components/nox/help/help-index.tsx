@@ -18,7 +18,6 @@ import { HELP_PAGE_SIZE, HELP_POPULAR_WORDS, HELP_QUICK, helpCatHrefOf, helpCatI
 
 export const HELP_INDEX_CSS = `
 .nox-help-hero { margin-top: 28px; padding: 34px clamp(18px, 4vw, 42px); border: 1px solid rgba(240,207,130,.22); border-radius: 16px; background: radial-gradient(ellipse at 90% 0%, rgba(240,207,130,.10) 0%, transparent 50%), linear-gradient(135deg, #1b1915, #101010 70%); }
-.nox-help-eyebrow { font-size: 11px; font-weight: 900; letter-spacing: .17em; color: var(--champ); margin: 0; }
 .nox-help-hero h1 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.35; margin: 6px 0 8px; font-weight: 900; }
 .nox-help-hero-lead { margin: 0 0 20px; color: var(--sub); font-size: 14px; }
 /* 探す欄の見た目は help-search.tsx の HELP_SEARCH_CSS（★門 6 の下書き：入力補助と結果の窓と一緒に置いた） */
@@ -156,7 +155,6 @@ export default function HelpIndex({ articles, qa, groups, symptoms, askSlot = nu
       <style dangerouslySetInnerHTML={{ __html: HELP_INDEX_CSS }} />
       <Suspense fallback={null}><CatSync groups={groups} onCat={onCat} onQ={onQ} onFrom={setFrom} onContact={onContact} /></Suspense>
       <section className="nox-help-hero" aria-labelledby="nox-help-hero-title">
-        <p className="nox-help-eyebrow">NOX SUPPORT CENTER</p>
         <h1 id="nox-help-hero-title">操作に迷ったら、ここから。</h1>
         <p className="nox-help-hero-lead">レジ・シフト・給与など、知りたい操作をすぐに探せます。</p>
         <HelpSearch qa={qa} value={input} onValue={(v) => { setInput(v); if (!v.trim()) setQ(""); }} onAll={run} popular={HELP_POPULAR_WORDS} openKey={openKey} from={from} inquiryKey={inquiryKey} />

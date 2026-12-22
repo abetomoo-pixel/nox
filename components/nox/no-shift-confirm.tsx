@@ -8,13 +8,13 @@ import { createClient } from "@/lib/supabase/client";
 import * as t from "@/lib/nox/ui/theme";
 import Modal from "@/components/ui/modal";
 import { Message } from "@/components/ui/toast";
-import { hmRangeErrorOf, normalizeHHMM } from "@/lib/nox/time/hhmm";
+import { hmRangeErrorOf, normalizeHHMM, punchHmLabelOf } from "@/lib/nox/time/hhmm";
 import { hm47Ja, noShiftSpanOptionsOf, type AttendanceDayRow } from "@/lib/nox/payroll/attendance-sheet";
 import type { BusinessHourRow } from "@/lib/nox/business-hours";
 import { kintaiErrJa } from "@/components/nox/kintai-edit";
 
-export default function NoShiftConfirm({ castId, castName, row, bhRows, onClose, onSaved }: {
-  castId: string; castName: string; row: AttendanceDayRow; bhRows: BusinessHourRow[];
+export default function NoShiftConfirm({ castId, castName, row, bhRows, cutoffHm, onClose, onSaved }: {
+  castId: string; castName: string; row: AttendanceDayRow; bhRows: BusinessHourRow[]; cutoffHm: string;
   onClose: () => void; onSaved: (msg: string) => void | Promise<void>;
 }) {
   const opts = noShiftSpanOptionsOf(row, bhRows);
@@ -43,7 +43,7 @@ export default function NoShiftConfirm({ castId, castName, row, bhRows, onClose,
     <Modal onClose={() => { if (!busy) onClose(); }} maxWidth={420} scroll>
       <div data-no-shift-confirm={row.bizDate} style={{ padding: "4px 2px" }}>
         <h3 style={{ ...t.cardTitle, margin: "0 0 8px" }}>{castName}：{md} をシフトとして確定</h3>
-        <p style={{ ...t.sub, margin: "0 0 10px" }}>打刻 {hm47Ja(row.inHm)}〜{row.outHm ? hm47Ja(row.outHm) : "（退勤なし）"}・採用・確定のシフトを作ります</p>
+        <p style={{ ...t.sub, margin: "0 0 10px" }}>打刻 {punchHmLabelOf(row.inHm, cutoffHm) || "—"}〜{row.outHm ? punchHmLabelOf(row.outHm, cutoffHm) : "（退勤なし）"}・採用・確定のシフトを作ります</p>
         <div style={{ display: "grid", gap: 6, marginBottom: 10 }} role="radiogroup" aria-label="シフトの時間">
           {opts.map((o, i) => (
             <label key={o.key} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, minHeight: 40 }}>

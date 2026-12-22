@@ -31,7 +31,7 @@ export default async function StaffProfilePage() {
   const sec: React.CSSProperties = { marginBottom: 14 };
   return (
     <div className="nox-mv1 nox-mv1-m" data-self-profile-page={kioskPerson ? "kiosk" : "own"}>
-      <PageHead eyebrow="MY PROFILE" title="自分の情報を編集" desc={kioskPerson ? SELF_PROFILE_KIOSK_NOTE : "連絡先・住所・緊急連絡先・PIN を変更できます。"} />
+      <PageHead title="自分の情報を編集" desc={kioskPerson ? SELF_PROFILE_KIOSK_NOTE : "連絡先・住所・緊急連絡先・PIN を変更できます。"} />
       {kioskPerson ? (
         mig0201On() ? <section className="nox-panel" style={sec}><PinSelfCard kind="staff" /></section> : <p className="nox-panel" style={sec}>この端末では変更できる項目がありません。</p>
       ) : (

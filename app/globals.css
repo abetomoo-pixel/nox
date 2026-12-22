@@ -2321,10 +2321,6 @@ body {
   display: flex; align-items: flex-end; justify-content: space-between;
   gap: 20px; margin-bottom: 20px;
 }
-.nox-pagehead .eyebrow {
-  font-size: 10px; color: var(--gold); letter-spacing: .2em; margin-bottom: 6px;
-  font-family: var(--font-sans);
-}
 .nox-pagehead h1 { font-size: 26px; margin: 0 0 4px; color: var(--ink); font-weight: 650; }
 /* ★字の便 1b（Agoora 12/14）: 見出しの右に画面ごとのヘルプの入口。狭い幅では折り返して見出しのすぐ下 */
 .nox-pagehead-titlerow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
@@ -2346,8 +2342,6 @@ body {
 }
 @media (max-width: 641px) { .nox-subnav button { min-width: 96px; font-size: 12px; } }
 @media (max-width: 767px) { .nox-subnav.nox-subnav--eq { display: grid; grid-template-columns: repeat(var(--subnav-n, 4), minmax(0, 1fr)); overflow-x: visible; } .nox-subnav.nox-subnav--eq button { min-width: 0; font-size: 14px; padding: 0 2px; } } /* ★便 3（相談役 12/21 夜の 9 の 5）: シフトの上のタブは等分で全部見せる（字 14） */
-/* B1: マスタ配下ヘッダのイーブロー（モック .eyebrow 実測と同値） */
-.nox-pth-eye { font-size: 10px; color: var(--gold); letter-spacing: .2em; margin-bottom: 6px; }
 
 /* B2（2026-08-21）: R3 のモック実値写しを全画面へ展開する。
    モック13枚を実測すると **3つのサイズ系統**しか無い（値は下表・padding は上下左右）:
@@ -3014,7 +3008,6 @@ html, body { overflow-x: hidden; }
 .nox-mainarea > * { max-width: 100%; }
 .nox-mainarea table { max-width: 100%; }
 /* 382: 英字の飾りチップ（イーブロー・DATE & TIME 等）は廃止 */
-.nox-pagehead .eyebrow { display: none; }
 /* 382: ResponsiveTable＝600px 未満は 1 行 1 カード（見出しは data-label）・縦書きヘッダ全廃 */
 @media (max-width: 599px) {
   .nox-rwrap { border: 0; background: transparent; overflow: visible; }
@@ -3808,7 +3801,6 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-kpi2-v small { font-size: 14px; font-weight: 700; }
   .nox-kpi2-s { font-size: 14px; }
   .nox-panel > h3 { font-size: 18px; font-weight: 800; }
-  .nox-pagehead .eyebrow { font-size: 14px; }
   .nox-pagehead p { font-size: 14px; }
   /* ページの題：金で大きく（横のヘルプのボタンは今の形） */
   .nox-pagehead h1 { font-size: 28px; font-weight: 900; color: var(--champ); }
@@ -3943,7 +3935,6 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   /* マスタ・在庫 */
   .nox-stat2 small, .nox-stat2 em, .nox-sechead p { font-size: 14px; }
   .nox-fcard .count, .nox-fcard .status, .nox-fcard .link, .nox-carddesc { font-size: 14px; }
-  .nox-pth-eye { font-size: 14px; }
   .nox-stocktake .nox-st-group th, .nox-stocktake .nox-st-cur, .nox-stocktake .nox-sttable td, .nox-stocktake .nox-sttable td span { font-size: max(14px, 1em); }
   /* シフトの今日の出勤ボーナス：配り方の切り替えを幅に合わせて折り返す（字を切らない） */
   [data-bonus-mode] { flex: 1 1 100%; min-width: 0; }

@@ -77,21 +77,21 @@ export default async function MasterStoreProfilePage({ searchParams }: { searchP
 
   // ★2026-11-16（■8・裁定499-10）: 6 タブ＝店舗情報／レジ／シフトと打刻／給与／キャスト画面／税と請求（＋データ管理は権限・情報管理の入口・LINE 連携は従来の入口）
   const STORE_PROFILE_KEEP_DESC: ReadonlySet<string> = new Set(["register", "tax", "line"]); // ★ヘルプの窓 段 2: 問（screen_map の「選ぶ」）の無いタブ＝説明の字を残す
-  const HEADS: Record<string, { eyebrow: string; title: string; desc: string }> = {
-    info: { eyebrow: "STORE PROFILE", title: "店舗設定 › 店舗情報", desc: "店舗名・住所・電話（レシートと領収書に印字します・編集はここだけ）。インボイス登録番号は「料金・会計 › 会計設定」で。営業時間と定休日は「営業時間・定休日」で。" }, // ★束 T（裁定579・597）: 住所・電話の置き場をここへ（330 追補2 の 2 を直す）・登録番号は料金・会計のまま
-    register: { eyebrow: "REGISTER", title: "店舗設定 › レジ", desc: "お客様の支払い方法・支払方法の調整と手数料・フロアの席種・釣銭準備金。" },
-    shift: { eyebrow: "SHIFT & PUNCH", title: "店舗設定 › シフトと打刻", desc: "打刻の方法と判定・遅刻の猶予・店長の打刻・送り返しの自動確定・店の端末で本人がログインしたとき・機能の公開（「打刻」のカードと「店の端末で本人がログインしたとき」はオーナーだけに出ます）。" }, // ★束 T（食い違い 276）
-    pay: { eyebrow: "PAYROLL", title: "店舗設定 › 給与", desc: "報酬制度（ノルマを使うかを含む）・精算方式・途中払い・支払日・送りの基本額・勤務時間の計算基準・指名の区分ごとの割合・体験入店の条件。金額や計算条件は、それぞれの設定の画面で管理します。" },
-    mine: { eyebrow: "CAST PAGE", title: "店舗設定 › キャスト画面", desc: "キャストのマイページ（スマホ）に出すもの。" },
-    tax: { eyebrow: "TAX & BILLING", title: "店舗設定 › 税と請求", desc: "インボイス登録日・消費税の表示・売掛。" /* ★決め 8（#182・2026-11-28）: 源泉区分の既定の欄を外した */ },
-    data: { eyebrow: "DATA MANAGEMENT", title: "権限・情報管理 › データ管理", desc: "顧客情報の利用目的と保持年数、操作ログの保持。店舗情報とは別の画面にしています。" },
-    line: { eyebrow: "LINE", title: "店舗設定 › LINE 連携", desc: "LINE ログイン（LIFF）・通知（Messaging API）・月の送信上限と今月の送信数。LINE Developers に貼る URL はこの画面で確認できます。" },
+  const HEADS: Record<string, { title: string; desc: string }> = {
+    info: { title: "店舗設定 › 店舗情報", desc: "店舗名・住所・電話（レシートと領収書に印字します・編集はここだけ）。インボイス登録番号は「料金・会計 › 会計設定」で。営業時間と定休日は「営業時間・定休日」で。" }, // ★束 T（裁定579・597）: 住所・電話の置き場をここへ（330 追補2 の 2 を直す）・登録番号は料金・会計のまま
+    register: { title: "店舗設定 › レジ", desc: "お客様の支払い方法・支払方法の調整と手数料・フロアの席種・釣銭準備金。" },
+    shift: { title: "店舗設定 › シフトと打刻", desc: "打刻の方法と判定・遅刻の猶予・店長の打刻・送り返しの自動確定・店の端末で本人がログインしたとき・機能の公開（「打刻」のカードと「店の端末で本人がログインしたとき」はオーナーだけに出ます）。" }, // ★束 T（食い違い 276）
+    pay: { title: "店舗設定 › 給与", desc: "報酬制度（ノルマを使うかを含む）・精算方式・途中払い・支払日・送りの基本額・勤務時間の計算基準・指名の区分ごとの割合・体験入店の条件。金額や計算条件は、それぞれの設定の画面で管理します。" },
+    mine: { title: "店舗設定 › キャスト画面", desc: "キャストのマイページ（スマホ）に出すもの。" },
+    tax: { title: "店舗設定 › 税と請求", desc: "インボイス登録日・消費税の表示・売掛。" /* ★決め 8（#182・2026-11-28）: 源泉区分の既定の欄を外した */ },
+    data: { title: "権限・情報管理 › データ管理", desc: "顧客情報の利用目的と保持年数、操作ログの保持。店舗情報とは別の画面にしています。" },
+    line: { title: "店舗設定 › LINE 連携", desc: "LINE ログイン（LIFF）・通知（Messaging API）・月の送信上限と今月の送信数。LINE Developers に貼る URL はこの画面で確認できます。" },
   };
   const head = HEADS[tab] ?? HEADS.info;
 
   return (
     <div className="nox-mv1 nox-settings">{/* ★2026-11-16（B6）: 店舗設定の文字と欄の大きさを初期設定に揃える範囲 */}
-      <MasterPageHead eyebrow={head.eyebrow} title={head.title} desc={STORE_PROFILE_KEEP_DESC.has(tab) ? head.desc : undefined} /* ★ヘルプの窓 段 2（相談役 12/15）: 問のあるタブ（店舗情報・データ管理・キャスト画面・給与・シフトと打刻）は説明の字を消し見出しの横の入口へ・問の無いタブ（レジ・税と請求・LINE 連携）は今のまま */ />
+      <MasterPageHead title={head.title} desc={STORE_PROFILE_KEEP_DESC.has(tab) ? head.desc : undefined} /* ★ヘルプの窓 段 2（相談役 12/15）: 問のあるタブ（店舗情報・データ管理・キャスト画面・給与・シフトと打刻）は説明の字を消し見出しの横の入口へ・問の無いタブ（レジ・税と請求・LINE 連携）は今のまま */ />
       {targetNote && <p data-target-store="1" style={{ margin: "-4px 0 12px", fontSize: 14 }}>対象の店：<b>{targetNote}</b><span style={{ color: "var(--sub)", marginLeft: 8 }}>（店は左上で切り替えます）</span></p>}
       {/* ★2026-11-16（相談役・Agoora 14:41 の確認）: タブの並びは 1 つだけ＝ページの上のマスタの共通のタブ（MASTER_NAV の店舗設定の tabs）。見出しの下に足していた同じ 7 つの並びは外した */}
       {/* ★2026-11-16（■8）: 各パネルは中身を変えていない（StoreProfilePanel は節の鍵を細かくしただけ）＝保存する値と RPC は不変。対応表＝docs/tmp/settings_map_1116.md */}

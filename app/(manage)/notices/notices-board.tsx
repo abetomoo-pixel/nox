@@ -315,7 +315,7 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
     //   一回り小さい設計のため .nox-mv1-sm を併用する。
     <div className="nox-mv1 nox-mv1-sm">
       {/* 段0R 第3陣: ヘッダを新シェルの nox-hero へ（他画面と同基準・表示のみ） */}
-      <PageHead helpBtn eyebrow="ANNOUNCEMENTS" title="お知らせ・通知"
+      <PageHead helpBtn title="お知らせ・通知"
         />
       <Toast msg={msg} />
       {isManagerUp && <LineQuotaCard storeId={storeId} compact />}{/* ★便 D M-101: 一覧の上に LINE の送信数 */}

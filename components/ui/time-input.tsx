@@ -16,7 +16,7 @@
 //   N1-f: 下の直接入力は 2610・0930・930・全角（２６１０・２６：１０）も受ける（typedTimeOf）。受けられない値は赤い文で理由を出す（黙って捨てない・丸めない）。
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { hmLabelOf, hmPickOf } from "@/lib/nox/time/hhmm";
+import { hmLabelOf, hmPickOf, punchHmLabelOf } from "@/lib/nox/time/hhmm";
 import { timeAnchorOf, timeEdgeOf, timePopPlaceOf, typedTimeOf } from "@/lib/nox/time/hhmm-input";
 import { TIME_PICKER_MINUTES, timePickerHoursOf, timePickerValueOf } from "@/lib/nox/time/picker";
 import { Message } from "./toast";
@@ -35,6 +35,8 @@ type TimeInputProps = {
   disabled?: boolean; ariaLabel?: string; placeholder?: string; width?: number | string;
   /** 翌日の時刻に「翌」を付ける（既定 true） */
   nextDayMark?: boolean;
+  /** ★言葉の便の直し 4: 打刻の時刻の欄＝切り替えを過ぎた値を「翌 07:00」と出す（値は 31:00 のまま） */
+  punch?: boolean;
   /** 旧 HmInput／type=time からの置き換え用＝幅（width）と flex だけ使う */
   style?: CSSProperties; required?: boolean; autoFocus?: boolean; className?: string;
   /** 空のとき小窓で真ん中に置く時（店の営業開始）＝「営業開始」のボタンにもなる */
@@ -118,7 +120,7 @@ export default function TimeInput(props: TimeInputProps) {
   };
   const am = after ? /^(\d{1,2}):(\d{2})/.exec(after) : null;
   const beforeAfter = !!cur && !!am && Number(cur[1]) < 24 && Number(cur[1]) * 60 + Number(cur[2]) < (Number(am[1]) % 24) * 60 + Number(am[2]);
-  const label = value ? (nextDayMark ? (beforeAfter ? `${Number(cur![1]) + 24}:${cur![2]}` : hmLabelOf(value)) : value) : (startAt ? hmLabelOf(startAt) : placeholder);
+  const label = value ? (nextDayMark ? (beforeAfter ? `${Number(cur![1]) + 24}:${cur![2]}` : props.punch ? punchHmLabelOf(value, dayStart) : hmLabelOf(value)) : value) : (startAt ? hmLabelOf(startAt) : placeholder);
   const openPop = () => {
     // ④開く向き＝下に 330px 入らず上の方が広ければ上
     const r = box.current?.getBoundingClientRect(); const below = r ? window.innerHeight - r.bottom : 999; const above = r ? r.top : 0;

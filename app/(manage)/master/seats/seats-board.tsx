@@ -99,7 +99,6 @@ export default function SeatsBoard({ storeId, isManagerUp, initial, hiddenKinds 
   return (
     <div className="nox-mv1">
       <MasterPageHead
-        eyebrow="SEAT & TABLE MASTER"
         title="席・卓"
         count={seats.length}
         unit="卓"

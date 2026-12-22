@@ -12,6 +12,8 @@ import type { DayAdj } from "@/lib/nox/punch/day-window";
 import ContractChip from "@/components/nox/contract-chip"; // ★便 D M-99
 import Link from "next/link"; // ★便 M3 M-23 ②: 「日ごとの勤怠を開く」（給与 › 勤怠（スタッフ）へ）
 import BottomSheet, { useNarrow } from "@/components/ui/bottom-sheet"; // ★便 M3 M-23 ③: 390px＝シート化（C2-7 と同型）
+import { punchHmLabelOf } from "@/lib/nox/time/hhmm"; // ★言葉の便の直し 4
+import { cutoffHmOf } from "@/lib/nox/jst-today";
 import KintaiRow, { KintaiHead } from "@/components/nox/kintai-row"; // ★便 M3 M-23 ①: キャストの勤怠と同じ部品
 import { STAFF_DAY_STATUS_LABEL, isStaffDayStatus, staffDayPayOf, staffDayRowsOf, staffHmToIso, staffPayHeadOf, type StaffDayStatus } from "@/lib/nox/staff/kintai";
 import SegSelect from "@/components/ui/seg-select";
@@ -60,6 +62,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
   const narrow = useNarrow(1024);
   const [viewerRole, setViewerRole] = useState<string | null>(null); // ★門 16（105）: 見ている人の役（店長は店長の行の働き方を変えられない＝押す前に 1 行）
   useEffect(() => { void supabase.rpc("auth_role").then(({ data }) => setViewerRole(typeof data === "string" ? data : null)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [stCutoff, setStCutoff] = useState<Record<string, string>>({}); // ★言葉の便の直し 4: 店ごとの営業日の切り替え（打刻の「翌 07:00」）
   const [month, setMonth] = useState(monthNow());
   const [dailyMem, setDailyMem] = useState<string | null>(initialMem); // ★便 M3 M-23: 日ごとの勤怠を開いている人
   const [contractForm, setContractForm] = useState<{ mem: string; contract_kind: string; pay_kind: string; amount: string } | null>(null); // ★便 M3 M-21: 働き方の欄
@@ -120,6 +123,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
       const sids = [...new Set(rows.map((m) => m.store_id))];
       const { data: sts } = sids.length ? await supabase.from("stores").select("id, settings_json").in("id", sids) : { data: [] };
       for (const s of (sts ?? []) as { id: string; settings_json: Record<string, unknown> | null }[]) stSettings.set(s.id, s.settings_json);
+      setStCutoff(Object.fromEntries([...stSettings].map(([id, sj]) => [id, cutoffHmOf(sj)]))); // ★言葉の便の直し 4
       const modeIds = ((sts ?? []) as { id: string; settings_json: Record<string, unknown> | null }[]).filter((s) => punchModeOf(s.settings_json) === "store").map((s) => s.id);
       if (modeIds.length) {
         const [sh, ab] = await Promise.all([
@@ -356,7 +360,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
           setAttMsg({ kind: "success", text: "支払い済みを取り消しました" }); await load();
         };
         const cancelOut = async () => {
-          if (attBusy || !window.confirm(`${r.name} の今日の退勤（${todayOutRow?.outHm ?? ""}）を取り消して勤務中に戻しますか`)) return;
+          if (attBusy || !window.confirm(`${r.name} の今日の退勤（${punchHmLabelOf(todayOutRow?.outHm, stCutoff[r.m.store_id])}）を取り消して勤務中に戻しますか`)) return;
           setAttBusy(true); setAttMsg(null);
           const { error } = await supabase.rpc("staff_punch_cancel_out", { p_membership_id: r.m.id });
           setAttBusy(false);
@@ -372,7 +376,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
             <p className="num" style={{ ...t.sub, margin: "0 0 6px" }} data-staff-daily-total={`${r.days.length}:${r.days.reduce((a, d) => a + d.minutes, 0)}`}>出勤 {dayRows.filter((d) => d.inHm || d.basis === "shift").length} 日・実働 {hmOf(r.days.reduce((a, d) => a + d.minutes, 0))}{hourly ? <>・時給分 {yen(timePay)}</> : <>・時給分 —（{staffPayHeadOf(c)}）</>}</p>
             <div className="nox-kintai-scroll" style={{ overflowX: "auto", maxWidth: "100%" }}><table className="nox-table nox-kintai-table" style={{ width: "100%" }}>
               <KintaiHead withPay={false} wageOnly={hourly} />{/* ★便 A M-68: 時給制だけ「時給分」列（キャストの金額列と同じ位置） */}
-              <tbody>{dayRows.map((d) => <KintaiRow key={d.bizDate} r={d} withBy={false} withPay={false} wageCell={hourly ? staffDayPayOf(c, d) : undefined} onEdit={att && !monthLocked ? (row) => openDay(row) : null} onFix={null} onConfirmShift={null} />)}</tbody>
+              <tbody>{dayRows.map((d) => <KintaiRow key={d.bizDate} r={d} cutoffHm={stCutoff[r.m.store_id]} withBy={false} withPay={false} wageCell={hourly ? staffDayPayOf(c, d) : undefined} onEdit={att && !monthLocked ? (row) => openDay(row) : null} onFix={null} onConfirmShift={null} />)}</tbody>
               <tfoot><tr><td colSpan={9} style={{ ...t.td, fontWeight: 800 }}>日計の合計（時給分）</td>{/* ★便 A M-68: 右の列＝「時給分」列の合計 */}<td className="num" style={{ ...t.td, textAlign: "right", fontWeight: 800 }} data-staff-daily-pay={hourly ? timePay : ""}>{hourly ? yen(timePay) : "—"}</td></tr></tfoot>
             </table></div>
             {att ? (/* ★0192 ★1／M-38 */
@@ -415,8 +419,8 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
                     <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5 }}><input type="checkbox" checked={dayEdit.punches} onChange={(e) => setDayEdit({ ...dayEdit, punches: e.target.checked })} />打刻を差し替える（下の出勤・退勤で置き換え・空欄は打たない）</label>
                     {dayEdit.punches && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                        <label style={{ display: "grid", gap: 3 }} data-staff-day-in="1"><span style={t.fieldLabel}>出勤</span><TimePicker value={dayEdit.inHm} onChange={(v) => setDayEdit({ ...dayEdit, inHm: v })} step={15} maxHour={47} /* ★275（B13）: 0 時以降に始まった勤務＝24〜47 時（退勤と同じ域・営業日の 0:00＋h＝staffHmToIso）。営業日の外は関数が 'bad time' */ ariaLabel="出勤" width="100%" /></label>
-                        <label style={{ display: "grid", gap: 3 }} data-staff-day-out="1"><span style={t.fieldLabel}>退勤</span><TimePicker value={dayEdit.outHm} onChange={(v) => setDayEdit({ ...dayEdit, outHm: v })} step={15} maxHour={47} after={dayEdit.inHm || null} ariaLabel="退勤" width="100%" /></label>
+                        <label style={{ display: "grid", gap: 3 }} data-staff-day-in="1"><span style={t.fieldLabel}>出勤</span><TimePicker value={dayEdit.inHm} onChange={(v) => setDayEdit({ ...dayEdit, inHm: v })} step={15} maxHour={47} punch dayStart={stCutoff[r.m.store_id]} /* ★275（B13）: 0 時以降に始まった勤務＝24〜47 時（退勤と同じ域・営業日の 0:00＋h＝staffHmToIso）。営業日の外は関数が 'bad time' */ ariaLabel="出勤" width="100%" /></label>
+                        <label style={{ display: "grid", gap: 3 }} data-staff-day-out="1"><span style={t.fieldLabel}>退勤</span><TimePicker value={dayEdit.outHm} onChange={(v) => setDayEdit({ ...dayEdit, outHm: v })} step={15} maxHour={47} after={dayEdit.inHm || null} punch dayStart={stCutoff[r.m.store_id]} ariaLabel="退勤" width="100%" /></label>
                       </div>
                     )}
                     <div style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>区分</span>
