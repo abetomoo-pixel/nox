@@ -1,7 +1,8 @@
 // ★日の窓の便（相談役 12/22 夕の 5〜9・形の正＝S2/参考_日の窓_1222/ の v2・S2/参考_シフト確定_1222/ の v12 と v13）: 日の窓・マスの窓・日ごとの確定の純関数（DB を知らない）。
 //   画面＝app/(manage)/shift/ の day-win.tsx（日の窓）・day-draft-win.tsx（追加）・plan-cell-win.tsx（マスの窓）・plan-confirm-win.tsx（確かめの窓）・plan-board.tsx（表）。
 import { closedEffOf, type ShiftSpecialDay } from "@/lib/nox/shift/special-day";
-import { hm5, planConfirmIdsOf, planTimeOf, type PlaceState, type PlanCell, type PlanShiftRow, type PlanWishRow } from "@/lib/nox/shift/plan";
+import { hm5, planAddSpanOf, planConfirmIdsOf, planTimeOf, type PlaceState, type PlanCell, type PlanEntryCtx, type PlanShiftRow, type PlanWishRow } from "@/lib/nox/shift/plan";
+import { planBandOf, type PlanBand } from "@/lib/nox/shift/plan-v6";
 
 const minOf = (hm: string): number => { const [h, m] = hm.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
 
@@ -108,8 +109,27 @@ export function dayPickWarnOf(picked: readonly DayPick[]): string | null {
   return parts.length ? parts.join("／") : null;
 }
 /** 時刻の欄に入れる時刻（見本 v2）: 1 人だけ選ぶとその人の時刻（希望 → 基本の働き方 → ランク → 営業時間）・2 人以上は共通の時刻（手で直したらその時刻） */
-export function dayPickTimesOf(picked: readonly DayPick[], common: { start: string; end: string }): { start: string; end: string } {
-  return picked.length === 1 ? picked[0].span : common;
+export function dayPickTimesOf(picked: readonly DayPick[], common: { start: string; end: string }, band: DayBand | null = null): { start: string; end: string } {
+  const one = picked.length === 1 ? picked[0] : null;
+  if (!band) return one ? one.span : common;
+  // ★時間帯別の［＋］（相談役 12/23 朝の 2 の A）: 1 人だけで、その人の希望の始まりが同じ時間帯の中なら希望の時刻。ほかは時間帯の始まり
+  if (one?.wish && planBandOf(one.wish.start) === band.key) return one.wish;
+  const end = one ? one.span.end : common.end;
+  return { start: band.start, end: minOf(end) > minOf(band.start) ? end : common.end };
+}
+/** 時間帯別の［＋］から開いた時の時間帯。start＝その時間帯の始まり（店の始まりが時間帯の中ならその時刻・外なら 20:00／21:00／22:00） */
+export type DayBand = { key: PlanBand; start: string };
+const BAND_START: Readonly<Record<PlanBand, string>> = { pre21: "20:00", h21: "21:00", post22: "22:00" };
+export const dayBandOf = (key: PlanBand, open: string): DayBand => ({ key, start: planBandOf(open) === key ? open : BAND_START[key] });
+/** 時間帯別のマスに［＋］を出す日＝直せる人・作成期間の中・休みでない・今日から先（過ぎた日は出さない＝相談役 12/23 朝の 2 の B。「人から」は前のまま） */
+export const bandAddOpenOf = (date: string, o: { canEdit: boolean; inPeriod: boolean; closed: boolean; bizToday: string }): boolean => o.canEdit && o.inPeriod && !o.closed && date >= o.bizToday;
+/** その日に足せる人（空きと「外した」の人）＝日の窓と時間帯別の［＋］で同じ物を使う */
+export function dayPicksOf(cells: readonly PlanCell[], date: string, nameOf: (castId: string) => string, ctx: PlanEntryCtx): DayPick[] {
+  const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return cells.filter((c) => c.date === date && (c.state === "empty" || c.state === "excluded")).map((c) => {
+    const av = ctx.availByCast[c.castId]?.[dow] ?? null; const wish = c.wish?.kind === "work" && c.wish.start && c.wish.end ? { start: hm5(c.wish.start), end: hm5(c.wish.end) } : null;
+    return { castId: c.castId, name: nameOf(c.castId), wish, ask: av === "ask", why: ctx.unavailByCast[c.castId]?.has(date) ? "unavail" as const : c.wish?.kind === "off" ? "off" as const : !wish && av === "ng" ? "ng" as const : null, span: planAddSpanOf(c.castId, date, ctx) };
+  });
 }
 export const dayAddButtonOf = (n: number): string => (n > 0 ? `${n}枠を下書きに追加` : "下書きに追加");
 export { hm5 };

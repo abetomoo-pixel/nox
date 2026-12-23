@@ -11,17 +11,19 @@ import * as t from "@/lib/nox/ui/theme";
 import { createClient } from "@/lib/supabase/client";
 import { HM_FORMAT_ERR, normalizeHHMM } from "@/lib/nox/time/hhmm";
 import { planDayLabelOf, planTimeOf, type PlanCell } from "@/lib/nox/shift/plan";
-import { dayAddButtonOf, dayPickTimesOf, dayPickWarnOf, dayPicksSortOf, nextDayNoteOf, spanErrOf, type DayPick } from "@/lib/nox/shift/plan-day";
+import { dayAddButtonOf, dayPickTimesOf, dayPickWarnOf, dayPicksSortOf, nextDayNoteOf, spanErrOf, type DayBand, type DayPick } from "@/lib/nox/shift/plan-day";
 import { putDraft } from "./plan-ops";
 import { CELL_TAG, TAG_BASE } from "./plan-cell-win";
 
 const TIME_IN: React.CSSProperties = { ...t.input, flex: 1, minWidth: 0, minHeight: 48, fontSize: 18, fontWeight: 700 };
 
-export default function DayDraftWin({ date, picks, cellOf, common, photoUrls, onClose, onDone }: {
+export default function DayDraftWin({ date, picks, cellOf, common, band = null, photoUrls, onClose, onDone }: {
   date: string; picks: DayPick[];
   cellOf: (castId: string) => PlanCell;
   /** 2 人以上の時の初めの時刻（その日の営業時間） */
   common: { start: string; end: string };
+  /** 時間帯別の［＋］から開いた時だけ＝初めの始まりをその時間帯に合わせる */
+  band?: DayBand | null;
   photoUrls: Map<string, string>;
   onClose: () => void;
   /** 1 人でも入ったら呼ぶ（読み直し）。n＝入った数 */
@@ -35,7 +37,7 @@ export default function DayDraftWin({ date, picks, cellOf, common, photoUrls, on
   const [err, setErr] = useState<string | null>(null);
   const [fails, setFails] = useState<Record<string, string>>({});
   const picked = picks.filter((p) => sel.includes(p.castId));
-  const time = touched ?? dayPickTimesOf(picked, common);
+  const time = touched ?? dayPickTimesOf(picked, common, band);
   const warn = dayPickWarnOf(picked);
   const needReason = picked.some((p) => p.why === "unavail");
   const ready = picked.length > 0 && !(needReason && reason.trim() === "");

@@ -11,7 +11,7 @@ import * as t from "@/lib/nox/ui/theme";
 import { forecastDay, type ForecastComp } from "@/lib/nox/labor-forecast";
 import { hm5, placeFixedEditableOf, planAddSpanOf, planCellOf, planDayCountOf, planDayLabelOf, type PlanCell, type PlanEntryCtx } from "@/lib/nox/shift/plan";
 import { planWishAskedOf } from "@/lib/nox/shift/plan-v6";
-import { cellTagOf, dayClosedWordOf, dayCountsOf, dayHeadTextOf, dayRowsOf, dayTimeTextOf, planConfirmIdsForDaysOf, planDayConfirmOf, type DayPick, type DayRow } from "@/lib/nox/shift/plan-day";
+import { cellTagOf, dayClosedWordOf, dayCountsOf, dayHeadTextOf, dayPicksOf, dayRowsOf, dayTimeTextOf, planConfirmIdsForDaysOf, planDayConfirmOf, type DayPick, type DayRow } from "@/lib/nox/shift/plan-day";
 import { planHoursOf, usePlanData } from "./plan-data";
 import { PLAN_FALLBACK } from "./plan-ops";
 import PlanCellWin, { CELL_TAG, TAG_BASE } from "./plan-cell-win";
@@ -60,12 +60,8 @@ export default function DayWin({ storeId, date, bizToday, cutoff, casts, photoUr
   const n = dayCountsOf(rows);
   const closedWord = data ? dayClosedWordOf(date, data.closedDows, data.specials) : null;
   const count = data ? planDayCountOf(cells, date, data.needs, data.closedDows, data.specials, data.overrides) : { have: 0, need: null, closed: false };
-  const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
   const unavail = (id: string) => !!data?.unavailByCast[id]?.has(date);
-  const picks: DayPick[] = useMemo(() => (ctx && data ? cells.filter((c) => c.state === "empty" || c.state === "excluded").map((c) => {
-    const av = data.availByCast[c.castId]?.[dow] ?? null; const wish = c.wish?.kind === "work" && c.wish.start && c.wish.end ? { start: hm5(c.wish.start), end: hm5(c.wish.end) } : null;
-    return { castId: c.castId, name: nameOf(c.castId), wish, ask: av === "ask", why: unavail(c.castId) ? "unavail" as const : c.wish?.kind === "off" ? "off" as const : !wish && av === "ng" ? "ng" as const : null, span: planAddSpanOf(c.castId, date, ctx) };
-  }) : []), [ctx, data, cells]); // eslint-disable-line react-hooks/exhaustive-deps
+  const picks: DayPick[] = useMemo(() => (ctx && data ? dayPicksOf(cells, date, nameOf, ctx) : []), [ctx, data, cells]); // eslint-disable-line react-hooks/exhaustive-deps
   const hours = ctx ? ctx.hoursOf(date) ?? PLAN_FALLBACK : PLAN_FALLBACK;
   const labor = useMemo(() => (canSeeLabor && data && !closedWord && data.shifts.length ? forecastDay(data.shifts.map((s) => ({ castId: s.cast_id, startHm: hm5(s.start_hm), endHm: hm5(s.end_hm) })), comps) : null), [canSeeLabor, data, comps, closedWord]); // 式は今の forecastDay のまま
   const v = data ? planDayConfirmOf(cells, data.wishes, date, !!closedWord) : { kind: "none" as const };

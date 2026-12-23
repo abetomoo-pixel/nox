@@ -35,7 +35,8 @@ import {
   planDayW390Of, PLAN_NAME_W390, PLAN_ENTRY_VIEWS, type PlanEntryView, planWeekInPeriodOf, planWeekConfirmOpenOf, planAllConfirmOf, PLAN_ALL_NONE, planPeriodErrOf, planPeriodFromSearchOf, planPeriodShortOf, planPeriodTextOf, planTimeLinesOf, planPlacedCountOf, planPresetOf, planShortDaysOf, planStepOf, planSubmitOf, planToneOf,
   planPeriodConfirmOpenOf, planUndoTextOf, planWeekRangeTextOf, planWeekRangeShortDowTextOf, planWishPeriodOf, type PlanPeriod, type PlanTone,
   PLAN_BADGE, planDayHeadOf, planWeekCountOf, planWeekCountTextOf, planWeekLaborOf, planWeekRangeDowTextOf, PLAN_BANDS, planBandOf } from "@/lib/nox/shift/plan-v6";
-import { PLAN_PICK_GUIDE, PLAN_WEEK_DONE, planConfirmIdsForDaysOf, planDayConfirmOf, planDenseNameWOf, planFitOf, planPickedConfirmOf, type PlanFit } from "@/lib/nox/shift/plan-day";
+import { PLAN_PICK_GUIDE, PLAN_WEEK_DONE, planConfirmIdsForDaysOf, planDayConfirmOf, planDenseNameWOf, planFitOf, planPickedConfirmOf, bandAddOpenOf, dayBandOf, dayPicksOf, type DayBand, type PlanFit } from "@/lib/nox/shift/plan-day";
+import DayDraftWin from "./day-draft-win";
 import PlanCellWin from "./plan-cell-win";
 import PlanConfirmWin, { FitTag, PlanDayNote, type PlanConfirmScope } from "./plan-confirm-win";
 import { PLAN_FALLBACK as FALLBACK, planErrJa as errJa, putDraft } from "./plan-ops";
@@ -57,11 +58,12 @@ const TONE: Readonly<Record<PlanTone, { bg: string; fg: string; ol?: string }>> 
 };
 
 type Cast = { id: string; name: string };
+const NO_PHOTO: Map<string, string> = new Map();
 
 /** ★相談役 12/23: 下書きが 0 の帯＝押せない形（薄い青の塗りをやめて、灰の枠と灰の字） */
 const NO_DRAFT_STYLE = { background: "transparent", border: "1px solid var(--shift-line2)", color: "var(--shift-note)", boxShadow: "none", opacity: 1, cursor: "default" } as const;
 
-export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, offOnlyIds = [], comps = {}, canSeeLabor = false, howtoExtra = null, altViews = null, onPickCast, wishList = null, refreshKey = 0, needsBtn = null }: {
+export default function PlanBoard({ photoUrls = NO_PHOTO, storeId, cutoff, casts, canEdit, onDone, offOnlyIds = [], comps = {}, canSeeLabor = false, howtoExtra = null, altViews = null, onPickCast, wishList = null, refreshKey = 0, needsBtn = null }: {
   /** ★相談役 12/22 夜の 8: ［必要人数を設定］（窓は shift-board の物・上の段の左に置く） */
   needsBtn?: ReactNode;
   /** ★日の窓の便: 日の窓・ほかの窓で書いた後に親が 1 つ足す＝表のデータも読み直す（前は表だけ古いまま残った） */
@@ -80,6 +82,8 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   altViews?: { cal: ReactNode } | null; // ★相談役 12/21 午後の 2: 「＋ キャスト別にまとめて追加」は外した（名前を押すと同じ窓）
   /** ★便 C の r の直し（相談役 12/21）: 「人から」の表の名前を押す＝前の「名前から複数日」の窓（shift-board の ShiftAddForm）をその人を選んだ形で開く */
   onPickCast?: (castId: string) => void;
+  /** 時間帯別の［＋］の窓に出す写真 */
+  photoUrls?: Map<string, string>;
 }) {
   const [entryView, setEntryView] = useState<PlanEntryView>("table");
   const bizToday = bizDateOf(new Date().toISOString(), cutoff);
@@ -102,6 +106,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
   const [entry, setEntry] = useState<PlanEntry | null>(null);
   const [entrySel, setEntrySel] = useState<Set<string>>(new Set()); // ★E: 最初は未選択
   const [win, setWin] = useState<PlanCell | null>(null); // ★日の窓の便: マスの窓（どこを押しても同じ窓）
+  const [bandAdd, setBandAdd] = useState<{ date: string; band: DayBand } | null>(null); // ★時間帯別の［＋］（相談役 12/23 朝）: 日の窓と同じ「キャストを追加」の窓
   const [conf, setConf] = useState<PlanConfirmScope | null>(null); // ★日の窓の便: 確定の確かめの窓（日ごと・選んだ日・この週・期間ぜんぶ）
   const [picked, setPicked] = useState<Set<string>>(new Set()); // ★相談役 12/22 夜の 8: チェックした日（どの幅でも・週や期間や見方を替えたら消える）
   const [shortWin, setShortWin] = useState(false);
@@ -513,7 +518,10 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
                             aria-label={`${castName(x.castId)} ${planDayLabelOf(x.date)} ${PLACE_WORD[x.state]} ${planTimeOf(x.start, x.end)}`}
                             style={{ minHeight: 44, border: 0, borderRadius: 6, outline: k.ol, outlineOffset: -3, background: k.bg, color: k.fg, fontSize: 14, fontWeight: 800, padding: "4px 6px", textAlign: "left", cursor: canEdit ? "pointer" : "default", textDecoration: x.state === "excluded" ? "line-through" : undefined }}>
                             <span style={{ display: "block", color: "var(--ink)" }}>{castName(x.castId)}</span><span className="num" style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{planTimeOf(x.start, x.end)}</span>
-                          </button>); })}</span>}
+                          </button>); })}
+                          {ctx && bandAddOpenOf(d, { canEdit, inPeriod: inPeriod(d), closed: closedOf(d), bizToday }) && (/* ★見本 v7b の［＋］（作り残し・相談役 12/23 朝）: 札の下・空きのマスにも */
+                            <button type="button" disabled={busy} onClick={() => { setMsg(null); setBandAdd({ date: d, band: dayBandOf(b, (ctx.hoursOf(d) ?? FALLBACK)[0]) }); }} aria-label={`${planDayLabelOf(d)} ${w}にキャストを追加`} data-plan-band-add={b}
+                              style={{ width: "100%", minHeight: 44, flex: inB.length ? undefined : 1, border: 0, borderRadius: 6, background: "transparent", color: "var(--ink)", fontSize: 18, fontWeight: 800, padding: 0, cursor: "pointer" }}>＋</button>)}</span>}
                     </td>
                   ); })}
                 </tr>
@@ -544,7 +552,7 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
       <div style={{ marginTop: 10 }} data-plan-legend="1"><HelpQ word="説明" row={{ style: { flexWrap: "wrap", gap: "8px 0" }, left: <div className="nox-p6-legend" style={{ margin: 0 }}>
         {(["draft", "fixed", "excluded"] as const).map((s) => { const k0 = TONE[s === "draft" ? "planned" : s === "fixed" ? "final" : "cut"]; return <span key={s} data-plan-legend-badge={s} style={{ color: k0.fg, border: `1.5px solid ${k0.fg}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35 }}>{PLAN_BADGE[s]}</span>; })}
         <span style={{ color: "var(--ink)", border: "1.5px solid var(--ink)", borderRadius: 4, padding: "0 3px", lineHeight: 1.35 }} data-plan-legend-wish="1">{PLAN_WISH_MARK}</span></div> }}>{/* ★言葉の便の直し 1: 説明は行の下に開く */}
-        <span data-plan-legend-words="1">{`下書き＝まだ本人に知らせていない枠。✓ 確定＝確定して本人に知らせた枠。外した＝配置から外した枠（シフトなし）。${PLAN_WISH_LEGEND}。時刻が点線の空きは、本人の出勤の希望（まだ入れていない）。上の段の札：OK＝必要と同じ・多い＝必要より多い・不足＝必要より少ない・未定＝だれも入っていない。`}</span>{/* ★便 3 の書込の絵の直し 4（相談役 12/21 夜の 4）: 表の下と数の下の「説明」の字をここへ寄せた（字は消さない） */}<span style={{ display: "block", marginTop: 8 }} data-plan-hint="1">{`入れた数（期間ぜんぶ・確定も入る）：${placed} 枠。`}{"マスを押すと、時刻を直す・確定する・外すの窓が開きます。空きの［＋］は、押すとすぐ下書きが入ります。確定した枠を直す・外すと、本人に知らせます。"}</span>{labor && <span style={{ display: "block", marginTop: 8 }} data-plan-labor-note="1">予想人件費は、期間の全日のシフト時間×基本時給の概算です（時間帯の時給とスタッフの分は入りません{labor.unknown ? "・時給未設定の人がいます" : ""}）。バック・控除は含みません。実際の給与とは異なります。</span>}</HelpQ>
+        <span data-plan-legend-words="1">{`下書き＝まだ本人に知らせていない枠。✓ 確定＝確定して本人に知らせた枠。外した＝配置から外した枠（シフトなし）。${PLAN_WISH_LEGEND}。時刻が点線の空きは、本人の出勤の希望（まだ入れていない）。上の段の札：OK＝必要と同じ・多い＝必要より多い・不足＝必要より少ない・未定＝だれも入っていない。`}</span>{/* ★便 3 の書込の絵の直し 4（相談役 12/21 夜の 4）: 表の下と数の下の「説明」の字をここへ寄せた（字は消さない） */}<span style={{ display: "block", marginTop: 8 }} data-plan-hint="1">{`入れた数（期間ぜんぶ・確定も入る）：${placed} 枠。`}{entryView === "band" ? "札を押すと、時刻を直す・確定する・外すの窓が開きます。［＋］を押すと、その時間帯に入れる人を選ぶ窓が開き、選んだ人が下書きに入ります。過ぎた日には［＋］は出ません。確定した枠を直す・外すと、本人に知らせます。" : "マスを押すと、時刻を直す・確定する・外すの窓が開きます。空きの［＋］は、押すとすぐ下書きが入ります。確定した枠を直す・外すと、本人に知らせます。"}</span>{labor && <span style={{ display: "block", marginTop: 8 }} data-plan-labor-note="1">予想人件費は、期間の全日のシフト時間×基本時給の概算です（時間帯の時給とスタッフの分は入りません{labor.unknown ? "・時給未設定の人がいます" : ""}）。バック・控除は含みません。実際の給与とは異なります。</span>}</HelpQ>
       </div>
 
       </div>
@@ -642,6 +650,9 @@ export default function PlanBoard({ storeId, cutoff, casts, canEdit, onDone, off
         </Modal>
       )}
 
+      {bandAdd && ctx && data && (() => { const h = ctx.hoursOf(bandAdd.date) ?? FALLBACK; return (
+        <DayDraftWin date={bandAdd.date} band={bandAdd.band} picks={dayPicksOf(cells, bandAdd.date, castName, ctx)} cellOf={(id) => cellOf(id, bandAdd.date) as PlanCell} common={{ start: h[0], end: h[1] }} photoUrls={photoUrls} onClose={() => setBandAdd(null)} onDone={(k) => after(`${k}枠を下書きに追加しました`)} />
+      ); })()}
       {win && ctx && data && (
         <PlanCellWin key={`${win.castId}-${win.date}`} cell={win} name={castName(win.castId)} cutoff={cutoff} wishAsked={planWishAskedOf(data.wishes, win.castId, win.date)} addSpan={planAddSpanOf(win.castId, win.date, ctx)}
           sameWeek={planSameWeekDraftsOf(cells, win.castId, win.date, days, (d) => inPeriod(d) && !closedOf(d))} needReason={unavailOf(win)} onClose={() => setWin(null)} onDone={after} onCut={() => showUndo(win)} />
