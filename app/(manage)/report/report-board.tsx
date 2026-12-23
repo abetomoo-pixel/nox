@@ -142,8 +142,8 @@ const REOPEN_ERR_JA: [string, string][] = [
   ["feature_disabled:reopen_flow", "締め解除フローが無効です（店舗設定 › シフトと打刻 の「機能の公開」で ON にしてください）"],
   ["already_reopened", "この日報はすでに解除中です"],
   ["not_reopened", "解除中ではないため再締めできません（先に「解除」してください）"],
-  ["not_counted", "実査額が未入力のため差異を承認できません"],
-  ["no_diff", "実査差異がないため承認は不要です"],
+  ["not_counted", "数えた現金が未入力のため、差を承認できません"],
+  ["no_diff", "現金の差がないため、承認は不要です"],
   ["already_approved", "この差異はすでに承認済みです"],
   ["reason_required", "理由は 1〜200 字で入力してください"],
   ["not closed", "この営業日は締められていません"],
@@ -663,7 +663,7 @@ export default function ReportBoard({
   }
   async function closeDay(opts?: { forced?: boolean; countedOk?: boolean; confirmed?: boolean }) {
     setMsg(null); setCloseErr(null);
-    if (otherPayoutMemoMissing(otherPay, otherMemo)) { setMsg("「その他の現金支払」のメモを入れてください（何に払ったか）"); return; } // ★便 X13-G W-24 ①
+    if (otherPayoutMemoMissing(otherPay, otherMemo)) { setMsg("「その他の現金支出」のメモを入れてください（何に払ったか）"); return; } // ★便 X13-G W-24 ①
     // ★2026-11-18 夜 2（相談役 ①）: 未会計か実査の未入力があれば、締めずに中央の窓で理由を出す（強行は窓の中の「未会計のまま締める」だけ）
     if (!opts?.forced || !opts?.countedOk) {
       const openN = opts?.forced ? 0 : await openCheckCountNow();
@@ -730,7 +730,7 @@ export default function ReportBoard({
   //   RPC 側は coalesce(p_x, 既存値)＝ここでは常に明示値を送る（規約 7 と同じ流儀・実査は空欄＝null＝既存値のまま）。
   async function recloseFromForm(reportId: string, forced: boolean = false, confirmed: boolean = false) {
     setMsg(null);
-    if (otherPayoutMemoMissing(otherPay, otherMemo)) { setMsg("「その他の現金支払」のメモを入れてください（何に払ったか）"); return; } // ★便 X13-G W-24 ①
+    if (otherPayoutMemoMissing(otherPay, otherMemo)) { setMsg("「その他の現金支出」のメモを入れてください（何に払ったか）"); return; } // ★便 X13-G W-24 ①
     if (!forced) { const openN = await openCheckCountNow(); if (openN > 0) { setCloseGuard({ openN, countedMissing: false, mode: "reclose", reportId }); return; } } // ★夜 2（相談役 ①）: 再締めも未会計は同じ窓（実査の空欄＝前の値のまま＝聞かない）
     if (!confirmed) { setCloseAsk({ mode: "reclose", forced, reportId }); return; } // ★便 6: 確かめの窓
     const { error } = await supabase.rpc("daily_report_reclose", {
@@ -771,7 +771,7 @@ export default function ReportBoard({
     if (reason.length < 1 || reason.length > 200) { setMsg(reopenErrJa("reason_required")); return; }
     setMsg(null);
     const { error } = await supabase.rpc("cash_diff_approve", { p_store_id: approvePick.store_id, p_biz_date: approvePick.biz_date, p_reason: reason });
-    setMsg(error ? reopenErrJa(error.message) : `${approvePick.biz_date} の実査差異を承認しました`);
+    setMsg(error ? reopenErrJa(error.message) : `${approvePick.biz_date} の現金の差を承認しました`);
     setApprovePick(null); setReasonVal("");
     await loadReports();
   }
@@ -899,14 +899,14 @@ export default function ReportBoard({
         const close = () => { setReopenPick(null); setApprovePick(null); };
         return (
           <Modal onClose={close}>
-            <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>{isRe ? "締めを解除します" : "実査差異を承認します"}</h3>
+            <h3 style={{ ...t.cardTitle, margin: "0 0 6px" }}>{isRe ? "締めを解除します" : "現金の差を承認します"}</h3>
             <div className="nox-inset" style={{ padding: "10px 14px", marginBottom: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: "var(--sub)", marginBottom: 3 }}>
                 <span>営業日</span><span className="num">{r.biz_date}（{DOW[dowOf(r.biz_date)]}）</span>
               </div>
               {!isRe && (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                  <span style={{ fontWeight: 800 }}>実査差異</span>
+                  <span style={{ fontWeight: 800 }}>現金の差</span>
                   <span style={{ ...t.num, fontSize: 20, fontWeight: 900, color: (r.diff ?? 0) < 0 ? "var(--bad)" : undefined }}>
                     {r.diff == null ? "—" : yen(r.diff)}
                   </span>
@@ -922,10 +922,10 @@ export default function ReportBoard({
               理由（必須・200 字まで）
               <input value={reasonVal} onChange={(e) => setReasonVal(e.target.value)} maxLength={200}
                 placeholder={isRe ? "例: 伝票の入力漏れを訂正するため" : "例: 釣銭の渡し間違い"}
-                style={{ ...t.input, display: "block", marginTop: 5 }} />
+                style={{ ...t.input, display: "block", marginTop: 5, minHeight: 44 }} />
             </label>
             <div className="nox-actions" style={{ display: "flex", gap: 8 }}>
-              <button style={btnLight} onClick={close}>やめる</button>
+              <button style={{ ...btnLight, minHeight: 44 }} onClick={close}>やめる</button>
               <button style={{ ...btnDark, opacity: reasonVal.trim() ? 1 : 0.4 }} disabled={!reasonVal.trim()}
                 onClick={() => void (isRe ? submitReopen() : submitApprove())}>
                 {isRe ? "解除する" : "承認する"}
@@ -1343,10 +1343,10 @@ export default function ReportBoard({
                   );
                 })}
                 <div className="nox-payoutrow nox-payoutrow--other" data-payout-row="other">
-                  <span className="nm">その他の現金支払</span>
-                  <span className="amt"><MoneyInput value={otherPay > 0 ? String(otherPay) : ""} onChange={(v) => setOtherPay(Number(String(v).replace(/[^0-9]/g, "") || 0))} disabled={locked} placeholder="0" width="100%" ariaLabel="その他の現金支払の金額" /></span>
+                  <span className="nm">その他の現金支出</span>
+                  <span className="amt"><MoneyInput value={otherPay > 0 ? String(otherPay) : ""} onChange={(v) => setOtherPay(Number(String(v).replace(/[^0-9]/g, "") || 0))} disabled={locked} placeholder="0" width="100%" ariaLabel="その他の現金支出の金額" /></span>
                   <input className="nox-input" value={otherMemo} onChange={(e) => setOtherMemo(e.target.value)} disabled={locked} maxLength={60}
-                    placeholder={otherPay > 0 ? "メモ（必須）例: 備品の立替" : "メモ"} aria-label="その他の現金支払のメモ" data-payout-other-memo="1"
+                    placeholder={otherPay > 0 ? "メモ（必須）例: 備品の立替" : "メモ"} aria-label="その他の現金支出のメモ" data-payout-other-memo="1"
                     style={otherPayoutMemoMissing(otherPay, otherMemo) ? { borderColor: "var(--bad)" } : undefined} />
                 </div>
                 {diffLine && <p className="rp-note" data-payout-diff="1">{diffLine}（内訳の合計で締めます）</p>}
@@ -1418,12 +1418,12 @@ export default function ReportBoard({
             {/* ★2026-11-20 夕（相談役 ⑧B）: 主のボタン（青）＝未会計の伝票を見る・「未会計のまま締める」は目立たない形（文字のボタン）＋確かめ 1 回 */}
             {closeGuard.openN > 0 && <a href="/register" style={{ ...btnDark, textDecoration: "none", display: "inline-flex", alignItems: "center" }} data-close-guard-see="1">未会計の伝票を見る</a>}
             {closeGuard.openN > 0 && isManagerUp && (
-              <button type="button" style={{ ...t.link, fontSize: 14.5, color: "var(--sub)", minHeight: 40 }} data-close-guard-force="1" onClick={() => { const g = closeGuard; if (!window.confirm(closeGuardForceConfirmOf(g.openN))) return; setCloseGuard(null); if (g.mode === "reclose" && g.reportId) void recloseFromForm(g.reportId, true); else void closeDay({ forced: true, countedOk: true }); }}>未会計のまま締める</button>
+              <button type="button" style={{ ...t.link, fontSize: 14.5, color: "var(--sub)", minHeight: 44 }} data-close-guard-force="1" onClick={() => { const g = closeGuard; if (!window.confirm(closeGuardForceConfirmOf(g.openN))) return; setCloseGuard(null); if (g.mode === "reclose" && g.reportId) void recloseFromForm(g.reportId, true); else void closeDay({ forced: true, countedOk: true }); }}>未会計のまま締める</button>
             )}
             {closeGuard.openN === 0 && closeGuard.countedMissing && (
               <button style={btnDark} data-close-guard-counted="1" onClick={() => { setCloseGuard(null); void closeDay({ forced: false, countedOk: true }); }}>このまま締める</button>
             )}
-            <button style={btnLight} onClick={() => setCloseGuard(null)} data-close-guard-close="1">閉じる</button>
+            <button style={{ ...btnLight, minHeight: 44 }} onClick={() => setCloseGuard(null)} data-close-guard-close="1">閉じる</button>
           </div>
         </Modal>
       )}
@@ -1476,9 +1476,9 @@ export default function ReportBoard({
               <b className="num" style={{ fontSize: 20, color: "var(--champ)" }}>{yen(total)}</b>
             </div>
             <div className="nox-actions" style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <button style={btnLight} onClick={() => setDenoms({})}>クリア</button>
+              <button style={{ ...btnLight, minHeight: 44 }} onClick={() => setDenoms({})}>クリア</button>
               <button style={btnDark} onClick={() => { setCounted(String(total)); setDenomOpen(false); }}>
-                実査へ反映（{yen(total)}）
+                数えた現金に入れる（{yen(total)}）
               </button>
             </div>
           </Modal>
@@ -1509,7 +1509,7 @@ export default function ReportBoard({
         <table className="nox-table cardrows" data-close-rows="1" style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 /* ★便 GV-C C-11（GV-54）: 締め済み日報の行も締め欄と同じ文字基準（本文 14） */ }}>{/* ★X-13-17（便 X-13d-1）: ≤899 は 1 日 1 カード（19 列を data-label 付きで縦に）・PC は裁定251 の横スクロールのまま */}
           <thead>
             <tr>
-              {["営業日", "伝票", "客数", "現金", "回収現金", "カード回収", "その他回収", "カード", "カード決済手数料（店負担）", "手数料（客負担）", "売掛", "ドリンク売上", "セット・延長・指名", "商品", "未会計", "諸経費", "現金支払", "紹介料(現金)", "実査差異", "再締め回数", "締め担当", ""].map((h) => (
+              {["営業日", "伝票", "客数", "現金", "回収現金", "カード回収", "その他回収", "カード", "カード決済手数料（店負担）", "手数料（客負担）", "売掛", "ドリンク売上", "セット・延長・指名", "商品", "未会計", "諸経費", "現金支出", "紹介料(現金)", "現金の差", "再締め回数", "締め担当", ""].map((h) => (
                 // ★裁定251（M1）: 潰れ型（19 列）＝nowrap で自然幅にし .nox-tablewrap 内で横スクロール
                 <th key={h} style={{ ...t.th, whiteSpace: "nowrap" }}>{h}</th>
               ))}
@@ -1535,9 +1535,9 @@ export default function ReportBoard({
                 <td data-label="商品" style={{ ...t.td, ...t.num }}>{r.products == null ? "—" : yen(r.products)}</td>
                 <td data-label="未会計" style={{ ...t.td, ...t.num }}>{r.open_checks_count}</td>
                 <td data-label="諸経費" style={{ ...t.td, ...t.num }}>{yen(r.expense)}</td>
-                <td data-label="現金支払" style={{ ...t.td, ...t.num }}>{yen(r.cash_payout)}</td>
+                <td data-label="現金支出" style={{ ...t.td, ...t.num }}>{yen(r.cash_payout)}</td>
                 <td data-label="紹介料(現金)" style={{ ...t.td, ...t.num, color: "var(--sub)" }}>{yen(r.referral_cash_payout ?? 0)}</td>{/* ★0152（裁定298-10） */}
-                <td data-label="実査差異" style={{ ...t.td, ...t.num, color: (r.diff ?? 0) < 0 ? "var(--bad)" : undefined }}>
+                <td data-label="現金の差" style={{ ...t.td, ...t.num, color: (r.diff ?? 0) < 0 ? "var(--bad)" : undefined }}>
                   {r.diff == null ? "—" : yen(r.diff)}
                 </td>
                 <td data-label="再締め回数" style={{ ...t.td, ...t.num }}>{r.reclosed_count}</td>
@@ -1573,7 +1573,7 @@ export default function ReportBoard({
         </table>
         </div>
         <p className="rp-note">
-          実査差異 = 実査 −（釣銭準備金 + 現金売上 + 回収現金 − 諸経費 − 現金支払）。現金売上と回収現金は別掲（混ぜない）。カード回収・その他回収は現金在高に含めません。
+          現金の差 = 数えた現金 −（釣銭準備金 + 現金売上 + 回収現金 − 諸経費 − 現金支出）。現金売上と回収現金は別掲（混ぜない）。カード回収・その他回収は現金在高に含めません。
         </p>
         </RpFold>
       </RpSec>

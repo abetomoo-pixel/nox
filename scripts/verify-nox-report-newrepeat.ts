@@ -88,6 +88,12 @@ check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は
   check("nr(23) 棒の上の数＝押した日は隣の棒より上に下地つき・多い月の両端は箱の中・7〜11 日の月は狭い箱で押した日だけ・全部の棒に出すのは 6 日まで／11 日までで 1,000 万円未満", bar.includes('button[aria-pressed="true"] { z-index: 1; }') && /button\[aria-pressed="true"\] em \{[^}]*background: #16181c/.test(bar) && ["many", "mid"].every((k) => bar.includes(`.rp-chart.${k} button:first-child em { left: 0; transform: none; }`) && bar.includes(`.rp-chart.${k} button:last-of-type em { left: auto; right: 0; transform: none; }`)) && bar.includes('@container (max-width: 400px) { .nox-rp .rp-chart.mid button[aria-pressed="false"] em { display: none; }') && ab.includes("const allNums = bars.length <= 6 || (bars.length <= 11 && barTop < 10_000_000);") && ab.includes("{(allNums || on) && <em"));
   check("nr(21) 分析の上の切り替え＝日報・月報・売掛・分析（日報の画面と同じ並び）・売掛を出す条件は同じ関数（arTabShownOf）・見る店は今見ている店", ab.includes('tabs={["day", "month", ...(arTabOn ? (["ar"] as const) : []), "ana"]}') && ap.includes("arTabShownOf(true, ((arStore?.settings_json ?? {}) as Record<string, unknown>).ar_enabled !== true, arOpen ?? 0)") && ap.includes("find((s) => s.id === defaultStoreId) ?? (stores ?? [])[0]") && ap.includes('.eq("store_id", arStore.id).eq("status", "open")'));
   check("nr(22) 分析の「売掛」から来た時、未回収を読み終わるまで日報へ戻さない", rb.includes("if (isManagerUp && !recvsRead) return; if (!arTabOn && tab === \"ar\") setTab(\"day\");") && rb.split("setRecvsRead(true)").length === 2); }
+// ★便 6 の直し（相談役 12/23 午後の決め 2〜4）: コメントを外した字で見る
+{ const bare = (p: string) => fs.readFileSync(p, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const r = bare("app/(manage)/report/report-board.tsx"), g = bare("lib/nox/report/close-guard.ts"), m = bare("lib/nox/report/cash-payout.ts"), a = bare("app/(manage)/analytics/analytics-board.tsx");
+  check("nr(24) 日報の画面の字に「実査」「現金支払」が残っていない（数えた現金・現金の差・現金支出）", !/実査|現金支払/.test(r + g) && ["数えた現金に入れる（", "現金の差を承認します", "現金の差 = 数えた現金 −（", "その他の現金支出"].every((x) => r.includes(x)));
+  check("nr(25) 日報のメモに残す字は前のまま「その他の現金支払」（替えると前に締めた日の額が欄に戻らない）＝書く・外す・読み戻すの 3 つ", m.split("【その他の現金支払 ").length === 4 && !m.includes("現金支出"));
+  check("nr(26) 伝票明細と時間帯別の注の頭＝締めた日の分です・0 件の字も締めた日", a.includes("締めた日の分です。会計済み伝票の明細の合計です") && a.includes("締めた日の分です。開卓時刻ごとの卓合計です") && a.includes("この月の締めた日に、会計済みの伝票がありません。")); }
 check("nr(9) 0330 の旗＝true（便 3・12/15 に当てた後）・札は旗で切り替わる・顧客の詳細と一覧の窓は同じ関数",
   MIG_0330_APPLIED === true && mig0330On() && totalSpendLabelOf() === "累計利用額（人数で等分）"
   && (__set0330ForTest(false), totalSpendLabelOf() === "累計利用額（伝票の最初のお客様に全額）") && (__set0330ForTest(null), mig0330On())

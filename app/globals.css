@@ -3156,7 +3156,7 @@ button:disabled, .nox-btn:disabled { opacity: .45; cursor: not-allowed; }
 .nox-denomrow-n { width: 100%; min-width: 0; box-sizing: border-box; height: 44px; text-align: center; font-size: 16px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: var(--ink); font-family: inherit; }
 .nox-denombtn { height: 44px; min-width: 44px; border: 1px solid var(--line2); border-radius: 10px; background: var(--card2); color: var(--ink); font-size: 18px; font-weight: 800; cursor: pointer; }
 .nox-denombtn:disabled { opacity: .35; cursor: default; }
-.nox-denomrow-s { text-align: right; color: var(--ink); font-size: 13px; }
+.nox-denomrow-s { text-align: right; color: var(--ink); font-size: 14px; }
 
 /* ★便 X13-G W-8: 日付・時刻の入力欄を他の入力欄と同じ扱いに（iOS Safari の固有幅で親からはみ出す・右寄せになるのを止める） */
 input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {

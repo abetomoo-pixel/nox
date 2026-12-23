@@ -722,7 +722,7 @@ export default function AnalyticsBoard({
   const cmpSales = sum(cmpSel.rows, salesOf), cmpSlips = sum(cmpSel.rows, (r) => r.slips ?? 0);
   const cmpDiff = curSales - cmpSales, cmpPct = cmp(curSales, cmpSales);
   const noDaily = <p className="rp-note">{monthErr ? "締め済み日報を読み込めませんでした。" : "この月の締め済み日報がありません。"}</p>;
-  const noChecks = <p className="rp-note">この月の会計済み伝票がありません。</p>;
+  const noChecks = <p className="rp-note">この月の締めた日に、会計済みの伝票がありません。</p>;
   const allMark = allStores && isOwner ? "・全店舗" : "";
   // 推移の棒（日別／累計）
   let acc0 = 0;
@@ -951,7 +951,7 @@ export default function AnalyticsBoard({
                 <RpLine l="商品売上（明細）" sub="ドリンク＋シャンパン＋ボトル" v={yen(pt.product)} />{/* ★B6-12 */}
                 <RpLine l="時間料金（明細）" sub="セット・延長・VIP チャージ" v={yen(pt.time)} />
                 <RpLine l="値引き" sub="5分類に入れていません" v={yen(catSums.discount)} />
-                <p className="rp-note">会計済み伝票の明細の合計です（サービス料・丸め前）。締め済み日報の売上とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サービス料・丸め前ではありません）。` : ""}</p>
+                <p className="rp-note">締めた日の分です。会計済み伝票の明細の合計です（サービス料・丸め前）。締め済み日報の売上とは一致しません。{mig0210On() ? `${FIRST_VISIT_ALL_IN_NOTE}（サービス料・丸め前ではありません）。` : ""}</p>
               </>);
             })()}
           </RpSec>
@@ -1016,7 +1016,7 @@ export default function AnalyticsBoard({
                 <span key={h.hour} title={`${h.hour}時台・${yen(h.sales)}・${h.checks}組`}><i style={{ height: `${(h.sales / hourMax) * 100}%` }} /><small className="num">{h.hour}時</small></span>
               ))}
             </div>
-            <p className="rp-note">開卓時刻ごとの卓合計です（サ料込・丸め後）。平均滞在 {avgStay === null ? "—" : `${avgStay}分`}（会計済み {stayCnt}組）。</p>
+            <p className="rp-note">締めた日の分です。開卓時刻ごとの卓合計です（サ料込・丸め後）。平均滞在 {avgStay === null ? "—" : `${avgStay}分`}（会計済み {stayCnt}組）。</p>
         </>)}
       </RpSec>
 

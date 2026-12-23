@@ -4,12 +4,12 @@
 export type CloseGuard = { openN: number; countedMissing: boolean };
 
 // ★2026-11-20 夕（相談役 ⑧B）: 強行できる人（店長・オーナー）には「未会計の伝票があります」・できない人は「まだ締められません」のまま
-export const closeGuardTitleOf = (g: CloseGuard, canForce = false): string => (g.openN > 0 ? (canForce ? "未会計の伝票があります" : "まだ締められません") : "実査が未入力です");
+export const closeGuardTitleOf = (g: CloseGuard, canForce = false): string => (g.openN > 0 ? (canForce ? "未会計の伝票があります" : "まだ締められません") : "数えた現金が未入力です");
 
 export function closeGuardReasonsOf(g: CloseGuard): string[] {
   return [
     ...(g.openN > 0 ? [`未会計の伝票が ${g.openN} 件あります`] : []),
-    ...(g.countedMissing ? ["実査（数えた現金）が未入力です"] : []),   // ★相談役 ⑧B: 問いの文を混ぜない（問いはボタンで）
+    ...(g.countedMissing ? ["数えた現金が未入力です"] : []),   // ★相談役 ⑧B: 問いの文を混ぜない（問いはボタンで）
   ];
 }
 
