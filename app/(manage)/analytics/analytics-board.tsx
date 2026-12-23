@@ -732,6 +732,8 @@ export default function AnalyticsBoard({
   const picked = bars[pickIx >= 0 ? pickIx : cumOn ? bars.length - 1 : bars.findIndex((b) => b.d === peak?.biz_date)] ?? null;
   const pickAt = picked ? bars.indexOf(picked) : -1;
   const man = (n: number) => String(Math.round(n / 1000) / 10);
+  // ★便 6 の直し（相談役 12/23 午後の 4）: 棒の上の数をどの棒にも出すのは、数どうしが重ならない時だけ＝6 日まで、または 11 日まで（1,000 万円未満・箱が 400px 以下の時は CSS で押した日だけ）
+  const allNums = bars.length <= 6 || (bars.length <= 11 && barTop < 10_000_000);
   const unclosedNote = unclosedNoteOf(unclosed);
   const monthLbl = (ym: string) => `${Number(ym.slice(5, 7))}月`;
   const prevM = prevPeriodOf(period);
@@ -845,13 +847,13 @@ export default function AnalyticsBoard({
         </span>}>
           {daily.length === 0 ? noDaily : (<>
             <div className="rp-line"><small>単位　万円</small><small>最高日　{peak ? `${md(peak.biz_date)}　${yen(salesOf(peak))}` : "—"}</small></div>
-            <div className={`rp-chart${bars.length > 11 ? " many" : ""}`}>
+            <div className={`rp-chart${bars.length > 11 ? " many" : bars.length > 6 ? " mid" : ""}`}>
               {bars.map((b, i) => {
                 const v = cumOn ? b.cum : b.v, n = Number(b.d.slice(8)), on = i === pickAt, few = bars.length <= 11;
                 return (
                   <button key={b.d} type="button" aria-label={`${md(b.d)}（${DOW[dowOf(b.d)]}） ${yen(v)}`} aria-pressed={on} title={`${md(b.d)}（${DOW[dowOf(b.d)]}）・${yen(b.v)}・${b.slips}組`} onClick={() => setPickDay(b.d)}>
                     <i style={{ height: `${(v / barTop) * 100}%` }} />
-                    {(few || on) && <em className="num" style={{ bottom: `${(v / barTop) * 100}%` }}>{man(v)}</em>}
+                    {(allNums || on) && <em className="num" style={{ bottom: `${(v / barTop) * 100}%` }}>{man(v)}</em>}
                     {(few || i === 0 || (n % 5 === 0 && i > 2)) && <small className="num">{n}</small>}
                   </button>
                 );
