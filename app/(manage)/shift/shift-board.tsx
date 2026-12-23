@@ -691,18 +691,18 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
 
   // ★裁定589-c・590 Q6／Q7（12/7 夜・R2a）: 確定はいつの分でも本人に見える（0277）＝知らせの柵（castSeesDay・isUnpublishedDay）と、確定の時に聞く窓（束 H）と、赤い帯は外した。
   //   確定＝1 回の操作（ボタン 1 回）で確定した行を人ごとに 1 通（notifyConfirmed・日を並べる・LINE の種類は「シフトの確定」）。外し・時刻の変更は確定の行ならいつも（店の仮を外した時は送らない）。
-  async function decide(wishId: string, accept: boolean) {
+  // ★相談役 12/24（⑪）: 押した希望の行をそのまま受け取る（旧＝id で画面の一覧から探し直していた＝1 回に読める 1,000 行を超えた分は見つからず、読み直しと本人への知らせが抜けた）
+  async function decide(w: Wish, accept: boolean) {
     setMsg(null);
-    const w0 = accept ? wishes.find((x) => x.id === wishId) ?? wishAll.find((x) => x.id === wishId) : undefined;
-    const taken = w0 ? await wishDayTaken(supabase, w0.cast_id, w0.date) : null; // ★上の段の便 C: 書く前に今の状態を読み直す（下書きのある日を採用すると、店が直した時刻が希望の時刻に戻るため）
+    const taken = accept ? await wishDayTaken(supabase, w.cast_id, w.date) : null; // ★上の段の便 C: 書く前に今の状態を読み直す（下書きのある日を採用すると、店が直した時刻が希望の時刻に戻るため）
     if (taken) { setMsg(`採用できません：${taken}`); await load(); return; }
-    const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: wishId, p_accept: accept });
+    const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: w.id, p_accept: accept });
     // ★裁定345: shift_cast_confirm OFF の店は「採用＝確定」＝採用で生成された shift（planned）をその場で shift_confirm_bulk（1 件）。RPC 不触・audit は既存 2 本
     let fixErr: string | null = null;
     if (!error && accept && typeof sid === "string") { // ★裁定380: 希望どおり採用＝即確定（店設定に依らない）
       const { error: e2 } = await supabase.rpc("shift_confirm_bulk", { p_shift_ids: [sid] });
       if (e2) fixErr = bulkErrJa(e2.message);
-      else { const w = wishes.find((x) => x.id === wishId); if (w) void notifyConfirmed(supabase, [{ id: sid, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }]); } // ★便 ON-3 ★裁定589-c: 確定＝本人へ 1 通
+      else void notifyConfirmed(supabase, [{ id: sid, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }]); // ★便 ON-3 ★裁定589-c: 確定＝本人へ 1 通
     }
     // B-5②: 採用は RPC 二層目でも closed day 拒否（raise=ロールバックで wish は pending 維持・見送りは可＝非対称）
     setMsg(error
@@ -715,16 +715,16 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // ★N4（対応表 H19・B層＝器あり UI なし）: 希望の一括承認＝**新 RPC は作らない**。表示中の pending 希望を
   //   1件ずつ shift_wish_decide(accept) で順に発行するループ（定休日の希望は RPC が 'closed day' で拒否するため
   //   事前に除外＝行の「希望通り承認」と同じ disabled 規則）。途中失敗は件数で報告し、残りは続行する。
-  async function approveAllWishes(ids: string[]) {
-    if (ids.length === 0) return;
-    if (!confirm(`表示中の希望 ${ids.length}件を希望どおり一括採用（即確定）しますか？`)) return; // ★裁定380
+  async function approveAllWishes(ws: readonly Wish[]) { // ★相談役 12/24（⑪）: 希望の行をそのまま受け取る
+    if (ws.length === 0) return;
+    if (!confirm(`表示中の希望 ${ws.length}件を希望どおり一括採用（即確定）しますか？`)) return; // ★裁定380
     setMsg(null);
     let ok = 0; const errs: string[] = []; const sidOf = new Map<string, string>(); // wish id → 採用でできた shift id
-    for (const id of ids) {
-      const w0 = wishes.find((x) => x.id === id) ?? wishAll.find((x) => x.id === id), taken = w0 ? await wishDayTaken(supabase, w0.cast_id, w0.date) : null; // ★上の段の便 C
+    for (const w of ws) {
+      const taken = await wishDayTaken(supabase, w.cast_id, w.date); // ★上の段の便 C
       if (taken) { errs.push(taken); continue; }
-      const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: id, p_accept: true });
-      if (error) errs.push(rpcErrJa(error.message)); else { ok++; if (typeof sid === "string") sidOf.set(id, sid); }
+      const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: w.id, p_accept: true });
+      if (error) errs.push(rpcErrJa(error.message)); else { ok++; if (typeof sid === "string") sidOf.set(w.id, sid); }
     }
     let fixed = 0; let fixErr: string | null = null; const fixedSids = new Set<string>();
     for (const chunk of chunkOf([...sidOf.values()], 62)) {
@@ -733,7 +733,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       fixed += Number(n ?? chunk.length); for (const s of chunk) fixedSids.add(s);
     }
     // ★裁定589-c・590 Q7: 確定できた分を人ごとに 1 通（旧＝1 行 1 通・確定に失敗した塊があると 1 通も送らなかった）
-    const done = wishes.filter((w) => fixedSids.has(sidOf.get(w.id) ?? "")).map((w) => ({ id: sidOf.get(w.id) ?? null, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }));
+    const done = ws.filter((w) => fixedSids.has(sidOf.get(w.id) ?? "")).map((w) => ({ id: sidOf.get(w.id) ?? null, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }));
     const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[], lineFailed: 0 };
     const lineNote = lineFailedNoteOf(r.lineFailed); // ★門 17（300）: LINE が送れなかった人がいる時だけ 1 行
     setMsg(errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）${lineNote ? `・${lineNote}` : ""}`
@@ -1553,7 +1553,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const rows = wishListRowsOf(wishes, waitShifts, wishAll, bizToday);
     const closed = (r: (typeof rows)[number]) => { const x = r.shift ?? r.wish; return !!x && closedOf(x.date, x.start_hm, x.end_hm); };
     const can = rows.filter(wishAdoptableOf); // 休みの希望・過ぎた日・下書きのある日は一括採用に入れない
-    const adoptIds = can.filter((r) => !closed(r)).map((r) => r.wish!.id);
+    const adoptWishes = can.filter((r) => !closed(r)).map((r) => r.wish!), adoptIds = adoptWishes.map((w) => w.id);
     const any = rows.length > 0, show = own || (queueOpen && any);
     return (
       <section className="nox-cardtop" style={card} data-shift-wait="1">
@@ -1576,9 +1576,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           <WishListView rows={rows} nums={{ pending: openWishes.length, drafts: waitShifts.length, applicants: new Set(wishes.map((w) => w.cast_id)).size }}
             adoptIds={adoptIds} draftIds={waitShifts.map((x) => x.id)} err={msg && messageKindOf(msg) === "error" ? msg : null} canEdit={isManagerUp}
             group={queueGroup} onGroup={setQueueGroup} folded={qClosed} onFold={(id) => setQClosed((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; })}
-            nameOf={castName} closedOf={closed} onAdoptAll={() => void approveAllWishes(adoptIds)} onConfirmAll={() => void confirmBulkShifts(waitShifts.map((x) => x.id))}
+            nameOf={castName} closedOf={closed} onAdoptAll={() => void approveAllWishes(adoptWishes)} onConfirmAll={() => void confirmBulkShifts(waitShifts.map((x) => x.id))}
             acts={{
-              adopt: (r) => void decide(r.wish!.id, true), reject: (r) => void decide(r.wish!.id, false),
+              adopt: (r) => void decide(r.wish!, true), reject: (r) => void decide(r.wish!, false),
               adjustWish: (r) => { setAdjWish(r.wish!); setWStart(r.wish!.start_hm); setWEnd(r.wish!.end_hm); },
               confirm: (r) => void confirmOne(r.shift!.id), adjust: (r) => { setAdjTarget(r.shift!); setAStart(r.shift!.start_hm); setAEnd(r.shift!.end_hm); }, remove: (r) => void removeShift(r.shift!),
             }} />
@@ -2099,7 +2099,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                       <tr data-shift-submit-detail={c.id}><td colSpan={3} style={{ ...t.td, padding: "8px 6px 12px" }}>{/* ★便 SH-UI-b2 B2-3: そのキャスト・その期間の希望一覧＝③シフト配置と同じ RPC・同じ 4 状態（裁定380／345／406）。締切前でも処理できる */}
                         <div className="nox-cta" style={{ marginBottom: 8 }}>
                           <button type="button" style={{ ...btnDark, opacity: todo.length ? 1 : 0.45 }} disabled={!isManagerUp || todo.length === 0} data-submit-bulk={c.id}
-                            onClick={() => { void approveAllWishes(todo); }}>希望どおり一括採用（{todo.length} 件）</button>
+                            onClick={() => { void approveAllWishes(rows.filter((r) => todo.includes(r.wish.id)).map((r) => r.wish)); }}>希望どおり一括採用（{todo.length} 件）</button>
                         </div>
                         <div className="nox-wishrows" data-submit-rows={c.id}>
                           {rows.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>この月の希望はありません。</p>}
@@ -2115,12 +2115,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                   <button type="button" style={{ ...btnLight, ...t.btnSm, color: "var(--bad)" }} onClick={() => void removeShift(dr)}>削除</button>
                                 </>)}
                                 {!dr && r.state === "未処理" && isManagerUp && (r.wish.kind ?? "work") === "work" && r.wish.date >= bizToday && (<>
-                                  <button type="button" style={{ ...btnDark, ...t.btnSm }} disabled={closedOf(r.wish.date, r.wish.start_hm, r.wish.end_hm)} title={closedOf(r.wish.date, r.wish.start_hm, r.wish.end_hm) ? "定休日のため採用できません（見送りは可）" : "希望どおり採用して確定"} onClick={() => void decide(r.wish.id, true)}>希望どおり採用</button>
+                                  <button type="button" style={{ ...btnDark, ...t.btnSm }} disabled={closedOf(r.wish.date, r.wish.start_hm, r.wish.end_hm)} title={closedOf(r.wish.date, r.wish.start_hm, r.wish.end_hm) ? "定休日のため採用できません（見送りは可）" : "希望どおり採用して確定"} onClick={() => void decide(r.wish, true)}>希望どおり採用</button>
                                   <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => { setAdjWish(r.wish); setWStart(r.wish.start_hm); setWEnd(r.wish.end_hm); }}>調整</button>
-                                  <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => void decide(r.wish.id, false)}>見送り</button>
+                                  <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => void decide(r.wish, false)}>見送り</button>
                                 </>)}
                                 {!dr && r.state === "未処理" && isManagerUp && ((r.wish.kind ?? "work") === "off" || r.wish.date < bizToday) && (/* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望も「見送り」だけ */
-                                  <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => void decide(r.wish.id, false)}>見送り</button>
+                                  <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => void decide(r.wish, false)}>見送り</button>
                                 )}
                                 {r.state === "調整中" && r.shift && isManagerUp && (
                                   <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => { setAdjTarget(r.shift!); setAStart(r.shift!.start_hm); setAEnd(r.shift!.end_hm); }}>再調整</button>

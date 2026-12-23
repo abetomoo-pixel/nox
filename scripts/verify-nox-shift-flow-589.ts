@@ -38,6 +38,8 @@ async function entries() {
     check(`sf(1-1 ${e.key} 失敗) 確定の書込が失敗した時は知らせない`, ng.notices.length === 0 && ng.rpcs.includes(e.commit), ng);
     check(`sf(1-1 ${e.key} 抜く) 知らせの行（${e.via}）を抜いた字で動かすと 0 通＝この検査はその 1 行を見ている`, cut.notices.length === 0 && cut.rpcs.includes(e.commit), cut);
   }
+  // ★相談役 12/24（⑪）: 画面の一覧に押した希望が入っていない時（1 回に読めるのは 1,000 行まで）も、採用した人へ 1 人 1 通
+  for (const e of ENTRIES.filter((x) => x.file === "app/(manage)/shift/shift-board.tsx" && ["adopt", "adoptAll", "adjustWish"].includes(x.key))) { const r = await runEntry(e, { full: true }); check(`sf(1-1 ${e.key} 上限) ${e.name}＝一覧が 1,000 行で切れていても 1 人 1 通`, oneEach(r, e.people, e.commit), r); }
   // 名簿の外に、確定を書く所が増えていないか（増えたら ENTRIES に足す）
   const files: string[] = []; const dir = (p: string) => { for (const f of fs.readdirSync(p, { withFileTypes: true })) { const q = `${p}/${f.name}`; if (f.isDirectory()) dir(q); else if (/\.tsx?$/.test(f.name)) files.push(q); } }; dir("app"); dir("lib");
   const at = (x: RegExp) => files.map((f) => [f.replace("app/(manage)/shift/", ""), (codeOf(src(f)).match(x) ?? []).length] as const).filter(([, n]) => n > 0).map(([f, n]) => `${f}:${n}`).sort().join("・");

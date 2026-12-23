@@ -43,8 +43,8 @@ const settle = async () => { for (let i = 0; i < 30; i++) await new Promise<void
 export type Entry = { key: string; name: string; file: string; fn: string; via: "そのまま" | "まとめた部品の中"; commit: string; people: string[]; go: (f: (...a: never[]) => unknown) => unknown };
 const go = (...a: unknown[]) => (f: (...x: never[]) => unknown) => f(...(a as never[]));
 export const ENTRIES: readonly Entry[] = [
-  { key: "adopt", name: "希望どおり採用", file: BOARD, fn: "decide", via: "そのまま", commit: "shift_confirm_bulk", people: ["a"], go: go("w1", true) },
-  { key: "adoptAll", name: "希望どおり一括採用", file: BOARD, fn: "approveAllWishes", via: "そのまま", commit: "shift_confirm_bulk", people: ["a", "b"], go: go(["w1", "w2", "w3"]) },
+  { key: "adopt", name: "希望どおり採用", file: BOARD, fn: "decide", via: "そのまま", commit: "shift_confirm_bulk", people: ["a"], go: go(wi("w1", "a", D), true) },
+  { key: "adoptAll", name: "希望どおり一括採用", file: BOARD, fn: "approveAllWishes", via: "そのまま", commit: "shift_confirm_bulk", people: ["a", "b"], go: go([wi("w1", "a", D), wi("w2", "a", D2), wi("w3", "b", D)]) },
   { key: "today", name: "［今日］の確定（代行確定）", file: BOARD, fn: "confirmShift", via: "まとめた部品の中", commit: "shift_plan_confirm", people: ["c"], go: go(sh("s1", "c", D)) },
   { key: "adjust", name: "下書きを調整して確定", file: BOARD, fn: "adjustShift", via: "まとめた部品の中", commit: "shift_plan_confirm", people: ["c"], go: go("confirm") },
   { key: "adjustWish", name: "希望を調整して確定", file: BOARD, fn: "adjustWish", via: "そのまま", commit: "shift_set", people: ["a"], go: go(false) },
@@ -56,8 +56,8 @@ export const ENTRIES: readonly Entry[] = [
   { key: "form", name: "名前から入れる窓の確定", file: FORM, fn: "save", via: "そのまま", commit: "shift_set", people: ["a"], go: go(false) },
 ];
 
-/** 入口を 1 つ動かす。failOn＝その書込だけ失敗させる・cut＝知らせの行を抜いた字で動かす（検査が本当に見ているかの確かめ） */
-export async function runEntry(e: Entry, o: { failOn?: string; cut?: "入口" | "部品" } = {}): Promise<Run> {
+/** 入口を 1 つ動かす。failOn＝その書込だけ失敗させる・cut＝知らせの行を抜いた字で動かす（検査が本当に見ているかの確かめ）・full＝画面の一覧が 1 回に読める上限（1,000 行）まで他の希望で埋まり、押した希望が入っていない店 */
+export async function runEntry(e: Entry, o: { failOn?: string; cut?: "入口" | "部品"; full?: boolean } = {}): Promise<Run> {
   const t = { shifts: [sh("s1", "c", D), sh("s2", "c", D2), sh("s3", "d", D)], shift_plan_marks: [] as Row[], casts: ["a", "b", "c", "d"].map((id) => ({ id, store_id: "st" })), stores: [{ id: "st", settings_json: {} }] };
   const { calls, sb } = db(t, o.failOn ?? null);
   const noop = () => undefined, msgs: string[] = [], setMsg = (m: unknown) => { if (typeof m === "string") msgs.push(m); };
@@ -65,10 +65,10 @@ export async function runEntry(e: Entry, o: { failOn?: string; cut?: "入口" | 
   const noNotice = async () => ({ sent: 0, failed: [], lineFailed: 0 }), opened = { status: "open" }, ja = (m: string | undefined) => m ?? "";
   const opsScope: Record<string, unknown> = { ...ops, notifyConfirmed, noNotice, chunkOf, planErrJa: ja, hm5: (x: string | null) => (x ?? "").slice(0, 5) };
   const confirmDraftOne = evalSrc<(...a: unknown[]) => unknown>(fnTextOf(text(OPS, o.cut === "部品"), "confirmDraftOne"), opsScope);
-  const wishes = [wi("w1", "a", D), wi("w2", "a", D2), wi("w3", "b", D)], cell = { castId: "c", date: D, state: "draft", shiftId: "s1", start: "20:00", end: "25:00", mark: null };
+  const wishes = [wi("w1", "a", D), wi("w2", "a", D2), wi("w3", "b", D)], lists = o.full ? Array.from({ length: 1000 }, (_, i) => wi(`x${i}`, "d", D2)) : wishes, cell = { castId: "c", date: D, state: "draft", shiftId: "s1", start: "20:00", end: "25:00", mark: null };
   const common = { ...ops, supabase: sb, createClient: () => sb, notifyConfirmed, noNotice, notifyCast, confirmDraftOne, lineFailedNoteOf, chunkOf, normalizeHHMM, shiftProposedBody, shiftChangedBody, notifRefOf, setMsg, rpcErrJa: ja, planErrJa: ja, bulkErrJa: ja, confirm: () => true, setBusy: noop, busy: false, PROXY_CONFIRM_LABEL: "確定", HM_FORMAT_ERR: "時刻の形", bhRows: [], shiftHoursStatus: () => opened };
   const byFile: Record<string, Record<string, unknown>> = {
-    [BOARD]: { wishes, wishAll: wishes, load: async () => undefined, setPlanTick: noop, adjTarget: sh("s1", "c", D), aStart: "21:00", aEnd: "25:00", setAdjTarget: noop, adjWish: wishes[0], wBusy: false, setWBusy: noop, wStart: "21:00", wEnd: "25:00", setAdjWish: noop },
+    [BOARD]: { wishes: lists, wishAll: lists, load: async () => undefined, setPlanTick: noop, adjTarget: sh("s1", "c", D), aStart: "21:00", aEnd: "25:00", setAdjTarget: noop, adjWish: wishes[0], wBusy: false, setWBusy: noop, wStart: "21:00", wEnd: "25:00", setAdjWish: noop },
     [CELL]: { cell, span: () => ({ st: "20:00", en: "25:00" }), run: async (f: () => Promise<{ text?: string; err?: string }>) => { const r = await f(); setMsg(r.text ?? r.err); return true; }, name: "c", day: D },
     [OPS]: opsScope,
     [DAY]: { rows: [{ castId: "a", start: "20:00", end: "25:00", needReason: false, reason: "" }, { castId: "b", start: "21:00", end: "25:00", needReason: false, reason: "" }], blocked: false, date: D, setRows: noop, onSaved: async () => undefined, setListOpen: noop },

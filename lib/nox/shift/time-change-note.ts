@@ -8,7 +8,7 @@ export type ShiftTimeChangeNoteInput = { confirmed: boolean; statusLabel: string
 
 export const SHIFT_TIME_NOTE_FROZEN = "確定済みの月の給与の明細は変わりません。";
 export function shiftTimeChangeNoteOf(i: ShiftTimeChangeNoteInput): string {
-  const head = i.confirmed ? `状態（${i.statusLabel}）は変わりません。時間だけを直します。` : "確定するか、キャストへ送り返して確認を待つかを選びます。";
+  const head = i.confirmed ? `状態（${i.statusLabel}）は変わりません。時間だけを直します。` : "時間を直して確定します。" /* ★相談役 12/24（⑤）: 送り返す道は出していない（SHOW_PROPOSE）ので、送り返しの話を外した */;
   const body = i.punchStore
     ? "この店は打刻しないため、打刻の無い日は確定シフトの時間がそのまま実働になり、給与（時給）も変わります。遅刻の判定も新しい時刻で行います。"
     : i.payTimeShift
