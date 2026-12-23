@@ -15,6 +15,9 @@ import {
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 import { e2ErrJa } from "../lib/nox/register/e2-time";
 import { PLAN_ALL_NONE, WISH_DUP_JA } from "../lib/nox/shift/plan-v6";
+import * as v6 from "../lib/nox/shift/plan-v6";
+import * as plan from "../lib/nox/shift/plan";
+import { buttonTextOf, evalSrc, memoTextOf } from "./fixtures-fn-src"; // ★上の段の便: 画面の式を取り出して動かす部品
 import { deactivateFlow, reactivateFlow, reissueFlow, BAN_LONG, type FlowDeps } from "../lib/nox/kiosk/device-flow";
 import { kioskErrJa, KIOSK_READ_FAIL_TEXT, KIOSK_REACTIVATE_KEPT_OFF } from "../lib/nox/kiosk/device-errors";
 try { process.loadEnvFile(".env.local"); } catch { /* 無ければ env 直指定 */ }
@@ -55,7 +58,14 @@ check("bb(2-5) 合算：pay_group で断られ、分けた行がある時は合�
 const pb = src("app/(manage)/shift/plan-board.tsx");
 check("bb(2-6) シフト作成：相談の行の字（★日の窓の便の張り替え: マスのどこを押しても同じ窓＝「マスを押して」・字は plan-ops の 1 か所）", src("app/(manage)/shift/plan-ops.ts").includes("相談のままの行があります。相談の行は、マスを押して［出勤にする］か、外してください") && !pb.includes("マスの時刻を押して"));
 check("bb(2-7) 下の確定の帯：箱の幅いっぱいに地を敷く（両端に送った行が見えない）・地は透けない", pb.includes('className="nox-p6-bar" style={{ position: "sticky", ...(navH !== null ? { bottom: navH } : {}), zIndex: 30, background: "var(--card)", borderTop: "1px solid var(--line2)", padding: "10px 27px", margin: "12px -15px 0"'));
-check("bb(2-8) 月のカレンダーで下書き 0 件＝「この期間に下書きはありません」（押せない）", PLAN_ALL_NONE === "この期間に下書きはありません" && pb.includes("confirmIds.length > 0 ? `✓ ${planPeriodConfirmOpenOf(confirmIds.length)}` : PLAN_ALL_NONE") /* ★便 4 の 1-6 */ && pb.includes(": PLAN_ALL_NONE"));
+// ★上の段の便の張り替え（相談役 12/23 夜）: 前は式の字を 1 本で見ていた。今はボタンの式と confirmIds の式を取り出し、3 つの形で動かす
+{ const TODAY = "2026-12-23", per = { from: "2026-12-16", to: "2026-12-31" }, dr = (date: string) => ({ castId: "a", date, state: "draft", shiftId: "s" + date, mark: null });
+  const btn = buttonTextOf(pb, { "data-plan-confirm": "1", "data-plan-confirm-scope": "all" }), memo = memoTextOf(pb, "confirmIds");
+  const at = (periodCells: unknown[]) => { const base = { ...v6, ...plan, periodCells, bizToday: TODAY }, confirmIds = evalSrc<string[]>(memo, base), s = { ...base, confirmIds, isCal: true, altViews: { month: "2026-12" }, period: per, busy: false }; return { n: confirmIds.length, label: evalSrc<string>(btn.label, s), off: evalSrc<boolean>(btn.disabled, s) }; };
+  const none = at([]), past = at([dr("2026-12-20"), dr("2026-12-22")]), ahead = at([dr("2026-12-22"), dr(TODAY), dr("2026-12-29")]);
+  check("bb(2-8) 下書き 0 件＝「この期間に下書きはありません」（押せない）", PLAN_ALL_NONE === "この期間に下書きはありません" && none.n === 0 && none.label === PLAN_ALL_NONE && none.off === true, none);
+  check("bb(2-8b) 過ぎた日の下書きだけ＝「今日から先の下書きはありません」（押せない）", past.n === 0 && past.label === "今日から先の下書きはありません" && past.off === true, past);
+  check("bb(2-8c) 今日から先に下書きあり＝数は今日から先だけ（過ぎた日は入れない）・押せる", ahead.n === 2 && ahead.label === "✓ この期間の下書き 2 枠を確定" && ahead.off === false, ahead); }
 
 const sb = src("app/(manage)/shift/shift-board.tsx");
 check("bb(2-9) 相談役 12/21 夕の a：希望の採用の 'duplicate' は日本語の字（行の採用・一括採用・調整の 3 つは同じ写し）・知らない語も英字のまま出さない（共通の写しへ）",

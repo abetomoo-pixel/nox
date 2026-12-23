@@ -17,6 +17,7 @@ import { WISH_OFF_DEADLINE_DEFAULT, WISH_OFF_DEADLINE_HM_OPTIONS, WISH_OFF_DEADL
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 import { shiftAddedBody, shiftConfirmedBody, shiftConfirmedTargetsOf, SHIFT_PUBLISHED_LINE_KIND, CAST_NOTIF_BODY_MAX } from "../lib/nox/people/notify-text";
 import { LINE_NOTIFY_LABEL, LINE_NOTIFY_DEFAULT } from "../lib/nox/line/notify-kinds";
+import { ENTRIES, runEntry, oneEach } from "./fixtures-confirm-entries"; // ★上の段の便: 確定の入口を動かす部品
 import { STORE_SETTING_KEYS, copyKeysOf } from "../lib/nox/ops/store-copy-keys";
 import { buildV5Plan, v5DefaultState, type V5Ctx } from "../lib/nox/setup/v5";
 import { MINE_SETTINGS_DEFAULT } from "../lib/nox/store/mine-settings";
@@ -29,9 +30,21 @@ const codeOf = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map
 
 // ── (1) 確定の知らせ ──
 const sb = src("app/(manage)/shift/shift-board.tsx"), sa = src("app/(manage)/shift/shift-add-form.tsx"), dp = src("app/(manage)/shift/day-add-panel.tsx"), cron = src("app/api/cron/shift-auto-confirm/route.ts"), nt = src("lib/nox/people/notify.ts");
-check("sf(1-1) 確定の入口の名簿＝店の画面 7（採用・一括採用・代行確定・調整して確定・希望を調整して確定・まとめて確定・行の確定）・まとめて追加 1・日の割当 1 がどれも notifyConfirmed",
-  count(sb, "notifyConfirmed(supabase") === 7 && count(sa, "notifyConfirmed(supabase") === 1 && count(dp, "notifyConfirmed(supabase") === 1,
-  `${count(sb, "notifyConfirmed(supabase")}・${count(sa, "notifyConfirmed(supabase")}・${count(dp, "notifyConfirmed(supabase")}`);
+// ★上の段の便の張り替え（相談役 12/23 夜）: 前は「notifyConfirmed( が 7・1・1 か所」と字を数えていた。今は確定の入口を 1 つずつ本物のコードで動かし（偽の読み書き・DB なし）、本人への知らせの数を数える（下の entries）
+async function entries() {
+  for (const e of ENTRIES) {
+    const r = await runEntry(e), ng = await runEntry(e, { failOn: e.commit }), cut = await runEntry(e, { cut: e.via === "そのまま" ? "入口" : "部品" });
+    check(`sf(1-1 ${e.key}) ${e.name}＝確定の書込の後に、本人へ 1 人 1 通（${e.via}）`, oneEach(r, e.people, e.commit), r);
+    check(`sf(1-1 ${e.key} 失敗) 確定の書込が失敗した時は知らせない`, ng.notices.length === 0 && ng.rpcs.includes(e.commit), ng);
+    check(`sf(1-1 ${e.key} 抜く) 知らせの行（${e.via}）を抜いた字で動かすと 0 通＝この検査はその 1 行を見ている`, cut.notices.length === 0 && cut.rpcs.includes(e.commit), cut);
+  }
+  // 名簿の外に、確定を書く所が増えていないか（増えたら ENTRIES に足す）
+  const files: string[] = []; const dir = (p: string) => { for (const f of fs.readdirSync(p, { withFileTypes: true })) { const q = `${p}/${f.name}`; if (f.isDirectory()) dir(q); else if (/\.tsx?$/.test(f.name)) files.push(q); } }; dir("app"); dir("lib");
+  const at = (x: RegExp) => files.map((f) => [f.replace("app/(manage)/shift/", ""), (codeOf(src(f)).match(x) ?? []).length] as const).filter(([, n]) => n > 0).map(([f, n]) => `${f}:${n}`).sort().join("・");
+  const got = [at(/rpc\("shift_plan_confirm"/g), at(/rpc\("shift_confirm_bulk"/g), at(/rpc\("shift_set"/g), at(/confirmDraftOne\(s(?:b|upabase),/g), at(/ confirmShifts\(createClient\(\)/g)];
+  check("sf(1-1 名簿) 確定を書ける所は名簿の入口だけ（shift_plan_confirm・shift_confirm_bulk・shift_set・まとめた部品を呼ぶ所・確かめの窓）",
+    JSON.stringify(got) === JSON.stringify(["plan-cell-win.tsx:1・plan-ops.ts:2・shift-board.tsx:1", "shift-board.tsx:2", "day-add-panel.tsx:1・plan-ops.ts:3・shift-add-form.tsx:3・shift-board.tsx:2", "shift-board.tsx:3", "plan-confirm-win.tsx:1"]), got);
+}
 // ★門 17（300）: 既定の返りに lineFailed（LINE の通知が送れなかった数）を足した
 check("sf(1-2) 一括（採用・まとめて確定）は確定できた分だけ人ごとに 1 通（送った人数を字に）・まとめて追加は保存できた日だけ・確定の時だけ",
   sb.includes("const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[], lineFailed: 0 };")
@@ -205,7 +218,7 @@ async function dbPart() {
     await c.end();
   }
 }
-dbPart().catch((e) => fails.push("(7) 台本のエラー " + (e as Error).message)).finally(() => {
+entries().catch((e) => fails.push("(1-1) 台本のエラー " + (e as Error).message)).then(dbPart).catch((e) => fails.push("(7) 台本のエラー " + (e as Error).message)).finally(() => {
   if (fails.length) { console.error(`verify:nox-shift-flow-589 FAIL ${fails.length}（pass ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
   console.log(`verify:nox-shift-flow-589 OK ${pass} checks（裁定589・590＝確定の知らせ・本人の締切・店の鍵 2 つ・写す名簿・束 H と期間・公開が無い・崩れ 2 つ／(B) 0277 の DB の段）`);
 });

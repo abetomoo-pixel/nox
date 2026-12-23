@@ -11,6 +11,8 @@ import * as PST from "../lib/nox/shift/period-stage"; // ★裁定589（12/8 R2-
 import * as FLOW from "../lib/nox/shift/flow";
 const { everPublishedOf, publishedAcceptingOf } = PST; const { FLOW_NOTE } = FLOW;
 import { auditActionJa } from "../lib/nox/audit/action-label";
+import { fnTextOf } from "./fixtures-fn-src";
+import { BOARD, ENTRIES, OPS } from "./fixtures-confirm-entries"; // ★上の段の便: 確定の入口の名簿
 const src = (p: string) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
 let pass = 0; const fails: string[] = [];
 const check = (label: string, ok: boolean, detail?: string) => { if (ok) pass++; else fails.push(`${label}${detail ? `: ${detail}` : ""}`); };
@@ -30,10 +32,17 @@ check("sp(1-4) 字：UNPUBLISHED_NOTE（まだ本人には公開されません�
 // (2)
 const sb = src("app/(manage)/shift/shift-board.tsx");
 const count = (s: string, x: string) => s.split(x).length - 1;
-// ★裁定589-b・c（12/8 R2-V の張り替え・1 対 1）: 公開（rpc shift_period_publish）・締切の保存（p_status published）・知らせの柵 castSeesDay 10 か所・未公開の注の印は外した＝確定の知らせは notifyConfirmed（7 か所・いつも）
-check("sp(2-1) shift-board：公開の rpc(\"shift_period_publish\") は 0・p_status: \"published\" は 0・castSeesDay( は 0・未公開の注の印は無い・確定の知らせ notifyConfirmed( は 7 か所",
-  count(sb, 'rpc("shift_period_publish"') === 0 && count(sb, 'p_status: "published"') === 0 && count(sb, "castSeesDay(") === 0 && !sb.includes("data-shift-unpublished-warn") && count(sb, "notifyConfirmed(supabase") === 7,
-  `${count(sb, 'rpc("shift_period_publish"')}・${count(sb, 'p_status: "published"')}・${count(sb, "castSeesDay(")}・${count(sb, "notifyConfirmed(supabase")}`);
+// ★裁定589-b・c（12/8 R2-V の張り替え・1 対 1）: 公開（rpc shift_period_publish）・締切の保存（p_status published）・知らせの柵 castSeesDay 10 か所・未公開の注の印は外した＝確定の知らせは notifyConfirmed（いつも）
+check("sp(2-1) shift-board：公開の rpc(\"shift_period_publish\") は 0・p_status: \"published\" は 0・castSeesDay( は 0・未公開の注の印は無い",
+  count(sb, 'rpc("shift_period_publish"') === 0 && count(sb, 'p_status: "published"') === 0 && count(sb, "castSeesDay(") === 0 && !sb.includes("data-shift-unpublished-warn"),
+  `${count(sb, 'rpc("shift_period_publish"')}・${count(sb, 'p_status: "published"')}・${count(sb, "castSeesDay(")}`);
+// ★上の段の便の張り替え（相談役 12/23 夜）: 前は notifyConfirmed( が shift-board に 7 か所。3 か所はまとめた部品 confirmDraftOne（plan-ops）の中へ移った＝入口 7 つを名前で並べ、どこで知らせるかを 1 つずつ見る
+{ const board = ENTRIES.filter((e) => e.file === BOARD), n = (s: string, x: string) => count(s, x + "(supabase");
+  const got = board.map((e) => { const f = fnTextOf(sb, e.fn); return `${e.fn}:${n(f, "notifyConfirmed")}/${n(f, "confirmDraftOne")}`; }), want = board.map((e) => `${e.fn}:${e.via === "そのまま" ? "1/0" : "0/1"}`);
+  check("sp(2-1b) 確定の入口 7 つ（採用・一括採用・［今日］・調整して確定・希望を調整して確定・まとめて確定・行の確定）が、知らせを直に 1 回か、まとめた部品を 1 回呼ぶ・名簿の外に呼ぶ所は無い",
+    board.length === 7 && got.join() === want.join() && n(sb, "notifyConfirmed") === board.filter((e) => e.via === "そのまま").length && n(sb, "confirmDraftOne") === board.filter((e) => e.via !== "そのまま").length, got.join("・"));
+  const one = fnTextOf(src(OPS), "confirmDraftOne");
+  check("sp(2-1c) まとめた部品 confirmDraftOne の中の知らせは 1 か所・確定の書込の後", count(one, "notifyConfirmed(") === 1 && count(one, 'rpc("shift_plan_confirm"') === 1 && one.indexOf('rpc("shift_plan_confirm"') < one.indexOf("notifyConfirmed("), `${count(one, "notifyConfirmed(")}`); }
 check("sp(2-2) 監査の語：shift_period_publish に日本語の語がある（辞書の字）", auditActionJa("shift_period_publish") !== "shift_period_publish" && /公開/.test(auditActionJa("shift_period_publish")), auditActionJa("shift_period_publish"));
 const mig = src("supabase/migrations/0275_shift_publish_569.sql");
 check("sp(2-3) mig 0275 の収蔵：新しい 2 本（shift_period_publish・shift_day_visible_to_cast）・first_published_at の列・begin と commit が 1 つずつ",
