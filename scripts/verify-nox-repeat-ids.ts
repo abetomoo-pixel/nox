@@ -21,6 +21,10 @@ async function main(): Promise<void> {
   const shape = (await c.query("select provolatile v, prosecdef d, coalesce(proacl::text, '') acl, prosrc ~* '\\m(insert|update|delete|truncate|perform)\\M' w from pg_proc where pronamespace = 'public'::regnamespace and proname = 'daily_report_repeat_ids'")).rows;
   check("g) 関数が 1 本・STABLE・SECURITY DEFINER・ACL に anon と public が無い（authenticated は在る）・書く字が無い",
     shape.length === 1 && shape[0].v === "s" && shape[0].d === true && !/(^|[{,])anon=/.test(shape[0].acl) && !/(^|[{,])=X/.test(shape[0].acl) && /authenticated=X/.test(shape[0].acl) && shape[0].w === false, JSON.stringify(shape));
+  // ★便 6（0362・12/23 11:55:44）: 月報の新規客・リピート客の関数と、同じ mig で STABLE にした customer_list_summary の形
+  const mr = (await c.query("select proname n, provolatile v, prosecdef d, coalesce(proacl::text, '') acl, prosrc ~* '\\m(insert|update|delete|truncate|perform)\\M' w from pg_proc where pronamespace = 'public'::regnamespace and proname in ('month_report_new_repeat', 'customer_list_summary') order by 1")).rows;
+  check("i) month_report_new_repeat と customer_list_summary＝1 本ずつ・STABLE・SECURITY DEFINER・ACL に anon と public が無い・書く字が無い",
+    mr.length === 2 && mr[0].n === "customer_list_summary" && mr.every((x) => x.v === "s" && x.d === true && !/(^|[{,])anon=/.test(x.acl) && !/(^|[{,])=X/.test(x.acl) && /authenticated=X/.test(x.acl) && x.w === false), JSON.stringify(mr));
   const asUser = async (email: string) => {
     const u = (await c.query("select auth_user_id a from public.users where email = $1", [email])).rows[0].a as string;
     await c.query("select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', $2, true)", [JSON.stringify({ sub: u, role: "authenticated" }), u]);

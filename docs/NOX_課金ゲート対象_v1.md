@@ -897,6 +897,12 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 338+1＝**339**）
 
+### B(bl). 便 6 の新設の除外（1本・0362・2026-12-23 11:55:44 に CC が適用・読むだけ＝STABLE・書く文なし）
+
+- 月報の新規客・リピート客を、締めた営業日ごとに返す（月報の画面に入れる人と同じ判定）: month_report_new_repeat
+
+（除外 339+1＝**340**・対象は 250 のまま・全数 589→**590**。同じ mig で customer_list_summary の性質を VOLATILE から STABLE に変えた＝名前は同じ・数は動かない）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

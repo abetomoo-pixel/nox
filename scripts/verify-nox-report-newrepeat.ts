@@ -73,7 +73,7 @@ check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は
   check("nr(15) 0362 の行の前期・後期＝15 日で分ける", J(newRepeatSumOf(nrRows, "h1")) === J({ newN: 2, repeatN: 1, unreg: 3 }) && J(newRepeatSumOf(nrRows, "h2")) === J({ newN: 1, repeatN: 4, unreg: 0 }) && J(newRepeatSumOf(nrRows, "all")) === J({ newN: 3, repeatN: 5, unreg: 3 }));
   const mr = src("app/(manage)/report/month-report.tsx"), ab = src("app/(manage)/analytics/analytics-board.tsx");
   __set0362ForTest(null);
-  check("nr(16) 0362 の旗＝false（当てるまで）・月報は旗の後ろだけで関数を呼ぶ", mig0362On() === MIG_0362_APPLIED && MIG_0362_APPLIED === false && mr.indexOf('rpc("month_report_new_repeat"') > mr.indexOf("if (mig0362On()) {") && mr.split('rpc("month_report_new_repeat"').length === 2);
+  check("nr(16) 0362 の旗＝true（便 6・12/23 に当てた後）・月報は旗の後ろだけで関数を呼ぶ", mig0362On() === MIG_0362_APPLIED && MIG_0362_APPLIED === true && mr.indexOf('rpc("month_report_new_repeat"') > mr.indexOf("if (mig0362On()) {") && mr.split('rpc("month_report_new_repeat"').length === 2);
   check("nr(17) 配線＝日報は名簿で数え、月報と分析は締めた日だけ・CSV は前と同じ全部の日", rb.includes("rosterNomOf((nomR.data ?? []) as RosterRow[])") && mr.includes("closedOnlyOf((csAll ?? [])") && ab.includes("closedOnlyOf(sales, new Set(daily.map((r) => r.biz_date)))") && ab.includes("...salesRankingAll.map((r, i) => [") && !mr.includes("get_store_nom_counts") && !ab.includes('rpc("get_store_nom_counts"'));
   check("nr(18) 締めの前に確かめの窓を 1 回：窓を通らずに締め・再締めの関数へ行かない", rb.indexOf("if (!opts?.confirmed) {") < rb.indexOf("setForce(!!opts?.forced);") && rb.indexOf("if (!confirmed) {") > 0 && rb.indexOf("if (!confirmed) {") < rb.indexOf('rpc("daily_report_reclose"'));
 }
