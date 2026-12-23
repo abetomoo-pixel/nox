@@ -20,10 +20,9 @@ import DowChips, { DowMark } from "@/components/ui/dow-chips"; // ★M-144 ④: 
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
 import { dayStateLabelOf } from "@/lib/nox/mine/day-state"; // ★便 GV-C C-14（GV-60）: 日の状態の語と色（/mine と同じ）
 import { SHIFT_REQUEST_MODE_LABEL } from "@/lib/nox/store/mine-settings"; // ★裁定337（0167）: 配置ビューの印
-import { PROXY_CONFIRM_LABEL, WISH_STATE_LABEL, wishStateTextOf } from "@/lib/nox/shift/wish-state"; // ★裁定345: 4 段の語・「代行確定」
+import { PROXY_CONFIRM_LABEL, WISH_STATE_LABEL } from "@/lib/nox/shift/wish-state"; // ★裁定345: 4 段の語・「代行確定」
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveReload } from "@/lib/nox/ui/use-live-reload"; // ★便 GV-C C-12: focus／visibility／60 秒で再読込
-import { ResponsiveTable } from "@/components/ui/responsive-kit"; // ★裁定382（GV-B W-1）
 import CastPicker from "@/components/nox/cast-picker";
 import ShiftAddForm from "./shift-add-form";
 // ★裁定245-3: 一括確定の 62 件分割（純関数 chunkOf・shift_confirm_bulk の上限 0126）
@@ -56,7 +55,7 @@ import { unprocessedWishIdsOf, wishRowsOf } from "@/lib/nox/shift/period-cell"; 
 import { CalCell, CalLegend, PlanMonthCell, PlanMonthLegend } from "@/components/nox/shift-cal-cell"; // ★シフトの便 3: シフト作成の月カレンダーの新しいセル // ★裁定589: 390 の進行の色帯の 1 行（CalLegendLine）は外した
 import ShiftSpecialDay from "@/components/nox/shift-special-day"; // ★2026-11-22（相談役 14:10 の 3）: 臨時営業・臨時休業を日のモーダルで
 import { bhRowsForDayOf, closedEffOf, type ShiftSpecialDay as ShiftSpecialDayRow } from "@/lib/nox/shift/special-day";
-import { mondayCalCellsOf, queueHeadTextOf, queueTotalTextOf, shortDaysAheadOf, SHORT_DAYS_AHEAD, SHORT_DAYS_MONTH_LABEL } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-19: 日セルの地色（充足）・承認待ちの見出し ★裁定590 Q9: これから 14 日の不足日
+import { mondayCalCellsOf, queueHeadTextOf, shortDaysAheadOf, SHORT_DAYS_AHEAD, SHORT_DAYS_MONTH_LABEL } from "@/lib/nox/shift/cal-cell"; // ★便 SH-UI-c2 C2-17／C2-19: 日セルの地色（充足）・承認待ちの見出し ★裁定590 Q9: これから 14 日の不足日
 import { attendNormOf, needsUniformOf, rosterDaysOf, rosterStepOf, rosterSumOf } from "@/lib/nox/shift/board-cell"; // ★便 4
 import { planDayLabelOf, planTimeOf } from "@/lib/nox/shift/plan"; // ★便 4: 夜中を過ぎる時刻は「25:00」の形
 import { planDayHeadOf, planTimeLinesOf, planWeekRangeShortDowTextOf } from "@/lib/nox/shift/plan-v6";
@@ -67,7 +66,7 @@ import { loadNormDays } from "./plan-data";
 import { shiftHoursStatus, hoursOutsideTextOf, shiftWindowRowsOf, type BusinessHourRow } from "@/lib/nox/business-hours"; // ★0293: シフトの時間
 import { mig0293On } from "@/lib/nox/rules-0175/flag"; // ★0293（裁定579）
 import * as t from "@/lib/nox/ui/theme";
-import Toast, { Message } from "@/components/ui/toast";
+import Toast, { Message, messageKindOf } from "@/components/ui/toast";
 import { ShiftMonthRow } from "./cal-nav"; // ★上の段の便: シフト作成の月の行（見本の形）
 import MonthNav, { useYmQuery } from "@/components/nox/month-nav"; // ★裁定306-1／306-6: 年月見出し＋前月／翌月／今月（確定タブの部品を切り出して共用）・?ym 同期
 import Modal from "@/components/ui/modal";
@@ -92,7 +91,9 @@ import StaffShiftBoard from "./staff-shift-board"; // ★C層② 面 b/c（ス�
 import CastAvatar from "@/components/ui/cast-avatar";
 import DayAddPanel from "./day-add-panel";
 import DayWin from "./day-win"; // ★日の窓の便（相談役 12/22 夕の 6〜9・見本 v2）: シフト作成の日の窓
-import { CUT_MARK_LOST, cutFixed } from "./plan-ops"; // ★日の窓の便: 確定を外す＝外す → 「外した」の印 → 知らせ（表・日の窓と同じ 1 本）
+import { wishAdoptableOf, wishListRowsOf, wishOnlyOf } from "@/lib/nox/shift/wish-list"; // ★上の段の便 C: 同じ日を 1 行に
+import WishListView from "./wish-list-view";
+import { CUT_MARK_LOST, confirmDraftOne, confirmErrJa, cutFixed, readConfirmTargets, wishDayTaken } from "./plan-ops"; // ★日の窓の便: 確定を外す＝外す → 「外した」の印 → 知らせ（表・日の窓と同じ 1 本）
 import DayNeedPanel from "./day-need-panel"; // ★シフトの便 3 の 5 の c: 日ごとの必要人数（0351 の set_staffing_need_day）
 import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
 import { forecastDay, type ForecastComp, type DayForecast } from "@/lib/nox/labor-forecast";
@@ -692,6 +693,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   //   確定＝1 回の操作（ボタン 1 回）で確定した行を人ごとに 1 通（notifyConfirmed・日を並べる・LINE の種類は「シフトの確定」）。外し・時刻の変更は確定の行ならいつも（店の仮を外した時は送らない）。
   async function decide(wishId: string, accept: boolean) {
     setMsg(null);
+    const w0 = accept ? wishes.find((x) => x.id === wishId) ?? wishAll.find((x) => x.id === wishId) : undefined;
+    const taken = w0 ? await wishDayTaken(supabase, w0.cast_id, w0.date) : null; // ★上の段の便 C: 書く前に今の状態を読み直す（下書きのある日を採用すると、店が直した時刻が希望の時刻に戻るため）
+    if (taken) { setMsg(`採用できません：${taken}`); await load(); return; }
     const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: wishId, p_accept: accept });
     // ★裁定345: shift_cast_confirm OFF の店は「採用＝確定」＝採用で生成された shift（planned）をその場で shift_confirm_bulk（1 件）。RPC 不触・audit は既存 2 本
     let fixErr: string | null = null;
@@ -717,6 +721,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     setMsg(null);
     let ok = 0; const errs: string[] = []; const sidOf = new Map<string, string>(); // wish id → 採用でできた shift id
     for (const id of ids) {
+      const w0 = wishes.find((x) => x.id === id) ?? wishAll.find((x) => x.id === id), taken = w0 ? await wishDayTaken(supabase, w0.cast_id, w0.date) : null; // ★上の段の便 C
+      if (taken) { errs.push(taken); continue; }
       const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: id, p_accept: true });
       if (error) errs.push(rpcErrJa(error.message)); else { ok++; if (typeof sid === "string") sidOf.set(id, sid); }
     }
@@ -760,7 +766,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   async function removeShift(s: Shift) {
     // ★裁定569（足す 2）→★裁定589-a: 本人に見えている行（確定・確認待ち・今日より前の店の仮）を外すときは「本人の画面からも消えます」
     const seen = s.status === "proposed" || s.status === "confirmed" || s.date < bizToday;
-    if (!confirm(`${castName(s.cast_id)} ${s.date} ${fmtWin(s.start_hm, s.end_hm)} のシフトを${s.status === "confirmed" ? "外し" : "削除し"}ますか？${s.wish_id ? "（元の希望は「キャスト希望」に戻ります）" : ""}${seen ? "本人の画面からも消えます。" : ""}`)) return;
+    if (!confirm(`${castName(s.cast_id)} ${s.date} ${fmtWin(s.start_hm, s.end_hm)} のシフトを${s.status === "confirmed" ? "外し" : "削除し"}ますか？${s.wish_id ? "（元の希望は「キャスト希望」に戻ります）" : s.status !== "confirmed" && wishes.some((w) => w.cast_id === s.cast_id && w.date === s.date) ? "（本人の希望は残ります）" : ""}${seen ? "本人の画面からも消えます。" : ""}`)) return;
     setMsg(null);
     if (s.status === "confirmed") { // ★日の窓の便（相談役 12/22 夕の 6・7）: 確定を外した時も「外した」の印を残す（表・日の窓の［外す］と同じ部品）
       const r = await cutFixed(supabase, { shiftId: s.id, castId: s.cast_id, date: s.date, start: s.start_hm.slice(0, 5), end: s.end_hm.slice(0, 5), origin: s.wish_id ? "wish_based" : "pattern" });
@@ -779,13 +785,10 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
 
   async function confirmShift(s: Shift) {
     setMsg(null);
-    // B-5②: update 経路（date 不変でも RPC が p_date を再検証＝作成後に定休日化された場合はここで拒否される）
-    const { error } = await supabase.rpc("shift_set", {
-      p_id: s.id, p_cast_id: s.cast_id, p_date: s.date, p_start_hm: s.start_hm, p_end_hm: s.end_hm, p_status: "confirmed",
-    });
-    const nr = error ? null : await notifyConfirmed(supabase, [s]); // ★便 ON-3: 確定＝本人へ通知 ★裁定589-c: いつも ★門 17（300）: 送れたかを待って字に出す
-    const lineNote = lineFailedNoteOf(nr?.lineFailed ?? 0);
-    setMsg(error ? `${PROXY_CONFIRM_LABEL}に失敗: ${rpcErrJa(error.message)}` : `${PROXY_CONFIRM_LABEL}しました${lineNote ? `・${lineNote}` : ""}`); // ★裁定345: 「承認」→「代行確定」
+    // ★上の段の便 C（確定の穴 4 つ）: 今の状態を読み直す → 下書きのまま shift_set（定休日などの断りを残す）→ shift_plan_confirm（その日の希望が「採用」になる）→ 本人に 1 通
+    const r = await confirmDraftOne(supabase, s.id, "same", rpcErrJa);
+    const lineNote = lineFailedNoteOf(r.lineFailed);
+    setMsg(r.err ? `${PROXY_CONFIRM_LABEL}に失敗: ${r.err}` : `${PROXY_CONFIRM_LABEL}しました${lineNote ? `・${lineNote}` : ""}`); // ★裁定345: 「承認」→「代行確定」
     await load();
   }
 
@@ -800,19 +803,24 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const st = normalizeHHMM(aStart, 23), en = normalizeHHMM(aEnd);
     if (!st || !en) { setMsg(HM_FORMAT_ERR); return; }
     if (shiftHoursStatus(adjTarget.date, st, en, bhRows).status === "closed") { setMsg("選択された日は定休日です"); return; }
+    if (next === "confirm") { // ★上の段の便 C（確定の穴 4 つ）: 読み直し → 下書きのまま時刻を直す → shift_plan_confirm → 本人に 1 通
+      const r = await confirmDraftOne(supabase, adjTarget.id, { start: st, end: en }, rpcErrJa);
+      setMsg(r.err ? `${PROXY_CONFIRM_LABEL}に失敗: ${r.err}${r.timeSaved ? "（時刻は直しました）" : ""}` : "調整して確定しました（本人に通知）");
+      setAdjTarget(null); await load();
+      return;
+    }
     const { error } = await supabase.rpc("shift_set", {
       p_id: adjTarget.id, p_cast_id: adjTarget.cast_id, p_date: adjTarget.date, p_start_hm: st, p_end_hm: en,
-      p_status: next === "confirm" ? "confirmed" : next === "sendback" ? "planned" : adjTarget.status,
+      p_status: next === "sendback" ? "planned" : adjTarget.status,
     });
     let e3: string | null = null;
     if (!error && next === "sendback") { const { error: eP } = await supabase.rpc("shift_propose", { p_shift_ids: [adjTarget.id] }); if (eP) e3 = rpcErrJa(eP.message); }
     if (!error && !e3) { // ★便 ON-3（0176 ★5 (d)）: 確定＝確定の知らせ・送り返し＝確認のお願い・確定済みの時間変更＝変更（★裁定590 Q6: 確定の行ならいつも）
-      if (next === "confirm") void notifyConfirmed(supabase, [{ id: adjTarget.id, cast_id: adjTarget.cast_id, date: adjTarget.date, start_hm: st, end_hm: en }]);
-      else if (next === "sendback") void notifyCast(supabase, { castId: adjTarget.cast_id, kind: "shift_proposed", body: shiftProposedBody(adjTarget.date, st, en), ref: notifRefOf("shifts", adjTarget.id) });
+      if (next === "sendback") void notifyCast(supabase, { castId: adjTarget.cast_id, kind: "shift_proposed", body: shiftProposedBody(adjTarget.date, st, en), ref: notifRefOf("shifts", adjTarget.id) });
       else if (adjTarget.status === "confirmed" && (adjTarget.start_hm !== st || adjTarget.end_hm !== en)) void notifyCast(supabase, { castId: adjTarget.cast_id, kind: "shift_changed", body: shiftChangedBody(adjTarget.date, { start: adjTarget.start_hm, end: adjTarget.end_hm }, { start: st, end: en }), ref: notifRefOf("shifts", adjTarget.id) });
     }
     setMsg(error ? `勤務時間の調整に失敗: ${rpcErrJa(error.message)}` : e3 ? `調整しましたが送り返しに失敗: ${e3}`
-      : next === "confirm" ? "調整して確定しました（本人に通知）" : next === "sendback" ? "調整してキャストへ送り返しました（確認待ち）" : "勤務時間を調整しました");
+      : next === "sendback" ? "調整してキャストへ送り返しました（確認待ち）" : "勤務時間を調整しました");
     if (!error && !e3) setAdjTarget(null);
     await load();
   }
@@ -824,6 +832,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     if (!st || !en) { setMsg(HM_FORMAT_ERR); return; }
     if (shiftHoursStatus(adjWish.date, st, en, bhRows).status === "closed") { setMsg("選択された日は定休日です"); return; }
     setWBusy(true);
+    const taken = await wishDayTaken(supabase, adjWish.cast_id, adjWish.date); // ★上の段の便 C
+    if (taken) { setWBusy(false); setAdjWish(null); setMsg(`採用できません：${taken}`); await load(); return; }
     const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: adjWish.id, p_accept: true });
     if (error || typeof sid !== "string") {
       setWBusy(false);
@@ -860,44 +870,38 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     await load();
   }
 
-  // ★0126（裁定114）: 承認待ちタブの一括確定＝shift_confirm_bulk（planned/proposed→confirmed・RPC 上限62）。
+  // ★0126（裁定114）: 承認待ちタブの一括確定＝shift_plan_confirm（★上の段の便 C・前は shift_confirm_bulk／planned・proposed→confirmed・RPC 上限62）。
   //   ★裁定245-3（2026-09-11）: client で 62 件ずつ分割して順に呼ぶ（事前の 62 件超ブロックは撤去）。途中失敗は
   //   「n／m 件確定・残りは再試行」で停止し、確定済み分は戻さない（RPC は塊ごとに原子的＝失敗した塊は無変更）。
   const bulkErrJa = (m: string) => (m.includes("bad rows") || m.includes("concurrent change") ? "他の操作と競合しました。最新状態を確認してください" : rpcErrJa(m));
   async function confirmBulkShifts(ids: string[]) {
     if (ids.length === 0) return;
-    if (!confirm(`確認待ちの ${ids.length}件をまとめて採用・確定しますか？`)) return; // ★便 M-12 ②（裁定345／380 の文言を統一）
     setMsg(null);
-    let done = 0; const fixedIds = new Set<string>();
+    // ★上の段の便 C（問い 1）: 押した時に読み直し、「相談」「外した」の印の日だけ残して、ほかを確定（shift_plan_confirm は印の日が 1 つでもあると 62 件のかたまりが全部止まるため）
+    const tg = await readConfirmTargets(supabase, ids);
+    if ("err" in tg) { setMsg(`${PROXY_CONFIRM_LABEL}に失敗: ${tg.err}`); return; }
+    const rest = `${tg.marked > 0 ? `・「相談」か「外した」の印がある ${tg.marked}件は残しました` : ""}${tg.moved > 0 ? `・ほかの操作で変わった ${tg.moved}件は除きました` : ""}`;
+    if (tg.go.length === 0) { setMsg(tg.marked > 0 ? `${PROXY_CONFIRM_LABEL}に失敗: ${confirmErrJa("marked rows")}` : `${PROXY_CONFIRM_LABEL}できる下書きがありません${rest}`); await load(); return; }
+    if (!confirm(`下書き ${tg.go.length}件をまとめて確定しますか？${tg.marked > 0 ? `（「相談」か「外した」の印がある ${tg.marked}件は残します）` : ""}`)) return;
+    let done = 0;
     let failMsg: string | null = null;
-    for (const chunk of chunkOf(ids, 62)) {
-      const { data: n, error } = await supabase.rpc("shift_confirm_bulk", { p_shift_ids: chunk });
-      if (error) { failMsg = bulkErrJa(error.message); break; }
-      done += Number(n ?? chunk.length); for (const id of chunk) fixedIds.add(id);
+    for (const chunk of chunkOf(tg.go, 62)) {
+      const { error } = await supabase.rpc("shift_plan_confirm", { p_shift_ids: chunk.map((x) => x.id) });
+      if (error) { failMsg = confirmErrJa(error.message, rpcErrJa); break; }
+      done += chunk.length;
     }
     // ★裁定589-c・590 Q7（12/7 夜・R2a）: 確定できた塊の分を人ごとに 1 通（旧＝1 行 1 通・途中で止まった時は 1 通も送らなかった）
-    const r = fixedIds.size > 0 ? await notifyConfirmed(supabase, shifts.filter((x) => fixedIds.has(x.id) && x.status !== "confirmed")) : { sent: 0, failed: [] as string[], lineFailed: 0 };
+    const r = done > 0 ? await notifyConfirmed(supabase, tg.go.slice(0, done)) : { sent: 0, failed: [] as string[], lineFailed: 0 };
     const sentText = `（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）${lineFailedNoteOf(r.lineFailed) ? `・${lineFailedNoteOf(r.lineFailed)}` : ""}`; // ★門 17（300）
-    setMsg(failMsg ? `${done}／${ids.length}件${PROXY_CONFIRM_LABEL}${sentText}・残りは再試行してください（${failMsg}）` : `${done}件を${PROXY_CONFIRM_LABEL}しました${sentText}`); // ★裁定345
-    await load();
+    setMsg(failMsg ? `${done}／${tg.go.length}件${PROXY_CONFIRM_LABEL}${sentText}・残りは再試行してください（${failMsg}）` : `${done}件を${PROXY_CONFIRM_LABEL}しました${sentText}${rest}`); // ★裁定345
+    setPlanTick((v) => v + 1); await load();
   }
-  // ★裁定245-2: 承認待ちの行「確定」＝shift_confirm_bulk を 1 件で（planned／proposed とも・キャスト確認の有無に依らない）
+  // ★裁定245-2: 承認待ちの行「確定」＝shift_plan_confirm を 1 件で（planned／proposed とも・キャスト確認の有無に依らない）
   async function confirmOne(id: string) {
     setMsg(null);
-    const { error } = await supabase.rpc("shift_confirm_bulk", { p_shift_ids: [id] });
-    if (!error) { const s = shifts.find((x) => x.id === id); if (s) void notifyConfirmed(supabase, [s]); } // ★便 ON-3 ★裁定589-c: 確定＝本人へ 1 通（いつも）
-    setMsg(error ? `${PROXY_CONFIRM_LABEL}に失敗: ${bulkErrJa(error.message)}` : `${PROXY_CONFIRM_LABEL}しました（本人に通知）`); // ★裁定345
-    await load();
-  }
-
-  // ★SD V2-2: 差し戻し（proposed→planned）＝設計書 §3「shift_set の status 再送で可（新 RPC 不要）」。
-  //   時刻・日付は現在値を据え置き、status だけ planned で再送する。
-  async function demoteShift(s: Shift) {
-    setMsg(null);
-    const { error } = await supabase.rpc("shift_set", {
-      p_id: s.id, p_cast_id: s.cast_id, p_date: s.date, p_start_hm: s.start_hm, p_end_hm: s.end_hm, p_status: "planned",
-    });
-    setMsg(error ? `差し戻しに失敗: ${rpcErrJa(error.message)}` : "予定に差し戻しました");
+    const r = await confirmDraftOne(supabase, id, null, rpcErrJa); // ★上の段の便 C（確定の穴 4 つ）: 読み直し → shift_plan_confirm（その日の希望が「採用」になる）→ 本人に 1 通
+    setMsg(r.err ? `${PROXY_CONFIRM_LABEL}に失敗: ${r.err}` : `${PROXY_CONFIRM_LABEL}しました（本人に通知）`); // ★裁定345
+    setPlanTick((v) => v + 1);
     await load();
   }
 
@@ -1085,11 +1089,13 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // ★SC-7（裁定50'）: 今日タブ上部の直近7日ストリップ。**今日を含む未来7日**（過去日は出さない）。
   //   ★データは既存の dayStat / fcOf で足りる（裁定54 で load() の to を今日+6日まで伸ばしたため、
   //     月末を跨いでも assigned が欠けない）。新しい取得は増やしていない。
+  const openWishes = wishOnlyOf(wishes, waitShifts); // ★上の段の便 C: 未処理＝その日に下書きの無い希望だけ（タブの赤い数・今日の審査中・［希望の一覧を見る］・一覧の未処理が同じ数）
+  const draftOnDay = (castId: string, date: string) => waitShifts.find((x) => x.cast_id === castId && x.date === date) ?? null;
   const stripDays = Array.from({ length: 7 }, (_, i) => addDays(bizToday, i));
 
   // ★SC-8 ⑦: 以下4本の基準日は bizToday ではなく **todayDate**（ストリップの選択日）。
   //   名前は据え置き（今日タブ専用の派生値という意味で today 接頭辞を残す）。
-  //   ★「未承認」だけは wishes.length＝全期間の pending 件数で、日付軸を持たないため追従させない。
+  //   ★「未承認」だけは openWishes.length＝全期間の pending 件数で、日付軸を持たないため追従させない。
   const todayStat = dayStat(todayDate);
   const todayFc = fcOf(todayDate);
   const fillRate = todayStat.required > 0 ? Math.round((todayStat.assigned / todayStat.required) * 100) : null;
@@ -1111,7 +1117,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       done: ids.filter((id) => by.has(id)).map((id) => { const list = by.get(id) ?? []; return { id, name: castName(id), work: list.filter((w) => (w.kind ?? "work") === "work").length, off: list.filter((w) => w.kind === "off").length, last: list.map((w) => w.created_at ?? "").sort().pop() ?? "" }; }),
       not: ids.filter((id) => !by.has(id) && !offOnly(id)).map((id) => ({ id, name: castName(id) })),
       noOff: ids.filter((id) => !by.has(id) && offOnly(id)).map((id) => ({ id, name: castName(id) })),
-      pending: ws.filter((w) => w.status === "pending").length,
+      pending: ws.filter((w) => w.status === "pending" && !waitShifts.some((x) => x.cast_id === w.cast_id && x.date === w.date)).length, // ★上の段の便 C: 下書きのある日は数えない
     };
   };
   // ★裁定590 Q9（12/7 夜・R2a）: これから 14 日（今日から）の不足日＝旧 ④ の「不足日」（期間ごと）を配置の上へ。数え方は月カレンダーの地色と同じ dayStat（定休日・臨時休業は必要 0＝数えない）
@@ -1541,6 +1547,46 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         </label>
       );
 
+  // ★上の段の便 C（相談役 12/23 夜・見本 NOX-希望の一覧_同じ日を1行に）: 希望の一覧の箱。希望の一覧の画面ではいつも開く・店が決める店（シフト作成の下）は 1 行の見出しで開け閉め（端末に記憶）
+  const wishListBox = (() => {
+    const own = tab === "submit";
+    const rows = wishListRowsOf(wishes, waitShifts, wishAll, bizToday);
+    const closed = (r: (typeof rows)[number]) => { const x = r.shift ?? r.wish; return !!x && closedOf(x.date, x.start_hm, x.end_hm); };
+    const can = rows.filter(wishAdoptableOf); // 休みの希望・過ぎた日・下書きのある日は一括採用に入れない
+    const adoptIds = can.filter((r) => !closed(r)).map((r) => r.wish!.id);
+    const any = rows.length > 0, show = own || (queueOpen && any);
+    return (
+      <section className="nox-cardtop" style={card} data-shift-wait="1">
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: show ? 12 : 0 }}>
+          {own ? (<>
+            <button type="button" onClick={closeWishList} style={{ ...btnLight, minHeight: 44, fontSize: 16 }} data-shift-wish-back="1">← 戻る</button>{/* ★上の段の便: 小さい窓でなく、今の画面に移って帰る */}
+            <h2 style={{ ...secTitle, margin: 0, fontSize: 18 }}>{WISH_LIST_TITLE}</h2>
+          </>) : (
+            <button type="button" data-queue-toggle="1" aria-expanded={show} disabled={!any} onClick={toggleQueue}
+              style={{ all: "unset", cursor: any ? "pointer" : "default", display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, fontSize: 16, fontWeight: 800, color: "var(--ink)" }}>
+              <span data-queue-head-text="1">{queueHeadTextOf({ pending: openWishes.length, asIs: adoptIds.length, adjust: can.length - adoptIds.length, waiting: waitShifts.length })}</span>{any && <span aria-hidden style={{ color: "var(--sub)" }}>{queueOpen ? "▾" : "▸"}</span>}
+            </button>
+          )}
+          <details className="nox-help" style={{ fontSize: 14, color: "var(--ink)" }} data-queue-help="1">
+            <summary style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: 999, border: "1px solid var(--line2)", fontSize: 16, fontWeight: 800 }} aria-label="希望の一覧の説明">？</summary>
+            <p style={{ margin: "6px 0 0", lineHeight: 1.7 }}>希望どおり採用＝即確定。時間を変えるときは「調整」から確定します。下書きのある日は「確定」で、下書きの時刻のまま確定します（その日の出勤の希望は「採用」になります）。「削除」は下書きだけを消し、本人の希望は残ります。</p>
+          </details>
+        </div>
+        {show && (
+          <WishListView rows={rows} nums={{ pending: openWishes.length, drafts: waitShifts.length, applicants: new Set(wishes.map((w) => w.cast_id)).size }}
+            adoptIds={adoptIds} draftIds={waitShifts.map((x) => x.id)} err={msg && messageKindOf(msg) === "error" ? msg : null} canEdit={isManagerUp}
+            group={queueGroup} onGroup={setQueueGroup} folded={qClosed} onFold={(id) => setQClosed((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; })}
+            nameOf={castName} closedOf={closed} onAdoptAll={() => void approveAllWishes(adoptIds)} onConfirmAll={() => void confirmBulkShifts(waitShifts.map((x) => x.id))}
+            acts={{
+              adopt: (r) => void decide(r.wish!.id, true), reject: (r) => void decide(r.wish!.id, false),
+              adjustWish: (r) => { setAdjWish(r.wish!); setWStart(r.wish!.start_hm); setWEnd(r.wish!.end_hm); },
+              confirm: (r) => void confirmOne(r.shift!.id), adjust: (r) => { setAdjTarget(r.shift!); setAStart(r.shift!.start_hm); setAEnd(r.shift!.end_hm); }, remove: (r) => void removeShift(r.shift!),
+            }} />
+        )}
+      </section>
+    );
+  })();
+
   return (
     // ★R3 第1弾: タイポ・余白のモック実値写し（globals.css の .nox-mv1 ブロック）。
     //   この画面と /notices だけに効く＝共有クラスの素の定義は変えていない。
@@ -1594,8 +1640,8 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             {/* ★SC-8 ⑦: today だけラベルを選択日に追従させる（key は "today" のまま＝裁定44）。 */}
             {v === "today" ? tdLabel : label}
             {/* ★見やすさ 2 の Q（12/18 12:06）: 丸数字をやめ、ふつうの数字を赤い丸に（元＝★v4.1 H2 の丸数字）。承認待ちは「確定」タブの中＝バッジはそこに */}
-            {v === "make" && wishes.length > 0 && (/* ★上の段の便（決め 2）: 未処理の希望の数は、どの店も「シフト作成」のタブに（［希望の一覧を見る（N件）］と同じ数） */
-              <span className="nox-tabcnt num">{wishes.length}</span>
+            {v === "make" && openWishes.length > 0 && (/* ★上の段の便（決め 2）: 未処理の希望の数は、どの店も「シフト作成」のタブに（［希望の一覧を見る（N件）］と同じ数） */
+              <span className="nox-tabcnt num">{openWishes.length}</span>
             )}
           </button>
         ))}
@@ -1682,7 +1728,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         </div>
         <div className="nox-kpi2">
           <div className="nox-kpi2-l">{WISH_STATE_LABEL.pending}</div>{/* ★裁定345: 旧「未承認」 */}
-          <div className="nox-kpi2-v num">{wishes.length}<small>件</small></div>
+          <div className="nox-kpi2-v num">{openWishes.length}<small>件</small></div>
           <div className="nox-kpi2-s">承認待ち</div>
         </div>
         <div className="nox-kpi2">
@@ -2022,11 +2068,10 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       {/* ── タブ「カレンダー」＝月カレンダー＋日詳細 ── */}
       {/* 段0R その3: >900 はカレンダーと日詳細を横並び（モックの2カラム）・≤900 は縦積み。 */}
       {/* ★裁定406（便 SH-UI-b）① 提出一覧 ★裁定589（12/7 夜・R2a）: 範囲は表示の月（期間の切替・締切まで・今すぐ締め切る・催促は外した）。提出済み／未提出・未提出の名前・提出済みの表（行から希望を処理） */}
+      {tab === "submit" && wishListBox /* ★上の段の便 C: 見本のとおり、戻る・題のすぐ下が一覧。提出の状況はその下 */}
       {tab === "submit" && isManagerUp && (() => { const p = monthRange; const sub = submissionOf(p); return (
-        <section className="nox-cardtop" style={card} data-shift-submit="1">
-          <button type="button" onClick={closeWishList} style={{ ...btnLight, minHeight: 44, marginBottom: 10 }} data-shift-wish-back="1">← 戻る</button>{/* ★上の段の便: 小さい窓でなく、今の画面に移って帰る */}
-          <h2 style={{ ...secTitle, margin: "0 0 4px" }}>{WISH_LIST_TITLE}</h2>
-          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>表示している月の、キャストの希望の提出状況を見ます。届いた希望はここからでも、下の承認待ちの一覧からでも処理できます。</p>
+        <section className="nox-cardtop" style={{ ...card, marginTop: 14 }} data-shift-submit="1">
+          <p style={{ fontSize: 12, color: "var(--sub)", margin: "0 0 10px" }}>表示している月の、キャストの希望の提出状況を見ます。届いた希望はここからでも、上の一覧からでも処理できます。</p>
           <MonthNav disabled={loadBusy} ym={month} today={bizToday} heading="h3" onChange={setMonth} onToday={() => { setMonth(bizToday.slice(0, 7)); setSelDate(bizToday); }} />
           <>
             <div className="nox-kpis3" style={{ marginTop: 10 }}>
@@ -2043,7 +2088,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             <h3 style={{ fontSize: 13, margin: "12px 0 6px" }}>提出済み</h3>
             <div style={{ overflowX: "auto" }}>
               <table className="nox-table" style={{ width: "100%" }}><thead><tr><th style={t.th}>キャスト</th><th style={t.th}>提出内容</th><th style={t.th}>最終提出</th></tr></thead>
-                <tbody>{sub.done.map((c) => { const open = openSubmitCast === c.id; const rows = open ? wishRowsOf(wishAll, shifts, c.id, p) : []; const todo = unprocessedWishIdsOf(rows).filter((id) => { const w = rows.find((r) => r.wish.id === id)!.wish; return w.date >= bizToday && !closedOf(w.date, w.start_hm, w.end_hm); }); /* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望は一括採用の対象から外す */ return (
+                <tbody>{sub.done.map((c) => { const open = openSubmitCast === c.id; const rows = open ? wishRowsOf(wishAll, shifts, c.id, p) : []; const todo = unprocessedWishIdsOf(rows).filter((id) => { const w = rows.find((r) => r.wish.id === id)!.wish; return w.date >= bizToday && !closedOf(w.date, w.start_hm, w.end_hm) && !draftOnDay(w.cast_id, w.date); }); /* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望は一括採用の対象から外す */ return (
                   <Fragment key={c.id}>
                     <tr data-shift-submitted={c.id} className={open ? "on" : ""} style={{ cursor: "pointer" }} onClick={() => setOpenSubmitCast(open ? null : c.id)} aria-expanded={open}>
                       <td style={t.td}><span className="nox-link" style={{ fontWeight: 700 }}>{open ? "▾ " : "▸ "}{c.name}</span></td>
@@ -2058,18 +2103,23 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                         </div>
                         <div className="nox-wishrows" data-submit-rows={c.id}>
                           {rows.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>この月の希望はありません。</p>}
-                          {rows.map((r) => (
+                          {rows.map((r) => { const dr = r.state === "未処理" ? draftOnDay(r.wish.cast_id, r.wish.date) : null; /* ★上の段の便 C: 下書きのある日は、上の一覧のまとめた行と同じ 3 つ */ return (
                             <div key={r.wish.id} className="nox-wishrow" data-wish-state={r.state}>
                               <span className="num">{mdDowOf(r.wish.date)}</span>
                               <span className="num">{(r.wish.kind ?? "work") === "off" ? "休み希望" : `${hmLabelOf(r.wish.start_hm)}–${hmLabelOf(r.wish.end_hm)}`}</span>
-                              <span className={`nox-stpill ${r.state === "確定" ? "ok" : r.state === "見送り" ? "ng" : r.state === "調整中" ? "warn" : ""}`}>{r.state}</span>
+                              <span className={`nox-stpill ${r.state === "確定" ? "ok" : r.state === "見送り" ? "ng" : r.state === "調整中" ? "warn" : ""}`}>{dr ? "下書きあり" : r.state}</span>
                               <span className="nox-wishrow-acts">
-                                {r.state === "未処理" && isManagerUp && (r.wish.kind ?? "work") === "work" && r.wish.date >= bizToday && (<>
+                                {dr && isManagerUp && (<>
+                                  <button type="button" style={{ ...btnLight, ...t.btnSm }} disabled={closedOf(dr.date, dr.start_hm, dr.end_hm)} data-submit-draft-confirm={dr.id} onClick={() => void confirmOne(dr.id)}>{PROXY_CONFIRM_LABEL}</button>
+                                  <button type="button" style={{ ...btnLight, ...t.btnSm }} disabled={closedOf(dr.date, dr.start_hm, dr.end_hm)} onClick={() => { setAdjTarget(dr); setAStart(dr.start_hm); setAEnd(dr.end_hm); }}>調整</button>
+                                  <button type="button" style={{ ...btnLight, ...t.btnSm, color: "var(--bad)" }} onClick={() => void removeShift(dr)}>削除</button>
+                                </>)}
+                                {!dr && r.state === "未処理" && isManagerUp && (r.wish.kind ?? "work") === "work" && r.wish.date >= bizToday && (<>
                                   <button type="button" style={{ ...btnDark, ...t.btnSm }} disabled={closedOf(r.wish.date, r.wish.start_hm, r.wish.end_hm)} title={closedOf(r.wish.date, r.wish.start_hm, r.wish.end_hm) ? "定休日のため採用できません（見送りは可）" : "希望どおり採用して確定"} onClick={() => void decide(r.wish.id, true)}>希望どおり採用</button>
                                   <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => { setAdjWish(r.wish); setWStart(r.wish.start_hm); setWEnd(r.wish.end_hm); }}>調整</button>
                                   <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => void decide(r.wish.id, false)}>見送り</button>
                                 </>)}
-                                {r.state === "未処理" && isManagerUp && ((r.wish.kind ?? "work") === "off" || r.wish.date < bizToday) && (/* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望も「見送り」だけ */
+                                {!dr && r.state === "未処理" && isManagerUp && ((r.wish.kind ?? "work") === "off" || r.wish.date < bizToday) && (/* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望も「見送り」だけ */
                                   <button type="button" style={{ ...btnLight, ...t.btnSm }} onClick={() => void decide(r.wish.id, false)}>見送り</button>
                                 )}
                                 {r.state === "調整中" && r.shift && isManagerUp && (
@@ -2077,7 +2127,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                                 )}
                               </span>
                             </div>
-                          ))}
+                          ); })}
                         </div>
                       </td></tr>
                     )}
@@ -2090,7 +2140,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       {/* ★裁定406 配置の頭 ★裁定589・590 Q9（12/7 夜・R2a）: 期間の切替と「④ 公開シフトへ」は外した。代わりに「これから 14 日の不足日」（旧 ④ の不足日＝期間ごと）を置く。承認リストと月カレンダーは従来の queue／calendar パネル */}
       {(tab === "queue" || tab === "calendar") && isManagerUp && (<>{/* ★シフトの便 3（相談役 12/21 夜の 3）: シフト作成＝期間・切り替え・全部入れる・表・数・確定だけ。「② シフト配置／希望を見ながら…／閉じる ▴」と「確定シフト」の帯の見出しは外した（いつも開く）。必要人数は 1 行「必要人数を設定 ›」から窓で */}
         <div style={{ marginBottom: 12 }} data-shift-place-plan="1">{/* ★上の段の便: 箱（.nox-cardtop）は中の表の所だけ（見本＝期間と希望の行は箱の外） */}<PlanBoard photoUrls={photoUrls} refreshKey={planTick} storeId={storeId} cutoff={cutoff} casts={casts} canEdit={isManagerUp} onDone={() => void load()} offOnlyIds={casts.filter((c) => resolveWishMode(c.shift_request_mode, storeSj?.shift_request_mode === "off_only" || storeSj?.shift_request_mode === "store" ? storeSj.shift_request_mode : "shift") === "off_only").map((c) => c.id)} comps={comps} canSeeLabor={canSeeLabor}
-          wishList={storeDecides ? null : { n: wishes.length, open: openWishList }} keep={planKeep} /* ★便 4 の 1-2: 件数はタブの赤い数と同じ */
+          wishList={storeDecides ? null : { n: openWishes.length, open: openWishList }} keep={planKeep} /* ★便 4 の 1-2: 件数はタブの赤い数と同じ */
           howtoExtra={<ShiftFlow storeDecides={storeDecides} />}
           needsBtn={/* ★相談役 12/22 夜の 8（見本 NOX-select）: 上の段の左＝作成期間の下（前は箱の外の上） */
             <button type="button" onClick={() => setNeedsOpen(true)} data-shift-needs-open="1" style={{ ...t.btnGhost, justifyContent: "space-between", minHeight: 44, padding: "6px 14px", fontSize: 14, fontWeight: 700, textAlign: "left" }}>
@@ -2120,206 +2170,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
           </div>
         </section>
       )}
-      {(tab === "submit" || (storeDecides && tab === "queue")) && (/* ★シフトの便 3（相談役 12/21 夜の 3）: 承認待ちの一覧は提出一覧のタブへ（店が決める店は提出一覧が無い＝シフト作成の下） */
-      <section className="nox-cardtop" style={{ ...card, marginTop: tab === "submit" ? 14 : undefined }} data-shift-wait="1">
-        {(() => {
-          const planned = waitShifts.filter((x) => x.status === "planned"); // ★下書き 12/8（食い違い 195）: 日を区切らず読んだ確認待ち
-          const proposed = waitShifts.filter((x) => x.status === "proposed");
-          // ★便 SH-UI-c2 C2-17 ④（相談役案）: 集計の「希望どおり」＝未処理の希望のうち定休日でない件数（＝一括採用の対象＝N が同じ数になる）・「要調整」＝定休日の希望（そのままでは採用できない）。
-          //   旧＝planned／proposed の時刻一致（採用後の調整の有無）を数えていたため、一括採用の N（未処理の希望）と食い違っていた（8≠7）。
-          // ★2026-11-20（相談役 ②・Agoora の返事）: 休みの希望は一括採用の数と対象から外す（採用できない＝見送りだけ）。要調整にも数えない（定休日の出勤希望だけ）
-          // ★下書き 12/8（食い違い 195・案 A）: 過ぎた日（今日の営業日より前）の未処理の希望も一括採用の数と対象から外す（行は「見送り」だけ＝休みの希望と同じ扱い）。要調整にも数えない
-          const isOffWish = (w: { kind?: string | null; date: string }) => (w.kind ?? "work") === "off" || w.date < bizToday;
-          const ids = wishes.filter((w) => !isOffWish(w) && !closedOf(w.date, w.start_hm, w.end_hm)).map((w) => w.id);
-          const adjustN = wishes.filter((w) => !isOffWish(w) && closedOf(w.date, w.start_hm, w.end_hm)).length;
-          const applicants = new Set(wishes.map((w) => w.cast_id)).size;
-          const waiting = planned.length + proposed.length; // 確認待ち（調整中＋送り返し）
-          const head = queueHeadTextOf({ pending: wishes.length, asIs: ids.length, adjust: adjustN, waiting });
-          const any = wishes.length + waiting > 0;
-          // ★裁定345／380: 3 段＝審査中（キャスト希望）→採用・確認待ち（調整中＝planned／送り返し＝proposed）→採用・確定
-          const steps: Array<[string, string, number]> = [
-            ["1", `${WISH_STATE_LABEL.pending}（キャスト希望）`, wishes.length],
-            ["2", SHOW_PROPOSE ? `${WISH_STATE_LABEL.accepted_wait}（調整中 ${planned.length}・送り返し ${proposed.length}）` : `${WISH_STATE_LABEL.accepted_wait}（調整中 ${waiting}）`, waiting],
-            ["3", WISH_STATE_LABEL.accepted_fixed, shifts.filter((x) => x.status === "confirmed").length],
-          ];
-          return (
-            <>
-              {/* ★便 SH-UI-c2 C2-17 ①②④: 1 行の見出し（押すと開く・端末に記憶）・説明は「？」・右端は合計 */}
-              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <button type="button" data-queue-toggle="1" aria-expanded={queueOpen && any} disabled={!any} onClick={toggleQueue}
-                  style={{ all: "unset", cursor: any ? "pointer" : "default", display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 800, color: "var(--ink)" }}>
-                  <span data-queue-head-text="1">{head}</span>{any && <span aria-hidden style={{ color: "var(--sub)" }}>{queueOpen ? "▾" : "▸"}</span>}
-                </button>
-                <details className="nox-help" style={{ fontSize: 11, color: "var(--sub)" }} data-queue-help="1">
-                  <summary style={{ cursor: "pointer", display: "inline-block", width: 20, height: 20, lineHeight: "20px", textAlign: "center", borderRadius: 999, border: "1px solid var(--line2)", fontWeight: 800 }} aria-label="承認待ちの説明">？</summary>
-                  <p style={{ margin: "6px 0 0", lineHeight: 1.7 }}>{SHOW_PROPOSE ? "" : <>希望どおり採用＝即確定。時間を変えるときは「調整」から確定します（調整中の行は、行の「{PROXY_CONFIRM_LABEL}」か「この N 件を{PROXY_CONFIRM_LABEL}」で確定できます）。</>}{SHOW_PROPOSE && <>希望どおり採用＝即確定。時間を変えるときは「調整」から、確定するか、キャストへ送り返して確認を待つかを選びます（調整中の行と送り返した行は、行の「{PROXY_CONFIRM_LABEL}」か「この N 件を{PROXY_CONFIRM_LABEL}」で確定できます）。</>}</p>{/* ★下書き 12/8（食い違い 223）: 行の「確定」は調整中（planned）と送り返し（proposed）の両方の行に出る・「この N 件を確定」も両方を含む＝旧「送り返したまま放置された分だけ」は合わない */}
-                </details>
-                {any && <span className="nox-stpill" style={{ marginLeft: "auto" }} data-queue-total="1">{queueTotalTextOf(wishes.length, waiting)}</span>}
-              </div>
-              {queueOpen && any && (
-                <>
-                  {/* ★便 SH-UI-c2 C2-17 ③: 開いたときの並び＝集計 4 つ → 主ボタン（中央・1 本）→ 副ボタン（0 件は非表示）→ 3 段 → 日付順／人ごと → 一覧 */}
-                  <div className="nox-inset" style={{ padding: "8px 12px", margin: "10px 0", display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "6px 12px" }} data-queue-kpi="1">
-                    {([["未処理", wishes.length, "件"], ["申請者", applicants, "人"], ["希望どおり", ids.length, "件"], ["要調整", adjustN, "件"]] as const).map(([l, v, u]) => (
-                      <span key={l} style={{ fontSize: 12 }} data-queue-kpi-item={l}>
-                        <span style={{ color: "var(--sub)", fontSize: 11 }}>{l}</span><br />
-                        <b className="num" style={{ fontSize: 14, color: l === "要調整" && v > 0 ? "var(--gold2)" : "var(--ink)" }} data-queue-kpi-value={v}>{v}<small style={{ fontWeight: 400, fontSize: 10, marginLeft: 2 }}>{u}</small></b>
-                      </span>
-                    ))}
-                  </div>
-                  {isManagerUp && ids.length > 0 && (
-                    <div className="nox-cta" style={{ margin: "0 0 8px" }}>
-                      <button type="button" style={t.btnPrimary56} title="表示中の希望（定休日と過ぎた日を除く）をまとめて希望どおり採用し、その場で確定します" data-wish-bulk="1" onClick={() => void approveAllWishes(ids)}>
-                        希望どおり一括採用（{ids.length}件）
-                      </button>
-                    </div>
-                  )}
-                  {isManagerUp && (planned.length > 0 || proposed.length > 0) && (
-                    <div className="nox-actions" style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }} data-queue-sub="1">
-                      {SHOW_PROPOSE && planned.length > 0 && <button style={btnLight} title="調整中（planned）の全件をキャストへ送り返します（確認待ち）" data-queue-sendback={planned.length} onClick={() => void proposeShifts(planned.map((x) => x.id))}>調整中を送り返す（{planned.length}）</button>}
-                      {(planned.length + proposed.length) > 0 && <button style={btnDark} title="確認待ち（管理者確認／キャスト確認）をまとめて採用・確定します（62件ずつ順に送ります）" data-queue-proxy={planned.length + proposed.length} onClick={() => void confirmBulkShifts([...planned, ...proposed].map((x) => x.id))}>この {planned.length + proposed.length} 件を確定</button>}
-                    </div>
-                  )}
-                  <div style={{ display: "flex", alignItems: "center", gap: 7, overflowX: "auto", flexWrap: "wrap", marginBottom: 12 }}>
-                    {steps.map(([n, label, cnt], idx) => (
-                      <span key={n} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 10.5, color: cnt > 0 ? "var(--v2-text)" : "var(--v2-muted)" }}>
-                          <i style={{ width: 20, height: 20, borderRadius: "50%", display: "grid", placeItems: "center", fontStyle: "normal", fontSize: 9, border: "1px solid var(--line)", color: cnt > 0 ? "var(--champ)" : "var(--v2-muted)" }}>{n}</i>
-                          {label}
-                          <span className="num" style={{ fontWeight: 800 }}>{cnt}</span>
-                        </span>
-                        {idx < steps.length - 1 && <span style={{ color: "var(--v2-muted)" }}>→</span>}
-                      </span>
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          );
-        })()}
-        {queueOpen && (() => {
-          type Row = { key: string; castId: string; date: string; wishHm: string | null; nowHm: string | null;
-            stage: string; kind: "wish" | "planned" | "proposed"; wish?: Wish; shift?: Shift };
-          const rows: Row[] = [
-            ...wishes.map((w) => ({ key: `w${w.id}`, castId: w.cast_id, date: w.date,
-              wishHm: fmtWin(w.start_hm, w.end_hm), nowHm: null, stage: `${WISH_STATE_LABEL.pending}（キャスト希望）`, kind: "wish" as const, wish: w })), // ★裁定345
-            ...waitShifts.map((x) => { // ★下書き 12/8（食い違い 195）: 確認待ちは日を区切らず読んだ行（見出しの数と同じ範囲）
-              const w = x.wish_id ? wishAll.find((y) => y.id === x.wish_id) : undefined;
-              return { key: `s${x.id}`, castId: x.cast_id, date: x.date,
-                wishHm: w ? fmtWin(w.start_hm, w.end_hm) : null, nowHm: fmtWin(x.start_hm, x.end_hm),
-                stage: wishStateTextOf("accepted", x.status as "planned" | "proposed", castConfirm), // ★裁定345: 「採用・確認待ち（管理者確認／キャスト確認待ち／店の確定待ち）」＝/mine と同じ純関数（旧 245-1 の語は廃止）
-                kind: x.status as "planned" | "proposed", shift: x };
-            }),
-          ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.key < b.key ? -1 : 1));
-          // ★B4-b 裁定219（H20）: 人ごと＝名前順→日付順（既定は現行の日付順・値と操作は不変）
-          if (queueGroup === "cast") rows.sort((a, b) => castName(a.castId).localeCompare(castName(b.castId), "ja") || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-          const countOf = (castId: string) => rows.filter((r) => r.castId === castId).length;
-          if (rows.length === 0) return <p style={{ fontSize: 13, color: "var(--sub)" }}>未処理のシフト希望はありません。</p>;
-          return (
-            <div className="nox-tablewrap">
-              <div className="nox-seg" style={{ display: "inline-flex", marginBottom: 8 }}>
-                {([["date", "日付順"], ["cast", "人ごと"]] as const).map(([k, label]) => (
-                  <button key={k} type="button" className={queueGroup === k ? "on" : ""} onClick={() => setQueueGroup(k)}>{label}</button>
-                ))}
-              </div>
-              <ResponsiveTable>{/* ★裁定382（GV-B W-1）: 承認待ち＝<600 は 1 行 1 カード */}
-              <table className="nox-table cardrows nox-rtable">
-                <thead>
-                  <tr><th>スタッフ</th><th>勤務日</th><th>希望／提案時間</th><th>現在の段階</th><th>操作</th></tr>{/* ★X-8-11: ≤899px は行をカード化（.nox-table.cardrows・1 段目 名前・日・時間・段階／2 段目 操作を 2 分割全幅） */}
-                </thead>
-                <tbody>
-                  {rows.map((r, i) => {
-                    const closed = r.wish
-                      ? closedOf(r.wish.date, r.wish.start_hm, r.wish.end_hm)
-                      : closedOf(r.shift!.date, r.shift!.start_hm, r.shift!.end_hm);
-                    // ★B4-b 裁定219: 人ごと表示ではキャストの先頭行に見出し行（名前・件数）を差す
-                    const head = queueGroup === "cast" && (i === 0 || rows[i - 1].castId !== r.castId);
-                    const collapsed = queueGroup === "cast" && qClosed.has(r.castId); // ★裁定380: キャスト別折りたたみ
-                    return (
-                      <Fragment key={r.key}>
-                      {head && (
-                        <tr>
-                          <td colSpan={5} className="grp" style={{ fontSize: 12, fontWeight: 800, color: "var(--champ)", background: "var(--card2)", padding: 0 }}>
-                            <button type="button" data-queue-cast={r.castId} aria-expanded={!collapsed} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 44, padding: "0 10px", boxSizing: "border-box" }}
-                              onClick={() => setQClosed((prev) => { const n = new Set(prev); if (n.has(r.castId)) n.delete(r.castId); else n.add(r.castId); return n; })}>
-                              <span aria-hidden style={{ color: "var(--sub)" }}>{collapsed ? "▸" : "▾"}</span>
-                              {castName(r.castId)} <span className="num" style={{ fontWeight: 400, color: "var(--sub)" }}>（{countOf(r.castId)}件）</span>
-                            </button>
-                          </td>
-                        </tr>
-                      )}
-                      {!collapsed && (<tr>
-                        <td>{castName(r.castId)}</td>
-                        <td className="num">{r.date}</td>
-                        <td>
-                          {/* ★裁定137（v4.1 H21）: 差分はモック逐語「本人希望 → 管理側」の横並び（値と出所は不変） */}
-                          {r.wish?.kind === "off" && <span data-queue-off="1">休み希望</span>}{/* ★2026-11-19 夜（相談役 ② の C・通しの場面 13）: 人ごとの並びで休みの希望の行は時間の欄が空だった＝日付順の並びと同じ語を出す（ボタンの出し分けは変えない＝報告に残す） */}
-                          {r.wishHm && <span className="num" style={{ color: r.nowHm ? "var(--v2-muted)" : undefined }}>本人希望 {r.wishHm}</span>}
-                          {r.nowHm && (
-                            <span className="num" style={{ marginLeft: r.wishHm ? 6 : 0 }}>
-                              {r.wishHm ? <><span style={{ color: "var(--v2-muted)" }}>→</span> 管理側 </> : ""}{r.nowHm}
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          <span className="nox-stpill" style={r.kind === "proposed" ? { color: "var(--gold2)", borderColor: "rgba(201, 162, 74, .45)" } : undefined}>
-                            {r.stage}
-                          </span>
-                          {closed && <span style={{ display: "block", fontSize: 10.5, color: "var(--bad)", fontWeight: 700, marginTop: 2 }}>定休日</span>}
-                          {r.shift && declineTextOf(r.shift) && <span data-queue-declined="1" style={{ display: "block", fontSize: 10.5, color: "var(--gold2)", fontWeight: 700, marginTop: 2 }}>{declineTextOf(r.shift)}</span>}{/* ★便 ON-3（0176 ★5 (c)・裁定406）: 本人が辞退＝planned に戻っている */}
-                        </td>
-                        <td className="ops">
-                          {isManagerUp && r.kind === "wish" && ((r.wish!.kind ?? "work") === "off" || r.wish!.date < bizToday) && (/* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望も「見送り」だけ *//* ★2026-11-20（相談役 ②・Agoora の返事）: 休みの希望の行は「見送り」だけ（日付順の並びと同じ＝採用は shift_wish_decide が off wish で拒む） */
-                            <span className="nox-rowops" data-queue-off-ops="1">
-                              <button style={btnLight} onClick={() => decide(r.wish!.id, false)}>見送り</button>
-                            </span>
-                          )}
-                          {isManagerUp && r.kind === "wish" && (r.wish!.kind ?? "work") !== "off" && r.wish!.date >= bizToday && (
-                            <span className="nox-rowops">
-                              <button style={{ ...btnDark, opacity: closed ? 0.45 : 1 }} disabled={closed}
-                                title={closed ? "この希望日は定休日に設定されています（見送りは可能）" : undefined}
-                                onClick={() => decide(r.wish!.id, true)}>希望どおり採用</button>
-                              <button style={{ ...btnLight, opacity: closed ? 0.45 : 1 }} disabled={closed} data-wish-adjust-btn="1"
-                                onClick={() => { setAdjWish(r.wish!); setWStart(r.wish!.start_hm); setWEnd(r.wish!.end_hm); }}>調整</button>{/* ★裁定380: 調整して確定／送り返す */}
-                              <button style={btnLight} onClick={() => decide(r.wish!.id, false)}>見送り</button>
-                            </span>
-                          )}
-                          {isManagerUp && r.kind === "planned" && (
-                            <span className="nox-rowops">
-                              <button style={{ ...btnDark, opacity: closed ? 0.45 : 1 }} disabled={closed} data-queue-confirm-one={r.shift!.id}
-                                onClick={() => void confirmOne(r.shift!.id)}>{PROXY_CONFIRM_LABEL}</button>{/* ★便 M-12 ③: 管理者確認の行にも「確定」（調整・送り返す・削除の左） */}
-                              <button style={{ ...btnLight, opacity: closed ? 0.45 : 1 }} disabled={closed}
-                                onClick={() => { setAdjTarget(r.shift!); setAStart(r.shift!.start_hm); setAEnd(r.shift!.end_hm); }}>調整</button>{/* ★裁定380: 調整して確定／送り返す（代行確定は送り返し放置分のみ＝planned には出さない） */}
-                              {SHOW_PROPOSE && <button style={{ ...btnLight, opacity: closed ? 0.45 : 1 }} disabled={closed}
-                                onClick={() => void proposeShifts([r.shift!.id])}>送り返す</button>}
-                              {/* ★N4（H30）: shift_remove の UI 結線（計画中の行を削除・wish 由来は希望へ戻る） */}
-                              <button style={{ ...btnLight, color: "var(--bad)" }} onClick={() => void removeShift(r.shift!)}>削除</button>
-                            </span>
-                          )}
-                          {isManagerUp && r.kind === "proposed" && (
-                            <span className="nox-rowops">
-                              <button style={{ ...btnLight, opacity: closed ? 0.45 : 1 }} disabled={closed}
-                                onClick={() => { setAdjTarget(r.shift!); setAStart(r.shift!.start_hm); setAEnd(r.shift!.end_hm); }}>再調整</button>
-                              <button style={btnLight} onClick={() => void demoteShift(r.shift!)}>差し戻す</button>
-                              {/* ★裁定245-2: 行の確定（実行＝青塗り）＝shift_confirm_bulk を 1 件で */}
-                              <button style={{ ...btnDark, opacity: closed ? 0.45 : 1 }} disabled={closed}
-                                onClick={() => void confirmOne(r.shift!.id)}>{PROXY_CONFIRM_LABEL}</button>
-                              <button style={{ ...btnLight, color: "var(--bad)" }} onClick={() => void removeShift(r.shift!)}>削除</button>
-                            </span>
-                          )}
-                        </td>
-                      </tr>)}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-              </ResponsiveTable>
-            </div>
-          );
-        })()}
-      </section>
-      )}
+      {tab === "queue" && storeDecides && wishListBox /* ★シフトの便 3（相談役 12/21 夜の 3）: 店が決める店は希望の一覧の画面が無い＝シフト作成の下 */}
 
       {/* ── タブ「確定シフト」＝登録フォーム＋今後の一覧（段0R その3 でタブを独立させた・中身と RPC は不変）── */}
       {/* ── ★SD V2-2（設計書 §5）: 計画バー＋4段フロー＋自動配置＋配置ルール（build タブ・manager 以上）──

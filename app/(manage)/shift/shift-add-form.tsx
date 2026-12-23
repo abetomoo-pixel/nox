@@ -10,9 +10,9 @@
 //    希望（時間表示・選択で希望時間を初期値へ）／不可（cast_unavailable_list・原則クリック不可＋
 //    「それでも登録」=理由入力→override_reason）／定休日（休バッジ・操作不可）／
 //    競合（選択中×既存あり×非編集＝防御表示・残存中は保存不可。通常は既存クリック=編集で到達しない）
-//  - 保存: 新規×planned＝shift_bulk_set_daily 1発（skipped はトースト表示）・
+//  - 保存（★上の段の便 C・相談役 12/23）: 下書き＝新規も希望の日も shift_bulk_set_daily 1発（希望は確定するまで「審査中」のまま・skipped はトースト表示）・
 //    新規×planned 以外＝shift_set 個別（今日タブの confirmed 直登録＝裁定42 を維持）・
-//    希望日＝shift_wish_decide(accept)→時刻変更ありのみ shift_set 更新の2段（裁定112-G'・
+//    希望日×planned 以外（確定）＝shift_wish_decide(accept)→shift_set の2段（裁定112-G'・
 //    2段目失敗は「希望時刻のまま登録済み」を明示）・編集＝shift_set update。
 //  - LAST（裁定112-D）: 希望 end_hm＝その曜日の閉店時刻なら「〜LAST」表示（表示写像のみ・器は hm）。
 //  - 日跨ぎは「翌02:00」表示（器は 26:00 型のまま＝表示写像のみ）。
@@ -103,8 +103,8 @@ function rpcErrJa(msg: string | undefined): string {
 const pastWishSkipJa = (n: number): string => `過ぎた日の希望 ${n} 件は採用に回しません（希望の一覧で見送ってください）`;
 /** ★相談役 12/23 朝の 3: 選んだ状態で何が起きるか（選びの下の 1 行と、保存のボタンの上の字）。下書き＝知らせを送らない・確定＝notifyConfirmed で本人に 1 通（save の中） */
 const ADD_STATUS_NOTE: Readonly<Record<string, string>> = {
-  planned: "下書きで入ります。本人に知らせは行きません。「確定」を選んで保存すると、本人に知らせが行きます。",
-  confirmed: "確定で入ります。保存すると、本人に知らせが行きます。",
+  planned: "下書きで入ります。本人に知らせは行きません。「確定」を選んで保存すると、本人に知らせが行きます。本人が希望を出している日は、確定するまで本人の画面で「審査中」のままです。",
+  confirmed: "確定で入ります。保存すると、本人に知らせが行きます。本人が希望を出している日は「採用」になります。",
 };
 const ADD_STATUS_FOOT: Readonly<Record<string, string>> = { planned: "下書きで入ります（本人に知らせません）", confirmed: "確定で入ります（本人に知らせます）" };
 /** 下書きで入れる日と一緒に、確定の日の時刻も直す時（その日は本人に知らせが行く） */
@@ -242,7 +242,7 @@ export default function ShiftAddForm({
     const ex = existOf(ymd);
     if (ex) return { start: ex.start_hm, end: ex.end_hm, src: "edit", shiftId: ex.id, origStatus: ex.status };
     const w = wishOf(ymd);
-    if (w && (w.kind ?? "work") !== "off" && w.start_hm && w.end_hm) return { start: w.start_hm, end: w.end_hm, src: "wish", wishId: w.id, wishStart: w.start_hm, wishEnd: w.end_hm }; // ★R2W-2: 休みの希望（時刻なし）は希望の時刻に使わない（下の既定へ）
+    if (w && (w.kind ?? "work") !== "off" && w.start_hm && w.end_hm) return { start: w.start_hm, end: w.end_hm, src: "wish", wishId: w.id, wishStart: w.start_hm, wishEnd: w.end_hm, override }; // ★R2W-2: 休みの希望（時刻なし）は希望の時刻に使わない（下の既定へ）
     const at = selCast ? availTimeByCast[selCast.id]?.[dowOf(ymd)] ?? null : null; // ★M-91: 希望 → 基本の働き方の時刻 → 営業時間
     if (at) return { start: availHmOf(at.from), end: availHmOf(at.to), src: "new", override };
     const rt = selCast ? rankTimeByCast[selCast.id] ?? null : null; // ★0208: 人の基本の働き方が無い曜日はランクの時刻
@@ -328,10 +328,13 @@ export default function ShiftAddForm({
     const savedDays: { id: string | null; date: string; start: string; end: string }[] = [];
 
     // ① 新規: planned は bulk_daily 1発（裁定112-C）・planned 以外は shift_set 個別（裁定42 の confirmed 直登録維持）
-    if (newDays.length > 0 && fStatus === "planned") {
+    //    ★上の段の便 C（相談役 12/23・Agoora「そろえる」）: 下書きは希望の日も一緒に入れる＝希望は確定（shift_plan_confirm）まで「審査中」のまま
+    const asDraft = fStatus === "planned";
+    const putDays = asDraft ? entries.filter(([, e]) => e.src !== "edit").filter(([d, e]) => e.src === "new" || !(bizToday && d < bizToday)) : newDays;
+    if (putDays.length > 0 && asDraft) {
       const { data, error } = await supabase.rpc("shift_bulk_set_daily", {
         p_cast_id: selCast.id,
-        p_items: newDays.map(([d, e]) => ({
+        p_items: putDays.map(([d, e]) => ({
           date: d, start_hm: e.start, end_hm: e.end,
           ...(e.override ? { override_reason: e.override } : {}),
         })),
@@ -353,17 +356,17 @@ export default function ShiftAddForm({
       }
     }
 
-    if (newDays.length > 0 && !hardErr) await clearCutMarks(supabase, selCast.id, newDays.map(([d]) => d).filter((d) => !notes.some((n) => n.startsWith(`${d}: `)))); // ★日の窓の便: 外した日に入れ直したら「外した」の印を消す（入らなかった日はそのまま）
+    if (putDays.length > 0 && !hardErr) await clearCutMarks(supabase, selCast.id, putDays.map(([d]) => d).filter((d) => !notes.some((n) => n.startsWith(`${d}: `)))); // ★日の窓の便: 外した日に入れ直したら「外した」の印を消す（入らなかった日はそのまま）
 
-    // ② 希望日: accept →（時刻変更ありのみ）shift_set 更新の2段（裁定112-G'）
-    for (const [d, e] of wishDays) {
+    // ② 希望日（下書きのほか＝確定）: accept → shift_set 更新の2段（裁定112-G'）
+    for (const [d, e] of asDraft ? [] : wishDays) {
       const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: e.wishId, p_accept: true });
       if (error) { notes.push(`${d}: 希望の採用に失敗（${rpcErrJa(error.message)}）`); continue; } // ★裁定345: 語＝採用
       okCount += 1;
       // ★便 M-11（Agoora 10/26）: 希望から取り込む日も「新規日の状態」に従う（時刻が変わる／状態が planned 以外のときは shift_set で時刻と状態を 1 回で）
       if (e.start !== e.wishStart || e.end !== e.wishEnd || fStatus !== "planned") {
         const { error: e2 } = await supabase.rpc("shift_set", {
-          p_id: sid, p_cast_id: selCast.id, p_date: d, p_start_hm: e.start, p_end_hm: e.end, p_status: fStatus,
+          p_id: sid, p_cast_id: selCast.id, p_date: d, p_start_hm: e.start, p_end_hm: e.end, p_status: fStatus, ...(e.override ? { p_override_reason: e.override } : {}),
         });
         if (e2) notes.push(`${d}: 時刻／状態の変更に失敗＝希望時刻（${e.wishStart}〜${fmtNext(e.wishEnd ?? "")}）・採用（管理者確認）のまま登録済みです`);
         else savedDays.push({ id: typeof sid === "string" ? sid : null, date: d, start: e.start, end: e.end });
@@ -631,7 +634,7 @@ export default function ShiftAddForm({
                       <SegSelect value={fStatus} onChange={(v) => setFStatus(v)}
                         options={(SHOW_PROPOSE || fStatus === "proposed" ? [["planned", "下書き"], ["proposed", "採用・確認待ち（キャスト確認）"], ["confirmed", "確定"]] as const : [["planned", "下書き"], ["confirmed", "確定"]] as const) as unknown as readonly (readonly [typeof fStatus, string])[]} />{/* ★裁定345: 4 段の語 */}
                       <span style={{ flex: "1 1 100%", fontSize: 14, fontWeight: 600, color: "var(--ink)", lineHeight: 1.6 }} data-add-status-note={fStatus}>
-                        {ADD_STATUS_NOTE[fStatus] ?? ""}希望日もこの状態で取り込みます。登録済みの日は、今の状態のまま時刻だけ変わります（確定の日は、本人に知らせが行きます）。{/* ★便 M-11 */}
+                        {ADD_STATUS_NOTE[fStatus] ?? ""}登録済みの日は、今の状態のまま時刻だけ変わります（確定の日は、本人に知らせが行きます）。{/* ★便 M-11 */}
                       </span>
                     </div>
                   </div>

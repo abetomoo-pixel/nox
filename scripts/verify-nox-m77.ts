@@ -22,7 +22,7 @@ const t = shiftConfirmedTargetsOf(rows);
 const sb = src("app/(manage)/shift/shift-board.tsx"), nt = src("lib/nox/people/notify.ts");
 check("m77(1-1) 宛先＝その操作で確定した行のキャストだけ（まとめて確定は確定できた塊の、まだ確定でなかった行だけ渡す）・本人の日は日付順",
   [...t.keys()].sort().join(",") === "c1,c2" && t.get("c1")!.map((d) => d.date).join(",") === "2026-11-05,2026-11-08" && t.get("c2")!.length === 1
-  && sb.includes('await notifyConfirmed(supabase, shifts.filter((x) => fixedIds.has(x.id) && x.status !== "confirmed"))'), [...t.entries()]);
+  && sb.includes("await notifyConfirmed(supabase, tg.go.slice(0, done))") /* ★上の段の便 C の張り替え（相談役 12/23 夜・見本「同じ日を 1 行に」） */, [...t.entries()]);
 const body = shiftConfirmedBody(t.get("c1")!);
 check("m77(1-2) 文面＝「シフトが 2 日分確定しました。11/5（木） 20:00〜24:00、11/8（日） 20:00〜25:00」（翌表記は他画面と同じ）",
   body === "シフトが 2 日分確定しました。11/5（木） 20:00〜24:00、11/8（日） 20:00〜25:00", body);

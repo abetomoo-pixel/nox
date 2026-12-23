@@ -4524,3 +4524,62 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 [data-roster-add] .nox-addc { font-size: 14px; min-height: 44px; }
 .nox-scal-nav button:disabled { color: var(--shift-note); opacity: .6; cursor: default; }
 @media (max-width: 767px) { .nox-scal-nav button { padding: 0 6px; font-size: 14px; } .nox-scal-nav > span { gap: 0; } .nox-scal-nav > b { font-size: 16px; } }
+
+/* ★上の段の便 C（相談役 12/23 夜・見本 NOX-希望の一覧_同じ日を1行に）: 希望の一覧＝1 日 1 行。字は 14 以上・押せる物は 44 以上。表の形は箱の幅が 880 以上の時だけ（足りない幅では名前と札が割れるため・768 はカードの形） */
+.nox-wl { container-type: inline-size; }
+.nox-wl-nums { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #333a45; border-radius: 8px; margin-bottom: 10px; }
+.nox-wl-nums div { padding: 8px 10px; font-size: 14px; color: #cfd5de; }
+.nox-wl-nums div + div { border-left: 1px solid #333a45; }
+.nox-wl-nums b { display: block; font-size: 18px; color: #fff; }
+.nox-wl button { font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.nox-wl button:disabled { opacity: .45; cursor: not-allowed; }
+.nox-wl-bulk { display: grid; gap: 8px; margin-bottom: 12px; }
+.nox-wl-bulk button { min-height: 48px; border-radius: 8px; border: 1px solid #4a90ff; background: none; color: #8fbfff; }
+.nox-wl-bulk button.fill { background: #2168d8; border-color: #2168d8; color: #fff; }
+.nox-wl-seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #333a45; border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+.nox-wl-seg button { min-height: 44px; border: 0; background: none; color: #cfd5de; }
+.nox-wl-seg button.on { background: #2168d8; color: #fff; }
+.nox-wl-none { font-size: 14px; color: #cfd5de; margin: 0; }
+.nox-wl-head { display: none; }
+.nox-wl button.nox-wl-who { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px; margin-bottom: 8px; border: 0; border-radius: 8px; background: var(--card2); color: var(--champ); text-align: left; }
+.nox-wl-who .num { font-size: 14px; font-weight: 400; color: #cfd5de; }
+.nox-wl-row { border: 1px solid #333a45; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #111317; }
+.nox-wl-row .who { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+.nox-wl-row .who b { font-size: 18px; overflow-wrap: anywhere; }
+.nox-wl-row .day { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.nox-wl-row .time { margin: 6px 0; font-size: 16px; font-weight: 700; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
+.nox-wl-row .time > span { white-space: nowrap; }
+.nox-wl-row .store { color: #8fbfff; }
+.nox-wl-row .arrow { color: #cfd5de; }
+.nox-wl-row .off { color: #ff7b7b; }
+.nox-wl-row .pill { display: inline-block; font-size: 14px; font-weight: 700; border: 1px solid; border-radius: 999px; padding: 2px 10px; }
+.nox-wl-row .pill.wait { color: #fff; border-color: #8b93a1; }
+.nox-wl-row .pill.both { color: #8fbfff; }
+.nox-wl-row .pill.draft { color: #8fbfff; border-style: dashed; }
+.nox-wl-row .note { display: block; font-size: 14px; font-weight: 700; color: #ff7b7b; margin-top: 4px; }
+.nox-wl-row .note.warn { color: var(--gold2); }
+.nox-wl-row .btns { display: grid; gap: 8px; margin-top: 10px; }
+.nox-wl-row .b3 { grid-template-columns: repeat(3, 1fr); }
+.nox-wl-row .bw { grid-template-columns: 1fr 1fr; }
+.nox-wl-row .bw button:first-child { grid-column: 1 / -1; }
+.nox-wl-row .btns button { min-height: 44px; border-radius: 8px; border: 1px solid #4a90ff; background: none; color: #8fbfff; padding: 0 8px; white-space: nowrap; }
+.nox-wl-row .btns button.main { border-width: 2px; color: #fff; }
+.nox-wl-row .btns button.red { color: #ff7b7b; border-color: #a04848; }
+@container (min-width: 640px) {
+  .nox-wl-bulk { grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 640px; margin-left: auto; margin-right: auto; }
+  .nox-wl-nums { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .nox-wl-seg { max-width: 320px; }
+}
+@container (min-width: 880px) {
+  .nox-wl-list { border: 1px solid #333a45; border-radius: 10px; overflow: hidden; }
+  .nox-wl-head, .nox-wl-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) 184px 300px; gap: 12px; align-items: center; }
+  .nox-wl-head { padding: 10px 12px; font-size: 14px; font-weight: 700; color: #cfd5de; border-bottom: 1px solid #333a45; }
+  .nox-wl button.nox-wl-who { border-radius: 0; margin: 0; }
+  .nox-wl-row { border-radius: 0; border-width: 0 0 1px; margin: 0; background: none; }
+  .nox-wl-row:last-child { border-bottom: 0; }
+  .nox-wl-row .who { display: block; }
+  .nox-wl-row .who b { font-size: 16px; display: block; }
+  .nox-wl-row .time, .nox-wl-row .btns { margin: 0; }
+  .nox-wl-row .bw { grid-template-columns: 1.6fr 1fr 1fr; }
+  .nox-wl-row .bw button:first-child { grid-column: auto; }
+}

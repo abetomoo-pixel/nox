@@ -5,6 +5,7 @@ import { chunkOf } from "@/lib/nox/shift/gap";
 import { notifyCast, notifyConfirmed } from "@/lib/nox/people/notify";
 import { notifRefOf, shiftChangedBody, shiftRemovedBody } from "@/lib/nox/people/notify-text";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
+import { ALREADY_FIXED_JA, DRAFT_EXISTS_JA, DRAFT_GONE_JA, WISH_LIST_MARKED_JA, splitConfirmOf } from "@/lib/nox/shift/wish-list";
 import { hm5, planEditStatusOf, type PlanCell, type PlanMarkKind, type PlanOrigin, type PlanShiftRow } from "@/lib/nox/shift/plan";
 
 export const PLAN_FALLBACK: readonly [string, string] = ["20:00", "26:00"];
@@ -97,4 +98,64 @@ export async function confirmShifts(sb: SupabaseClient, ids: readonly string[], 
   }
   if (!stop) for (const wid of rejectWishIds) await sb.rpc("shift_wish_decide", { p_wish_id: wid, p_accept: false }); // 外した日の出勤の希望を見送りに（失敗しても確定は済んでいる）
   return { done, stop };
+}
+
+// ── ★上の段の便 C（相談役 12/23）: 希望の一覧・調整して確定・［今日］の確定も shift_plan_confirm を通す＝確定すると、その日の審査中の出勤の希望が「採用」になる ──
+export type OpenShift = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string; status: string };
+type Ja = (msg: string | undefined) => string;
+
+/** 表の外（希望の一覧・調整の窓・［今日］）で出す断りの字＝「マスを押して［出勤にする］」の字は使わない。ほかの断りは呼び出し側の写し（ja） */
+export function confirmErrJa(msg: string | undefined, ja: Ja = planErrJa): string {
+  const m = msg ?? "";
+  if (m.includes("marked rows")) return WISH_LIST_MARKED_JA;
+  if (m.includes("bad rows") || m.includes("concurrent change")) return "他の操作と競合しました。最新状態を確認してください";
+  return ja(m);
+}
+
+/** 書く前に、その行の今の状態を読む。もう確定・もう無い時は断りの字 */
+export async function readOpenShift(sb: SupabaseClient, id: string): Promise<{ row: OpenShift } | { err: string }> {
+  const { data, error } = await sb.from("shifts").select("id, cast_id, date, start_hm, end_hm, status").eq("id", id).maybeSingle();
+  if (error) return { err: planErrJa(error.message) };
+  if (!data) return { err: DRAFT_GONE_JA };
+  const row = data as OpenShift;
+  return row.status === "confirmed" ? { err: ALREADY_FIXED_JA } : { row };
+}
+
+/** 1 行を確定＝読み直し →（span がある時）下書きのまま shift_set → shift_plan_confirm → 本人に 1 通。span＝調整して確定の時刻・"same"＝［今日］（読み直した時刻のまま）（定休日・出勤不可などの断りは shift_set が出すので省かない） */
+export async function confirmDraftOne(sb: SupabaseClient, id: string, span: { start: string; end: string } | "same" | null, ja: Ja = planErrJa): Promise<{ err: string | null; timeSaved: boolean; lineFailed: number }> {
+  const r = await readOpenShift(sb, id);
+  if ("err" in r) return { err: r.err, timeSaved: false, lineFailed: 0 };
+  const s = r.row, at = span === "same" ? null : span, start = at?.start ?? hm5(s.start_hm), end = at?.end ?? hm5(s.end_hm);
+  const moved = start !== hm5(s.start_hm) || end !== hm5(s.end_hm);
+  if (span) {
+    const { error } = await sb.rpc("shift_set", { p_id: id, p_cast_id: s.cast_id, p_date: s.date, p_start_hm: start, p_end_hm: end, p_status: "planned" });
+    if (error) return { err: confirmErrJa(error.message, ja), timeSaved: false, lineFailed: 0 };
+  }
+  const { error } = await sb.rpc("shift_plan_confirm", { p_shift_ids: [id] });
+  if (error) return { err: confirmErrJa(error.message, ja), timeSaved: moved, lineFailed: 0 };
+  const n = await notifyConfirmed(sb, [{ id, cast_id: s.cast_id, date: s.date, start_hm: start, end_hm: end }]);
+  return { err: null, timeSaved: moved, lineFailed: n.lineFailed };
+}
+
+/** まとめて確定の前の読み直し＝今の行と、相談・外したの印を読んで仕分ける（書込なし） */
+export async function readConfirmTargets(sb: SupabaseClient, ids: readonly string[]): Promise<{ go: OpenShift[]; marked: number; moved: number } | { err: string }> {
+  const rows: OpenShift[] = [], marks: { cast_id: string; date: string }[] = [];
+  for (const c of chunkOf([...ids], 62)) {
+    const { data, error } = await sb.from("shifts").select("id, cast_id, date, start_hm, end_hm, status").in("id", c);
+    if (error) return { err: planErrJa(error.message) };
+    const got = (data ?? []) as OpenShift[];
+    if (!got.length) continue;
+    rows.push(...got);
+    const { data: mk, error: e2 } = await sb.from("shift_plan_marks").select("cast_id, date").in("mark", ["ask", "excluded"]).in("cast_id", [...new Set(got.map((s) => s.cast_id))]).in("date", [...new Set(got.map((s) => s.date))]);
+    if (e2) return { err: planErrJa(e2.message) };
+    marks.push(...((mk ?? []) as { cast_id: string; date: string }[]));
+  }
+  return splitConfirmOf(ids, rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), marks);
+}
+
+/** 希望を採用する前の読み直し＝その日にもう下書きか確定が入っていれば断りの字（採用すると、店が直した下書きの時刻が希望の時刻に書き直されるため） */
+export async function wishDayTaken(sb: SupabaseClient, castId: string, date: string): Promise<string | null> {
+  const { data, error } = await sb.from("shifts").select("id").eq("cast_id", castId).eq("date", date).limit(1);
+  if (error) return planErrJa(error.message);
+  return (data ?? []).length > 0 ? DRAFT_EXISTS_JA : null;
 }

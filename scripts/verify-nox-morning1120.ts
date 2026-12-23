@@ -42,10 +42,10 @@ __set0201uForTest(false); check("o(1-4) 旗の上書き（試験用）", mig0201
 // ── ② ──
 {
   const sb = src("app/(manage)/shift/shift-board.tsx");
-  check("q(1) 人ごとの並び：休みの行は「見送り」だけ・出勤の行は今までどおり 3 つ", sb.includes('{isManagerUp && r.kind === "wish" && ((r.wish!.kind ?? "work") === "off" || r.wish!.date < bizToday) && (') /* ★下書き 12/8（食い違い 195）: 過ぎた日の希望も「見送り」だけ */ && sb.includes('<span className="nox-rowops" data-queue-off-ops="1">\n                              <button style={btnLight} onClick={() => decide(r.wish!.id, false)}>見送り</button>\n                            </span>')
-    && sb.includes('{isManagerUp && r.kind === "wish" && (r.wish!.kind ?? "work") !== "off" && r.wish!.date >= bizToday && (') /* ★下書き 12/8（食い違い 195） */);
-  check("q(2) 一括採用の数と対象・要調整から休みを外す（希望どおりの数＝ボタンの数）", sb.includes("const ids = wishes.filter((w) => !isOffWish(w) && !closedOf(w.date, w.start_hm, w.end_hm)).map((w) => w.id);")
-    && sb.includes("const adjustN = wishes.filter((w) => !isOffWish(w) && closedOf(w.date, w.start_hm, w.end_hm)).length;") && sb.includes("const isOffWish = (w: { kind?: string | null; date: string }) => (w.kind ?? \"work\") === \"off\" || w.date < bizToday;") /* ★下書き 12/8（食い違い 195）: 過ぎた日の希望も一括採用の数と対象から外す */ && sb.includes("onClick={() => void approveAllWishes(ids)}>") && sb.includes("希望どおり一括採用（{ids.length}件）"));
+  check("q(1) 人ごとの並び：休みの行は「見送り」だけ・出勤の行は今までどおり 3 つ", src("app/(manage)/shift/wish-list-view.tsx").includes(") : r.off || r.past ? (") /* ★下書き 12/8（食い違い 195）: 過ぎた日の希望も「見送り」だけ */ && src("app/(manage)/shift/wish-list-view.tsx").includes('data-queue-off-ops="1"><button type="button" onClick={() => acts.reject(r)}>見送り</button></div>') /* ★上の段の便 C の張り替え（相談役 12/23 夜・見本「同じ日を 1 行に」） */
+    && src("app/(manage)/shift/wish-list-view.tsx").includes('data-wish-ops="wish"') && src("lib/nox/shift/wish-list.ts").includes('r.kind === "wish" && !r.off && !r.past;') /* ★下書き 12/8（食い違い 195） */);
+  check("q(2) 一括採用の数と対象・要調整から休みを外す（希望どおりの数＝ボタンの数）", sb.includes("const can = rows.filter(wishAdoptableOf);") && sb.includes("const adoptIds = can.filter((r) => !closed(r)).map((r) => r.wish!.id);") /* ★上の段の便 C の張り替え（相談役 12/23 夜・見本「同じ日を 1 行に」） */
+    && sb.includes("adjust: can.length - adoptIds.length") /* ★下書き 12/8（食い違い 195）: 過ぎた日の希望も一括採用の数と対象から外す */ && sb.includes("onAdoptAll={() => void approveAllWishes(adoptIds)}") && src("app/(manage)/shift/wish-list-view.tsx").includes("希望どおり一括採用（{adoptIds.length}件）"));
 }
 
 // ── ⑤ ──

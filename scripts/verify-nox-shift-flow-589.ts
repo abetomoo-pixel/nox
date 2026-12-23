@@ -35,7 +35,7 @@ check("sf(1-1) 確定の入口の名簿＝店の画面 7（採用・一括採用
 // ★門 17（300）: 既定の返りに lineFailed（LINE の通知が送れなかった数）を足した
 check("sf(1-2) 一括（採用・まとめて確定）は確定できた分だけ人ごとに 1 通（送った人数を字に）・まとめて追加は保存できた日だけ・確定の時だけ",
   sb.includes("const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[], lineFailed: 0 };")
-  && sb.includes("const r = fixedIds.size > 0 ? await notifyConfirmed(supabase, shifts.filter((x) => fixedIds.has(x.id) && x.status !== \"confirmed\")) : { sent: 0, failed: [] as string[], lineFailed: 0 };")
+  && sb.includes("const r = done > 0 ? await notifyConfirmed(supabase, tg.go.slice(0, done)) : { sent: 0, failed: [] as string[], lineFailed: 0 };")
   && count(sb, "人に通知${r.failed.length ?") === 2
   && sa.includes('if (selCast && savedDays.length > 0 && fStatus === "confirmed") await notifyConfirmed(supabase, savedDays.map((x) => ({ id: x.id, cast_id: selCast.id, date: x.date, start_hm: x.start, end_hm: x.end })));'));
 check("sf(1-3) notifyConfirmed＝人ごとに 1 通・kind 'shift_added'・LINE の種類 shift_published・ref は最初の行（shifts:<id>）",

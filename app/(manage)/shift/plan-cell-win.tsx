@@ -14,7 +14,7 @@ import { HM_FORMAT_ERR, normalizeHHMM } from "@/lib/nox/time/hhmm";
 import { fixedRemoveBlockOf, planConfirmIdsOf, planDayLabelOf, planTimeOf, type PlanCell } from "@/lib/nox/shift/plan";
 import { planSameWeekChangedOf } from "@/lib/nox/shift/plan-v6";
 import { CELL_CUT_NOTE, CELL_FIXED_NOTE, CELL_FIXED_NOTE_NO_REMOVE, CELL_REST_NOTE, cellTagOf, nextDayNoteOf, spanErrOf } from "@/lib/nox/shift/plan-day";
-import { CUT_MARK_LOST, PLAN_FALLBACK, cutDraft, cutFixed, planErrJa, putDraft, saveSpan, setAskIn } from "./plan-ops";
+import { CUT_MARK_LOST, PLAN_FALLBACK, cutDraft, cutFixed, planErrJa, putDraft, readOpenShift, saveSpan, setAskIn } from "./plan-ops";
 
 export const CELL_TAG: Readonly<Record<"d" | "k" | "x" | "w", CSSProperties>> = {
   d: { color: "var(--primary)", border: "1px solid var(--primary)", background: "var(--primary-soft)" },
@@ -119,6 +119,8 @@ export default function PlanCellWin({ cell, name, cutoff, wishAsked, addSpan, sa
     const id = cell.shiftId;
     void run(async () => {
       const sb = createClient();
+      const now = await readOpenShift(sb, id); // ★上の段の便 C: 書く前に今の状態を読み直す（ほかの人が先に確定した行を、下書きに戻さない）
+      if ("err" in now) return { text: `確定できませんでした：${now.err}`, warn: true };
       const e = await saveSpan(sb, cell, s.st, s.en);
       if (e) return { err: `確定できませんでした：${e}` };
       const { error } = await sb.rpc("shift_plan_confirm", { p_shift_ids: [id] });

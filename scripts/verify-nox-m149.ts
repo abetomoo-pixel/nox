@@ -36,7 +36,7 @@ check("m149(3-1) 実装に無い「自動配置」の説明を画面に出さな
 check("m149(4-1) 確定の注（UNPUBLISHED_NOTE・confirmNoteOf）は無い・確定の段の説明は「確定した時に本人に知らせが届き、マイページに出る」", !("UNPUBLISHED_NOTE" in FLOW) && !("confirmNoteOf" in FLOW) && FLOW_NOTE.fixed.includes("確定した時に本人に知らせが届き"));
 check("m149(4-2) 確定する 5 か所（希望の採用・一括採用・調整して確定・希望を調整して確定・まとめて確定）の字に「本人に通知」／「N 人に通知」・confirmNoteOf の呼び出しは 0",
   (SB.match(/confirmNoteOf\(/g) ?? []).length === 0 && SB.includes('"希望どおり採用し確定しました（本人に通知）"') && SB.includes("件を希望どおり採用し確定しました（${r.sent} 人に通知")
-  && SB.includes('"調整して確定しました（本人に通知）" : next === "sendback"') && SB.includes(': sendBack ? "調整してキャストへ送り返しました（確認待ち）" : "調整して確定しました（本人に通知）");') && SB.includes("const sentText = `（${r.sent} 人に通知"));
+  && SB.includes('（時刻は直しました）" : ""}` : "調整して確定しました（本人に通知）");') /* ★上の段の便 C の張り替え（相談役 12/23 夜・見本「同じ日を 1 行に」） */ && SB.includes(': sendBack ? "調整してキャストへ送り返しました（確認待ち）" : "調整して確定しました（本人に通知）");') && SB.includes("const sentText = `（${r.sent} 人に通知"));
 
 if (fails.length) { console.error(`✗ verify:nox-m149 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-m149 OK (${pass} checks)`);
