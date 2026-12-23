@@ -220,7 +220,8 @@ const LATIN = /[A-Za-z]/;
   { const old = src("docs/legal/privacy_v0.5.md").replace(/\r/g, "").split("\n"), L = new Set(md.replace(/\r/g, "").split("\n")); const gone = old.filter((l) => !L.has(l));
     check("b6(c7-5b) ★12/23 ポリシー 0.6：0.5 から消えた行は 3 つだけ（Resend の段・番号を下げた見出し 2 つ）・条の番号は 1〜14 が 1 つずつ・始める前の断りが 2 か所・下書きの印〔〕が残らない",
       PRIVACY_VERSION === "0.6" && PRIVACY_SOURCE === "docs/legal/privacy_v0.6.md" && gone.length === 3 && gone[0].startsWith("決済と請求に必要な情報") && gone[1] === "## 第 12 条　改定" && gone[2] === "## 第 13 条　お問い合わせ" && (md.match(/^## 第 (\d+) 条/gm) ?? []).map((x) => Number(/\d+/.exec(x)![0])).join() === Array.from({ length: 14 }, (_, i) => i + 1).join()
-      && md.includes("この段は、紹介コードでの申し込みを始めたときから適用します。") && md.includes("この機能は準備中です。提供を始めたときから、この条を適用します。") && !/[〔〕]/.test(md), JSON.stringify(gone)); }
+      && md.includes("この段は、紹介コードでの申し込みを始めたときから適用します。") && md.includes("この機能は準備中です。提供を始めたときから、この条を適用します。") && !/[〔〕]/.test(md)
+      /* ★12/23 夜: 送らない質問の段（言い切らない形）・制定日を残して改定日を足す */ && md.includes("ただし、書き方によっては見つけられないことがあります。") && md.trimEnd().endsWith("制定日：{{公開日}}\n\n改定日：2026 年 12 月 24 日"), JSON.stringify(gone)); }
   check("b6(c7-6) 0201g の文言（本人の設定 weak／taken／too_many・端末の device_locked・管理側の pin weak／pin taken）",
     pinSelfErrJa("too_many") === "PIN の変更は 1 日 5 回までです。店長に設定を頼んでください。" && pinSelfErrJa("weak") === "推測されやすい番号は使えません" && pinSelfErrJa("taken") === "この PIN は使えません。別の番号にしてください"
     && unlockNextOf({ ok: false, reason: "device_locked" }).message === "この端末はしばらく使えません（PIN の失敗が続きました）" && rpcErrJa("pin weak") === "推測されやすい番号は使えません" && rpcErrJa("pin taken") === "この PIN は使えません。別の番号にしてください");

@@ -11,7 +11,7 @@ export const TERMS_VERSION = "1.1";
 /** ★353 版 2（相談役 12/9 午前・Agoora の決め）: 効力発生日＝公開した日（"YYYY-MM-DD"）。日付を入れるのはこの 1 行だけ。
  *  空（公開の日が未定）の間は札を入れない＝下の TERMS_VERSION_LABEL は今の字のまま。入れると /terms の札が「1.0（効力発生日：YYYY 年 M 月 D 日）」になる。
  *  日付を入れても公開にはならない（公開の段取りは前の決めのまま＝全文に Agoora の「よい」→ 公開 → 弁護士の確認）。 */
-export const TERMS_EFFECTIVE_DATE: string = ""; // ★1.1 の日付は、本番に出す日を push の前に入れる（1.0 は 2026-12-09 だった）
+export const TERMS_EFFECTIVE_DATE: string = "2026-12-24"; // ★1.1（相談役 12/23 夜・Agoora の「よい」は 12/24 朝）。1.0 は 2026-12-09 だった
 /** 日付が空の間の札（今の字のまま） */
 export const TERMS_VERSION_LABEL_UNDATED = "v0.9（雛形・弁護士確認前）";
 /** "YYYY-MM-DD" → "YYYY 年 M 月 D 日"（月と日の頭の 0 は外す）。空・形が違う・無い日（2 月 30 日など）は null */
