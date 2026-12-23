@@ -23,8 +23,8 @@ const sw = shiftWindowRowsOf(rows);
 check("(1) シフトの時間のある曜日は open／close をシフトの時間に（印 by_shift）・無い曜日と定休日はそのまま", sw[0].open_hm === "16:00" && sw[0].close_hm === "26:00" && sw[0].by_shift === true && sw[1] === rows[1] && sw[2] === rows[2], sw);
 // 2026-12-11＝金曜・2026-12-12＝土曜
 check("(1) 金曜 16:00〜20:00 のシフト＝シフトの時間の中（営業時間では外）", shiftHoursStatus("2026-12-11", "16:00", "20:00", sw).status === "inside" && shiftHoursStatus("2026-12-11", "16:00", "20:00", rows).status === "outside");
-check("(1) 金曜 15:00 からは外・字は「シフトの時間の外です（シフトの時間 16:00-翌02:00）」", shiftHoursStatus("2026-12-11", "15:00", "20:00", sw).status === "outside" && hoursOutsideTextOf(sw[0]) === "シフトの時間の外です（シフトの時間 16:00-翌02:00）");
-check("(1) シフトの時間の無い土曜は今の字「営業時間外です（営業 20:00-翌01:00）」", hoursOutsideTextOf(sw[1]) === "営業時間外です（営業 20:00-翌01:00）");
+check("(1) 金曜 15:00 からは外・字は「シフトの時間の外です（シフトの時間 16:00-26:00）」", shiftHoursStatus("2026-12-11", "15:00", "20:00", sw).status === "outside" && hoursOutsideTextOf(sw[0]) === "シフトの時間の外です（シフトの時間 16:00-26:00）");
+check("(1) シフトの時間の無い土曜は今の字「営業時間外です（営業 20:00-25:00）」", hoursOutsideTextOf(sw[1]) === "営業時間外です（営業 20:00-25:00）");
 check("(1) 定休日はシフトの時間があっても定休日（closed）", shiftHoursStatus("2026-12-07", "17:00", "20:00", sw).status === "closed");
 check("(1) 欄の止め：両方空は通る・片方だけ・逆・形の誤り", shiftHoursErrOf("", "") === null && shiftHoursErrOf("16:00", "26:00") === null && !!shiftHoursErrOf("16:00", "") && !!shiftHoursErrOf("20:00", "19:00") && !!shiftHoursErrOf("24:00", "26:00") && !!shiftHoursErrOf("16:00", "48:00"));
 check("(1) 断りの字（closed day／no hours／bad hours／forbidden）・ほかは null", shiftHoursRpcErrJa("closed day")!.includes("定休日") && shiftHoursRpcErrJa("no hours")!.includes("営業時間を保存") && shiftHoursRpcErrJa("bad hours")!.includes("時刻") && shiftHoursRpcErrJa("forbidden")!.includes("権限") && shiftHoursRpcErrJa("billing locked") === null);
