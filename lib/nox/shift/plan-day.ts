@@ -14,8 +14,15 @@ export function planDayOpenWishesOf(cells: readonly PlanCell[], wishes: readonly
   const free = new Set(cells.filter((c) => c.date === date && (c.state === "empty" || c.state === "excluded")).map((c) => c.castId));
   return new Set(wishes.filter((w) => w.date === date && free.has(w.cast_id) && w.status === "pending" && (w.kind ?? "work") !== "off").map((w) => w.cast_id)).size;
 }
-export function planDayConfirmOf(cells: readonly PlanCell[], wishes: readonly PlanWishRow[], date: string, closed: boolean): PlanDayConfirm {
+/** past＝過ぎた日（決め 1・Agoora 12/23 15:45）: 残った下書き・相談・確認待ちは見るだけ＝確定に数えない。未決定の希望は出す（押すと希望の一覧）・下書きが残る日は「✓ 確定済み」にしない */
+export function planDayConfirmOf(cells: readonly PlanCell[], wishes: readonly PlanWishRow[], date: string, closed: boolean, past = false): PlanDayConfirm {
   if (closed) return { kind: "none" };
+  if (past) {
+    const pw = planDayOpenWishesOf(cells, wishes, date);
+    if (pw > 0) return { kind: "wish", n: pw };
+    const live = cells.filter((c) => c.date === date && (c.state === "draft" || c.state === "ask" || c.state === "proposed" || c.state === "fixed"));
+    return live.length > 0 && live.every((c) => c.state === "fixed") ? { kind: "done" } : { kind: "none" };
+  }
   const day = cells.filter((c) => c.date === date);
   const n = planConfirmIdsOf(day).length;
   if (n > 0) return { kind: "confirm", n };
@@ -37,6 +44,8 @@ export const PLAN_PICK_GUIDE = "日付にチェックすると、その日の下
 export function planConfirmIdsForDaysOf(cells: readonly PlanCell[], days: ReadonlySet<string>): string[] {
   return planConfirmIdsOf(cells.filter((c) => days.has(c.date)).sort((a, b) => a.date.localeCompare(b.date)));
 }
+/** ★上の段の便（決め 1・Agoora 12/23 15:45）: まとめ確定の範囲＝今日（営業日）から先の日だけ */
+export const planFromTodayOf = (days: readonly string[], bizToday: string): string[] => days.filter((d) => d >= bizToday);
 /** 確定で知らせが届く人の数（1 回の確定で 1 人 1 通） */
 export const planNotifyCountOf = (ids: readonly string[], shifts: readonly PlanShiftRow[]): number => { const s = new Set(ids); return new Set(shifts.filter((x) => s.has(x.id)).map((x) => x.cast_id)).size; };
 export const planNotifyTextOf = (n: number): string => `確定すると、${n} 人に知らせます。`;

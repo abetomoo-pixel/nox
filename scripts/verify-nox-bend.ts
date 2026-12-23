@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { siteHrefOf, siteOriginOf, liffBindUrlOf } from "../lib/nox/line/liff-endpoint";
-import { makeStepsOf, shiftViewsOf, VIEW_TABS } from "../lib/nox/shift/tabs";
+import { makeStepsOf, SHIFT_VIEWS, VIEW_TABS } from "../lib/nox/shift/tabs";
 import { AUTO_PENALTY_NAME, autoPenaltyArgsOf, autoPenaltyReasonOf, presetsWithAmountsOf, DEFAULT_SETTLEMENT_PRESETS } from "../lib/nox/payroll/settlement";
 import { LINE_QUOTA_KINDS_NOTE, lineQuotaViewOf } from "../lib/nox/line/push-forecast";
 import { dayDedPickLabelOf, dayDedPickRowsOf, DAY_DED_PICK_HEAD } from "../lib/nox/payroll/day-ded-pick";
@@ -38,9 +38,9 @@ const sb = src("app/(manage)/shift/shift-board.tsx");
 check("bend(2-1) 月カレンダーのセル＝期間なしの日も割当モーダル（①への分岐なし）", sb.includes('onClick={() => { setSelDate(ymd); setDayModal("calendar"); }} /* ★便 D M-95') && !sb.includes("if (periodNoneOf(ymd) && isManagerUp) { openNewPeriodAt(ymd); return; }"));
 // (3) M-96
 // ★裁定589（12/8 R2-V の張り替え）: ① 期間を作る と ④ 公開シフト を外した＝店が決める店は シフト配置 の 1 段（手順の列を出さない）・それ以外は 2 段（提出一覧→シフト配置）
-check("bend(3-1) makeStepsOf＝店が決める店は シフト作成 の 1 つ・それ以外は 提出一覧／シフト作成 の 2 つ（★シフトの便 3: 古い呼び先のための形だけ）・店が決める店のタブは提出一覧を出さない", makeStepsOf(true).map(([k]) => k).join("/") === "queue" && makeStepsOf(false).map(([k]) => k).join("/") === "submit/queue" && VIEW_TABS.make.length === 1 && shiftViewsOf(true).every(([v]) => v !== "submit") && shiftViewsOf(false).some(([v]) => v === "submit"));
-check("bend(3-2) shift-board＝stores.settings_json.shift_request_mode==='store' を読む・店が決める店で 提出一覧 に居たら シフト配置 へ・手順の列は 2 段の店だけ（data-shift-steps＝段の数）／マスタ › 店舗設定の 3 択目「店が決める」",
-  sb.includes('setStoreDecides(sj.shift_request_mode === "store")') && sb.includes('if (storeDecides && tab === "submit") setTab("queue");') && sb.includes("shiftViewsOf(storeDecides).map(") && !sb.includes("data-shift-steps=") /* ★シフトの便 3: 手順の列を外し、店が決める店はタブから提出一覧を外す */
+check("bend(3-1) makeStepsOf＝店が決める店は シフト作成 の 1 つ・それ以外は 提出一覧／シフト作成 の 2 つ（★シフトの便 3: 古い呼び先のための形だけ）・タブはどの店も 3 つ（★上の段の便（相談役 12/23））", makeStepsOf(true).map(([k]) => k).join("/") === "queue" && makeStepsOf(false).map(([k]) => k).join("/") === "submit/queue" && VIEW_TABS.make.length === 1 && SHIFT_VIEWS.map(([v]) => v).join("/") === "today/make/fixed");
+check("bend(3-2) shift-board＝stores.settings_json.shift_request_mode==='store' を読む・店が決める店で 希望の一覧 に居たら シフト作成 へ・手順の列は 2 段の店だけ（data-shift-steps＝段の数）／マスタ › 店舗設定の 3 択目「店が決める」",
+  sb.includes('setStoreDecides(sj.shift_request_mode === "store")') && sb.includes('if (storeDecides && tab === "submit") setTab("queue");') && sb.includes("SHIFT_VIEWS.map(") && !sb.includes("data-shift-steps=") /* ★シフトの便 3: 手順の列を外した・★上の段の便: タブはどの店も 3 つ */
   && src("app/(manage)/master/mine-settings-panel.tsx").includes('(["shift", "off_only", "store"] as const).map((v) => [v, SHIFT_REQUEST_MODE_LABEL[v]] as const)'));
 // (4) M-98
 const rb = src("app/(manage)/report/report-board.tsx");

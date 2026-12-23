@@ -8,31 +8,28 @@ export type ShiftTab = "today" | "queue" | "calendar" | "roster" | "submit";
 // ★シフトの便 3（相談役 12/21 夜の 3・紙 A-3）: タブを 1 列［今日｜提出一覧｜シフト作成｜確定シフト］に。金の「① 提出一覧／② シフト配置」の段は外した。
 //   提出一覧＝内部キー submit（承認待ちの一覧もここ）・シフト作成＝queue（旧 calendar も）。店が決める店（storeDecides）は提出一覧のタブを出さない＝3 タブ。
 //   古いリンク（?tab=make&step=1・?at=wait → 提出一覧／?tab=make&step=2・?at=short・?step=mark → シフト作成）は tabFromSearch で読み替える。
-export type ShiftView = "today" | "submit" | "make" | "fixed";
+// ★上の段の便（相談役 12/23 午後・見本 NOX-calendar）: タブは 3 つ［今日｜シフト作成｜確定シフト］。「提出一覧」のタブは無くし、
+//   内部キー submit は「シフト作成」の中の画面「希望の一覧」（［希望の一覧を見る（N件）］から移り「← 戻る」で帰る）。URL の ?tab=submit と古いリンクは切らない。
+export type ShiftView = "today" | "make" | "fixed";
+/** 内部キー submit の画面の名 */
+export const WISH_LIST_TITLE = "希望の一覧";
 
-/** 4 タブ（表示順） */
+/** 3 タブ（表示順） */
 export const SHIFT_VIEWS: ReadonlyArray<readonly [ShiftView, string]> = [
   ["today", "今日"],
-  ["submit", "提出一覧"],
   ["make", "シフト作成"],
   ["fixed", "確定シフト"],
 ] as const;
-/** ★シフトの便 3: 店が決める店は提出一覧を出さない（今日｜シフト作成｜確定シフト） */
-export function shiftViewsOf(storeDecides: boolean): ReadonlyArray<readonly [ShiftView, string]> {
-  return storeDecides ? SHIFT_VIEWS.filter(([v]) => v !== "submit") : SHIFT_VIEWS;
-}
-
-/** 各タブの中のキー（どれも 1 つ＝手順の段は無い） */
+/** 各タブを押した時のキー（どれも 1 つ・希望の一覧（submit）はタブからは開かない） */
 export const VIEW_TABS: Record<ShiftView, ReadonlyArray<readonly [ShiftTab, string]>> = {
   today: [["today", "今日"]],
-  submit: [["submit", "提出一覧"]],
   make: [["queue", "シフト作成"]],
   fixed: [["roster", "確定シフト"]],
 };
 
 /** ★便 D M-96（2026-11-05）: 店設定 shift_request_mode='store' の店＝提出一覧を出さない。★シフトの便 3: 手順の段は無くなった（古い呼び先のために形だけ残す＝提出一覧とシフト作成の 2 つ） */
 export function makeStepsOf(storeDecides: boolean): ReadonlyArray<readonly [ShiftTab, string]> {
-  const steps: ReadonlyArray<readonly [ShiftTab, string]> = [["submit", "提出一覧"], ["queue", "シフト作成"]];
+  const steps: ReadonlyArray<readonly [ShiftTab, string]> = [["submit", WISH_LIST_TITLE], ["queue", "シフト作成"]];
   return storeDecides ? steps.filter(([k]) => k === "queue") : steps;
 }
 
@@ -43,8 +40,7 @@ export const LEGACY_SHIFT_TABS: ReadonlyArray<ShiftTab> = ["today", "queue", "ca
 export function viewOfTab(tab: ShiftTab): ShiftView {
   if (tab === "today") return "today";
   if (tab === "roster") return "fixed";
-  if (tab === "submit") return "submit"; // ★シフトの便 3: 提出一覧は自分のタブ
-  return "make";
+  return "make"; // 希望の一覧（submit）もシフト作成の中
 }
 
 /** 3 タブを押したときのキー＝現在のキーがそのタブの中なら据え置き・外なら先頭（シフト作成→提出一覧／確定シフト→roster） */
@@ -77,8 +73,7 @@ export function tabFromSearch(search: string): ShiftTab {
 /** 内部キー → URL のクエリ（他のクエリは保持・ym 等）。古い period は消す（期間が無い） */
 export function searchOfTab(search: string, tab: ShiftTab): string {
   const sp = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const view = viewOfTab(tab);
-  sp.set("tab", view);
+  sp.set("tab", tab === "submit" ? "submit" : viewOfTab(tab)); // 希望の一覧は自分の道（読み直し・ブラウザの「戻る」で同じ画面）
   sp.delete("step"); // ★シフトの便 3: 手順の段が無い＝step は書かない（古いリンクは読み替えるだけ）
   sp.delete("period");
   const s = sp.toString();

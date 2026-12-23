@@ -179,8 +179,8 @@ console.log("s4(DB) transport.mode／set_store_okuri_mode の 4 値／RPC の 'o
     && effectiveStageOf({ status: "published", wish_deadline: "2026-10-01" }, "2026-10-22") === "published" && effectiveStageOf({ status: "zzz", wish_deadline: null }, "2026-10-22") === "draft");
   // ★裁定589・590 Q8／Q9（12/8 R2-V の張り替え・1 対 1）: ① 期間を作る と ④ 公開シフト を外した＝手順は 2 段（① 提出一覧 ② シフト配置）・URL の period は消す・
   //   提出一覧は表示の月（期間の切替・締切まで・今すぐ締め切る は無い）・配置の頭は「これから 14 日の不足日」（④ へ・期間の切替は無い）・確定シフトは月のカレンダー（期間を選ばない）
-  check("shb(3) 上段 4 タブ＝今日／提出一覧／シフト作成／確定シフト（★シフトの便 3 の張り替え・手順の段は無い）・古い URL ?tab=make&step=2 は読み替え（古い period は消す・step は書かない）",
-    SHIFT_VIEWS.map(([, l]) => l).join("/") === "今日/提出一覧/シフト作成/確定シフト" && VIEW_TABS.make.map(([, l]) => l).join("/") === "シフト作成"
+  check("shb(3) 上段 3 タブ＝今日／シフト作成／確定シフト（★上の段の便（相談役 12/23））（★シフトの便 3 の張り替え・手順の段は無い）・古い URL ?tab=make&step=2 は読み替え（古い period は消す・step は書かない）",
+    SHIFT_VIEWS.map(([, l]) => l).join("/") === "今日/シフト作成/確定シフト" && VIEW_TABS.make.map(([, l]) => l).join("/") === "シフト作成"
     && tabFromSearch("?tab=make&step=2&period=p") === "queue" && searchOfTab("?period=p", "queue") === "?tab=make" && stepOfTab("submit") === 1 && stepOfTab("queue") === 2);
   const sb = src("app/(manage)/shift/shift-board.tsx"), css = src("app/globals.css");
   check("shb(4) shift-board＝手順の ol は無い（★シフトの便 3）・提出一覧（表示の月・提出済み／未提出／未処理の希望・未提出の名前・提出済みの表）・期間の切替と「今すぐ締め切って ③ シフト配置へ」は無い",

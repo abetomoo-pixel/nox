@@ -2753,8 +2753,9 @@ body {
 .nox-pmc.tone-short .nox-pmc-st { background: #7a2b30; color: #ffe1e3; }
 .nox-pmc.tone-undecided { background: #1b1f27; }
 .nox-pmc.tone-undecided .nox-pmc-st { color: #ff9297; box-shadow: inset 0 0 0 1px #ff9297; }
-.nox-pmc.past { background: #1c1d20; border-color: #2a2e36; color: #b9c3d0; }
-.nox-pmc.past .nox-pmc-st { background: #33363c; color: #d5dae2; }
+.nox-pmc.past { background: var(--shift-past-bg); border-color: #2a2e36; color: var(--shift-past); } /* ★上の段の便（相談役 12/23 午後の決め 1）: 表の過ぎた日と同じ灰（色だけ） */
+.nox-pmc.past .nox-pmc-d { color: var(--shift-past); }
+.nox-pmc.past .nox-pmc-st { background: #33363c; color: var(--shift-past); }
 .nox-pmc.closed { background: repeating-linear-gradient(135deg, #1a1c20 0 5px, #24272d 5px 10px); }
 .nox-pmc.closed .nox-pmc-st { color: #b9c3d0; padding: 0; }
 .nox-pmc.today { outline: 2px solid #4c93ff; outline-offset: -1px; }
@@ -2764,7 +2765,7 @@ body {
   @container pmcgrid (max-width: 839px) {
     .nox-pmc .nox-pmc-hd { display: contents; }
     .nox-pmc .nox-pmc-d { order: 0; } .nox-pmc .nox-pmc-n { order: 1; } .nox-pmc .nox-pmc-st { order: 2; align-self: flex-start; padding: 0; background: transparent !important; box-shadow: none !important; } .nox-pmc .nox-pmc-p { order: 3; } .nox-pmc .nox-pmc-y { order: 4; }
-    .nox-pmc.tone-draft .nox-pmc-st { color: #8fbcff; } .nox-pmc.tone-fixed .nox-pmc-st { color: #5fd896; } .nox-pmc.tone-short .nox-pmc-st { color: #ff9297; } .nox-pmc.past .nox-pmc-st { color: #b9c3d0; }
+    .nox-pmc.tone-draft .nox-pmc-st { color: #8fbcff; } .nox-pmc.tone-fixed .nox-pmc-st { color: #5fd896; } .nox-pmc.tone-short .nox-pmc-st { color: #ff9297; } .nox-pmc.past .nox-pmc-st { color: var(--shift-past); }
   }
   @container pmcgrid (max-width: 1063px) {
     .nox-pmc.today.tone-draft .nox-pmc-hd { display: contents; }
@@ -2784,7 +2785,7 @@ body {
 .nox-pmc-legend .sw-fixed { background: #143322; border-color: #1f6a3f; }
 .nox-pmc-legend .sw-short { background: #3a171a; border-color: #7a2b30; }
 .nox-pmc-legend .sw-undecided { background: #1b1f27; }
-.nox-pmc-legend .sw-past { background: #33363c; }
+.nox-pmc-legend .sw-past { background: var(--shift-past-bg); }
 .nox-pmc-legend .sw-closed { background: repeating-linear-gradient(135deg, #1a1c20 0 3px, #3a3f49 3px 6px); }
 .nox-pmc-legend .sw-today { border: 2px solid #4c93ff; }
 @media (max-width: 767px) {
@@ -2796,7 +2797,7 @@ body {
   .nox-pmc-n { font-size: 16px; line-height: 1.15; }
   .nox-pmc .nox-pmc-st { order: 3; background: transparent !important; box-shadow: none !important; padding: 0; line-height: 1.15; }
   .nox-pmc-st .w { display: none; } .nox-pmc-st .nw { display: inline; }
-  .nox-pmc.tone-draft .nox-pmc-st { color: #8fbcff; } .nox-pmc.tone-fixed .nox-pmc-st { color: #5fd896; } .nox-pmc.tone-short .nox-pmc-st { color: #ff9297; } .nox-pmc.past .nox-pmc-st { color: #b9c3d0; }
+  .nox-pmc.tone-draft .nox-pmc-st { color: #8fbcff; } .nox-pmc.tone-fixed .nox-pmc-st { color: #5fd896; } .nox-pmc.tone-short .nox-pmc-st { color: #ff9297; } .nox-pmc.past .nox-pmc-st { color: var(--shift-past); }
 }
 /* ★便 4 の 3-6: シフトの表の線と地（シフト作成と確定シフトで同じ） */
 :root { --shift-line: #4a505c; --shift-line2: #6b7380; --shift-head: #262a33; --shift-name: #1e2128; --shift-note: #b9c3d0; --shift-bad: #ff8087; --shift-done-bg: #1b1e24; --shift-done-line: #30343c; }
@@ -4499,3 +4500,27 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-rp .rp-rank { grid-template-columns: 16px minmax(0, 1fr) 72px 88px; gap: 8px; }
 @media (max-width: 767px) { .nox-rp .rp-rank { grid-template-columns: 16px minmax(0, 1fr) 40px 88px; } }
 @media (min-width: 768px) and (max-width: 1023px) { .nox-rp .rp-hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 1fr); } .nox-rp .rp-hero > div { padding: 0 14px; } }
+
+/* ═══ 上の段の便（相談役 12/23 午後・見本 NOX-calendar）: シフトだけの形＝下線のタブ・題の横の「キャスト ▾」・シフト作成の月と週の行。ほかの画面の .nox-subnav と MonthNav は変えない ═══ */
+@media screen {
+  .nox-shift-row2 .nox-subnav.nox-shift-utabs { gap: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; background: transparent; }
+  .nox-subnav.nox-shift-utabs button { height: auto; min-height: 44px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--ink); font-size: 16px; font-weight: 700; }
+  .nox-subnav.nox-shift-utabs button.on { background: transparent; border-color: var(--primary); color: var(--primary-hover); font-weight: 800; }
+  .nox-pagehead-titlerow > h1 + .nox-target-pick { margin-left: 4px; }
+}
+@media screen and (max-width: 600px) {
+  .nox-pagehead-titlerow:has(> .nox-target-pick) { flex-wrap: wrap; }
+  .nox-pagehead-titlerow > .nox-target-pick { order: 3; flex: 1 1 100%; margin-left: 0 !important; }
+  .nox-pagehead-titlerow > .nox-target-pick select { width: 100%; text-align: left; }
+}
+/* 過ぎた日（見本 NOX-過ぎた日の見せ方 の案 A）: 地を暗い灰・字と札を灰に。斜線は休業だけ */
+:root { --shift-past-bg: #15171b; --shift-past: #a7afbb; --shift-past-none: #6d7480; }
+.nox-scal-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; min-height: 48px; }
+.nox-scal-nav > b { font-size: 18px; font-weight: 800; color: var(--ink); text-align: center; white-space: nowrap; }
+.nox-scal-nav button { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--primary-hover); font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.nox-scal-nav > button { justify-self: start; }
+.nox-scal-nav > span { justify-self: end; display: inline-flex; gap: 8px; }
+/* 確定シフトの日の窓の［＋ キャストを追加］（相談役 12/23: 字 14・高さ 44・ほかの所の同じボタンは変えない） */
+[data-roster-add] .nox-addc { font-size: 14px; min-height: 44px; }
+.nox-scal-nav button:disabled { color: var(--shift-note); opacity: .6; cursor: default; }
+@media (max-width: 767px) { .nox-scal-nav button { padding: 0 6px; font-size: 14px; } .nox-scal-nav > span { gap: 0; } .nox-scal-nav > b { font-size: 16px; } }

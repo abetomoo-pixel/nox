@@ -18,7 +18,7 @@ import HelpScreenBtn from "@/components/nox/help/help-screen-btn";
 //   押すとその画面の上に窓。段 1 は helpBtn を渡した画面（シフト）だけ。見出しの下の説明の字（desc）は、段 1 ではシフトだけ消した。
 
 export default function PageHead({
-  title, desc, right, helpBtn = false,
+  title, desc, right, helpBtn = false, beside,
 }: {
   /** ★ヘルプの窓 段 1: 画面ごとのヘルプの入口（窓）を見出しの横に置く（既定 false＝段 1 はシフトの画面だけ true） */
   helpBtn?: boolean;
@@ -26,6 +26,8 @@ export default function PageHead({
   /** 説明文1行。モック逐語。 */
   desc?: string;
   right?: ReactNode;
+  /** ★上の段の便（相談役 12/23 午後）: 題のすぐ右に置く物（シフトの「キャスト ▾」。600 以下は題の下の行に幅いっぱい） */
+  beside?: ReactNode;
 }) {
   // ★見やすさ 2 の O（相談役 12/18 13:32 の案ア）: 「店舗設定 › シフトと打刻」のような道の字の頭は、題の上の小さい行（14px 以上）へ出し、題は最後の名前だけ
   const cut = title.lastIndexOf(" › "); const crumb = cut > 0 ? title.slice(0, cut) : ""; const h1 = cut > 0 ? title.slice(cut + 3) : title;
@@ -34,7 +36,7 @@ export default function PageHead({
       <div>
         {/* ★言葉の便の直し 3（相談役 12/22 夜の 4）: 英字の見出しは外した（裁定382 で見えなくしていた物も口ごと消した） */}
         {crumb && <div className="nox-pagehead-crumb" data-head-crumb="1">{crumb} ›</div>}
-        <div className="nox-pagehead-titlerow" data-title-long={[...h1].length > 5 ? "1" : "0"}><h1>{h1}</h1>{helpBtn && <HelpScreenBtn />}</div>
+        <div className="nox-pagehead-titlerow" data-title-long={[...h1].length > 5 ? "1" : "0"}><h1>{h1}</h1>{beside}{helpBtn && <HelpScreenBtn />}</div>
         {desc && <p>{desc}</p>}
       </div>
       {right}

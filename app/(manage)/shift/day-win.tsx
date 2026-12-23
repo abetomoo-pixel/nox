@@ -64,11 +64,12 @@ export default function DayWin({ storeId, date, bizToday, cutoff, casts, photoUr
   const picks: DayPick[] = useMemo(() => (ctx && data ? dayPicksOf(cells, date, nameOf, ctx) : []), [ctx, data, cells]); // eslint-disable-line react-hooks/exhaustive-deps
   const hours = ctx ? ctx.hoursOf(date) ?? PLAN_FALLBACK : PLAN_FALLBACK;
   const labor = useMemo(() => (canSeeLabor && data && !closedWord && data.shifts.length ? forecastDay(data.shifts.map((s) => ({ castId: s.cast_id, startHm: hm5(s.start_hm), endHm: hm5(s.end_hm) })), comps) : null), [canSeeLabor, data, comps, closedWord]); // 式は今の forecastDay のまま
-  const v = data ? planDayConfirmOf(cells, data.wishes, date, !!closedWord) : { kind: "none" as const };
+  const v = data ? planDayConfirmOf(cells, data.wishes, date, !!closedWord, date < bizToday) : { kind: "none" as const };
   const confN = planConfirmIdsForDaysOf(cells, new Set([date])).length;
 
   const after = async (text: string | null, warn: boolean) => { await reload(); await onChanged(); setMsg(text ? { kind: warn ? "warn" : "success", text } : null); };
-  const editable = (r: DayRow) => canEdit && !closedWord && (r.state !== "fixed" || placeFixedEditableOf(r.date, bizToday));
+  const past = date < bizToday; // ★上の段の便（B・相談役 12/23 午後）: 過ぎた日は見るだけ＝追加・編集・戻す・この日を確定を出さない（決め 1・Agoora 12/23 15:45）
+  const editable = (r: DayRow) => !past && canEdit && !closedWord && (r.state !== "fixed" || placeFixedEditableOf(r.date, bizToday));
   const label = planDayLabelOf(date);
 
   return (
@@ -95,10 +96,11 @@ export default function DayWin({ storeId, date, bizToday, cutoff, casts, photoUr
           ) : (
             <div style={{ position: "sticky", top: 0, zIndex: 2, background: "var(--card)", padding: "12px 18px", borderBottom: "1px solid var(--line2)" }} data-day-win-top="1">
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><b className="num" style={{ fontSize: 18 }} data-day-win-have={n.have}>{dayHeadTextOf(count.have, count.need)}</b><FitTag have={count.have} need={count.need} /></span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><b className="num" style={{ fontSize: 18 }} data-day-win-have={n.have}>{dayHeadTextOf(count.have, count.need)}</b>{!(past && count.have < (count.need ?? 0)) && <FitTag have={count.have} need={count.need} />}</span>
                 <span className="num" style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }} data-day-win-counts="1">確定 {n.fixed}・下書き {n.draft}</span>
               </div>
-              {canEdit && <button type="button" disabled={!data || loading || picks.length === 0} onClick={() => { setMsg(null); setAdding(true); }} style={{ ...t.btnPrimary56, minHeight: 48, marginTop: 10, opacity: data && picks.length === 0 ? 0.45 : 1 }} data-day-win-add="1">{data && picks.length === 0 ? "全員配置済み" : "＋ キャストを追加"}</button>}
+              {canEdit && past && <p style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", margin: "8px 0 0" }} data-day-win-past="1">過ぎた日です。新しくは入れられません。</p>}
+              {canEdit && !past && <button type="button" disabled={!data || loading || picks.length === 0} onClick={() => { setMsg(null); setAdding(true); }} style={{ ...t.btnPrimary56, minHeight: 48, marginTop: 10, opacity: data && picks.length === 0 ? 0.45 : 1 }} data-day-win-add="1">{data && picks.length === 0 ? "全員配置済み" : "＋ キャストを追加"}</button>}
             </div>
           )}
           <div style={{ padding: "14px 18px 18px" }}>
@@ -110,7 +112,7 @@ export default function DayWin({ storeId, date, bizToday, cutoff, casts, photoUr
               </div>
             )}
             {!data && !err && <p style={{ fontSize: 16, fontWeight: 600, color: "var(--ink)", margin: "12px 0" }}>読んでいます…</p>}
-            {data && rows.length === 0 && !closedWord && <p style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)", margin: "12px 0" }}>{canEdit ? "上のボタンからキャストを追加できます。" : "この日の配置はまだありません。"}</p>}
+            {data && rows.length === 0 && !closedWord && <p style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)", margin: "12px 0" }}>{past ? "この日の配置はありません。" : canEdit ? "上のボタンからキャストを追加できます。" : "この日の配置はまだありません。"}</p>}
             {rows.map((r) => { const tag = cellTagOf(r.state, true); const cutRow = r.state === "excluded"; return (
               <div key={r.castId} className="nox-daywin-row" data-day-row={r.castId} data-day-row-state={r.state}>
                 <CastAvatar name={nameOf(r.castId)} url={photoUrls.get(r.castId)} variant="flat" size={36} />

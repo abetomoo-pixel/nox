@@ -12,7 +12,7 @@
  *  逆テスト 1 本（手動・1 回）: viewOfTab の calendar を "confirm" にする→st(2-2)／(4-1) 赤・戻して緑。
  */
 import fs from "node:fs";
-import { LEGACY_SHIFT_TABS, SHIFT_VIEWS, VIEW_TABS, searchOfTab, stepOfTab, tabFromSearch, tabOfStep, tabOfView, viewOfTab, type ShiftTab, type ShiftView, shiftViewsOf } from "../lib/nox/shift/tabs";
+import { LEGACY_SHIFT_TABS, SHIFT_VIEWS, VIEW_TABS, searchOfTab, stepOfTab, tabFromSearch, tabOfStep, tabOfView, viewOfTab, type ShiftTab, type ShiftView, WISH_LIST_TITLE } from "../lib/nox/shift/tabs";
 import { nextPeriodDefaults, overlappingPeriods, periodsOverlap, spanDays, addDays, mdOf } from "../lib/nox/shift/period";
 
 let pass = 0;
@@ -23,24 +23,24 @@ function check(label: string, ok: boolean, detail?: string) {
 }
 
 // (1) ★裁定406
-check("st(1-1) 4 タブの順と語＝今日／提出一覧／シフト作成／確定シフト（★シフトの便 3）・店が決める店は提出一覧を出さない", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ JSON.stringify(SHIFT_VIEWS) === JSON.stringify([["today", "今日"], ["submit", "提出一覧"], ["make", "シフト作成"], ["fixed", "確定シフト"]]) && JSON.stringify(shiftViewsOf(true).map(([v]) => v)) === JSON.stringify(["today", "make", "fixed"]), JSON.stringify(SHIFT_VIEWS));
+check("st(1-1) 3 タブの順と語＝今日／シフト作成／確定シフト（★上の段の便（相談役 12/23）・どの店も同じ）・内部キー submit の画面の名は「希望の一覧」", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ JSON.stringify(SHIFT_VIEWS) === JSON.stringify([["today", "今日"], ["make", "シフト作成"], ["fixed", "確定シフト"]]) && WISH_LIST_TITLE === "希望の一覧", JSON.stringify(SHIFT_VIEWS));
 // ★裁定589・590 Q8（12/8 R2-V の張り替え・1 対 1）: ① 期間を作る（build）と ④ 公開シフト（publish）を外した＝シフト作成は 2 段（① 提出一覧 ② シフト配置）・内部キーは 5（today／queue／calendar／roster／submit）・
 //   URL の step は 2 段で数え直す（古い step=3・4 は ② に寄せる）・古い period は消す
-check("st(1-2) シフト作成＝queue 1 つ・提出一覧＝submit 1 つ（手順の段は無い）・期間を作る（build）と公開シフト（publish）は無い", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ JSON.stringify(VIEW_TABS.make) === JSON.stringify([["queue", "シフト作成"]]) && JSON.stringify(VIEW_TABS.submit) === JSON.stringify([["submit", "提出一覧"]]), JSON.stringify(VIEW_TABS.make));
+check("st(1-2) シフト作成＝queue 1 つ・希望の一覧（submit）はどのタブからも直には開かない・期間を作る（build）と公開シフト（publish）は無い", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ JSON.stringify(VIEW_TABS.make) === JSON.stringify([["queue", "シフト作成"]]) && !Object.values(VIEW_TABS).flat().some(([k]) => (k as string) === "submit"), JSON.stringify(VIEW_TABS.make));
 check("st(1-3) 確定シフト＝roster 1 択（手順を出さない）", JSON.stringify(VIEW_TABS.fixed) === JSON.stringify([["roster", "確定シフト"]]), JSON.stringify(VIEW_TABS.fixed));
 check("st(1-4) 今日は 1 択（手順を出さない）", VIEW_TABS.today.length === 1 && VIEW_TABS.today[0][0] === "today");
 // (2)
 const all = (Object.values(VIEW_TABS).flat() as ReadonlyArray<readonly [ShiftTab, string]>).map(([k]) => k).sort();
-check("st(2-1) VIEW_TABS の和集合＋旧 calendar＝5 キー（旧 today／queue／calendar／roster は 1 本も落ちない・build／publish は無い）", JSON.stringify([...all, "calendar"].sort()) === JSON.stringify([...LEGACY_SHIFT_TABS].sort()) && ["today", "queue", "calendar", "roster"].every((k) => (LEGACY_SHIFT_TABS as readonly string[]).includes(k)) && !(LEGACY_SHIFT_TABS as readonly string[]).includes("build") && !(LEGACY_SHIFT_TABS as readonly string[]).includes("publish") && LEGACY_SHIFT_TABS.length === 5, all.join(","));
-check("st(2-2) viewOfTab: today→today・submit→submit・queue／calendar→make・roster→fixed", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ viewOfTab("today") === "today" && viewOfTab("submit") === "submit" && viewOfTab("calendar") === "make" && viewOfTab("queue") === "make" && viewOfTab("roster") === "fixed");
+check("st(2-1) VIEW_TABS の和集合＋旧 calendar＋希望の一覧（submit）＝5 キー（旧 today／queue／calendar／roster は 1 本も落ちない・build／publish は無い）", JSON.stringify([...all, "calendar", "submit"].sort()) === JSON.stringify([...LEGACY_SHIFT_TABS].sort()) && ["today", "queue", "calendar", "roster"].every((k) => (LEGACY_SHIFT_TABS as readonly string[]).includes(k)) && !(LEGACY_SHIFT_TABS as readonly string[]).includes("build") && !(LEGACY_SHIFT_TABS as readonly string[]).includes("publish") && LEGACY_SHIFT_TABS.length === 5, all.join(","));
+check("st(2-2) viewOfTab: today→today・submit／queue／calendar→make・roster→fixed", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ viewOfTab("today") === "today" && viewOfTab("submit") === "make" && viewOfTab("calendar") === "make" && viewOfTab("queue") === "make" && viewOfTab("roster") === "fixed");
 // (3)
-check("st(3-1) tabOfView: 外から押すと先頭（make→queue・submit→submit・fixed→roster・today→today）", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ tabOfView("make") === "queue" && tabOfView("submit") === "submit" && tabOfView("fixed") === "roster" && tabOfView("today") === "today");
+check("st(3-1) tabOfView: 外から押すと先頭（make→queue・fixed→roster・today→today）", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ tabOfView("make") === "queue" && tabOfView("fixed") === "roster" && tabOfView("today") === "today");
 check("st(3-2) tabOfView: 中のキーは据え置き（make,queue→queue・fixed,roster→roster）・旧 calendar は ② queue", tabOfView("make", "queue") === "queue" && tabOfView("fixed", "roster") === "roster" && tabOfView("make", "calendar") === "queue");
-check("st(3-3) tabOfView: 別タブのキーは無視して先頭（fixed,submit→roster・make,roster→queue・submit,queue→submit）", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ tabOfView("fixed", "submit") === "roster" && tabOfView("make", "roster") === "queue" && tabOfView("submit", "queue") === "submit");
+check("st(3-3) tabOfView: 別タブのキーは無視して先頭（fixed,submit→roster・make,roster→queue・make,submit→queue＝希望の一覧からシフト作成へ帰る）", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ tabOfView("fixed", "submit") === "roster" && tabOfView("make", "roster") === "queue" && tabOfView("make", "submit") === "queue");
 // (4)
-const views: ShiftView[] = ["today", "submit", "make", "fixed"]; // ★シフトの便 3: 4 タブ
+const views: ShiftView[] = ["today", "make", "fixed"]; // ★上の段の便（相談役 12/23）: 3 タブ
 check("st(4-1) 往復 viewOfTab(tabOfView(v,t))===v（全 v×t）", views.every((v) => LEGACY_SHIFT_TABS.every((t) => viewOfTab(tabOfView(v, t)) === v)));
-check("st(4-2) 往復 tabOfView(viewOfTab(t),t)===t（旧キーの深リンクを壊さない・calendar だけ ③ queue に正規化）", LEGACY_SHIFT_TABS.every((t) => tabOfView(viewOfTab(t), t) === (t === "calendar" ? "queue" : t)));
+check("st(4-2) 往復 tabOfView(viewOfTab(t),t)===t（旧キーの深リンクを壊さない・calendar と submit は queue）", LEGACY_SHIFT_TABS.every((t) => tabOfView(viewOfTab(t), t) === (t === "calendar" || t === "submit" ? "queue" : t)));
 // (4b) ★裁定406: 手順番号と URL
 check("st(4-3) stepOfTab: submit 1／queue 2／calendar 2・today／roster は null", stepOfTab("submit") === 1 && stepOfTab("queue") === 2 && stepOfTab("calendar") === 2 && stepOfTab("today") === null && stepOfTab("roster") === null);
 check("st(4-4) tabOfStep: 古いリンクの 1＝提出一覧・ほか（2・3・4・9・0・不正・null）はシフト作成", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ tabOfStep(1) === "submit" && tabOfStep("2") === "queue" && tabOfStep(3) === "queue" && tabOfStep(4) === "queue" && tabOfStep(9) === "queue" && tabOfStep(0) === "queue" && tabOfStep("x") === "queue" && tabOfStep(null) === "queue");
@@ -49,8 +49,8 @@ check("st(4-6) searchOfTab: 他のクエリ保持・step は書かない（ど�
 check("st(4-7) URL 往復 tabFromSearch(searchOfTab(\"\", t))＝t（calendar→queue）", LEGACY_SHIFT_TABS.every((t) => tabFromSearch(searchOfTab("", t)) === (t === "calendar" ? "queue" : t)));
 // (5)
 const src = fs.readFileSync("app/(manage)/shift/shift-board.tsx", "utf8");
-check("st(5-1) shift-board: state 型は ShiftTab（★裁定589: 5 キー）・URL から初期化（tabFromSearch）・URL に写す（searchOfTab＋replaceState・URL 由来のキーが state に乗るまで書かない）", src.includes('useState<ShiftTab>("today")') && src.includes("const t0 = mk ? \"queue\" : tabFromSearch(window.location.search); urlTabPending.current = t0; setTab(t0);") /* ★シフトの組み方の便（12/17）: step=mark は ② の中の○×の反映 */ && src.includes("if (urlTabPending.current && tab !== urlTabPending.current) return;") && src.includes("let next = searchOfTab(window.location.search, tab);") /* ★裁定589（12/8 R2-V）: 期間（focusPeriodId）を渡さない */ && src.includes("window.history.replaceState("));
-check("st(5-2) shift-board: タブは tabs.ts（shiftViewsOf／viewOfTab／tabOfView）を通す・手順の ol は無い", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ src.includes('from "@/lib/nox/shift/tabs"') && src.includes("shiftViewsOf(storeDecides).map(") && src.includes("viewOfTab(tab)") && src.includes("tabOfView(") && !src.includes('<ol className="nox-steps"'));
+check("st(5-1) shift-board: state 型は ShiftTab（★裁定589: 5 キー）・URL から初期化（tabFromSearch）・URL に写す（searchOfTab＋replaceState・URL 由来のキーが state に乗るまで書かない）", src.includes('useState<ShiftTab>("today")') && src.includes("const t0 = mk ? \"queue\" : tabFromSearch(window.location.search); urlTabPending.current = t0; setTab(t0);") /* ★シフトの組み方の便（12/17）: step=mark は ② の中の○×の反映 */ && src.includes("if (urlTabPending.current && tab !== urlTabPending.current) return;") && src.includes("const next = shiftUrlOf(window.location.search, tab);") /* ★裁定589（12/8 R2-V）: 期間（focusPeriodId）を渡さない */ && src.includes("window.history.replaceState("));
+check("st(5-2) shift-board: タブは tabs.ts（SHIFT_VIEWS／viewOfTab／tabOfView）を通す・手順の ol は無い", /* ★シフトの便 3（相談役 12/21 夜の 3）張り替え: 1 列の 4 タブ・手順の段は無い */ src.includes('from "@/lib/nox/shift/tabs"') && src.includes("SHIFT_VIEWS.map(") && src.includes("viewOfTab(tab)") && src.includes("tabOfView(") && !src.includes('<ol className="nox-steps"'));
 check("st(5-3) shift-board: 旧 5 タブの nav・旧 seg（VIEW_TABS[viewOfTab(tab)].length > 1）は残っていない", !src.includes('[["today", "今日"], ["queue", "承認待ち"], ["build", "シフト作成"]') && !src.includes("VIEW_TABS[viewOfTab(tab)].length > 1"));
 check("st(5-4) shift-board: 旧 calendar パネルは ② queue でも描く（④ publish は無い）・① 提出一覧／② 配置の頭がある・④ 公開シフト／確定シフトの期間切替パネルは無い", src.includes('(tab === "calendar" || tab === "queue") && (!isManagerUp || fixOpen) && (') /* ★シフトの組み方の便（12/17）: ○×の反映の段の間は出さない */ && !src.includes('tab === "publish"') && src.includes('data-shift-submit="1"') && !src.includes('data-shift-publish="1"') && !src.includes('data-shift-fixed-periods="1"') && src.includes('data-shift-place-head="1"'));
 check("st(5-5) shift-board: ① の公開ボタン・「作成して募集を始める」・④ の公開（publishPeriod）・締め切って配置へ（setPeriodStatus closed）は無い＝期間と公開の段が無い", !src.includes('onClick={() => cur && void setPeriodStatus(cur, "published")}>スタッフに公開する') && !src.includes('"作成して募集を始める"') && !src.includes("async function publishPeriod(") && !src.includes("openPeriodInStep(") && !src.includes("async function setPeriodStatus("));

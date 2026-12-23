@@ -100,7 +100,7 @@ function rpcErrJa(msg: string | undefined): string {
   return msg;
 }
 /** ★r3 195（12/9 夜・相談役）: まとめて追加で選んだ日のうち、過ぎた日（今日の営業日より前）の希望は採用に回さない＝その件数の 1 行（窓の脚と保存の後の明細） */
-const pastWishSkipJa = (n: number): string => `過ぎた日の希望 ${n} 件は採用に回しません（承認待ちのタブで見送ってください）`;
+const pastWishSkipJa = (n: number): string => `過ぎた日の希望 ${n} 件は採用に回しません（希望の一覧で見送ってください）`;
 /** ★相談役 12/23 朝の 3: 選んだ状態で何が起きるか（選びの下の 1 行と、保存のボタンの上の字）。下書き＝知らせを送らない・確定＝notifyConfirmed で本人に 1 通（save の中） */
 const ADD_STATUS_NOTE: Readonly<Record<string, string>> = {
   planned: "下書きで入ります。本人に知らせは行きません。「確定」を選んで保存すると、本人に知らせが行きます。",
@@ -112,8 +112,10 @@ const ADD_STATUS_FOOT_MIX = "新しい日は下書きで入ります。確定の
 const SKIP_JA: Record<string, string> = { closed: "定休日", duplicate: "既に登録あり", unavailable: "出勤不可（理由未入力）" };
 
 export default function ShiftAddForm({
-  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, bizToday,
+  casts, photoUrls, initialCast, bhRows, initialDate, initialStatus, open, onClose, onSaved, needs = [], assignedByDate = {}, availByCast = {}, availTimeByCast = {}, rankTimeByCast = {}, bizToday, noPast = false,
 }: {
+  /** ★上の段の便（決め 12・相談役 12/23 午後）: 過ぎた日（bizToday より前）を選べない＝シフト作成から開いた時だけ true。確定シフト・今日・勤怠からは今のまま */
+  noPast?: boolean;
   /** ★r3 195（12/9 夜・相談役）: 今日の営業日（親の bizDateOf＝承認待ちのタブと同じ判定）。これより前の日の希望は採用に回さない。渡されない時は今のまま */
   bizToday?: string;
   // ★裁定589（12/7 夜・R2a）: 知らせの柵 notifyOkOf（本人に見える日か）は外した＝確定はいつの分でも本人に見える
@@ -165,6 +167,7 @@ export default function ShiftAddForm({
   const firstDow = new Date(Date.UTC(Number(monthStr.slice(0, 4)), Number(monthStr.slice(5, 7)) - 1, 1)).getUTCDay();
   const dowOf = (ymd: string) => new Date(`${ymd}T00:00:00Z`).getUTCDay();
   const isClosed = (ymd: string) => bhRows.find((r) => r.dow === dowOf(ymd))?.is_closed === true;
+  const shut = (ymd: string) => noPast && !!bizToday && ymd < bizToday; // ★決め 12
   const existOf = (ymd: string) => existing.find((e) => e.date === ymd);
   // ★裁定245-6: 日の不足＝本体の必要人数（その曜日のピーク required）− 本体の配置数（全 status）。
   //   このキャストを選択中（新規）の日は −1・0 は「充足」・required 未設定／充足済みは null（バッジなし）。色は本体カレンダーと同じ var(--bad)／var(--ok)。
@@ -249,6 +252,7 @@ export default function ShiftAddForm({
   };
 
   const clickDay = (ymd: string) => {
+    if (shut(ymd)) return;
     setFocusDay(ymd); setOvReason("");
     if (isClosed(ymd)) return; // 定休日=操作不可（詳細バーには出す）
     if (sel[ymd]) { setSel((p) => { const n = { ...p }; delete n[ymd]; return n; }); return; }
@@ -264,7 +268,7 @@ export default function ShiftAddForm({
       const n = { ...p };
       for (const ymd of monthDays) {
         if (n[ymd]) continue;
-        if (isClosed(ymd)) continue;
+        if (isClosed(ymd) || shut(ymd)) continue;
         if (unavail.has(ymd) && !existOf(ymd)) continue; // 不可は一括では拾わない（個別に理由）
         if (offWishOf(ymd) && !existOf(ymd)) continue; // ★199: 休みの希望の日も一括では拾わない（個別に理由）
         if (availNgOf(ymd) && !existOf(ymd)) continue; // ★便 A M-65 (b): 基本の働き方が不可の曜日も飛ばす
@@ -281,7 +285,7 @@ export default function ShiftAddForm({
       const n = { ...p };
       for (const ymd of monthDays) {
         if (n[ymd]) continue;
-        if (isClosed(ymd)) continue;
+        if (isClosed(ymd) || shut(ymd)) continue;
         if (unavail.has(ymd)) continue;
         if (offWishOf(ymd)) continue; // ★199: 休みの希望の日は不足日の一括でも拾わない
         if (availNgOf(ymd)) continue; // ★便 A M-65 (b): 不足日の一括も不可の曜日は飛ばす
@@ -498,8 +502,8 @@ export default function ShiftAddForm({
                     return (
                       <button key={ymd} type="button"
                         className={["nox-cald", ymd === focusDay ? "sel" : ""].filter(Boolean).join(" ")}
-                        style={style} onClick={() => clickDay(ymd)}
-                        title={closed ? "定休日" : un ? `出勤不可${unavail.get(ymd) ? `（${unavail.get(ymd)}）` : ""}` : ng ? "基本の働き方で不可の曜日" : ask ? "基本の働き方で相談の曜日" : undefined}
+                        style={shut(ymd) ? { ...style, opacity: 0.45, cursor: "not-allowed" } : style} disabled={shut(ymd)} onClick={() => clickDay(ymd)}
+                        title={shut(ymd) ? "過ぎた日" : closed ? "定休日" : un ? `出勤不可${unavail.get(ymd) ? `（${unavail.get(ymd)}）` : ""}` : ng ? "基本の働き方で不可の曜日" : ask ? "基本の働き方で相談の曜日" : undefined}
                         data-day-avail={ng ? "ng" : ask ? "ask" : undefined}>
                         <span className="nox-cald-n num">{Number(ymd.slice(8))}</span>
                         {closed && <span style={{ fontSize: 8.5, color: "var(--sub)" }}>休</span>}

@@ -178,9 +178,15 @@ export const planWeekConfirmOpenOf = (n: number): string => (n > 0 ? `この週�
 export const WISH_MARKED_JA = "この日は『外した』か『相談』の印があります。シフト作成の表で直してから採用してください";
 export const WISH_DUP_JA = "この日はもうシフトがあります（下書きか確定）。希望どおりにするには、シフト作成でその日の行の時間を直してください";
 export const PLAN_ALL_NONE = "この期間に下書きはありません";
+/** ★決め 1（Agoora 12/23 15:45）: 過ぎた日にだけ下書きが残る時（「下書きはありません」だと表と食い違う） */
+export const PLAN_AHEAD_NONE = "今日から先の下書きはありません";
 export const planAllConfirmOf = (p: PlanPeriod, m: number): string => `期間ぜんぶ（${md(p.from)} 〜 ${md(p.to)}）の下書き ${m} 枠を確定`;
 /** ★便 4 の 1-6: 下のボタン（月カレンダーと時間帯別）＝1 行・日付は確かめの窓の中 */
 export const planPeriodConfirmOpenOf = (m: number): string => `この期間の下書き ${m} 枠を確定`;
+/** ★上の段の便（決め 6）: 見ている月と作成期間がずれた時＝ボタンに日付を出す */
+export const planRangeConfirmOpenOf = (p: PlanPeriod, m: number): string => `${planPeriodShortOf(p)} の下書き ${m}枠を確定`;
+/** 作成期間が、見ている月の外の日を含むか */
+export const planPeriodOffMonthOf = (p: PlanPeriod, ym: string): boolean => p.from.slice(0, 7) !== ym || p.to.slice(0, 7) !== ym;
 export const PLAN_CONFIRM_ALL_NOTE = "表示中の週のほかも含めて、期間の中の下書きを確定します。× はシフトなしのままです。";
 
 // ═══ G 右端（月の出勤の日数とノルマ） ═══
@@ -235,7 +241,8 @@ export function planSubmitOf(castId: string, period: PlanPeriodRow | null, wishD
 export const PLAN_SUBMIT_WORD: Readonly<Record<Exclude<PlanSubmitState, null>, string>> = { submitted: "提出済み", not: "未提出", off_only: "休みのみ" };
 /** ★便 C の r（相談役 12/19 17:45・Agoora の決め）: シフト作成の見方の切り替え（表＝v6 で足した物・前の入れ方 2 つは置き換えない） */
 export type PlanEntryView = "table" | "band" | "cal"; // ★便 C の r の直し（相談役 12/21・Agoora の決め＝v5 の見本の分け方）: 人から（v6 の表）｜月カレンダー の 2 つ
-export const PLAN_ENTRY_VIEWS: ReadonlyArray<readonly [PlanEntryView, string]> = [["table", "人から"], ["band", "時間帯別"], ["cal", "月カレンダー"]]; // ★便 3 の残り（相談役 12/21 夜の 2 の 11・v7b）: 時間帯別を足した
+export const PLAN_ENTRY_VIEWS: ReadonlyArray<readonly [PlanEntryView, string]> = [["cal", "月カレンダー"], ["table", "人から"], ["band", "時間帯別"]]; // ★上の段の便（相談役 12/23 午後・見本 NOX-calendar）: 並びを替えた・初めは月カレンダー
+// // ★便 3 の残り（相談役 12/21 夜の 2 の 11・v7b）: 時間帯別を足した
 /** ★時間帯別（v7b）: 開始の時刻で 3 つに分ける。0〜5 時の開始は夜の続き（22時以降）に入れる */
 export type PlanBand = "pre21" | "h21" | "post22";
 export const PLAN_BANDS: ReadonlyArray<readonly [PlanBand, string]> = [["pre21", "21時前"], ["h21", "21時台"], ["post22", "22時以降"]];

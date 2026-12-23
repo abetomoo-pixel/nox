@@ -3,7 +3,7 @@
 //   名前はメニューと同じ字（(manage)/layout.tsx・app/mine/layout.tsx のナビ・マスタは lib/nox/master/nav.ts の MASTER_NAV）。
 //   引けない道（/kiosk など、メニューに無い画面）は null＝ボタンを出さない。★段 2（12/15）: /setup と /login は名前を持つ（入口を置く）。
 import { resolveMasterNav } from "@/lib/nox/master/nav";
-import { SHIFT_VIEWS, viewOfTab, tabFromSearch } from "@/lib/nox/shift/tabs";
+import { SHIFT_VIEWS, WISH_LIST_TITLE, viewOfTab, tabFromSearch } from "@/lib/nox/shift/tabs";
 import { SUPPORT_TAB_KEY } from "@/lib/nox/support/grant-entry";
 import { GEAR_LABEL } from "@/lib/nox/ui/nav-tabs"; // ★言葉の便: 画面の名は 1 つの値
 
@@ -52,8 +52,8 @@ export function helpScreenNameOf(from: string | null | undefined, hash = ""): He
   if (path === "/payroll") { const tab = payrollTabOf(sp); return { menu: "給与", full: tab ? `給与 › ${tab}` : "給与" }; }
   if (path === "/shift") {
     if (!sp.get("tab")) return { menu: "シフト", full: "シフト" };
-    const view = viewOfTab(tabFromSearch(q));
-    const label = SHIFT_VIEWS.find(([k]) => k === view)?.[1];
+    const key = tabFromSearch(q);
+    const label = key === "submit" ? WISH_LIST_TITLE : SHIFT_VIEWS.find(([k]) => k === viewOfTab(key))?.[1];
     return { menu: "シフト", full: label ? `シフト › ${label}` : "シフト" };
   }
   if (menu) return { menu, full: menu };

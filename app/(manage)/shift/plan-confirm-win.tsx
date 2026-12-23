@@ -15,17 +15,17 @@ import { confirmShifts } from "./plan-ops";
 export type PlanCount = { have: number; need: number | null; closed: boolean };
 
 /** 配置／必要の札（OK・多い +N＝緑／不足 あと N・未定＝赤） */
-export function FitTag({ have, need }: { have: number; need: number | null }) {
+export function FitTag({ have, need, past = false }: { have: number; need: number | null; /** ★上の段の便: 過ぎた日＝灰（案 A） */ past?: boolean }) {
   const { text, tone } = planCountSubOf(have, need);
   if (!text) return null;
-  const col = tone === "ok" ? "var(--ok)" : "var(--bad)";
+  const col = past ? "var(--shift-past)" : tone === "ok" ? "var(--ok)" : "var(--bad)";
   return <span style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: col, border: `1.5px solid ${col}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35, whiteSpace: "nowrap", wordSpacing: "-.15em" }} data-plan-fit={tone}>{text}</span>;
 }
 
 /** 日ごとの残り：「✓ 確定済み」／「希望 N 件が未決定」（押すと希望の一覧）。plain＝表の「配置／必要」の下＝赤い字だけ（★相談役 12/22 夜の 8: ボタンの形にしない）・無ければ日の窓の下＝枠のボタン。下書きがある日の確定は、表では日付のチェック・日の窓ではその窓のボタン */
-export function PlanDayNote({ v, date, plain = false, onWish }: { v: PlanDayConfirm; date: string; plain?: boolean; onWish: (() => void) | null }) {
+export function PlanDayNote({ v, date, plain = false, past = false, onWish }: { v: PlanDayConfirm; date: string; plain?: boolean; /** ★上の段の便: 表の過ぎた日＝「✓ 確定済み」だけ灰（案 A）。希望の字は押せるので赤のまま（相談役 12/23 午後の決め 2） */ past?: boolean; onWish: (() => void) | null }) {
   if (v.kind === "none" || v.kind === "confirm") return null;
-  if (v.kind === "done") return <span style={{ minHeight: plain ? 26 : 44, display: "inline-grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: "var(--ok)", whiteSpace: "nowrap" }} data-plan-day-done={date}>{PLAN_DAY_DONE}</span>;
+  if (v.kind === "done") return <span style={{ minHeight: plain ? 26 : 44, display: "inline-grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: past ? "var(--shift-past)" : "var(--ok)", whiteSpace: "nowrap" }} data-plan-day-done={date}>{PLAN_DAY_DONE}</span>;
   const [a, b] = planDayWishTextOf(v.n);
   const word = <span className="num"><span style={{ whiteSpace: "nowrap" }}>{a}</span><wbr /><span style={{ whiteSpace: "nowrap" }}>{b}</span></span>;
   const plainSt: React.CSSProperties = { width: "100%", minHeight: 44, border: 0, borderRadius: 0, background: "transparent", color: "var(--bad)", padding: "2px 0", fontSize: 14, fontWeight: 800, lineHeight: 1.35, textAlign: "center" };
