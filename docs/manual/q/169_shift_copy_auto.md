@@ -8,7 +8,8 @@ id: 169
 状態: 公開可
 確かめた日: 2026-12-22
 HEAD: bdb20a94
-この先変わる: []
+この先変わる:
+  - 【印・後回し】便 6 で、「人から」の表の名前から開いた「シフトを追加」の窓は「下書き」が選ばれた形で開く。窓の注の字は次の便で変わるため、本文は次の便の後に直す（相談役 12/23 午後・枝 3e4853eb の app/(manage)/shift/shift-board.tsx:2075・app/(manage)/shift/shift-add-form.tsx:626-630・絵 shots_otoshi_1223/ の 後_05）。
 根拠:
   - 表 W（便 4・本番 3dd0256c・相談役 12/22）：ボタンの字（lib/nox/shift/plan.ts:114・app/(manage)/shift/plan-board.tsx:544-554）
   - 表 W（便 3＝シフト・本番 bdb20a94・相談役 12/22 未明）：「配置を組む」（中の「＋ キャスト別にまとめて追加」）は出さない（app/(manage)/shift/shift-board.tsx:119・2215・2230）・「人から」の表の名前で「シフトを追加」の窓（shift-board.tsx:1977・app/(manage)/shift/shift-add-form.tsx:422・460-465・650）
