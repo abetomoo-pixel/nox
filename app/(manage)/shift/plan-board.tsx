@@ -273,6 +273,8 @@ export default function PlanBoard({ photoUrls = NO_PHOTO, storeId, cutoff, casts
   const canPrev = planCanStepOf(anchor, -1, period), canNext = planCanStepOf(anchor, 1, period);
   const todayIn = inPeriod(bizToday);
 
+  /** 状態の札（下書き・✓ 確定・外した …）＝「人から」のマスと時間帯別の札で同じ物（★相談役 12/23 朝の 3: 時間帯別は地の色だけで見分けていた） */
+  const stateBadge = (c: PlanCell) => { const k = TONE[planToneOf(c)]; return c.state === "empty" ? null : <span data-plan-badge={c.state} style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: c.state === "proposed" ? "var(--ink)" : k.fg, border: `1.5px solid ${c.state === "proposed" ? "var(--ink)" : k.fg}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35, whiteSpace: "nowrap", flex: "0 0 auto" }}>{PLAN_BADGE[c.state]}</span>; };
   /** 表のマス（v6） */
   const cellBtn = (c: PlanCell) => {
     const tone = planToneOf(c); const k = TONE[tone]; const closed = closedOf(c.date);
@@ -283,7 +285,7 @@ export default function PlanBoard({ photoUrls = NO_PHOTO, storeId, cutoff, casts
     // ★シフトの便 3（相談役 12/21 夜の 1）: 「希望」の印は札と同じ段の右（前はマスの右上の角に重ねていた）
     const wishMark = asked ? <span aria-label="本人の希望あり" data-plan-wish-mark="row" style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: "var(--ink)", border: "1.5px solid var(--ink)", borderRadius: 4, padding: "0 3px", lineHeight: 1.3, flex: "0 0 auto" }}>{PLAN_WISH_MARK}</span> : null;
     // ★シフトの便 3（相談役 12/21 夜の 1）: マスの左上に状態の札（下書き＝青・確定＝緑＋✓・外した＝赤）。空き（＋・休・希望）は今の字のまま
-    const badge = c.state === "empty" ? null : <span data-plan-badge={c.state} style={{ display: "inline-block", fontSize: 14, fontWeight: 800, color: c.state === "proposed" ? "var(--ink)" : k.fg, border: `1.5px solid ${c.state === "proposed" ? "var(--ink)" : k.fg}`, borderRadius: 4, padding: "0 4px", lineHeight: 1.35, whiteSpace: "nowrap", flex: "0 0 auto" }}>{PLAN_BADGE[c.state]}</span>/* ★便 3 の残り（相談役 12/21 夜）: 今ある確認待ち（proposed）の行は白の枠の「確認待ち」の札で出す（入口は旗 SHOW_PROPOSE の後ろのまま・DB は変えない） */;
+    const badge = stateBadge(c)/* ★便 3 の残り（相談役 12/21 夜）: 今ある確認待ち（proposed）の行は白の枠の「確認待ち」の札で出す（入口は旗 SHOW_PROPOSE の後ろのまま・DB は変えない） */;
     const wordJsx = c.state === "empty"
       ? <span style={{ display: "block", fontSize: !c.wish ? 18 : 16, fontWeight: 800, whiteSpace: "nowrap" }}>{word}</span>
       : <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 4, padding: "0 6px" }} data-plan-badge-row="1">{badge}{wishMark}</span>;
@@ -517,7 +519,7 @@ export default function PlanBoard({ photoUrls = NO_PHOTO, storeId, cutoff, casts
                           <button key={x.castId} type="button" disabled={busy || !canEdit || (x.state === "fixed" && !placeFixedEditableOf(x.date, bizToday))} onClick={() => void tap(x)} data-plan-band-chip={x.state}
                             aria-label={`${castName(x.castId)} ${planDayLabelOf(x.date)} ${PLACE_WORD[x.state]} ${planTimeOf(x.start, x.end)}`}
                             style={{ minHeight: 44, border: 0, borderRadius: 6, outline: k.ol, outlineOffset: -3, background: k.bg, color: k.fg, fontSize: 14, fontWeight: 800, padding: "4px 6px", textAlign: "left", cursor: canEdit ? "pointer" : "default", textDecoration: x.state === "excluded" ? "line-through" : undefined }}>
-                            <span style={{ display: "block", color: "var(--ink)" }}>{castName(x.castId)}</span><span className="num" style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{planTimeOf(x.start, x.end)}</span>
+                            {stateBadge(x)}<span style={{ display: "block", color: "var(--ink)", marginTop: 2 }}>{castName(x.castId)}</span><span className="num" style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{planTimeOf(x.start, x.end)}</span>
                           </button>); })}
                           {ctx && bandAddOpenOf(d, { canEdit, inPeriod: inPeriod(d), closed: closedOf(d), bizToday }) && (/* ★見本 v7b の［＋］（作り残し・相談役 12/23 朝）: 札の下・空きのマスにも */
                             <button type="button" disabled={busy} onClick={() => { setMsg(null); setBandAdd({ date: d, band: dayBandOf(b, (ctx.hoursOf(d) ?? FALLBACK)[0]) }); }} aria-label={`${planDayLabelOf(d)} ${w}にキャストを追加`} data-plan-band-add={b}
@@ -663,7 +665,7 @@ export default function PlanBoard({ photoUrls = NO_PHOTO, storeId, cutoff, casts
           <div style={{ padding: 18 }} data-plan-short-win="1">
             <p style={{ fontSize: 18, fontWeight: 800, margin: "0 0 10px" }}>不足の日（今日から）</p>
             {shortDays.length === 0 ? <p style={{ fontSize: 16, fontWeight: 700 }}>不足の日はありません。</p> : shortDays.map((s) => (
-              <button key={s.date} type="button" onClick={() => { setAnchor(s.date); setShortWin(false); }} style={{ ...t.btnGhost, width: "100%", justifyContent: "space-between", display: "flex", fontSize: 16, fontWeight: 700, minHeight: 48, marginBottom: 6 }} data-plan-short-day={s.date}>
+              <button key={s.date} type="button" onClick={() => { setAnchor(s.date); setShortWin(false); if (entryView === "cal") setEntryView("table"); /* ★見本 v7b（相談役 12/23 朝の 3）: 月カレンダーから押した時は「人から」のその週へ（前は裏で週が替わるだけだった） */ }} style={{ ...t.btnGhost, width: "100%", justifyContent: "space-between", display: "flex", fontSize: 16, fontWeight: 700, minHeight: 48, marginBottom: 6 }} data-plan-short-day={s.date}>
                 <span className="num">{planDayLabelOf(s.date)}</span><span style={{ color: "var(--bad)" }}>あと {s.left} 人 ›</span>
               </button>
             ))}

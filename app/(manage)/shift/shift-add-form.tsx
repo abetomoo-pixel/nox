@@ -101,6 +101,14 @@ function rpcErrJa(msg: string | undefined): string {
 }
 /** ★r3 195（12/9 夜・相談役）: まとめて追加で選んだ日のうち、過ぎた日（今日の営業日より前）の希望は採用に回さない＝その件数の 1 行（窓の脚と保存の後の明細） */
 const pastWishSkipJa = (n: number): string => `過ぎた日の希望 ${n} 件は採用に回しません（承認待ちのタブで見送ってください）`;
+/** ★相談役 12/23 朝の 3: 選んだ状態で何が起きるか（選びの下の 1 行と、保存のボタンの上の字）。下書き＝知らせを送らない・確定＝notifyConfirmed で本人に 1 通（save の中） */
+const ADD_STATUS_NOTE: Readonly<Record<string, string>> = {
+  planned: "下書きで入ります。本人に知らせは行きません。「確定」を選んで保存すると、本人に知らせが行きます。",
+  confirmed: "確定で入ります。保存すると、本人に知らせが行きます。",
+};
+const ADD_STATUS_FOOT: Readonly<Record<string, string>> = { planned: "下書きで入ります（本人に知らせません）", confirmed: "確定で入ります（本人に知らせます）" };
+/** 下書きで入れる日と一緒に、確定の日の時刻も直す時（その日は本人に知らせが行く） */
+const ADD_STATUS_FOOT_MIX = "新しい日は下書きで入ります。確定の日の時刻の変更は、本人に知らせます。";
 const SKIP_JA: Record<string, string> = { closed: "定休日", duplicate: "既に登録あり", unavailable: "出勤不可（理由未入力）" };
 
 export default function ShiftAddForm({
@@ -615,11 +623,11 @@ export default function ShiftAddForm({
                       ))}
                     </div>
                     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
-                      <span style={{ fontSize: 11, color: "var(--sub)" }}>新規日の状態</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>入れる状態</span>
                       <SegSelect value={fStatus} onChange={(v) => setFStatus(v)}
-                        options={(SHOW_PROPOSE || fStatus === "proposed" ? [["planned", "採用・確認待ち（管理者確認）"], ["proposed", "採用・確認待ち（キャスト確認）"], ["confirmed", "採用・確定"]] as const : [["planned", "採用・確認待ち（管理者確認）"], ["confirmed", "採用・確定"]] as const) as unknown as readonly (readonly [typeof fStatus, string])[]} />{/* ★裁定345: 4 段の語 */}
-                      <span style={{ fontSize: 10, color: "var(--v2-muted)" }}>
-                        希望日もこの状態で取り込み・登録済みの編集は元の状態を保ちます{/* ★便 M-11 */}
+                        options={(SHOW_PROPOSE || fStatus === "proposed" ? [["planned", "下書き"], ["proposed", "採用・確認待ち（キャスト確認）"], ["confirmed", "確定"]] as const : [["planned", "下書き"], ["confirmed", "確定"]] as const) as unknown as readonly (readonly [typeof fStatus, string])[]} />{/* ★裁定345: 4 段の語 */}
+                      <span style={{ flex: "1 1 100%", fontSize: 14, fontWeight: 600, color: "var(--ink)", lineHeight: 1.6 }} data-add-status-note={fStatus}>
+                        {ADD_STATUS_NOTE[fStatus] ?? ""}希望日もこの状態で取り込みます。登録済みの日は、今の状態のまま時刻だけ変わります（確定の日は、本人に知らせが行きます）。{/* ★便 M-11 */}
                       </span>
                     </div>
                   </div>
@@ -644,6 +652,7 @@ export default function ShiftAddForm({
       {/* フッター（裁定112-H: 0件時 disabled・「保存して次のキャスト」は成功後に選択のみリセット） */}
       <div className="nox-bulkadd-foot nox-formmodal-foot" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9, padding: "12px 16px", borderTop: "1px solid var(--line)" }} data-bulk-add-foot="1">{/* ★便 D M-97: 脚（保存ボタン）は PC 幅でも固定＝M-81 の共通クラス（sticky bottom） */}{/* ★便 A M-65 (c)・教訓133: 下段のボタンは中央寄せ */}
         <small style={{ color: "var(--sub)" }} className="num">{selCast?.name ?? "—"} ／ {selCount}日分</small>
+        {Object.values(sel).some((e) => e.src !== "edit") && ADD_STATUS_FOOT[fStatus] && <span style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }} data-add-status-foot={fStatus}>{fStatus === "planned" && Object.values(sel).some((e) => e.src === "edit" && e.origStatus === "confirmed") ? ADD_STATUS_FOOT_MIX : ADD_STATUS_FOOT[fStatus]}</span>}{/* ★相談役 12/23 朝の 3: 選びは送った先にあるので、保存のボタンの上にも出す */}
         {pastWishDays.length > 0 && <small data-past-wish-skip={pastWishDays.length} style={{ color: "var(--warn, #e0b341)", fontWeight: 700 }}>{pastWishSkipJa(pastWishDays.length)}</small>}{/* ★r3 195（12/9 夜）: 回さない件数の 1 行 */}
         <span className="nox-bulkadd-btns nox-actions" style={{ display: "inline-flex", gap: 9 }}>
           <button style={t.btnCancel44} className="nox-bulkadd-cancel" onClick={onClose}>キャンセル</button>

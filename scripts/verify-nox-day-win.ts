@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as d from "../lib/nox/shift/plan-day";
+import { PLAN_BADGE } from "../lib/nox/shift/plan-v6";
 import type { PlanCell, PlanShiftRow, PlanWishRow } from "../lib/nox/shift/plan";
 import { cutDraft, cutFixed, confirmShifts, putDraft, saveSpan, clearCutMarks } from "../app/(manage)/shift/plan-ops";
 
@@ -80,6 +81,12 @@ const item = (c: Call) => (c[1].p_items as { mark: string | null }[])[0].mark;
   check("dw(3-8) 「＋」はすぐ下書き・希望や出勤不可の登録がある空きは窓", pb.includes('if (c.state === "empty" && !c.wish && !unavailOf(c)) { await press(c); return; }'));
   check("dw(3-9) 360 の週の日付は［›］に触れない字の大きさ（12/22 夜の 4）・希望が未決定の字は 2 つの間だけで折れる", J(d.planDayWishTextOf(3)) === J(["希望 3 件が", "未決定"]) && J(d.planDayWishTextOf(12)) === J(["希望 12 件が", "未決定"]) && pc.includes("{a}</span><wbr />") && pb.includes("@media (max-width: 379px) {\n  .nox-p6-week [data-plan-wlabel] { font-size: 14px !important; letter-spacing: -.035em; }"));
   check("dw(5-5) 時間帯別の［＋］＝札の下と空きのマス・日の窓と同じ窓・同じ人の一覧・下書きで入る", pb.includes("data-plan-band-add={b}") && pb.includes("<DayDraftWin date={bandAdd.date} band={bandAdd.band} picks={dayPicksOf(cells, bandAdd.date, castName, ctx)}") && dw.includes("dayPicksOf(cells, date, nameOf, ctx)") && pb.includes("枠を下書きに追加しました") && pb.indexOf("data-plan-band-chip") < pb.indexOf("data-plan-band-add"));
+  // ★落とした物の 2・3・4（相談役 12/23 朝の 3・見本 v7b）
+  const sa = src(M + "shift-add-form.tsx");
+  check("dw(5-6) 月カレンダーで「不足の日」の日を押すと「人から」のその週へ・ほかの見方は見方を替えずに週だけ", pb.includes('onClick={() => { setAnchor(s.date); setShortWin(false); if (entryView === "cal") setEntryView("table");'));
+  check("dw(5-7) 時間帯別の札に状態の字＝「人から」のマスと同じ部品（stateBadge）・札の頭・外したは時刻と同じく線を引かない字（札は inline-block）", pb.split("const stateBadge = (c: PlanCell)").length === 2 && pb.includes("const badge = stateBadge(c)") && pb.includes('{stateBadge(x)}<span style={{ display: "block", color: "var(--ink)", marginTop: 2 }}>{castName(x.castId)}</span>') && pb.split("data-plan-badge={c.state}").length === 2 && J(PLAN_BADGE) === J({ draft: "下書き", fixed: "✓ 確定", excluded: "外した", ask: "相談", proposed: "確認待ち", empty: "" }));
+  check("dw(5-8) 名前から入れる窓＝シフト作成からだけ下書きが初め（確定シフト・今日・勤怠からは確定）", sb.split('setAddStatus("planned")').length === 2 && sb.split('setAddStatus("confirmed")').length === 5 && /onPickCast=\{\(id\) => \{ [^\n]*?setAddStatus\("planned"\);/.test(sb) && sb.includes('const [addStatus, setAddStatus] = useState("confirmed");'));
+  check("dw(5-9) 窓の中の字＝下書きは知らせが行かない・確定は知らせが行く（選びの下と保存のボタンの上）・動きも同じ（確定の時だけ notifyConfirmed・下書きは shift_bulk_set_daily）", sa.includes('planned: "下書きで入ります。本人に知らせは行きません。「確定」を選んで保存すると、本人に知らせが行きます。"') && sa.includes('confirmed: "確定で入ります。保存すると、本人に知らせが行きます。"') && sa.includes('e.src === "edit" && e.origStatus === "confirmed") ? ADD_STATUS_FOOT_MIX') && sa.includes("data-add-status-note={fStatus}") && sa.indexOf("data-add-status-foot={fStatus}") > sa.indexOf('data-bulk-add-foot="1"') && sa.indexOf("data-add-status-foot={fStatus}") < sa.indexOf("を保存して閉じる") && sa.includes('if (selCast && savedDays.length > 0 && fStatus === "confirmed") await notifyConfirmed(') && sa.includes('if (newDays.length > 0 && fStatus === "planned") {'));
   // ★日付のチェックで確定（相談役 12/22 夜の 8・Agoora の決め＝見本 NOX-select）
   check("dw(4-1) 下のボタンの字＝1 日は日付・複数は「選んだ N 日」・表の上の 1 行", d.planPickedConfirmOf(1, 3, "12/21（月）") === "12/21（月）の下書き 3枠を確定" && d.planPickedConfirmOf(3, 12, "x") === "選んだ 3 日の下書き 12枠を確定" && d.PLAN_PICK_GUIDE === "日付にチェックすると、その日の下書きをまとめて確定できます。");
   check("dw(4-2) チェックはどの幅でも・下書きのある日だけ・日付のマス全体が押せる（48）・時間帯別も同じ頭", pb.includes('const dayHead = (d: string) => canEdit && dayConfOf(d).kind === "confirm" ?') && !pb.includes("canPick") && pb.includes('role="checkbox" aria-checked={on}') && /data-plan-pick=\{d\}\s+style=\{\{ width: "100%", minHeight: 48/.test(pb) && pb.split("{dayHead(d)}").length === 2);
