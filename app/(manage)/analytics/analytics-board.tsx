@@ -143,8 +143,10 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
 }
 
 export default function AnalyticsBoard({
-  stores, casts, isOwner, defaultStoreId = null, bizCutoff = "06:00",
+  stores, casts, isOwner, defaultStoreId = null, bizCutoff = "06:00", arTabOn = false,
 }: {
+  /** ★便 6 の直し: 上の切り替えに「売掛」を出すか（page が日報の画面と同じ arTabShownOf で決める） */
+  arTabOn?: boolean;
   stores: Store[]; casts: Cast[]; isOwner: boolean;
   /** ★門 16（292）: 開いた時の月＝月報と同じ営業日の月（締めの時刻は page が今の店の settings_json から渡す） */
   bizCutoff?: string;
@@ -744,7 +746,7 @@ export default function AnalyticsBoard({
       {/* ★裁定160（v2.1 A1）: lead をモック逐語へ（器のある語のみ） */}
       <PageHead helpBtn title="売上・店舗分析"
         />
-      <RpSwitch cur="ana" tabs={["day", "month", "ana"]} />
+      <RpSwitch cur="ana" tabs={["day", "month", ...(arTabOn ? (["ar"] as const) : []), "ana"]} />{/* ★便 6 の直し（相談役 12/23 昼の 1）: 日報の画面と同じ並び（日報・月報・売掛・分析） */}
       {/* ★便 6（見本 v4 S2/参考_便6_1222/NOX-sales.html）: 題 → 頭の箱 3 つ → 5 つの数 → 4 つのタブ → 集計方法 */}
       <div className="nox-rp" data-rp="ana">
       <div className="rp-head">
@@ -856,11 +858,12 @@ export default function AnalyticsBoard({
               })}
             </div>
             {picked && (
-              <div className="rp-pad" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 14px" }} aria-live="polite" data-ana-picked={picked.d}>
+              <div className="rp-daynav" aria-live="polite" data-ana-picked={picked.d}><div>{/* ★便 6 の直し（相談役 12/23 昼の 1）: ‹ 日付と数 › を 1 段に。入らない幅は数だけ 2 行目 */}
                 <button type="button" className="rp-btn" aria-label="前の日" disabled={pickAt <= 0} onClick={() => setPickDay(bars[pickAt - 1].d)}>‹</button>
-                <strong className="num">{md(picked.d)}（{DOW[dowOf(picked.d)]}）</strong><span className="num">当日 {yen(picked.v)}・{picked.slips}組</span><span className="num">累計 {yen(picked.cum)}</span>
-                <button type="button" className="rp-btn" aria-label="次の日" style={{ marginLeft: "auto" }} disabled={pickAt >= bars.length - 1} onClick={() => setPickDay(bars[pickAt + 1].d)}>›</button>
-              </div>
+                <strong className="num">{md(picked.d)}（{DOW[dowOf(picked.d)]}）</strong>
+                <span className="v num"><span>当日 {yen(picked.v)}・{picked.slips}組</span><span>累計 {yen(picked.cum)}</span></span>
+                <button type="button" className="rp-btn" aria-label="次の日" disabled={pickAt >= bars.length - 1} onClick={() => setPickDay(bars[pickAt + 1].d)}>›</button>
+              </div></div>
             )}
           </>)}
         </RpSec>

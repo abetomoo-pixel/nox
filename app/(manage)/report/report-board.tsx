@@ -194,7 +194,8 @@ export default function ReportBoard({
   const [recvs, setRecvs] = useState<Recv[]>([]);                        // B6 未回収売掛（open）
   // ★決め 5（#38・Agoora 2026-11-28）: 「売掛を使う」が OFF の店でも、未回収の売掛が 1 件でもある間は「売掛」タブを出す（回収だけ）。0 件になったらタブは出ない＝タブに居たら日報へ（★便 D M-98 の続き）
   const arTabOn = arTabShownOf(isManagerUp, arOff, recvs.length);
-  useEffect(() => { if (!arTabOn && tab === "ar") setTab("day"); }, [arTabOn, tab]);
+  const [recvsRead, setRecvsRead] = useState(false); // ★便 6 の直し（相談役 12/23 昼の 1）: 分析の「売掛」から来た時（?tab=ar）、未回収を読み終わるまでは日報へ戻さない（売掛 OFF で未回収が残る店）
+  useEffect(() => { if (isManagerUp && !recvsRead) return; if (!arTabOn && tab === "ar") setTab("day"); }, [arTabOn, tab, isManagerUp, recvsRead]);
   const [consent, setConsent] = useState<Record<string, boolean>>({});   // B6 本人同意チェック（行単位）
   // E8-2 #5: 金種カウンタ（9金種・合計→実査へ反映。DB は counted_cash 1列のまま＝モーダルは入力補助）
   const [denomOpen, setDenomOpen] = useState(false);
@@ -403,7 +404,7 @@ export default function ReportBoard({
       .select("id, amount, deducted_amount, collected_amount, due, cast_id, customer_id, deduct_from_cast, deduct_period, created_at, checks(started_at, seats(name)), customers(name), casts(name)") // ★売掛の束（238）: deduct_period
       .eq("store_id", storeId).eq("status", "open")
       .order("created_at", { ascending: false });
-    setRecvs((data ?? []) as unknown as Recv[]);
+    setRecvs((data ?? []) as unknown as Recv[]); setRecvsRead(true);
     // E8-2 #12: 今月回収 KPI（ar_collections 当月 biz_date 合算・表示専用）
     const ym = jstThisMonth();
     const { data: ar } = await supabase.from("ar_collections")

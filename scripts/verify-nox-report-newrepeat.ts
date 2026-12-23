@@ -79,6 +79,12 @@ check("nr(8) 配線＝日報は reportNewRepeatOf で数える・前の伝票は
 }
 { const css = fs.readFileSync("app/globals.css", "utf8"), rule = (css.match(/\.nox-rp \.rp-rank strong \{[^}]*\}/g) ?? []).join("");
   check("nr(19) 月報の TOP5 の名前は切らずに折り返す（「…」にしない・途中で隠さない）", rule.includes("overflow-wrap: anywhere") && !/ellipsis|nowrap|overflow: hidden/.test(rule)); }
+// ★便 6 の直し（相談役 12/23 昼の 1）
+{ const ab = src("app/(manage)/analytics/analytics-board.tsx"), ap = src("app/(manage)/analytics/page.tsx"), css = fs.readFileSync("app/globals.css", "utf8");
+  const nav = css.slice(css.indexOf(".nox-rp .rp-daynav {"), css.indexOf("/* 分析の頭の箱 3 つ */"));
+  check("nr(20) 分析の日送り＝‹ と › は同じ段の左右（p d n）・入らない幅は数だけ 2 行目（v v v）・広い箱は 1 段（p d v n）・flex の折り返しに戻らない", nav.includes('grid-template-areas: "p d n" "v v v"') && nav.includes('grid-template-areas: "p d v n"') && nav.includes("container-type: inline-size") && ab.split('className="rp-daynav"').length === 2 && !ab.includes('aria-label="次の日" style='));
+  check("nr(21) 分析の上の切り替え＝日報・月報・売掛・分析（日報の画面と同じ並び）・売掛を出す条件は同じ関数（arTabShownOf）・見る店は今見ている店", ab.includes('tabs={["day", "month", ...(arTabOn ? (["ar"] as const) : []), "ana"]}') && ap.includes("arTabShownOf(true, ((arStore?.settings_json ?? {}) as Record<string, unknown>).ar_enabled !== true, arOpen ?? 0)") && ap.includes("find((s) => s.id === defaultStoreId) ?? (stores ?? [])[0]") && ap.includes('.eq("store_id", arStore.id).eq("status", "open")'));
+  check("nr(22) 分析の「売掛」から来た時、未回収を読み終わるまで日報へ戻さない", rb.includes("if (isManagerUp && !recvsRead) return; if (!arTabOn && tab === \"ar\") setTab(\"day\");") && rb.split("setRecvsRead(true)").length === 2); }
 check("nr(9) 0330 の旗＝true（便 3・12/15 に当てた後）・札は旗で切り替わる・顧客の詳細と一覧の窓は同じ関数",
   MIG_0330_APPLIED === true && mig0330On() && totalSpendLabelOf() === "累計利用額（人数で等分）"
   && (__set0330ForTest(false), totalSpendLabelOf() === "累計利用額（伝票の最初のお客様に全額）") && (__set0330ForTest(null), mig0330On())
