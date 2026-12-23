@@ -86,7 +86,7 @@ const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((
   expect("(5-1) /lp の page.tsx は決めの 1 行のほかは #93 の前と同じ（その行を前の文に戻すと指紋 7ad4af86…）", lpT.split(LP_LINE_NOW).length === 2 && createHash("sha256").update(back).digest("hex") === "7ad4af861997168cfcd8b23bdaf04f8bc4f30559f5414236facf64af966d5b4d");
   // (5-2) ★決め 5（Agoora 11/28 21:51・相談役 22:05）: プライバシーポリシーの第 2 条の表に LP の相談の 1 行（文は 1 字も変えない）＝フォーム・route と同じ push（文だけ・フォームだけを先に出さない）
   const PRIVACY_LP_ROW = "| 導入のご相談（LP のフォーム） | お名前、メールアドレス、店舗名、ご相談の内容、IP アドレスをハッシュ化した値（30 日で消去します） |";
-  const pv = src("docs/legal/privacy_v0.5.md").replace(/\r/g, "").split("\n");
+  const pv = src("docs/legal/privacy_v0.6.md").replace(/\r/g, "").split("\n");
   const iRow = pv.indexOf(PRIVACY_LP_ROW), iArt2 = pv.findIndex((l) => l.startsWith("## 第 2 条")), iArt3 = pv.findIndex((l) => l.startsWith("## 第 3 条"));
   expect("(5-2) プライバシーポリシーの第 2 条の表に LP の相談の行が 1 行だけある（決めの文のまま）", pv.filter((l) => l === PRIVACY_LP_ROW).length === 1 && iArt2 >= 0 && iRow > iArt2 && iRow < iArt3 && pv.filter((l) => l.includes("導入のご相談")).length === 1, { iRow, iArt2, iArt3 });
 

@@ -2,8 +2,9 @@
 //   公開は 0201f のフラグ便と同じか、そのあと。公開するまでは PRIVACY_PUBLISHED_ON を null にしておく＝ページは 404・リンクは出さない（URL を直接開いても出ない）。
 //   公開の便で PRIVACY_PUBLISHED_ON に公開の日（'YYYY-MM-DD'・JST）を入れる＝本文の「制定日：{{公開日}}」に入る。
 export const PRIVACY_PATH = "/privacy";
-export const PRIVACY_SOURCE = "docs/legal/privacy_v0.5.md";
-export const PRIVACY_VERSION = "0.5";
+// ★規約の便（相談役 12/23）: 0.6＝ヘルプの AI と紹介コードの段を足した（0.5 の md は記録として残す）
+export const PRIVACY_SOURCE = "docs/legal/privacy_v0.6.md";
+export const PRIVACY_VERSION = "0.6";
 /** 公開の日（null＝公開していない）。 */
 export const PRIVACY_PUBLISHED_ON: string | null = "2026-11-13"; // ★2026-11-13 夜（相談役■2 e）: 公開＝画面の便 1（0201f のフラグ便の後）・制定日＝公開の日（JST・本番に出る日）
 

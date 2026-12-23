@@ -4,13 +4,14 @@
 //   ゲートの置き場＝(manage)/layout の org 読取直後（裁定351 案のとおり）＝本番 org（is_demo=false）で未同意なら /terms/accept へ。
 //   DB 不触・env 不要＝suite p172 が pin。
 
-/** 現行の規約版（terms_acceptances.terms_version に入る値）。版を上げる＝再同意（第14条 2 項） */
+/** 現行の規約版（terms_acceptances.terms_version に入る値）。版を上げる＝再同意（第16条 2 項） */
 // ★裁定586（2026-12-07）: 利用規約 v1.0 を積む＝版 1.0（デモでない会社のオーナーに 1 回だけ再同意・'0.9' の同意の行は消さない）
-export const TERMS_VERSION = "1.0";
+// ★規約の便（相談役 12/23）: 版 1.1＝第6条 1 項・第12条（報酬・給与の計算と控除）・第13条（ヘルプの AI）。デモでない会社のオーナーに 1 回だけ再同意・'1.0' の同意の行は消さない
+export const TERMS_VERSION = "1.1";
 /** ★353 版 2（相談役 12/9 午前・Agoora の決め）: 効力発生日＝公開した日（"YYYY-MM-DD"）。日付を入れるのはこの 1 行だけ。
  *  空（公開の日が未定）の間は札を入れない＝下の TERMS_VERSION_LABEL は今の字のまま。入れると /terms の札が「1.0（効力発生日：YYYY 年 M 月 D 日）」になる。
  *  日付を入れても公開にはならない（公開の段取りは前の決めのまま＝全文に Agoora の「よい」→ 公開 → 弁護士の確認）。 */
-export const TERMS_EFFECTIVE_DATE: string = "2026-12-09";
+export const TERMS_EFFECTIVE_DATE: string = ""; // ★1.1 の日付は、本番に出す日を push の前に入れる（1.0 は 2026-12-09 だった）
 /** 日付が空の間の札（今の字のまま） */
 export const TERMS_VERSION_LABEL_UNDATED = "v0.9（雛形・弁護士確認前）";
 /** "YYYY-MM-DD" → "YYYY 年 M 月 D 日"（月と日の頭の 0 は外す）。空・形が違う・無い日（2 月 30 日など）は null */
@@ -44,17 +45,18 @@ export function termsGateAppliesOf(role: string | null | undefined, kioskPersonS
 //   /terms に出す本文＝台帳の正（裁定520 の値を入れた v1.0 の案・sha256 d5b17928…＝台帳 6159・★裁定586 で第3条 2 項を決めの字にした後の md は sha256 d3c30916a82c93072617ce4e3fab1111619e1f066a592bd80c23c1f424f18463）。md はほかの字を変えない。
 //   【弁護士確認】の印・下書きの注・社内の印は規約の字ではない＝出す側（ここ）で外す。外す字は下の表に全部書く（足さない・言い換えない）。
 //   /terms/v1-draft（弁護士が見る案）は印つきのまま。★裁定586（2026-12-07）: 版は 1.0（上の TERMS_VERSION）・第3条 2 項は Agoora の決めの字（docs/tmp/terms_1202/v1.0/）。
-export const TERMS_SOURCE = "docs/legal/terms_store_v1.0_draft.md";
+// ★12/23: 1.1 の本文は docs/legal/terms_store_v1.1.md（1.0 の md は記録として残す）
+export const TERMS_SOURCE = "docs/legal/terms_store_v1.1.md";
 /** 公開のページで外す字（md の字そのまま・順に外す）。count＝外す回数（見つかった数が違えば missing に入る＝検査が赤） */
 export const TERMS_PUBLIC_CUTS: readonly { label: string; find: string; count: number }[] = [
   { label: "題の括弧（版・雛形・起草日＝下書きの注）", find: "（v0.9・雛形・2026-10-14 起草）", count: 1 },
   { label: "前文の段（雛形の注・【弁護士確認】・L6／L7・裁定351 案）", find: "本書は弁護士回答 L6（2026-08-28／09-24／10-14）の「ローンチ前の店舗向け規約に最低限入れる見出し」を骨子にした**雛形**です。各条は【弁護士確認】を外すまで公開しません（デモ規約＝L7 とは別・本番 org の開通ゲートで同意を取る＝裁定351 案）。\n", count: 1 },
-  { label: "第1〜16条の見出しの【弁護士確認】", find: "【弁護士確認】", count: 16 },
+  { label: "1.0 からある 16 の条の見出しの【弁護士確認】", find: "【弁護士確認】", count: 16 },
   { label: "第1条 3 項の社内の印", find: "（裁定87・293-6 の責任分割）", count: 1 },
   { label: "第3条 1 項の社内の印（docs のパス）", find: "（課金ゲート＝docs/NOX_課金ゲート対象_v1.md の機能群）", count: 1 },
   { label: "第4条 3 項の印（要否は弁護士確認）", find: "（要否は弁護士確認）", count: 1 },
-  { label: "第12条 3 項の社内の印", find: "（L6 回答）", count: 1 },
-  { label: "第14条 2 項の社内の印（列の名前）", find: "＝terms_version の更新", count: 1 },
+  { label: "第14条 3 項の社内の印", find: "（L6 回答）", count: 1 },
+  { label: "第16条 2 項の社内の印（列の名前）", find: "＝terms_version の更新", count: 1 },
   { label: "末尾の区切り線と同意記録の注（裁定351 案・表の列）", find: "---\n同意記録（裁定351 案）: terms_acceptances（org_id・terms_version・accepted_at・accepted_by_user_id）。本番 org の初回ログイン（owner）で本規約への同意を必須ゲートとし、デモ org は除外します。", count: 1 },
 ];
 /** 正の md → 公開の md（頭の HTML のコメント＝社内の覚えを外し、TERMS_PUBLIC_CUTS を順に外す）。missing＝数が合わなかった印（md が変わった合図） */

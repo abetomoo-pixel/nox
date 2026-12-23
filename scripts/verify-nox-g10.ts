@@ -131,9 +131,10 @@ check("g10(6) その他の操作のメニューは右寄せ・画面の幅を超
 // (9) 規約の 2 行（相談役 12/13 00:25・00:35・Agoora の決め 12/12 23:11）：公開の /terms に英字の役の名が 0・弁護士に送った 公開する全文.md との差は役の名の 2 行だけ
 //   公開する全文.md は docs/tmp（git の外）＝その sha256（2e6ae3b5…＝docs/tmp/terms_1202/v1.0/SHA256.txt）で照らす：今の公開の字から 2 行を前の字に戻すと、1 バイトも違わず 公開する全文.md になる事
 {
-  const pub = termsPublicMdOf(fs.readFileSync(TERMS_SOURCE, "utf8"));
+  const pub = termsPublicMdOf(fs.readFileSync("docs/legal/terms_store_v1.0_draft.md", "utf8")); // ★12/23（1.1）: 弁護士に送った字との照らしは 1.0 の md で見る
+  const now11 = termsPublicMdOf(fs.readFileSync(TERMS_SOURCE, "utf8"));
   const shown = termsBlocksOf(pub.md).map((x) => [x.text ?? "", ...(x.items ?? [])].join("\n")).join("\n");
-  check("g10(9-1) 公開の /terms の字に英字の役の名（owner・manager・staff・cast）が 0 か所", !/\b(owner|manager|staff|cast)\b/i.test(shown) && !/\b(owner|manager|staff|cast)\b/i.test(pub.md));
+  check("g10(9-1) 公開の /terms の字に英字の役の名（owner・manager・staff・cast）が 0 か所", !/\b(owner|manager|staff|cast)\b/i.test(shown) && !/\b(owner|manager|staff|cast)\b/i.test(pub.md) && !/\b(owner|manager|staff|cast)\b/i.test(now11.md));
   const pairs: [string, string][] = [
     ["「利用者」＝店舗が NOX に登録したアカウントの使用者（owner／manager／staff／cast）。", "「利用者」＝店舗が NOX に登録したアカウントの使用者（オーナー／店長／スタッフ／キャスト）。"],
     ["1. 店舗は owner アカウントの管理責任を負い、利用者の役割（manager／staff／cast）を店舗の判断で付与します。", "1. 店舗はオーナーのアカウントの管理責任を負い、利用者の役割（店長／スタッフ／キャスト）を店舗の判断で付与します。"],
