@@ -13,6 +13,7 @@ import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
 import { cashPayoutRowsOf, cashPayoutTotalOf, cashPayoutWithOtherOf, otherPayoutMemoMissing, noteWithOtherPayoutOf, otherPayoutFromNoteOf, manualPayoutDiffLineOf, type CashPayoutParts } from "@/lib/nox/report/cash-payout";
+import { castPayoutSumOf, castPayoutWithOtherOf, CAST_PAYOUT_NOTE, CAST_PAYOUT_ROW, CAST_PAYOUT_UNREADABLE, type CastPayoutSum } from "@/lib/nox/report/cast-payout"; // ★0366（仮）: 締めるキャストの合計
 import CashPayoutIssue, { type PayoutIssueKind } from "@/components/nox/cash-payout-issue";
 import { OKURI_ROW_LABEL, okuriAsks, okuriCashOf, okuriExpenseOf, okuriModeOf, type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 送りの 4 方式＝現金支払／諸経費の読み分け // ★便 X13-G W-24 ②: 内訳の ＋発行 // ★裁定311-②／④（便 Y-4）: 現金支払のプレフィル集計と内訳
 import { isCashPayMethod, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 日報の現金支払＝払い方が現金の行だけ（月 2 回の店だけ読む）
@@ -21,7 +22,7 @@ import { arCollectErrJa, arDeductLabelOf, arUnmarkErrJa, arUnmarkDoneOf } from "
 import { mig0298On } from "@/lib/nox/rules-0175/flag"; // ★売掛の束（0298）
 import { CAST_LIABILITY_CONSENT_NOTE } from "@/lib/nox/store/receivable-switch"; // ★売掛の束（Q8＝A）: 同意の書面の注記
 import { AR_COLLECT_ONLY_NOTE, arTabShownOf, canMarkDeductOf, castCloseOf } from "@/lib/nox/report/gates"; // ★0201h（裁定485）: 給与天引きは cast_liability_allowed の店だけ・★0201e（裁定481）: キャストの締め
-import { mig0201eOn, mig0201nOn, mig0201uOn, mig0201vOn } from "@/lib/nox/rules-0175/flag"; // ★0201n（相談役 C）
+import { mig0201eOn, mig0201nOn, mig0201uOn, mig0201vOn, mig0366On } from "@/lib/nox/rules-0175/flag"; // ★0201n（相談役 C）
 import { staffDirectDiscountOf } from "@/lib/nox/rules-0175/staff-discount"; // ★追補 2（裁定421 候補）
 import { castPaymentsOf } from "@/lib/nox/rules-0175/cast-register"; // ★追補 2（裁定420）
 import { roundYen } from "@/lib/nox/money";
@@ -490,6 +491,12 @@ export default function ReportBoard({
   }, [storeId, isCast]);
   const castClose = castCloseOf({ isCast, closeOk: castCloseOk, bizDate, todayBiz: bizDateOf(new Date().toISOString(), cutoff) });
   const canClose = isManagerUp || staffPerm.close || castClose;   // 再締め・差異承認（report_can_close と同じ判定＝UI は利便・真の防御は RPC）・★便 P173（裁定389）: ON のキャストは通常の締め（再締め・解除・承認は出さない）
+  // ★0366（12/25）: 締めるキャスト＝現金支出は店の全員分の合計だけを関数から受け取る（ほかの人の行は読めない）。読めない間は締められない。旗が false の間は今のまま
+  const castPayOn = isCast && mig0366On();
+  const bizToday = bizDateOf(new Date().toISOString(), cutoff);
+  const [payoutSum, setPayoutSum] = useState<CastPayoutSum | null>(null);
+  const [payoutErr, setPayoutErr] = useState(false);
+  const castPayWait = castPayOn && bizDate === bizToday && !payoutSum;
   const canReopen = isManagerUp || staffPerm.reopen; // 解除（report_can_reopen と同じ判定）
   // ★M-157（2026-11-11）: 差異の承認と再締め＝cash_diff_approve／daily_report_reclose は cast を拒否（0173 追補2）＝画面もサーバと同じ（店長以上・「締め」権限のスタッフ）。レジ ON のキャストには出さない
   const canApproveDiff = isManagerUp || staffPerm.close;
@@ -542,12 +549,21 @@ export default function ReportBoard({
   const [issueKind, setIssueKind] = useState<PayoutIssueKind | null>(null);
   const [payoutDetail, setPayoutDetail] = useState<keyof CashPayoutParts | null>(null);
   useEffect(() => {
+    if (castPayOn) { setPayoutSum(null); setPayoutErr(false); setOkuriStoreSum(0); setPayoutParts(null); setPayoutRows(null); } // ★0366: 前の日・前の店の合計を残さない
     if (!storeId || !canClose) { setPayoutParts(null); setPayoutRows(null); return; }
     let alive = true;
     void (async () => {
       const { data: st } = await supabase.from("stores").select("settings_json").eq("id", storeId).maybeSingle();
       const sj = (st?.settings_json ?? {}) as Record<string, unknown>;
       if (mig0191On() && !recloseTarget && typeof sj.cash_float_default === "number" && sj.cash_float_default > 0) setCashFloat(sj.cash_float_default); // ★0191 ★1: 釣銭準備金の既定（店設定 cash_float_default・再締めは凍結値）
+      if (castPayOn) { // ★0366: 4 つの表は読まない。キャストが締められるのは今日だけ＝ほかの日は内訳を出さない
+        if (bizDate !== bizToday) return;
+        const { data: ct, error: eCt } = await supabase.rpc("cast_close_cash_totals", { p_store_id: storeId, p_biz_date: bizDate });
+        if (!alive) return;
+        const s = castPayoutSumOf(ct, eCt);
+        setPayoutSum(s); setPayoutErr(!s); setOkuriStoreSum(s ? s.okuri_expense : 0);
+        return;
+      }
       const om = okuriModeOf(sj); // ★裁定414: 4 方式。'none' 以外は transport を読む（select * ＝0177 前は mode 列が無い→'actual' 扱い）
       const actual = okuriAsks(om);
       const [tr, adv, dp, pr, cs] = await Promise.all([
@@ -636,6 +652,10 @@ export default function ReportBoard({
     if (payoutParts) setPayout(cashPayoutWithOtherOf(payoutParts, otherPay));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payoutParts, otherPay, recloseTarget?.id, recloseTarget?.reopened_at, recloseTarget?.reclosed_at]);
+  useEffect(() => { // ★0366: 締めるキャスト＝店の全員分の合計＋その他
+    if (payoutSum) setPayout(castPayoutWithOtherOf(payoutSum, otherPay));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payoutSum, otherPay]);
   useEffect(() => { setOtherPay(0); setOtherMemo(""); }, [bizDate]);
   // 当日サマリの「売上（暫定）」＝現金＋カード＋売掛＋その他（締め済み日報の売上式と同じ組み立て）
   const previewSales = preview ? preview.cash + preview.card + preview.uri + preview.other : 0;
@@ -665,6 +685,7 @@ export default function ReportBoard({
   }
   async function closeDay(opts?: { forced?: boolean; countedOk?: boolean; confirmed?: boolean }) {
     setMsg(null); setCloseErr(null);
+    if (castPayWait) { setMsg(CAST_PAYOUT_UNREADABLE); return; } // ★0366: 合計を読めないまま締めない
     if (otherPayoutMemoMissing(otherPay, otherMemo)) { setMsg("「その他の現金支出」のメモを入れてください（何に払ったか）"); return; } // ★便 X13-G W-24 ①
     // ★2026-11-18 夜 2（相談役 ①）: 未会計か実査の未入力があれば、締めずに中央の窓で理由を出す（強行は窓の中の「未会計のまま締める」だけ）
     if (!opts?.forced || !opts?.countedOk) {
@@ -711,6 +732,7 @@ export default function ReportBoard({
     await closeDayNow(force);
   }
   async function closeDayNow(forced: boolean = force) {
+    if (castPayWait) { setMsg(CAST_PAYOUT_UNREADABLE); return; } // ★0366
     const { error } = await supabase.rpc("daily_report_close", {
       p_store_id: storeId, p_biz_date: bizDate,
       p_expense: expense, p_cash_payout: payout, p_cash_float: cashFloat,
@@ -1334,8 +1356,8 @@ export default function ReportBoard({
           )}
           {/* ★裁定311-④（便 Y-4）→★便 X13-G W-24: 現金支出の内訳＝送り実費／前借り／日払い／給与支払（現金）＋その他の現金支払（唯一の手入力）。
                各行＝名称｜金額（押すとその日の明細）｜＋ 発行。締め確定後は発行・入力なし（解除のある店は解除後に可） */}
-          {payoutParts && (() => {
-            const total = cashPayoutWithOtherOf(payoutParts, boxOther);
+          {(payoutParts || payoutSum) && (() => {
+            const total = payoutSum ? castPayoutWithOtherOf(payoutSum, boxOther) : payoutParts ? cashPayoutWithOtherOf(payoutParts, boxOther) : 0;
             const diffLine = manualPayoutDiffLineOf(closedReport?.cash_payout, total);
             // ★食い違い 76: 「＋ 発行」は押して通る人だけ＝日払い・前借りはオーナーと店長（関数が owner／manager 自店だけを通す）・送りは送りを記録できる人（締めの欄の窓と同じ okuriCanRecordOf）
             const okuriRecOk = okuriCanRecordOf({ isManagerUp, staffCanShift: !isCast && staffPerm.shift, mig0201uOn: mig0201uOn() });
@@ -1343,7 +1365,11 @@ export default function ReportBoard({
             return (
               <RpFold title="現金支出の内訳" open k="payout" right={<b className="num" data-payout-total="1">{yen(total)}</b>}>
               <div className="nox-payoutbd" data-payout-bd="1">
-                {cashPayoutRowsOf(payoutParts).filter((r) => r.key !== "okuri" || okuriCashOf(okuriMode)).map((r) => { /* ★裁定414 追補: 送りの行は実費立替（タクシー代の立替）の店だけ＝定額徴収・店負担・なしの店には出さない */
+                {payoutSum && (<>{/* ★0366: 1 行の合計だけ（押しても明細は開かない） */}
+                  <div className="nox-payoutrow" data-payout-row="castSum"><span className="nm">{CAST_PAYOUT_ROW}</span><span className="num amt" data-payout-cast-sum="1">¥{payoutSum.cash_payout.toLocaleString()}</span><span className="nox-payoutrow-sp" /></div>
+                  <p className="rp-note" data-payout-cast-note="1">{CAST_PAYOUT_NOTE}</p>
+                </>)}
+                {payoutParts && cashPayoutRowsOf(payoutParts).filter((r) => r.key !== "okuri" || okuriCashOf(okuriMode)).map((r) => { /* ★裁定414 追補: 送りの行は実費立替（タクシー代の立替）の店だけ＝定額徴収・店負担・なしの店には出さない */
                   const ik = issueOf(r.key);
                   return (
                     <div key={r.key} className="nox-payoutrow" data-payout-row={r.key}>
@@ -1367,13 +1393,13 @@ export default function ReportBoard({
             );
           })()}
           {boxRef > 0 && <RpLine l="紹介料（現金払い）" v={`− ${yen(boxRef)}`} k="ref-cash" />}{/* ★0235（#29）: 当日現金で払った紹介料（渡した額） */}
-          <div data-close-expected="1"><div className="rp-line total"><span>レジ内予定額</span><b className="num gold">{boxFix ? yen(expected) : nv(yen(expected))}</b></div></div>
+          <div data-close-expected="1"><div className="rp-line total"><span>レジ内予定額</span><b className="num gold">{castPayWait && !boxFix ? "—" : <>{boxFix ? yen(expected) : nv(yen(expected))}</>}</b></div></div>
           {/* ★D45（mig0143）: カード回収／その他回収は在高外（予定額に入れない） */}
           {preview.arCollectedCardToday + preview.arCollectedOtherToday > 0 && <p className="rp-note" data-ar-outside="1">売掛のカード回収 {yen(preview.arCollectedCardToday)}・その他回収 {yen(preview.arCollectedOtherToday)} は、レジの現金に入りません。</p>}
           <YenField label="数えた現金" value={boxCounted} onChange={(v) => setCounted(v)} placeholder="数えた現金" disabled={locked} />
           {/* E8-2 #5: 金種カウンタ（合計を実査へ反映＝入力補助・DB は counted_cash 1列のまま） */}
           {!locked && <div style={{ display: "flex", justifyContent: "flex-end", padding: "0 18px 10px" }}><button type="button" className="rp-btn" onClick={() => setDenomOpen(true)}>金種で数える</button></div>}
-          <div className="rp-line" aria-live="polite"><span>差</span><b className={`num ${diffLive === 0 ? "ok" : "bad"}`} data-close-diff="1">{closeDiffTextOf(diffLive)}</b></div>
+          <div className="rp-line" aria-live="polite"><span>差</span>{castPayWait && !boxFix ? <b className="num" data-close-diff="1">—</b> /* ★0366: 合計を読めない間は、少ない額での差を出さない */ : <b className={`num ${diffLive === 0 ? "ok" : "bad"}`} data-close-diff="1">{closeDiffTextOf(diffLive)}</b>}</div>
           <div className="rp-pad">
             <textarea aria-label="締めメモ" placeholder="締めメモ・差異の理由（任意）" rows={2} value={boxNote} onChange={(e) => setNote(e.target.value)} disabled={locked} />
             {!noRead && <p style={{ margin: "8px 0", fontSize: 14, display: "flex", flexWrap: "wrap", gap: "2px 16px" }} data-close-checks="1">
@@ -1383,9 +1409,10 @@ export default function ReportBoard({
             {preview.open > 0 && !locked && (/* ★2026-11-18 夜 2（相談役 ①）: 押す前から理由を 1 行 */
               <p data-close-reason="open" className="rp-warn">{closeBlockedLineOf(preview.open)}{isManagerUp ? "（店長・オーナーは、次の窓から未会計のまま締められます）" : ""}</p>
             )}
+            {payoutErr && !locked && <p className="rp-warn" role="alert" data-payout-cast-err="1">{CAST_PAYOUT_UNREADABLE}</p>}{/* ★0366 */}
             {recloseTarget
               ? <button className="rp-btn main" data-reclose-submit="1" onClick={() => void recloseFromForm(recloseTarget.id)}>再締めの内容を確認</button>
-              : <button className="rp-btn main" data-close-submit="1" onClick={() => void closeDay()} disabled={locked}>{locked ? "締め済み" : "締め内容を確認"}</button>}
+              : <button className="rp-btn main" data-close-submit="1" onClick={() => void closeDay()} disabled={locked || castPayWait}>{locked ? "締め済み" : "締め内容を確認"}</button>}
             {closeErr && <div className="nox-alert" role="alert" style={{ marginTop: 8, width: "100%" }} data-close-err={closeErr.openN ?? "x"}>{closeErr.text}{closeErr.openN !== null && <>{"　"}<a href="/register" className="nox-link" style={{ fontWeight: 700 }}>未会計の伝票を見る</a></>}</div>}
           </div>
             </>);

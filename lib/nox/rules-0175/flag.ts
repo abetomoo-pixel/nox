@@ -619,3 +619,8 @@ export const MIG_0362_APPLIED = true; // ★12/23 11:55:44 に CC が台本（ap
 let override0362: boolean | null = null;
 export function mig0362On(): boolean { return override0362 ?? MIG_0362_APPLIED; }
 export function __set0362ForTest(v: boolean | null): void { override0362 = v; }
+/** ★0366（締めるキャストの現金支出・Agoora の決め 12/25 08:20・番号は仮・まだ当てない）: cast_close_cash_totals（店の全員分の合計 2 つだけ）。当てるまで締めの欄は今のまま（自分の行だけを読む）で、関数を呼ばない。 */
+export const MIG_0366_APPLIED = false;
+let override0366: boolean | null = null;
+export function mig0366On(): boolean { return override0366 ?? MIG_0366_APPLIED; }
+export function __set0366ForTest(v: boolean | null): void { override0366 = v; }
