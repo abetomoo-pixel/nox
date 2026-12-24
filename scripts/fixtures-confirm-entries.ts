@@ -7,18 +7,19 @@ import * as ops from "../app/(manage)/shift/plan-ops";
 import { notifyConfirmed, notifyCast, lineFailedNoteOf } from "../lib/nox/people/notify";
 import { shiftProposedBody, shiftChangedBody, notifRefOf } from "../lib/nox/people/notify-text";
 import { chunkOf } from "../lib/nox/shift/gap";
+import { markedAskTextOf, markedLeftTextOf, splitMarkedOf } from "../lib/nox/shift/wish-list";
 import { normalizeHHMM } from "../lib/nox/time/hhmm";
 
 const S = "app/(manage)/shift/";
 export const BOARD = S + "shift-board.tsx", OPS = S + "plan-ops.ts", CELL = S + "plan-cell-win.tsx", DAY = S + "day-add-panel.tsx", FORM = S + "shift-add-form.tsx";
 type Row = Record<string, unknown>;
 export type Notice = { cast: string; kind: string; body: string };
-export type Run = { notices: Notice[]; rpcs: string[]; writes: string[]; msg: string };
+export type Run = { notices: Notice[]; rpcs: string[]; writes: string[]; msg: string; asked: string[]; adopted: string[] };
 const D = "2026-12-29", D2 = "2026-12-30";
 const sh = (id: string, cast: string, date: string): Row => ({ id, cast_id: cast, date, start_hm: "20:00", end_hm: "25:00", status: "planned", wish_id: null });
 const wi = (id: string, cast: string, date: string): Row => ({ id, cast_id: cast, date, start_hm: "20:00", end_hm: "25:00", status: "pending", kind: "work" });
 
-function db(tables: Record<string, Row[]>, failOn: string | null) {
+function db(tables: Record<string, Row[]>, failOn: string | null, markedLate: string | null = null) {
   const calls: { n: string; a: Row }[] = []; let made = 0;
   const from = (t: string) => {
     let rows = [...(tables[t] ?? [])], single = false; const q: Record<string, unknown> = {};
@@ -31,6 +32,7 @@ function db(tables: Record<string, Row[]>, failOn: string | null) {
   };
   const rpc = async (n: string, a: Row) => {
     calls.push({ n, a });
+    if (n === "shift_wish_decide" && a.p_wish_id === markedLate) return { data: null, error: { message: "marked day" } };
     if (n === failOn) return { data: null, error: { message: "concurrent change" } };
     if (n === "shift_confirm_bulk") return { data: (a.p_shift_ids as string[]).length, error: null };
     return { data: n === "shift_wish_decide" || (n === "shift_set" && a.p_id === null) ? `new${++made}` : n === "cast_notification_create" ? "n1" : null, error: null };
@@ -56,17 +58,17 @@ export const ENTRIES: readonly Entry[] = [
   { key: "form", name: "名前から入れる窓の確定", file: FORM, fn: "save", via: "そのまま", commit: "shift_set", people: ["a"], go: go(false) },
 ];
 
-/** 入口を 1 つ動かす。failOn＝その書込だけ失敗させる・cut＝知らせの行を抜いた字で動かす（検査が本当に見ているかの確かめ）・full＝画面の一覧が 1 回に読める上限（1,000 行）まで他の希望で埋まり、押した希望が入っていない店 */
-export async function runEntry(e: Entry, o: { failOn?: string; cut?: "入口" | "部品"; full?: boolean } = {}): Promise<Run> {
-  const t = { shifts: [sh("s1", "c", D), sh("s2", "c", D2), sh("s3", "d", D)], shift_plan_marks: [] as Row[], casts: ["a", "b", "c", "d"].map((id) => ({ id, store_id: "st" })), stores: [{ id: "st", settings_json: {} }] };
-  const { calls, sb } = db(t, o.failOn ?? null);
-  const noop = () => undefined, msgs: string[] = [], setMsg = (m: unknown) => { if (typeof m === "string") msgs.push(m); };
+/** 入口を 1 つ動かす。failOn＝その書込だけ失敗させる・cut＝知らせの行を抜いた字で動かす（検査が本当に見ているかの確かめ）・marks＝「相談」「外した」の印・markedLate＝読んだ後に印が付いて手続きが断る希望・full＝画面の一覧が 1 回に読める上限（1,000 行）まで他の希望で埋まり、押した希望が入っていない店 */
+export async function runEntry(e: Entry, o: { failOn?: string; cut?: "入口" | "部品"; full?: boolean; marks?: { cast_id: string; date: string; mark: string }[]; markedLate?: string } = {}): Promise<Run> {
+  const t = { shifts: [sh("s1", "c", D), sh("s2", "c", D2), sh("s3", "d", D)], shift_plan_marks: (o.marks ?? []) as Row[], casts: ["a", "b", "c", "d"].map((id) => ({ id, store_id: "st" })), stores: [{ id: "st", settings_json: {} }] };
+  const { calls, sb } = db(t, o.failOn ?? null, o.markedLate ?? null);
+  const asked: string[] = [], noop = () => undefined, msgs: string[] = [], setMsg = (m: unknown) => { if (typeof m === "string") msgs.push(m); };
   const text = (p: string, cut: boolean) => { const s = srcText(p); return cut ? s.replace(/\bnotifyConfirmed\(/g, "noNotice(") : s; };
   const noNotice = async () => ({ sent: 0, failed: [], lineFailed: 0 }), opened = { status: "open" }, ja = (m: string | undefined) => m ?? "";
   const opsScope: Record<string, unknown> = { ...ops, notifyConfirmed, noNotice, chunkOf, planErrJa: ja, hm5: (x: string | null) => (x ?? "").slice(0, 5) };
   const confirmDraftOne = evalSrc<(...a: unknown[]) => unknown>(fnTextOf(text(OPS, o.cut === "部品"), "confirmDraftOne"), opsScope);
   const wishes = [wi("w1", "a", D), wi("w2", "a", D2), wi("w3", "b", D)], lists = o.full ? Array.from({ length: 1000 }, (_, i) => wi(`x${i}`, "d", D2)) : wishes, cell = { castId: "c", date: D, state: "draft", shiftId: "s1", start: "20:00", end: "25:00", mark: null };
-  const common = { ...ops, supabase: sb, createClient: () => sb, notifyConfirmed, noNotice, notifyCast, confirmDraftOne, lineFailedNoteOf, chunkOf, normalizeHHMM, shiftProposedBody, shiftChangedBody, notifRefOf, setMsg, rpcErrJa: ja, planErrJa: ja, bulkErrJa: ja, confirm: () => true, setBusy: noop, busy: false, PROXY_CONFIRM_LABEL: "確定", HM_FORMAT_ERR: "時刻の形", bhRows: [], shiftHoursStatus: () => opened };
+  const common = { ...ops, supabase: sb, createClient: () => sb, notifyConfirmed, noNotice, notifyCast, confirmDraftOne, lineFailedNoteOf, chunkOf, normalizeHHMM, shiftProposedBody, shiftChangedBody, notifRefOf, setMsg, rpcErrJa: ja, planErrJa: ja, bulkErrJa: ja, confirm: (q: string) => { asked.push(q); return true; }, markedLeftTextOf, markedAskTextOf, splitMarkedOf, setBusy: noop, busy: false, PROXY_CONFIRM_LABEL: "確定", HM_FORMAT_ERR: "時刻の形", bhRows: [], shiftHoursStatus: () => opened };
   const byFile: Record<string, Record<string, unknown>> = {
     [BOARD]: { wishes: lists, wishAll: lists, load: async () => undefined, setPlanTick: noop, adjTarget: sh("s1", "c", D), aStart: "21:00", aEnd: "25:00", setAdjTarget: noop, adjWish: wishes[0], wBusy: false, setWBusy: noop, wStart: "21:00", wEnd: "25:00", setAdjWish: noop },
     [CELL]: { cell, span: () => ({ st: "20:00", en: "25:00" }), run: async (f: () => Promise<{ text?: string; err?: string }>) => { const r = await f(); setMsg(r.text ?? r.err); return true; }, name: "c", day: D },
@@ -77,7 +79,7 @@ export async function runEntry(e: Entry, o: { failOn?: string; cut?: "入口" | 
   const fn = evalSrc<(...a: never[]) => unknown>(fnTextOf(text(e.file, o.cut === "入口"), e.fn), { ...common, ...byFile[e.file] });
   await e.go(e.key === "planWin" ? ((_: never, ids: never, __: never, rej: never) => (fn as (...a: unknown[]) => unknown)(sb, ids, t.shifts, rej)) as never : fn);
   await settle();
-  return { notices: calls.filter((c) => c.n === "cast_notification_create").map((c) => ({ cast: String(c.a.p_cast_id), kind: String(c.a.p_kind), body: String(c.a.p_body) })), rpcs: calls.map((c) => c.n), writes: calls.filter((c) => c.n.startsWith("shift_")).map((c) => c.n), msg: msgs.at(-1) ?? "" };
+  return { notices: calls.filter((c) => c.n === "cast_notification_create").map((c) => ({ cast: String(c.a.p_cast_id), kind: String(c.a.p_kind), body: String(c.a.p_body) })), rpcs: calls.map((c) => c.n), writes: calls.filter((c) => c.n.startsWith("shift_")).map((c) => c.n), msg: msgs.at(-1) ?? "", asked, adopted: calls.filter((c) => c.n === "shift_wish_decide").map((c) => String(c.a.p_wish_id)) };
 }
 /** 1 人 1 通・種類は確定の知らせ・確定の書込の後 */
 export const oneEach = (r: Run, people: readonly string[], commit: string): boolean =>

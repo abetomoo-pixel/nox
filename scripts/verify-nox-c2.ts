@@ -16,6 +16,7 @@ import { addShiftSpanOf, kintaiErrJa } from "../components/nox/kintai-edit";
 import { actualValueOf, deltaOf, stepActualOf, stocktakeGroupsOf, stocktakePlanOf, stocktakeRowsOf } from "../lib/nox/stock/stocktake"; // ★C2-8
 import { breakdownLinesOf, slideLinesOf, systemOfLineKey } from "../lib/nox/payroll/breakdown-lines"; // ★C2-9／C2-10
 import { periodLabelOf } from "../lib/nox/payroll/slide";
+import { wishOnlyOf } from "../lib/nox/shift/wish-list"; // ★相談役 12/24 14:35 の 6
 import { approvalLineOf, bellLabelOf, missingOutOf, pendingTotalOf, rejectReasonOkOf, wishGroupsOf } from "../lib/nox/home/pending"; // ★C2-13
 import { dueBreakdownOf, groupDueFull } from "../lib/nox/check-calc"; // ★C2-15／C2-16
 import { dueSettingsOf, roundingRowShownOf } from "../lib/nox/rules-0175/rounding"; // ★C2-16
@@ -187,6 +188,13 @@ check("c2(2-8) CSV・印刷用にも同じ列＝従来の 10 列＋時給分｜�
   check("c2(8-2) C2-13→589 シフト希望の未処理＝月ごとの件数（11月 に 2・12月 に 1・年が違えば「2027年1月」・古い順・押すとシフト配置をその月で）・退勤記録なし＝in あり out なしの営業日（今日より前だけ）・却下の理由は 1〜200 字", wg.length === 3 && wg[0].label === "11月" && wg[0].n === 2 && wg[0].href === "/shift?store=st&tab=make&step=2&ym=2026-11&at=wait" && wg[1].label === "12月" && wg[1].n === 1 && wg[2].label === "2027年1月"
     && J(missingOutOf([{ cast_id: "c1", type: "in", punched_at: "2026-10-22T20:00:00+09:00" }, { cast_id: "c2", type: "in", punched_at: "2026-10-22T20:00:00+09:00" }, { cast_id: "c2", type: "out", punched_at: "2026-10-23T01:00:00+09:00" }, { cast_id: "c1", type: "in", punched_at: "2026-10-23T20:00:00+09:00" }], "06:00", "2026-10-23", (id) => id).map((m) => [m.castId, m.bizDate])) === J([["c1", "2026-10-22"]]) && rejectReasonOkOf("理由") && !rejectReasonOkOf(" ") && !rejectReasonOkOf("x".repeat(201)), J(wg));
   const lay = src("app/(manage)/layout.tsx"), db = src("app/(manage)/dashboard/dashboard-board.tsx"), pc = src("components/nox/pending-card.tsx"), api = src("app/api/home/pending/route.ts"), css = src("app/globals.css");
+  {
+    const w = (id: string, cast_id: string, date: string, kind = "work") => ({ id, cast_id, date, start_hm: "20:00", end_hm: "25:00", kind }), s = (cast_id: string, date: string, status: string) => ({ id: cast_id + date, cast_id, date, start_hm: "20:00", end_hm: "25:00", status });
+    const g = wishGroupsOf(wishOnlyOf([w("1", "a", "2026-12-28"), w("2", "a", "2026-12-29"), w("3", "b", "2026-12-28"), w("4", "b", "2026-12-31", "off"), w("5", "c", "2026-12-01")], [s("a", "2026-12-28", "planned"), s("b", "2026-12-28", "proposed"), s("c", "2026-12-28", "planned")]), "st", "2026");
+    check("c2(8-4) ★相談役 12/24 14:35 の 6: ホームの「シフト希望」＝下書きか確認待ちのある日は数えない（別の人の下書きは関わらない）・休みの希望と過ぎた日は今までどおり数える＝シフト作成の赤い数と同じ部品", g.length === 1 && g[0].n === 3, J(g));
+    const sbd = src("app/(manage)/shift/shift-board.tsx");
+    check("c2(8-5) 読みの範囲も同じ＝店の審査中の希望の全部と、下書き・確認待ちの全部（日で区切らない）", api.includes('.from("shift_wishes").select("id, cast_id, date, start_hm, end_hm").eq("store_id", storeId).eq("status", "pending").order("date"),') && api.includes('.from("shifts").select("id, cast_id, date, start_hm, end_hm, status").eq("store_id", storeId).in("status", ["planned", "proposed"]).order("date"),') && api.includes("wishGroupsOf(wishOnlyOf(") && sbd.includes("const openWishes = wishOnlyOf(wishes, waitShifts);") && sbd.includes('.eq("store_id", storeId).in("status", ["planned", "proposed"]).order("date")'));
+  }
   check("c2(8-3) C2-13 配線＝HOME 最上段に PendingCard（店長・オーナー＝種別ごとの行・承認／却下は approval_decide・却下は理由必須／スタッフ＝自分の申請）・上部バーのベル（cast 以外・同じ API）・行は 390px で 2 行・API は full=1 で提案", db.includes('<PendingCard storeId={curStoreId} role={isManagerUp ? "manager" : "staff"} registerLinkShown={registerLinkShown} />') /* ★r3 版 6: 予約の申請のレジへのリンクは会計の許しのある人だけ */ && lay.includes('{role !== "cast" && <PendingBell storeId={null} />}') && pc.includes('supabase.rpc("approval_decide", { p_approval_id: id, p_approve: approve })') && pc.includes("rejectReasonOkOf(reason)") && pc.includes('data-pending-card="staff"') && pc.includes('data-pending-none="1"') && api.includes('url.searchParams.get("full") === "1"') && api.includes('.eq("status", "pending")') && css.includes("@media (max-width: 430px) { .nox-pending-row { display: block; }"));
 }
 

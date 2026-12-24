@@ -40,6 +40,22 @@ async function entries() {
   }
   // ★相談役 12/24（⑪）: 画面の一覧に押した希望が入っていない時（1 回に読めるのは 1,000 行まで）も、採用した人へ 1 人 1 通
   for (const e of ENTRIES.filter((x) => x.file === "app/(manage)/shift/shift-board.tsx" && ["adopt", "adoptAll", "adjustWish"].includes(x.key))) { const r = await runEntry(e, { full: true }); check(`sf(1-1 ${e.key} 上限) ${e.name}＝一覧が 1,000 行で切れていても 1 人 1 通`, oneEach(r, e.people, e.commit), r); }
+  // ★相談役 12/24 14:35 の 6: 一括採用は「相談」「外した」の印の日だけ残して、ほかを採用（1 件ずつの採用は今のまま手続きが断る）
+  {
+    const all = ENTRIES.find((x) => x.key === "adoptAll")!, D = "2026-12-29", D2 = "2026-12-30", m = (cast_id: string, date: string, mark: string) => ({ cast_id, date, mark });
+    const some = await runEntry(all, { marks: [m("a", D2, "ask"), m("b", D2, "excluded")] }); // b の 30 日は押した希望に無い日＝関わらない
+    check("sf(1-2 a) 印の日だけ残る＝印の無い 2 件を採用・本人へ 1 人 1 通", JSON.stringify(some.adopted) === JSON.stringify(["w1", "w3"]) && oneEach(some, ["a", "b"], "shift_confirm_bulk"), some);
+    check("sf(1-2 b) 字は「残します」「残しました」＝「失敗」と出さない・確かめの数は採用する分だけ", some.asked[0] === "表示中の希望 2件を希望どおり一括採用（即確定）しますか？（「相談」か「外した」の印がある 1件は残します）" && some.msg === "2件を希望どおり採用し確定しました（2 人に通知）・「相談」か「外した」の印がある 1件は残しました", some);
+    const every = await runEntry(all, { marks: [m("a", D, "excluded"), m("a", D2, "ask"), m("b", D, "ask")] });
+    check("sf(1-2 c) 全部が印の日＝聞かない・書かない・知らせない", every.asked.length === 0 && every.writes.length === 0 && every.notices.length === 0 && every.msg === "一括採用する希望はありません・「相談」か「外した」の印がある 3件は残しました", every);
+    const late = await runEntry(all, { markedLate: "w2" });
+    check("sf(1-2 d) 読んだ後に印が付いて手続きが断った日も「残しました」に数える", oneEach(late, ["a", "b"], "shift_confirm_bulk") && late.msg === "2件を希望どおり採用し確定しました（2 人に通知）・「相談」か「外した」の印がある 1件は残しました", late);
+    const none = await runEntry(all);
+    check("sf(1-2 e) 印が無い時の字は前のまま", none.asked[0] === "表示中の希望 3件を希望どおり一括採用（即確定）しますか？" && none.msg === "3件を希望どおり採用し確定しました（2 人に通知）", none);
+    const okMark = await runEntry(all, { marks: [m("a", D, "ask_in")] });
+    check("sf(1-2 f) 「相談から出勤にした」の印は残さない", okMark.adopted.length === 3 && !okMark.msg.includes("残しました"), okMark);
+    check("sf(1-2 g) 希望の一覧は、開いた時に日付順", sb.includes('useState<"date" | "cast">("date")'));
+  }
   // 名簿の外に、確定を書く所が増えていないか（増えたら ENTRIES に足す）
   const files: string[] = []; const dir = (p: string) => { for (const f of fs.readdirSync(p, { withFileTypes: true })) { const q = `${p}/${f.name}`; if (f.isDirectory()) dir(q); else if (/\.tsx?$/.test(f.name)) files.push(q); } }; dir("app"); dir("lib");
   const at = (x: RegExp) => files.map((f) => [f.replace("app/(manage)/shift/", ""), (codeOf(src(f)).match(x) ?? []).length] as const).filter(([, n]) => n > 0).map(([f, n]) => `${f}:${n}`).sort().join("・");

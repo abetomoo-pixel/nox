@@ -5,7 +5,7 @@ import { chunkOf } from "@/lib/nox/shift/gap";
 import { notifyCast, notifyConfirmed } from "@/lib/nox/people/notify";
 import { notifRefOf, shiftChangedBody, shiftRemovedBody } from "@/lib/nox/people/notify-text";
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err";
-import { ALREADY_FIXED_JA, DRAFT_EXISTS_JA, DRAFT_GONE_JA, WISH_LIST_MARKED_JA, splitConfirmOf } from "@/lib/nox/shift/wish-list";
+import { ALREADY_FIXED_JA, DRAFT_EXISTS_JA, DRAFT_GONE_JA, WISH_LIST_MARKED_JA, splitConfirmOf, type DayMark } from "@/lib/nox/shift/wish-list";
 import { hm5, planEditStatusOf, type PlanCell, type PlanMarkKind, type PlanOrigin, type PlanShiftRow } from "@/lib/nox/shift/plan";
 
 export const PLAN_FALLBACK: readonly [string, string] = ["20:00", "26:00"];
@@ -137,18 +137,29 @@ export async function confirmDraftOne(sb: SupabaseClient, id: string, span: { st
   return { err: null, timeSaved: moved, lineFailed: n.lineFailed };
 }
 
+/** ★相談役 12/24 14:35 の 6: 「相談」「外した」の印を、渡した人と日の分だけ読む（書込なし・まとめて確定と一括採用で同じ物） */
+export async function readStopMarks(sb: SupabaseClient, rows: readonly { cast_id: string; date: string }[]): Promise<{ marks: DayMark[] } | { err: string }> {
+  const marks: DayMark[] = [];
+  for (const c of chunkOf([...rows], 62)) {
+    const { data, error } = await sb.from("shift_plan_marks").select("cast_id, date").in("mark", ["ask", "excluded"]).in("cast_id", [...new Set(c.map((s) => s.cast_id))]).in("date", [...new Set(c.map((s) => s.date))]);
+    if (error) return { err: planErrJa(error.message) };
+    marks.push(...((data ?? []) as DayMark[]));
+  }
+  return { marks };
+}
+
 /** まとめて確定の前の読み直し＝今の行と、相談・外したの印を読んで仕分ける（書込なし） */
 export async function readConfirmTargets(sb: SupabaseClient, ids: readonly string[]): Promise<{ go: OpenShift[]; marked: number; moved: number } | { err: string }> {
-  const rows: OpenShift[] = [], marks: { cast_id: string; date: string }[] = [];
+  const rows: OpenShift[] = [], marks: DayMark[] = [];
   for (const c of chunkOf([...ids], 62)) {
     const { data, error } = await sb.from("shifts").select("id, cast_id, date, start_hm, end_hm, status").in("id", c);
     if (error) return { err: planErrJa(error.message) };
     const got = (data ?? []) as OpenShift[];
     if (!got.length) continue;
     rows.push(...got);
-    const { data: mk, error: e2 } = await sb.from("shift_plan_marks").select("cast_id, date").in("mark", ["ask", "excluded"]).in("cast_id", [...new Set(got.map((s) => s.cast_id))]).in("date", [...new Set(got.map((s) => s.date))]);
-    if (e2) return { err: planErrJa(e2.message) };
-    marks.push(...((mk ?? []) as { cast_id: string; date: string }[]));
+    const mk = await readStopMarks(sb, got);
+    if ("err" in mk) return { err: mk.err };
+    marks.push(...mk.marks);
   }
   return splitConfirmOf(ids, rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), marks);
 }

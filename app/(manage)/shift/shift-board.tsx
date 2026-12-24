@@ -91,9 +91,9 @@ import StaffShiftBoard from "./staff-shift-board"; // ★C層② 面 b/c（ス�
 import CastAvatar from "@/components/ui/cast-avatar";
 import DayAddPanel from "./day-add-panel";
 import DayWin from "./day-win"; // ★日の窓の便（相談役 12/22 夕の 6〜9・見本 v2）: シフト作成の日の窓
-import { wishAdoptableOf, wishListRowsOf, wishOnlyOf } from "@/lib/nox/shift/wish-list"; // ★上の段の便 C: 同じ日を 1 行に
+import { markedAskTextOf, markedLeftTextOf, splitMarkedOf, wishAdoptableOf, wishListRowsOf, wishOnlyOf } from "@/lib/nox/shift/wish-list"; // ★上の段の便 C: 同じ日を 1 行に
 import WishListView from "./wish-list-view";
-import { CUT_MARK_LOST, confirmDraftOne, confirmErrJa, cutFixed, readConfirmTargets, wishDayTaken } from "./plan-ops"; // ★日の窓の便: 確定を外す＝外す → 「外した」の印 → 知らせ（表・日の窓と同じ 1 本）
+import { CUT_MARK_LOST, confirmDraftOne, confirmErrJa, cutFixed, readConfirmTargets, readStopMarks, wishDayTaken } from "./plan-ops"; // ★日の窓の便: 確定を外す＝外す → 「外した」の印 → 知らせ（表・日の窓と同じ 1 本）
 import DayNeedPanel from "./day-need-panel"; // ★シフトの便 3 の 5 の c: 日ごとの必要人数（0351 の set_staffing_need_day）
 import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
 import { forecastDay, type ForecastComp, type DayForecast } from "@/lib/nox/labor-forecast";
@@ -299,7 +299,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   // ★B4-c 裁定224（H39）: 表示月のシフト系 audit_logs（owner のみ読取 1・RLS は owner 限定のまま）
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
   // ★B4-b 裁定219（H20）: 承認待ち表の並び＝日付順（既定・現行）／人ごと（モック 119-127 行）
-  const [queueGroup, setQueueGroup] = useState<"date" | "cast">("cast"); // ★裁定380: 既定＝キャスト別
+  const [queueGroup, setQueueGroup] = useState<"date" | "cast">("date"); // ★相談役 12/24 14:35 の 6（Agoora の決め）: 開いた時は日付順（前は人ごと）
   // ★便 SH-UI-c2 C2-17 ①: 「承認待ちシフト」は既定で畳む（1 行の見出し）。開閉は端末に記憶（localStorage nox.shift.queueOpen）
   const [queueOpen, setQueueOpen] = useState(false);
   useEffect(() => { try { setQueueOpen(localStorage.getItem("nox.shift.queueOpen") === "1"); } catch { /* 記憶なし＝畳む */ } }, []);
@@ -717,14 +717,20 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   //   事前に除外＝行の「希望通り承認」と同じ disabled 規則）。途中失敗は件数で報告し、残りは続行する。
   async function approveAllWishes(ws: readonly Wish[]) { // ★相談役 12/24（⑪）: 希望の行をそのまま受け取る
     if (ws.length === 0) return;
-    if (!confirm(`表示中の希望 ${ws.length}件を希望どおり一括採用（即確定）しますか？`)) return; // ★裁定380
     setMsg(null);
+    // ★相談役 12/24 14:35 の 6（Agoora の決め）: 「相談」「外した」の印の日だけ残して、ほかを採用（［下書き N 件を確定］と同じ見せ方・1 件ずつの［希望どおり採用］は今のまま断る）
+    const mk = await readStopMarks(supabase, ws);
+    if ("err" in mk) { setMsg(`一括採用に失敗: ${mk.err}`); return; }
+    const { go, marked } = splitMarkedOf(ws, mk.marks);
+    if (go.length === 0) { setMsg(`一括採用する希望はありません${markedLeftTextOf(marked)}`); await load(); return; }
+    if (!confirm(`表示中の希望 ${go.length}件を希望どおり一括採用（即確定）しますか？${markedAskTextOf(marked)}`)) return; // ★裁定380
+    let left = marked; // 残した数＝押す前に印があった分＋押した後に印が付いて手続きが断った分
     let ok = 0; const errs: string[] = []; const sidOf = new Map<string, string>(); // wish id → 採用でできた shift id
-    for (const w of ws) {
+    for (const w of go) {
       const taken = await wishDayTaken(supabase, w.cast_id, w.date); // ★上の段の便 C
       if (taken) { errs.push(taken); continue; }
       const { data: sid, error } = await supabase.rpc("shift_wish_decide", { p_wish_id: w.id, p_accept: true });
-      if (error) errs.push(rpcErrJa(error.message)); else { ok++; if (typeof sid === "string") sidOf.set(w.id, sid); }
+      if (error?.message === "marked day") left++; else if (error) errs.push(rpcErrJa(error.message)); else { ok++; if (typeof sid === "string") sidOf.set(w.id, sid); }
     }
     let fixed = 0; let fixErr: string | null = null; const fixedSids = new Set<string>();
     for (const chunk of chunkOf([...sidOf.values()], 62)) {
@@ -733,11 +739,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
       fixed += Number(n ?? chunk.length); for (const s of chunk) fixedSids.add(s);
     }
     // ★裁定589-c・590 Q7: 確定できた分を人ごとに 1 通（旧＝1 行 1 通・確定に失敗した塊があると 1 通も送らなかった）
-    const done = ws.filter((w) => fixedSids.has(sidOf.get(w.id) ?? "")).map((w) => ({ id: sidOf.get(w.id) ?? null, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }));
+    const done = go.filter((w) => fixedSids.has(sidOf.get(w.id) ?? "")).map((w) => ({ id: sidOf.get(w.id) ?? null, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }));
     const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[], lineFailed: 0 };
     const lineNote = lineFailedNoteOf(r.lineFailed); // ★門 17（300）: LINE が送れなかった人がいる時だけ 1 行
-    setMsg(errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）${lineNote ? `・${lineNote}` : ""}`
-      : `${ok}件を採用（確定 ${fixed}件）${errs.length > 0 ? `・${errs.length}件は失敗（${errs[0]}）` : ""}${fixErr ? `・確定に失敗: ${fixErr}` : ""}`); // ★裁定380
+    if (ok === 0 && errs.length === 0) { setMsg(`一括採用する希望はありません${markedLeftTextOf(left)}`); await load(); return; }
+    setMsg((errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）${lineNote ? `・${lineNote}` : ""}`
+      : `${ok}件を採用（確定 ${fixed}件）${errs.length > 0 ? `・${errs.length}件は失敗（${errs[0]}）` : ""}${fixErr ? `・確定に失敗: ${fixErr}` : ""}`) + markedLeftTextOf(left)); // ★裁定380
     await load();
   }
   // ★便 ON-3（0176 ★3 I-4）: 連絡を確認済みに（attendance_ack＝owner／自店 manager／staff・二重は no-op）
@@ -880,9 +887,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     // ★上の段の便 C（問い 1）: 押した時に読み直し、「相談」「外した」の印の日だけ残して、ほかを確定（shift_plan_confirm は印の日が 1 つでもあると 62 件のかたまりが全部止まるため）
     const tg = await readConfirmTargets(supabase, ids);
     if ("err" in tg) { setMsg(`${PROXY_CONFIRM_LABEL}に失敗: ${tg.err}`); return; }
-    const rest = `${tg.marked > 0 ? `・「相談」か「外した」の印がある ${tg.marked}件は残しました` : ""}${tg.moved > 0 ? `・ほかの操作で変わった ${tg.moved}件は除きました` : ""}`;
+    const rest = `${markedLeftTextOf(tg.marked)}${tg.moved > 0 ? `・ほかの操作で変わった ${tg.moved}件は除きました` : ""}`;
     if (tg.go.length === 0) { setMsg(tg.marked > 0 ? `${PROXY_CONFIRM_LABEL}に失敗: ${confirmErrJa("marked rows")}` : `${PROXY_CONFIRM_LABEL}できる下書きがありません${rest}`); await load(); return; }
-    if (!confirm(`下書き ${tg.go.length}件をまとめて確定しますか？${tg.marked > 0 ? `（「相談」か「外した」の印がある ${tg.marked}件は残します）` : ""}`)) return;
+    if (!confirm(`下書き ${tg.go.length}件をまとめて確定しますか？${markedAskTextOf(tg.marked)}`)) return;
     let done = 0;
     let failMsg: string | null = null;
     for (const chunk of chunkOf(tg.go, 62)) {

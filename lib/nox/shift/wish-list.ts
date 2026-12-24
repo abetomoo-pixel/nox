@@ -59,10 +59,20 @@ export const ALREADY_FIXED_JA = "ほかの操作で、もう確定していま�
 export const DRAFT_GONE_JA = "ほかの操作で、この下書きは無くなっています。";
 export const DRAFT_EXISTS_JA = "ほかの操作で、この日に下書きか確定が入っています。";
 
-/** まとめて確定の仕分け＝今も下書きの行だけ・印（相談・外した）の日は残す・無くなったか確定済みの行は除く */
-export function splitConfirmOf<T extends { id: string; cast_id: string; date: string; status: string }>(ids: readonly string[], fresh: readonly T[], marks: readonly { cast_id: string; date: string }[]): { go: T[]; marked: number; moved: number } {
-  const open = fresh.filter((s) => ids.includes(s.id) && (s.status === "planned" || s.status === "proposed"));
+export type DayMark = { cast_id: string; date: string };
+/** 印（相談・外した）のある日を分ける。go＝印の無い行・marked＝残す数 */
+export function splitMarkedOf<T extends { cast_id: string; date: string }>(rows: readonly T[], marks: readonly DayMark[]): { go: T[]; marked: number } {
   const mk = new Set(marks.map((m) => `${m.cast_id}|${String(m.date).slice(0, 10)}`));
-  const go = open.filter((s) => !mk.has(dayKey(s)));
-  return { go, marked: open.length - go.length, moved: ids.length - open.length };
+  const go = rows.filter((r) => !mk.has(dayKey(r)));
+  return { go, marked: rows.length - go.length };
+}
+/** 印の日を残した時の終わりの字（まとめて確定と一括採用で同じ字）。0 件なら空 */
+export const markedLeftTextOf = (n: number): string => (n > 0 ? `・「相談」か「外した」の印がある ${n}件は残しました` : "");
+/** 押す前の確かめの窓に足す字。0 件なら空 */
+export const markedAskTextOf = (n: number): string => (n > 0 ? `（「相談」か「外した」の印がある ${n}件は残します）` : "");
+
+/** まとめて確定の仕分け＝今も下書きの行だけ・印（相談・外した）の日は残す・無くなったか確定済みの行は除く */
+export function splitConfirmOf<T extends { id: string; cast_id: string; date: string; status: string }>(ids: readonly string[], fresh: readonly T[], marks: readonly DayMark[]): { go: T[]; marked: number; moved: number } {
+  const open = fresh.filter((s) => ids.includes(s.id) && (s.status === "planned" || s.status === "proposed"));
+  return { ...splitMarkedOf(open, marks), moved: ids.length - open.length };
 }

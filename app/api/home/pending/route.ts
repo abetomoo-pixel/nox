@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { bizDateOf } from "@/lib/nox/biz-date";
 import { computePayrollDraft } from "@/lib/nox/payroll/core";
 import { missingOutOf, pendingTotalOf, wishGroupsOf, type PendingApproval, type PendingProposal, type PendingReservation, type PendingSummary } from "@/lib/nox/home/pending";
+import { wishOnlyOf } from "@/lib/nox/shift/wish-list"; // ★相談役 12/24 14:35 の 6
 import { pendingReservationsOf } from "@/lib/nox/home/pending-reservations"; // ★M-117
 import { mig0207On } from "@/lib/nox/rules-0175/flag"; // ★0207
 import { supportAskCountOf, supportAskShownOf, type SupportAskRow } from "@/lib/nox/support/support-ask"; // ★0207
@@ -14,6 +15,7 @@ import { mig0212On } from "@/lib/nox/rules-0175/flag"; // ★0212
 import { inquiryReplyCountOf, inquiryUnreadCountOf, type InquiryReadLike } from "@/lib/nox/inquiry/labels"; // ★0212
 
 type Rec = Record<string, unknown>;
+type DayRow = { id: string; cast_id: string; date: string; start_hm: string; end_hm: string };
 const one = <T,>(x: T | T[] | null | undefined): T | null => (Array.isArray(x) ? x[0] ?? null : x ?? null);
 
 export async function GET(req: Request) {
@@ -44,13 +46,14 @@ export async function GET(req: Request) {
     const cutoffHm = (((st?.settings_json as Rec | null)?.biz_cutoff_hm as string | undefined) ?? "06:00");
     const todayBiz = bizDateOf(new Date().toISOString(), cutoffHm);
     const since = new Date(Date.now() - 8 * 86_400_000).toISOString();
-    const [apR, wishR, punchR, castR] = await Promise.all([ // ★裁定589（12/7 夜・R2a）: shift_periods の読みは外した（希望は月でまとめる）
+    const [apR, wishR, draftR, punchR, castR] = await Promise.all([ // ★裁定589（12/7 夜・R2a）: shift_periods の読みは外した（希望は月でまとめる）
       supabase.from("approvals").select("id, check_id, pay_group, type, amount, reason, requested_by, created_at, checks(seat_id)").eq("store_id", storeId).eq("status", "pending").order("created_at", { ascending: true }),
-      supabase.from("shift_wishes").select("id, date").eq("store_id", storeId).eq("status", "pending"),
+      supabase.from("shift_wishes").select("id, cast_id, date, start_hm, end_hm").eq("store_id", storeId).eq("status", "pending").order("date"),
+      supabase.from("shifts").select("id, cast_id, date, start_hm, end_hm, status").eq("store_id", storeId).in("status", ["planned", "proposed"]).order("date"), // ★相談役 12/24 14:35 の 6: 下書きか確認待ちのある日の希望は数えない＝シフト作成の赤い数と同じ
       supabase.from("punches").select("cast_id, type, punched_at").eq("store_id", storeId).gte("punched_at", since),
       supabase.from("casts").select("id, name").eq("store_id", storeId),
     ]);
-    for (const r of [apR, wishR, punchR, castR]) if (r.error) return NextResponse.json({ error: r.error.message }, { status: 500 });
+    for (const r of [apR, wishR, draftR, punchR, castR]) if (r.error) return NextResponse.json({ error: r.error.message }, { status: 500 });
     const casts = (castR.data ?? []) as { id: string; name: string }[];
     const nameOf = (id: string) => casts.find((c) => c.id === id)?.name ?? "—";
     const aps = (apR.data ?? []) as Rec[];
@@ -63,7 +66,7 @@ export async function GET(req: Request) {
     const seatName = new Map(((seatR.data ?? []) as Rec[]).map((s) => [s.id as string, s.name as string]));
     const userName = new Map(((userR.data ?? []) as Rec[]).map((u) => [u.id as string, u.name as string]));
     const approvals: PendingApproval[] = aps.map((a) => ({ id: a.id as string, checkId: a.check_id as string, seatName: seatName.get(one(a.checks as Rec | Rec[] | null)?.seat_id as string) ?? null, payGroup: String(a.pay_group), type: String(a.type), amount: Number(a.amount), reason: (a.reason as string | null) ?? null, requestedBy: a.requested_by ? userName.get(a.requested_by as string) ?? null : null, createdAt: String(a.created_at) }));
-    const wishes = wishGroupsOf((wishR.data ?? []) as { date: string }[], storeId, todayBiz.slice(0, 4));
+    const wishes = wishGroupsOf(wishOnlyOf((wishR.data ?? []) as DayRow[], (draftR.data ?? []) as (DayRow & { status: string })[]), storeId, todayBiz.slice(0, 4));
     const missingOut = missingOutOf((punchR.data ?? []) as { cast_id: string; type: string; punched_at: string }[], cutoffHm, todayBiz, nameOf);
     let proposals: PendingProposal[] = [];
     if (full) {
