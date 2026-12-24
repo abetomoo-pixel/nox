@@ -32,7 +32,7 @@ import Modal from "@/components/ui/modal";
 import { closeBlockedLineOf, closeGuardForceConfirmOf, closeGuardReasonsOf, closeGuardTitleOf, okuriCanRecordOf, okuriNoRecordLineOf, okuriWindowModeOf, OKURI_NO_READ_LINE } from "@/lib/nox/report/close-guard"; // ★2026-11-18 夜 2（相談役 ①）: 締められない理由の窓
 import MonthReport from "./month-report";
 import { RpFold, RpLine, RpMeter, RpSec, RpSwitch } from "@/components/nox/report/rp"; // ★便 6（見本 v4）
-import { rosterNomOf, type NomCounts, type RosterRow } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1: 指名＝名簿の 1 人＝1 本
+import { CLOSED_LIVE_NOTE, CLOSED_MOVED_OTHER, closedFixOf, closedMovedOf, isReopenedDay, rosterNomOf, type NomCounts, type RosterRow } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1: 指名＝名簿の 1 人＝1 本
 
 import { rpcErrJa as rpcErrJaCommon } from "@/lib/nox/ui/rpc-err"; // ★N2-2（2026-09-18）: 生の RPC 語の日本語化（写像に無い語は「処理できませんでした（コード: …）」）
 import { monthAfterOf } from "@/lib/nox/month"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
@@ -493,7 +493,7 @@ export default function ReportBoard({
   const canReopen = isManagerUp || staffPerm.reopen; // 解除（report_can_reopen と同じ判定）
   // ★M-157（2026-11-11）: 差異の承認と再締め＝cash_diff_approve／daily_report_reclose は cast を拒否（0173 追補2）＝画面もサーバと同じ（店長以上・「締め」権限のスタッフ）。レジ ON のキャストには出さない
   const canApproveDiff = isManagerUp || staffPerm.close;
-  const isReopened = (r: Report) => !!r.reopened_at && !r.reclosed_at; // 解除中＝reopened_at not null and reclosed_at null（C③-1）
+  const isReopened = (r: Report) => isReopenedDay(r); // 解除中＝reopened_at not null and reclosed_at null（C③-1）
   // ★B2-a（裁定202/203/204）: 日報タブの追加 KPI。manager 以上のみ（staff の RLS 0 行を「0 件」と見せない）。
   //   D14＝receivables.created_at を営業日範囲 [startIso, endIso) で数える（裁定204＝bizDateOf と同じ cutoff）。
   //   D15＝advances／transport の status='open'（自店・件数＋金額のみ・cast 名は取らない＝裁定203）。
@@ -641,7 +641,9 @@ export default function ReportBoard({
   const previewSales = preview ? preview.cash + preview.card + preview.uri + preview.other : 0;
   // ★下書き 12/8（食い違い 291 案 A）: 締め済みで解除中でない日は、カードの売上を日報の行（一覧と同じ cash＋card_gross＋uri＋other）にする。
   //   伝票から数え直した値（previewSales）と違えば、締めた後の会計・取消の差としてカードの下に 1 行出す（表示だけ・お金の記録は変わらない）
-  const closedFixSales = closedReport && !isReopened(closedReport) ? closedReport.cash + closedReport.card_gross + closedReport.uri + closedReport.other : null;
+  const closedFix = closedFixOf(closedReport); // ★締めた日の数の便（12/24）: 売上だけでなく現金売上・組数・来客数・組単価・客単価も日報の行
+  const closedFixSales = closedFix?.sales ?? null;
+  const closedMoved = preview && !noRead ? closedMovedOf(closedFix, { sales: previewSales, cash: preview.cash, slips: preview.slips, guests: preview.guests }) : null;
   const cardSales = closedFixSales ?? previewSales;
 
   // ★0156（裁定309-9・便 V-5）: 締めの直前に「今日の送り n 件」を確認（okuri_mode='actual' の店のみ）。okuri_today_summary（未発行のみ）→ 行ごとに金額（base_amount が null なら必須）
@@ -1196,21 +1198,22 @@ export default function ReportBoard({
           const showSales = !noRead || closedFixSales != null; // 締めた日の売上は日報の行＝読める
           const delta = showSales && prevSales != null && prevSales > 0
             ? Math.round(((cardSales - prevSales) / prevSales) * 100) : null; // ★下書き 12/8（食い違い 291）: 前日比はカードに出す売上で
-          const perGuest = !noRead && preview.guests > 0 ? Math.round(previewSales / preview.guests) : null;
-          const perSlip = !noRead && preview.slips > 0 ? Math.round(previewSales / preview.slips) : null;
+          const perGuest = closedFix ? closedFix.perGuest : !noRead && preview.guests > 0 ? Math.round(previewSales / preview.guests) : null;
+          const perSlip = closedFix ? closedFix.perSlip : !noRead && preview.slips > 0 ? Math.round(previewSales / preview.slips) : null;
           return (
           <div className="rp-stats" data-rp-stats="day">
             <div>
               {/* ★下書き 12/8（食い違い 291 案 A）: 締め済みで解除中でない日＝「売上（締めた値）」と日報の行の値。違えば差を 1 行 */}
               {closedFixSales != null ? "売上（締めた値）" : "売上（暫定）"}<b className="num">{showSales ? yen(cardSales) : "—"}</b>
-              {!noRead && closedFixSales != null && closedFixSales !== previewSales && (
+              {closedMoved === "other" && <small className="bad" data-closed-moved="other">{CLOSED_MOVED_OTHER}</small>}
+              {closedMoved === "sales" && closedFixSales != null && (
                 <small className="bad">締めた後の会計・取消で {yen(Math.abs(previewSales - closedFixSales))} 違います</small>
               )}
               {delta != null && <small>前日比 {delta >= 0 ? "+" : ""}{delta}%</small>}
             </div>
-            <div>現金売上<b className="num">{nv(yen(preview.cash))}</b></div>
-            <div>組数<b className="num">{nv(`${preview.slips}組`)}</b>{perSlip != null && <small>組単価 {yen(perSlip)}</small>}</div>
-            <div>来客数<b className="num">{nv(`${preview.guests}名`)}</b>{perGuest != null && <small>客単価 {yen(perGuest)}</small>}</div>
+            <div>現金売上<b className="num" data-rp-cash={closedFix ? "closed" : "live"}>{closedFix ? yen(closedFix.cash) : nv(yen(preview.cash))}</b></div>
+            <div>組数<b className="num">{closedFix ? `${closedFix.slips}組` : nv(`${preview.slips}組`)}</b>{perSlip != null && <small>組単価 {yen(perSlip)}</small>}</div>
+            <div>来客数<b className="num">{closedFix ? `${closedFix.guests}名` : nv(`${preview.guests}名`)}</b>{perGuest != null && <small>客単価 {yen(perGuest)}</small>}</div>
             <div data-rep-open={String(preview.open)}>未会計<b className={`num${!noRead && preview.open > 0 ? " bad" : ""}`}>{nv(`${preview.open}件`)}</b></div>
           </div>
           );
@@ -1252,6 +1255,7 @@ export default function ReportBoard({
 
         {preview && !noRead && (
           <RpFold title="売上・決済の内訳" k="items">
+          {closedMoved && <p className="rp-note" data-closed-live="1">{CLOSED_LIVE_NOTE}</p>}
           <div data-report-detail="1">
           <dl className="nox-repdetail-list">
                 {([
@@ -1300,15 +1304,22 @@ export default function ReportBoard({
             <p className="rp-note">この営業日は締め済みです。訂正するときは、下の「締め済み日報」の「全部の項目」にある「解除」を押してください（解除中だけ再締めできます）。</p>
           )}
           {preview && (() => {
-            const expected = cashFloat + preview.cash + preview.arCollectedToday - expense - payout - preview.refCashToday; // ★0235（#29）: 締めの関数と同じ式
-            const diffLive = counted === "" ? null : Number(counted) - expected;
+            // ★締めた日の数の便（12/24）: 欄が止まっている締めた日は、締めた時の値。解除中・解除を使わない店（ここで再締めできる日）・締めていない日は今の伝票
+            const boxFix = locked ? closedFix : null;
+            // 止まっている欄も、締めた日報の値で見せる（欄の中身は読む順で入らない時がある＝予定額と差の計算が上の欄と合わなくなる）。見せるだけ＝締めと再締めの送りは今までの欄の値
+            const cr = boxFix ? closedReport : null, crNote = cr ? otherPayoutFromNoteOf(cr.note) : null;
+            const boxFloat = cr ? cr.cash_float : cashFloat, boxExpense = cr ? cr.expense : expense, boxCounted = cr ? (cr.counted_cash == null ? "" : String(cr.counted_cash)) : counted;
+            const boxOther = crNote ? crNote.amount : otherPay, boxOtherMemo = crNote ? crNote.memo : otherMemo, boxNote = crNote ? crNote.rest : note;
+            const boxCash = boxFix ? boxFix.cash : preview.cash, boxAr = boxFix ? boxFix.arCash : preview.arCollectedToday, boxRef = boxFix ? boxFix.refCash : preview.refCashToday;
+            const expected = boxFix ? boxFix.expected : cashFloat + preview.cash + preview.arCollectedToday - expense - payout - preview.refCashToday; // ★0235（#29）: 締めの関数と同じ式
+            const diffLive = boxCounted === "" ? null : Number(boxCounted) - expected;
             const paysSum = preview.cash + preview.card + preview.uri + preview.other;
             const payMatch = paysSum === preview.closedTotal;
             return (<>
           <div data-close-grid="1">
-            <YenField label="釣銭準備金" value={String(cashFloat)} onChange={(v) => setCashFloat(Number(v || 0))} disabled={locked} />
-            <RpLine l="現金売上 ＋ 売掛の現金回収" sub={!noRead && preview.arCollectedToday > 0 ? `${yen(preview.cash)} ＋ ${yen(preview.arCollectedToday)}` : undefined} v={nv(yen(preview.cash + preview.arCollectedToday))} />
-            <YenField label="諸経費" value={String(expense)} onChange={(v) => setExpense(Number(v || 0))} inputRef={expenseRef} disabled={locked} />
+            <YenField label="釣銭準備金" value={String(boxFloat)} onChange={(v) => setCashFloat(Number(v || 0))} disabled={locked} />
+            <RpLine l="現金売上 ＋ 売掛の現金回収" sub={(boxFix || !noRead) && boxAr > 0 ? `${yen(boxCash)} ＋ ${yen(boxAr)}` : undefined} v={boxFix ? yen(boxCash + boxAr) : nv(yen(boxCash + boxAr))} k={boxFix ? "cash-closed" : "cash-live"} />
+            <YenField label="諸経費" value={String(boxExpense)} onChange={(v) => setExpense(Number(v || 0))} inputRef={expenseRef} disabled={locked} />
           </div>
           {/* ★裁定414（S-4 ②）: 諸経費の内訳＝「送迎費（店負担）」（mode='store' の当日分・値が無ければ行を出さない） */}
           {okuriStoreSum > 0 && (
@@ -1318,13 +1329,13 @@ export default function ReportBoard({
                 <span className="num amt" data-expense-okuri="1">¥{okuriStoreSum.toLocaleString()}</span>
                 <span className="nox-payoutrow-sp" />
               </div>
-              {expense < okuriStoreSum && <p className="rp-note bad" data-expense-diff="1">諸経費 ¥{expense.toLocaleString()} に送迎費（店負担）¥{okuriStoreSum.toLocaleString()} が含まれていません</p>}
+              {boxExpense < okuriStoreSum && <p className="rp-note bad" data-expense-diff="1">諸経費 ¥{boxExpense.toLocaleString()} に送迎費（店負担）¥{okuriStoreSum.toLocaleString()} が含まれていません</p>}
             </div>
           )}
           {/* ★裁定311-④（便 Y-4）→★便 X13-G W-24: 現金支出の内訳＝送り実費／前借り／日払い／給与支払（現金）＋その他の現金支払（唯一の手入力）。
                各行＝名称｜金額（押すとその日の明細）｜＋ 発行。締め確定後は発行・入力なし（解除のある店は解除後に可） */}
           {payoutParts && (() => {
-            const total = cashPayoutWithOtherOf(payoutParts, otherPay);
+            const total = cashPayoutWithOtherOf(payoutParts, boxOther);
             const diffLine = manualPayoutDiffLineOf(closedReport?.cash_payout, total);
             // ★食い違い 76: 「＋ 発行」は押して通る人だけ＝日払い・前借りはオーナーと店長（関数が owner／manager 自店だけを通す）・送りは送りを記録できる人（締めの欄の窓と同じ okuriCanRecordOf）
             const okuriRecOk = okuriCanRecordOf({ isManagerUp, staffCanShift: !isCast && staffPerm.shift, mig0201uOn: mig0201uOn() });
@@ -1344,8 +1355,8 @@ export default function ReportBoard({
                 })}
                 <div className="nox-payoutrow nox-payoutrow--other" data-payout-row="other">
                   <span className="nm">その他の現金支出</span>
-                  <span className="amt"><MoneyInput value={otherPay > 0 ? String(otherPay) : ""} onChange={(v) => setOtherPay(Number(String(v).replace(/[^0-9]/g, "") || 0))} disabled={locked} placeholder="0" width="100%" ariaLabel="その他の現金支出の金額" /></span>
-                  <input className="nox-input" value={otherMemo} onChange={(e) => setOtherMemo(e.target.value)} disabled={locked} maxLength={60}
+                  <span className="amt"><MoneyInput value={boxOther > 0 ? String(boxOther) : ""} onChange={(v) => setOtherPay(Number(String(v).replace(/[^0-9]/g, "") || 0))} disabled={locked} placeholder="0" width="100%" ariaLabel="その他の現金支出の金額" /></span>
+                  <input className="nox-input" value={boxOtherMemo} onChange={(e) => setOtherMemo(e.target.value)} disabled={locked} maxLength={60}
                     placeholder={otherPay > 0 ? "メモ（必須）例: 備品の立替" : "メモ"} aria-label="その他の現金支出のメモ" data-payout-other-memo="1"
                     style={otherPayoutMemoMissing(otherPay, otherMemo) ? { borderColor: "var(--bad)" } : undefined} />
                 </div>
@@ -1355,16 +1366,16 @@ export default function ReportBoard({
               </RpFold>
             );
           })()}
-          {preview.refCashToday > 0 && <RpLine l="紹介料（現金払い）" v={`− ${yen(preview.refCashToday)}`} k="ref-cash" />}{/* ★0235（#29）: 当日現金で払った紹介料（渡した額） */}
-          <div data-close-expected="1"><div className="rp-line total"><span>レジ内予定額</span><b className="num gold">{nv(yen(expected))}</b></div></div>
+          {boxRef > 0 && <RpLine l="紹介料（現金払い）" v={`− ${yen(boxRef)}`} k="ref-cash" />}{/* ★0235（#29）: 当日現金で払った紹介料（渡した額） */}
+          <div data-close-expected="1"><div className="rp-line total"><span>レジ内予定額</span><b className="num gold">{boxFix ? yen(expected) : nv(yen(expected))}</b></div></div>
           {/* ★D45（mig0143）: カード回収／その他回収は在高外（予定額に入れない） */}
           {preview.arCollectedCardToday + preview.arCollectedOtherToday > 0 && <p className="rp-note" data-ar-outside="1">売掛のカード回収 {yen(preview.arCollectedCardToday)}・その他回収 {yen(preview.arCollectedOtherToday)} は、レジの現金に入りません。</p>}
-          <YenField label="数えた現金" value={counted} onChange={(v) => setCounted(v)} placeholder="数えた現金" disabled={locked} />
+          <YenField label="数えた現金" value={boxCounted} onChange={(v) => setCounted(v)} placeholder="数えた現金" disabled={locked} />
           {/* E8-2 #5: 金種カウンタ（合計を実査へ反映＝入力補助・DB は counted_cash 1列のまま） */}
           {!locked && <div style={{ display: "flex", justifyContent: "flex-end", padding: "0 18px 10px" }}><button type="button" className="rp-btn" onClick={() => setDenomOpen(true)}>金種で数える</button></div>}
           <div className="rp-line" aria-live="polite"><span>差</span><b className={`num ${diffLive === 0 ? "ok" : "bad"}`} data-close-diff="1">{closeDiffTextOf(diffLive)}</b></div>
           <div className="rp-pad">
-            <textarea aria-label="締めメモ" placeholder="締めメモ・差異の理由（任意）" rows={2} value={note} onChange={(e) => setNote(e.target.value)} disabled={locked} />
+            <textarea aria-label="締めメモ" placeholder="締めメモ・差異の理由（任意）" rows={2} value={boxNote} onChange={(e) => setNote(e.target.value)} disabled={locked} />
             {!noRead && <p style={{ margin: "8px 0", fontSize: 14, display: "flex", flexWrap: "wrap", gap: "2px 16px" }} data-close-checks="1">
               <span className={preview.open === 0 ? "ok" : "bad"}>{preview.open === 0 ? "✓ 未会計 0件" : `！未会計 ${preview.open}件`}</span>
               <span className={payMatch ? "ok" : "bad"}>{payMatch ? "✓ 決済額と伝票合計が一致" : `！決済額と伝票合計が違います（入金 ${yen(paysSum)}・伝票 ${yen(preview.closedTotal)}）`}</span>

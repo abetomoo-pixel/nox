@@ -27,7 +27,7 @@ import PeriodSelect from "@/components/nox/period-select"; // ★X-13-28（便 P
 import { finalRunOf, laborCostOf, laborRatePct, type LaborRun, type LaborSlip } from "@/lib/nox/payroll/labor-cost";
 
 import { RpFold, RpLine, RpSec } from "@/components/nox/report/rp"; // ★便 6（見本 v4）
-import { closedOnlyOf, loadUnclosedDays, newRepeatSumOf, nomSumOf, repeatRateOf, unclosedNoteOf, yearBaseOf, type NewRepeatRow, type NewRepeatSum, type NomCounts } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1〜4
+import { closedOnlyOf, loadUnclosedDays, newRepeatSumOf, nomSumOf, reopenedNoteOf, repeatRateOf, unclosedNoteOf, yearBaseOf, type NewRepeatRow, type NewRepeatSum, type NomCounts } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1〜4
 import { mig0362On } from "@/lib/nox/rules-0175/flag"; // ★0362（当てるまで「—」）
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
 import { monthLastDayOf } from "@/lib/nox/month";
@@ -36,7 +36,7 @@ import { mig0201dOn } from "@/lib/nox/rules-0175/flag"; // ★0201d（裁定478�
 import { SALES_DUE_NOTE } from "@/lib/nox/payroll/sales-basis"; // ★287（Agoora 11/29・案 B）: 小計の店だけ「請求額」の注（数は変えない）
 import { DOW_JA } from "@/lib/nox/business-hours-special"; // ★便 X13-H H-9: 暦月の日付は 1 か所で（「-31」固定・翌月 0 日を撤去）
 type Store = { id: string; name: string; salesSubtotal?: boolean /* ★287: 売上の基準が小計の店だけ true（page が付ける） */ };
-type DR = { biz_date: string; cash: number; card_gross: number; uri: number; other: number; slips: number; guests: number; dohan_checks: number; drink_sales: number };
+type DR = { biz_date: string; cash: number; card_gross: number; uri: number; other: number; slips: number; guests: number; dohan_checks: number; drink_sales: number; reopened_at?: string | null; reclosed_at?: string | null };
 type Split = { sales: number; groups: number; guests: number; dohan: number; drink: number };
 type Labor = { state: "final" | "draft" | "none"; gross: number };
 
@@ -72,6 +72,7 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
   const [noms1, setNoms1] = useState<NomCounts | null>(null);
   const [noms2, setNoms2] = useState<NomCounts | null>(null);
   const [unclosed, setUnclosed] = useState<string[] | null>(null);
+  const [reopenedNote, setReopenedNote] = useState<string | null>(null); // ★12/24: 解除中の日
   const [newRepeat, setNewRepeat] = useState<NewRepeatRow[] | null>(null);
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]); // ★M-130（裁定471・MIG_0200 配下）: 月報の経費一覧
   const [payDay, setPayDay] = useState<number | null>(null); // ★0164（便 W5-2b・裁定334）: 見出しに「締め 月末・支払日 翌月 N 日」（表示のみ・集計は不変）
@@ -89,8 +90,9 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
 
     // 売上系＝daily_reports 直 SELECT → biz_date の日で前期/後期へ振り分け合算
     const { data: drs } = await supabase.from("daily_reports")
-      .select("biz_date, cash, card_gross, uri, other, slips, guests, dohan_checks, drink_sales")
+      .select("biz_date, cash, card_gross, uri, other, slips, guests, dohan_checks, drink_sales, reopened_at, reclosed_at")
       .eq("store_id", storeId).gte("biz_date", start).lte("biz_date", end);
+    setReopenedNote(reopenedNoteOf((drs ?? []) as DR[], "month"));
     const s1 = empty(), s2 = empty();
     for (const r of (drs ?? []) as DR[]) {
       const s = Number(r.biz_date.slice(8, 10)) <= 15 ? s1 : s2;
@@ -278,6 +280,7 @@ export default function MonthReport({ stores, defaultStoreId, isManagerUp, cutof
         </div>
       </div>
       {unclosedNote && <p className="rp-warn" data-unclosed="month">{unclosedNote}</p>}
+      {reopenedNote && <p className="rp-warn" data-reopened="month">{reopenedNote}</p>}
 
       <div className="rp-cols">
         <div className="rp-stack">

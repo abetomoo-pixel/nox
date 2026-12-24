@@ -26,7 +26,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Loading from "@/components/ui/loading"; // ★M-135: 読み込み中の表示の共通部品
 import PageHead from "@/components/ui/page-head";
 import { RpFold, RpLine, RpMeter, RpSec, RpSwitch } from "@/components/nox/report/rp"; // ★便 6（見本 v4）
-import { closedOnlyOf, loadUnclosedDays, nomSumOf, unclosedNoteOf } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1・2: 指名とキャスト別は締めた日だけ
+import { closedOnlyOf, loadUnclosedDays, nomSumOf, reopenedNoteOf, unclosedNoteOf } from "@/lib/nox/report/closed-days"; // ★便 6 決め 1・2: 指名とキャスト別は締めた日だけ
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { errJa as errJaDict } from "@/lib/nox/errors"; // ★2026-11-26（食い違い 308）: 読み込みの失敗を英字のまま出さない
@@ -252,7 +252,7 @@ export default function AnalyticsBoard({
     const prev = prevPeriodOf(period);
     const pyM = prevYearMonthOf(period);
     const [cur, pre, pyr] = await Promise.all([
-      supabase.from("daily_reports").select(cols).eq("store_id", storeId)
+      supabase.from("daily_reports").select(`${cols}, reopened_at, reclosed_at`).eq("store_id", storeId)
         .gte("biz_date", `${period}-01`).lte("biz_date", lastDayOf(period)).order("biz_date"),
       supabase.from("daily_reports").select(cols).eq("store_id", storeId)
         .gte("biz_date", `${prev}-01`).lte("biz_date", lastDayOf(prev)).order("biz_date"),
@@ -734,7 +734,7 @@ export default function AnalyticsBoard({
   const man = (n: number) => String(Math.round(n / 1000) / 10);
   // ★便 6 の直し（相談役 12/23 午後の 4）: 棒の上の数をどの棒にも出すのは、数どうしが重ならない時だけ＝6 日まで、または 11 日まで（1,000 万円未満・箱が 400px 以下の時は CSS で押した日だけ）
   const allNums = bars.length <= 6 || (bars.length <= 11 && barTop < 10_000_000);
-  const unclosedNote = unclosedNoteOf(unclosed);
+  const unclosedNote = unclosedNoteOf(unclosed), reopenedNote = reopenedNoteOf(daily, "ana"); // ★12/24: 解除中の日
   const monthLbl = (ym: string) => `${Number(ym.slice(5, 7))}月`;
   const prevM = prevPeriodOf(period);
   const cohPrev = cohortTable.find((r) => r.month === prevM), cohCur = cohortTable.find((r) => r.month === period);
@@ -826,6 +826,7 @@ export default function AnalyticsBoard({
         <div>客単価<b className="num">{yen(per(curSales, curGuests))}</b></div>
       </div>
       {unclosedNote && <p className="rp-warn" data-unclosed="ana">{unclosedNote}</p>}
+      {reopenedNote && <p className="rp-warn" data-reopened="ana">{reopenedNote}</p>}
 
       {t4Err && <Message kind="error">{t4Err}</Message>}
 

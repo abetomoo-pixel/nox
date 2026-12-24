@@ -65,3 +65,30 @@ export function newRepeatSumOf(rows: readonly NewRepeatRow[], half: "all" | "h1"
   return rows.filter((r) => half === "all" || (Number(r.biz_date.slice(8, 10)) <= 15) === (half === "h1"))
     .reduce<NewRepeatSum>((a, r) => ({ newN: a.newN + r.new_people, repeatN: a.repeatN + r.repeat_people, unreg: a.unreg + r.unregistered_guests }), { newN: 0, repeatN: 0, unreg: 0 });
 }
+
+// ★締めた日の数の小さい便（相談役 12/24 18:25 の C）: 締め済みで解除中でない日の帯とレジ締めの箱は、日報の行（締めた時の値）を出す。式は締めの関数と同じ（計算は変えない・読んで並べるだけ）。
+export type ReopenMark = { reopened_at?: string | null; reclosed_at?: string | null };
+/** 解除中＝解除した印があり、再締めの印が無い（日報の画面と同じ決まり） */
+export const isReopenedDay = (r: ReopenMark): boolean => !!r.reopened_at && !r.reclosed_at;
+export type FixRow = ReopenMark & { cash: number; card_gross: number; uri: number; other: number; slips: number; guests: number; ar_collected?: number | null; referral_cash_payout?: number | null; cash_float?: number | null; expense?: number | null; cash_payout?: number | null };
+export type ClosedFix = { sales: number; cash: number; slips: number; guests: number; perSlip: number | null; perGuest: number | null; arCash: number; refCash: number; expected: number };
+/** 締めた時の値。締めていない日・解除中の日は null（＝今の伝票の数を出す） */
+export function closedFixOf(r: FixRow | null | undefined): ClosedFix | null {
+  if (!r || isReopenedDay(r)) return null;
+  const sales = r.cash + r.card_gross + r.uri + r.other, arCash = r.ar_collected ?? 0, refCash = r.referral_cash_payout ?? 0;
+  return { sales, cash: r.cash, slips: r.slips, guests: r.guests, perSlip: r.slips > 0 ? Math.round(sales / r.slips) : null, perGuest: r.guests > 0 ? Math.round(sales / r.guests) : null,
+    arCash, refCash, expected: (r.cash_float ?? 0) + r.cash + arCash - (r.expense ?? 0) - (r.cash_payout ?? 0) - refCash };
+}
+/** 締めた後に伝票の数が動いたか（売上が違う＝sales・売上は同じで現金か組数か来客数が違う＝other・同じ＝null） */
+export function closedMovedOf(fix: ClosedFix | null, live: { sales: number; cash: number; slips: number; guests: number }): "sales" | "other" | null {
+  if (!fix) return null;
+  if (fix.sales !== live.sales) return "sales";
+  return fix.cash !== live.cash || fix.slips !== live.slips || fix.guests !== live.guests ? "other" : null;
+}
+export const CLOSED_MOVED_OTHER = "締めた後の変更で、現金売上・組数・来客数のどれかが違います";
+export const CLOSED_LIVE_NOTE = "ここは今の伝票の数です";
+/** 「締めを解除中の日が 1日あります（12/5）。再締めするまで、…には入りません。」 */
+export function reopenedNoteOf(rows: readonly (ReopenMark & { biz_date: string })[], where: "ana" | "month"): string | null {
+  const days = rows.filter(isReopenedDay).map((r) => r.biz_date).sort();
+  return days.length ? `締めを解除中の日が ${days.length}日あります（${days.map((d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`).join("・")}）。再締めするまで、${where === "ana" ? "時間帯別・伝票明細など" : "新規客・リピート客"}には入りません。` : null;
+}
