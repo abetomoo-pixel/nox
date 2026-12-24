@@ -236,7 +236,7 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
       <Head title="今日のシフト" href="/shift" link={staffing.short > 0 ? "追加配置" : "シフト管理"} />
       {!data ? wait : (
         <>
-          <div className="nox-hm-row pad"><b data-home-confirmed={confirmed}>確定 {confirmed}人{!all && <small>　／ 必要 {staffing.required > 0 ? `${staffing.required}人` : "未設定"}</small>}</b>
+          <div className="nox-hm-row pad"><b data-home-confirmed={confirmed}>確定 {confirmed}人{!all && staffing.required > 0 && proposed + planned > 0 && <span data-home-draft={proposed + planned}>・下書き {proposed + planned}人</span> /* 「あと」は下書きの人も数える＝数が合って見えるように添える（相談役 12/24 18:00） */}{!all && <small>　／ 必要 {staffing.required > 0 ? `${staffing.required}人` : "未設定"}</small>}</b>
             {all ? <small data-fill-all="1">人数の札は店を選ぶと出ます</small> : staffing.required > 0 && <span className={`nox-hm-chip ${staffing.short > 0 ? "bad" : "ok"}`}>{staffing.short > 0 ? `あと ${staffing.short}人` : "人数 OK"}</span>}</div>
           <div className="nox-hm-stats"><div><small>出勤済み</small><b>{cnt((s) => s === "shukkin" || s === "dohan")}人</b></div><div><small>未着・遅刻</small><b>{cnt((s) => s === "late")}人</b></div><div><small>欠勤</small><b>{cnt((s) => s === "absent")}人</b></div></div>
           {!all && staffing.bands.some((b) => !(b.from_min === 0 && b.to_min === 1440)) && <div className="nox-hm-chips">{staffing.bands.map((b) => <span key={`${b.from_min}-${b.to_min}`} className={`nox-hm-chip ${b.short > 0 ? "bad" : "ok"}`}>{b.from_min === 0 && b.to_min === 1440 ? "終日" : `${hmOf(b.from_min)}〜${hmOf(b.to_min)}`}　{b.short > 0 ? `あと ${b.short}人` : "OK"}</span>)}</div>}
@@ -289,8 +289,8 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
               {fee.state === "error" && <div role="alert"><p className="nox-hm-note bad">{HOME_FEE_ERR}</p><button type="button" className="nox-hm-btn center" onClick={() => void loadFee()}>もう一度読む</button></div>}
               {fee.state === "ok" && (
                 <>
-                  <div className="nox-hm-line pay head"><span>名前</span><span>按分売上</span><span>報酬見込</span><span>報酬率<br />（見込み）</span></div>
-                  {rateRowsOf(fee.rows, ranking).map((r) => <div key={r.castId} className="nox-hm-line pay" data-fee-row="1"><b>{r.name}</b><span>{yen(r.sales)}</span><span>{r.gross === null ? "—" : yen(r.gross)}</span><b>{r.rate === null ? "—" : `${r.rate.toFixed(1)}%`}</b></div>)}
+                  <div className="nox-hm-line pay head"><span>名前</span><span>按分売上</span><span>報酬見込</span><span>率（見込み）</span></div>
+                  {rateRowsOf(fee.rows, ranking).map((r) => <div key={r.castId} className="nox-hm-line pay" data-fee-row="1"><b title={r.name}>{r.name}</b><span>{yen(r.sales)}</span><span>{r.gross === null ? "—" : yen(r.gross)}</span><b>{r.rate === null ? "—" : `${r.rate.toFixed(1)}%`}</b></div>)}
                 </>
               )}
             </div>
@@ -326,7 +326,7 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
       <div className="nox-hm-row nox-hm-title"><h1>{isOwner ? "経営者ホーム" : "店長ホーム"}</h1><span className="nox-pagehead-titlerow nox-hm-help" data-title-long="1"><HelpScreenBtn /></span><small>{isOwner && stores.length > 1 ? `${storeName}　` : ""}{dateText}</small></div>
       {errors.length > 0 && <p className="nox-hm-denied bad" role="alert" data-home-err="1">一部の数を読めませんでした。画面を開き直してください。</p>}
       {setup.length > 0 && <Link href={setup[0].href} className="nox-hm-setup" data-home-setup={setup.map((x) => x.key).join(",")} title={setup.map((x) => x.label).join("・")}><b>初期設定 未完了 {setup.length}件</b><span>設定を確認する ›</span></Link>}
-      {line && !line.on && <Link href="/master/store-profile?tab=line" className="nox-hm-quota" data-line-quota="unset"><small>LINE の通知はまだ使えません</small><em>LINE 連携を設定する ›</em></Link>}
+      {line && !line.on && <Link href="/master/store-profile?tab=line" className="nox-hm-quota" data-line-quota="unset"><small>LINE の通知はまだ使えません</small><em>連携を設定する ›</em></Link>}
       {line?.on && left && <button type="button" className="nox-hm-quota" onClick={() => setWin("line")} data-line-quota={left.low ? "warn" : "ok"} data-line-quota-sent={line.sent}><em>LINE 今月の配信</em><small>{line.sent.toLocaleString()} / {line.limit.toLocaleString()}通</small><i aria-hidden="true"><span style={{ width: `${left.pct}%` }} /></i><b className={left.low ? "bad" : undefined}>{left.label}</b><em aria-hidden="true">›</em></button>}
 
       <div className="nox-hm-grid">

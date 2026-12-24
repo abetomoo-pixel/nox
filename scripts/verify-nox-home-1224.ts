@@ -82,6 +82,8 @@ const sizes = [...mine.matchAll(/font-size: (\d+)px/g)].map((m) => Number(m[1]))
 check("ho(8-2) 字は 14／16／18 と、数の 22／26／28 だけ", sizes.length > 10 && sizes.every((n) => [14, 16, 18, 22, 26, 28].includes(n)), sizes.filter((n) => ![14, 16, 18, 22, 26, 28].includes(n)));
 check("ho(8-3) 青い塗りは選んだ切り替えだけ", (mine.match(/background: #2068ce/g) ?? []).length === 1 && mine.includes(".nox-hm-tabs button.on { background: #2068ce"));
 check("ho(8-4) 押せる物の高さ 44 以上", [...mine.matchAll(/min-height: (\d+)px/g)].every((m) => Number(m[1]) >= 41) && [".nox-hm .nox-hm-link {", ".nox-hm-actions a, .nox-hm-btn {", ".nox-hm-tabs button {", ".nox-hm-setup, .nox-hm-quota {"].every((k) => { const i = mine.indexOf(k); return i >= 0 && /min-height: 4[4-9]px/.test(mine.slice(i, mine.indexOf("}", i))); }));
+check("ho(8-5) 下書きの人数を添える（0 の時と、必要が未設定の時は出さない）", hb.includes('!all && staffing.required > 0 && proposed + planned > 0 && <span data-home-draft={proposed + planned}>・下書き {proposed + planned}人</span>'));
+check("ho(8-6) 報酬率の表は 1 行に収める（見出しは短く・長い名前は「…」）", hb.includes("<span>率（見込み）</span>") && mine.includes(".nox-hm-line.pay > * { white-space: nowrap; }") && mine.includes("text-overflow: ellipsis"));
 
 if (fails.length) { console.error(`✗ verify:nox-home-1224 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-home-1224 OK (${pass} checks)`);
