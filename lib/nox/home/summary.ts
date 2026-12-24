@@ -73,9 +73,11 @@ export function rateRowsOf(preview: readonly { castId: string; castName: string;
  *  レシート＝住所と電話のどちらかが空なら未完了。PIN＝PIN の要る人（staff_pin_status の行）に、まだ無い人が 1 人でもいれば未完了。hrefs＝今ある設定の画面のタブ */
 export type SetupItem = { key: "receipts" | "pins"; label: string; href: string };
 export const receiptSetOf = (sj: Record<string, unknown> | null | undefined): boolean => ["receipt_address", "receipt_tel"].every((k) => typeof sj?.[k] === "string" && (sj[k] as string).trim() !== "");
+/** 行き先（操作担当 PIN の画面）で、その人が登録できる PIN の行だけ＝経営者は全員・店長はスタッフとキャスト（kiosk-pin-panel の［再設定］と同じ決まり）。直せない人のために帯が残り続けないように（12/24 18:25 の B1） */
+export const fixablePinsOf = <T extends { role?: string | null }>(pins: readonly T[] | null, isOwner: boolean): T[] | null => (pins ? pins.filter((p) => isOwner || p.role === "staff" || p.role === "cast") : null);
 export function setupPendingOf(receiptSet: boolean, pins: readonly { has_pin: boolean }[] | null): SetupItem[] {
   return [
-    ...(receiptSet ? [] : [{ key: "receipts" as const, label: "レシートの印字設定", href: "/master/system#receipts" }]),
+    ...(receiptSet ? [] : [{ key: "receipts" as const, label: "レシートの住所・電話", href: "/master/store-profile?tab=info" }]),
     ...(pins && pins.some((p) => p.has_pin !== true) ? [{ key: "pins" as const, label: "操作担当 PIN の登録", href: "/master/system#pins" }] : []), // 読めない時（null）は数えない
   ];
 }
@@ -114,3 +116,6 @@ export function lineLeftOf(sent: number, limit: number): { left: number; pct: nu
   return { left, pct: Math.max(0, Math.min(100, limit > 0 ? (sent / limit) * 100 : 100)), low: left <= 20, label: left > 0 ? `残り ${left.toLocaleString()}通` : "上限に到達" };
 }
 export const lineTimesTextOf = (left: number, people: number): string => (people <= 0 ? "" : `配信先が${people}人なら、1回で${people}通使います。${left >= people ? `同じ${people}人にあと ${Math.floor(left / people)}回送れます。` : `現在の残りでは${people}人全員に送れません。`}`);
+/** ★仮の形（相談役 12/24 18:25・Agoora の返事待ち）: 小計で売上を数える店で、キャスト実績のどのタブを小計にするか。今＝「報酬率」だけ小計（給与と同じ）・「売上」は請求額（分析と同じ額）。
+ *  売上も小計にする時は、この 1 行の `tab === "fee" && ` を消す（字と［？ 説明］もこの答えに合わせて変わる） */
+export const homeSalesBasisOf = (tab: "sales" | "fee", storeSubtotal: boolean): "due" | "subtotal" => (tab === "fee" && storeSubtotal ? "subtotal" : "due");

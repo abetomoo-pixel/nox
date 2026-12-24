@@ -3,7 +3,7 @@
  *   npm run verify:nox-home-1224。
  */
 import fs from "node:fs";
-import { arOf, barsOf, diffTextOf, goalOf, lineLeftOf, lineTimesTextOf, openStateOf, payoutOf, payRateOf, peakBarOf, perOf, presenceOf, prevSameOf, rateRowsOf, receiptSetOf, setupPendingOf, staffingOf, sumDailyOf, sumPayoutsOf, sumTargetsOf, todaySalesOf, type HomeDaily } from "../lib/nox/home/summary";
+import { arOf, barsOf, diffTextOf, fixablePinsOf, goalOf, homeSalesBasisOf, lineLeftOf, lineTimesTextOf, openStateOf, payoutOf, payRateOf, peakBarOf, perOf, presenceOf, prevSameOf, rateRowsOf, receiptSetOf, setupPendingOf, staffingOf, sumDailyOf, sumPayoutsOf, sumTargetsOf, todaySalesOf, type HomeDaily } from "../lib/nox/home/summary";
 import { laborCostOf, laborRatePct } from "../lib/nox/payroll/labor-cost";
 import { previewSyncOf } from "../lib/nox/payroll/preview-sync";
 import { salesRpcOf } from "../lib/nox/payroll/sales-basis";
@@ -44,16 +44,17 @@ eq("ho(3-6) 人件費率は確定した月だけ", [laborRatePct(laborCostOf([{ 
 eq("ho(4-1) 率＝報酬 ÷ 按分売上・0 は「—」（0 で割らない）", [payRateOf(198000, 586500), payRateOf(12000, 0), payRateOf(0, 0)], [33.8, null, null]);
 const rows = rateRowsOf([{ castId: "a", castName: "あ", gross: 50 }, { castId: "b", castName: "い", gross: 10 }], [{ castId: "a", name: "あ", sales: 100 }, { castId: "c", name: "う", sales: 200 }]);
 eq("ho(4-2) 1 人 1 行・売上の多い順・試算に居ない人は「—」", rows.map((r) => [r.castId, r.sales, r.gross, r.rate]), [["c", 200, null, null], ["a", 100, 50, 50], ["b", 0, 10, null]]);
+eq("ho(4-3b) 小計の店＝報酬率だけ小計・売上は請求額／小計でない店はどちらも請求額", [homeSalesBasisOf("fee", true), homeSalesBasisOf("sales", true), homeSalesBasisOf("fee", false), homeSalesBasisOf("sales", false)], ["subtotal", "due", "due", "due"]);
 eq("ho(4-3) 小計の店は小計の按分売上", [salesRpcOf("subtotal"), salesRpcOf("due")], ["get_cast_sales_subtotal", "get_cast_sales"]);
 const hd = src("app/(manage)/dashboard/home-data.ts"), hb = src("app/(manage)/dashboard/home-board.tsx"), dp = src("app/(manage)/dashboard/page.tsx"), css = src("app/globals.css");
 const body = /body: JSON\.stringify\((\{ storeId, period, sync: false \})\)/.exec(hd);
 check("ho(4-4) 試算の体に sync: false・試算を呼ぶのは 1 か所だけ", !!body && (hd.match(/\/api\/payroll\//g) ?? []).length === 1 && !hb.includes("/api/payroll/") && previewSyncOf({ storeId: "s", period: "2026-12", sync: false }) === false && previewSyncOf({ storeId: "s", period: "2026-12" }) === true);
 check("ho(4-5) 試算を読むのは押した時だけ（読み直しの load の中に無い）", (hb.match(/fetchPayPreview\(/g) ?? []).length === 1 && !/const load = useCallback[\s\S]*?useLiveReload\(load\)/.exec(hb)![0].includes("fetchPayPreview") && hb.includes('if (a === "fee" && (fee.state === "off" || fee.state === "error")) void loadFee();'));
-check("ho(4-6) 待つ間と読めない時の字・もう一度読む", hb.includes("HOME_FEE_WAIT}") && hb.includes("HOME_FEE_ERR}") && hb.includes("もう一度読む"));
+check("ho(4-6) 待つ間と読めない時の字・もう一度読む", hb.includes("{HOME_FEE_WAIT.split(") && hb.includes("HOME_FEE_ERR}") && hb.includes("もう一度読む"));
 
 // 5. 書込が起きない
 const rpcs = [...hb.matchAll(/\.rpc\(("[a-z_]+"|salesRpcOf)/g)].map((m) => m[1]).sort();
-eq("ho(5-1) 呼ぶ関数は読むだけの 4 つ", rpcs, ['"get_cast_ranking"', '"line_push_month_summary"', '"staff_pin_status"', "salesRpcOf"]);
+eq("ho(5-1) 呼ぶ関数は読むだけの 4 つ（按分売上は、小計の店の報酬率で 2 か所目）", rpcs, ['"get_cast_ranking"', '"line_push_month_summary"', '"staff_pin_status"', "salesRpcOf", "salesRpcOf"]);
 check("ho(5-2) 表への書込の口が無い", [hb, hd].every((s) => !/\.(insert|update|upsert|delete)\(/.test(s)) && !/\.rpc\(/.test(hd));
 
 // 6. 役の出し分け
@@ -64,8 +65,10 @@ check("ho(6-4) 今ある物を下に残す（要承認・ドリンク申告・�
 
 // 7. 初期設定・LINE・営業の字・人数
 eq("ho(7-1) レシート＝住所と電話の両方", [receiptSetOf({ receipt_address: "a", receipt_tel: "b" }), receiptSetOf({ receipt_address: "a", receipt_tel: " " }), receiptSetOf(null)], [true, false, false]);
-eq("ho(7-2) 未完了の数え", [setupPendingOf(false, [{ has_pin: false }]).map((x) => x.href), setupPendingOf(true, [{ has_pin: true }]).length, setupPendingOf(true, null).length, setupPendingOf(true, []).length], [["/master/system#receipts", "/master/system#pins"], 0, 0, 0]);
-check("ho(7-3) 0 件は帯を出さない・行き先のタブが設定の画面にある", hb.includes("{setup.length > 0 && <Link href={setup[0].href}") && ['key: "receipts"', 'key: "pins"'].every((k) => src("app/(manage)/master/system/page.tsx").includes(k)));
+eq("ho(7-2b) PIN は行き先で登録できる人だけ数える（店長＝スタッフとキャスト・経営者＝全員・読めない時は null）", [fixablePinsOf([{ role: "owner" }, { role: "manager" }, { role: "staff" }, { role: "cast" }], false)?.length, fixablePinsOf([{ role: "owner" }, { role: "manager" }], true)?.length, fixablePinsOf(null, false)], [2, 2, null]);
+check("ho(7-2c) ホームは登録できる人だけを渡す", hb.includes("setupPendingOf(cur.receiptSet, fixablePinsOf(extra.pins, isOwner))") && hb.includes("role: roleOf.get(x.membership_id) ?? null"));
+eq("ho(7-2) 未完了の数え", [setupPendingOf(false, [{ has_pin: false }]).map((x) => x.href), setupPendingOf(true, [{ has_pin: true }]).length, setupPendingOf(true, null).length, setupPendingOf(true, []).length], [["/master/store-profile?tab=info", "/master/system#pins"], 0, 0, 0]);
+check("ho(7-3) 0 件は帯を出さない・行き先のタブが設定の画面にある", hb.includes("{setup.length > 0 && <Link href={setup[0].href}") && src("app/(manage)/master/store-profile/page.tsx").includes('{tab === "info" && <StoreContactPanel stores={stores} />}') && src("app/(manage)/master/store-contact-panel.tsx").includes("set_store_receipt_profile") && src("app/(manage)/master/system/page.tsx").includes('key: "pins"'));
 eq("ho(7-4) LINE の残り 44／20 以下は赤／0 は上限に到達", [lineLeftOf(156, 200).label, lineLeftOf(156, 200).low, lineLeftOf(180, 200).low, lineLeftOf(230, 200).label], ["残り 44通", false, true, "上限に到達"]);
 eq("ho(7-5) LINE の回数の字", [lineTimesTextOf(44, 8), lineTimesTextOf(4, 8), lineTimesTextOf(4, 0)], ["配信先が8人なら、1回で8通使います。同じ8人にあと 5回送れます。", "配信先が8人なら、1回で8通使います。現在の残りでは8人全員に送れません。", ""]);
 const H = [{ dow: 4, is_closed: false, open_hm: "20:00", close_hm: "26:00" }], at = (s: string) => openStateOf(new Date(s), H, null, "06:00");
@@ -83,7 +86,10 @@ check("ho(8-2) 字は 14／16／18 と、数の 22／26／28 だけ", sizes.leng
 check("ho(8-3) 青い塗りは選んだ切り替えだけ", (mine.match(/background: #2068ce/g) ?? []).length === 1 && mine.includes(".nox-hm-tabs button.on { background: #2068ce"));
 check("ho(8-4) 押せる物の高さ 44 以上", [...mine.matchAll(/min-height: (\d+)px/g)].every((m) => Number(m[1]) >= 41) && [".nox-hm .nox-hm-link {", ".nox-hm-actions a, .nox-hm-btn {", ".nox-hm-tabs button {", ".nox-hm-setup, .nox-hm-quota {"].every((k) => { const i = mine.indexOf(k); return i >= 0 && /min-height: 4[4-9]px/.test(mine.slice(i, mine.indexOf("}", i))); }));
 check("ho(8-5) 下書きの人数を添える（0 の時と、必要が未設定の時は出さない）", hb.includes('!all && staffing.required > 0 && proposed + planned > 0 && <span data-home-draft={proposed + planned}>・下書き {proposed + planned}人</span>'));
+check("ho(8-5b) 数と「人」が離れない（確定と下書きで 1 つ・必要で 1 つ・折るのはその間）", hb.includes("<b data-home-confirmed={confirmed}><span>確定 {confirmed}人") && mine.includes("[data-home-confirmed] > * { white-space: nowrap; }"));
 check("ho(8-6) 報酬率の表は 1 行に収める（見出しは短く・長い名前は「…」）", hb.includes("<span>率（見込み）</span>") && mine.includes(".nox-hm-line.pay > * { white-space: nowrap; }") && mine.includes("text-overflow: ellipsis"));
+check("ho(6-5) 同伴の数は店長にも経営者にも出す", (hb.match(/data-home-dohan=\{dohan\}/g) ?? []).length === 2 && hb.indexOf("data-home-dohan", hb.indexOf("const graphCard")) > 0);
+check("ho(8-7) 顔の写真は仮の形＝今は出さない（1 か所で替わる）", hb.includes("export const HOME_FACES: boolean = false;"));
 
 if (fails.length) { console.error(`✗ verify:nox-home-1224 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-home-1224 OK (${pass} checks)`);

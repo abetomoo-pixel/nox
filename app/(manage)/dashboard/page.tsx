@@ -100,7 +100,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
       storeId={store?.id ?? ""}
       isOwner={role === "owner"}
       stores={((stores ?? []) as { id: string; name: string; settings_json: unknown }[]).map((s) => { const sj = (s.settings_json ?? null) as Record<string, unknown> | null; return { id: s.id, name: s.name, cutoff: cutoffOf(s), salesSubtotal: salesBasisOf(sj, mig0201qOn()) === "subtotal", receiptSet: receiptSetOf(sj) }; })}
-      casts={(casts ?? []) as { id: string; name: string; store_id: string }[]}
+      casts={(casts ?? []) as { id: string; name: string; photo_updated_at: string | null; store_id: string }[]}
       castNames={(castNames ?? []) as { id: string; name: string }[]}
       shortcuts={shortcuts}
       deniedNote={deniedNote}

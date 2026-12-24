@@ -10,11 +10,13 @@ import HelpQ from "@/components/nox/help/help-q";
 import HelpScreenBtn from "@/components/nox/help/help-screen-btn";
 import PendingCard, { PENDING_CARD_ID } from "@/components/nox/pending-card";
 import ShiftTierNotice from "@/components/nox/shift-tier/shift-tier-notice";
+import CastAvatar from "@/components/ui/cast-avatar";
 import Modal from "@/components/ui/modal";
 import { bizDateOf } from "@/lib/nox/biz-date";
+import { resolveOrgId, signCastPhotos } from "@/lib/nox/cast-photo";
 import { shiftDateDow, DOW_LABELS } from "@/lib/nox/business-hours";
 import { guaranteeNoticesOf, type PlanRowLike } from "@/lib/nox/cast/guarantee";
-import { arOf, barsOf, diffTextOf, goalOf, lineLeftOf, lineTimesTextOf, openStateOf, peakBarOf, perOf, presenceOf, prevSameOf, rateRowsOf, setupPendingOf, staffingOf, sumDailyOf, sumPayoutsOf, sumTargetsOf, todaySalesOf } from "@/lib/nox/home/summary";
+import { arOf, barsOf, diffTextOf, fixablePinsOf, goalOf, homeSalesBasisOf, lineLeftOf, lineTimesTextOf, openStateOf, peakBarOf, perOf, presenceOf, prevSameOf, rateRowsOf, setupPendingOf, staffingOf, sumDailyOf, sumPayoutsOf, sumTargetsOf, todaySalesOf } from "@/lib/nox/home/summary";
 import { jstToday } from "@/lib/nox/jst-today";
 import { lineConfiguredOf, type LineConfig } from "@/lib/nox/line/liff-endpoint";
 import { jstMonthOf, lineForecastOf, lineStatusOf, lineStatusTextOf, type LineMonthRow } from "@/lib/nox/line/push-forecast";
@@ -35,8 +37,8 @@ type StoreProp = { id: string; name: string; cutoff: string; salesSubtotal?: boo
 type Notice = { id: string; title: string; body: string | null; created_at: string };
 type RankRow = { cast_id: string; cast_name: string; hon_count: number; jonai_count: number; dohan_count: number };
 type LineState = { on: boolean; sent: number; limit: number; rejected: number; people: number };
-type Extra = { notices: Notice[]; guarantee: { name: string; daysLeft: number; to: string }[]; line: LineState | null; pins: { has_pin: boolean }[] | null; sales: CastSalesRow[]; nom: RankRow[]; errors: string[] };
-type Fee = { state: "off" | "loading" | "error" | "ok"; rows: { castId: string; castName: string; gross: number }[] };
+type Extra = { notices: Notice[]; guarantee: { name: string; daysLeft: number; to: string }[]; line: LineState | null; pins: { has_pin: boolean; role?: string | null }[] | null; sales: CastSalesRow[]; nom: RankRow[]; errors: string[] };
+type Fee = { state: "off" | "loading" | "error" | "ok"; rows: { castId: string; castName: string; gross: number }[]; sales: CastSalesRow[] | null };
 
 const yen = (n: number) => `${n < 0 ? "−" : ""}¥${Math.abs(n).toLocaleString()}`;
 const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
@@ -44,6 +46,8 @@ const mdIso = (iso: string) => new Date(iso).toLocaleDateString("ja-JP", { timeZ
 const hmOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 /** 今日のシフトで、はじめから見せる人数（それより多い店は押すと全員） */
 export const HOME_SHIFT_ROWS = 8;
+/** ★仮の形（相談役 12/24 18:25・Agoora の返事待ち）: 顔の写真を出すか。見本のとおり今は出さない。出す時は true にするだけ（今日のシフト・売上・本指名の行） */
+export const HOME_FACES: boolean = false;
 export const HOME_FEE_WAIT = "報酬の見込みを計算しています。少しお待ちください…";
 export const HOME_FEE_ERR = "報酬の見込みを読めませんでした。";
 export const HOME_OPEN_DAYS_NOTE = "未締めの日を含みます";
@@ -56,7 +60,7 @@ const Line = ({ a, b, tone }: { a: ReactNode; b: ReactNode; tone?: "bad" }) => <
 
 export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, shortcuts, deniedNote = null, registerLinkShown = true }: {
   storeId: string; stores: StoreProp[]; isOwner: boolean;
-  casts: { id: string; name: string; store_id?: string }[]; castNames: { id: string; name: string }[];
+  casts: { id: string; name: string; store_id?: string; photo_updated_at?: string | null }[]; castNames: { id: string; name: string }[];
   shortcuts: { href: string; label: string }[]; deniedNote?: string | null; registerLinkShown?: boolean;
 }) {
   const supabase = useMemo(() => createClient(), []);
@@ -70,7 +74,7 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
   const [data, setData] = useState<HomeStoreData[] | null>(null);
   const [extra, setExtra] = useState<Extra | null>(null);
   const [axis, setAxis] = useState<"sales" | "nom" | "fee">("sales");
-  const [fee, setFee] = useState<Fee>({ state: "off", rows: [] });
+  const [fee, setFee] = useState<Fee>({ state: "off", rows: [], sales: null });
   const [pendingN, setPendingN] = useState<number | null>(null);
   const [showAllShifts, setShowAllShifts] = useState(false);
   const [win, setWin] = useState<"line" | Notice | null>(null);
@@ -85,7 +89,7 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
     const jm = jstMonthOf(Date.now()).month;
     const sf = curStoreId ? { store_id: curStoreId } : {};
     const none = Promise.resolve({ data: null, error: null });
-    const [ds, nt, gp, st, ls, ll, pins, sr, rk] = await Promise.all([
+    const [ds, nt, gp, st, ls, ll, pins, sr, rk, mr] = await Promise.all([
       Promise.all(targets.map((s) => loadHomeStore(supabase, s, bizToday, isOwner))),
       supabase.from("notices").select("id, title, body, created_at").match(sf).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(2),
       supabase.from("cast_plan").select("cast_id, valid_from, valid_to, overrides_json").match(sf),
@@ -93,13 +97,15 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
       one ? supabase.rpc("line_push_month_summary", { p_month: jm }) : none,
       one ? supabase.from("line_links").select("subject_id, blocked_at").eq("store_id", one.id) : none,
       one ? supabase.rpc("staff_pin_status", { p_store_id: one.id }) : none,
-      one ? supabase.rpc(salesRpcOf(one.salesSubtotal ? "subtotal" : "due"), { p_store_id: one.id, p_from: `${month}-01`, p_to: monthLastDayOf(month) }) : none, // ★給与の計算と同じ方の按分売上（小計の店は小計）
+      one ? supabase.rpc(salesRpcOf(homeSalesBasisOf("sales", one.salesSubtotal === true)), { p_store_id: one.id, p_from: `${month}-01`, p_to: monthLastDayOf(month) }) : none, // ★「売上」のタブ＝今の本番のホームと分析と同じ額
       one ? supabase.rpc("get_cast_ranking", { p_store_id: one.id, p_period: month }) : none,
+      one ? supabase.from("memberships").select("id, role").eq("store_id", one.id).eq("is_active", true) : none, // PIN の行に役を合わせる（staff_pin_status は役を返さない・PIN の画面と同じ読み）
     ]);
     if (my !== seq.current) return; // 店を選び直した後に、前の店の数を出さない
     const rows: Record<string, PlanRowLike[]> = {};
     for (const r of (gp.data ?? []) as Record<string, unknown>[]) (rows[r.cast_id as string] ??= []).push({ valid_from: r.valid_from as string, valid_to: (r.valid_to as string | null) ?? null, overrides_json: r.overrides_json });
     const lm = one ? ((ls.data ?? []) as LineMonthRow[]).find((r) => r.store_id === one.id) : undefined;
+    const roleOf = new Map(((mr.data ?? []) as { id: string; role: string }[]).map((x) => [x.id, x.role]));
     setData(ds);
     setExtra({
       notices: (nt.data ?? []) as Notice[],
@@ -109,14 +115,22 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
         sent: lm?.sent ?? 0, rejected: lm?.rejected_429 ?? 0, limit: Number(lm?.monthly_limit ?? (st.data as { line_monthly_limit?: number }).line_monthly_limit ?? 200),
         people: ((ll.data ?? []) as { blocked_at: string | null }[]).filter((x) => !x.blocked_at).length,
       } : null,
-      pins: one && !pins.error ? ((pins.data ?? []) as { has_pin: boolean }[]) : null,
+      pins: one && !pins.error && !mr.error ? ((pins.data ?? []) as { membership_id: string; has_pin: boolean }[]).map((x) => ({ has_pin: x.has_pin, role: roleOf.get(x.membership_id) ?? null })) : null,
       sales: (sr.data ?? []) as CastSalesRow[], nom: (rk.data ?? []) as RankRow[],
-      errors: [nt, gp, st, ls, ll, pins, sr, rk].filter((r) => r.error).map((r) => r.error!.message),
+      errors: [nt, gp, st, ls, ll, pins, sr, rk, mr].filter((r) => r.error).map((r) => r.error!.message),
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curStoreId, all, bizToday, month]);
   useEffect(() => { void load(); }, [load]);
   useLiveReload(load);
+
+  const [faces, setFaces] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!HOME_FACES) return;
+    let alive = true;
+    void (async () => { const org = await resolveOrgId(supabase); if (!org) return; const m = await signCastPhotos(supabase, org, casts.map((c) => ({ id: c.id, photo_updated_at: c.photo_updated_at ?? null }))); if (alive) setFaces(m); })();
+    return () => { alive = false; };
+  }, [supabase, casts]);
 
   // 要承認の数は、下の要承認カードが読んだ数をそのまま使う（ベルと同じ知らせ）
   useEffect(() => {
@@ -125,18 +139,26 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
     return () => window.removeEventListener("nox:pending", on);
   }, []);
 
+  const subtotalStore = cur?.salesSubtotal === true, feeBasis = homeSalesBasisOf("fee", subtotalStore);
   // 報酬の見込み＝［報酬率（見込み）］を押した時だけ読む（店を変えたら捨てる）
   const loadFee = async () => {
     if (!curStoreId) return;
     const my = ++feeSeq.current;
-    setFee({ state: "loading", rows: [] });
-    try { const rows = await fetchPayPreview(curStoreId, month); if (my === feeSeq.current) setFee({ state: "ok", rows }); }
-    catch { if (my === feeSeq.current) setFee({ state: "error", rows: [] }); }
+    setFee({ state: "loading", rows: [], sales: null });
+    try {
+      const [rows, sr] = await Promise.all([
+        fetchPayPreview(curStoreId, month),
+        feeBasis === homeSalesBasisOf("sales", subtotalStore) ? Promise.resolve(null) // 「売上」のタブと同じ数え方の店は、読んだ行をそのまま使う
+          : supabase.rpc(salesRpcOf(feeBasis), { p_store_id: curStoreId, p_from: `${month}-01`, p_to: monthLastDayOf(month) }), // ★小計の店＝給与の計算と同じ方の按分売上
+      ]);
+      if (sr?.error) throw new Error(sr.error.message);
+      if (my === feeSeq.current) setFee({ state: "ok", rows, sales: sr ? ((sr.data ?? []) as CastSalesRow[]) : null });
+    } catch { if (my === feeSeq.current) setFee({ state: "error", rows: [], sales: null }); }
   };
   const pickAxis = (a: "sales" | "nom" | "fee") => { setAxis(a); if (a === "fee" && (fee.state === "off" || fee.state === "error")) void loadFee(); };
   const pickStore = async (v: string) => {
     seq.current++; feeSeq.current++;
-    setCurStoreId(v); setData(null); setExtra(null); setAxis("sales"); setFee({ state: "off", rows: [] }); setPendingN(null); setShowAllShifts(false); setWin(null);
+    setCurStoreId(v); setData(null); setExtra(null); setAxis("sales"); setFee({ state: "off", rows: [], sales: null }); setPendingN(null); setShowAllShifts(false); setWin(null);
     if (mig0203On() && v) { const r = await fetch("/api/store/current", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId: v }) }).catch(() => null); if (r?.ok) router.refresh(); }
   };
 
@@ -160,10 +182,12 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
   ];
   const cnt = (f: (s: string) => boolean) => atts.filter((a) => f(a.status)).length;
   const ranking = useMemo(() => castSalesRankingOf(extra?.sales ?? [], nameOf), [extra, nameOf]);
+  const feeRanking = useMemo(() => (fee.sales ? castSalesRankingOf(fee.sales, nameOf) : ranking), [fee.sales, nameOf, ranking]);
   const nomTop = (extra?.nom ?? []).slice(0, 5);
-  const salesWord = cur?.salesSubtotal ? "按分売上（小計）" : "按分売上";
+  const wordOf = (b: "due" | "subtotal") => (b === "subtotal" ? "按分売上（小計）" : "按分売上"), salesBasis = homeSalesBasisOf("sales", subtotalStore);
+  const face = (id: string, name: string) => (HOME_FACES ? <span style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><CastAvatar name={name} url={faces.get(id)} variant="flat" /></span> : null);
   const errors = [...d.flatMap((x) => x.errors), ...(extra?.errors ?? [])];
-  const setup = cur && extra ? setupPendingOf(cur.receiptSet, extra.pins) : [];
+  const setup = cur && extra ? setupPendingOf(cur.receiptSet, fixablePinsOf(extra.pins, isOwner)) : [];
   const line = extra?.line ?? null, left = line ? lineLeftOf(line.sent, line.limit) : null;
   const own = d.map((x) => x.owner).filter((x) => x !== null);
   const wait = <p className="nox-hm-note" role="status">読み込んでいます…</p>;
@@ -227,6 +251,7 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
             </>
           ) : <p className="nox-hm-note">締め済みの日報はまだありません</p>}
           <Line a={`本日${todayClosed ? "（締め済み）" : state ? `（${state}）` : ""}`} b={yen(todaySales)} />
+          <Line a={<>本日の同伴<HelpQ spot="dashboard.dohan" /></>} b={<span data-home-dohan={dohan}>{dohan}人</span>} />{/* ★18:25 の B2: 今の本番の経営者のホームに出ている数＝消さない */}
         </>
       )}
     </section>
@@ -236,14 +261,14 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
       <Head title="今日のシフト" href="/shift" link={staffing.short > 0 ? "追加配置" : "シフト管理"} />
       {!data ? wait : (
         <>
-          <div className="nox-hm-row pad"><b data-home-confirmed={confirmed}>確定 {confirmed}人{!all && staffing.required > 0 && proposed + planned > 0 && <span data-home-draft={proposed + planned}>・下書き {proposed + planned}人</span> /* 「あと」は下書きの人も数える＝数が合って見えるように添える（相談役 12/24 18:00） */}{!all && <small>　／ 必要 {staffing.required > 0 ? `${staffing.required}人` : "未設定"}</small>}</b>
+          <div className="nox-hm-row pad"><b data-home-confirmed={confirmed}><span>確定 {confirmed}人{!all && staffing.required > 0 && proposed + planned > 0 && <span data-home-draft={proposed + planned}>・下書き {proposed + planned}人</span> /* 「あと」は下書きの人も数える＝数が合って見えるように添える（相談役 12/24 18:00） */}</span>{/* 2 行になる時は「／ 必要」の前で折る（18:35） */}{!all && <small className="need">／ 必要 {staffing.required > 0 ? `${staffing.required}人` : "未設定"}</small>}</b>
             {all ? <small data-fill-all="1">人数の札は店を選ぶと出ます</small> : staffing.required > 0 && <span className={`nox-hm-chip ${staffing.short > 0 ? "bad" : "ok"}`}>{staffing.short > 0 ? `あと ${staffing.short}人` : "人数 OK"}</span>}</div>
           <div className="nox-hm-stats"><div><small>出勤済み</small><b>{cnt((s) => s === "shukkin" || s === "dohan")}人</b></div><div><small>未着・遅刻</small><b>{cnt((s) => s === "late")}人</b></div><div><small>欠勤</small><b>{cnt((s) => s === "absent")}人</b></div></div>
           {!all && staffing.bands.some((b) => !(b.from_min === 0 && b.to_min === 1440)) && <div className="nox-hm-chips">{staffing.bands.map((b) => <span key={`${b.from_min}-${b.to_min}`} className={`nox-hm-chip ${b.short > 0 ? "bad" : "ok"}`}>{b.from_min === 0 && b.to_min === 1440 ? "終日" : `${hmOf(b.from_min)}〜${hmOf(b.to_min)}`}　{b.short > 0 ? `あと ${b.short}人` : "OK"}</span>)}</div>}
           {(proposed > 0 || planned > 0) && <p className="nox-hm-note">{[proposed > 0 ? `配置の未確認 ${proposed}人` : "", planned > 0 ? `調整中 ${planned}人` : ""].filter(Boolean).join("・")}</p>}
           {people.length === 0 && <p className="nox-hm-note">今日のシフトはまだありません</p>}
           {(showAllShifts ? people : people.slice(0, HOME_SHIFT_ROWS)).map((p, i) => { const a = attOf(p.id), s = presenceOf(a?.status); return (
-            <div key={`${p.id}-${i}`} className="nox-hm-line man"><b>{nameOf(p.id)}</b><span>{p.time}{a?.eta && <em>見込み {hmLabelOf(a.eta)}</em>}</span><small className={s.tone}>{s.text === "出勤前" && p.wait ? "確認待ち" : s.text}</small></div>); })}
+            <div key={`${p.id}-${i}`} className="nox-hm-line man"><b>{face(p.id, nameOf(p.id))}{nameOf(p.id)}</b><span>{p.time}{a?.eta && <em>見込み {hmLabelOf(a.eta)}</em>}</span><small className={s.tone}>{s.text === "出勤前" && p.wait ? "確認待ち" : s.text}</small></div>); })}
           {people.length > HOME_SHIFT_ROWS && <button type="button" className="nox-hm-btn center" onClick={() => setShowAllShifts((v) => !v)}>{showAllShifts ? "閉じる" : `全員を見る（${people.length}人）`}</button>}
         </>
       )}
@@ -271,26 +296,26 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
           <div className="nox-hm-tabs" role="group" aria-label="キャスト実績の切り替え">{([["sales", "売上"], ["nom", "本指名"], ["fee", "報酬率（見込み）"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={axis === k} className={axis === k ? "on" : undefined} data-home-axis={k} onClick={() => pickAxis(k)}>{l}</button>)}</div>
           {!extra ? wait : axis === "sales" ? (
             <>
-              <small>{salesWord}・{HOME_OPEN_DAYS_NOTE}</small>
+              <small data-sales-basis={salesBasis}>{wordOf(salesBasis)}・{HOME_OPEN_DAYS_NOTE}{subtotalStore && salesBasis === "due" && <HelpQ spot="dashboard.sales_due" />}</small>
               {ranking.length === 0 && <p className="nox-hm-note">今月の実績はまだありません</p>}
-              {ranking.slice(0, 5).map((r) => <div key={r.castId} className="nox-hm-line rank" data-rank-row="sales"><span>{r.rank}</span><strong>{r.name}</strong><b>{yen(r.sales)}</b><span>本指名 {r.hon}</span></div>)}
+              {ranking.slice(0, 5).map((r) => <div key={r.castId} className="nox-hm-line rank" data-rank-row="sales"><span>{r.rank}</span><strong>{face(r.castId, r.name)}{r.name}</strong><b>{yen(r.sales)}</b><span>本指名 {r.hon}</span></div>)}
             </>
           ) : axis === "nom" ? (
             <>
               <small>本指名の多い順・{HOME_OPEN_DAYS_NOTE}</small>
               {nomTop.length === 0 && <p className="nox-hm-note">今月の実績はまだありません</p>}
-              {nomTop.map((r, i) => <div key={r.cast_id} className="nox-hm-line rank nom" data-rank-row="nom"><span>{i + 1}</span><strong>{r.cast_name}</strong><b>本指名 {r.hon_count}</b><span>場内 {r.jonai_count}・同伴 {r.dohan_count}</span></div>)}
+              {nomTop.map((r, i) => <div key={r.cast_id} className="nox-hm-line rank nom" data-rank-row="nom"><span>{i + 1}</span><strong>{face(r.cast_id, r.cast_name)}{r.cast_name}</strong><b>本指名 {r.hon_count}</b><span>場内 {r.jonai_count}・同伴 {r.dohan_count}</span></div>)}
               {nomTop.length > 0 && <Line a={<>上位5名の本指名の合計<HelpQ spot="dashboard.rank_sum" /></>} b={`${nomTop.reduce((a, r) => a + r.hon_count, 0)}本`} />}
             </>
           ) : (
-            <div data-home-fee={fee.state}>
-              <small>個人の報酬見込み ÷ 本人の{salesWord}・{HOME_OPEN_DAYS_NOTE}</small>
-              {(fee.state === "loading" || fee.state === "off") && <p className="nox-hm-note" role="status">{HOME_FEE_WAIT}</p>}
+            <div data-home-fee={fee.state} data-fee-basis={feeBasis}>
+              <small>個人の報酬見込み ÷ 本人の{wordOf(feeBasis)}・{HOME_OPEN_DAYS_NOTE}</small>
+              {(fee.state === "loading" || fee.state === "off") && <p className="nox-hm-note" role="status">{HOME_FEE_WAIT.split(/(?<=。)/).map((x) => <span key={x} style={{ display: "inline-block" }}>{x}</span>)}</p>}
               {fee.state === "error" && <div role="alert"><p className="nox-hm-note bad">{HOME_FEE_ERR}</p><button type="button" className="nox-hm-btn center" onClick={() => void loadFee()}>もう一度読む</button></div>}
               {fee.state === "ok" && (
                 <>
                   <div className="nox-hm-line pay head"><span>名前</span><span>按分売上</span><span>報酬見込</span><span>率（見込み）</span></div>
-                  {rateRowsOf(fee.rows, ranking).map((r) => <div key={r.castId} className="nox-hm-line pay" data-fee-row="1"><b title={r.name}>{r.name}</b><span>{yen(r.sales)}</span><span>{r.gross === null ? "—" : yen(r.gross)}</span><b>{r.rate === null ? "—" : `${r.rate.toFixed(1)}%`}</b></div>)}
+                  {rateRowsOf(fee.rows, feeRanking).map((r) => <div key={r.castId} className="nox-hm-line pay" data-fee-row="1"><b title={r.name}>{r.name}</b><span>{yen(r.sales)}</span><span>{r.gross === null ? "—" : yen(r.gross)}</span><b>{r.rate === null ? "—" : `${r.rate.toFixed(1)}%`}</b></div>)}
                 </>
               )}
             </div>

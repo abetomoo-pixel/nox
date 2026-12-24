@@ -4618,6 +4618,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-hm-line.man small { flex: 1; text-align: right; }
 .nox-hm-line.man small.ok { color: #6addaa; }
 .nox-hm-line.man small.bad { color: #ff8087; }
+[data-home-confirmed] { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; min-width: 0; }
 [data-home-confirmed] > * { white-space: nowrap; }
 .nox-hm-chip { font-size: 14px; border: 1px solid currentColor; border-radius: 20px; padding: 2px 9px; white-space: nowrap; }
 .nox-hm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
@@ -4639,8 +4640,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-hm-tabs button { flex: 1 1 0; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: #d5dae2; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .nox-hm-tabs button:last-child { flex: 1.5 1 auto; }
 .nox-hm-tabs button.on { background: #2068ce; color: #fff; }
-.nox-hm-line.rank { display: grid; grid-template-columns: 22px 1fr auto 84px; }
-.nox-hm-line.rank > :last-child { text-align: right; color: #c6ced9; }
+.nox-hm-line.rank { display: grid; grid-template-columns: 22px 1fr auto minmax(84px, auto); }
+.nox-hm-line.rank > :last-child { text-align: right; color: #c6ced9; white-space: nowrap; }
 .nox-hm-line.rank > :first-child { color: #c6ced9; }
 .nox-hm-line.rank strong { overflow-wrap: anywhere; }
 .nox-hm-line.rank.nom { grid-template-columns: 22px 1fr auto 126px; }
@@ -4689,7 +4690,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
   .nox-hm-grid > section:nth-child(-n+2) .pad { margin: 4px 0; }
   .nox-hm-row.today { margin: 6px 0; }
   .nox-hm-bar { height: 115px; gap: 4px; }
-  .nox-hm-line.rank { grid-template-columns: 18px 1fr auto 72px; }
+  .nox-hm-line.rank { grid-template-columns: 18px 1fr auto minmax(72px, auto); }
   .nox-hm-line.rank.nom { grid-template-columns: 18px 1fr auto 120px; }
   .nox-hm-line.pay { letter-spacing: -.4px; }
   .nox-hm-keep { gap: 8px; margin-top: 8px; }
