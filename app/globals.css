@@ -4536,6 +4536,8 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-wl-bulk { display: grid; gap: 8px; margin-bottom: 12px; }
 .nox-wl-bulk button { min-height: 48px; border-radius: 8px; border: 1px solid #4a90ff; background: none; color: #8fbfff; }
 .nox-wl-bulk button.fill { background: #2168d8; border-color: #2168d8; color: #fff; }
+.nox-wl-bulk button.off { border-color: #5b6472; color: #a3abb7; opacity: 1; }
+.nox-wl-why { font-size: 14px; line-height: 1.6; color: #cfd5de; max-width: 640px; margin: -2px auto 12px; }
 .nox-wl-seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #333a45; border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
 .nox-wl-seg button { min-height: 44px; border: 0; background: none; color: #cfd5de; }
 .nox-wl-seg button.on { background: #2168d8; color: #fff; }

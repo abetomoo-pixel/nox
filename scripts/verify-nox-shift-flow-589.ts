@@ -17,6 +17,8 @@ import { WISH_OFF_DEADLINE_DEFAULT, WISH_OFF_DEADLINE_HM_OPTIONS, WISH_OFF_DEADL
 import { rpcErrJa } from "../lib/nox/ui/rpc-err";
 import { shiftAddedBody, shiftConfirmedBody, shiftConfirmedTargetsOf, SHIFT_PUBLISHED_LINE_KIND, CAST_NOTIF_BODY_MAX } from "../lib/nox/people/notify-text";
 import { LINE_NOTIFY_LABEL, LINE_NOTIFY_DEFAULT } from "../lib/nox/line/notify-kinds";
+import React from "react"; import { renderToStaticMarkup } from "react-dom/server";
+import { bulkAdoptWhyOf, splitMarkedOf, wishAdoptableOf, wishListRowsOf } from "../lib/nox/shift/wish-list";
 import { ENTRIES, runEntry, oneEach } from "./fixtures-confirm-entries"; // ★上の段の便: 確定の入口を動かす部品
 import { STORE_SETTING_KEYS, copyKeysOf } from "../lib/nox/ops/store-copy-keys";
 import { buildV5Plan, v5DefaultState, type V5Ctx } from "../lib/nox/setup/v5";
@@ -32,6 +34,7 @@ const codeOf = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map
 const sb = src("app/(manage)/shift/shift-board.tsx"), sa = src("app/(manage)/shift/shift-add-form.tsx"), dp = src("app/(manage)/shift/day-add-panel.tsx"), cron = src("app/api/cron/shift-auto-confirm/route.ts"), nt = src("lib/nox/people/notify.ts");
 // ★上の段の便の張り替え（相談役 12/23 夜）: 前は「notifyConfirmed( が 7・1・1 か所」と字を数えていた。今は確定の入口を 1 つずつ本物のコードで動かし（偽の読み書き・DB なし）、本人への知らせの数を数える（下の entries）
 async function entries() {
+  (globalThis as unknown as { React: typeof React }).React = React; const WishListView = (await import("../app/(manage)/shift/wish-list-view")).default; // tsx は React を名前で読む形に変える
   for (const e of ENTRIES) {
     const r = await runEntry(e), ng = await runEntry(e, { failOn: e.commit }), cut = await runEntry(e, { cut: e.via === "そのまま" ? "入口" : "部品" });
     check(`sf(1-1 ${e.key}) ${e.name}＝確定の書込の後に、本人へ 1 人 1 通（${e.via}）`, oneEach(r, e.people, e.commit), r);
@@ -47,13 +50,31 @@ async function entries() {
     check("sf(1-2 a) 印の日だけ残る＝印の無い 2 件を採用・本人へ 1 人 1 通", JSON.stringify(some.adopted) === JSON.stringify(["w1", "w3"]) && oneEach(some, ["a", "b"], "shift_confirm_bulk"), some);
     check("sf(1-2 b) 字は「残します」「残しました」＝「失敗」と出さない・確かめの数は採用する分だけ", some.asked[0] === "表示中の希望 2件を希望どおり一括採用（即確定）しますか？（「相談」か「外した」の印がある 1件は残します）" && some.msg === "2件を希望どおり採用し確定しました（2 人に通知）・「相談」か「外した」の印がある 1件は残しました", some);
     const every = await runEntry(all, { marks: [m("a", D, "excluded"), m("a", D2, "ask"), m("b", D, "ask")] });
-    check("sf(1-2 c) 全部が印の日＝聞かない・書かない・知らせない", every.asked.length === 0 && every.writes.length === 0 && every.notices.length === 0 && every.msg === "一括採用する希望はありません・「相談」か「外した」の印がある 3件は残しました", every);
+    check("sf(1-2 c) 全部が印の日＝聞かない・書かない・知らせない・字も出さない（理由の字は押せないボタンの下の 1 つだけ＝★15:05 の 2）", every.asked.length === 0 && every.writes.length === 0 && every.notices.length === 0 && every.msg === "", every);
     const late = await runEntry(all, { markedLate: "w2" });
     check("sf(1-2 d) 読んだ後に印が付いて手続きが断った日も「残しました」に数える", oneEach(late, ["a", "b"], "shift_confirm_bulk") && late.msg === "2件を希望どおり採用し確定しました（2 人に通知）・「相談」か「外した」の印がある 1件は残しました", late);
     const none = await runEntry(all);
     check("sf(1-2 e) 印が無い時の字は前のまま", none.asked[0] === "表示中の希望 3件を希望どおり一括採用（即確定）しますか？" && none.msg === "3件を希望どおり採用し確定しました（2 人に通知）", none);
     const okMark = await runEntry(all, { marks: [m("a", D, "ask_in")] });
     check("sf(1-2 f) 「相談から出勤にした」の印は残さない", okMark.adopted.length === 3 && !okMark.msg.includes("残しました"), okMark);
+    // ★相談役 12/24 15:05 の 2: ボタン・確かめの窓・終わりの字の 3 つの数が同じ（ボタンは本物の画面の部品を描いて読む）
+    {
+      const W3 = [["w1", "a", D], ["w2", "a", D2], ["w3", "b", D]].map(([id, cast_id, date]) => ({ id, cast_id, date, start_hm: "20:00", end_hm: "25:00", kind: "work" }));
+      const draw = (marks: { cast_id: string; date: string }[]) => {
+        const rows = wishListRowsOf(W3, [], W3, "2026-12-23"), { go, marked } = splitMarkedOf(rows.filter(wishAdoptableOf).map((r) => r.wish!), marks), no = () => undefined;
+        const html = renderToStaticMarkup(React.createElement(WishListView, { rows, nums: { pending: 3, drafts: 0, applicants: 2 }, adoptIds: go.map((w) => w.id), adoptWhy: bulkAdoptWhyOf({ go: go.length, marked, open: 3 }), draftIds: [], err: null, canEdit: true, group: "date", onGroup: no, folded: new Set<string>(), onFold: no, nameOf: (x: string) => x, closedOf: () => false, onAdoptAll: no, onConfirmAll: no, acts: { adopt: no, adjustWish: no, reject: no, confirm: no, adjust: no, remove: no } }));
+        return { html, btn: /<button[^>]*data-wish-bulk="\d"[^>]*>[^<]*(?:<!-- -->[^<]*)*<\/button>/.exec(html)?.[0].replace(/<!-- -->/g, "") ?? "" };
+      };
+      const num = (s: string) => Number(/(\d+)件/.exec(s)?.[1] ?? -1);
+      for (const [nm, marks, n] of [["印なし", [], 3], ["印 1 つ", [m("a", D2, "ask")], 2], ["印 2 つ", [m("a", D, "ask"), m("b", D, "excluded")], 1]] as const) {
+        const r = await runEntry(all, { marks: [...marks] }), b = draw([...marks]).btn;
+        check(`sf(1-2 h ${nm}) ボタン・確かめの窓・終わりの字の数が同じ（${n}）`, num(b) === n && !b.includes("disabled") && b.includes('class="fill"') && num(r.asked[0] ?? "") === n && num(r.msg) === n && r.adopted.length === n, { b, r });
+      }
+      const z = draw([m("a", D, "ask"), m("a", D2, "ask"), m("b", D, "excluded")]);
+      check("sf(1-2 i) 採用する数が 0＝押せない灰の形・理由の字が 1 つ", z.btn.includes("disabled") && z.btn.includes('class="off"') && num(z.btn) === 0 && z.html.split("「相談」か「外した」の印がある 3件は、一括採用に入りません。").length === 2, z.btn);
+      check("sf(1-2 j) 理由の字の仕分け＝押せる時と未処理が無い時は出さない・休みや過ぎた日だけの時は別の字", bulkAdoptWhyOf({ go: 1, marked: 2, open: 3 }) === null && bulkAdoptWhyOf({ go: 0, marked: 0, open: 0 }) === null && (bulkAdoptWhyOf({ go: 0, marked: 0, open: 2 }) ?? "").startsWith("一括採用できる希望がありません。"));
+      check("sf(1-2 k) 配線＝一覧と提出の状況のどちらも、印を除いた数がボタンの数・押した時は印の日も渡す（「残しました」の字が出る）", sb.includes("{ go: adoptGo, marked: adoptMarked } = splitMarkedOf(adoptWishes, stopMarks), adoptIds = adoptGo.map((w) => w.id);") && sb.includes("onAdoptAll={() => void approveAllWishes(adoptWishes)}") && sb.includes("{ go: todo, marked: todoMarked } = splitMarkedOf(todoWishes, stopMarks)") && sb.includes("void approveAllWishes(todoWishes); }}>希望どおり一括採用（{todo.length} 件）</button>") && sb.includes('if ("marks" in smk) setStopMarks(smk.marks);'));
+    }
     check("sf(1-2 g) 希望の一覧は、開いた時に日付順", sb.includes('useState<"date" | "cast">("date")'));
   }
   // 名簿の外に、確定を書く所が増えていないか（増えたら ENTRIES に足す）

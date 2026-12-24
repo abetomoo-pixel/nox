@@ -9,9 +9,10 @@ import { wishListTagOf, wishListTimeOf, type WishListRow } from "@/lib/nox/shift
 
 export type WishListActs<R> = { adopt: (r: R) => void; adjustWish: (r: R) => void; reject: (r: R) => void; confirm: (r: R) => void; adjust: (r: R) => void; remove: (r: R) => void };
 
-export default function WishListView<R extends WishListRow>({ rows, nums, adoptIds, draftIds, err, canEdit, group, onGroup, folded, onFold, nameOf, closedOf, onAdoptAll, onConfirmAll, acts }: {
+export default function WishListView<R extends WishListRow>({ rows, nums, adoptIds, adoptWhy, draftIds, err, canEdit, group, onGroup, folded, onFold, nameOf, closedOf, onAdoptAll, onConfirmAll, acts }: {
   rows: readonly R[]; nums: { pending: number; drafts: number; applicants: number };
-  adoptIds: readonly string[]; draftIds: readonly string[];
+  /** 一括採用する希望（印の日を除いた後）・adoptWhy＝0 件で押せない時の理由 */
+  adoptIds: readonly string[]; adoptWhy: string | null; draftIds: readonly string[];
   /** 断りの字（画面の一番上と同じ字を、一覧の箱の中にも） */
   err: string | null; canEdit: boolean;
   group: "date" | "cast"; onGroup: (g: "date" | "cast") => void; folded: ReadonlySet<string>; onFold: (castId: string) => void;
@@ -27,12 +28,14 @@ export default function WishListView<R extends WishListRow>({ rows, nums, adoptI
           <div key={l} data-queue-kpi-item={l}>{l}<b className="num" data-queue-kpi-value={v}>{v} {u}</b></div>
         ))}
       </div>
-      {canEdit && (adoptIds.length > 0 || draftIds.length > 0) && (
+      {canEdit && (adoptIds.length > 0 || !!adoptWhy || draftIds.length > 0) && (
         <div className="nox-wl-bulk">
           {adoptIds.length > 0 && <button type="button" className="fill" data-wish-bulk="1" onClick={onAdoptAll}>希望どおり一括採用（{adoptIds.length}件）</button>}
+          {adoptIds.length === 0 && adoptWhy && <button type="button" className="off" data-wish-bulk="0" disabled>希望どおり一括採用（0件）</button>}
           {draftIds.length > 0 && <button type="button" data-queue-proxy={draftIds.length} onClick={onConfirmAll}>下書き {draftIds.length} 件を確定</button>}
         </div>
       )}
+      {canEdit && adoptIds.length === 0 && adoptWhy && <p className="nox-wl-why" data-wish-bulk-why="1">{adoptWhy}</p>}
       {rows.length === 0 ? <p className="nox-wl-none">未処理のシフト希望はありません。</p> : (<>
         <div className="nox-wl-seg" data-queue-group={group}>
           {([["date", "日付順"], ["cast", "人ごと"]] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={group === k} className={group === k ? "on" : ""} onClick={() => onGroup(k)}>{label}</button>)}

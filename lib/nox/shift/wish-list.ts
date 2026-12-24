@@ -71,6 +71,13 @@ export const markedLeftTextOf = (n: number): string => (n > 0 ? `・「相談」
 /** 押す前の確かめの窓に足す字。0 件なら空 */
 export const markedAskTextOf = (n: number): string => (n > 0 ? `（「相談」か「外した」の印がある ${n}件は残します）` : "");
 
+/** ★相談役 12/24 15:05 の 2: 一括採用のボタンを押せない時（採用する数が 0）の理由の字。null＝押せるか、未処理の希望が無い（ボタンを出さない） */
+export function bulkAdoptWhyOf(n: { go: number; marked: number; open: number }): string | null {
+  if (n.go > 0 || n.open === 0) return null;
+  return n.marked > 0 ? `「相談」か「外した」の印がある ${n.marked}件は、一括採用に入りません。シフト作成の表で、その日のマスを押して直してください。`
+    : "一括採用できる希望がありません。休みの希望・過ぎた日・定休日の希望は、1 件ずつ見てください。";
+}
+
 /** まとめて確定の仕分け＝今も下書きの行だけ・印（相談・外した）の日は残す・無くなったか確定済みの行は除く */
 export function splitConfirmOf<T extends { id: string; cast_id: string; date: string; status: string }>(ids: readonly string[], fresh: readonly T[], marks: readonly DayMark[]): { go: T[]; marked: number; moved: number } {
   const open = fresh.filter((s) => ids.includes(s.id) && (s.status === "planned" || s.status === "proposed"));

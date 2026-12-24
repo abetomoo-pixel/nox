@@ -91,7 +91,7 @@ import StaffShiftBoard from "./staff-shift-board"; // ★C層② 面 b/c（ス�
 import CastAvatar from "@/components/ui/cast-avatar";
 import DayAddPanel from "./day-add-panel";
 import DayWin from "./day-win"; // ★日の窓の便（相談役 12/22 夕の 6〜9・見本 v2）: シフト作成の日の窓
-import { markedAskTextOf, markedLeftTextOf, splitMarkedOf, wishAdoptableOf, wishListRowsOf, wishOnlyOf } from "@/lib/nox/shift/wish-list"; // ★上の段の便 C: 同じ日を 1 行に
+import { bulkAdoptWhyOf, markedAskTextOf, markedLeftTextOf, splitMarkedOf, type DayMark, wishAdoptableOf, wishListRowsOf, wishOnlyOf } from "@/lib/nox/shift/wish-list"; // ★上の段の便 C: 同じ日を 1 行に
 import WishListView from "./wish-list-view";
 import { CUT_MARK_LOST, confirmDraftOne, confirmErrJa, cutFixed, readConfirmTargets, readStopMarks, wishDayTaken } from "./plan-ops"; // ★日の窓の便: 確定を外す＝外す → 「外した」の印 → 知らせ（表・日の窓と同じ 1 本）
 import DayNeedPanel from "./day-need-panel"; // ★シフトの便 3 の 5 の c: 日ごとの必要人数（0351 の set_staffing_need_day）
@@ -264,6 +264,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
   const [contacts, setContacts] = useState<(ContactLike & { cast_id: string; biz_date: string })[]>([]);
   // ★SD V2-2: 表示月の wishes 全 status（原型対比・4段フロー）／配置ルール
   const [wishAll, setWishAll] = useState<Wish[]>([]);
+  const [stopMarks, setStopMarks] = useState<DayMark[]>([]); // ★相談役 12/24 15:05 の 2: 今日から先の審査中の希望の日にある「相談」「外した」の印＝一括採用のボタンの数から除く
   const [waitShifts, setWaitShifts] = useState<Shift[]>([]); // ★下書き 12/8（食い違い 195）: 確認待ち（調整中＋送り返し）は日を区切らず読む（旧＝表示月と今日+13 日の範囲の行だけを数えていた）
   const [availByCast, setAvailByCast] = useState<Record<string, Partial<Record<number, Avail>>>>({});
   const [availTimeByCast, setAvailTimeByCast] = useState<Record<string, Partial<Record<number, { from: number; to: number }>>>>({});
@@ -586,7 +587,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     // ★裁定590 Q9（12/7 夜・R2a）: 期間ごとの必要人数（shift_period_needs）の読みは外した（本番 0 行）
     const { data: bh } = await supabase.from("store_business_hours")
       .select(mig0293On() ? "dow, is_closed, open_hm, close_hm, shift_start_hm, shift_end_hm" : "dow, is_closed, open_hm, close_hm").eq("store_id", storeId); // ★0293: 旗 false の間は列を読まない
+    const smk = await readStopMarks(supabase, ((ws ?? []) as Wish[]).filter((w) => w.date >= bizToday)); // 読めない時は前のまま（押した時に読み直す）
     if (stale()) return;
+    if ("marks" in smk) setStopMarks(smk.marks);
     setWishes((ws ?? []) as Wish[]);
     setShifts((ss ?? []) as Shift[]);
     { const { data: prs } = await supabase.from("payroll_runs").select("period, period_start, period_end, status").eq("store_id", storeId).in("status", ["finalized", "paid"]); if (stale()) return; setPayLockWins(payLockWindowsOf((prs ?? []) as PayRunWindowRow[])); } // ★0321（案 2・Agoora 12/15）
@@ -722,7 +725,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const mk = await readStopMarks(supabase, ws);
     if ("err" in mk) { setMsg(`一括採用に失敗: ${mk.err}`); return; }
     const { go, marked } = splitMarkedOf(ws, mk.marks);
-    if (go.length === 0) { setMsg(`一括採用する希望はありません${markedLeftTextOf(marked)}`); await load(); return; }
+    if (go.length === 0) { await load(); return; } // ★15:05 の 2: 画面を開いた後に全部に印が付いた時＝読み直すと、ボタンが押せない形と理由の字に変わる（字はそこの 1 つだけ）
     if (!confirm(`表示中の希望 ${go.length}件を希望どおり一括採用（即確定）しますか？${markedAskTextOf(marked)}`)) return; // ★裁定380
     let left = marked; // 残した数＝押す前に印があった分＋押した後に印が付いて手続きが断った分
     let ok = 0; const errs: string[] = []; const sidOf = new Map<string, string>(); // wish id → 採用でできた shift id
@@ -742,7 +745,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const done = go.filter((w) => fixedSids.has(sidOf.get(w.id) ?? "")).map((w) => ({ id: sidOf.get(w.id) ?? null, cast_id: w.cast_id, date: w.date, start_hm: w.start_hm, end_hm: w.end_hm }));
     const r = done.length > 0 ? await notifyConfirmed(supabase, done) : { sent: 0, failed: [] as string[], lineFailed: 0 };
     const lineNote = lineFailedNoteOf(r.lineFailed); // ★門 17（300）: LINE が送れなかった人がいる時だけ 1 行
-    if (ok === 0 && errs.length === 0) { setMsg(`一括採用する希望はありません${markedLeftTextOf(left)}`); await load(); return; }
+    if (ok === 0 && errs.length === 0) { await load(); return; } // 同じ
     setMsg((errs.length === 0 && !fixErr ? `${ok}件を希望どおり採用し確定しました（${r.sent} 人に通知${r.failed.length ? `・失敗 ${r.failed.length}` : ""}）${lineNote ? `・${lineNote}` : ""}`
       : `${ok}件を採用（確定 ${fixed}件）${errs.length > 0 ? `・${errs.length}件は失敗（${errs[0]}）` : ""}${fixErr ? `・確定に失敗: ${fixErr}` : ""}`) + markedLeftTextOf(left)); // ★裁定380
     await load();
@@ -1560,7 +1563,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     const rows = wishListRowsOf(wishes, waitShifts, wishAll, bizToday);
     const closed = (r: (typeof rows)[number]) => { const x = r.shift ?? r.wish; return !!x && closedOf(x.date, x.start_hm, x.end_hm); };
     const can = rows.filter(wishAdoptableOf); // 休みの希望・過ぎた日・下書きのある日は一括採用に入れない
-    const adoptWishes = can.filter((r) => !closed(r)).map((r) => r.wish!), adoptIds = adoptWishes.map((w) => w.id);
+    const adoptWishes = can.filter((r) => !closed(r)).map((r) => r.wish!), { go: adoptGo, marked: adoptMarked } = splitMarkedOf(adoptWishes, stopMarks), adoptIds = adoptGo.map((w) => w.id); // ★15:05 の 2: ボタンの数＝実際に採用する数（印の日を除く）。押した時は印の日も渡す（「N件は残しました」の字を出すため）
     const any = rows.length > 0, show = own || (queueOpen && any);
     return (
       <section className="nox-cardtop" style={card} data-shift-wait="1">
@@ -1581,7 +1584,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
         </div>
         {show && (
           <WishListView rows={rows} nums={{ pending: openWishes.length, drafts: waitShifts.length, applicants: new Set(wishes.map((w) => w.cast_id)).size }}
-            adoptIds={adoptIds} draftIds={waitShifts.map((x) => x.id)} err={msg && messageKindOf(msg) === "error" ? msg : null} canEdit={isManagerUp}
+            adoptIds={adoptIds} adoptWhy={bulkAdoptWhyOf({ go: adoptIds.length, marked: adoptMarked, open: openWishes.length })} draftIds={waitShifts.map((x) => x.id)} err={msg && messageKindOf(msg) === "error" ? msg : null} canEdit={isManagerUp}
             group={queueGroup} onGroup={setQueueGroup} folded={qClosed} onFold={(id) => setQClosed((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; })}
             nameOf={castName} closedOf={closed} onAdoptAll={() => void approveAllWishes(adoptWishes)} onConfirmAll={() => void confirmBulkShifts(waitShifts.map((x) => x.id))}
             acts={{
@@ -2095,7 +2098,7 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
             <h3 style={{ fontSize: 13, margin: "12px 0 6px" }}>提出済み</h3>
             <div style={{ overflowX: "auto" }}>
               <table className="nox-table" style={{ width: "100%" }}><thead><tr><th style={t.th}>キャスト</th><th style={t.th}>提出内容</th><th style={t.th}>最終提出</th></tr></thead>
-                <tbody>{sub.done.map((c) => { const open = openSubmitCast === c.id; const rows = open ? wishRowsOf(wishAll, shifts, c.id, p) : []; const todo = unprocessedWishIdsOf(rows).filter((id) => { const w = rows.find((r) => r.wish.id === id)!.wish; return w.date >= bizToday && !closedOf(w.date, w.start_hm, w.end_hm) && !draftOnDay(w.cast_id, w.date); }); /* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望は一括採用の対象から外す */ return (
+                <tbody>{sub.done.map((c) => { const open = openSubmitCast === c.id; const rows = open ? wishRowsOf(wishAll, shifts, c.id, p) : []; const open0 = unprocessedWishIdsOf(rows), todoAll = open0.filter((id) => { const w = rows.find((r) => r.wish.id === id)!.wish; return w.date >= bizToday && !closedOf(w.date, w.start_hm, w.end_hm) && !draftOnDay(w.cast_id, w.date); }); /* ★下書き 12/8（食い違い 195・案 A）: 過ぎた日の希望は一括採用の対象から外す */ const todoWishes = rows.filter((r) => todoAll.includes(r.wish.id)).map((r) => r.wish), { go: todo, marked: todoMarked } = splitMarkedOf(todoWishes, stopMarks), todoWhy = bulkAdoptWhyOf({ go: todo.length, marked: todoMarked, open: open0.length }); return (
                   <Fragment key={c.id}>
                     <tr data-shift-submitted={c.id} className={open ? "on" : ""} style={{ cursor: "pointer" }} onClick={() => setOpenSubmitCast(open ? null : c.id)} aria-expanded={open}>
                       <td style={t.td}><span className="nox-link" style={{ fontWeight: 700 }}>{open ? "▾ " : "▸ "}{c.name}</span></td>
@@ -2105,8 +2108,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
                     {open && (
                       <tr data-shift-submit-detail={c.id}><td colSpan={3} style={{ ...t.td, padding: "8px 6px 12px" }}>{/* ★便 SH-UI-b2 B2-3: そのキャスト・その期間の希望一覧＝③シフト配置と同じ RPC・同じ 4 状態（裁定380／345／406）。締切前でも処理できる */}
                         <div className="nox-cta" style={{ marginBottom: 8 }}>
-                          <button type="button" style={{ ...btnDark, opacity: todo.length ? 1 : 0.45 }} disabled={!isManagerUp || todo.length === 0} data-submit-bulk={c.id}
-                            onClick={() => { void approveAllWishes(rows.filter((r) => todo.includes(r.wish.id)).map((r) => r.wish)); }}>希望どおり一括採用（{todo.length} 件）</button>
+                          <button type="button" style={todo.length ? btnDark : { ...btnDark, background: "none", border: "1px solid #5b6472", color: "#a3abb7", opacity: 1 }} disabled={!isManagerUp || todo.length === 0} data-submit-bulk={c.id}
+                            onClick={() => { void approveAllWishes(todoWishes); }}>希望どおり一括採用（{todo.length} 件）</button>
+                          {todoWhy && <span style={{ fontSize: 14, lineHeight: 1.6 }} data-submit-bulk-why={c.id}>{todoWhy}</span>}
                         </div>
                         <div className="nox-wishrows" data-submit-rows={c.id}>
                           {rows.length === 0 && <p style={{ fontSize: 12.5, color: "var(--sub)", margin: 0 }}>この月の希望はありません。</p>}
