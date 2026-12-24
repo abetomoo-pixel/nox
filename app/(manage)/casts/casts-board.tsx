@@ -667,7 +667,7 @@ export default function CastsBoard({
     await loadPlans();
   }
 
-  // ★0154 D2（裁定294-5）: 報酬型の保存＝set_cast_plan（現在行の上書き・overrides は白名単 8 キー＋報酬型 3 キーだけ・guarantee は含めない）
+  // ★0154 D2（裁定294-5）: 報酬型の保存＝set_cast_plan（現在行の上書き・今の上書きの報酬型 3 キーだけを入れ替える・guarantee は含めない）
   async function saveRule(c: CastLogin) {
     if (!ruleForm) return;
     const a = castPlanOf[c.id];

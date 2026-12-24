@@ -14,6 +14,7 @@ import { DAY_RULE_NOTE, DAY_RULE_OPTS, DED_KIND_CAST_OPTS, DED_PER_NOTE, DED_PER
 import { mig0195On, mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0195・★0205 v2
 import { bizToday, cutoffHmOf } from "@/lib/nox/jst-today"; // ★0205 v2: 営業日の今日（店の締めの時刻）
 import { dateLessLabelOf, planMonthDefaultOf, planMonthFromOf, planMonthLabelOf, planMonthRangeOf, planValidFromArgOf, planSwitchMinOf, planLockedMinMonthOf, storeFromYmOf, planMonthRangeForCastOf, PLAN_MONTH_RANGE_NOTE_JA } from "@/lib/nox/cast/plan-switch";
+import { PANEL_OVERRIDE_KEYS, replaceOverrides } from "@/lib/nox/cast/pay-rule"; // ★F（12/24）: 上書きの入れ替え
 import { mig0316On } from "@/lib/nox/rules-0175/flag"; // ★0316（食い違い 9） // ★0205 v2 ★0274 の画面（8／9）: 月の形
 import MonthStep from "@/components/ui/month-step"; // ★0274 の画面（裁定573-2・8／9）
 import { ResponsiveTable, SegmentTabs } from "@/components/ui/responsive-kit"; // ★裁定382（GV-B W-1）・373（W-3）
@@ -697,8 +698,10 @@ export function AssignTab({ plans, casts, castPlans, isManagerUp, setMsg, reload
     const pid = rowPlan[cid] ?? cp?.plan_id ?? "";
     if (!pid) { setMsg("プランを選択してください"); return; }
     // ★パネル展開中の行＝draft から構築。それ以外＝既存 overrides_json を無変更で同送（未割当は {}）。
-    const overrides = openOv === cid ? buildOverrides(ovd) : (cp?.overrides_json ?? {});
-    if (overrides === null) return;
+    // ★F（相談役 12/24 19:50）: 欄に在る設定だけを入れ替える＝欄に無い設定（報酬型・1 出勤の額・固定の額）は今のまま残す。前は欄の中身だけを送り、報酬型が消えていた。
+    const panel = openOv === cid ? buildOverrides(ovd) : null;
+    if (openOv === cid && panel === null) return;
+    const overrides = panel ? replaceOverrides(cp?.overrides_json, PANEL_OVERRIDE_KEYS, panel) : (cp?.overrides_json ?? {});
     const validFrom = planMonthFromOf(rowDate[cid] || monthDefaultOf(cid)); // ★0274 の画面（8／9）: いつも月の 1 日を送る（空＝今月 1 日にさかのぼる形はやめた）
     // ★mig0116: p_valid_from＝空なら null 明示（現在行の上書き）・指定日なら履歴生成（裁定101 補正2）。
     const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: cid, p_plan_id: pid, p_overrides: overrides, p_valid_from: mig0316On() ? validFrom : planValidFromArgOf(validFrom, cp?.valid_from) }); /* ★0316: 旗のときは月の 1 日をそのまま送る（同じ月はサーバが上書き＝キャストの詳細と同じ） */ // ★9（裁定588・案）: 今の割り当てと同じ月＝null（その場で上書き）・違う月＝月の 1 日（新しい行）
