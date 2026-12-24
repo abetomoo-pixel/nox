@@ -106,7 +106,7 @@ export const DED_KIND_JA: Record<string, string> = {
   unworked: "不就労分", sanction: "制裁（懲戒減給）", statutory: "法定控除",
   agreed_cost: "実費・協定（送り代等）", store_receivable: "売掛負担", advance_settlement: "前借り精算",
 };
-export type BackDef = { id: string; name: string; basis: string; value: number; cond_json: { metric: string; min: number } | null; is_active: boolean };
+export type BackDef = { id: string; store_id: string /* ★F2（12/25）: 経営者の読みにはほかの店の行も入る */; name: string; basis: string; value: number; cond_json: { metric: string; min: number } | null; is_active: boolean };
 export type Penalty = {
   fine_absent: number; fine_late: number; hours_per_shift: number; norm_on: boolean;
   norm_days_flat: number; norm_days_per: number; norm_dohan_flat: number; norm_dohan_per: number;
@@ -241,7 +241,7 @@ export function useCompData(storeId: string, onError?: (m: string) => void) {
       supabase.from("cast_plan").select("cast_id, plan_id, overrides_json, valid_from").is("valid_to", null), // ★0205 v2: valid_from（日付なしで効く月の文）
       supabase.from("cast_norms").select("id, cast_id, period, days_target, dohan_target, sales_target, shimei_target").order("period"),
       supabase.from("deductions").select("id, name, amount, per, is_active, kind, basis_confirmed_at, basis_note, day_rule").order("name"), // ★裁定98 ★0195: +day_rule
-      supabase.from("custom_back_defs").select("id, name, basis, value, cond_json, is_active").order("name"),
+      supabase.from("custom_back_defs").select("id, store_id, name, basis, value, cond_json, is_active").order("name"),
       supabase.from("penalty_config").select("*").eq("store_id", storeId).maybeSingle(),
     ]);
     // ★裁定339: error を握りつぶさない＝失敗した読取は直前値を保持（[] に落とさない）・最初の error を赤帯（rpc-err の和文）へ

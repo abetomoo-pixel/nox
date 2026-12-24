@@ -20,6 +20,7 @@ import { NORM_AXES, NORM_AXIS_LABEL, NORM_AXIS_UNIT, normAxesOf } from "@/lib/no
 import { SLIDE_APPLY_LABEL, SLIDE_BASIS_LABEL, slideBasisOf, slideBasisPillOf, slideDescOf, slidePeriodOf, slidePillOf, type SlideBasis, type SlidePeriod } from "@/lib/nox/payroll/slide"; // ★N3b（裁定288-7）・★裁定338（0168）: 判定期間
 import { isSectionOn, isSystemOn, pointSlideOn, salesSlideOn, slidesTabOnWithPayRate, type StoreSettings } from "@/lib/nox/store-systems"; // ★裁定269: 使う制度の出し分け
 import { BONUS_TIER_MAX, bonusParamsOf, bonusTiersErrOf, bonusTiersLabel, bonusTiersOf, type BonusTier } from "@/lib/nox/bonus-tiers"; // ★便 P173 T-2（起票110）: 達成ボーナスの多段
+import { presetBackArgsOf, presetDupNoteOf, presetFieldLabelOf, presetRowsOf } from "@/lib/nox/comp/preset-back"; // ★F2（相談役 12/25 02:30）: 決まった名前の保存は額だけ替える
 import { slideErrOf, slideToSave } from "@/lib/nox/comp/slide-rows"; // ★便 P174 T-1（裁定390）
 import { planCreateGuideOf, planCreateSectionOf, planSaveFirstOf } from "@/lib/nox/plan-create-section"; // ★起票65（段ア）: 「時給・最低保証」OFF の店でも新しいプランを作れる
 import PayRateTiersEditor from "./pay-rate-tiers-editor";
@@ -365,11 +366,9 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
   }
 
   async function savePreset() {
-    const exist = backs.find((b) => b.name === presetName);
-    const { error } = await supabase.rpc("set_custom_back_def", {
-      p_id: exist?.id ?? null, p_store_id: storeId, p_name: presetName,
-      p_basis: "flat", p_value: presetValue, p_cond: null, p_is_active: true,
-    });
+    const args = presetBackArgsOf(backs, storeId, presetName, presetValue); // ★F2: 種類・条件・有効／無効は今の値のまま・替えるのは額だけ
+    if (!args) return; // 同じ名前が 2 つ以上＝保存しない（欄の所に一覧の「編集」への案内を出している）
+    const { error } = await supabase.rpc("set_custom_back_def", args);
     if (error) { setSecErr((e) => ({ ...e, "各種バック": compErrJa(error.message) })); return; }
     setMsg(`${presetName}を保存しました（自由バック）`);
     setPresetName(""); setPresetValue(0);
@@ -434,6 +433,8 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
   </>);
 
   const PRESETS = ["ドリンクバック", "シャンパンバック", "ボトルバック"] as const;
+  const presetRows = presetRowsOf(backs, storeId, presetName); // ★F2: 選んだ名前の、この店の行
+  const presetBasis = presetRows[0]?.basis;
 
   // ★見やすさ 2 の M（相談役 12/18 13:32・紙 S2/作る順_見やすさ2_1218.md の M の節）: 4 つの節の保存は同じ savePlan（set_comp_plan を 1 回）＝下に固定の帯 1 つにまとめた。
   //   未保存の節がある時（新しいプランは名前を入れた時）だけ出す。失敗した時は何も入らず、赤い字を帯と節の見出しの下の両方に出す
@@ -538,7 +539,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
         <div className="nox-inset" style={{ padding: "10px 14px" }}>
           <b style={{ fontSize: 14 }}>ドリンク・ボトル・シャンパン（固定名プリセット）／自由バック</b>
           {/* ★裁定113/123（mig0132〜0134・起票#42 の「商品売上×率」を消化）: 商品販売バックの方式3択。
-              product_rule＝商品ごとの設定（下のプリセット／商品マスタのバック）・plan_rate＝同腕売上Σ×率・
+              product_rule＝商品ごとの設定（商品マスタのバック）・plan_rate＝同腕売上Σ×率・
               plan_fixed＝同腕按分数量Σ×固定額（円/1点・杯・品も同一計算）。判定と凍結は close 側（check_close）＝
               給与側は凍結値Σのみ。単位 UI は方式に連動して切替（UI 共通規約 §3/§4: 入力＝記号 `20 %`／`¥ 500 円/点`）。 */}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", margin: "8px 0 4px" }}>
@@ -561,7 +562,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           </div>
           <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 6px" }} data-l-info="pb">{/* ★10:41 の L */}<HelpQ word="説明">
             {draft.productBackMode === "product_rule"
-              ? "※商品ごとの設定（下のプリセット／商品管理のバック額）で会計時に計算します。"
+              ? "※商品ごとの設定（商品管理のバック額）で会計時に計算します。" /* ★相談役 12/25 02:50: 下のプリセットは給与で付くバック＝会計の商品ごとの計算（check_close）には使わない */
               : draft.productBackMode === "plan_rate"
                 ? "※商品売上（按分後）× 割合を会計締め時に確定します。商品ごとのバック額は使いません（pt は別系統）。"
                 : "※販売数（按分後）× 固定額（杯・品とも同一）を会計締め時に確定します。商品ごとのバック額は使いません（pt は別系統）。"}
@@ -570,13 +571,18 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "6px 0 10px" }}>
               {PRESETS.map((n) => (
                 <button key={n} type="button" style={{ ...t.btnGhost, ...t.btnSm, border: presetName === n ? "1px solid var(--gold)" : t.btnGhost.border }}
-                  onClick={() => { setPresetName(n); const ex = backs.find((b) => b.name === n); setPresetValue(ex?.value ?? 0); }}>
-                  {n}{backs.find((b) => b.name === n) ? "（登録済）" : ""}
+                  onClick={() => { setPresetName(n); setPresetValue(presetRowsOf(backs, storeId, n)[0]?.value ?? 0); }}>
+                  {n}{presetRowsOf(backs, storeId, n).length > 0 ? "（登録済）" : ""}
                 </button>
               ))}
-              {presetName && (
+              {presetName && presetRows.length > 1 && <span role="status" data-preset-dup="1" style={{ fontSize: 14, color: "var(--bad)" }}>{presetDupNoteOf(presetName, presetRows.length)}</span>}
+              {presetName && presetRows.length <= 1 && (
                 <>
-                  <label style={{ fontSize: 14 }}>{presetName} 定額 <MoneyInput value={presetValue} onChange={(v) => setPresetValue(Number(v || 0))} style={t.input} width={120} ariaLabel="定額" /></label>
+                  <label style={{ fontSize: 14 }} data-preset-field={presetBasis ?? "flat"}>{presetName} {presetFieldLabelOf(presetBasis)}{" "}
+                    {presetBasis === "sales"
+                      ? <UnitBox post="%"><input type="number" min={0} max={100} step={1} inputMode="numeric" value={presetValue} onChange={(e) => setPresetValue(Number(e.target.value))} style={{ ...t.input, width: 70 }} aria-label="売上の割合" /></UnitBox>
+                      : <MoneyInput value={presetValue} onChange={(v) => setPresetValue(Number(v || 0))} style={t.input} width={120} ariaLabel={presetFieldLabelOf(presetBasis)} />}
+                  </label>
                   <button type="button" style={{ ...t.btnGold, ...t.btnSm }} onClick={() => void savePreset()}>プリセットを保存</button>
                 </>
               )}
