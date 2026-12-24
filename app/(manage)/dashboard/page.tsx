@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionRole } from "@/lib/nox/auth";
-import DashboardBoard from "./dashboard-board";
+import DashboardBoard from "./dashboard-board"; // スタッフのホーム（今のまま）
+import HomeBoard from "./home-board"; // ★ホームの便（相談役 12/24 17:35）: 店長・経営者のホーム
+import { receiptSetOf } from "@/lib/nox/home/summary";
 import { registerVisibilityServerOf } from "@/lib/nox/register/register-visibility-server"; // ★M-158／M-159
 import { deniedNoteOf } from "@/lib/nox/nav/denied"; // ★M-169
 import PinSelfCard from "@/components/nox/pin-self-card"; // ★0201（M-133）
@@ -80,9 +82,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   const my = role === "staff" || role === "manager" ? await myStaffScheduleOf(supabase, cutoffOf(store)) : null;
   const myNext = my ? [...my.tabs[0].fixed, ...my.tabs[1].fixed].slice(0, 5) : [];
   // ★裁定589-g（12/7 夜・R2a）: ホームの赤い帯（公開の押し忘れ・束 H）は外した＝公開の段が無い
-  return (
-    <>
-    {my && (
+  const myCard = my && (
       <section className="nox-panel" data-my-shift-card={String(myNext.length)} style={{ marginBottom: 14 }}>
         <h3>自分のシフト<Link href="/shift/mine" className="nox-link" style={{ marginLeft: "auto", fontSize: 12 }}>一覧を見る</Link></h3>
         {myNext.length === 0 ? <p style={{ fontSize: 13, color: "var(--sub)", margin: 0 }}>確定したシフトはまだありません</p> : (
@@ -91,7 +91,27 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
           ))}</ul>
         )}
       </section>
-    )}
+  );
+  const pinCard = mig0201On() && (role === "staff" || role === "manager") && <section style={{ marginTop: 14 }}><PinSelfCard kind="staff" /></section>; // ★0201（M-133）: 本人の PIN 変更（店長・スタッフ＝staff_pin）
+  // ★ホームの便（Agoora 12/24）: 店長・経営者は新しいホーム・スタッフは下の今までの形のまま。自分のシフトと PIN の変更は残して下へ
+  if (isManagerUp) return (
+    <>
+    <HomeBoard
+      storeId={store?.id ?? ""}
+      isOwner={role === "owner"}
+      stores={((stores ?? []) as { id: string; name: string; settings_json: unknown }[]).map((s) => { const sj = (s.settings_json ?? null) as Record<string, unknown> | null; return { id: s.id, name: s.name, cutoff: cutoffOf(s), salesSubtotal: salesBasisOf(sj, mig0201qOn()) === "subtotal", receiptSet: receiptSetOf(sj) }; })}
+      casts={(casts ?? []) as { id: string; name: string; store_id: string }[]}
+      castNames={(castNames ?? []) as { id: string; name: string }[]}
+      shortcuts={shortcuts}
+      deniedNote={deniedNote}
+      registerLinkShown={regVis.show || !!regVis.note}
+    />
+    {(myCard || pinCard) && <div className="nox-hm-keep mine">{myCard}{pinCard}</div>}
+    </>
+  );
+  return (
+    <>
+    {myCard}
     <DashboardBoard
       storeId={store?.id ?? ""}
       storeName={store?.name ?? ""}
@@ -108,7 +128,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
       shiftLinkShown={role !== "staff" || staffShift} /* ★r3 版 5（1 回目の本番の写し・12/9）: 「今日のシフト」の「シフト管理へ ›」も、クイック操作の「シフト」と同じ判定（食い違い 42＝auth_staff_can_shift）で出し分ける */
       dohanCardShown={regVis.show} /* ★r3 337（12/9 相談役＝案 2）: 「本日の同伴」は伝票と名簿を読める人だけ＝レジの入口と同じ判定（registerVisibilityServerOf）。読めないスタッフにはカードごと出さない */
     />
-    {mig0201On() && (role === "staff" || role === "manager") && <section style={{ marginTop: 14 }}><PinSelfCard kind="staff" /></section>}{/* ★0201（M-133）: 本人の PIN 変更（店長・スタッフ＝staff_pin） */}
+    {pinCard}
     </>
   );
 }
