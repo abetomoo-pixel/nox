@@ -116,6 +116,6 @@ export function lineLeftOf(sent: number, limit: number): { left: number; pct: nu
   return { left, pct: Math.max(0, Math.min(100, limit > 0 ? (sent / limit) * 100 : 100)), low: left <= 20, label: left > 0 ? `残り ${left.toLocaleString()}通` : "上限に到達" };
 }
 export const lineTimesTextOf = (left: number, people: number): string => (people <= 0 ? "" : `配信先が${people}人なら、1回で${people}通使います。${left >= people ? `同じ${people}人にあと ${Math.floor(left / people)}回送れます。` : `現在の残りでは${people}人全員に送れません。`}`);
-/** ★仮の形（相談役 12/24 18:25・Agoora の返事待ち）: 小計で売上を数える店で、キャスト実績のどのタブを小計にするか。今＝「報酬率」だけ小計（給与と同じ）・「売上」は請求額（分析と同じ額）。
+/** ★決まり（相談役 12/24 18:25・19:35）: 小計で売上を数える店で、キャスト実績のどのタブを小計にするか。今＝「報酬率」だけ小計（給与と同じ）・「売上」は請求額（分析と同じ額）。
  *  売上も小計にする時は、この 1 行の `tab === "fee" && ` を消す（字と［？ 説明］もこの答えに合わせて変わる） */
 export const homeSalesBasisOf = (tab: "sales" | "fee", storeSubtotal: boolean): "due" | "subtotal" => (tab === "fee" && storeSubtotal ? "subtotal" : "due");

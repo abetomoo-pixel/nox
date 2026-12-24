@@ -87,9 +87,10 @@ check("ho(8-3) 青い塗りは選んだ切り替えだけ", (mine.match(/backgro
 check("ho(8-4) 押せる物の高さ 44 以上", [...mine.matchAll(/min-height: (\d+)px/g)].every((m) => Number(m[1]) >= 41) && [".nox-hm .nox-hm-link {", ".nox-hm-actions a, .nox-hm-btn {", ".nox-hm-tabs button {", ".nox-hm-setup, .nox-hm-quota {"].every((k) => { const i = mine.indexOf(k); return i >= 0 && /min-height: 4[4-9]px/.test(mine.slice(i, mine.indexOf("}", i))); }));
 check("ho(8-5) 下書きの人数を添える（0 の時と、必要が未設定の時は出さない）", hb.includes('!all && staffing.required > 0 && proposed + planned > 0 && <span data-home-draft={proposed + planned}>・下書き {proposed + planned}人</span>'));
 check("ho(8-5b) 数と「人」が離れない（確定と下書きで 1 つ・必要で 1 つ・折るのはその間）", hb.includes("<b data-home-confirmed={confirmed}><span>確定 {confirmed}人") && mine.includes("[data-home-confirmed] > * { white-space: nowrap; }"));
+check("ho(8-5c) 本指名のタブは上位5名の合計だけ（店の合計は分析に在り、数え方が違うので足さない）・LINE の注意は帯の下に今までの字で（19:35・19:40）", !hb.includes("店の合計") && hb.includes("上位5名の本指名の合計") && hb.includes("{line?.on && lineWarn && <p className=\"nox-hm-linewarn\""));
 check("ho(8-6) 報酬率の表は 1 行に収める（見出しは短く・長い名前は「…」）", hb.includes("<span>率（見込み）</span>") && mine.includes(".nox-hm-line.pay > * { white-space: nowrap; }") && mine.includes("text-overflow: ellipsis"));
 check("ho(6-5) 同伴の数は店長にも経営者にも出す", (hb.match(/data-home-dohan=\{dohan\}/g) ?? []).length === 2 && hb.indexOf("data-home-dohan", hb.indexOf("const graphCard")) > 0);
-check("ho(8-7) 顔の写真は仮の形＝今は出さない（1 か所で替わる）", hb.includes("export const HOME_FACES: boolean = false;"));
+check("ho(8-7) 顔の写真は見本のとおり出さない（1 か所で替わる）", hb.includes("export const HOME_FACES: boolean = false;"));
 
 if (fails.length) { console.error(`✗ verify:nox-home-1224 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f); process.exit(1); }
 console.log(`verify:nox-home-1224 OK (${pass} checks)`);

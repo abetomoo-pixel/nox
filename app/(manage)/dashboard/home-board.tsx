@@ -46,7 +46,7 @@ const mdIso = (iso: string) => new Date(iso).toLocaleDateString("ja-JP", { timeZ
 const hmOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 /** 今日のシフトで、はじめから見せる人数（それより多い店は押すと全員） */
 export const HOME_SHIFT_ROWS = 8;
-/** ★仮の形（相談役 12/24 18:25・Agoora の返事待ち）: 顔の写真を出すか。見本のとおり今は出さない。出す時は true にするだけ（今日のシフト・売上・本指名の行） */
+/** ★決まり（相談役 12/24 18:25・19:35）: 顔の写真を出すか。見本のとおり今は出さない。出す時は true にするだけ（今日のシフト・売上・本指名の行） */
 export const HOME_FACES: boolean = false;
 export const HOME_FEE_WAIT = "報酬の見込みを計算しています。少しお待ちください…";
 export const HOME_FEE_ERR = "報酬の見込みを読めませんでした。";
@@ -353,6 +353,7 @@ export default function HomeBoard({ storeId, stores, isOwner, casts, castNames, 
       {setup.length > 0 && <Link href={setup[0].href} className="nox-hm-setup" data-home-setup={setup.map((x) => x.key).join(",")} title={setup.map((x) => x.label).join("・")}><b>初期設定 未完了 {setup.length}件</b><span>設定を確認する ›</span></Link>}
       {line && !line.on && <Link href="/master/store-profile?tab=line" className="nox-hm-quota" data-line-quota="unset"><small>LINE の通知はまだ使えません</small><em>連携を設定する ›</em></Link>}
       {line?.on && left && <button type="button" className="nox-hm-quota" onClick={() => setWin("line")} data-line-quota={left.low ? "warn" : "ok"} data-line-quota-sent={line.sent}><em>LINE 今月の配信</em><small>{line.sent.toLocaleString()} / {line.limit.toLocaleString()}通</small><i aria-hidden="true"><span style={{ width: `${left.pct}%` }} /></i><b className={left.low ? "bad" : undefined}>{left.label}</b><em aria-hidden="true">›</em></button>}
+      {line?.on && lineWarn && <p className="nox-hm-linewarn" role="status" data-home-line-warn="1">{lineWarn}</p>}{/* 今までの送信数カードと同じ字と数え方（相談役 12/24 19:35 の 2） */}
 
       <div className="nox-hm-grid">
         {isOwner ? <>{monthlyCard}{graphCard}{quickCard}{newsCard}{rankCard}{financeCard}{shiftCard}</> : <>{salesCard}{shiftCard}{quickCard}{newsCard}{rankCard}</>}

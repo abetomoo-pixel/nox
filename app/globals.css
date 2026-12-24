@@ -4656,6 +4656,7 @@ tr.nox-rowflash, .nox-rowflash { animation: nox-rowflash 1.6s ease-out; }
 .nox-hm-setup, .nox-hm-quota { display: flex; align-items: center; justify-content: space-between; gap: 5px 12px; width: 100%; min-height: 44px; padding: 5px 12px; border-radius: 7px; margin: 0 0 10px; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
 .nox-hm-setup { color: #ff9399; border: 1px solid #843f48; background: #27161b; }
 .nox-hm-setup span { text-decoration: underline; text-underline-offset: 3px; }
+.nox-hm-linewarn { margin: 0 0 10px; padding: 0 12px; font-size: 14px; line-height: 1.6; color: #ff8087; word-break: auto-phrase; text-wrap: pretty; }
 .nox-hm-quota { background: #131a22; border: 1px solid #354353; color: #fff; }
 .nox-hm-quota em { font-style: normal; font-weight: 600; color: #a6caff; }
 .nox-hm-quota b { font-size: 16px; }
