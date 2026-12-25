@@ -668,6 +668,7 @@ async function mainBody() {
     ["auth_keep_register_visible", { p_customer_id: null, p_check_line_id: null, p_store_id: null }], // ★裁定543-5（キープの行を読める人）: キープの表の SELECT ポリシーの中から呼ぶ補助（authenticated）＝anon BLOCKED
     ["daily_report_repeat_ids", { p_store_id: null, p_before: null, p_customer_ids: null }], // ★便 8（0350・12/17 10:00:26）: 日報の前の来店の id だけを返す関数（authenticated）＝anon BLOCKED
     ["month_report_new_repeat", { p_store_id: null, p_period: null }], // ★便 6（0362・12/23 11:55:44）: 月報の新規客・リピート客を締めた営業日ごとに返す関数（authenticated）＝anon BLOCKED
+    ["cast_close_cash_totals", { p_store_id: null, p_biz_date: null }], // ★締めの内訳（0366・12/25 10:30:45）: 締めるキャストに現金支出の合計 2 つだけを返す関数（authenticated）＝anon BLOCKED
     ["daily_report_bottles_opened", { p_store_id: null, p_biz_date: null }], // ★裁定543-5 の 3: 日報の「ボトル開栓」の本数だけを返す関数（authenticated）＝anon BLOCKED
     ["staff_labor_mark_paid", { p_store_id: null, p_period: null, p_paid_on: null, p_method: null, p_idem_key: null, p_note: null }],
     ["staff_labor_unmark_paid", { p_store_id: null, p_period: null }],

@@ -903,6 +903,12 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 339+1＝**340**・対象は 250 のまま・全数 589→**590**。同じ mig で customer_list_summary の性質を VOLATILE から STABLE に変えた＝名前は同じ・数は動かない）
 
+### B(bm). 締めの内訳の新設の除外（1本・0366・2026-12-25 10:30:45 に CC が適用・読むだけ＝STABLE・書く文なし）
+
+- 締めの許可が在るキャストに、今日の現金支出の合計と送迎費（店負担）の合計の 2 つだけを返す（だれに幾らかは返さない）: cast_close_cash_totals
+
+（除外 340+1＝**341**・対象は 250 のまま・全数 590→**591**）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

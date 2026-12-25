@@ -1,4 +1,4 @@
-/* verify:nox-close-cash-1225（12/25・相談役 08:15 の 4・Agoora の決め 08:20）: 締めの許可が在るキャストが締める時の現金支出（店の全員分の合計だけ・仮 0366・旗は false）。
+/* verify:nox-close-cash-1225（12/25・相談役 08:15 の 4・Agoora の決め 08:20）: 締めの許可が在るキャストが締める時の現金支出（店の全員分の合計だけ・0366・12/25 10:30:45 に当てた後＝旗は true）。
  *   画面（report-board.tsx）の締めの欄の読みの塊をそのまま取り出し、偽の読み（店長＝全員分・キャスト＝自分の分だけ＝本番の RLS と同じ）で動かす。DB・env 不要・書込 0。 */
 import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module"; import { pathToFileURL } from "node:url";
 const root = process.cwd(), ts = createRequire(path.join(root, "package.json"))("typescript") as typeof import("typescript");
@@ -50,7 +50,7 @@ const T: Record<string, Row[]> = {
   check("cc(3-1) 答えの読み：文字の数は数に・空／欠け／負／小数／エラーは読めない", JSON.stringify(f([{ cash_payout: "21000", okuri_expense: "1500" }], null)) === '{"cash_payout":21000,"okuri_expense":1500}' && [[], null, [{ cash_payout: 1 }], [{ cash_payout: -1, okuri_expense: 0 }], [{ cash_payout: 1.5, okuri_expense: 0 }], [{ cash_payout: "x", okuri_expense: 0 }]].every((d) => f(d, null) === null) && f([{ cash_payout: 1, okuri_expense: 0 }], { message: "x" }) === null);
   check("cc(3-2) 合計＋その他（0 円の日は 0 円で締められる）", cp.castPayoutWithOtherOf({ cash_payout: 21000, okuri_expense: 0 }, 500) === 21500 && cp.castPayoutWithOtherOf({ cash_payout: 0, okuri_expense: 0 }, 0) === 0);
   check("cc(3-3) 字", cp.CAST_PAYOUT_ROW === "店の全員分の合計" && cp.CAST_PAYOUT_NOTE === "だれに幾らかは、店長の画面で見られます。" && cp.CAST_PAYOUT_UNREADABLE === "現金支出の合計を読めません。もう一度開くか、店長に締めてもらってください。");
-  check("cc(4-1) 旗 0366＝false（まだ当てていない）・試しの旗で切り替わる", fl.MIG_0366_APPLIED === false && fl.mig0366On() === false && (fl.__set0366ForTest(true), fl.mig0366On()) === true && (fl.__set0366ForTest(null), fl.mig0366On()) === false);
+  check("cc(4-1) 旗 0366＝true（12/25 に当てた後）・試しの旗で切り替わる", fl.MIG_0366_APPLIED === true && fl.mig0366On() === true && (fl.__set0366ForTest(false), fl.mig0366On()) === false && (fl.__set0366ForTest(null), fl.mig0366On()) === true);
   check("cc(4-2) ★画面：キャストで旗が true の時だけ・読めない間は［締める］を押せず、締める関数も止まる", src.includes("const castPayOn = isCast && mig0366On();") && src.includes("const castPayWait = castPayOn && bizDate === bizToday && !payoutSum;") && src.includes("disabled={locked || castPayWait}") && src.split("if (castPayWait) { setMsg(CAST_PAYOUT_UNREADABLE); return; }").length === 3 && src.includes('{payoutErr && !locked && <p className="rp-warn" role="alert" data-payout-cast-err="1">'));
   check("cc(4-3) ★画面：読めない間は、レジ内予定額と差を「—」にする", src.includes('{castPayWait && !boxFix ? "—" : <>{boxFix ? yen(expected)') && src.includes("castPayWait && !boxFix ? <b"));
   const row = src.slice(src.indexOf('data-payout-row="castSum"') - 60, src.indexOf('data-payout-cast-note="1"') + 60);

@@ -13,7 +13,7 @@ import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
 import { cashPayoutRowsOf, cashPayoutTotalOf, cashPayoutWithOtherOf, otherPayoutMemoMissing, noteWithOtherPayoutOf, otherPayoutFromNoteOf, manualPayoutDiffLineOf, type CashPayoutParts } from "@/lib/nox/report/cash-payout";
-import { castPayoutSumOf, castPayoutWithOtherOf, CAST_PAYOUT_NOTE, CAST_PAYOUT_ROW, CAST_PAYOUT_UNREADABLE, type CastPayoutSum } from "@/lib/nox/report/cast-payout"; // ★0366（仮）: 締めるキャストの合計
+import { castPayoutSumOf, castPayoutWithOtherOf, CAST_PAYOUT_NOTE, CAST_PAYOUT_ROW, CAST_PAYOUT_UNREADABLE, type CastPayoutSum } from "@/lib/nox/report/cast-payout"; // ★0366: 締めるキャストの合計
 import CashPayoutIssue, { type PayoutIssueKind } from "@/components/nox/cash-payout-issue";
 import { OKURI_ROW_LABEL, okuriAsks, okuriCashOf, okuriExpenseOf, okuriModeOf, type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 送りの 4 方式＝現金支払／諸経費の読み分け // ★便 X13-G W-24 ②: 内訳の ＋発行 // ★裁定311-②／④（便 Y-4）: 現金支払のプレフィル集計と内訳
 import { isCashPayMethod, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 日報の現金支払＝払い方が現金の行だけ（月 2 回の店だけ読む）
