@@ -909,6 +909,12 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 340+1＝**341**・対象は 250 のまま・全数 590→**591**）
 
+### B(bn). 店の端末のログアウトの新設の除外（1本・0368・2026-12-25 17:56:09 に CC が適用・店のデータは書かない＝監査だけ）
+
+- 店の端末のログインを、店長か経営者の PIN で終える（契約が止まった店でも端末を片づけられるように、kiosk_unlock・kiosk_lock と同じくゲートなし）: kiosk_device_signout
+
+（除外 341+1＝**342**・対象は 250 のまま・全数 591→**592**）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

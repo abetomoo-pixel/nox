@@ -20,8 +20,9 @@ import { Message } from "@/components/ui/toast"; // ★裁定281（便 U）: メ
 import { okuriSelfPlanOf, OKURI_PENDING_NOTE, OKURI_ZERO_NOTE, type OkuriSelfPlan } from "@/lib/nox/shift/okuri-self";
 import { BILLING_LOCKED_MSG_KIOSK, isBillingLocked } from "@/lib/billing/messages"; // ★下書き 12/8（食い違い 172・相談役 12/8）: 端末の画面の契約で止まった時の字＝端末向けの定数（責任者に）
 import { rpcErrJa } from "@/lib/nox/ui/rpc-err"; // ★裁定327（0161・便 M1-4）: 順序検査の拒否 3 語は端末にも同じ和文
-import { mig0190On, mig0196On, mig0198On, mig0201On, okuriTiersOn, rules0175On } from "@/lib/nox/rules-0175/flag"; // ★0236 追補（11/27）: okuriTiersOn
+import { mig0190On, mig0196On, mig0198On, mig0201On, okuriTiersOn, rules0175On, mig0368On } from "@/lib/nox/rules-0175/flag"; // ★0236 追補（11/27）: okuriTiersOn
 import { DAY_DED_PICK_HEAD, dayDedPickLabelOf, dayDedPickRowsOf, dayDedAppliedTextOf, type DayDedPickRule, type DayDedApplied } from "@/lib/nox/payroll/day-ded-pick"; // ★便 D M-103 ★0198（裁定461 ②） // ★追補 2 同乗 R-7 ★0190: mig0190On
+import KioskDeviceSignout from "@/components/nox/kiosk-device-signout"; // ★0368: この端末からログアウト（店長か経営者の PIN の時だけ）
 import { bindErrJa, browserDeviceFp, KIOSK_LOGOUT_ALL_NOTE, KIOSK_UNBIND_PATH } from "@/lib/nox/kiosk/device-fp"; // ★0190（裁定436 ①b）: 端末の束縛＝ログイン直後に kiosk_device_bind
 import { KIOSK_FEATURE_READY, kioskTilesShownOf } from "@/lib/nox/rules-0175/kiosk"; // ★裁定468（M-127） // ★0190（裁定435）: 5 タイル（シフト・在庫・日報は案内画面）
 import CastAvatar from "@/components/ui/cast-avatar"; // ★便 M5 M-42: 写真＝本体画面と同じ部品（url は /api/kiosk/photos の署名 URL）
@@ -377,6 +378,7 @@ export default function KioskPage() {
               ))}
             </div>
             )}
+            {mig0368On() && <KioskDeviceSignout onSignedOut={() => { setCasts([]); setStaffs([]); setBindMsg(null); setLoginPw(""); setPhase("login"); }} />}{/* ★0368（裁定511-3 を改める 12/25）: ホームのいちばん下に小さく。PIN の途中・送りを選ぶ途中・本人の画面には出ない（この段は phase === "select" の中だけ） */}
           </>
         )}
 

@@ -26,7 +26,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
 // a(1)
 {
   const kp = src("app/kiosk/page.tsx"), hc = src("components/ui/header-chips.tsx"), lay = src("app/(manage)/layout.tsx");
-  check("a(1-1) KIOSK_HIDDEN の logout を読む＝店の端末の画面に端末ごとのログアウトは出さない", (KIOSK_HIDDEN as readonly string[]).includes("logout") && KIOSK_DEVICE_LOGOUT_ON_SCREEN === false);
+  check("a(1-1) KIOSK_HIDDEN の logout を読む＝店の端末の画面に、PIN なしのログアウトは出さない（★0368・12/25: 店長か経営者の PIN の後だけ＝verify:nox-kiosk-signout）", (KIOSK_HIDDEN as readonly string[]).includes("logout") && KIOSK_DEVICE_LOGOUT_ON_SCREEN === false);
   check("a(1-2) /kiosk に「端末ログアウト」のボタンが無い（denied の「ログアウト」＝端末でないアカウントの出口は残す）",
     !kp.includes(">\n        端末ログアウト\n") && !/>\s*端末ログアウト\s*</.test(kp) && !kp.includes("const clock = (") && kp.includes('<button onClick={async () => { await supabase.auth.signOut(); setPhase("login"); }}'));
   check("a(1-3) UserChip: kioskPerson のときはログアウトの form を出さず案内 1 行（帯の「店の端末へ戻る」）・layout は kioskPerson={kioskPersonOn}",

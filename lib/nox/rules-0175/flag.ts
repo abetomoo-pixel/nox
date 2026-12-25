@@ -624,3 +624,9 @@ export const MIG_0366_APPLIED = true; // ★12/25 10:30:45 に CC が台本（ap
 let override0366: boolean | null = null;
 export function mig0366On(): boolean { return override0366 ?? MIG_0366_APPLIED; }
 export function __set0366ForTest(v: boolean | null): void { override0366 = v; }
+
+/** ★0368（店の端末のログアウト・Agoora の決め 12/25 15:24・相談役 15:50）: kiosk_device_signout（店長か経営者の PIN で通す・監査を残す）。当てるまでボタンを出さず、関数も呼ばない。 */
+export const MIG_0368_APPLIED = true; // ★12/25 17:56:09 に CC が台本（apply_mig.mjs）で当てた（相談役の合図・sha256 deeaa8d6…・台本と役は全部合った・数 592／146／164）
+let override0368: boolean | null = null;
+export function mig0368On(): boolean { return override0368 ?? MIG_0368_APPLIED; }
+export function __set0368ForTest(v: boolean | null): void { override0368 = v; }
