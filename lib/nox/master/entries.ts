@@ -4,15 +4,15 @@
 //   shared＝会社に 1 つの物（「全店共通」）。words＝別の言い方（検索）。中の項目の名前は entry-words.ts。
 //   パンくずと中のタブの正本は今のまま nav.ts の MASTER_NAV（この表は入口の頁だけが使う）。
 export type EntryMark = "edit" | "mix" | "view" | "owner" | "doc";
-export type EntryLink = { label: string; href: string };
-export type MasterEntry = { key: string; label: string; href: string; mark: EntryMark; shared?: true; words: string; more?: readonly EntryLink[] };
+export type EntryLink = { label: string; href: string; /** 経営者だけのカードへ行く＝店長には近道を出さない */ owner?: true };
+export type MasterEntry = { key: string; label: string; href: string; /** 店長の着く所（経営者だけのカードへ行く行だけ・同じ画面の店長に見えるカード） */ mgr?: string; mark: EntryMark; shared?: true; words: string; more?: readonly EntryLink[] };
 export type MasterEntryGroup = { key: string; label: string; entries: readonly MasterEntry[] };
 
 export const MASTER_ENTRY_GROUPS: readonly MasterEntryGroup[] = [
   { key: "store", label: "店舗・営業", entries: [
     { key: "store", label: "店舗情報", href: "/master/store-profile?tab=info", mark: "mix", words: "住所 電話 店名" },
     { key: "hours", label: "営業時間・定休日", href: "/master/business-hours?at=hours", mark: "mix", words: "休業日 臨時営業 切替時刻" },
-    { key: "seats", label: "席・卓", href: "/master/seats", mark: "mix", words: "テーブル VIP カウンター", more: [{ label: "VIP・カウンターを使うか", href: "/master/store-profile?tab=register&at=opsReg" }] },
+    { key: "seats", label: "席・卓", href: "/master/seats", mark: "mix", words: "テーブル VIP カウンター", more: [{ label: "VIP・カウンターを使うか", href: "/master/store-profile?tab=register&at=opsReg", owner: true }] },
     { key: "kiosk", label: "店の端末", href: "/master/system#devices", mark: "mix", words: "タブレット キオスク" },
     { key: "printer", label: "レシート・プリンタ", href: "/master/system#receipts", mark: "mix", words: "但し書き 印刷" },
     { key: "flags", label: "機能の公開", href: "/master/store-profile?tab=shift&at=feature-flags", mark: "owner", words: "スタッフシフト 締め解除" },
@@ -20,15 +20,15 @@ export const MASTER_ENTRY_GROUPS: readonly MasterEntryGroup[] = [
   ] },
   { key: "price", label: "商品・料金", entries: [
     { key: "products", label: "商品管理", href: "/master/products", mark: "edit", words: "商品カテゴリ 原価 複製" },
-    { key: "set-fee", label: "セット・延長料金", href: "/master/pricing?tab=checkout&at=base", mark: "edit", words: "時間制 基本料金" },
+    { key: "set-fee", label: "セット・延長料金", href: "/master/pricing?tab=checkout&at=price-base", mark: "edit", words: "時間制 基本料金" },
     { key: "shimei-fee", label: "指名料・同伴料", href: "/master/pricing?tab=master&at=shimei", mark: "mix", words: "ランク 延長指名" },
     { key: "rules", label: "料金適用ルール", href: "/master/pricing?tab=rules&at=bands", mark: "edit", words: "時間帯 初回料金 延長パターン 料金プレビュー" },
     { key: "tax", label: "税・サービス料", href: "/master/pricing?tab=checkout&at=tax", mark: "mix", words: "消費税 内税 TAX" },
-    { key: "invoice", label: "税と請求", href: "/master/pricing?tab=checkout&at=tax", mark: "mix", words: "インボイス 登録番号 免税事業者", more: [{ label: "インボイス登録日", href: "/master/store-profile?tab=tax&at=opsTax" }] },
+    { key: "invoice", label: "税と請求", href: "/master/pricing?tab=checkout&at=tax", mark: "mix", words: "インボイス 登録番号 免税事業者", more: [{ label: "インボイス登録日", href: "/master/store-profile?tab=tax&at=opsTax", owner: true }] },
   ] },
   { key: "register", label: "レジ・会計", entries: [
     { key: "payment", label: "支払い方法・売掛", href: "/master/store-profile?tab=register&at=opsReg", mark: "owner", words: "クレジット クレカ QR 電子マネー ツケ 釣銭", more: [{ label: "売掛", href: "/master/store-profile?tab=tax&at=ar" }] },
-    { key: "card", label: "カード手数料", href: "/master/pricing?tab=checkout&at=card", mark: "mix", words: "決済手数料", more: [{ label: "お客様の負担", href: "/master/store-profile?tab=register&at=regprof" }] },
+    { key: "card", label: "カード手数料", href: "/master/pricing?tab=checkout&at=card", mark: "mix", words: "決済手数料", more: [{ label: "お客様の負担", href: "/master/store-profile?tab=register&at=regprof", owner: true }] },
     { key: "round", label: "会計の丸め", href: "/master/pricing?tab=checkout&at=round", mark: "edit", words: "端数 精算" },
     { key: "cast-register", label: "キャストの会計許可", href: "/master/cast-comp/register?at=level", mark: "mix", words: "キャスト会計の許可 締めを許可" },
     { key: "staff-discount", label: "スタッフの割引・手数料カット", href: "/master/cast-comp/register?at=staff-discount", mark: "view", words: "値引き" },
@@ -37,7 +37,7 @@ export const MASTER_ENTRY_GROUPS: readonly MasterEntryGroup[] = [
   { key: "shift", label: "シフト・打刻", entries: [
     { key: "shift-deadline", label: "シフトの時間・締切", href: "/master/business-hours?at=staff-shift", mark: "edit", words: "早番 遅番 スタッフシフト" },
     { key: "wish", label: "キャストの希望", href: "/master/store-profile?tab=mine&at=wish", mark: "mix", words: "休み希望 自動確定", more: [{ label: "送り返しの自動確定", href: "/master/store-profile?tab=shift&at=auto-confirm" }] },
-    { key: "punch", label: "打刻方法・位置情報", href: "/master/store-profile?tab=shift&at=punch", mark: "mix", words: "位置 Wi-Fi GPS 休憩 店長の打刻 タイムカード", more: [{ label: "位置と Wi-Fi", href: "/master/store-profile?tab=shift&at=punch-rules" }] },
+    { key: "punch", label: "打刻方法・位置情報", href: "/master/store-profile?tab=shift&at=punch", mgr: "/master/store-profile?tab=shift&at=punch-rules", mark: "mix", words: "位置 Wi-Fi GPS 休憩 店長の打刻 タイムカード", more: [{ label: "位置と Wi-Fi", href: "/master/store-profile?tab=shift&at=punch-rules" }] },
     { key: "grace", label: "遅刻・早退・残留", href: "/master/store-profile?tab=shift&at=grace", mark: "view", words: "猶予" },
     { key: "punch-round", label: "勤務時間の丸め", href: "/master/store-profile?tab=shift&at=punch-round", mark: "view", words: "切り上げ 切り捨て" },
     { key: "shift-hours", label: "シフトを組める時間", href: "/master/business-hours?at=shift-hours", mark: "edit", words: "出勤の時刻 ランク", more: [{ label: "ランクの出勤の時刻", href: "/master/pricing?tab=master&at=rank-shift" }] },
@@ -47,8 +47,8 @@ export const MASTER_ENTRY_GROUPS: readonly MasterEntryGroup[] = [
     { key: "backs", label: "歩合・バック", href: "/master/cast-comp/plan?tab=backs", mark: "mix", words: "ドリンクバック 本指名バック 達成ボーナス 給料" },
     { key: "slides", label: "時給スライド", href: "/master/cast-comp/plan?tab=slides", mark: "view", words: "ポイント 報酬率 給料" },
     { key: "norma", label: "ノルマ・目標", href: "/master/cast-comp/plan?tab=quota", mark: "view", words: "目標 給料" },
-    { key: "okuri", label: "送り・距離区分", href: "/master/cast-comp/deduction?at=okuri", mark: "view", words: "タクシー 送迎", more: [{ label: "基本額", href: "/master/store-profile?tab=pay&at=payprof" }] },
-    { key: "payday", label: "給与の締め・支払い", href: "/master/store-profile?tab=pay&at=opsPay", mark: "mix", words: "給料日 月2回 勤務時間の計算基準 途中払い", more: [{ label: "精算方式・回数", href: "/master/store-profile?tab=pay&at=payprof" }, { label: "計算基準", href: "/master/store-profile?tab=pay&at=timeBasis" }] },
+    { key: "okuri", label: "送り・距離区分", href: "/master/cast-comp/deduction?at=okuri", mark: "view", words: "タクシー 送迎", more: [{ label: "基本額", href: "/master/store-profile?tab=pay&at=payprof", owner: true }] },
+    { key: "payday", label: "給与の締め・支払い", href: "/master/store-profile?tab=pay&at=opsPay", mgr: "/master/store-profile?tab=pay&at=timeBasis", mark: "mix", words: "給料日 月2回 勤務時間の計算基準 途中払い", more: [{ label: "精算方式・回数", href: "/master/store-profile?tab=pay&at=payprof", owner: true }, { label: "計算基準", href: "/master/store-profile?tab=pay&at=timeBasis" }] },
     { key: "referrers", label: "紹介者・紹介料", href: "/master/referrers", mark: "edit", words: "スカウト" },
     { key: "shimei-scope", label: "指名の集計（店共通）", href: "/master/cast-comp/norma?at=shimei-scope", mark: "view", words: "指名のカウント ノルマ 減額" },
     { key: "custom-backs", label: "自由設計のバック（店共通）", href: "/master/cast-comp/plan?tab=backs&at=custom-backs", mark: "edit", words: "自由バック" },
@@ -86,6 +86,10 @@ export function entryTagsOf(e: MasterEntry, role: "owner" | "manager"): string[]
   if (e.mark === "owner") out.push("経営者だけ");
   return out;
 }
+/** 行の先 */
+export const entryHrefOf = (e: MasterEntry, role: "owner" | "manager"): string => (role === "manager" && e.mgr ? e.mgr : e.href);
+/** 行の下の近道（押せない行は無し・経営者だけのカードへ行く物は店長に出さない） */
+export const entryMoreOf = (e: MasterEntry, role: "owner" | "manager"): readonly EntryLink[] => (entryOpenOf(e, role) ? (e.more ?? []).filter((m) => role === "owner" || !m.owner) : []);
 /** 押せるか（店長は「経営者だけ」の 7 行を押せない＝同 決め 2） */
 export const entryOpenOf = (e: MasterEntry, role: "owner" | "manager"): boolean => role === "owner" || e.mark !== "owner";
 /** 別のタブで開く先（文書とヘルプ） */

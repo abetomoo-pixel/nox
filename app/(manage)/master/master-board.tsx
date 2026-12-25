@@ -11,7 +11,7 @@ import type { EntryValue } from "@/lib/nox/master/entry-values";
 // ★設定の入口の便（相談役 12/25 15:30・15:50・15:55・見本 v7・紙 S2/設定の入口の便_前後案_1225.md）: 7 組・51 行。
 //   行を押すと今の画面の「その場所」へ（?at=）。組は開け閉め・検索の間は全部開く。描くだけ＝読みはサーバー（page.tsx）・書込は 0。
 //   字 14／16／18・金＝題だけ・赤＝「未設定」だけ・青＝押せる物・押せる高さ 44 以上。
-export type EntryRowView = { key: string; href: string | null; open: boolean; tags: string[]; value: EntryValue | null };
+export type EntryRowView = { key: string; href: string | null; open: boolean; tags: string[]; more: readonly EntryLink[]; value: EntryValue | null };
 export type EntryGroupView = { key: string; label: string; rows: EntryRowView[] };
 
 const ENTRY = new Map(MASTER_ENTRIES.map((e) => [e.key, e]));
@@ -77,7 +77,7 @@ function Row({ r, q, via }: { r: EntryRowView; q: string; via: string | null }) 
   const e = ENTRY.get(r.key)!;
   const [docs, setDocs] = useState(false);
   const isDoc = e.mark === "doc"; // 規約とポリシー＝行を押すと 3 つの行き先がその場で開く
-  const more = !r.open || !e.more ? [] : isDoc && !docs && !entryFoldOf(q) ? [] : e.more;
+  const more = isDoc && !docs && !entryFoldOf(q) ? [] : r.more;
   const body = (
     <>
       <span>

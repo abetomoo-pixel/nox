@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { MASTER_ENTRIES, MASTER_ENTRY_GROUPS, entryNewTabOf, entryOpenOf, entryShownOf, entryTagsOf, setupEntryHrefOf } from "../lib/nox/master/entries";
+import { MASTER_ENTRIES, MASTER_ENTRY_GROUPS, entryHrefOf, entryMoreOf, entryNewTabOf, entryOpenOf, entryShownOf, entryTagsOf, setupEntryHrefOf } from "../lib/nox/master/entries";
 import { MASTER_ENTRY_WORDS } from "../lib/nox/master/entry-words";
 import { entryHitOf, entryMarkRangeOf } from "../lib/nox/master/entry-search";
 import { entryValuesOf, hoursLineOf, type EntryRaw } from "../lib/nox/master/entry-values";
@@ -54,6 +54,8 @@ const cnt = (m: string) => MASTER_ENTRIES.filter((e) => e.mark === m).length;
 check("se(3-1) 店長の扱い＝全部直せる 12・一部 19・見るだけ 12・使えない 7・文書 1", cnt("edit") === 12 && cnt("mix") === 19 && cnt("view") === 12 && cnt("owner") === 7 && cnt("doc") === 1, ["edit", "mix", "view", "owner", "doc"].map(cnt));
 check("se(3-2) 経営者には役の札が無い・全部押せる", MASTER_ENTRIES.every((e) => entryOpenOf(e, "owner") && entryTagsOf(e, "owner").every((t) => t === "全店共通")));
 check("se(3-3) 店長が押せないのは 7 行だけ", MASTER_ENTRIES.filter((e) => !entryOpenOf(e, "manager")).map((e) => e.label).join("／") === "機能の公開／初期設定／支払い方法・売掛／現金割引／データ管理／ご契約と請求／サポート許可");
+const spSrc = src("app/(manage)/master/store-profile-panel.tsx"), ownerCard = /tab=(register|tax|data)|at=(opsPay|payprof|punch)$/;
+check("se(3-3b) 店長は、経営者だけのカード（店舗設定の上の 2 枚と、レジ・税・データのタブ）へ行かせない＝近道は出さず、行は同じ画面の見えるカードへ", spSrc.includes("{isOwner && card1 && (") && spSrc.includes("{isOwner && opsCard && (") && MASTER_ENTRIES.filter((e) => e.mark !== "owner" && e.key !== "store").every((e) => !ownerCard.test(entryHrefOf(e, "manager")) && entryMoreOf(e, "manager").every((m) => !ownerCard.test(m.href)) && entryMoreOf(e, "manager").length === (e.more ?? []).filter((m) => !ownerCard.test(m.href)).length && entryHrefOf(e, "owner") === e.href && entryMoreOf(e, "owner").length === (e.more ?? []).length));
 check("se(3-4) 店長の札の字", entryTagsOf(by("store"), "manager").join() === "経営者だけの項目あり" && entryTagsOf(by("grace"), "manager").join() === "見るだけ" && entryTagsOf(by("billing"), "manager").join() === "全店共通,経営者だけ" && entryTagsOf(by("products"), "manager").length === 0);
 check("se(3-5) 「全店共通」は 4 行・どの役にも", MASTER_ENTRIES.filter((e) => e.shared).map((e) => e.key).join() === "billing,legal,inquiry,support");
 const demo = { isDemo: true, supportOn: true, inquiryOn: true };

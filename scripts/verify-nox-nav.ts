@@ -92,10 +92,10 @@ check("nv(6-1) ★306-11 hashTargetOf: 同じページのハッシュ→id・別
   const dp2 = fs.readFileSync("app/(manage)/dashboard/page.tsx", "utf8");
   const css2 = fs.readFileSync("app/globals.css", "utf8");
   check("nv(6-4) ★306-15／306-16 クイック操作タイル: NavIcon（href キー）・文字記号 icon 0（■☾▤◉▲¥♦✦◻◌）・タイルに「›」0", db2.includes("<NavIcon href={s.href} />") && !/icon: "/.test(dp2) && !/[■☾▤◉▲♦✦◻◌]/.test(dp2) && !/nox-quicktile">[\s\S]{0,300}›/.test(db2));
-  check("nv(6-5) ★306-15 「›」の折返し禁止: マスタ概要カードは .nox-cardtitle＋.nox-cardchev（nowrap・h3 は flex）・説明は .nox-carddesc 1 行・メニュー行の .nox-navchev は nowrap", mb.includes('className="nox-cardtitle"') && mb.includes('className="nox-cardchev"') && mb.includes('className="nox-carddesc"') && css2.includes(".nox-grid3 h3 .nox-cardchev { flex: 0 0 auto; white-space: nowrap; }") && css2.includes(".nox-grid3 h3 { display: flex;") && css2.includes(".nox-navrow .nox-navchev { flex: 0 0 auto; white-space: nowrap; }"));
+  check("nv(6-5) 「›」は縮まない・折れない（★設定の入口の便: カードは行になった）: 入口の行の .nox-set-go・メニュー行の .nox-navchev", mb.includes(".nox-set-go { flex: 0 0 auto;") && mb.includes('className="nox-set-go"') && css2.includes(".nox-navrow .nox-navchev { flex: 0 0 auto; white-space: nowrap; }"));
 }
-check("nv(5-4) 紹介者カード（MC1＝cardMeta の分岐）: href /master/referrers・バッジ「支払」・状態「未払 n 件」＝referral_payouts の unpaid count（head・fetch +1）・0 は「未払なし」",
-  mb.includes('case "/master/referrers":') && mb.includes('count: "支払"') && mb.includes("`● 未払 ${unpaidRef} 件`") && mb.includes('"● 未払なし"') && mb.includes('from("referral_payouts").select("id", { count: "exact", head: true }).eq("status", "unpaid")'));
+check("nv(5-4) 紹介者の行（★設定の入口の便・紙の 32 行目）: 先は /master/referrers・値は「紹介者 N 名」・未払の件数は出さない（referral_payouts を読まない）",
+  entryValuesOf({ referrers: 3 } as Parameters<typeof entryValuesOf>[0], "owner").referrers?.text === "紹介者 3 名" && fs.readFileSync("lib/nox/master/entries.ts", "utf8").includes('href: "/master/referrers"') && !fs.readFileSync("lib/nox/master/entry-load-server.ts", "utf8").includes("referral_payouts"));
 if (fails.length) {
   console.error(`FAIL ${fails.length} 件 / pass ${pass}`);
   for (const f of fails) console.error(" - " + f);

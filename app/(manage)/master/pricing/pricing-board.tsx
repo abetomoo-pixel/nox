@@ -1790,7 +1790,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
         </section>
 
         {/* ★M4（対応表・裁定確定＝D5）: 基本料金（どのルールにも当たらないとき）＝TimePricingPanel を会計設定へ移設 */}
-        <AtMark id="base" />
+        <AtMark id="price-base" />
         <section className="nox-cardtop" style={card}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
             <div>

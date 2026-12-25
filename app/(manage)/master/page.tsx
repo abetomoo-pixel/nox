@@ -7,7 +7,7 @@ import { mig0202bOn, mig0212On } from "@/lib/nox/rules-0175/flag";
 import { inquiryCardShownOf } from "@/lib/nox/inquiry/labels"; // ★0212
 import { getSessionRole } from "@/lib/nox/auth";
 import { supportCardShownOf } from "@/lib/nox/support/grant-entry"; // ★起票152
-import { MASTER_ENTRY_GROUPS, entryOpenOf, entryShownOf, entryTagsOf, setupEntryHrefOf } from "@/lib/nox/master/entries";
+import { MASTER_ENTRY_GROUPS, entryOpenOf, entryShownOf, entryHrefOf, entryMoreOf, entryTagsOf, setupEntryHrefOf } from "@/lib/nox/master/entries";
 import { entryValuesOf } from "@/lib/nox/master/entry-values";
 import { loadEntryRaw } from "@/lib/nox/master/entry-load-server";
 
@@ -42,7 +42,7 @@ export default async function MasterPage() {
     key: g.key, label: g.label,
     rows: g.entries.filter((e) => entryShownOf(e, shown)).map((e) => {
       const open = entryOpenOf(e, role);
-      return { key: e.key, href: !open ? null : e.key === "setup" ? setupHref : e.href, open, tags: entryTagsOf(e, role), value: values[e.key] ?? null };
+      return { key: e.key, href: !open ? null : e.key === "setup" ? setupHref : entryHrefOf(e, role), open, tags: entryTagsOf(e, role), more: entryMoreOf(e, role), value: values[e.key] ?? null };
     }),
   }));
   return <MasterBoard storeName={store?.name ?? ""} groups={groups} />;
