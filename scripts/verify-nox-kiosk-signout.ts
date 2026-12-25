@@ -27,6 +27,9 @@ check("ks(2-3) 関数が通った後にだけ、この端末だけを切る（sc
 check("ks(2-4) PIN は毎回消す・固定の印は触らない", c.includes('finally { setPin(""); setBusy(false); }') && !/removeItem|localStorage|kiosk_device_unbind/.test(c));
 check("ks(2-5) 端末でないアカウントの画面の「ログアウト」は残る", kp.includes('<button onClick={async () => { await supabase.auth.signOut(); setPhase("login"); }}'));
 check("ks(2-6) 押せる高さ 44・字 14／16／18", (c.match(/minHeight: 44/g) ?? []).length === 3 && [...c.matchAll(/fontSize: ([\d.]+)/g)].every((m) => ["14", "16", "18"].includes(m[1])));
+const up = src("components/nox/kiosk-unlock-pad.tsx"), th = src("lib/nox/ui/theme.ts");
+check("ks(2-7) 端末の押せない時は灰の枠と灰の字（出勤・退勤・休憩・解除・ログアウト）・薄い青を残さない", /export const btnOff: CSSProperties = \{ border: "1px solid var\(--line2\)", background: "transparent", color: "var\(--sub\)", boxShadow: "none", opacity: 1, cursor: "default" \};/.test(th) && (kp.match(/: t\.btnOff\) \}/g) ?? []).length === 4 && (up.match(/: t\.btnOff\) \}/g) ?? []).length === 1 && (c.match(/: t\.btnOff\) \}/g) ?? []).length === 1 && ![kp, up].some((s) => /opacity: (pinOk\(pin\)|pin\.length >= 4) \? 1 : 0\.\d/.test(s)));
+check("ks(2-8) 押せない条件は変えていない", (kp.match(/disabled=\{!pinOk\(pin\) \|\| busy\}/g) ?? []).length === 4 && up.includes("disabled={pin.length < 4 || busy}") && c.includes("disabled={busy || !ok}"));
 check("ks(3-1) 監査の字＝店の端末のログインを終了", src("lib/nox/audit/action-label.ts").includes('kiosk_device_signout: "店の端末のログインを終了"'));
 
 if (fails.length) { console.error(`verify:nox-kiosk-signout FAIL ${fails.length} / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }

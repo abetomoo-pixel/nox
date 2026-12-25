@@ -48,7 +48,7 @@ export default function KioskDeviceSignout({ onSignedOut }: { onSignedOut: () =>
             {err && <Message kind="error" style={{ margin: "12px 0 0", fontSize: 14 }}>{err}</Message>}
             <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
               <button type="button" onClick={close} disabled={busy} style={{ ...t.btnGhost, flex: 1, minHeight: 44 }}>やめる</button>
-              <button type="button" onClick={() => void submit()} disabled={busy || !ok} style={{ ...t.btnGold, flex: 1, minHeight: 44, opacity: ok && !busy ? 1 : 0.4 }}>ログアウト</button>
+              <button type="button" onClick={() => void submit()} disabled={busy || !ok} style={{ ...t.btnGold, flex: 1, minHeight: 44, ...(ok ? { opacity: busy ? 0.4 : 1 } : t.btnOff) }}>ログアウト</button>
             </div>
           </div>
         </Modal>

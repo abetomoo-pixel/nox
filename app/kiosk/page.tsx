@@ -389,14 +389,14 @@ export default function KioskPage() {
             <PinPad value={pin} onChange={setPin} max={pinMax()} label={pinMax() === 6 ? "PIN（4〜6 桁）" : "PIN（4 桁）"} />
             {(() => { const sb = kioskBreakButtonsOf(mig0214On() ? target.kstate ?? null : null, { staff: !!target.staff, lastKind: target.lastKind }); const nShown = [sb.in, sb.out, sb.breakStart, sb.breakEnd].filter(Boolean).length; return nShown === 0 ? <p style={{ ...t.sub, textAlign: "center", margin: "12px 0 0" }} data-kiosk-done="1"><span style={KIOSK_STATE}>退勤済み</span><HelpQ spot="kiosk.done" /></p> : (/* ★0214: 状態が読めた端末は 出勤中＝休憩・退勤／休憩中＝休憩終了だけ（旗 false＝今のまま） *//* ★起票158 の 1（2026-11-24 夜）: スタッフは今日の打刻で「出勤」か「退勤」の 1 つ（キャストは状態を読めない＝両方・決めてほしい点） */
             <div className={nShown >= 2 ? "nox-pinpad-go two" : "nox-pinpad-go"} data-kiosk-shown={sb.breakEnd ? "break_end" : sb.in && sb.out ? "both" : sb.breakStart ? "out_break" : sb.in ? "in" : "out"}>
-              {sb.breakEnd && <button disabled={!pinOk(pin) || busy} onClick={() => void breakPunch("end")} style={{ ...t.btnGold, opacity: pinOk(pin) ? 1 : 0.4 }} data-kiosk-break="end">{BREAK_ACTION_LABEL.end}</button>}
-              {sb.breakStart && <button disabled={!pinOk(pin) || busy} onClick={() => void breakPunch("start")} style={{ ...t.btnGhost, opacity: pinOk(pin) ? 1 : 0.4 }} data-kiosk-break="start">{BREAK_ACTION_LABEL.start}</button>}
+              {sb.breakEnd && <button disabled={!pinOk(pin) || busy} onClick={() => void breakPunch("end")} style={{ ...t.btnGold, ...(pinOk(pin) ? { opacity: 1 } : t.btnOff) }} data-kiosk-break="end">{BREAK_ACTION_LABEL.end}</button>}
+              {sb.breakStart && <button disabled={!pinOk(pin) || busy} onClick={() => void breakPunch("start")} style={{ ...t.btnGhost, ...(pinOk(pin) ? { opacity: 1 } : t.btnOff) }} data-kiosk-break="start">{BREAK_ACTION_LABEL.start}</button>}
               {sb.in && <button disabled={!pinOk(pin) || busy} onClick={() => void startIn()}
-                style={{ ...t.btnGold, opacity: pinOk(pin) ? 1 : 0.4 }}>{/* ★便 D M-103: pick ルールがあれば先に聞く（0196 まで従来どおり） */}
+                style={{ ...t.btnGold, ...(pinOk(pin) ? { opacity: 1 } : t.btnOff) }}>{/* ★便 D M-103: pick ルールがあれば先に聞く（0196 まで従来どおり） */}
                 出勤
               </button>}
               {sb.out && <button disabled={!pinOk(pin) || busy} onClick={() => void startOut()}
-                style={{ ...t.btnGold, background: "var(--primary-fill)", borderColor: "var(--primary-fill)", color: "#fff", opacity: pinOk(pin) ? 1 : 0.4 }}>
+                style={{ ...t.btnGold, ...(pinOk(pin) ? { background: "var(--primary-fill)", border: "1px solid var(--primary-fill)", color: "#fff", opacity: 1 } : t.btnOff) }}>
                 退勤
               </button>}
             </div>); })()}

@@ -104,7 +104,7 @@ export default function KioskUnlockPad({ onUnlocked }: { onUnlocked: (r: { membe
           <PinPad value={pin} onChange={setPin} />{/* ★M-154（2026-11-11）: 出退勤と同じ共通部品 */}
           <div className="nox-pinpad-go">
             <button disabled={pin.length < 4 || busy} onClick={() => void unlockPin(named?.membership_id)} data-kiosk-unlock-go="1"
-              style={{ ...t.btnGold, opacity: pin.length >= 4 ? 1 : 0.4 }}>解除</button>
+              style={{ ...t.btnGold, ...(pin.length >= 4 ? { opacity: 1 } : t.btnOff) }}>解除</button>
           </div>
           {named && <button style={{ ...t.btnGhost, ...t.btnSm, width: "100%", marginTop: 10 }} onClick={() => { setNamed(null); setPin(""); setMsg(null); }} data-kiosk-unlock-named-back="1">名前を選び直す</button>}
           {!named && (/* ★相談役 C: ロック中の画面に「名前を選んで入る」 ★2026-11-18 夜（相談役 ⑥ B）: ロック中かどうかに関係なくいつも出す（ロック中は上の畳んだ枠の主ボタン） */
