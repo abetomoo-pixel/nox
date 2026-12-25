@@ -23,7 +23,7 @@ import { DemoProvider } from "@/lib/nox/demo/context";
 import { TERMS_VERSION, termsGateAppliesOf, termsGateRedirectOf } from "@/lib/nox/terms"; // ★0172（裁定351・便 P172）: 本番 org の同意ゲート
 import { castRegisterEntryOf } from "@/lib/nox/register/cast-entry-server"; // ★便 P173（裁定389）: cast の入口＝店端末 or 自分のスマホ
 import { isSetupPath, setupGateRedirectOf } from "@/lib/nox/setup/gate"; // ★便 SU（M-37）: /setup は専用の殻・未完の店は /setup へ
-import OffDutyWhereMark from "@/components/nox/off-duty-where-mark"; // ★0367: 'off duty' の字の出し分け
+import OffDutyWhereMark from "@/components/nox/off-duty-where-mark"; // ★0367: 出勤の柵の断りの字の出し分け（字だけ・柵は触らない）
 import { offDutyWhereOf, punchSelfOnlyOf } from "@/lib/nox/punch/self-only"; // ★0367
 import KioskPersonGuard from "@/components/nox/kiosk-person-guard"; // ★便 M5 M-49: キオスクからの本人ログイン＝無操作 N 分で戻す
 import { kioskPersonIdleMinutesOf } from "@/lib/nox/kiosk/person-login"; // ★便 M5 M-49

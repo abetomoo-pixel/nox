@@ -18,7 +18,7 @@ ok("(2-3) 端末のスタッフ：最後が out＝出勤し直せる＝出勤だ
 ok("(2-4) 端末のキャスト＝状態を読めない＝両方", J(kioskButtonsShownOf(undefined, false)) === J({ in: true, out: true }));
 
 const mine = fs.readFileSync("app/mine/punch-actions.tsx", "utf8"), kiosk = fs.readFileSync("app/kiosk/page.tsx", "utf8");
-ok("(3-1) マイページは出す印で出勤と退勤を出し分け", mine.includes("const shownBtn = punchButtonsShownOf(shown);") && mine.includes('{shownBtn.in && <button className="nox-punchbtn"') && mine.includes('{shownBtn.out && <button className="nox-punchbtn"'));
+ok("(3-1) マイページは出す印で出勤と退勤を出し分け", mine.includes("const shownBtn = staff ? staffPunchButtonsOf(shown) : punchButtonsShownOf(shown);") && mine.includes('who = "cast"') /* ★0367: キャスト（既定）は今までの出し分けのまま */ && mine.includes('{shownBtn.in && <button className="nox-punchbtn"') && mine.includes('{shownBtn.out && <button className="nox-punchbtn"'));
 ok("(3-2) 端末はスタッフにだけ今日の最後の打刻を渡す（キャストの行は lastKind なし）", kiosk.includes("staff: true, lastKind: m.last_kind })") && kiosk.includes("kioskBreakButtonsOf(mig0214On() ? target.kstate ?? null : null, { staff: !!target.staff, lastKind: target.lastKind })")); /* ★0214: 旗 false（状態なし）は kioskButtonsShownOf(target.lastKind, staff) と同じ＝verify:nox-breaks (1-5) */
 ok("(3-3) 端末のボタンは 1 つのとき全幅（two を外す）", kiosk.includes('className={nShown >= 2 ? "nox-pinpad-go two" : "nox-pinpad-go"}')); /* ★0214: 出すボタンの数で（休憩を足しても 1 つなら全幅） */
 
