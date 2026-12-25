@@ -119,7 +119,7 @@ export default function MasterBoard({ storeName, groups }: { storeName: string; 
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M13 13L19 19" /></svg>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="設定を検索（例：指名、送り、PIN）" aria-label="設定を検索" />
       </div>
-      <div className="nox-set-quick">
+      <div className="nox-set-quick" data-actions-exempt="絞り込みの札（選んでいる形＝セグメントと同じ役・見やすさ 1 の 12/18）">
         {QUICK.map((w, i) => { const v = i === 0 ? "" : w; return <button key={w} type="button" aria-pressed={n === entryFoldOf(v)} onClick={() => setQ(v)}>{w}</button>; })}
         <select aria-label="組へ移動" value="" onChange={(e) => { if (e.target.value) jump(e.target.value); }}>
           <option value="">組へ移動</option>
