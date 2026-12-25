@@ -106,7 +106,7 @@ export const DED_KIND_JA: Record<string, string> = {
   unworked: "不就労分", sanction: "制裁（懲戒減給）", statutory: "法定控除",
   agreed_cost: "実費・協定（送り代等）", store_receivable: "売掛負担", advance_settlement: "前借り精算",
 };
-export type BackDef = { id: string; store_id: string /* ★F2（12/25）: 経営者の読みにはほかの店の行も入る */; name: string; basis: string; value: number; cond_json: { metric: string; min: number } | null; is_active: boolean };
+export type BackDef = { id: string; store_id: string /* ★F2（12/25）: 画面でも店で見分ける（読みは 12/25 11:45 から今見ている店の行だけ） */; name: string; basis: string; value: number; cond_json: { metric: string; min: number } | null; is_active: boolean };
 export type Penalty = {
   fine_absent: number; fine_late: number; hours_per_shift: number; norm_on: boolean;
   norm_days_flat: number; norm_days_per: number; norm_dohan_flat: number; norm_dohan_per: number;
@@ -234,14 +234,15 @@ export function useCompData(storeId: string, onError?: (m: string) => void) {
   const [penaltyExists, setPenaltyExists] = useState(false);
 
   const load = useCallback(async () => {
+    // ★12/25 11:45: 7 本とも今見ている店で絞る（経営者は会社の全部の店の行が読める＝前は、ほかの店のプラン・キャスト・ノルマ・控除・バックが混ざった）
     const [p, c, cp, n, d, b, pc] = await Promise.all([
-      supabase.from("comp_plans").select("*").order("name"), // ★裁定339（便 X-13d-1・X-13-23）: from は表名だけ（0153 便で列名が from に混入→PostgREST PGRST205 404→plans が常に空だった）
-      supabase.from("casts").select("id, name").eq("is_active", true).order("name"),
+      supabase.from("comp_plans").select("*").eq("store_id", storeId).order("name"), // ★裁定339（便 X-13d-1・X-13-23）: from は表名だけ（0153 便で列名が from に混入→PostgREST PGRST205 404→plans が常に空だった）
+      supabase.from("casts").select("id, name").eq("store_id", storeId).eq("is_active", true).order("name"),
       // ★mig0114: 期間化後は現在行のみ（valid_to is null）。履歴行が生まれる挙動段の前に必須の追随。
-      supabase.from("cast_plan").select("cast_id, plan_id, overrides_json, valid_from").is("valid_to", null), // ★0205 v2: valid_from（日付なしで効く月の文）
-      supabase.from("cast_norms").select("id, cast_id, period, days_target, dohan_target, sales_target, shimei_target").order("period"),
-      supabase.from("deductions").select("id, name, amount, per, is_active, kind, basis_confirmed_at, basis_note, day_rule").order("name"), // ★裁定98 ★0195: +day_rule
-      supabase.from("custom_back_defs").select("id, store_id, name, basis, value, cond_json, is_active").order("name"),
+      supabase.from("cast_plan").select("cast_id, plan_id, overrides_json, valid_from").eq("store_id", storeId).is("valid_to", null), // ★0205 v2: valid_from（日付なしで効く月の文）
+      supabase.from("cast_norms").select("id, cast_id, period, days_target, dohan_target, sales_target, shimei_target").eq("store_id", storeId).order("period"),
+      supabase.from("deductions").select("id, name, amount, per, is_active, kind, basis_confirmed_at, basis_note, day_rule").eq("store_id", storeId).order("name"), // ★裁定98 ★0195: +day_rule
+      supabase.from("custom_back_defs").select("id, store_id, name, basis, value, cond_json, is_active").eq("store_id", storeId).order("name"),
       supabase.from("penalty_config").select("*").eq("store_id", storeId).maybeSingle(),
     ]);
     // ★裁定339: error を握りつぶさない＝失敗した読取は直前値を保持（[] に落とさない）・最初の error を赤帯（rpc-err の和文）へ

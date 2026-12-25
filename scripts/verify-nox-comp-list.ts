@@ -50,7 +50,7 @@ async function main() {
   } finally { await owner.auth.signOut(); }
   // cl(4) 逐語
   const cs = fs.readFileSync("app/(manage)/master/cast-comp/comp-sections.tsx", "utf8");
-  check("cl(4-1) comp-sections: from(\"comp_plans\").select(\"*\").order(\"name\")・列名混入の from なし", cs.includes('supabase.from("comp_plans").select("*").order("name")') && !/from\("comp_plans,/.test(cs));
+  check("cl(4-1) comp-sections: from(\"comp_plans\").select(\"*\").order(\"name\")・列名混入の from なし", cs.includes('supabase.from("comp_plans").select("*").eq("store_id", storeId).order("name")') && !/from\("comp_plans,/.test(cs));
   check("cl(4-2) comp-sections: 7 本の読取の error は onError（rpcErrJa）へ・失敗した読取は直前値を保持", cs.includes("const errs = [p, c, cp, n, d, b, pc].map((r) => r.error)") && cs.includes("if (!p.error) setPlans(") && cs.includes("if (!b.error) setBacks("));
 
   if (fails.length) {

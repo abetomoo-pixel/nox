@@ -105,7 +105,7 @@ const src = (p: string) => fs.readFileSync(p, "utf8");
 // ★便 X-13d-1（2026-10-09）: 裁定339（X-13-23 一覧読取）／X-13-17（カード化）／X-13-19（スライド 1 段 1 行・接尾「円」）／X-13-22（歯車＝/master 直リンク）
 {
   const cs = src("app/(manage)/master/cast-comp/comp-sections.tsx");
-  check("x13(comp-list-1) 裁定339: useCompData の一覧読取＝from(\"comp_plans\").select(\"*\")（列名を from に混ぜない＝PGRST205 の再発防止）", cs.includes('supabase.from("comp_plans").select("*").order("name")') && !cs.includes('from("comp_plans, '));
+  check("x13(comp-list-1) 裁定339: useCompData の一覧読取＝from(\"comp_plans\").select(\"*\")（列名を from に混ぜない＝PGRST205 の再発防止）", cs.includes('supabase.from("comp_plans").select("*").eq("store_id", storeId).order("name")') && !cs.includes('from("comp_plans, '));
   check("x13(comp-list-2) 裁定339: error は onError（赤帯・rpc-err の和文）へ・失敗した読取は直前値を保持（if (!p.error) setPlans）", cs.includes("onError?: (m: string) => void") && cs.includes("if (!p.error) setPlans(") && cs.includes("rpcErrJa(errs[0].message)") && !cs.includes("    setPlans((p.data ?? []) as Plan[]);"));
   const pb = src("app/(manage)/master/cast-comp/plan/plan-board.tsx"), nb = src("app/(manage)/master/cast-comp/norma/norma-board.tsx"), ddb = src("app/(manage)/master/cast-comp/deduction/deduction-board.tsx");
   check("x13(comp-list-3) 裁定339: 3 ボードとも useCompData(storeId, setMsg)", [pb, nb, ddb].every((x) => x.includes("useCompData(storeId, setMsg)")));
