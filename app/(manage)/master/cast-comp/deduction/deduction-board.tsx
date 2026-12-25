@@ -15,6 +15,7 @@ import { DeductionTab, useCompData, secTitle } from "../comp-sections"; // ★�
 import { isSectionOn, type StoreSettings } from "@/lib/nox/store-systems"; // ★裁定269: 使う制度の出し分け
 import { advanceHiddenForStoreOf } from "@/lib/nox/payroll/advance-okuri"; // ★税の束 0270（#135【重大】）: 1 人の窓と同じ判定（settlement_cycle＝'daily'）
 import { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 const card: React.CSSProperties = t.card;
 
@@ -34,6 +35,7 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
       <LegalPayCutNotice />
 
       {/* ① 固定控除の種別（deductions・per=day/month/rate） */}
+      <AtMark id="rules" />
       {isSectionOn(settings, "compDeductionTab") && (<section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>{/* ★裁定269-4: compDeductionTab */}
         <h2 style={secTitle}>控除ルール一覧</h2>
         <DeductionTab deductions={data.deductions} isManagerUp={isManagerUp} storeId={storeId} castCount={(data as { casts?: unknown[] }).casts?.length ?? 0}
@@ -41,6 +43,7 @@ export default function DeductionBoard({ storeId, isManagerUp, isOwner, casts, o
       </section>)}
 
       {/* ★便 X13-G W-13（差し替え）①: 「精算調整・控除」が OFF の店はタブを空にせず案内＋利用機能へのボタン（出し分けは C-5 どおり） */}
+      <AtMark id="_" />
       {!isSectionOn(settings, "compDeductionTab") && !isSectionOn(settings, "deductionPanel") && (
         <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }} data-systems-off-note="1">
           <p style={{ fontSize: 14, margin: "0 0 10px", lineHeight: 1.8 }}>この店では精算調整・控除の制度を使っていません。利用機能で ON にできます。</p>

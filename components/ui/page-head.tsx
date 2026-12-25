@@ -18,10 +18,12 @@ import HelpScreenBtn from "@/components/nox/help/help-screen-btn";
 //   押すとその画面の上に窓。段 1 は helpBtn を渡した画面（シフト）だけ。見出しの下の説明の字（desc）は、段 1 ではシフトだけ消した。
 
 export default function PageHead({
-  title, desc, right, helpBtn = false, beside,
+  title, desc, right, helpBtn = false, helpWord, beside,
 }: {
   /** ★ヘルプの窓 段 1: 画面ごとのヘルプの入口（窓）を見出しの横に置く（既定 false＝段 1 はシフトの画面だけ true） */
   helpBtn?: boolean;
+  /** ★設定の入口の便: ボタンの字をこの画面だけ替える（動きは同じ） */
+  helpWord?: string;
   title: string;
   /** 説明文1行。モック逐語。 */
   desc?: string;
@@ -36,7 +38,7 @@ export default function PageHead({
       <div>
         {/* ★言葉の便の直し 3（相談役 12/22 夜の 4）: 英字の見出しは外した（裁定382 で見えなくしていた物も口ごと消した） */}
         {crumb && <div className="nox-pagehead-crumb" data-head-crumb="1">{crumb} ›</div>}
-        <div className="nox-pagehead-titlerow" data-title-long={[...h1].length > 5 ? "1" : "0"}><h1>{h1}</h1>{beside}{helpBtn && <HelpScreenBtn />}</div>
+        <div className="nox-pagehead-titlerow" data-title-long={[...h1].length > 5 ? "1" : "0"}><h1>{h1}</h1>{beside}{helpBtn && <HelpScreenBtn word={helpWord} />}</div>
         {desc && <p>{desc}</p>}
       </div>
       {right}

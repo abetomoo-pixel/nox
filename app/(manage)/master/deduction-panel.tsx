@@ -11,6 +11,7 @@ type Cast = { id: string; name: string };
 import { OKURI_MODES, OKURI_MODE_LABEL, OKURI_MODE_NOTE, OKURI_MODE_PENDING_NOTE, okuriAsks, okuriModeSelectableOf, type OkuriMode, OKURI_FLAT_TIERS_MAX, OKURI_TIERS_PENDING_NOTE, okuriFlatTiersErrOf, okuriTierLabelOf, type OkuriFlatTier } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 4 方式
 // ★裁定414: 'store'／'none' は 0177 の適用（P）後に有効化＝それまでは「適用後に選べます」で無効。★便 P175-prep P-7: フラグは flag.ts の 1 か所（okuri4wayOn）
 import { okuri4wayOn, okuriTiersOn } from "@/lib/nox/rules-0175/flag";
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 // F2e-2 天引き運用パネル: 送り方式(okuri_mode)トグル(owner のみ)＋前借り/送り実費 発行フォーム(manager+)。
 // 排他は okuri_mode で構造的に担保（flat 店では送り実費発行を RPC が弾く＝ここでも actual のときだけ有効化）。
@@ -97,6 +98,7 @@ export default function DeductionPanel({
       <h2 style={{ ...t.pheadH1, fontSize: 16, margin: "0 0 12px" }}>天引き（前借り（貸付）・送り）</h2>{/* ★301-4: 上 24（外側 div）・下 12 */}
 
       {/* 送り方式トグル（owner のみ操作可・manager は現在値のみ） */}
+      <AtMark id="okuri" />
       <section className="nox-cardtop" style={card}>
         <h3 style={h3}>送り方式</h3>
         <p style={{ fontSize: 14, margin: "4px 0" }}>

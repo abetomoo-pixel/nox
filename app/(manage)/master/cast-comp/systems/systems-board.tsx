@@ -16,6 +16,7 @@ import { rules0175On } from "@/lib/nox/rules-0175/flag";
 import StoreRules0175Panel from "@/components/nox/store-rules-0175-panel"; // ★便 P175-prep P-3: ドリンクバック／売上小計の範囲／支払サイクル／税の既定
 const WAGE_CUT_RULE_APPLIED = rules0175On();
 import SettlementPresetsEditor from "@/components/nox/settlement-presets-editor"; // ★0154 D4: 精算調整のひな形
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 const card: React.CSSProperties = t.card;
 const secTitle: React.CSSProperties = t.cardTitle;
@@ -91,6 +92,7 @@ export default function SystemsBoard({ storeId, storeName, isOwner, initialSetti
         </p>
         <StoreSystemsPanel settings={settings} onChange={onChange} onPatch={onPatch} usage={usage} readOnly={!isOwner} busyKey={busyKey as SystemKey | null} />
         {/* ★便 SH-UI-a A-1（2026-10-22）: 就業規則に減給の定めがある（雇用の懲戒減給を使う）＝settings_json.sys_wage_cut_rule（sys_* と同じ 1 キー patch・audit）。ON で I-5 ④の雇用向け提案 */}
+        <AtMark id="wage-cut" />
         {(() => { const on = wageCutRuleOf(settings); const busy = busyKey === WAGE_CUT_RULE_KEY; const canEdit = isOwner && WAGE_CUT_RULE_APPLIED; return (
           <div data-onoff-row="1" data-wage-cut-rule={on ? "1" : "0"} style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)", marginTop: 6 }}>
             <div style={{ minWidth: 0, flex: "1 1 260px" }}>

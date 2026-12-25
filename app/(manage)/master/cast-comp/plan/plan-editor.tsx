@@ -39,6 +39,7 @@ import {
   type Plan, type Slide, type BackModeRow, type CompRow, type BackDef, type ProductBackMode,
 } from "../comp-sections";
 import { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 type Draft = {
   id: string | null; name: string; base: number; active: boolean;
@@ -589,6 +590,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
               {secErr["各種バック"] && <span style={{ fontSize: 14, color: "var(--bad)" }}>{secErr["各種バック"]}</span>}
             </div>
           )}
+          <AtMark id="custom-backs" />
           {on.backTab && <BackTab backs={backs} isManagerUp={isManagerUp} storeId={storeId} setMsg={setMsg} reload={reload} />}{/* ★裁定269-4: compBackTab */}{/* ★下書き 12/8（食い違い 68）: isOwner→isManagerUp＝店長も足し・直せる（関数 set_custom_back_def と字「マネージャー以上」に合わせる） */}
           {/* ★下書き 12/8（食い違い 266）: 歩合の段の表を「スライド・ポイント」の節から「歩合・バック」の節へ（スライドを使わない店では節ごと出なかった・タブの出し分けの判定は触らない・先例＝時間帯の時給の 11/25 便 G1） */}
           {/* ★0202f（ホストの骨格 B・枝 night1122-host-core・旗の後ろ）: 歩合の段の表＝owner だけ・保存済みプラン（売上の全額 × 届いた段の率・既定の売上歩合を使わない） */}

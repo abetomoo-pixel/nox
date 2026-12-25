@@ -1,173 +1,148 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import PageHead from "@/components/ui/page-head";
+import { useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-import { hubCountOf, hubStatusOf, type HubLoadState } from "@/lib/nox/ui/hub-count"; // ★Z152: 取得前は「—」・失敗は「取得できませんでした」
-import { MASTER_NAV, masterSearchHit, type MasterNavPage } from "@/lib/nox/master/nav";
-import { SUPPORT_CARD, supportCardHitOf } from "@/lib/nox/support/grant-entry"; // ★起票152
-import { INQUIRY_CARD, inquiryCardHitOf } from "@/lib/nox/inquiry/labels"; // ★0212
+import PageHead from "@/components/ui/page-head";
 import { GEAR_LABEL } from "@/lib/nox/ui/nav-tabs"; // ★言葉の便: 画面の名は 1 つの値
-import {
-  fetchProducts, fetchProductCategories,
-  type MasterProduct as Product, type MasterCategory as Category,
-} from "@/lib/nox/master/queries";
+import { MASTER_ENTRIES, entryNewTabOf, type EntryLink } from "@/lib/nox/master/entries";
+import { entryFoldOf, entryHitOf, entryMarkRangeOf } from "@/lib/nox/master/entry-search";
+import type { EntryValue } from "@/lib/nox/master/entry-values";
 
-// ★裁定330（マスタ整理・正本モック docs/handoff/mock/20261001/nox-master-consolidated.html・便 MC1・2026-10-01）:
-//   トップ＝4 パネル（商品・料金／キャスト・報酬／店舗・運用／スタッフ・システム）× 9 入口。入口カードの中にタブ（既存 page／?tab=／#hash）を並べる。
-//   定義は lib/nox/master/nav.ts の 1 本（パンくず・入口内タブと同じ配列）。URL は 1 本も変えない。
-//   在庫（/master/stock）はトップから外し営業メニューの「在庫」へ＝発注推奨の警告・KPI も在庫画面（stock-board）へ移した。
-//   件数（商品／カテゴリ／席）は既存の読取に相乗り（Z152: 取得前は「—」）。紹介料の未払件数は主取得と独立（便 U-2）。
-//   ★設定値／計算／権限／履歴は不変（カードと検索＝表示のみ・オーナー限定の表示は維持）。
-type Seat = { id: string; name: string; kind: string | null; sort_order: number; is_active: boolean };
+// ★設定の入口の便（相談役 12/25 15:30・15:50・15:55・見本 v7・紙 S2/設定の入口の便_前後案_1225.md）: 7 組・51 行。
+//   行を押すと今の画面の「その場所」へ（?at=）。組は開け閉め・検索の間は全部開く。描くだけ＝読みはサーバー（page.tsx）・書込は 0。
+//   字 14／16／18・金＝題だけ・赤＝「未設定」だけ・青＝押せる物・押せる高さ 44 以上。
+export type EntryRowView = { key: string; href: string | null; open: boolean; tags: string[]; value: EntryValue | null };
+export type EntryGroupView = { key: string; label: string; rows: EntryRowView[] };
 
-export default function MasterBoard({ storeId = null, showSupport = false, showInquiry = false }: { /** ★0212: 「店舗・運用」に運営への問い合わせのカード（オーナーと店長・旗の後ろ） */ showInquiry?: boolean; /** ★0203（12:00 の ■2-a）: オーナーの今見ている店（旗 false＝null＝今のまま） */ storeId?: string | null; /** ★起票152: 「店舗・運用」にサポート許可のカード（オーナー・デモでない） */ showSupport?: boolean } = {}) {
-  const supabase = createClient();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [seats, setSeats] = useState<Seat[]>([]);
-  // 段0R その2: ハブカードの絞り込み（aaa .search）＝表示フィルタのみ・取得は不変。★MC1: 入口のラベル・説明・タブ名に当てる（masterSearchHit）
-  const [hubSearch, setHubSearch] = useState("");
-  // ★便 U-2（2026-09-25・0152）: 紹介料の未払件数（referral_payouts.status='unpaid'・RLS owner／manager 自店＝cast 0 行）。count のみ（head）＝fetch +1
-  const [unpaidRef, setUnpaidRef] = useState<number | null>(null);
-  // ★Z152: 件数の取得状態＝取得完了前は数値を描かない（0 は実 0 だけ）。主取得（商品／カテゴリ／席）と紹介者の count は別々に持つ
-  const [hubState, setHubState] = useState<HubLoadState>("loading");
-  const [refState, setRefState] = useState<HubLoadState>("loading");
+const ENTRY = new Map(MASTER_ENTRIES.map((e) => [e.key, e]));
+const QUICK = ["すべて", "営業時間", "手数料", "打刻", "時給", "LINE"] as const;
+const ICON: Record<string, string> = {
+  store: "M3 20V9L12 2L21 9V20H3M9 20V13H15V20",
+  price: "M3 12V3H12L21 12L12 21L3 12M7.5 7.5H7.6",
+  register: "M3 5H21V19H3V5M3 10H21M7 15H11",
+  shift: "M4 6H20V20H4V6M4 11H20M8 3V8M16 3V8",
+  pay: "M6 4L12 12L18 4M12 12V20M7 13H17M7 16.5H17",
+  system: "M12 2L20 5V12C20 17 16 20 12 22C8 20 4 17 4 12V5L12 2M8.5 12L11 14.5L15.5 9.5",
+  contract: "M6 2H18V22H6V2M9 7H15M9 11H15M9 15H13",
+};
 
-  const load = useCallback(async () => {
-    try {
-      const [ps, cats] = await Promise.all([fetchProducts(supabase, storeId), fetchProductCategories(supabase, storeId)]);
-      const sq = supabase.from("seats").select("id, name, kind, sort_order, is_active").order("sort_order");
-      const { data: ss, error: se } = await (storeId ? sq.eq("store_id", storeId) : sq); // ★0203（12:00 の ■2-a）: 件数も今見ている店
-      if (se) throw se;
-      setProducts(ps);
-      setCategories(cats);
-      setSeats((ss ?? []) as Seat[]);
-      setHubState("ok");
-    } catch {
-      setHubState("error"); // ★Z152: 失敗は「—」＋「取得できませんでした」（0 を描かない）
-    }
-    // ★U-2／Z152: 紹介者の未払件数は主取得と独立（失敗しても他の件数は出る）
-    const rq = supabase.from("referral_payouts").select("id", { count: "exact", head: true }).eq("status", "unpaid");
-    const { count: ur, error: re } = await (storeId ? rq.eq("store_id", storeId) : rq); // ★0203（12:00 の ■2-a）
-    if (re) { setRefState("error"); } else { setUnpaidRef(ur ?? 0); setRefState("ok"); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+const CSS = `
+.nox-set { max-width: 1160px; }
+.nox-set-find { position: relative; margin: 0 0 12px; }
+.nox-set-find svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--sub); pointer-events: none; }
+.nox-set-find input { width: 100%; min-height: 48px; padding: 10px 14px 10px 44px; font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--line2); border-radius: 10px; }
+.nox-set-find input:focus-visible, .nox-set button:focus-visible, .nox-set a:focus-visible, .nox-set select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.nox-set-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.nox-set-quick button, .nox-set-quick select { min-height: 44px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); background: transparent; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; flex: 1 1 auto; }
+.nox-set-quick button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.nox-set-quick select { background: var(--card); flex: 1 1 160px; }
+.nox-set-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.nox-set-group { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; scroll-margin-top: 88px; }
+.nox-set-group h2 { margin: 0; }
+.nox-set-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 700; color: var(--champ); background: transparent; border: 0; text-align: left; cursor: pointer; }
+.nox-set-fold:disabled { cursor: default; opacity: 1; }
+.nox-set-fold i { margin-left: auto; font-style: normal; font-size: 18px; color: var(--primary); }
+.nox-set-row { border-top: 1px solid var(--line); }
+.nox-set-main { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 16px; color: var(--ink); text-decoration: none; }
+a.nox-set-main:hover { background: var(--primary-soft); }
+.nox-set-main > span:first-child { flex: 1 1 auto; min-width: 0; }
+.nox-set-name { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.nox-set-tag { display: inline-block; margin: 2px 0 2px 8px; padding: 0 6px; font-size: 14px; font-weight: 400; line-height: 22px; color: var(--sub); border: 1px solid var(--line2); border-radius: 4px; }
+.nox-set-val { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: var(--sub); overflow-wrap: anywhere; }
+.nox-set-val[data-unset="1"] { color: var(--bad); font-weight: 700; }
+.nox-set-go { flex: 0 0 auto; font-size: 18px; color: var(--primary); }
+.nox-set-more { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 0 16px 4px; }
+.nox-set-more a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--primary); text-decoration: none; }
+.nox-set-more a:hover { text-decoration: underline; }
+.nox-set-row[data-off="1"] .nox-set-main, .nox-set-row[data-off="1"] .nox-set-tag { color: var(--sub); }
+.nox-set mark { background: var(--primary-soft); color: inherit; box-shadow: inset 0 -2px 0 var(--primary); }
+.nox-set-group[data-wide="1"] { grid-column: 1 / -1; }
+.nox-set-group[data-wide="1"] .nox-set-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nox-set-none { font-size: 16px; color: var(--ink); }
+.nox-set-none button { display: block; min-height: 44px; margin-top: 12px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); background: transparent; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; }
+@media (max-width: 960px) { .nox-set-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .nox-set-grid, .nox-set-group[data-wide="1"] .nox-set-rows { grid-template-columns: minmax(0, 1fr); } }
+`;
 
-  useEffect(() => { void load(); }, [load]);
+function Hit({ text, q }: { text: string; q: string }) {
+  const r = entryMarkRangeOf(text, q);
+  return r ? <>{text.slice(0, r[0])}<mark>{text.slice(r[0], r[1])}</mark>{text.slice(r[1])}</> : <>{text}</>;
+}
+function More({ link, q }: { link: EntryLink; q: string }) {
+  const tab = entryNewTabOf(link.href);
+  return <Link href={link.href} {...(tab ? { target: "_blank", rel: "noopener" } : {})}><span><Hit text={link.label} q={q} />{tab ? "（別のタブ）" : ""} ›</span></Link>;
+}
 
-  const activeProds = products.filter((p) => p.is_active).length;
-  const activeSeats = seats.filter((x) => x.is_active).length;
-
-  /** 入口カードの右上バッジと状態行（入口ごと・実在する件数だけ） */
-  const cardMeta = (p: MasterNavPage): { count: string; status: string; tone: string } => {
-    switch (p.href) {
-      case "/master/products":
-        return { count: hubState === "ok" ? `${products.length}商品 / ${categories.length}カテゴリ` : hubCountOf(hubState, 0).text, status: hubStatusOf(hubState, `● 公開中 ${activeProds}件`), tone: hubState === "error" ? "mute" : "" };
-      case "/master/pricing":
-        return { count: "3タブ", status: "● 有効", tone: "" };
-      case "/master/cast-comp/plan":
-        return { count: `${p.tabs?.length ?? 0}タブ`, status: "● 設定可", tone: "" };
-      case "/master/referrers":
-        return { count: "支払", status: hubStatusOf(refState, (unpaidRef ?? 0) > 0 ? `● 未払 ${unpaidRef} 件` : "● 未払なし"), tone: refState === "ok" && (unpaidRef ?? 0) > 0 ? "warn" : refState === "error" ? "mute" : "" };
-      case "/master/store-profile":
-        return { count: `${p.tabs?.length ?? 0}タブ`, status: "● 管理者限定の項目あり", tone: "mute" };
-      case "/master/seats":
-        return { count: hubState === "ok" ? `${seats.length}席・卓 / 稼働${activeSeats}` : hubCountOf(hubState, 0).text, status: hubStatusOf(hubState, `● 稼働可能 ${activeSeats}卓`), tone: hubState === "error" ? "mute" : "" };
-      case "/master/business-hours":
-        return { count: "曜日別", status: "● 有効", tone: "" };
-      case "/master/system":
-        return { count: "管理者", status: "● 管理者限定", tone: "mute" };
-      case "/master/cast-comp/register":
-        return { count: "3タブ", status: "● 閲覧ログあり（機密情報）", tone: "warn" };
-      default:
-        return { count: "", status: "", tone: "" };
-    }
-  };
-
+function Row({ r, q, via }: { r: EntryRowView; q: string; via: string | null }) {
+  const e = ENTRY.get(r.key)!;
+  const [docs, setDocs] = useState(false);
+  const isDoc = e.mark === "doc"; // 規約とポリシー＝行を押すと 3 つの行き先がその場で開く
+  const more = !r.open || !e.more ? [] : isDoc && !docs && !entryFoldOf(q) ? [] : e.more;
+  const body = (
+    <>
+      <span>
+        <span className="nox-set-name"><Hit text={e.label} q={q} /></span>
+        {r.tags.map((t) => <span key={t} className="nox-set-tag">{t}</span>)}
+        {via && <span className="nox-set-val"><Hit text={via} q={q} /></span>}
+        {r.value && <span className="nox-set-val" data-unset={r.value.unset ? "1" : undefined}>{r.value.text}</span>}
+      </span>
+      {r.open && <span className="nox-set-go" aria-hidden="true">{isDoc ? (more.length ? "−" : "＋") : "›"}</span>}
+    </>
+  );
   return (
-    <div className="nox-mv1">
-      {/* aaa .hero＝ページ名＋説明＋検索（★MC1: 入口・タブ名で検索） */}
-      <PageHead helpBtn title={GEAR_LABEL}
-       
-        right={<><input className="nox-search" value={hubSearch} onChange={(e) => setHubSearch(e.target.value)}
-          placeholder="設定を検索（商品・端末など）" aria-label="設定を検索" /></>} />
+    <div className="nox-set-row" data-entry={r.key} data-off={r.open ? undefined : "1"}>
+      {!r.open ? <div className="nox-set-main" aria-disabled="true">{body}</div>
+        : isDoc ? <button type="button" className="nox-set-main" style={{ width: "100%", font: "inherit", background: "transparent", border: 0, textAlign: "left", cursor: "pointer" }} aria-expanded={more.length > 0} onClick={() => setDocs((v) => !v)}>{body}</button>
+        : <Link href={r.href ?? "/master"} className="nox-set-main">{body}</Link>}
+      {more.length > 0 && <div className="nox-set-more">{more.map((m) => <More key={m.href} link={m} q={q} />)}</div>}
+    </div>
+  );
+}
 
-      {/* aaa .summary＝KPI ステートカード（すべて実在件数。★MC1: 発注推奨は在庫画面へ） */}
-      <section className="nox-summary">
-        {/* ★Z152: 取得完了前は「—」（数値を描かない）・失敗は「取得できませんでした」 */}
-        <div className="nox-stat2"><small>商品管理</small><strong>{hubCountOf(hubState, products.length).text}</strong><em>{hubState === "ok" ? `公開中 ${activeProds}件` : hubCountOf(hubState, 0).note ?? "—"}</em></div>
-        <div className="nox-stat2"><small>商品カテゴリ</small><strong>{hubCountOf(hubState, categories.length).text}</strong><em>{hubState === "ok" ? (categories.length > 0 ? "全件有効" : "未登録") : hubCountOf(hubState, 0).note ?? "—"}</em></div>
-        <div className="nox-stat2"><small>卓・席</small><strong>{hubCountOf(hubState, seats.length).text}</strong><em>{hubState === "ok" ? `稼働可能 ${activeSeats}卓` : hubCountOf(hubState, 0).note ?? "—"}</em></div>
-        <div className="nox-stat2"><small>入口</small><strong>{MASTER_NAV.reduce((n, g) => n + g.pages.length, 0)}</strong><em className="mute">4 つの分類パネル</em></div>
-      </section>
-
-      {/* ★MC1: 4 パネル × 9 入口（aaa .section + .grid + .card）。クリックで入口の先頭タブへ・カード内のチップで各タブへ。 */}
-      {MASTER_NAV.map((g) => {
-        const pages = g.pages.filter((p) => masterSearchHit(p, hubSearch));
-        const supportHere = g.key === "store" && showSupport && supportCardHitOf(hubSearch); // ★起票152
-        const inquiryHere = g.key === "store" && showInquiry && inquiryCardHitOf(hubSearch); // ★0212
-        if (pages.length === 0 && !supportHere && !inquiryHere) return null;
-        return (
-          <section key={g.key} className="nox-sec" id={`master-${g.key}`}>
-            <div className="nox-sechead">
-              <h2>{g.label}</h2>
-              <p>{g.desc}</p>
-            </div>
-            <div className="nox-grid3">
-              {pages.map((p) => {
-                const m = cardMeta(p);
-                return (
-                  <Link key={p.href} href={p.href} className="nox-fcard">
-                    <div className="top">
-                      <div className="count">{m.count}</div>
-                      {p.ownerOnly && <span className="status mute">店長以上</span>}{/* ★相談役 11/26 夜便 N の N5 b（#15）: キオスク端末（/master/system）は店長も入れる（0194＝端末・PIN・レシート）＝印の語だけ直す（ownerOnly の名前は nav の pin のため据え置き） */}
-                    </div>
-                    <h3><span className="nox-cardtitle">{p.label}</span><span className="nox-cardchev" aria-hidden="true" style={{ color: "var(--primary)" }}>›</span></h3>{/* ★306-15: 「タイトル ›」1 行（nowrap） */}
-                    {/* ★306-15: 説明 1 行 → ★便 GV-C C-7（GV-48）: タブのある入口はタブ一覧の 1 行だけ（説明と 2 行重複していた）・タブが 1 つ以下は説明 1 行 */}
-                    <p className="nox-carddesc" data-hub-desc="1">{(p.tabs?.length ?? 0) > 1 ? p.tabs!.map((tb) => tb.label).join(" / ") : p.desc}</p>
-                    <div className="foot">
-                      <span className={`status ${m.tone}`}>{m.status}</span>
-                      <span className="link">管理する →</span>
-                    </div>
-                  </Link>
-                );
-              })}
-              {supportHere && (/* ★起票152: サポート許可（オーナーだけ・デモの会社には出さない）＝スタッフ・システムのサポート許可のタブを開く */
-                <Link key={SUPPORT_CARD.href} href={SUPPORT_CARD.href} className="nox-fcard" data-hub-support="1">
-                  <div className="top">
-                    <div className="count">運営</div>
-                    <span className="status mute">管理者</span>
-                  </div>
-                  <h3><span className="nox-cardtitle">{SUPPORT_CARD.label}</span><span className="nox-cardchev" aria-hidden="true" style={{ color: "var(--primary)" }}>›</span></h3>
-                  <p className="nox-carddesc" data-hub-desc="1">{SUPPORT_CARD.desc}</p>
-                  <div className="foot">
-                    <span className="status mute">● 管理者だけ</span>
-                    <span className="link">管理する →</span>
-                  </div>
-                </Link>
-              )}
-              {inquiryHere && (/* ★0212: 運営への問い合わせ（オーナーと店長）＝/master/inquiry */
-                <Link key={INQUIRY_CARD.href} href={INQUIRY_CARD.href} className="nox-fcard" data-hub-inquiry="1">
-                  <div className="top">
-                    <div className="count">運営</div>
-                  </div>
-                  <h3><span className="nox-cardtitle">{INQUIRY_CARD.label}</span><span className="nox-cardchev" aria-hidden="true" style={{ color: "var(--primary)" }}>›</span></h3>
-                  <p className="nox-carddesc" data-hub-desc="1">{INQUIRY_CARD.desc}</p>
-                  <div className="foot">
-                    <span className="status mute">● 運営に送る</span>
-                    <span className="link">開く →</span>
-                  </div>
-                </Link>
-              )}
-            </div>
-          </section>
-        );
-      })}
-      {MASTER_NAV.every((g) => g.pages.every((p) => !masterSearchHit(p, hubSearch))) && !(showInquiry && inquiryCardHitOf(hubSearch)) && !(showSupport && supportCardHitOf(hubSearch)) && (
-        <p style={{ fontSize: 14, color: "var(--sub)", marginTop: 16 }}>該当する設定がありません。「商品」「ノルマ」「店舗情報」など、別の設定名で検索してください。</p>
-      )}
+export default function MasterBoard({ storeName, groups }: { storeName: string; groups: EntryGroupView[] }) {
+  const [q, setQ] = useState("");
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const n = entryFoldOf(q);
+  const shown = groups.map((g) => ({
+    ...g, hits: g.rows.flatMap((r) => { const h = entryHitOf(ENTRY.get(r.key)!, q, g.label); return h ? [{ r, via: h.via }] : []; }),
+  })).filter((g) => g.hits.length > 0);
+  const fold = (k: string) => setClosed((s) => { const x = new Set(s); if (!x.delete(k)) x.add(k); return x; });
+  const jump = (k: string) => {
+    setQ(""); setClosed((s) => { const x = new Set(s); x.delete(k); return x; });
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`set-${k}`)?.scrollIntoView({ block: "start" })));
+  };
+  return (
+    <div className="nox-mv1 nox-set">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <PageHead helpBtn helpWord="使い方・お問い合わせ" title={storeName ? `${storeName} の${GEAR_LABEL}` : GEAR_LABEL} />
+      <div className="nox-set-find">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M13 13L19 19" /></svg>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="設定を検索（例：指名、送り、PIN）" aria-label="設定を検索" />
+      </div>
+      <div className="nox-set-quick">
+        {QUICK.map((w, i) => { const v = i === 0 ? "" : w; return <button key={w} type="button" aria-pressed={n === entryFoldOf(v)} onClick={() => setQ(v)}>{w}</button>; })}
+        <select aria-label="組へ移動" value="" onChange={(e) => { if (e.target.value) jump(e.target.value); }}>
+          <option value="">組へ移動</option>
+          {groups.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
+        </select>
+      </div>
+      {shown.length === 0 && <div className="nox-set-none" role="status">該当する設定はありません。<button type="button" onClick={() => setQ("")}>検索を解除</button></div>}
+      <div className="nox-set-grid">
+        {shown.map((g) => {
+          const open = n !== "" || !closed.has(g.key);
+          return (
+            <section key={g.key} id={`set-${g.key}`} className="nox-set-group" data-wide={g.key === "contract" ? "1" : undefined}>
+              <h2>
+                <button type="button" className="nox-set-fold" aria-expanded={open} disabled={n !== ""} onClick={() => fold(g.key)}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={ICON[g.key]} /></svg>
+                  {g.label}{n === "" && <i aria-hidden="true">{open ? "−" : "＋"}</i>}
+                </button>
+              </h2>
+              {open && <div className="nox-set-rows">{g.hits.map(({ r, via }) => <Row key={r.key} r={r} q={q} via={via} />)}</div>}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

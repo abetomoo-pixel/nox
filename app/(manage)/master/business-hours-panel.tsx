@@ -22,6 +22,7 @@ import ShiftHoursCard from "@/components/nox/shift-hours-card"; // ★0293（束
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { DowMark } from "@/components/ui/dow-chips"; // ★M-144 ①: 定休日の曜日は赤＋「定休」
 import { stripClosedDowsFromPricing } from "@/lib/nox/pricing/strip-closed-client"; // ★M-144 ③
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 type Store = { id: string; name: string };
 // ★DP-R 第3弾: dirty＝「この曜日をこの画面で触った」印。未設定(exists=false)の曜日を
 //   一括保存で**意図せず作らない**という mig0032 の設計ロックを保ったまま、
@@ -280,6 +281,7 @@ export default function BusinessHoursPanel({
       </section>
 
 
+      <AtMark id="hours" />
       <section className="nox-cardtop" style={t.card}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
           <div>
@@ -379,8 +381,10 @@ export default function BusinessHoursPanel({
       </section>
 
       {/* ★0293（束 T・裁定579）: シフトの時間（出勤を組める時間・空＝営業時間と同じ）。旗 false の間は出さない（列の無い本番で読まない） */}
+      <AtMark id="shift-hours" />
       {mig0293On() && storeSel && <ShiftHoursCard key={storeSel} storeId={storeSel} />}
       {/* ★便 W-10 #10: 特別営業日・臨時休業＝store_special_days（0186）。フラグ false の間は出さない（準備中の器は撤去） */}
+      <AtMark id="_" />
       {mig0186On() && storeSel && <SpecialDaysPanel storeId={storeSel} editable />}
     </>
   );

@@ -15,6 +15,7 @@ import { MINE_SETTINGS_DEFAULT, MINE_SETTING_LABEL, PAYSLIP_VISIBILITY_LABEL, SH
 // ★裁定589-e／590-Q1（0277・R2b・2026-12-07）: 休みの希望の締切（出勤日の N 日前 HH:MM）＝同じ set_store_mine_settings に差分の鍵だけ足す
 import { WISH_OFF_DEADLINE_DAYS_MAX, WISH_OFF_DEADLINE_DEFAULT, WISH_OFF_DEADLINE_HM_OPTIONS, isWishOffDeadlineDays, wishOffDeadlineOf, wishOffDeadlinePatchOf, type WishOffDeadline } from "@/lib/nox/store/mine-settings";
 import { UnitBox } from "@/components/ui/unit-input"; // スタッフの締切の部品（staff-shift-panel）と同じ見た目
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 type Store = { id: string; name: string };
 type OnOffKey = "drink_claim" | "punch_correction_request" | "ranking" | "ranking_show_others" | "reservation_request";
@@ -108,6 +109,7 @@ export default function MineSettingsPanel({ stores, isOwner = false }: { stores:
         <div style={rowLabel}>キャストのレジ使用・操作端末</div>
         <p style={rowDesc}><a href="/master/cast-comp/register" className="nox-link">キャスト会計の許可で設定 →</a>（段階・操作端末・会計できる卓・キャスト別の許可）</p>
       </div>
+      <AtMark id="wish" />
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", borderTop: "1px solid var(--line2)", padding: "8px 0" }}>
         <div style={{ minWidth: 0, flex: "1 1 240px" }}>
           <div style={rowLabel}>{MINE_SETTING_LABEL.shift_request_mode}<HelpQ spot="mine.shift_request_mode">「シフト希望」は出たい日と時間を提出。「休み希望のみ」は休みたい日だけ提出し、提出のない日は出勤できる日として扱います。「店が決める」は希望を集めず、店が配置して確定すると本人に通知します</HelpQ></div>

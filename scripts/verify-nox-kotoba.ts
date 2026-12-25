@@ -19,6 +19,7 @@ import { shiftAddedBody } from "../lib/nox/people/notify-text";
 import { normRule } from "../lib/nox/setup/v5";
 import { GEAR_GROUP_LABEL, GEAR_LABEL } from "../lib/nox/ui/nav-tabs";
 import { MASTER_NAV } from "../lib/nox/master/nav";
+import { MASTER_ENTRIES } from "../lib/nox/master/entries"; // ★設定の入口の便
 import { helpScreenNameOf } from "../lib/nox/help/screen-name";
 import { lastVisitRelOf } from "../lib/nox/register/customer-candidates";
 import { auditActionJa } from "../lib/nox/audit/action-label";
@@ -43,11 +44,11 @@ const words = (hit: RegExp): string[] => ["app", "components", "lib"].flatMap(wa
   check("kt(1-1) 「マスタ」「マスター」の字は画面に 1 つも残っていない（コメントとアドレスは除く）", left.length === 0, left.slice(0, 5));
   const lay = src("app/(manage)/layout.tsx"), dash = src("app/(manage)/dashboard/page.tsx"), mb = src("app/(manage)/master/master-board.tsx"), sn = src("app/(manage)/master/master-subnav.tsx"), hc = src("components/ui/header-chips.tsx"), nav = src("components/ui/nav.tsx");
   check("kt(1-2) 画面の名は 1 つの値＝左のメニュー・ホーム・画面の題・道順の頭・右上の歯車・ヘルプの表が同じ「設定」", GEAR_LABEL === "設定"
-    && lay.includes('{ href: "/master", label: GEAR_LABEL }') && dash.includes('{ href: "/master", label: GEAR_LABEL }') && mb.includes("title={GEAR_LABEL}") && sn.includes("style={crumbRoot}>{GEAR_LABEL}</Link>") && hc.includes("aria-label={GEAR_LABEL} title={GEAR_LABEL}")
+    && lay.includes('{ href: "/master", label: GEAR_LABEL }') && dash.includes('{ href: "/master", label: GEAR_LABEL }') && mb.includes("title={storeName ? `${storeName} の${GEAR_LABEL}` : GEAR_LABEL}") && sn.includes("style={crumbRoot}>{GEAR_LABEL}</Link>") && hc.includes("aria-label={GEAR_LABEL} title={GEAR_LABEL}")
     && helpScreenNameOf("/master")?.full === "設定" && helpScreenNameOf("/master/inquiry")?.full === "設定 › 運営への問い合わせ" && helpScreenNameOf("/master/products")?.full.startsWith("設定 › 商品管理") === true);
   check("kt(1-3) 携帯のメニューの見出しは PC の左のメニューの組の名と同じ 1 つの値「店舗」・すぐ上が同じ組の時は 2 回出さない", GEAR_GROUP_LABEL === "店舗" && lay.includes("{ label: GEAR_GROUP_LABEL, gear: true, items: [") && nav.includes('section === "settings" ? GEAR_GROUP_LABEL : MENU_LABEL') && nav.includes("sheetGroups[sheetGroups.length - 1]?.label !== GEAR_GROUP_LABEL && <div") && !nav.includes("{GEAR_LABEL}") && !nav.includes("SHEET_GEAR_LABEL"));
   const tabs = MASTER_NAV.flatMap((g) => g.pages).flatMap((p) => (p.tabs ?? []).map((t) => t.label));
-  check("kt(1-4) 料金のタブは「料金表」・数の札は「商品管理」・アドレスは /master のまま", tabs.includes("料金表") && mb.includes("商品管理</small>") && MASTER_NAV.every((g) => g.pages.every((p) => p.href.startsWith("/master/"))));
+  check("kt(1-4) 料金のタブは「料金表」・設定の入口の行の名は「商品管理」・アドレスは /master のまま", tabs.includes("料金表") && MASTER_ENTRIES.some((e) => e.key === "products" && e.label === "商品管理") && MASTER_NAV.every((g) => g.pages.every((p) => p.href.startsWith("/master/"))));
 }
 // (2) 夜中の時刻
 {

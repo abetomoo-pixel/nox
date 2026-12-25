@@ -72,7 +72,7 @@ const bl = src("lib/nox/payroll/breakdown-lines.ts"), col = src("lib/nox/payroll
   check("gvc(3-3) C-8 最終来店の相対日＝営業日（cutoff 06:00）・今日／n日前・未来は null",
     lastVisitRelOf("2026-10-19T03:00:00+09:00", "2026-10-18T23:00:00+09:00", "06:00") === "今日" && lastVisitRelOf("2026-10-16T22:00:00+09:00", "2026-10-19T22:00:00+09:00", "06:00") === "3日前"
     && lastVisitRelOf("2026-10-20T22:00:00+09:00", "2026-10-19T22:00:00+09:00", "06:00") === null);
-  check("gvc(3-4) C-7 マスタの説明は 1 行（data-hub-desc）", src("app/(manage)/master/master-board.tsx").includes('data-hub-desc="1"'));
+  check("gvc(3-4) C-7 設定の入口の行の字は 1 行の値だけ（★設定の入口の便: 説明の字は外した）", src("app/(manage)/master/master-board.tsx").includes("{r.value && <span className=\"nox-set-val\"") && !src("app/(manage)/master/master-board.tsx").includes("nox-carddesc"));
 }
 
 // ── (4) 日報・再読込・領収書

@@ -41,7 +41,7 @@ const kioskNow = (el: Element | null) => window.location.pathname.startsWith("/k
 /** 今の画面（道＋?tab= など・店の中の道の形だけ）。合わない時は null */
 const fromNow = (path: string): string | null => { const h = helpEntryHrefOf(path, window.location.search); return h.startsWith("/help?from=") ? decodeURIComponent(h.slice("/help?from=".length)) : null; };
 
-export default function HelpScreenBtn({ variant = "inline" }: { variant?: "inline" | "block" } = {}) {
+export default function HelpScreenBtn({ variant = "inline", word }: { variant?: "inline" | "block"; /** ★設定の入口の便: 題の行の字を替える（動きは同じ） */ word?: string } = {}) {
   const path = usePathname() ?? "/";
   const ref = useRef<HTMLSpanElement>(null);
   const [st, setSt] = useState<{ label: string; menu: string; picks: HelpPick[] } | null>(null);
@@ -60,8 +60,8 @@ export default function HelpScreenBtn({ variant = "inline" }: { variant?: "inlin
     <span ref={ref} className={"nox-help-screen-slot" + (variant === "block" ? " block" : "")} data-help-screen-slot={variant}>
       <style dangerouslySetInnerHTML={{ __html: HELP_SCREEN_BTN_CSS }} />
       {st && (
-        <button type="button" className="nox-help-screen-btn" aria-haspopup="dialog" aria-label={st.label} onClick={() => setOpen(fromNow(path) ?? path)} data-help-screen-btn={path}>
-          <svg className="bk" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 3.5c2.2-.6 4.4-.4 6.5.9v10.2c-2.1-1.3-4.3-1.5-6.5-.9z M15.5 3.5c-2.2-.6-4.4-.4-6.5.9v10.2c2.1-1.3 4.3-1.5 6.5-.9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg><span className="lb">{st.label}</span><span className="hl" aria-hidden="true">使い方・よくある質問</span><span className="hs" aria-hidden="true">使い方</span><span className="gt" aria-hidden="true">›</span>
+        <button type="button" className="nox-help-screen-btn" aria-haspopup="dialog" aria-label={word ?? st.label} onClick={() => setOpen(fromNow(path) ?? path)} data-help-screen-btn={path}>
+          <svg className="bk" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 3.5c2.2-.6 4.4-.4 6.5.9v10.2c-2.1-1.3-4.3-1.5-6.5-.9z M15.5 3.5c-2.2-.6-4.4-.4-6.5.9v10.2c2.1-1.3 4.3-1.5 6.5-.9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg><span className="lb">{st.label}</span><span className="hl" aria-hidden="true">{word ?? "使い方・よくある質問"}</span><span className="hs" aria-hidden="true">{word ?? "使い方"}</span><span className="gt" aria-hidden="true">›</span>
         </button>
       )}
       {st && open && <HelpScreenWin menu={st.menu} from={open} picks={st.picks} anon={helpScreenAnonOf(open)} onClose={() => setOpen(null)} />}

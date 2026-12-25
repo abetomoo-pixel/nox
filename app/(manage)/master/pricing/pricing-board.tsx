@@ -57,6 +57,7 @@ import { extCountTextOf, extCountTextV2Of } from "@/lib/nox/rules-0175/ext-patte
 import DowChips from "@/components/ui/dow-chips"; // ★M-144 ②: 定休日の曜日は灰色＋「定休」で選べない
 import { maskBitOfBizDow, maskOfDays, openDaysOf } from "@/lib/nox/pricing/closed-dows";
 import { bandWarningsOf, bandShadowFixOrderOf, BAND_SHADOW_HEAD_JA, BAND_SHADOW_BTN_JA, BAND_SHADOW_DONE_JA, BAND_DEFAULT_EXT_HEAD_JA, BAND_DEFAULT_EXT_JA, BAND_DEFAULT_EXT_WHERE_JA, type BandCond, type BandShadow } from "@/lib/nox/pricing/band-shadow"; // ★裁定515-3（11/27 Agoora）: 当たらない下の行を上へ動かすボタン（並べ替えは今の pricing_rule_reorder）
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 const card: React.CSSProperties = t.card;
 const input: React.CSSProperties = { ...t.input, width: "auto", padding: "8px 10px", fontSize: 14 };
@@ -1190,6 +1191,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           </section>
           {mig0210On() && <FirstVisitCard storeId={storeId} isOwner={isOwner} version={cats.length + rules.length} setMin={store.set_min} onChanged={() => { void reload(); void loadCats(); } /* ★相談役 11/25 の便 H2：印と 2 つの選択を変えたら表の側も読み直す（読み直すまで並べ替えの止めが古い行で判定され、当たらない並びが通った） */} /> /* ★0210（起票140）: 初回料金の印と 2 つの選択（旗の後ろ） */}
 
+          <AtMark id="bands" />
           <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 10px" }}>
               <h3 style={{ margin: 0, fontSize: 14 }}>通常営業の料金スケジュール</h3>
@@ -1472,6 +1474,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           </p>
 
           {/* ★M1（対応表・移設）: 指名・同伴料金＝PricingPanel の指名3値区画（stores 基本値・RPC 不変） */}
+          <AtMark id="shimei" />
           <section className="nox-cardtop" style={{ ...card, marginBottom: 14 }}>
             <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>指名・同伴料金</h3>
             <p style={{ fontSize: 14, color: "var(--sub)", margin: "0 0 10px", lineHeight: 1.7 }}>
@@ -1602,6 +1605,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
               <button type="button" style={btnLight} disabled={busy || !newRankName.trim()}
                 onClick={() => void addRank()}>＋ ランクを追加</button>
             </div>
+            <AtMark id="rank-shift" />
             {mig0208On() && <RankShiftTimeCard storeId={storeId} version={ranks.length} /> /* ★0208（N6）: ランクの出勤の時刻（旗の後ろ） */}
           </section>
 
@@ -1786,6 +1790,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
         </section>
 
         {/* ★M4（対応表・裁定確定＝D5）: 基本料金（どのルールにも当たらないとき）＝TimePricingPanel を会計設定へ移設 */}
+        <AtMark id="base" />
         <section className="nox-cardtop" style={card}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
             <div>
@@ -1809,6 +1814,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
 
         {/* ② 税・サービス料（★A2: サ料の編集をここへ集約＝M1 分割の受け側・税 form 不触）
             ★裁定131（v8.1 P52）: カード手数料（日報集計用）はここから外し「カード手数料」カードへ移設 */}
+        <AtMark id="tax" />
         <section className="nox-cardtop" style={card}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
@@ -1891,6 +1897,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             (1) 日報集計用 card_tax_rate＝PricingPanel fields="card_tax"（set_store_pricing・独自の保存ボタン）
             (2) お客様へ加算 card_surcharge_rate＝★C4 §6-6 の器（裁定90-⑤・裁定87 第2層・set_store_tax_config＝
                 下の「税設定を保存」で保存）。有効/無効・率・警告文・ack は現状維持（ack はモックに無いが法務残置）。 */}
+        <AtMark id="card" />
         <section className="nox-cardtop" style={card}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
@@ -1948,6 +1955,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
 
 
         {/* ③ 端数・精算（読み取り専用ミラー） */}
+        <AtMark id="round" />
         <section className="nox-cardtop" style={card}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <div>

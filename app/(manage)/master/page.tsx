@@ -1,37 +1,49 @@
+import { redirect } from "next/navigation";
 import MasterBoard from "./master-board";
 import { managePageGate } from "@/lib/nox/nav/page-gate";
 import { createClient } from "@/lib/supabase/server";
-import { currentStoreIdOf } from "@/lib/nox/store/current-server"; // ★0203（12:00 の ■2-a）
-import { mig0202bOn, mig0203On, mig0212On } from "@/lib/nox/rules-0175/flag";
+import { currentStoreRowsOf } from "@/lib/nox/store/current-server"; // ★0203（12:00 の ■2-a）
+import { mig0202bOn, mig0212On } from "@/lib/nox/rules-0175/flag";
 import { inquiryCardShownOf } from "@/lib/nox/inquiry/labels"; // ★0212
 import { getSessionRole } from "@/lib/nox/auth";
 import { supportCardShownOf } from "@/lib/nox/support/grant-entry"; // ★起票152
+import { MASTER_ENTRY_GROUPS, entryOpenOf, entryShownOf, entryTagsOf, setupEntryHrefOf } from "@/lib/nox/master/entries";
+import { entryValuesOf } from "@/lib/nox/master/entry-values";
+import { loadEntryRaw } from "@/lib/nox/master/entry-load-server";
 
 export const dynamic = "force-dynamic";
 
-// マスタ管理のハブ（manager/owner。staff は nav 非表示・入口は master/layout.tsx が遮断）。
+// 設定の入口（経営者と店長。スタッフとキャストは master/layout.tsx が遮断）。
 //
-// ★DP1 P1（2026-08-21・裁定 DP1-②）: 残っていた3ビュー（seat / hours / system）を実ルート化した。
-//   → /master/seats ・ /master/business-hours ・ /master/system
-//   これに伴い、本ページが server で組んで MasterBoard へ渡していた `panels` prop（hours / system）と、
-//   そのための取得（stores 先頭・settings_json・allStores・casts）を**新ルートへ移送**した。
-//   ★移送であって改変ではない＝各パネルのコンポーネント・props・RPC・権限分岐は1文字も変えていない。
-//   ★レーン②/③（products / categories / stock の実ページ化）と同型の3度目。
-//
-// 本ページに残る責務は**ハブの描画のみ**。ハブが読むデータ（商品・カテゴリ・在庫・席の件数）は
-// MasterBoard が client で取得する（従来どおり）＝ここでの取得はゼロになった。
+// ★設定の入口の便（相談役 12/25 15:30・15:50・15:55・紙 S2/設定の入口の便_前後案_1225.md）: 4 パネル × 9 入口 → 7 組 × 51 行。
+//   行の正本＝lib/nox/master/entries.ts。先は今の画面だけ（URL の道は変えない）。値はサーバーで字にしてから渡す
+//   ＝店長に使えない行の値・LINE の鍵・位置の値は画面へ渡らない。上の 4 つの数は外した（15:55 の決め 3＝数は行の 2 行目）。
+//   設定の値・保存・権限・関数の呼び方は変えていない（読むだけ）。
 export default async function MasterPage() {
   await managePageGate(); // ★教訓142（2026-11-11）: 柵（キャストの入場・規約・初期設定）はページの先頭で＝画面の移動でも効く
-  const storeId = mig0203On() ? await currentStoreIdOf(await createClient()) : null; // ★0203（12:00 の ■2-a）: 今見ている店（旗 false＝今のまま）
-  // ★起票152（2026-11-24）: 「店舗・運用」に「サポート許可」のカード＝オーナーだけ・デモの会社には出さない（タブを出す条件と同じ）
-  const { role } = await getSessionRole();
-  let showSupport = false;
-  if (mig0202bOn() && role === "owner") {
-    const supabase = await createClient();
-    const { data: orgId } = await supabase.rpc("auth_org_id");
-    const { data: orgRow } = orgId ? await supabase.from("orgs").select("is_demo").eq("id", orgId as string).maybeSingle() : { data: null };
-    showSupport = !!orgId && supportCardShownOf({ flag: true, role, isDemo: orgRow?.is_demo === true });
-  }
-  const showInquiry = inquiryCardShownOf({ flag: mig0212On(), role }); // ★0212: 運営への問い合わせ（オーナーと店長・旗の後ろ）
-  return <MasterBoard storeId={storeId} showSupport={showSupport} showInquiry={showInquiry} />;
+  const { role: r0 } = await getSessionRole();
+  if (r0 !== "owner" && r0 !== "manager") redirect("/dashboard"); // 入口の遮断は layout が先（二重）
+  const role = r0;
+  const supabase = await createClient();
+  const [{ data: rows }, { data: org }] = await Promise.all([
+    currentStoreRowsOf<{ id: string; name: string; settings_json: Record<string, unknown> | null }>(supabase, "id, name, settings_json"), // ★0203: 今見ている店
+    supabase.from("orgs").select("is_demo").limit(1).maybeSingle(), // RLS orgs_select＝自分の会社の 1 行
+  ]);
+  const store = rows?.[0];
+  const isDemo = org?.is_demo === true;
+  const supportOn = supportCardShownOf({ flag: mig0202bOn(), role, isDemo: org ? isDemo : true }); // ★起票152: 会社の行が読めない時は出さない（今と同じ）
+  const inquiryOn = inquiryCardShownOf({ flag: mig0212On(), role }); // ★0212: 運営への問い合わせ（経営者と店長・旗の後ろ）
+  const values = entryValuesOf(store ? await loadEntryRaw(supabase, store.id, { owner: role === "owner", supportOn }) : {}, role);
+  const setupHref = setupEntryHrefOf(store?.id ?? "", store?.settings_json?.setup_done === true);
+
+  // 店長の「サポート許可」は、経営者だけの行として灰色で出す（押せない）＝supportOn は経営者の時だけ見る
+  const shown = { isDemo, supportOn: role === "manager" ? mig0202bOn() : supportOn, inquiryOn };
+  const groups = MASTER_ENTRY_GROUPS.map((g) => ({
+    key: g.key, label: g.label,
+    rows: g.entries.filter((e) => entryShownOf(e, shown)).map((e) => {
+      const open = entryOpenOf(e, role);
+      return { key: e.key, href: !open ? null : e.key === "setup" ? setupHref : e.href, open, tags: entryTagsOf(e, role), value: values[e.key] ?? null };
+    }),
+  }));
+  return <MasterBoard storeName={store?.name ?? ""} groups={groups} />;
 }

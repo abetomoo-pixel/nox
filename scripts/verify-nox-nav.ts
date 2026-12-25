@@ -14,6 +14,7 @@
  */
 import fs from "node:fs";
 import { BOTTOM_PRIORITY, MENU_LABEL, activeHrefOf, splitNav, tabsFor, userChipLabelOf, type NavGroup } from "../lib/nox/ui/nav-tabs";
+import { entryValuesOf } from "../lib/nox/master/entry-values"; // ★設定の入口の便
 import { MASTER_NAV } from "../lib/nox/master/nav"; // ★U-2: マスタ第 2 ナビの許可列挙
 import { hubCountOf, hubStatusOf } from "../lib/nox/ui/hub-count"; // ★Z152: 取得前は数値を描かない
 import { OPEN_MENU_EVENT, hashTargetOf } from "../lib/nox/ui/nav-tabs"; // ★306-11
@@ -77,10 +78,10 @@ check("nv(5-2) MASTER_NAV 店舗・運用群＝店舗設定（/master/store-prof
   JSON.stringify(stGrp?.pages.map((p) => p.label)) === JSON.stringify(["店舗設定", "席・卓", "営業時間・定休日"]) && stGrp?.pages[0]?.href === "/master/store-profile" && JSON.stringify(stGrp?.pages[0]?.tabs?.map((t) => t.label)) === JSON.stringify(["店舗情報", "レジ", "シフトと打刻", "給与", "キャスト画面", "税と請求", "LINE 連携"]) /* ★2026-11-16（■8）: 6 タブ＋LINE 連携（旧 利用機能は給与へ） */
   && !MASTER_NAV.some((g) => g.pages.some((p) => p.href === "/master/stock" || (p.tabs ?? []).some((t) => t.href === "/master/stock"))) && MASTER_NAV.flatMap((g) => g.pages).filter((p) => p.href === "/master/referrers").length === 1, JSON.stringify(stGrp?.pages.map((p) => p.label)));
 const mb = fs.readFileSync("app/(manage)/master/master-board.tsx", "utf8");
-check("nv(5-3) 概要（マスタトップ）＝MASTER_NAV から 4 パネルを描く（固定の HUBS 配列は無い）・在庫カード無し・入口カードは Link（href＝入口の先頭）",
-  mb.includes("{MASTER_NAV.map((g) => {") && !mb.includes("const HUBS") && !mb.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").includes("/master/stock") && mb.includes('<Link key={p.href} href={p.href} className="nox-fcard">'));
+check("nv(5-3) 設定の入口（★設定の入口の便）＝MASTER_ENTRY_GROUPS を page が渡し master-board が描く（固定の配列は無い）・在庫は無い・行は Link",
+  fs.readFileSync("app/(manage)/master/page.tsx", "utf8").includes("MASTER_ENTRY_GROUPS.map((g) => ({") && !mb.includes("const HUBS") && !mb.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").includes("/master/stock") && mb.includes('<Link href={r.href ?? "/master"} className="nox-set-main">')); /* ★設定の入口の便（相談役 12/25 15:30〜15:55）: 4 パネル × 9 入口 → 7 組 × 51 行。行の中身は verify:nox-set-entry */
 check("nv(5-5) ★Z152 hubCountOf／hubStatusOf: loading／error は「—」（数値なし）・error は「取得できませんでした」・ok は実数（0 を含む）", hubCountOf("loading", 5).text === "—" && hubCountOf("loading", 5).note === null && hubCountOf("error", 5).text === "—" && hubCountOf("error", 5).note === "取得できませんでした" && hubCountOf("ok", 0, "件").text === "0件" && hubCountOf("ok", 12).text === "12" && hubStatusOf("loading", "● 未払 3 件") === "● —" && hubStatusOf("error", "x") === "● 取得できませんでした" && hubStatusOf("ok", "● 未払 3 件") === "● 未払 3 件");
-check("nv(5-6) ★Z152 配線: master-board の KPI 4 枚とカード件数は hubCountOf 経由（生の {products.length} 等を <strong> に描かない）・状態は hubStatusOf・紹介者の count は主取得と独立（try/catch の外）・「読込中」文言なし", (mb.match(/hubCountOf\(hubState, (products|categories|seats)\.length/g) || []).length >= 3 && !mb.includes("hubCountOf(hubState, lowStock)") && /* ★MC1: 発注推奨の KPI は在庫画面へ */ !/<strong>\{(products|categories|seats)\.length\}/.test(mb) && !mb.includes("読込中") && mb.includes("hubStatusOf(refState") && mb.indexOf('setRefState("ok")') > mb.indexOf("} catch {"));
+check("nv(5-6) ★設定の入口の便: 読めなかった行は字を出さない（0 や「未設定」を描かない）＝entryValuesOf は undefined の物の鍵を作らない・「読込中」文言なし", !mb.includes("読込中") && JSON.stringify(Object.keys(entryValuesOf({}, "owner")).sort()) === JSON.stringify(["inquiry", "legal"]));
 check("nv(6-1) ★306-11 hashTargetOf: 同じページのハッシュ→id・別ページ／ハッシュなし→null・OPEN_MENU_EVENT の名", hashTargetOf("/master/system#features", "/master/system") === "features" && hashTargetOf("/master/system#features", "/master") === null && hashTargetOf("/master", "/master") === null && OPEN_MENU_EVENT === "nox:open-menu");
 {
   const hc = fs.readFileSync("components/ui/header-chips.tsx", "utf8");

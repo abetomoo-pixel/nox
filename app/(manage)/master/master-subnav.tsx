@@ -10,6 +10,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MASTER_NAV, resolveMasterNav } from "@/lib/nox/master/nav";
 import * as t from "@/lib/nox/ui/theme";
+import SetAt from "@/components/nox/set-at"; // ★設定の入口の便: ?at= の場所へ送る（見た目は変えない）
 import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘルプの窓 段 2（相談役 12/15）: 報酬設定（見出しの無い画面）はタブの行の右の端
 import { GEAR_LABEL } from "@/lib/nox/ui/nav-tabs"; // ★言葉の便: 画面の名は 1 つの値
 
@@ -38,6 +39,7 @@ export default function MasterSubnav() {
 
   return (
     <>
+      <SetAt />
       <nav className="nox-secbar" aria-label="パンくず" style={{ marginBottom: tabs.length > 1 ? 12 : 18 }}>
         <Link href="/master" style={crumbRoot}>{GEAR_LABEL}</Link>
         {cur && (

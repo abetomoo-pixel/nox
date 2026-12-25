@@ -21,6 +21,7 @@ import ManagerPunchPanel from "../manager-punch-panel";
 import StoreContactPanel from "../store-contact-panel"; // ★束 T（裁定579・597）: 住所・電話の正本＋営業時間の要約（インボイス登録番号は料金・会計のまま）
 import GracePanel from "../grace-panel"; // ★束 T（食い違い 276）: 遅刻の猶予＝シフトと打刻 // ★2026-11-16（■8）: 店長の打刻の許可（set_store_manager_punch）＝シフトと打刻
 import * as t from "@/lib/nox/ui/theme"; // ★#96: オーナーだけのタブの一言
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 export const dynamic = "force-dynamic";
 
@@ -98,27 +99,47 @@ export default async function MasterStoreProfilePage({ searchParams }: { searchP
       {!isOwner && (tab === "info" || tab === "register" || tab === "tax" || tab === "data") && <p data-owner-only-tab="1" style={{ ...t.sub, fontSize: 14, margin: "0 0 12px" }}>この画面の設定はオーナーだけが見て変更できます。{tab === "info" && "「住所・電話」のカードは、店長も自分の店の分を変更できます。"}</p>}{/* ★464（門 6・相談役 12/11 15:05）: 店舗情報のタブには店長にも住所・電話のカード（StoreContactPanel）が出て保存できる＝一言をそのカードと合わせる */}{/* ★#96: 店長にはこの 4 つのタブの枠が出ない（StoreProfilePanel の profile／data／regprof／opsReg／opsTax／ar はオーナーだけ）＝見出しの下が空にならないよう一言だけ出す（権限の判定は変えない） */}
       {tab === "info" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["profile"]} />}
       {tab === "info" && <StoreContactPanel stores={stores} />}{/* ★束 T（裁定579・T-6＝店長にも出す＝関数が店長の自店を通す） */}
+      <AtMark id="opsReg" />
       {tab === "register" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsReg"]} />}
+      <AtMark id="regprof" />
       {tab === "register" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["regprof"]} />}
+      <AtMark id="punch" />
       {tab === "shift" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsShift"]} />}
+      <AtMark id="_" />
       {tab === "shift" && mig0201On() && <ManagerPunchPanel stores={stores} isOwner={isOwner} />}{/* ★■8: 店長の打刻の許可＝シフトと打刻 */}
+      <AtMark id="grace" />
       {tab === "shift" && <GracePanel stores={stores} isOwner={isOwner} />}{/* ★束 T（食い違い 276・案 A）: 遅刻・早退・残留の猶予（制度の ON／OFF に関わらず出す） */}
+      <AtMark id="punch-round" />
       {tab === "shift" && <PunchRoundPanel stores={stores} isOwner={isOwner} />}
+      <AtMark id="_" />
       {tab === "shift" && mig0214On() && <BreakPunchPanel stores={stores} isOwner={isOwner} />}{/* ★0214（相談役 11/25 の D5）: 休憩の打刻を使う（店舗設定だけ・オーナーだけ） */}{/* ★起票159（相談役 11/24 夜）: 勤務時間の丸めと同意（店ごと・set_store_profile の 3 キー＝DB 変更 0） */}
+      <AtMark id="punch-rules" />
       {tab === "shift" && mig0201On() && <PunchRulesPanel stores={stores} isOwner={isOwner} />}{/* ★0201（裁定474）: 打刻の設定（判定・方法・位置・Wi-Fi・予定外） */}
+      <AtMark id="auto-confirm" />
       {tab === "shift" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["shift"]} />}
+      <AtMark id="_" />
       {tab === "shift" && isOwner && <FeatureFlagsPanel stores={stores} />}
+      <AtMark id="systems" />
       {tab === "pay" && systems && (
         <SystemsBoard storeId={systems.storeId} storeName={systems.storeName} isOwner={isOwner} initialSettings={systems.settings} usage={systems.usage} />
       )}
+      <AtMark id="payprof" />
       {tab === "pay" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["payprof"]} />}
+      <AtMark id="opsPay" />
       {tab === "pay" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsPay"]} />}
+      <AtMark id="timeBasis" />
       {tab === "pay" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["timeBasis"]} />}
+      <AtMark id="trial" />
       {tab === "pay" && mig0201cOn() && <TrialTermsPanel stores={stores} isOwner={isOwner} />}{/* ★0201c（裁定480）: 体入の時給・日数・体入中のバック */}
+      <AtMark id="mine" />
       {tab === "mine" && <MineSettingsPanel stores={stores} isOwner={isOwner} />}
+      <AtMark id="opsTax" />
       {tab === "tax" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["opsTax"]} />}
+      <AtMark id="ar" />
       {tab === "tax" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["ar"]} />}
+      <AtMark id="data" />
       {tab === "data" && <StoreProfilePanel stores={stores} isOwner={isOwner} sections={["data"]} />}
+      <AtMark id="_" />
       {tab === "line" && <LineConfigPanel stores={stores} isOwner={isOwner} />}{/* ★便 ON-3（0176 ★1 401） */}
     </div>
   );

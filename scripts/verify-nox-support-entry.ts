@@ -2,6 +2,8 @@
  *  ア 直通の URL（/ops の会社の詳細＝サポート許可が無いときの黄色い注意の所に URL とコピー）・ログインの後に同じ場所へ戻る（?next=・マスタの中だけ）
  *  イ マスタの「店舗・運用」のカード（オーナーだけ・デモの会社は出さない）・ウ マスタの検索（「サポート」「代行」）
  *  オーナー以外が URL を開いたら 1 行。許可を出す・取り消す関数と権限の判定には触れない。 */
+import { MASTER_ENTRIES, entryShownOf } from "../lib/nox/master/entries"; // ★設定の入口の便
+import { entryHitOf } from "../lib/nox/master/entry-search";
 import fs from "node:fs";
 import {
   SUPPORT_GRANT_PATH, SUPPORT_GRANT_URL, SUPPORT_TAB_KEY, SUPPORT_OWNER_ONLY_NOTE, SUPPORT_DEMO_NOTE, SUPPORT_CARD,
@@ -72,15 +74,16 @@ check("(3) タブが無いとき（店長・デモの会社のオーナー）は
   && SUPPORT_OWNER_ONLY_NOTE === "サポート許可はオーナーだけが出せます" && sp.includes('{supportNote && <p data-support-note="1"'));
 
 // イ カード・ウ 検索
+const SUP = MASTER_ENTRIES.find((e) => e.key === "support")!;
 check("(4) カードはオーナーだけ・デモの会社と旗 false は出さない",
   supportCardShownOf({ flag: true, role: "owner", isDemo: false }) && !supportCardShownOf({ flag: true, role: "manager", isDemo: false }) && !supportCardShownOf({ flag: true, role: "owner", isDemo: true }) && !supportCardShownOf({ flag: false, role: "owner", isDemo: false }));
 const mp = src("app/(manage)/master/page.tsx"); const mb = src("app/(manage)/master/master-board.tsx");
-check("(4) マスタのトップ＝「店舗・運用」の群にだけカード（showSupport）・行き先は直通の URL と同じ",
-  mp.includes("<MasterBoard storeId={storeId} showSupport={showSupport} showInquiry={showInquiry} />") /* ★0212: 運営への問い合わせのカードの prop が増えた */ && mb.includes('const supportHere = g.key === "store" && showSupport && supportCardHitOf(hubSearch);')
-  && mb.includes('href={SUPPORT_CARD.href} className="nox-fcard" data-hub-support="1"') && SUPPORT_CARD.href === SUPPORT_GRANT_PATH);
+check("(4) 設定の入口＝「ご契約・サポート」に「サポート許可」の行・行き先は直通の URL と同じ・デモの会社と旗 false は出さない（★設定の入口の便）",
+  mp.includes("supportCardShownOf({ flag: mig0202bOn(), role, isDemo: org ? isDemo : true })") && SUP.href === SUPPORT_GRANT_PATH && SUPPORT_CARD.href === SUPPORT_GRANT_PATH && SUP.mark === "owner"
+  && !entryShownOf(SUP, { isDemo: true, supportOn: true, inquiryOn: true }) && !entryShownOf(SUP, { isDemo: false, supportOn: false, inquiryOn: true }) && entryShownOf(SUP, { isDemo: false, supportOn: true, inquiryOn: true }));
 check("(5) 検索＝「サポート」「代行」「許可」で当たる・関係ない語は当たらない・空は出す",
   supportCardHitOf("サポート") && supportCardHitOf("代行") && supportCardHitOf("許可") && supportCardHitOf("サポート許可") && supportCardHitOf("") && !supportCardHitOf("商品") && !supportCardHitOf("ノルマ") && !supportCardHitOf("席"));
-check("(5) 検索で何も当たらないときの文は、カードが当たるときは出さない", mb.includes("&& !(showSupport && supportCardHitOf(hubSearch)) && ("));
+check("(5) 設定の入口の検索でも「サポート」「許可」「運営」で当たる・当たらない時の文は 1 つ", ["サポート", "許可", "運営"].every((w) => entryHitOf(SUP, w) !== null) && entryHitOf(SUP, "ノルマ") === null && mb.includes("該当する設定はありません。"));
 
 // 触れないもの
 const panel = src("components/nox/support-grant-panel.tsx");

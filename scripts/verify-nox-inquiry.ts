@@ -2,6 +2,7 @@
 //   (1) 純関数＝種類と状態の札・送れる種類（店長は 2 店舗目なし）・送る前の検査・2 店舗目の検査・未読と未対応・ポイントの表示（7pt／10pt）・札・メールの文（中身を入れない）・誤りの語・運営の記録
 //   (2) 配線＝route（旗・柵・RPC・メール・記録）・店の画面（送る・返事・既読・ポイントはオーナー）・マスタのカード・要承認（「運営から」・ベルの数）・/ops（一覧・詳細・route・未対応）・デモの名簿（旗の後ろ）・demo-guard の分類・課金ゲートの正本
 //   (3) DB（旗 MIG_0212_APPLIED が true のときだけ・本番・1 トランザクション・ROLLBACK＝恒久変更 0）＝柵の要点（詳しい試走は docs/tmp/inquiry_1125/try-0212.mts）
+import { MASTER_ENTRIES, entryShownOf } from "../lib/nox/master/entries"; // ★設定の入口の便
 import fs from "node:fs";
 import pg from "pg";
 import { pgTx } from "./fixtures-pgtx";
@@ -71,7 +72,7 @@ const board = src("app/(manage)/master/inquiry/inquiry-board.tsx"), page = src("
 check("(2-5) 店の画面＝POST /api/inquiry・返事は inquiry_reply（鍵）・開くと inquiry_mark_read・閉じたら返事の欄を出さない・デモは送れない", board.includes('fetch("/api/inquiry"') && board.includes('JSON.stringify({ action: "reply", inquiryId: cur.id, body: v, idemKey: replyKey })') && !board.includes('rpc("inquiry_reply"') && board.includes('supabase.rpc("inquiry_mark_read", { p_inquiry: r.id })') && board.includes("inquiryClosedOf(cur.status) || isDemo") && board.includes("{isDemo ? <div"));
 check("(2-6) ポイントはオーナーだけ読む・見せる（店長は null）・添付なし（写しの 1 行）・2 店舗目は料金の 1 行", page.includes('role === "owner" ? supabase.from("ops_point_entries")') && board.includes("{pts && <p") && board.includes("inquiryAttachNoteOf(") && !/type="file"/.test(board) && board.includes("{STORE_ADD_PRICE_NOTE}"));
 const mb = src("app/(manage)/master/master-board.tsx"), mp = src("app/(manage)/master/page.tsx");
-check("(2-7) マスタ › 店舗・運用にカード（旗とオーナー・店長）・MASTER_NAV は変えない", mp.includes("inquiryCardShownOf({ flag: mig0212On(), role })") && mb.includes('const inquiryHere = g.key === "store" && showInquiry && inquiryCardHitOf(hubSearch);') && mb.includes('data-hub-inquiry="1"'));
+check("(2-7) 設定の入口に「使い方・お問い合わせ」の行（旗と経営者・店長）・MASTER_NAV は変えない（★設定の入口の便）", mp.includes("inquiryCardShownOf({ flag: mig0212On(), role })") && MASTER_ENTRIES.find((e) => e.key === "inquiry")?.href === "/master/inquiry" && !entryShownOf(MASTER_ENTRIES.find((e) => e.key === "inquiry")!, { isDemo: false, supportOn: true, inquiryOn: false }) && mb.includes("data-entry={r.key}"));
 const pend = src("app/api/home/pending/route.ts"), card = src("components/nox/pending-card.tsx");
 check("(2-8) 要承認の route＝オーナーと店長・旗の後ろ・未読を数えてベルの数に足す（今の式は変えない）", pend.includes('if ((role === "owner" || role === "manager") && mig0212On()) {') && pend.includes("pendingTotalOf({ approvals, wishes, missingOut, reservations, drinkClaims }) + supportAskCountOf(supportAsk) + inquiryReplyCountOf(inquiryReplies)"));
 check("(2-9) カード＝「運営から」の小見出しの下に問い合わせの返事とサポート許可の頼み・問い合わせを開く", card.includes('data-pending-ops-head="1"') && card.includes(">運営から</li>") && card.includes("data-pending-inquiry={data.inquiryReplies}") && card.includes("<Link href={INQUIRY_PATH}") && card.indexOf('data-pending-ops-head="1"') < card.indexOf("data-pending-support-ask={data.supportAsk.id}"));

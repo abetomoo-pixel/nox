@@ -16,6 +16,7 @@ import { CAST_REGISTER_LEVEL_DESC, CAST_REGISTER_LEVEL_LABEL, CAST_REGISTER_SCOP
 import { CAST_REGISTER_DEVICE_LABEL, castRegisterDeviceOf, type CastRegisterDevice } from "@/lib/nox/register/p173"; // ★便 P173（裁定389）→ ★裁定473: ここが正本
 import { STAFF_DISCOUNT_LABEL, staffDiscountCapOf, staffDiscountLevelOf, type StaffDiscountLevel } from "@/lib/nox/rules-0175/staff-discount"; // ★追補 2（裁定421 候補）
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 type CastRow = { id: string; name: string; membershipId: string | null; canRegister: boolean; canClose?: boolean }; // canClose＝締めの許可（0201e の後だけ読む）
 
 const card: React.CSSProperties = t.card;
@@ -79,6 +80,7 @@ export default function CastRegisterPanel({
       <h2 style={h2}>キャスト会計の許可</h2>
       <p style={{ fontSize: 14, color: "var(--sub)", margin: "-4px 0 10px" }}>キャストがレジを使う条件はここで決めます（段階 → 操作端末 → 会計できる卓 → キャスト別の許可）。段階が「使わない」以外で有効です。</p>{/* ★下書き 12/8（食い違い 49）: 段階の呼び名を初期設定にそろえた（前「OFF」） */}
 
+      <AtMark id="level" />
       {rules0175On() && (/* ★追補 2（裁定420）: 3 段階＝OFF／注文のみ／会計まで（owner のみ） */
         <section className="nox-cardtop" style={card} data-cast-register-level={level}>
           <h3 style={h3}>1. キャストのレジ使用（段階）</h3>
@@ -95,6 +97,7 @@ export default function CastRegisterPanel({
       )}
 
       {/* ★裁定473: 操作端末（キャスト画面の設定から移した＝set_store_profile の cast_register_device） */}
+      <AtMark id="_" />
       <section className="nox-cardtop" style={card} data-cast-register-device={device}>
         <h3 style={h3}>2. 操作端末</h3>
         <div role="radiogroup" aria-label="操作端末" style={{ display: "grid", gap: 6 }}>
@@ -125,6 +128,7 @@ export default function CastRegisterPanel({
         {ownerNote}
       </section>
 
+      <AtMark id="staff-discount" />
       {rules0175On() && (/* ★追補 2（裁定421 候補）: スタッフの割引・手数料カット＝承認制／上限内は即時／不可（owner のみ） */
         <section className="nox-cardtop" style={card} data-staff-discount-level={staffDiscountLevelOf(sj)}>
           <h3 style={h3}>スタッフの割引・手数料カット</h3>

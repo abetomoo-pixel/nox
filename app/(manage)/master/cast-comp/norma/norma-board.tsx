@@ -15,6 +15,7 @@ import NormAxesPenaltyPanel from "./norm-axes-penalty-panel"; // ★便 NR-1
 import { NormTab, useCompData, secTitle } from "../comp-sections";
 import { isSectionOn, type StoreSettings } from "@/lib/nox/store-systems"; // ★裁定269: 使う制度の出し分け
 import { normAxesOf } from "@/lib/nox/store/norm-axes"; // ★GV-2（0171）: ノルマの採用軸
+import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 const card: React.CSSProperties = t.card;
 
@@ -36,6 +37,7 @@ export default function NormaBoard({ storeId, isManagerUp, isOwner, flags, setti
       {!isSectionOn(settings, "normConfigPanel") && !isSectionOn(settings, "compNormTab") && !isSectionOn(settings, "compPenaltyTab") && (
         <section className="nox-cardtop" style={card} data-systems-off-note="1"><p style={{ fontSize: 14, margin: "0 0 10px", lineHeight: 1.8 }}>この店ではノルマ・精算調整の制度を使っていません。店舗設定 › 給与（報酬制度）で ON にできます。</p><a href="/master/store-profile?tab=pay" className="nox-rowbtn" data-open-features="1">店舗設定（給与）を開く</a></section>
       )}
+      <AtMark id="shimei-scope" />
       {(isSectionOn(settings, "normConfigPanel") || isSectionOn(settings, "compPenaltyTab")) && (<NormAxesPenaltyPanel
         storeId={storeId} isOwner={isOwner}
         initialAxes={normAxesOf(settings)} initialShimeiScope={flags.shimeiScope}
@@ -43,6 +45,7 @@ export default function NormaBoard({ storeId, isManagerUp, isOwner, flags, setti
       />)}{/* ★裁定269-4: normConfigPanel／compPenaltyTab ・★GV-2（0171）: 採用 4 軸（set_store_norm_axes）・★裁定394／410 追補: 減額 4 軸（set_penalty_config） */}
 
       {/* パネル 2: キャスト別の目標（cast_norms・manager 以上）＝列は採用した軸だけ・まとめて入力も同じ列 */}
+      <AtMark id="cast-norms" />
       {isSectionOn(settings, "compNormTab") && (<section className="nox-cardtop" style={{ ...card, margin: "14px 0" }} data-norm-panel="targets">{/* ★裁定269-4: compNormTab */}
         <h2 style={secTitle}>キャスト別の目標</h2>
         <div style={{ margin: "0 0 10px" }} data-help-q-spot="norma.targets"><HelpQ spot="norma.targets">採用した軸の目標を 1 人ずつ、または選んだ人にまとめて入れます。空欄はプランの既定（薄い字）を使い、入れた値（濃い字）が優先されます。未達の減額は上の「軸と減額」で、給与では確定前の提案として出ます。</HelpQ></div>
