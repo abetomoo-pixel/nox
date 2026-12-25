@@ -1532,8 +1532,9 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
     };
   })();
   const placeMonthJsx = (<>
+            {/* ★シフト作成の小さい便（相談役 12/25 17:00）: 曜日の行は日付の格子から分けて、画面の上に止める（格子の 1 段目のままだと、その段の外へ動けない） */}
+            <div className="nox-pmc-wk" data-pmc-wk="1">{["月", "火", "水", "木", "金", "土", "日"].map((d) => <div key={d} className="nox-pmc-h">{d}</div>)}</div>
             <div className="nox-pmc-grid" data-pmc-grid="1">
-              {["月", "火", "水", "木", "金", "土", "日"].map((d) => <div key={d} className="nox-pmc-h">{d}</div>)}
               {mondayCalCellsOf(month, monthDays).map((ymd, i) => {
                 if (!ymd) return <div key={`pb${i}`} />;
                 const st = dayStat(ymd);
@@ -2158,12 +2159,12 @@ export default function ShiftBoard({ storeId, casts, isManagerUp, isOwner = fals
               <span>必要人数を設定</span><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{needsUniform !== null && <span className="num" style={{ fontSize: 14, fontWeight: 400, color: "#b9c3d0" }} data-shift-needs-uniform={needsUniform}>1 日あたり <b style={{ fontSize: 16, color: "var(--ink)" }}>{needsUniform}</b> 人</span>}<span aria-hidden="true">›</span></span>
             </button>}
           altViews={{
-            month, nav: makeMonthRow, grid: placeMonthJsx, legend: <PlanMonthLegend style={{ margin: 0 }} />, stat: monthStat, openDay: (d) => { setSelDate(d); setDayModal("calendar"); }, /* ★上の段の便: 月の行・箱の頭の数（この月）は中（PlanBoard）が見本の並びで置く */
+            month, setMonth: (ym) => { if (ym !== month) setMonth(ym); }, nav: makeMonthRow, grid: placeMonthJsx, legend: <PlanMonthLegend style={{ margin: 0 }} />, stat: monthStat, openDay: (d) => { setSelDate(d); setDayModal("calendar"); }, /* ★上の段の便: 月の行・箱の頭の数（この月）は中（PlanBoard）が見本の並びで置く */
           }}
           onPickCast={(id) => { setAddDate(month === bizToday.slice(0, 7) ? bizToday : `${month}-01`); setAddStatus("planned"); setAddNoPast(true); /* ★相談役 12/23 朝の 3（見本 v7b）: シフト作成から開いた時は下書きが初め（確定シフト・今日からは確定のまま） */ setAddCast(casts.find((c) => c.id === id) ?? null); setAddModal(true); }} /* ★便 C の r の直し（相談役 12/21）: 表の名前＝前の「名前から複数日」の窓（＋ キャスト別にまとめて追加と同じ開き方・その人を選んだ形） */ /* ★便 C の q・r（相談役 12/19 17:45・Agoora の決め）: シフトの流れは手順の中へ（字はそのまま）・前の入れ方 2 つ（月カレンダー＝日を押すとその日の割当／人から組む＝スタッフ別と名前から複数日）を同じ部品で切り替えから出す */ /* ★シフトの便 2: 未提出の赤（休みのみの人は数えない）・予想人件費（今ある計算を読むだけ）・右端のノルマ（owner／manager だけ） */ /></div>
       </>)}
       {(tab === "queue" || tab === "calendar") && !isManagerUp && (/* ★シフトの便 3: 直せない人（シフトの許可の無いスタッフ）は月カレンダーを見るだけ（前は「配置を組む」の月カレンダー＝出さない旗の後ろ） */
-        <section className="nox-cardtop" style={card} data-shift-month-view="1">
+        <section className="nox-cardtop" style={{ ...card, overflow: "clip" /* ★12/25: 曜日の行を上に止める（hidden は送りの箱になる） */ }} data-shift-month-view="1">
           {makeMonthRow}
           {placeMonthJsx}
           <PlanMonthLegend />

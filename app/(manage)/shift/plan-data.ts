@@ -14,6 +14,8 @@ import { monthLastOf, planIdForMonthOf, type PlanPeriodRow } from "@/lib/nox/shi
 import type { NeedOverrideRow } from "@/lib/nox/shift/need-day";
 
 export type PlanData = {
+  /** ★12/25: 読んだ範囲（月をめくった直後は、前の範囲のまま＝読み終わるまで押せない） */
+  range: { from: string; to: string };
   shifts: PlanShiftRow[];
   wishes: PlanWishRow[];
   marks: PlanMarkRow[];
@@ -140,6 +142,7 @@ export function usePlanData(storeId: string, castIds: readonly string[], from: s
     if (stale()) return;
     setErr(null);
     setData({
+      range: { from, to },
       shifts: (ss.data ?? []) as PlanShiftRow[],
       wishes: (ws.data ?? []) as PlanWishRow[],
       marks: (mk.data ?? []) as PlanMarkRow[],

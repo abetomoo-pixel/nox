@@ -2729,6 +2729,9 @@ body {
 /* ★シフトの便 3 → ★便 4（相談役 12/22・見本 v8／v10）: シフト作成の月カレンダーと確定シフトのカレンダーの同じマス（.nox-pmc・前の .nox-cald2 は「配置を組む」用に残す）。
    地の色＝下書き・一部確定は青／確定は緑／不足は赤／未定は灰／定休日は斜線／過ぎた日は灰／今日は青の枠。390〜767 は 日付・数・状態の字 の 3 段だけ */
 .nox-pmc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; container: pmcgrid / inline-size; }
+/* ★シフト作成の小さい便（12/25）: シフト作成の月カレンダーの曜日の行＝画面の上に止まる（上の段とタブは送ると流れて消える・店の端末の本人の帯が在る時はその下） */
+.nox-pmc-wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding-bottom: 4px; position: sticky; top: 0; z-index: 6; background: var(--card); }
+html[data-kiosk-person-bar="1"] .nox-pmc-wk { top: var(--nox-kpbar, 38px); }
 .nox-pmc-h { text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); padding: 4px 0; }
 .nox-pmc { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 124px; padding: 6px 8px; border: 1px solid #2a2e36; border-radius: 8px; background: #14161a; color: #f2f3f5; text-align: left; cursor: pointer; font: inherit; }
 .nox-pmc-hd { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -2790,6 +2793,7 @@ body {
 .nox-pmc-legend .sw-today { border: 2px solid #4c93ff; }
 @media (max-width: 767px) {
   .nox-pmc-grid { gap: 3px; }
+  .nox-pmc-wk { gap: 3px; padding-bottom: 3px; }
   .nox-pmc { min-height: 66px; padding: 3px 1px; gap: 1px; align-items: center; border-radius: 6px; }
   .nox-pmc-hd { display: contents; }
   .nox-pmc-d { align-self: flex-start; font-size: 14px; font-weight: 400; color: #d5dae2; padding-left: 3px; line-height: 1.1; }
@@ -3025,6 +3029,8 @@ html, body { overflow-x: hidden; }
 @supports (overflow-x: clip) { html:has(.nox-checkview), html:has(.nox-checkview) body { overflow-x: clip; } }
 /* ★便 C の直し s（相談役 12/21）: シフト作成の確定の帯（.nox-p6-bar の sticky）も同じ＝hidden の body が器になり、帯が下のナビの上に貼りつかなかった。帯がある間だけ clip */
 @supports (overflow-x: clip) { html:has([data-plan-bar]), html:has([data-plan-bar]) body { overflow-x: clip; } }
+/* ★シフト作成の小さい便（12/25）: 月カレンダーの曜日の行も同じ（見るだけの人の画面には確定の帯が無い） */
+@supports (overflow-x: clip) { html:has([data-pmc-wk]), html:has([data-pmc-wk]) body { overflow-x: clip; } }
 .nox-mainarea, .nox-mainwrap, .nox-main { min-width: 0; }
 .nox-mainarea > * { max-width: 100%; }
 .nox-mainarea table { max-width: 100%; }

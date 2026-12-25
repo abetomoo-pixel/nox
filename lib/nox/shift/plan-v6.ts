@@ -28,6 +28,31 @@ export function planHalfOf(half: 0 | 1, base: string): PlanPeriod {
   const f = monthFirstOf(base);
   return half === 0 ? { from: f, to: ymdAdd(f, 14) } : { from: ymdAdd(f, 15), to: monthLastOf(base) };
 }
+/** 窓「作成期間を選ぶ」の近道の字（どの幅でも 1 行） */
+export const PLAN_HALF_WORD: readonly [string, string] = ["前半 1〜15日", "後半 16〜末日"];
+// ★シフト作成の小さい便（相談役 12/25 16:40・16:50）: 近道 5 つの選んだ形。押した近道が今の日付と同じならそれ・違えば日付から探す（前半・後半は開始日の月で）・どれとも違えば null＝塗らない
+export type PlanShortcut = PlanPreset | "half0" | "half1";
+const samePeriod = (a: PlanPeriod, b: PlanPeriod): boolean => a.from === b.from && a.to === b.to;
+export function planShortcutOf(p: PlanPeriod, bizToday: string, pressed: PlanShortcut | null = null): PlanShortcut | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.from) || !/^\d{4}-\d{2}-\d{2}$/.test(p.to)) return null;
+  const of = (k: PlanShortcut): PlanPeriod => (k === "half0" ? planHalfOf(0, p.from) : k === "half1" ? planHalfOf(1, p.from) : planPresetOf(k, bizToday));
+  if (pressed && samePeriod(of(pressed), p)) return pressed;
+  return (["this_month", "next_month", "half0", "half1", "two_weeks"] as const).find((k) => samePeriod(of(k), p)) ?? null;
+}
+// ★同（Agoora 12/25 の決め「あ」）: 月カレンダーの月をめくると、作成期間もその月に替わる。月まるごと → その月まるごと／前半 → 前半／後半 → 後半／ほか（2 週間・手の日付）＝その月の日を含むなら替えない・含まないなら月まるごと。
+//   何度当てても同じ答え（期間を替えて月を合わせた後に、もう一度当たっても動かない）
+export function planPeriodForMonthOf(p: PlanPeriod, ym: string): PlanPeriod {
+  const first = `${ym}-01`, whole = { from: first, to: monthLastOf(first) };
+  if (samePeriod(p, { from: monthFirstOf(p.from), to: monthLastOf(p.from) })) return whole;
+  if (samePeriod(p, planHalfOf(0, p.from))) return planHalfOf(0, first);
+  if (samePeriod(p, planHalfOf(1, p.from))) return planHalfOf(1, first);
+  return p.from <= whole.to && p.to >= first ? p : whole;
+}
+/** 見ている月から始める表示の日＝今日がその月で期間の中なら今日・ほかはその月の中で期間の初めの日 */
+export function planAnchorForMonthOf(p: PlanPeriod, ym: string, bizToday: string): string {
+  if (bizToday.slice(0, 7) === ym && bizToday >= p.from && bizToday <= p.to) return bizToday;
+  return p.from > `${ym}-01` ? p.from : `${ym}-01`;
+}
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 /** 期間の確かめ（null＝よい）。長すぎる期間（93 日より長い）は読む量が増えるので断る */
 export function planPeriodErrOf(p: Partial<PlanPeriod>): string | null {
@@ -68,14 +93,14 @@ export const planDayW390Of = (boxW: number): number => Math.min(PLAN_DAY_W390, M
 /** 時刻を 2 行に分ける（「20:00〜」「25:00」） */
 export const planTimeLinesOf = (time: string): [string, string] => { const i = time.indexOf("〜"); return i < 0 ? [time, ""] : [time.slice(0, i + 1), time.slice(i + 1)]; };
 export const planWeekRangeTextOf = (days: readonly string[]): string => (days.length ? `${md(days[0])} 〜 ${md(days[days.length - 1])}` : "");
-/** URL に残す鍵（?pf=&pt=） */
+/** URL に残す鍵（?pf=&pt=）。★12/25: ?ym（見ている月）も在る時は、めくった時と同じ決まりで合わせる＝開き直しても、確定シフトでめくって戻っても、めくった時と同じ形 */
 export function planPeriodFromSearchOf(search: string): PlanPeriod | null {
   const q = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const p = { from: q.get("pf") ?? "", to: q.get("pt") ?? "" };
-  if (!planPeriodErrOf(p)) return p;
+  const ym = q.get("ym") ?? "", ymOk = /^\d{4}-(0[1-9]|1[0-2])$/.test(ym);
+  if (!planPeriodErrOf(p)) return ymOk ? planPeriodForMonthOf(p, ym) : p;
   // ★シフトの便 3（相談役 12/21 夜の 3）: 給与から来る ?ym（期間の鍵が無い時だけ）＝その月を作成期間にして開く
-  const ym = q.get("ym") ?? "";
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) ? { from: `${ym}-01`, to: monthLastOf(`${ym}-01`) } : null;
+  return ymOk ? { from: `${ym}-01`, to: monthLastOf(`${ym}-01`) } : null;
 }
 
 // ═══ B 表の字 ═══
