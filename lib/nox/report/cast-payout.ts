@@ -12,3 +12,11 @@ export function castPayoutSumOf(data: unknown, error: unknown): CastPayoutSum | 
   return Number.isSafeInteger(c) && Number.isSafeInteger(o) && c >= 0 && o >= 0 ? { cash_payout: c, okuri_expense: o } : null;
 }
 export const castPayoutWithOtherOf = (s: CastPayoutSum, other: number): number => s.cash_payout + Math.max(0, Math.trunc(other || 0));
+/** ★締める直前の読み直し（12/25 11:00）: 画面の数と読み直した数を比べる。null＝同じ（そのまま進む）。変わっていれば知らせる字。 */
+export function castPayoutMovedTextOf(old: CastPayoutSum | null, now: CastPayoutSum): string | null {
+  const pay = old?.cash_payout !== now.cash_payout, okuri = old?.okuri_expense !== now.okuri_expense;
+  if (!pay && !okuri) return null;
+  return `${[pay && "現金支出", okuri && "送迎費（店負担）"].filter(Boolean).join("と")}の合計が変わりました。数を確かめてから、もう一度押してください。`;
+}
+/** 諸経費の欄＝自動で入った送迎費（店負担）のままの時だけ新しい額にする。手で入れた額は変えない */
+export const castExpenseAfterOf = (expense: number, old: CastPayoutSum | null, now: CastPayoutSum): number => (expense === (old?.okuri_expense ?? 0) ? now.okuri_expense : expense);

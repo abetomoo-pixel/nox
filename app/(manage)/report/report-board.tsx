@@ -13,7 +13,7 @@ import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, bizDateRange } from "@/lib/nox/biz-date";
 import { cashPayoutRowsOf, cashPayoutTotalOf, cashPayoutWithOtherOf, otherPayoutMemoMissing, noteWithOtherPayoutOf, otherPayoutFromNoteOf, manualPayoutDiffLineOf, type CashPayoutParts } from "@/lib/nox/report/cash-payout";
-import { castPayoutSumOf, castPayoutWithOtherOf, CAST_PAYOUT_NOTE, CAST_PAYOUT_ROW, CAST_PAYOUT_UNREADABLE, type CastPayoutSum } from "@/lib/nox/report/cast-payout"; // ★0366: 締めるキャストの合計
+import { castExpenseAfterOf, castPayoutMovedTextOf, castPayoutSumOf, castPayoutWithOtherOf, CAST_PAYOUT_NOTE, CAST_PAYOUT_ROW, CAST_PAYOUT_UNREADABLE, type CastPayoutSum } from "@/lib/nox/report/cast-payout"; // ★0366: 締めるキャストの合計
 import CashPayoutIssue, { type PayoutIssueKind } from "@/components/nox/cash-payout-issue";
 import { OKURI_ROW_LABEL, okuriAsks, okuriCashOf, okuriExpenseOf, okuriModeOf, type OkuriMode } from "@/lib/nox/shift/okuri-mode"; // ★裁定414（S-4）: 送りの 4 方式＝現金支払／諸経費の読み分け // ★便 X13-G W-24 ②: 内訳の ＋発行 // ★裁定311-②／④（便 Y-4）: 現金支払のプレフィル集計と内訳
 import { isCashPayMethod, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 日報の現金支払＝払い方が現金の行だけ（月 2 回の店だけ読む）
@@ -496,6 +496,7 @@ export default function ReportBoard({
   const bizToday = bizDateOf(new Date().toISOString(), cutoff);
   const [payoutSum, setPayoutSum] = useState<CastPayoutSum | null>(null);
   const [payoutErr, setPayoutErr] = useState(false);
+  const [payoutMoved, setPayoutMoved] = useState<string | null>(null); // ★締める直前の読み直しで数が変わった時の字
   const castPayWait = castPayOn && bizDate === bizToday && !payoutSum;
   const canReopen = isManagerUp || staffPerm.reopen; // 解除（report_can_reopen と同じ判定）
   // ★M-157（2026-11-11）: 差異の承認と再締め＝cash_diff_approve／daily_report_reclose は cast を拒否（0173 追補2）＝画面もサーバと同じ（店長以上・「締め」権限のスタッフ）。レジ ON のキャストには出さない
@@ -549,6 +550,7 @@ export default function ReportBoard({
   const [issueKind, setIssueKind] = useState<PayoutIssueKind | null>(null);
   const [payoutDetail, setPayoutDetail] = useState<keyof CashPayoutParts | null>(null);
   useEffect(() => {
+    setPayoutMoved(null);
     if (castPayOn) { setPayoutSum(null); setPayoutErr(false); setOkuriStoreSum(0); setPayoutParts(null); setPayoutRows(null); } // ★0366: 前の日・前の店の合計を残さない
     if (!storeId || !canClose) { setPayoutParts(null); setPayoutRows(null); return; }
     let alive = true;
@@ -683,10 +685,24 @@ export default function ReportBoard({
     const { count } = await supabase.from("checks").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("status", "open");
     return count ?? 0;
   }
+  /** ★12/25 11:00: 締めるキャストは、［締め内容を確認］を押した時と締めを送る直前に、合計を読み直す（開いた後に店長が記録した分）。同じ＝true。変わった＝新しい数を入れて知らせ、締めを送らない。読めない＝今の「読めません」 */
+  async function castPayFresh(): Promise<boolean> {
+    if (!castPayOn) return true;
+    setPayoutMoved(null);
+    const { data, error } = await supabase.rpc("cast_close_cash_totals", { p_store_id: storeId, p_biz_date: bizDate });
+    if (bizDateRef.current !== bizDate) return false; // 読む間に営業日を替えた
+    const s = castPayoutSumOf(data, error);
+    if (!s) { setPayoutSum(null); setPayoutErr(true); setOkuriStoreSum(0); return false; }
+    const moved = castPayoutMovedTextOf(payoutSum, s);
+    if (!moved) return true;
+    setExpense(castExpenseAfterOf(expense, payoutSum, s)); setPayoutSum(s); setPayoutErr(false); setOkuriStoreSum(s.okuri_expense); setPayoutMoved(moved);
+    return false;
+  }
   async function closeDay(opts?: { forced?: boolean; countedOk?: boolean; confirmed?: boolean }) {
     setMsg(null); setCloseErr(null);
     if (castPayWait) { setMsg(CAST_PAYOUT_UNREADABLE); return; } // ★0366: 合計を読めないまま締めない
     if (otherPayoutMemoMissing(otherPay, otherMemo)) { setMsg("「その他の現金支出」のメモを入れてください（何に払ったか）"); return; } // ★便 X13-G W-24 ①
+    if (!opts?.confirmed && !(await castPayFresh())) return;
     // ★2026-11-18 夜 2（相談役 ①）: 未会計か実査の未入力があれば、締めずに中央の窓で理由を出す（強行は窓の中の「未会計のまま締める」だけ）
     if (!opts?.forced || !opts?.countedOk) {
       const openN = opts?.forced ? 0 : await openCheckCountNow();
@@ -733,6 +749,7 @@ export default function ReportBoard({
   }
   async function closeDayNow(forced: boolean = force) {
     if (castPayWait) { setMsg(CAST_PAYOUT_UNREADABLE); return; } // ★0366
+    if (!(await castPayFresh())) { setForce(false); return; } // ★送る直前
     const { error } = await supabase.rpc("daily_report_close", {
       p_store_id: storeId, p_biz_date: bizDate,
       p_expense: expense, p_cash_payout: payout, p_cash_float: cashFloat,
@@ -1410,6 +1427,7 @@ export default function ReportBoard({
               <p data-close-reason="open" className="rp-warn">{closeBlockedLineOf(preview.open)}{isManagerUp ? "（店長・オーナーは、次の窓から未会計のまま締められます）" : ""}</p>
             )}
             {payoutErr && !locked && <p className="rp-warn" role="alert" data-payout-cast-err="1">{CAST_PAYOUT_UNREADABLE}</p>}{/* ★0366 */}
+            {payoutMoved && !locked && <p className="rp-warn" role="alert" data-payout-moved="1">{payoutMoved}</p>}
             {recloseTarget
               ? <button className="rp-btn main" data-reclose-submit="1" onClick={() => void recloseFromForm(recloseTarget.id)}>再締めの内容を確認</button>
               : <button className="rp-btn main" data-close-submit="1" onClick={() => void closeDay()} disabled={locked || castPayWait}>{locked ? "締め済み" : "締め内容を確認"}</button>}
