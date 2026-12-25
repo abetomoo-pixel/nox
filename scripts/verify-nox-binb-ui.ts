@@ -61,7 +61,7 @@ check("bb(2-7) 下の確定の帯：箱の幅いっぱいに地を敷く（両�
 // ★上の段の便の張り替え（相談役 12/23 夜）: 前は式の字を 1 本で見ていた。今はボタンの式と confirmIds の式を取り出し、3 つの形で動かす
 { const TODAY = "2026-12-23", per = { from: "2026-12-16", to: "2026-12-31" }, dr = (date: string) => ({ castId: "a", date, state: "draft", shiftId: "s" + date, mark: null });
   const btn = buttonTextOf(pb, { "data-plan-confirm": "1", "data-plan-confirm-scope": "all" }), memo = memoTextOf(pb, "confirmIds");
-  const at = (periodCells: unknown[]) => { const base = { ...v6, ...plan, periodCells, bizToday: TODAY }, confirmIds = evalSrc<string[]>(memo, base), s = { ...base, confirmIds, isCal: true, altViews: { month: "2026-12" }, period: per, busy: false }; return { n: confirmIds.length, label: evalSrc<string>(btn.label, s), off: evalSrc<boolean>(btn.disabled, s) }; };
+  const at = (periodCells: unknown[]) => { const base = { ...v6, ...plan, periodCells, bizToday: TODAY }, confirmIds = evalSrc<string[]>(memo, base), s = { ...base, confirmIds, isCal: true, altViews: { month: "2026-12" }, period: per, busy: false, waiting: false }; return { n: confirmIds.length, label: evalSrc<string>(btn.label, s), off: evalSrc<boolean>(btn.disabled, s) }; };
   const none = at([]), past = at([dr("2026-12-20"), dr("2026-12-22")]), ahead = at([dr("2026-12-22"), dr(TODAY), dr("2026-12-29")]);
   check("bb(2-8) 下書き 0 件＝「この期間に下書きはありません」（押せない）", PLAN_ALL_NONE === "この期間に下書きはありません" && none.n === 0 && none.label === PLAN_ALL_NONE && none.off === true, none);
   check("bb(2-8b) 過ぎた日の下書きだけ＝「今日から先の下書きはありません」（押せない）", past.n === 0 && past.label === "今日から先の下書きはありません" && past.off === true, past);
