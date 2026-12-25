@@ -27,7 +27,7 @@ expect("(1-2) 欄＝1 円以上の整数（0・空・小数は「金額を入れ
   extShimeiInputErrOf("") === EXT_SHIMEI_EMPTY_JA && extShimeiInputErrOf("0") === EXT_SHIMEI_EMPTY_JA && extShimeiInputErrOf("1") === null && extShimeiInputErrOf("999999") === null
   && extShimeiInputErrOf("1000000") !== null && EXT_SHIMEI_EMPTY_JA === "金額を入れてください");
 expect("(1-3) 例外の日本語（bad amount・billing locked・forbidden）と未設定の 1 行", ["bad amount", "billing locked", "forbidden"].every((m) => extShimeiErrJa(m) !== m) && EXT_SHIMEI_UNSET_JA === "金額が未設定です");
-expect("(1-4) 説明の文は「料金適用ルールの延長指名料」の案内をやめた・自動延長の店の 1 行", !EXT_SHIMEI_DESC.includes("料金適用ルール") && EXT_SHIMEI_DESC.includes("本指名 1 人につき") && EXT_SHIMEI_AUTO_NOTE === "自動で延長する店では、今は加算しません");
+expect("(1-4) 説明の文は「料金適用ルールの延長指名料」の案内をやめた・自動延長の店の 1 行", !EXT_SHIMEI_DESC.includes("料金適用ルール") && EXT_SHIMEI_DESC.includes("「指名料 × 延長パターンの割合」を加算") && !EXT_SHIMEI_DESC.includes("本指名 1 人につき") && EXT_SHIMEI_AUTO_NOTE === "自動で延長する店では、今は加算しません");
 
 // (2) 配線
 const board = fs.readFileSync("app/(manage)/master/pricing/pricing-board.tsx", "utf8");

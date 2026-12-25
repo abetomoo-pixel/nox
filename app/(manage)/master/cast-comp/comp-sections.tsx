@@ -269,7 +269,9 @@ export function useCompData(storeId: string, onError?: (m: string) => void) {
 /** ★2026-11-16（Agoora 17:50）: 件数の段にこれ以上の値＝売上の額のまま残っている疑い */
 export const SLIDE_COUNT_SUSPECT_AT = 1000;
 export const SLIDE_COUNT_SUSPECT_NOTE = "段の値が件数としては大きすぎます。判定基準を売上から件数に変えたときは、段の値を件数で入れ直してください。";
-export function SlideInput({ label, slide, setSlide, basis = "yen", desc, monthly = false, period, base }: {
+export function SlideInput({ label, slide, setSlide, basis = "yen", desc, monthly = false, period, base, readOnly = false }: {
+  /** ★効かない設定の便（相談役 12/25 17:05）: 見るだけ（店長）＝打てない・段の追加と削除を出さない */
+  readOnly?: boolean;
   label: string; slide: Slide[]; setSlide: (s: Slide[]) => void; basis?: "yen" | "pt" | "count"; desc?: string; // ★裁定343: "count"＝件数基準（本指名／同伴の件数・単位は件）
   /** ★N3b（裁定288-7）: 店の slide_apply='next' なら閾値は「月間」（前月合計）・それ以外は「1 日」（period 未指定のとき） */
   monthly?: boolean;
@@ -296,17 +298,17 @@ export function SlideInput({ label, slide, setSlide, basis = "yen", desc, monthl
           <div key={i} className="nox-sliderow">
             <span className="n num">{i + 1}段</span>
             {basis === "yen"
-              ? <MoneyInput value={r.at} onChange={(v) => set(i, "at", Number(v || 0))} style={input} width={118} ariaLabel={`${i + 1}段の判定基準（売上）`} />
-              : <UnitInput value={r.at} type="number" min={0} onChange={(v) => set(i, "at", Number(v))} unit={basis === "count" ? "件" : "pt"} width={118} ariaLabel={`${i + 1}段の判定基準（${basis === "count" ? "件数" : "pt"}）`} />}{/* ★便 M5b M-50／M-53: 件・pt は入力欄の右の箱（売上は MoneyInput の ¥ の箱） */}
+              ? <MoneyInput value={r.at} onChange={(v) => set(i, "at", Number(v || 0))} style={input} width={118} disabled={readOnly} ariaLabel={`${i + 1}段の判定基準（売上）`} />
+              : <UnitInput value={r.at} type="number" min={0} onChange={(v) => set(i, "at", Number(v))} unit={basis === "count" ? "件" : "pt"} width={118} disabled={readOnly} ariaLabel={`${i + 1}段の判定基準（${basis === "count" ? "件数" : "pt"}）`} />}{/* ★便 M5b M-50／M-53: 件・pt は入力欄の右の箱（売上は MoneyInput の ¥ の箱） */}
             <span className="u">{basis === "yen" ? atLabel : atLabel.replace(/^(pt|件) /, "")}</span>
             <span className="u">→ 時給</span>
-            <MoneyInput value={r.wage} onChange={(v) => set(i, "wage", Number(v || 0))} style={input} width={118} ariaLabel={`${i + 1}段の時給`} />
-            {rows.length > 1 && <button type="button" style={btnLight} aria-label={`${i + 1}段を削除`} data-slide-del={i} onClick={() => setSlide(slideRemoveRow(rows, i))}>−</button>}
+            <MoneyInput value={r.wage} onChange={(v) => set(i, "wage", Number(v || 0))} style={input} width={118} disabled={readOnly} ariaLabel={`${i + 1}段の時給`} />
+            {!readOnly && rows.length > 1 && <button type="button" style={btnLight} aria-label={`${i + 1}段を削除`} data-slide-del={i} onClick={() => setSlide(slideRemoveRow(rows, i))}>−</button>}
           </div>
         ))}
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
-        {rows.length < SLIDE_ROWS_MAX && <button type="button" style={btnLight} data-slide-add="1" onClick={() => setSlide(slideAddRow(rows))}>＋ 段を追加（{rows.length}/{SLIDE_ROWS_MAX}）</button>}
+        {!readOnly && rows.length < SLIDE_ROWS_MAX && <button type="button" style={btnLight} data-slide-add="1" onClick={() => setSlide(slideAddRow(rows))}>＋ 段を追加（{rows.length}/{SLIDE_ROWS_MAX}）</button>}
       </div>
       {err && <Message kind="error" style={{ marginTop: 6 }}>{err}</Message>}
       {warn && <Message kind="warn" style={{ marginTop: 6 }}>{warn}</Message>}

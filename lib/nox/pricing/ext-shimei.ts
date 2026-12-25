@@ -22,7 +22,7 @@ export function extShimeiInputErrOf(digits: string): string | null {
 export const EXT_SHIMEI_EMPTY_JA = "金額を入れてください";
 export const EXT_SHIMEI_UNSET_JA = "金額が未設定です";
 export const EXT_SHIMEI_LABEL = "延長指名";
-export const EXT_SHIMEI_DESC = "ONにすると、延長のたびに本指名 1 人につき下の金額を加算します（自動で延長する店は延長の時間ごと）。OFF の店は延長時に指名料を加算しません";
+export const EXT_SHIMEI_DESC = "ON にすると、延長のたびに「指名料 × 延長パターンの割合」を加算します。下の金額は、前の計算の伝票にだけ使います。OFF の店は延長時に指名料を加算しません";
 export const EXT_SHIMEI_AUTO_NOTE = "自動で延長する店では、今は加算しません";
 /** ★EXT2 版 2（night_1210・V2・7 節の推奨イ＝注を出す・案＝決め待ち EXT2-D3）: 料金の割合の欄と待遇プランの延長時のバック額の欄の下の 1 行（日付を入れない＝段の前も後も正しい） */
 export const EXT_NOM_EFFECT_NOTE = "延長指名を ON にした店だけで効きます（延長 1 回ごと）";

@@ -74,9 +74,10 @@ export function TierTableEditor({ rows, onSave, onRemove, busy = false }: {
     <section className="nox-cardtop" style={t.card} data-shift-tier-table="1">
       <h2 style={{ ...secTitle, margin: 0 }}>出勤の時刻の段</h2>
       <p style={{ ...t.sub, fontSize: 12, margin: "4px 0 10px" }}>
-        前の期（給与の期間）の売上で、期が替わる営業日に段を自動で付け替えます。段で変わるのはシフトを作るときの初めの出勤の時刻だけです（指名料のランクや時給は変わりません）。
+        前の期（給与の期間）の売上で、期が替わる営業日に段を自動で付け替えます。指名料のランクや時給は変わりません。
         前の期に売上が無い人は、いちばん下の段になります。段は {TIER_MAX} つまでです。
       </p>
+      <p style={{ fontSize: 14, color: "var(--ink)", lineHeight: 1.7, margin: "0 0 10px" }} data-no-effect-note="shift-tier"><b>「作成済みのシフトをそろえる」で使います。</b>新しいシフトの初めの時刻には入りません</p>{/* ★効かない設定の便（相談役 12/25 17:05） */}
       {issues.length > 0 && <Message kind="warn" style={{ margin: "0 0 8px" }}>{issues.join("・")}</Message>}
       <div style={{ display: "grid", gap: 8 }}>
             {act.slice().reverse().map((r) => rowEl(r.id, drafts[r.id] ?? draftOf(r), r.id === baseId, (d) => setDrafts((p) => ({ ...p, [r.id]: d })), r.id !== baseId))}

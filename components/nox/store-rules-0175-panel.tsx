@@ -33,6 +33,7 @@ export default function StoreRules0175Panel({ settings, payDay = null, onPatch, 
         <div style={{ minWidth: 0, flex: "1 1 260px" }}>
           <div className="nox-onoff-head" style={{ fontSize: 13, fontWeight: 800 }}>支払サイクル</div>
           <p className="nox-onoff-body" style={{ fontSize: 11.5, color: "var(--sub)", margin: "2px 0 0", lineHeight: 1.6 }}>{payCycleTextOf(cyc)}（週払いの店は締め曜日と支払までの日数をここで）</p>
+          <span style={{ display: "block", fontSize: 14, color: "var(--ink)", lineHeight: 1.7, marginTop: 4 }} data-no-effect-note="pay-cycle"><b>覚え書きです。</b>給与の期間と支払日は変わりません</span>{/* ★効かない設定の便（相談役 12/25 17:05） */}
         </div>
         <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <select value={cyc.weekCloseDow ?? ""} disabled={readOnly || busy} aria-label="週の締め曜日" style={{ ...t.input, width: "auto" }}

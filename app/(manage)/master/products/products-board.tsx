@@ -797,12 +797,13 @@ export default function ProductsBoard({ storeId, isManagerUp, initial, settings 
                       <input type="checkbox" checked={pByKind} style={{ width: 18, height: 18 }} onChange={(e) => setPByKind(e.target.checked)} />
                       場内指名／フリーのときは別の率にする
                     </label>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--ink)", lineHeight: 1.7, marginTop: 4 }} data-no-effect-note="back-by-kind"><b>今はバックの計算に使っていません。</b>どの指名でも上の率です</span>{/* ★効かない設定の便（相談役 12/25 17:05） */}
                     {pByKind && (
                       <div className="nox-field2" style={{ marginTop: 6 }}>
-                        <div className="nox-field"><span className="lab">場内指名のとき（%・空欄＝店の割合）</span>
-                          <UnitBox post="%" width="100%"><input type="number" inputMode="numeric" min={0} max={100} value={pBj} placeholder="店の割合" onChange={(e) => setPBj(e.target.value)} style={inputLg} aria-label="場内指名のバック率" data-back-pct="jonai" /></UnitBox></div>{/* ★M-190 */}
-                        <div className="nox-field"><span className="lab">フリーのとき（%・空欄＝店の割合）</span>
-                          <UnitBox post="%" width="100%"><input type="number" inputMode="numeric" min={0} max={100} value={pBf} placeholder="店の割合" onChange={(e) => setPBf(e.target.value)} style={inputLg} aria-label="フリーのバック率" data-back-pct="free" /></UnitBox></div>{/* ★M-190 */}
+                        <div className="nox-field"><span className="lab">場内指名のとき（%・空欄でもかまいません）</span>
+                          <UnitBox post="%" width="100%"><input type="number" inputMode="numeric" min={0} max={100} value={pBj} onChange={(e) => setPBj(e.target.value)} style={inputLg} aria-label="場内指名のバック率" data-back-pct="jonai" /></UnitBox></div>{/* ★M-190 */}
+                        <div className="nox-field"><span className="lab">フリーのとき（%・空欄でもかまいません）</span>
+                          <UnitBox post="%" width="100%"><input type="number" inputMode="numeric" min={0} max={100} value={pBf} onChange={(e) => setPBf(e.target.value)} style={inputLg} aria-label="フリーのバック率" data-back-pct="free" /></UnitBox></div>{/* ★M-190 */}
                       </div>
                     )}
                   </div>

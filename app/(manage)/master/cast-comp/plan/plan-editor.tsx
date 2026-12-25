@@ -39,6 +39,8 @@ import {
   type Plan, type Slide, type BackModeRow, type CompRow, type BackDef, type ProductBackMode,
 } from "../comp-sections";
 import { LegalPayCutNotice } from "@/components/nox/legal-notice"; // ★W（相談役 12/18 16:07）: 注意書きの 1 行（いつも出す）
+import Modal from "@/components/ui/modal"; // ★効かない設定の便: 最低月額保証の確かめの窓
+import { GUARANTEE_USE_TEXT, guaranteeAmountJa, guaranteeOffOf, guaranteeOnOf, type GuaranteeSave } from "@/lib/nox/comp/guarantee-use"; // ★効かない設定の便
 import AtMark from "@/components/nox/at-mark"; // ★設定の入口の便: 場所の印（見えない目印）
 
 type Draft = {
@@ -228,7 +230,7 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
    *  省略時は全節表示（従来互換）。 */
   show?: { base: boolean; backs: boolean; slides: boolean; achieve: boolean };
   /** ★裁定106 B1: 右パネル「保存状態」用＝節ごとの未保存件数（0/1）を親へ通知。 */
-  onDirtyCounts?: (c: { base: number; backs: number; slides: number }) => void;
+  onDirtyCounts?: (c: { base: number; backs: number; slides: number; norms: number }) => void;
   /** ★裁定269: stores.settings_json（sys_*）。OFF の節は描画しない（display 切替の vis とは別＝DOM に置かない） */
   settings?: StoreSettings;
 }) {
@@ -276,12 +278,43 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
       base: dirty(["name", "base", "active"]) ? 1 : 0,
       backs: dirty(["honBack", "jonaiBack", "dohanBack", "honMode", "honRate", "jonaiMode", "jonaiRate", ...PB_KEYS]) ? 1 : 0,
       slides: dirty(["salesSlide", "pointSlide", "slidePeriod", "slideApply", "slideBasis", "slideRankIds"]) ? 1 : 0, // ★268（12/8 の下書き）: 右の「保存状態」も節の札と同じ鍵（旧＝売上・pt の段だけ＝対象ランク・判定期間・判定のタイミングを変えても「保存済み」のまま）
+      norms: dirty(NORM_KEYS) ? 1 : 0, // ★効かない設定の便（相談役 12/25 17:05）: ノルマの 4 つはプランの保存で入る＝未保存を数える
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, snap]);
   // ★裁定106 B2: 最低月額保証は「使う」で開く（既定 OFF＝有効な guarantee_min が無ければ畳む）
   const [useGuarantee, setUseGuarantee] = useState(false);
   useEffect(() => { setUseGuarantee(comps.some((c) => c.kind === "guarantee_min" && c.is_active)); }, [comps]);
+  // ★効かない設定の便（相談役 12/25 17:05・案い）: 「使う」の付け外しは窓で確かめてから保存する＝印と本当の動きをいつも同じにする。行が無い時は今のまま欄の開け閉めだけ
+  const [gAsk, setGAsk] = useState<{ on: boolean; rows: GuaranteeSave[] } | null>(null);
+  const [gBusy, setGBusy] = useState(false);
+  const toggleGuarantee = (on: boolean) => {
+    const rows = on ? guaranteeOnOf(comps) : guaranteeOffOf(comps);
+    if (rows.length === 0) { setUseGuarantee(on); return; }
+    setGAsk({ on, rows });
+  };
+  async function saveGuaranteeUse() {
+    if (!gAsk || !draft.id || gBusy) return;
+    const tx = gAsk.on ? GUARANTEE_USE_TEXT.on : GUARANTEE_USE_TEXT.off, section = "基本給・保証", planId = draft.id;
+    setGBusy(true);
+    let ng: string | null = null;
+    try {
+      for (const r of gAsk.rows) { // 額と単位は今の行のまま（単位を落とすと日給の保証が月の額に変わる）
+        const { error } = await supabase.rpc("set_comp_component", {
+          p_id: r.id, p_plan_id: planId, p_kind: "guarantee_min", p_mode: "amount",
+          p_amount: r.amount, p_rate: null, p_params: { period: "month", ...(r.unit ? { unit: r.unit } : {}) }, p_priority: 100, p_is_active: r.active,
+        });
+        if (error) { ng = compErrJa(error.message); break; }
+      }
+      const { data } = await supabase.from("comp_plan_components")
+        .select("id, kind, mode, amount, rate, params, priority, is_active")
+        .eq("plan_id", planId).order("priority");
+      if (data) setComps(data as CompRow[]); // 印は読み直した行から決まる（1 つでも止められなければ付いたまま）
+    } catch { ng = ng ?? "つながってから、もう一度お試しください"; }
+    finally { setGBusy(false); setGAsk(null); }
+    setSecErr((e) => ({ ...e, [section]: ng === null ? "" : `${tx.ng}（${ng}）` }));
+    if (ng === null) setMsg(tx.done);
+  }
   // ★裁定343（0170・便 W5-2b）: 対象ランクの候補＝自店の有効な cast_ranks（RLS 越し・名前順）。無ければ「全員」
   const [ranks, setRanks] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
@@ -473,9 +506,21 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
           {advLoanEl}{/* ★139（12/8 の下書き）: 「基本・保証」の節が描かれている店はここ（節が描かれない店は、描かれている最初の節に出す＝下の各種バック・スライド） */}
         </div>
         <label style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-          <input type="checkbox" checked={useGuarantee} onChange={(e) => setUseGuarantee(e.target.checked)} disabled={!isOwner} />
+          <input type="checkbox" checked={useGuarantee} onChange={(e) => toggleGuarantee(e.target.checked)} disabled={!isOwner} />
           最低月額保証を使う<span style={{ color: "var(--sub)" }}>（月の総支給が保証額に届かない場合に差額を補います）</span>
         </label>
+        {gAsk && (() => { const tx = gAsk.on ? GUARANTEE_USE_TEXT.on : GUARANTEE_USE_TEXT.off; const close = () => { if (!gBusy) setGAsk(null); }; return (
+          <Modal onClose={close} maxWidth={480} variant="dialog">
+            <div role="dialog" aria-modal="true" aria-label={tx.title} data-guarantee-ask={gAsk.on ? "on" : "off"}>
+              <h2 style={{ fontSize: 18, fontWeight: 800, color: "var(--champ)", margin: "0 0 10px" }}>{tx.title}</h2>
+              {gAsk.rows.map((r) => <p key={r.id} style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", margin: "0 0 6px" }}>{tx.head}{guaranteeAmountJa(r)}</p>)}
+              <p style={{ fontSize: 14, color: "var(--ink)", lineHeight: 1.7, margin: "0 0 16px" }}>{tx.body}</p>
+              <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+                <button type="button" style={t.btnCancel44} disabled={gBusy} onClick={close}>やめる</button>
+                <button type="button" style={{ ...t.btnGold, minHeight: 44, padding: "0 18px", fontSize: 16 }} disabled={gBusy} onClick={() => void saveGuaranteeUse()} data-guarantee-go="1">{tx.go}</button>
+              </div>
+            </div>
+          </Modal>); })()}
         {useGuarantee && (
           <CompRows kind="guarantee_min" section="基本給・保証" comps={comps} isOwner={isOwner} onSave={saveComp} />
         )}
@@ -726,9 +771,9 @@ export default function PlanEditor({ storeId, isOwner, isManagerUp, plans, backs
                 {f.kind === "sales" ? (/* ★便 GV-C C-5（GV-43）: 売上スライドの節＝sys_sales_slide 単独 */
                 <SlideInput label={draft.slideBasis === "sales" ? "売上スライド" : `${SLIDE_BASIS_LABEL[draft.slideBasis]}スライド` /* ★便 P174 T-1（裁定390）: 段数は可変＝見出しから「3段」を外す */}
                   desc={draft.slideBasis === "sales" ? slideDescOf(draft.slidePeriod, "yen", effApply === "next") : slideDescOf(draft.slidePeriod, "count", effApply === "next", SLIDE_BASIS_LABEL[draft.slideBasis])}
-                  basis={draft.slideBasis === "sales" ? "yen" : "count"} period={draft.slidePeriod} base={draft.base} /* ★267 */ slide={draft.salesSlide} setSlide={(s) => d({ salesSlide: s })} />
+                  basis={draft.slideBasis === "sales" ? "yen" : "count"} period={draft.slidePeriod} base={draft.base} /* ★267 */ slide={draft.salesSlide} setSlide={(s) => d({ salesSlide: s })} readOnly={!isOwner} />
                 ) : (/* ★便 GV-C C-5（GV-43）: pt スライドの節＝sys_point_slide かつ sys_points */
-                <SlideInput label="ポイントスライド" desc={slideDescOf(draft.slidePeriod, "pt", effApply === "next")} basis="pt" period={draft.slidePeriod} base={draft.base} /* ★267 */ slide={draft.pointSlide} setSlide={(s) => d({ pointSlide: s })} />
+                <SlideInput label="ポイントスライド" desc={slideDescOf(draft.slidePeriod, "pt", effApply === "next")} basis="pt" period={draft.slidePeriod} base={draft.base} /* ★267 */ slide={draft.pointSlide} setSlide={(s) => d({ pointSlide: s })} readOnly={!isOwner} />
                 )}
               </div>
             ));

@@ -60,7 +60,7 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
   const [selId, setSelId] = useState<string | null>(null);
   const [selComps, setSelComps] = useState<{ kind: string; is_active: boolean; amount: number | null }[]>([]);
   // ★裁定106 B1: 右パネル「保存状態」＝PlanEditor からの節別未保存件数
-  const [dirtyCounts, setDirtyCounts] = useState({ base: 0, backs: 0, slides: 0 });
+  const [dirtyCounts, setDirtyCounts] = useState({ base: 0, backs: 0, slides: 0, norms: 0 });
   const sel = data.plans.find((p) => p.id === selId) ?? null;
   const headOf = (planId: string) => data.castPlans.filter((cp) => cp.plan_id === planId).length;
   // ★U-2 是正1: 初回ロード時のみ自動選択（「＋報酬プランを追加」で外した選択を上書きしない）。
@@ -258,21 +258,21 @@ export default function PlanBoard({ storeId, isManagerUp, isOwner, sim, settings
         <section className="nox-cardtop" style={{ ...card, marginBottom: 0 }}>
           <h2 style={{ ...secTitle, margin: "0 0 6px" }}>保存状態</h2>
           {/* ★N2（規約 §11・v3.1 逐語＝6タブ分）: 保存済み=Green／未保存=Red／保存対象外=Neutral。
-              ノルマ・ボーナス／キャスト割当は行単位で即保存＝未保存は発生しない（保存済み扱い）。 */}
-          {([["基本・保証", dirtyCounts.base], ["歩合・バック", dirtyCounts.backs], ["スライド・ポイント", dirtyCounts.slides]] as const).map(([label, n]) => (
+              キャスト割当は行単位で即保存＝未保存は発生しない（保存済み扱い）。★効かない設定の便: ノルマの 4 つはプランの保存で入る＝未保存を数える（ボーナスは行単位で即保存）。 */}
+          {([["基本・保証", dirtyCounts.base], ["歩合・バック", dirtyCounts.backs], ["スライド・ポイント", dirtyCounts.slides], ["ノルマ・ボーナス", dirtyCounts.norms]] as const).map(([label, n]) => (
             <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14, padding: "2px 0" }}>
               <span style={{ color: "var(--sub)" }}>{label}</span>
               <span style={{ fontWeight: 800, color: n > 0 ? "var(--danger-ink)" : "var(--ok)" }}>{n > 0 ? `未保存 ${n}件` : "保存済み"}</span>
             </div>
           ))}
-          {([["ノルマ・ボーナス", "保存済み", "var(--ok)"], ["シミュレーション", "保存対象外", "var(--sub)"], ["キャスト割当", "保存済み", "var(--ok)"]] as const).map(([label, v, c]) => (
+          {([["シミュレーション", "保存対象外", "var(--sub)"], ["キャスト割当", "保存済み", "var(--ok)"]] as const).map(([label, v, c]) => (
             <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14, padding: "2px 0" }}>
               <span style={{ color: "var(--sub)" }}>{label}</span>
               <span style={{ fontWeight: 800, color: c }}>{v}</span>
             </div>
           ))}
           <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "6px 0 0" }}>
-            ※ノルマ・ボーナス・自由バック・割当は行単位で即保存（未保存は発生しません）。
+            ※ボーナス・自由バック・割当は行単位で即保存（未保存は発生しません）。
           </p>
         </section>
       </aside>
