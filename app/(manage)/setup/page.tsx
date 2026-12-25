@@ -25,7 +25,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const { data: stores } = await supabase
     .from("stores")
-    .select("id, name, settings_json, round_unit, round_mode, time_mode, time_per, business_tax_status, price_display, invoice_status, invoice_reg_no, tax_rounding, card_surcharge_rate, pay_day")
+    .select("id, name, settings_json, round_unit, round_mode, time_mode, time_per, business_tax_status, price_display, invoice_status, invoice_reg_no, tax_rounding, card_surcharge_rate, pay_day, punch_restrict_mode")
     .order("name");
   const rows = (stores ?? []) as Array<{ id: string; name: string; settings_json: Record<string, unknown> | null; round_unit: number; round_mode: string; time_mode: string; time_per: string; business_tax_status?: string | null; price_display?: string | null; invoice_status?: string | null; invoice_reg_no?: string | null; tax_rounding?: string | null; card_surcharge_rate?: number | null }>;
   // ★SETUPPW 版 2（案 A）: ?store が無い時は今見ている店（cookie・無ければ済んだ店の先頭→店名の順）が前ならその店。★付記 (2): ?store の店が済んでいても ?step=10（完了の画面）なら通す
@@ -75,6 +75,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       initialType={initialType}
       lockedType={lockedType}
       copy={copy}
+      storeRestrictMode={((target as { punch_restrict_mode?: string | null }).punch_restrict_mode) ?? null} /* ★0367: 「本人のスマホだけ」を選べる店か */
       multiStore={rows.length > 1}
       switchStores={storeSwitchShownOf({ flag: mig0203On(), role, storeCount: rows.length }) ? rows.map((r) => ({ id: r.id, name: r.name, setupDone: r.settings_json?.setup_done === true })) : null} /* ★2026-11-26（食い違い 283）: 初期設定の画面からほかの店へ戻る（上部バーと同じ切り替え・2 店以上のオーナーだけ） */
       storePayDay={((t: { pay_day?: unknown }) => (typeof t.pay_day === "number" ? t.pay_day : null))(target as { pay_day?: unknown })} /* ★N0（裁定507）: 2 店目の初期設定の支払日はこの店の値から */

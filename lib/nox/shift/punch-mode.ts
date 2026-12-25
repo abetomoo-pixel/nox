@@ -3,7 +3,8 @@
 //   2 'store' の店＝実働は確定シフトの時間（当欠／休みは 0・時刻の上書きがあれば punches＝従来の式）・キオスクの punch タイル／mine の打刻ボタン／スマホの打刻を出さない。
 //   3 スマホのレジの柵＝確定シフトの開始 −before 〜 終了 ＋after（settings_json の 2 キー・既定 30／60）か「今日だけ許可」（register_day_grants）。
 //   MIG_0197_APPLIED が false の間はどれも従来どおり（punchModeOf は常に 'punch' を返す）。
-import { mig0197On } from "@/lib/nox/rules-0175/flag";
+import { mig0197On, mig0367On } from "@/lib/nox/rules-0175/flag"; // ★0367: スマホだけ
+import { isSelfOnlyValue, offDutyPhoneText } from "@/lib/nox/punch/self-only"; // ★0367
 import { hm2min } from "@/lib/nox/shift-time";
 import { hmLabelOf } from "@/lib/nox/time/hhmm";
 import { castPunchMethodsOf, castPunchOffOf, type PunchMethods } from "@/lib/nox/store/ops-profile"; // ★束 T（99）: 4 択の写し
@@ -56,7 +57,7 @@ export const OFF_DUTY_TEXT_STORE = "確定シフトの時間内（前後の窓�
 /** ★束 N1（12/3）: レジを開く話でない所（ドリンクの申告の承認・取消・代行）の 'off duty' の字＝「出勤してから操作できます」の向き。打刻しない店は窓の案内（OFF_DUTY_TEXT_STORE と同じ型・「操作できます」） */
 export const OFF_DUTY_ACTION_TEXT = "出勤してから操作できます（店の端末で出勤の打刻をしてください）";
 export const OFF_DUTY_ACTION_TEXT_STORE = "確定シフトの時間内（前後の窓）か、店長の「今日だけ許可」で操作できます";
-export const offDutyActionTextOf = (storeDecides: boolean): string => (storeDecides ? OFF_DUTY_ACTION_TEXT_STORE : OFF_DUTY_ACTION_TEXT);
+export const offDutyActionTextOf = (storeDecides: boolean): string => (storeDecides ? OFF_DUTY_ACTION_TEXT_STORE : offDutyPhoneText("操作できます") /* ★0367: スマホだけの店 */ ?? OFF_DUTY_ACTION_TEXT);
 /** 営業時計の今（分・0〜47 時）＝JST の時刻が cutoff より前なら +24h */
 export function bizNowMinOf(nowMs: number, cutoffHm: string): number {
   const d = new Date(nowMs + 9 * 3600_000); const h = d.getUTCHours(), m = d.getUTCMinutes();
@@ -90,23 +91,32 @@ export function storeModeFinalOf(attStatus: string | null | undefined, hasShift:
 // ★束 T（食い違い 99・案 A）: 店舗設定 › シフトと打刻の「打刻」と「キャストの打刻」の 2 つの問いを 1 つの問い（4 択）にまとめる。
 //   保存する値（settings_json.punch_mode と stores.punch_methods）と RPC（set_store_profile）は今のまま＝写し方だけ。初期設定の 3 択（PUNCH_CHOICE_OPTIONS）は変えない。
 //   4 つ目「キャストだけ打刻しない」＝今の「キャストの打刻：使わない」（punch_mode 'punch'＋本人のスマホと端末のキャストの打刻を OFF・代行 ON）。記録の無い日は 0 時間（確定シフトの時間にはならない）。
-export type PunchChoice4 = PunchChoice | "cast_off";
+export type PunchChoice4 = PunchChoice | "cast_off" | "self_only"; // ★0367: self_only＝本人のスマホだけ（旗の後だけ出る）
 export const PUNCH_CHOICE4_OPTIONS: ReadonlyArray<readonly [PunchChoice4, string]> = [["device", "店の端末だけ"], ["any", "本人のスマホからも"], ["store", "打刻しない（確定シフトの時間）"], ["cast_off", "キャストだけ打刻しない（店が時刻を記録）"]];
+/** ★0367（紙の 1）: 「本人のスマホだけ」。旗の前は 4 つ（初期設定は 3 つ）のまま */
+export const PUNCH_SELF_ONLY_OPTION = ["self_only", "本人のスマホだけ"] as const;
+const withSelfOnly = <T extends string>(xs: ReadonlyArray<readonly [T, string]>): ReadonlyArray<readonly [T | "self_only", string]> => (mig0367On() ? [...xs.slice(0, 2), PUNCH_SELF_ONLY_OPTION, ...xs.slice(2)] : xs);
+export const punchChoice4OptionsOf = () => withSelfOnly(PUNCH_CHOICE4_OPTIONS);
+export const punchSetupOptionsOf = () => withSelfOnly(PUNCH_CHOICE_OPTIONS);
 export const PUNCH_CHOICE4_NOTE: Record<PunchChoice4, string> = {
   device: PUNCH_CHOICE_NOTE.device,
   any: PUNCH_CHOICE_NOTE.any,
+  self_only: "キャストもスタッフも店長も、自分のスマホで打刻します。店の端末からは打刻できません。",
   store: "キャストもスタッフも打刻しません。実働は確定シフトの時間になります（店が勤怠で時刻を記録した日はその時刻）。遅刻・当欠・時刻の違いは店が勤怠で直します。スマホのレジは確定シフトの時間内（前後の窓）か「今日だけ許可」で開けます。",
   cast_off: "キャストは打刻しません。キャストの出勤・退勤は店が今日タブで時刻を記録し、その時刻が実働になります。記録の無い日は 0 時間です（確定シフトの時間にはなりません）。スタッフ・店長は今までどおり店の端末で打刻します。",
 };
 /** 4 択の今の値 ← punch_mode＋punch_methods（打刻しないが先・次にキャストの打刻を使わない店） */
 export function punchChoice4Of(punchMode: PunchMode, pm: PunchMethods): PunchChoice4 {
   if (punchMode === "store") return "store";
+  if (mig0367On() && isSelfOnlyValue(punchMode, pm)) return "self_only"; // ★0367
   if (castPunchOffOf(pm)) return "cast_off";
   return pm.self ? "any" : "device";
 }
 /** 4 択 → 保存する形（'store'＝punch_methods は触らない・ほかは punch_mode 'punch'） */
 export function punchChoice4FormOf(choice: PunchChoice4, pm: PunchMethods): { punch_mode: PunchMode; punch_methods: PunchMethods } {
   if (choice === "store") return { punch_mode: "store", punch_methods: pm };
+  if (choice === "self_only") return { punch_mode: "punch", punch_methods: { ...pm, self: true, kiosk: false } }; // ★0367: 代行は今のまま
+  if (mig0367On() && isSelfOnlyValue("punch", pm)) pm = { ...pm, kiosk: true }; // ★0367: 本人のスマホだけ から戻す時は端末を ON に戻す（戻さないと打刻する所の無い人ができる）
   if (choice === "cast_off") return { punch_mode: "punch", punch_methods: castPunchMethodsOf(false, pm) };
   if (choice === "device") return { punch_mode: "punch", punch_methods: castPunchMethodsOf(true, pm, undefined, false) };   // 端末を ON（キャストの打刻も）・本人のスマホ OFF・代行は今のまま
   return { punch_mode: "punch", punch_methods: castPunchOffOf(pm) ? castPunchMethodsOf(true, pm, undefined, true) : { ...pm, self: true } };

@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"; // ★0224: Fragment＝延長パターンの一覧の見出し
+import { offDutyPhoneText } from "@/lib/nox/punch/self-only"; // ★0367
 import { OFF_DUTY_TEXT_STORE, offDutyActionTextOf, storeDecidesPunchOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-11-6: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
@@ -172,7 +173,7 @@ const C3_ERR_JA: [string, string][] = [
   ["off duty", "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）"], // ★0190（裁定436 ①a）: 打刻ゲート＝25 本の check_*／approval_* が返す（tb.flush の生文も含め全経路が c3ErrJa を通る）
 ];
 let OFF_DUTY_STORE = false; // ★便 E（0197 用＝裁定455 の 5）: 打刻しない店（settings_json.punch_mode='store'）＝'off duty' の文言を窓の案内に（店設定の読取で更新・この画面だけ）
-const offDutyJa = (): string => (OFF_DUTY_STORE ? OFF_DUTY_TEXT_STORE : "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）");
+const offDutyJa = (): string => (OFF_DUTY_STORE ? OFF_DUTY_TEXT_STORE : offDutyPhoneText("レジを開けます") /* ★0367: スマホだけの店 */ ?? "出勤してからレジを開けます（店の端末で出勤の打刻をしてください）");
 /** ★束 E-2 版 2 の c（食い違い 159 の残り）: レジの書込の断りの字の部品 1 つ＝'off duty' は打刻しない店で窓の案内（offDutyJa）・ほかは共通の写像 */
 const registerErrJa = (m: string): string => (m.includes("off duty") ? offDutyJa() : rpcErrJaCommon(m));
 const c3ErrJa = (m: string) => (m.includes("off duty") ? offDutyJa() : (C3_ERR_JA.find(([k]) => m.includes(k))?.[1] ?? errJa(m))); // ★167（12/8）: 写しに無い語は共通の辞書（errJa＝和文はそのまま・知らない語は「処理できませんでした（語）」）

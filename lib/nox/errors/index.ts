@@ -5,6 +5,7 @@
 //   既存の lib/nox/ui/rpc-err.ts（rpcErrJa）はこの辞書に委ねる＝写像の置き場は 1 か所。画面ごとの *ErrJa は専用の文言を先に当て、残りをここへ渡す。
 
 /** コード → 日本語（先に一致したものが勝つ・正規表現は ^…$ で完全一致） */
+import { offDutyPhoneText } from "@/lib/nox/punch/self-only"; // ★0367
 export const ERR_DICT: ReadonlyArray<readonly [RegExp, string]> = [
   // 共通（権限・契約・存在）
   [/^forbidden$/, "権限がありません"],
@@ -55,6 +56,11 @@ export const ERR_DICT: ReadonlyArray<readonly [RegExp, string]> = [
   [/^empty check$/, "明細がありません"],
   [/^balance remaining$/, "残額があります（入金を済ませてください）"],
   // 打刻・勤怠・給与
+  // ★0367（打刻をスマホだけに）
+  [/^punch self only$/, "この店は、自分のスマホで打刻します"],
+  [/^manager punch off$/, "店長の打刻は使っていません"],
+  [/^punch method first$/, "先に判定方法を選んでください"],
+  [/^on kiosk$/, "店の端末からは打刻できません。自分のスマホで打刻してください"],
   [/^already in$/, "すでに出勤打刻があります"],
   [/^already out$/, "本日は退勤済みです"],
   [/^no open punch$|^not in$/, "出勤打刻がありません（先に出勤を打刻してください）"],
@@ -78,6 +84,7 @@ export function errJa(msg: string | null | undefined): string {
   if (!msg) return "処理できませんでした";
   const m = msg.trim();
   if (JA.test(m)) return m;
+  if (/^off duty$/.test(m)) { const p = offDutyPhoneText("レジを開けます"); if (p) return p; } // ★0367: スマホだけの店
   for (const [re, ja] of ERR_DICT) if (re.test(m)) return ja;
   return errUnknownOf(m);
 }

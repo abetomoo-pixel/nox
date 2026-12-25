@@ -15,6 +15,8 @@ import SegSelect from "@/components/ui/seg-select";
 import { PUNCH_MODE_LABEL, SHIFT_GATE_LABEL, punchHardMissingOf, punchRulesFormErrOf, punchRulesPatchOf, type PunchRulesForm } from "@/lib/nox/punch/rules-form";
 import type { RestrictMode } from "@/lib/nox/punch/geofence";
 import { currentPositionOf } from "@/lib/nox/punch/self-client";
+import { PUNCH_METHOD_FIRST_TEXT, punchMethodFirstOf, punchSelfOnlyOf } from "@/lib/nox/punch/self-only"; // ★0367: 本人のスマホだけ
+import { PUNCH_SETTINGS_EVENT, type PunchSettingsDetail } from "@/lib/nox/punch/settings-event"; // ★0367
 import { PUNCH_CONFLICT_TEXT_PUNCH_RULES, punchChoiceConflictOf } from "@/lib/nox/punch/choice-conflict"; // ★177（裁定588）: 3 択と判定方法の食い違い
 
 type Store = { id: string; name: string };
@@ -34,7 +36,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [choiceSaved, setChoiceSaved] = useState<{ punchMode: string | null; selfOn: boolean | null }>({ punchMode: null, selfOn: null }); // ★177（裁定588）: 店舗設定の「打刻」（保存済み）＝食い違いの赤の 1 行だけに使う
+  const [choiceSaved, setChoiceSaved] = useState<{ punchMode: string | null; selfOn: boolean | null; kioskOn?: boolean | null }>({ punchMode: null, selfOn: null }); // ★177（裁定588）: 店舗設定の「打刻」（保存済み）＝食い違いの赤の 1 行だけに使う
 
   const load = useCallback(async () => {
     if (!storeSel) return;
@@ -48,7 +50,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       radius: data.punch_radius_m == null ? "" : String(data.punch_radius_m), ipCount: list.length,
       requireShift: ((data.punch_require_shift as string | null) ?? "off") as PunchRulesForm["requireShift"],
     };
-    setChoiceSaved({ punchMode: (((data.settings_json ?? {}) as Record<string, unknown>).punch_mode as string | undefined) ?? null, selfOn: ((data.punch_methods ?? null) as { self?: boolean } | null)?.self ?? null }); // ★177
+    setChoiceSaved({ punchMode: (((data.settings_json ?? {}) as Record<string, unknown>).punch_mode as string | undefined) ?? null, selfOn: ((data.punch_methods ?? null) as { self?: boolean } | null)?.self ?? null, kioskOn: ((data.punch_methods ?? null) as { kiosk?: boolean } | null)?.kiosk ?? null }); // ★177
     setIps(list); setCur(f); setForm(f); setLoaded(true);
   }, [storeSel]);
   useEffect(() => { void load(); }, [load]);
@@ -61,6 +63,15 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
   }, [storeSel]);
   useEffect(() => { void fetch("/api/punch/wifi").then((r) => r.json()).then((j: { ip?: string | null }) => setMyIp(j.ip ?? null)).catch(() => setMyIp(null)); }, []);
 
+  // ★0367: 上の「打刻」を保存したら、判定方法の選びをその場で合わせる（保存していない欄は消さない）
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<PunchSettingsDetail>).detail; if (d?.storeId === storeSel && d.methods) setChoiceSaved({ punchMode: d.punchMode ?? null, selfOn: d.methods.self, kioskOn: d.methods.kiosk }); };
+    window.addEventListener(PUNCH_SETTINGS_EVENT, on);
+    return () => window.removeEventListener(PUNCH_SETTINGS_EVENT, on);
+  }, [storeSel]);
+  const choicePm = { self: choiceSaved.selfOn, kiosk: choiceSaved.kioskOn };
+  const selfOnly = punchSelfOnlyOf({ punch_mode: choiceSaved.punchMode }, choicePm); // ★0367: 本人のスマホだけの店＝「店の端末のみ」を選びに出さない
+  const methodFirst = punchMethodFirstOf({ punchMode: choiceSaved.punchMode, pm: choicePm, restrictMode: form.mode });
   const f = { ...form, ipCount: ips.length };
   const formErr = punchRulesFormErrOf(f);
   const missing = punchHardMissingOf(f);
@@ -74,6 +85,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
     setBusy(false);
     if (error) { setMsg(`保存に失敗: ${errJa(error.message)}`); return; }
     setMsg("打刻の設定を保存しました"); await load();
+    window.dispatchEvent(new CustomEvent<PunchSettingsDetail>(PUNCH_SETTINGS_EVENT, { detail: { storeId: storeSel, restrictMode: f.mode } })); // ★0367: 上の「打刻」へ
   }
   async function fillHere() {
     setBusy(true); setMsg(null);
@@ -118,11 +130,12 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
         <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定<HelpQ spot="punch.mode">ソフト＝条件に合わなくても記録を残して通す（勤怠に印・判定方法が「店の端末のみ」の時はソフトでも本人のスマホから打刻できない）。ハード＝条件に合わないと打刻できない（理由を書けば通し、記録に残す）</HelpQ></div></div>
         <SegSelect value={form.enforce ? "hard" : "soft"} onChange={(v) => setForm((x) => ({ ...x, enforce: v === "hard" }))} options={[["soft", "ソフト"], ["hard", "ハード"]]} disabled={!canEdit} ariaLabel="判定" />
       </div>
-      <div style={row}>
+      <div style={row} data-punch-method="1">
         <div style={{ minWidth: 0, flex: "1 1 240px" }}><div style={rowLabel}>判定方法<HelpQ spot="punch.method">位置か Wi-Fi＝どちらかが合えば打刻できる・位置と Wi-Fi＝両方が合わないと打刻できない。位置は端末の申告のため抑止と記録の意味が強い方法です。厳しくしたい店は Wi-Fi を含む方法を選んでください</HelpQ></div></div>
-        <SegSelect value={form.mode} onChange={(v) => setForm((x) => ({ ...x, mode: v as RestrictMode }))} options={(["gps", "ip", "either", "both", "tablet"] as const).map((v) => [v, PUNCH_MODE_LABEL[v]] as const)} disabled={!canEdit} ariaLabel="判定方法" wrap style={{ flex: "1 1 100%", maxWidth: "100%", minWidth: 0 }} />
+        <SegSelect value={methodFirst ? "" : form.mode /* ★0367: もう両方の店＝何も選ばれていない形 */} onChange={(v) => setForm((x) => ({ ...x, mode: v as RestrictMode }))} options={(["gps", "ip", "either", "both", "tablet"] as const).filter((v) => !(selfOnly && v === "tablet")) /* ★0367 */.map((v) => [v, PUNCH_MODE_LABEL[v]] as const)} disabled={!canEdit} ariaLabel="判定方法" wrap style={{ flex: "1 1 100%", maxWidth: "100%", minWidth: 0 }} />
       </div>
-      {punchChoiceConflictOf({ punchMode: choiceSaved.punchMode, selfOn: choiceSaved.selfOn, restrictMode: form.mode }) && (/* ★177（裁定588）: 店舗設定の「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
+      {methodFirst && <p role="alert" data-punch-method-first="punch-rules" style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_METHOD_FIRST_TEXT}</p>}{/* ★0367 */}
+      {!methodFirst && punchChoiceConflictOf({ punchMode: choiceSaved.punchMode, selfOn: choiceSaved.selfOn, restrictMode: form.mode }) && (/* ★177（裁定588）: 店舗設定の「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
         <p data-punch-conflict="punch-rules" style={{ margin: "0 0 8px", fontSize: 14, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_PUNCH_RULES}</p>
       )}
       {needPos && (

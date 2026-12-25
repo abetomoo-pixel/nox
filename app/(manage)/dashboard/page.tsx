@@ -6,6 +6,8 @@ import HomeBoard from "./home-board"; // ★ホームの便（相談役 12/24 17
 import { receiptSetOf } from "@/lib/nox/home/summary";
 import { registerVisibilityServerOf } from "@/lib/nox/register/register-visibility-server"; // ★M-158／M-159
 import { deniedNoteOf } from "@/lib/nox/nav/denied"; // ★M-169
+import StaffPunchCard from "@/components/nox/staff-punch-card"; // ★0367: スマホだけの店の「打刻」の札
+import { staffPunchCardServerOf } from "@/lib/nox/punch/staff-card-server"; // ★0367
 import PinSelfCard from "@/components/nox/pin-self-card"; // ★0201（M-133）
 import Link from "next/link";
 import { myStaffScheduleOf } from "@/lib/nox/staff/my-shift-server"; // ★M-160
@@ -92,10 +94,13 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
         )}
       </section>
   );
+  const punchData = await staffPunchCardServerOf(supabase, role); // ★0367: 旗の前・スマホだけでない店・経営者・店の端末の本人の画面＝null
+  const punchCard = punchData && <StaffPunchCard data={punchData} />;
   const pinCard = mig0201On() && (role === "staff" || role === "manager") && <section style={{ marginTop: 14 }}><PinSelfCard kind="staff" /></section>; // ★0201（M-133）: 本人の PIN 変更（店長・スタッフ＝staff_pin）
   // ★ホームの便（Agoora 12/24）: 店長・経営者は新しいホーム・スタッフは下の今までの形のまま。自分のシフトと PIN の変更は残して下へ
   if (isManagerUp) return (
     <>
+    {punchCard && <div className="nox-hm-keep punch">{punchCard}</div>}{/* ★0367（紙の 3-1）: 店長＝いちばん上 */}
     <HomeBoard
       storeId={store?.id ?? ""}
       isOwner={role === "owner"}
@@ -111,6 +116,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   );
   return (
     <>
+    {punchCard}
     {myCard}
     <DashboardBoard
       storeId={store?.id ?? ""}

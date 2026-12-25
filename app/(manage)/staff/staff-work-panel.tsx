@@ -4,6 +4,8 @@
 //   scope "store"＝/staff の「勤怠・報酬」タブ（owner／manager）・scope "me"＝本人画面（/staff/me＝自分の行だけ＝RLS が絞る）。
 //   計算＝lib/nox/staff/pay.ts（雇用＝時給×実働＋固定手当・源泉 0＝税額表は器なし／委託＝時給×実働 or 日額×日数・源泉率は T11 待ち＝0）。
 //   書込（契約の登録・打刻の修正・確定）は器のみ＝RPC は次便・staff_payroll_runs への確定ボタンは置くが無効（第 2 期の注記）。
+import { mig0367On } from "@/lib/nox/rules-0175/flag"; // ★0367
+import { punchMarksOf, type PunchMarkRow } from "@/lib/nox/punch/marks"; // ★0367: 勤怠の印
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { mig0213On, mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0213／0214
@@ -101,7 +103,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     const [mm, cc, pp] = await Promise.all([
       supabase.from("memberships").select("id, user_id, store_id, role, is_active").in("role", ["staff", "manager"]),
       mig0188On() ? supabase.from("staff_contracts").select("membership_id, contract_kind, hourly, fixed_allowance, tax_class, pay_kind, monthly, daily") : supabase.from("staff_contracts").select("membership_id, contract_kind, hourly, fixed_allowance, tax_class, withholding_rate"), // ★0188（裁定434）: withholding_rate を読まない（源泉は区分で）★便 M3 M-21: 給与の形（pay_kind／monthly／daily）
-      supabase.from("staff_punches").select("membership_id, biz_date, kind, punched_at").gte("biz_date", from).lte("biz_date", to).order("punched_at"),
+      supabase.from("staff_punches").select(mig0367On() ? "membership_id, biz_date, kind, punched_at, within_geofence, geo_override, within_schedule" /* ★0367: 印の 3 列 */ : "membership_id, biz_date, kind, punched_at").gte("biz_date", from).lte("biz_date", to).order("punched_at"),
     ]);
     const e = mm.error ?? cc.error ?? pp.error;
     if (e) { setErr(`読み込みに失敗: ${errJa(e.message)}`); setLoaded(true); return; }
@@ -117,7 +119,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
     setMems(rows); setUsers(map);
     const { data: al } = mig0195On() ? await supabase.from("staff_allowances").select("membership_id, name, amount, sort").eq("is_active", true).order("sort") : { data: null }; // ★0195: 名称つきの固定手当＝見込み（staffPayOf）と確定（staffLaborRowOf の allowances）に
     setContracts(Object.fromEntries(attachStaffAllowances((cc.data ?? []) as StaffContract[], al as StaffAllowanceRow[] | null).map((c) => [c.membership_id, c])));
-    setPunches((pp.data ?? []) as StaffPunch[]);
+    setPunches((pp.data ?? []) as unknown as StaffPunch[]);
     const stSettings = new Map<string, Record<string, unknown> | null>(); // ★食い違い 274（4b）: 店の設定（打刻しない店はスタッフの時間に丸め・休憩を当てない）
     { // ★#273（裁定511-15）: 打刻しない店＝スタッフの時間は確定シフトから（打刻・店の修正がある日はそのまま・当欠は 0）。旗 false・打刻する店だけなら読まない＝今と同じ
       const sids = [...new Set(rows.map((m) => m.store_id))];
@@ -318,6 +320,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
         //   デモは勤怠の確定（staff_attendance_locks）を reset で読み込まない＝支払い記録だけの月が「未確定＋確定ボタン」に見えて押すと弾かれる食い違いを画面で起こさない。
         const monthLocked = lockedStores.has(r.m.store_id) || !!paid;
         const storeFrozen = rows.some((x) => x.m.store_id === r.m.store_id && !!frozen[x.m.id]); // ★r3 107: この店・この月の確定額の行が 1 つでもあるか
+        const punchMarks = mig0367On() && scope === "store" ? punchMarksOf((punches as (StaffPunch & Omit<PunchMarkRow, "cast_id">)[]).filter((p) => p.membership_id === r.m.id).map((p) => ({ ...p, cast_id: p.biz_date }))) : null; // ★0367（紙の 3-3）: 日ごとの印（キャストと同じ字・同じ関数・鍵＝営業日）
         const todayOutRow = dayRows.find((d) => d.bizDate === todayBiz && !!d.outHm) ?? null;
         const openDay = (d: { bizDate: string; inHm: string | null; outHm: string | null }) => setDayEdit({ mem: r.m.id, date: d.bizDate, punches: false, inHm: d.inHm ?? "", outHm: d.outHm ?? "", status: statusOfMem[d.bizDate] ?? "", note: "" });
         const saveDay = async () => {
@@ -376,7 +379,7 @@ export default function StaffWorkPanel({ scope, stores, daily = false, initialMe
             <p className="num" style={{ ...t.sub, margin: "0 0 6px" }} data-staff-daily-total={`${r.days.length}:${r.days.reduce((a, d) => a + d.minutes, 0)}`}>出勤 {dayRows.filter((d) => d.inHm || d.basis === "shift").length} 日・実働 {hmOf(r.days.reduce((a, d) => a + d.minutes, 0))}{hourly ? <>・時給分 {yen(timePay)}</> : <>・時給分 —（{staffPayHeadOf(c)}）</>}</p>
             <div className="nox-kintai-scroll" style={{ overflowX: "auto", maxWidth: "100%" }}><table className="nox-table nox-kintai-table" style={{ width: "100%" }}>
               <KintaiHead withPay={false} wageOnly={hourly} />{/* ★便 A M-68: 時給制だけ「時給分」列（キャストの金額列と同じ位置） */}
-              <tbody>{dayRows.map((d) => <KintaiRow key={d.bizDate} r={d} cutoffHm={stCutoff[r.m.store_id]} withBy={false} withPay={false} wageCell={hourly ? staffDayPayOf(c, d) : undefined} onEdit={att && !monthLocked ? (row) => openDay(row) : null} onFix={null} onConfirmShift={null} />)}</tbody>
+              <tbody>{dayRows.map((d) => <KintaiRow key={d.bizDate} r={d} marks={punchMarks?.get(d.bizDate)} cutoffHm={stCutoff[r.m.store_id]} withBy={false} withPay={false} wageCell={hourly ? staffDayPayOf(c, d) : undefined} onEdit={att && !monthLocked ? (row) => openDay(row) : null} onFix={null} onConfirmShift={null} />)}</tbody>
               <tfoot><tr><td colSpan={9} style={{ ...t.td, fontWeight: 800 }}>日計の合計（時給分）</td>{/* ★便 A M-68: 右の列＝「時給分」列の合計 */}<td className="num" style={{ ...t.td, textAlign: "right", fontWeight: 800 }} data-staff-daily-pay={hourly ? timePay : ""}>{hourly ? yen(timePay) : "—"}</td></tr></tfoot>
             </table></div>
             {att ? (/* ★0192 ★1／M-38 */

@@ -116,7 +116,7 @@ export type V5State = {
   payroll: { period: "month" | "half" | "daily"; close: string; payday: number; /** ★便 D 裁定455-3: 遅刻控除／当欠控除の額（settlement_presets の late／absent・0＝登録しない） */ lateAmt?: number; absentAmt?: number; whtCast: "hostess" | "none"; whtStaff: "none" | "other_204"; advance: boolean; settle: boolean; okuriMode: "fixed" | "actual" | "store" | "none"; /** ★2026-11-16（Agoora 確定 ■6-1）: 定額の店の「本人の退勤と店の端末から送りを記録するときの額」（最初は空＝null・入れないと先へ進めない） */ okuriFlatBase?: number | null; okuri: number; okuriTiers: [number, number, number]; mypage: "none" | "net" | "full" };
   staff: V5Staff[];
   shift: { mode: "want" | "off" | "store"; /** ★裁定589-e・590 Q1（12/7 夜・R2a）: 休みの希望の締切＝出勤日の何日前（0〜60・既定 3）＝settings_json.wish_off_deadline_days（旧＝最初の期間の締切の何日前） */ due: number; auto: number; need: number[] };
-  punch: { judge: "soft" | "hard"; how: "device" | "any" | "store" /* ★便 E（0197 用）: store＝打刻しない */; round: 1 | 5 | 10 | 15 | 30 /* ★0213: 店舗設定と同じ 5 つ */; gate: boolean; /** ★2026-11-24: 丸め（1 分より大きい）の同意（無い・false＝同意していない） */ consent?: boolean; /** ★0213（相談役 11/25）: 丸めの向き（無い＝四捨五入＝今の既定） */ roundMode?: "staff_favor" | "store_favor" | "nearest" };
+  punch: { judge: "soft" | "hard"; how: "device" | "any" | "store" | "self_only" /* ★0367: 本人のスマホだけ */ /* ★便 E（0197 用）: store＝打刻しない */; round: 1 | 5 | 10 | 15 | 30 /* ★0213: 店舗設定と同じ 5 つ */; gate: boolean; /** ★2026-11-24: 丸め（1 分より大きい）の同意（無い・false＝同意していない） */ consent?: boolean; /** ★0213（相談役 11/25）: 丸めの向き（無い＝四捨五入＝今の既定） */ roundMode?: "staff_favor" | "store_favor" | "nearest" };
   reg: { kiosk: boolean; castReg: "off" | "order" | "pay"; uri: boolean; staffDisc?: "approve" | "limit" | "no" };
   cardfee: number; cashOff: boolean; cashRate: number; cashBase: "total" | "subtotal";
   receipt: { name: string; tno: string; tadashi: string }; round: "round" | "floor" | "ceil";
@@ -402,7 +402,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
     //   ★c12（相談役 12/2 17:47）: 「体験入店はありますか？」が ある の時だけ書く（日数・体入中のバック・時給は 1 円以上の時だけ）。ない・あとで決める は何も書かない（trialSetupPatchOf）
     ...(ctx.setupDone === false ? trialSetupPatchOf(S) : {}),
     shift_auto_confirm_hours: autoConfirmHoursOf(S), // ★2026-11-13 夜（相談役■2 d）
-    punch_methods: { self: S.punch.how === "any", proxy: true, kiosk: true },
+    punch_methods: { self: S.punch.how === "any" || S.punch.how === "self_only", proxy: true, kiosk: S.punch.how !== "self_only" }, // ★0367: 本人のスマホだけ＝端末 OFF
     punch_round_unit: S.punch.round, punch_round_mode: S.punch.roundMode ?? "nearest", // ★0213: 向きも選べる（既定は今と同じ四捨五入）
     ...(S.punch.round > 1 && S.punch.consent === true ? { punch_round_consent_version: PUNCH_ROUND_CONSENT_VERSION } : {}), // ★2026-11-24: 丸めの同意の版（丸め 1 分は送らない＝今のまま）
     kiosk_features: { punch: S.reg.kiosk, register: S.reg.kiosk, shift: S.reg.kiosk, inventory: S.reg.kiosk, report: S.reg.kiosk }, // ★下書き 12/8（食い違い 34）: 5 つの鍵を書く（set_store_profile は 0201o／0233 から inventory・report も受ける＝0233:844）。前は 3 つだけ＝OFF でも在庫・日報のタイルが出た（無い鍵は ON）。前の注「白名単が punch／register／shift だけ」は古い
@@ -421,7 +421,7 @@ export function buildV5Plan(S: V5State, ctx: V5Ctx): { steps: V5Step[]; deferred
   }
   // ★0201（裁定474・setup_gap §3）: 「条件に合わないとき」の写し先は判定（punch_enforce）＝予定外の打刻（punch_require_shift）ではなかった（旧版の取り違え）。
   //   ハードは判定方法に必要な値（店の位置か Wi-Fi）が揃わないと保存できない（相談役 11/11 ■3d）＝初期設定では位置も Wi-Fi も決めない＝ここはソフトで保存し、ハードは店舗設定 › 打刻の設定で値を入れてから切り替える（画面に 1 行）。
-  if (S.punch.how === "any") patch.punch_enforce = false;
+  if (S.punch.how === "any" || S.punch.how === "self_only") patch.punch_enforce = false;
   if (mig0197On()) patch.punch_mode = S.punch.how === "store" ? "store" : "punch";   // ★便 E（0197 用＝裁定455 の 1・4）: 3 択目＝punch_mode（白名単は 0197）。'store' のとき punch_methods は無視される
   if (S.seats.vip > 0 && S.svcVip !== S.svc) patch.service_rate_by_seat = { VIP: svcVipOf(S) }; // ★2026-11-13 夜（相談役■2 d）
   if (S.payroll.okuriMode === "fixed") patch.okuri_flat_tiers = [{ code: "near", name: "近距離", amount: S.payroll.okuriTiers[0] }, { code: "mid", name: "中距離", amount: S.payroll.okuriTiers[1] }, { code: "far", name: "遠距離", amount: S.payroll.okuriTiers[2] }];

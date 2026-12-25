@@ -7,6 +7,7 @@
 // フロー: name-select（源氏名グリッド・PIN 未設定はグレーアウト）→ PIN pad（4桁マスク）→
 //   出勤/退勤 大ボタン → 結果表示（ok=名前+時刻／wrong_pin=残回数非表示でシンプル／locked=解除時刻）→
 //   数秒で name-select へ自動復帰。
+import { SELF_ONLY_KIOSK_TEXT } from "@/lib/nox/punch/self-only"; // ★0367
 import { kioskBreakButtonsOf, BREAK_ACTION_LABEL, BREAK_DONE_LABEL, type KioskPersonState } from "@/lib/nox/shift/punch-state"; // ★起票158 の 1 ★0214（休憩）
 import { mig0214On } from "@/lib/nox/rules-0175/flag"; // ★0214: 旗 false＝今のまま（状態を読まない・休憩のボタンを出さない）
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -95,6 +96,7 @@ export default function KioskPage() {
   const [dayDedOn, setDayDedOn] = useState<Record<string, boolean>>({});
   const [castPunchOff, setCastPunchOff] = useState(false);
   const [tileDest, setTileDest] = useState<string | null>(null); // ★裁定469（M-128）: タイルで選んだ行き先＝PIN の後に本店のページへ
+  const [selfOnly, setSelfOnly] = useState(false); // ★0367: 本人のスマホだけの店＝字を替える
   const [kioskPunchOff, setKioskPunchOff] = useState(false); // ★裁定468（M-127）: 打刻方法「店の端末で押す」OFF＝この端末では出退勤を出さない（名前タイルも出さない）
   const [storePunchOff, setStorePunchOff] = useState(false); // ★便 E（0197 用＝裁定455）: punch_mode='store'＝キャストもスタッフも打刻しない（店が勤怠を付ける） // ★便 X13-G W-23 ①: キャストの打刻を使わない店＝キャスト群を出さない（スタッフ群は今のまま）
   const [personDeny, setPersonDeny] = useState(false); // ★#51（12/8）: /kiosk?person=deny（本人として入れない役で戻された）
@@ -123,7 +125,7 @@ export default function KioskPage() {
     const { data: sd, error: se } = await supabase.rpc("kiosk_staff_list");
     setStaffs(se ? [] : ((sd ?? []) as SRow[]));
     void fetch("/api/kiosk/photos").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.casts) setPhotoUrls({ casts: j.casts ?? {}, operators: j.operators ?? {} }); }).catch(() => undefined); // ★便 M5 M-42: 失敗は頭文字のまま
-    void fetch("/api/kiosk/punch-methods").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.castPunchOff === true) { setCastPunchOff(true); setGroup("staff"); } if (j && j.punchMode === "store") setStorePunchOff(true); if (j && j.kiosk === false) { setKioskPunchOff(true); setStorePunchOff(true); } /* ★裁定468（M-127）: 店の端末で押す OFF＝名前タイルを出さない（storePunchOff と同じ出し分け） */ /* ★便 E（0197） */ if (rules0175On() && j && Array.isArray(j.tiles)) setKioskTiles(j.tiles as KioskFeature[]); }).catch(() => {}); // ★追補 2 同乗 R-7: タイル（フラグ true）
+    void fetch("/api/kiosk/punch-methods").then((r) => (r.ok ? r.json() : null)).then((j) => { setSelfOnly(!!j && j.selfOnly === true); /* ★0367 */ if (j && j.castPunchOff === true) { setCastPunchOff(true); setGroup("staff"); } if (j && j.punchMode === "store") setStorePunchOff(true); if (j && j.kiosk === false) { setKioskPunchOff(true); setStorePunchOff(true); } /* ★裁定468（M-127）: 店の端末で押す OFF＝名前タイルを出さない（storePunchOff と同じ出し分け） */ /* ★便 E（0197） */ if (rules0175On() && j && Array.isArray(j.tiles)) setKioskTiles(j.tiles as KioskFeature[]); }).catch(() => {}); // ★追補 2 同乗 R-7: タイル（フラグ true）
     return true;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -176,6 +178,7 @@ export default function KioskPage() {
     setBusy(false);
     const j = (data ?? null) as { ok?: boolean; reason?: string; at?: string; locked_until?: string } | null;
     let r: PunchResult;
+    if (error && /punch self only/.test(error.message)) void loadList(); // ★0367: 開いたままの端末＝店の設定を読み直す（字は rpcErrJa）
     if (error) r = { kind: "ng", message: /confirmed/.test(error.message) ? "この月の勤怠は確定済みです（打刻の修正は店長以上に依頼してください）" : isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */ : rpcErrJa(error.message) };
     else if (j?.ok) r = { kind: "ok", name: target.cast_name, type: action === "start" ? "break_start" : "break_end", time: new Date(j.at ?? Date.now()).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }) };
     else if (j?.reason === "wrong_pin") r = { kind: "ng", message: "PINが違います" };
@@ -244,8 +247,9 @@ export default function KioskPage() {
     setBusy(false);
     let r: PunchResult;
     if (error) {
+      if (/punch self only/.test(error.message)) void loadList(); // ★0367: 開いたままの端末＝店の設定を読み直す
       // ★裁定327（0161）: kiosk_punch は順序検査を raise で返す（'already in'／'already out'／'no open punch'）＝rpcErrJa の和文。それ以外は従来の端末文言
-      r = { kind: "ng", message: /already in|already out|no open punch/.test(error.message) ? rpcErrJa(error.message)
+      r = { kind: "ng", message: /already in|already out|no open punch|punch self only/.test(error.message) ? rpcErrJa(error.message)
         : /confirmed/.test(error.message) ? "この月の勤怠は確定済みです（打刻の修正は店長以上に依頼してください）" // ★M-62（0193 ★5）: staff_punch が月の確定（staff_attendance_locks）を見る
         : /not in/.test(error.message) ? "出勤の打刻がありません（先に出勤を打刻してください）" // ★便 P174 T-6: staff_punch の順序検査
         : isBillingLocked(error.message) ? BILLING_LOCKED_MSG_KIOSK /* ★下書き 12/8（食い違い 172・相談役 12/8）: 契約で止まった時は端末向けの字（この画面は端末そのもの＝端末の見分けは足さない・止める判定は変えない） */
@@ -324,7 +328,7 @@ export default function KioskPage() {
                   : <button type="button" key={k} data-kiosk-tile={k} data-kiosk-tile-ready={KIOSK_FEATURE_READY[k] ? "1" : "0"} onClick={() => setTileDest(KIOSK_FEATURE_HREF[k])} style={{ ...bigBtn, textAlign: "center", padding: "18px 0", fontSize: 18, fontFamily: "inherit", cursor: "pointer" }}>{KIOSK_FEATURE_LABEL[k]}</button>))}{/* ★裁定469（M-128）: PIN → 本人セッション → 本店の同じページ（簡易画面は廃止） */}{/* ★0190（裁定435）: 5 タイル＝シフト・在庫・日報は案内画面（K client 第 2 便で本体） */}
               </div>
             )}
-            {rules0175On() && kioskPunchOff && !castPunchOff && (<p data-kiosk-punch-off="1" style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}><span style={KIOSK_STATE}>打刻なし</span><HelpQ spot="kiosk.punch_off" /></p>)}{/* ★字の便 3（12/15）: 字は状態に縮め［？］（NX-0261） */}{/* ★裁定468（M-127） */}
+            {rules0175On() && kioskPunchOff && !castPunchOff && (<p data-kiosk-punch-off="1" style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}>{selfOnly ? <span style={{ ...KIOSK_STATE, fontSize: 14 }} data-kiosk-self-only="1">{SELF_ONLY_KIOSK_TEXT}</span> /* ★0367 */ : <><span style={KIOSK_STATE}>打刻なし</span><HelpQ spot="kiosk.punch_off" /></>}</p>)}{/* ★字の便 3（12/15）: 字は状態に縮め［？］（NX-0261） */}{/* ★裁定468（M-127） */}
             {rules0175On() && kioskTiles.length === 0 && (<p data-kiosk-no-tiles="1" style={{ textAlign: "center", fontSize: 13, color: "var(--sub)", margin: "0 0 12px" }}><span style={KIOSK_STATE}>使える機能なし</span><HelpQ spot="kiosk.features_off" /></p>)}{/* ★字の便 3（12/15）: NX-0472 */}{/* ★裁定468（M-127）: 0 個＝PIN の案内とボタンだけ（下の KioskPersonEntry） */}
             {/* ★便 M5 M-49（2026-10-30）: 本人でログイン＝店長以上がパスワードで本体画面を開く入口（タイルの構成＝裁定435 の 5 タイルは変えない・小さな文字リンク）。
                 開いた本体画面は無操作 N 分（店設定 kiosk_person_idle_minutes・既定 10）で自動ログアウト→端末のセッションを復元してこの画面へ戻る（KioskPersonGuard） */}

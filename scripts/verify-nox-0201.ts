@@ -72,7 +72,7 @@ check("0201(1-3) gen-demo の鏡（scripts/demo/rules-0175-flag.mjs）も true",
   check("0201(5-5) 本人の PIN 変更＝スタッフ・店長はホーム（staff_pin_self_set）・キャストは /mine（cast_pin_self_set）・jsonb の reason を和文",
     src("components/nox/pin-self-card.tsx").includes('kind === "staff" ? "staff_pin_self_set" : "cast_pin_self_set"') && src("app/(manage)/dashboard/page.tsx").includes('<PinSelfCard kind="staff" />') && src("app/mine/page.tsx").includes('<PinSelfCard kind="cast" />'));
   check("0201(5-6) キオスクの出退勤の PIN＝0201 の後は 4〜6 桁（共通部品 PinPad）", src("app/kiosk/page.tsx").includes("const pinMax = (): number => (mig0201On() ? 6 : 4);") && src("app/kiosk/page.tsx").includes("<PinPad value={pin} onChange={setPin} max={pinMax()}"));
-  check("0201(5-7) 初期設定の「条件に合わないとき」の写し先＝punch_enforce（予定外 punch_require_shift ではない）・ハードは店舗設定で値を入れてから", src("lib/nox/setup/v5.ts").includes('if (S.punch.how === "any") patch.punch_enforce = false;') && !src("lib/nox/setup/v5.ts").includes("patch.punch_require_shift =") && src("app/(manage)/setup/setup-wizard.tsx").includes("data-setup-punch-hard"));
+  check("0201(5-7) 初期設定の「条件に合わないとき」の写し先＝punch_enforce（予定外 punch_require_shift ではない）・ハードは店舗設定で値を入れてから", src("lib/nox/setup/v5.ts").includes('if (S.punch.how === "any" || S.punch.how === "self_only") patch.punch_enforce = false;') /* ★0367: 本人のスマホだけ も同じ */ && !src("lib/nox/setup/v5.ts").includes("patch.punch_require_shift =") && src("app/(manage)/setup/setup-wizard.tsx").includes("data-setup-punch-hard"));
   check("0201(5-8) シフトの今日タブ＝勤怠の印（within_geofence／geo_override／within_schedule を読む）", src("app/(manage)/shift/shift-board.tsx").includes("within_geofence, geo_override, within_schedule") && src("app/(manage)/shift/shift-board.tsx").includes("data-punch-mark={mk}"));
 }
 

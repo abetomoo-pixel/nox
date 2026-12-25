@@ -29,7 +29,7 @@ export function KintaiHead({ withPay = false, wageOnly = false }: { withPay?: bo
   );
 }
 
-export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undefined, onFix, onConfirmShift, wageCell, breakDay, cutoffHm }: { r: AttendanceDayRow; castId?: string; storeId?: string; withBy: boolean; link?: boolean; onEdit?: ((r: AttendanceDayRow) => void) | null; withPay?: boolean;
+export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undefined, onFix, onConfirmShift, wageCell, breakDay, cutoffHm, marks }: { /** ★0367: スマホの打刻の印（範囲外・予定外）＝スタッフの勤怠だけ渡す */ marks?: readonly string[]; r: AttendanceDayRow; castId?: string; storeId?: string; withBy: boolean; link?: boolean; onEdit?: ((r: AttendanceDayRow) => void) | null; withPay?: boolean;
   /** ★言葉の便の直し 4: 営業日の切り替え（打刻の時刻が過ぎたら「翌 07:00」）。渡さなければ今見ている店の値 */
   cutoffHm?: string | null;
   /** ★起票170: その日の休憩（勤怠の表の breakDays）。渡されなければ行の adj.breaks から作る（休憩を時間から引く店だけ） */
@@ -73,7 +73,7 @@ export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undef
           <details onClick={(e) => e.stopPropagation()} data-kintai-corr="1"><summary style={{ cursor: "pointer", color: "var(--champ)" }}>修正 {r.corrections.length} 件</summary>
             <ul style={{ margin: "4px 0 0", paddingLeft: 16, fontSize: 11.5 }}>{r.corrections.map((c, i) => <li key={i}>{correctionTextOf(c, withBy)}</li>)}</ul>
           </details>) : "—"}</td>
-        <td className="opt" style={{ ...t.td, color: r.absent || r.late ? "var(--gold2)" : undefined }}>{flags || "—"}</td>
+        <td className="opt" style={{ ...t.td, color: r.absent || r.late ? "var(--gold2)" : undefined }}>{flags || (marks?.length ? "" : "—")}{marks?.map((mk) => <span key={mk} className="nox-stpill warn" style={{ marginLeft: flags ? 6 : 0, marginRight: 4 }} data-punch-mark={mk}>{mk}</span>)}</td>
         <td className="opt num" style={{ ...t.td, textAlign: "right", whiteSpace: "nowrap" }}>{hoursTxt}{bv && (/* ★0214 → ★起票170（便 M の M2-8）: 休憩の合計（開くと 1 回ずつの時刻）・閉じていない休憩の扱い・店長は「休憩を直す」 */
           <details onClick={(e) => e.stopPropagation()} style={{ display: "block", fontSize: 10.5, whiteSpace: "normal", minWidth: 120, color: bv.open === "none" ? "var(--sub)" : bv.open === "on_break" ? "var(--gold2)" : "var(--bad)" }} data-kintai-break={bv.totalMin} data-kintai-break-open={bv.open}>
             <summary style={{ cursor: "pointer" }}>{breakDaySummaryOf(bv, cut)}</summary>
@@ -95,7 +95,7 @@ export default function KintaiRow({ r, withBy, onEdit, withPay = r.pay !== undef
       </tr>
       {open && (
         <tr className="nox-kintai-more" data-kintai-more={r.bizDate}><td colSpan={9 + (withPay ? KINTAI_PAY_HEADS.length : 0)} style={{ ...t.td, fontSize: 12, color: "var(--sub)" }}>
-          確定シフト {(shiftCellOf(r) || "—")}／実働 {hoursTxt}{r.hours > 0 ? `（${BASIS_MARK[r.basis]}）` : ""}／{flags || "遅刻・当欠・早退なし"}／送り {r.okuri.n > 0 ? `${r.okuri.n}（${r.okuri.modes.join("・")}）` : "なし"}／{r.corrections.length > 0 ? r.corrections.map((c) => correctionTextOf(c, withBy)).join(" / ") : "店の修正なし"}{r.note ? `／${r.note}` : ""}
+          確定シフト {(shiftCellOf(r) || "—")}／実働 {hoursTxt}{r.hours > 0 ? `（${BASIS_MARK[r.basis]}）` : ""}／{flags || "遅刻・当欠・早退なし"}{marks?.length ? `／${marks.join("・")}` : ""}／送り {r.okuri.n > 0 ? `${r.okuri.n}（${r.okuri.modes.join("・")}）` : "なし"}／{r.corrections.length > 0 ? r.corrections.map((c) => correctionTextOf(c, withBy)).join(" / ") : "店の修正なし"}{r.note ? `／${r.note}` : ""}
           {bv && <><br /><span data-kintai-more-break={bv.totalMin}>{breakDaySummaryOf(bv, cut)}：{bv.spans.map((s) => breakSpanTextOf(s, cut)).join("・")}</span></>}{/* ★起票170: 390px は休憩の列が隠れる＝開いた行に出す */}
           {withPay && p && <><br />時給分 {yenCellOf(p.wage)}{p.hourly ? `（¥${p.hourly.toLocaleString("en-US")}/h × ${hoursMinutesJaOf(p.hours)}）` : ""}／バック {yenCellOf(p.backs.total)}{p.backs.total !== 0 ? `（${backsDetailTextOf(p.backs)}）` : ""}／罰金・減額 {yenCellOf(p.fine, { neg: true })}{p.fineNotes.length ? `（${p.fineNotes.join("・")}）` : ""}／控除 {yenCellOf(p.ded, { neg: true })}{p.dedNotes.length ? `（${p.dedNotes.join("・")}）` : ""}／日計 {yenCellOf(p.total)}</>}
         </td></tr>

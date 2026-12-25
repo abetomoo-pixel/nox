@@ -61,7 +61,7 @@ check("(4) 控除・送り：猶予の欄（PenaltyTab）を出さず「シフ�
 const gp = src("app/(manage)/master/grace-panel.tsx"), pg = src("app/(manage)/master/store-profile/page.tsx");
 check("(4) 猶予の枠は制度の ON／OFF を見ない・シフトと打刻のタブに出す・店舗情報のタブに住所等の枠", !gp.includes("isSectionOn") && pg.includes(`{tab === "shift" && <GracePanel`) && pg.includes(`{tab === "info" && <StoreContactPanel`));
 const sp = src("app/(manage)/master/store-profile-panel.tsx");
-check("(4) 店舗設定の打刻：旗 0197 の後は 4 択だけ（別の問い「キャストの打刻」は旗の前だけ）", sp.includes("options={PUNCH_CHOICE4_OPTIONS}") && sp.includes("{!mig0197On() && (<>"));
+check("(4) 店舗設定の打刻：旗 0197 の後は 4 択だけ（別の問い「キャストの打刻」は旗の前だけ）", sp.includes("options={punchChoice4OptionsOf()}") /* ★0367: 旗の後は 5 つ */ && sp.includes("{!mig0197On() && (<>"));
 const he = src("app/(manage)/master/cast-comp/plan/hourly-bands-editor.tsx");
 check("(4) 時間帯の時給の説明（裁定584 の 2）", he.includes("0 円の時間帯は、段や保証があっても時給なし。") && he.includes("個別に時給を上書きしている人は、0 円の時間帯だけ時給なしになり") && !he.includes("個別に時給を上書きしている人には使いません"));
 

@@ -22,7 +22,7 @@ const EXACT: Record<string, string> = {
   shift_wish_submit: "シフト希望を提出", shift_wish_decide: "シフト希望を判断", shift_period_set: "シフトの期間を設定", shift_period_publish: "シフトをキャストに公開", shift_period_auto_close:"シフトの期間を自動で締め",
   staff_shift_propose: "スタッフのシフトを提案", staff_shift_confirm: "スタッフのシフトを確定", staff_shift_cancel: "スタッフのシフトを取り消し", staff_shift_override: "スタッフのシフトを上書き",
   staff_pattern_set: "スタッフの勤務パターン", set_staffing_need: "必要人数を設定", staffing_need_remove: "必要人数を削除", attendance_set: "出欠を設定", attendance_set_self: "本人が出欠を連絡",
-  attendance_contact_log: "出欠の連絡を記録", punch_self: "本人のスマホで打刻", punch_proxy: "代理で打刻", kiosk_punch: "端末で打刻", punch_open_attention: "退勤なしの打刻に注意",
+  attendance_contact_log: "出欠の連絡を記録", punch_self: "本人のスマホで打刻", staff_punch_self: "スタッフのスマホ打刻", staff_break_self: "スタッフのスマホ休憩" /* ★0367 */, punch_proxy: "代理で打刻", kiosk_punch: "端末で打刻", punch_open_attention: "退勤なしの打刻に注意",
   punch_correction_request: "打刻の修正を申請", punch_correction_apply: "打刻を修正", payroll_run_create: "給与の期を作成", payroll_finalize: "給与を確定", payroll_reopen: "給与の確定を解除",
   payroll_mark_paid: "給与を支払い済みに", payroll_adjustment_add: "給与の調整を追加", payroll_adjustment_delete: "給与の調整を削除", set_deduction: "控除を設定", transport_issue: "送りを記録",
   set_comp_plan: "待遇プランを変更", set_comp_component: "待遇の項目を変更", set_custom_back_def: "独自のバックを設定", delete_cast_rank: "キャストのランクを削除",

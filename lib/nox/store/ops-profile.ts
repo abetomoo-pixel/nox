@@ -22,6 +22,8 @@ export const PAYMENT_METHOD_LABEL: ReadonlyArray<readonly [keyof PaymentMethods,
 export const PUNCH_METHOD_LABEL: ReadonlyArray<readonly ["self" | "proxy" | "kiosk", string]> = [["self", "本人のスマホ"], ["proxy", "店の代行"], ["kiosk", "打刻端末"]]; // ★0233: cast_kiosk は「キャストの打刻」の 2 択で動かす（ここには出さない）
 /** ★0233（食い違い #174）: 「打刻端末」を外したときの注意（スタッフ・店長も端末で打刻できなくなる） */
 export const KIOSK_PUNCH_OFF_WARN = "打刻端末を外すと、スタッフ・店長も店の端末で打刻できません（スタッフはスマホで打刻できないため、勤怠は 給与 › 勤怠（スタッフ）で店長以上が入れます）";
+/** ★0367（紙の 6）: 本人のスマホが ON のまま端末を外した時＝「本人のスマホだけ」の店 */
+export const KIOSK_PUNCH_OFF_WARN_SELF = "打刻端末を外すと、店の端末からは打刻できません（スタッフと店長も自分のスマホで打刻します）";
 /** ★便 X13-G W-23: キャストの打刻を使わない店＝本人のスマホも打刻端末も OFF（店が今日タブで勤怠を記録＝代行は ON）
  *  ★0233（裁定511-10・食い違い #174）: 端末のキャストの打刻＝kiosk ∧ cast_kiosk（cast_kiosk が無い店は kiosk のまま＝今と同じ） */
 export const castPunchOffOf = (pm: PunchMethods): boolean => !pm.self && !(pm.kiosk && pm.cast_kiosk !== false);

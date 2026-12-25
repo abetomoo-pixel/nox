@@ -12,7 +12,8 @@ import HelpScreenBtn from "@/components/nox/help/help-screen-btn"; // ★ヘル�
 import { HelpSetupStepLink } from "@/components/nox/help/help-newtab"; // ★同: STEP 2〜8 の見出しの下の短い記事への入口
 import { applyMenuTemplate, menuTemplatesFor, tplStartBlockedOf, type TplConfirm } from "@/lib/nox/setup/menu-template"; // ★便 M6
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
-import { PUNCH_CHOICE_NOTE, PUNCH_CHOICE_OPTIONS } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
+import { PUNCH_METHOD_FIRST_TEXT, punchMethodFirstOf } from "@/lib/nox/punch/self-only"; // ★0367
+import { PUNCH_CHOICE4_NOTE, PUNCH_CHOICE_NOTE, punchSetupOptionsOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import UnitInput from "@/components/ui/unit-input"; // ★便 M5b M-50
 import DowChips from "@/components/ui/dow-chips"; // ★M-144: 曜日の選択の共通部品（定休日は赤＋「定休」・料金ルールでは選べない）
@@ -96,7 +97,7 @@ function Opt({ title, sub, children, dimmed }: { title: string; sub?: React.Reac
 }
 const later = (why: string) => <span className="nox-stpill" style={{ marginLeft: 6, fontSize: 10.5 }} data-setup-later="1">後で（設定の画面から）・{why}</span>;
 
-export default function SetupWizard({ store, counts, isOwner, initialStep, initialType, lockedType = null, copy = null, multiStore = false, storePayDay = null, switchStores = null }: {
+export default function SetupWizard({ store, counts, isOwner, initialStep, initialType, lockedType = null, copy = null, multiStore = false, storePayDay = null, switchStores = null, storeRestrictMode = null }: {
   /** ★2026-11-26（食い違い 283）: 2 店以上のオーナー＝初期設定の画面からほかの店へ戻る切り替え（旗 0203 の後ろ・出すかは page が storeSwitchShownOf で決める） */
   switchStores?: { id: string; name: string; setupDone: boolean }[] | null;
   store: { id: string; name: string; setupDone: boolean; current: V5Ctx["current"] };
@@ -110,6 +111,8 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   copy?: { from: string; fromName: string; parts: string[] } | null;
   /** ★相談役 11/26 の夜便 N の N0（裁定507＝支払日は店ごと）: この店の今の支払日（stores.pay_day）。2 店以上の会社は初期設定の支払日をこの値から始める（ひな形の既定 10 で写した値を上書きしない） */
   storePayDay?: number | null;
+  /** ★0367: この店の打刻の判定方法（保存済み）＝「店の端末のみ」の店では「本人のスマホだけ」を選ばせない */
+  storeRestrictMode?: string | null;
   /** ★0203（■2-c）: 会社の店が 2 つ以上 */
   multiStore?: boolean;
 }) {
@@ -125,6 +128,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   const [castMsg, setCastMsg] = useState<string | null>(null);
   const [dowMsg, setDowMsg] = useState<string | null>(null); // ★M-144 ③: 定休日を足したとき料金ルールから外した名前の 1 行
   const [castBusy, setCastBusy] = useState(false);
+  const [methodFirst, setMethodFirst] = useState(false); // ★0367
   // ★起票143（相談役 11/23 16:40 の ■1-d）: 途中で止まった人＝作れた段（キャストの行など）の結果と済んだ段。押し直したら続きから（同じ名前の行を二重に作らない・この画面を開いている間）
   const pendingCastRef = useRef<Map<string, { created: Record<string, unknown>; done: Set<string> }>>(new Map());
   const [newCat, setNewCat] = useState("");
@@ -761,9 +765,11 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           <p style={lead}>シフト作成で「足りない日」を出すのに使います。定休日は 0 になります。時間帯ごと（30 分刻み）に分けるのはシフト画面であとから。</p>
           <div className="nox-setup-need7" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6 }}>{WD.map((w, i) => { const hol = shop.holidays.includes(w); return <label key={w} style={{ textAlign: "center", display: "block" }}><span style={{ ...t.fieldLabel, ...(hol ? { color: "var(--bad)" } : {}) }} data-setup-need-dow={i} data-setup-need-closed={hol ? "1" : "0"}>{w}{hol ? <span style={{ fontSize: 10, marginLeft: 2 }}>定休</span> : null}</span><br />{hol ? <UnitInput value={0} type="number" unit="人" width="100%" ariaLabel={`${w}の必要人数（定休日）`} onChange={() => undefined} disabled /> : <UnitInput value={S.shift.need[i]} type="number" min={0} unit="人" width="100%" ariaLabel={`${w}の必要人数`} onChange={(v) => up((s) => { s.shift.need[i] = Math.max(0, Number(v || 0)); })} />}</label>; })}</div>{/* ★便 A M-69 ②: 単位「人」（「日前」「時間後」と同じ添字） */}
           <h3 style={h3}>打刻</h3>
-          <div data-setup-field="punch:how"><span style={t.fieldLabel}>打刻できる場所</span><SegSelect value={S.punch.how} onChange={(v) => up((s) => { s.punch.how = v as "device" | "any" | "store"; })} options={mig0197On() ? PUNCH_CHOICE_OPTIONS : ([["device", "店の端末だけ"], ["any", "本人のスマホからも"]] as const)} ariaLabel="打刻できる場所" wrap />{/* ★便 E（0197 用＝裁定455 の 4）: 3 択目「打刻しない（店が勤怠を付ける）」 */}
-          {S.punch.how === "store" && <p style={note} data-setup-punch-store="1">{PUNCH_CHOICE_NOTE.store}</p>}</div>
-          {S.punch.how === "any" && <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>条件に合わないとき</span><SegSelect value={S.punch.judge} onChange={(v) => up((s) => { s.punch.judge = v as "soft" | "hard"; })} options={[["hard", "打刻させない"], ["soft", "打刻して記録だけ残す"]] as const} ariaLabel="条件に合わないとき" />{S.punch.judge === "hard" && <p style={note} data-setup-punch-hard="1">「打刻させない」は、店の位置か Wi-Fi を 店舗設定 › シフトと打刻 › 打刻の設定 で登録してから切り替えます（初期設定では「記録だけ残す」で始めます）</p>}</div>}
+          <div data-setup-field="punch:how"><span style={t.fieldLabel}>打刻できる場所</span><SegSelect value={S.punch.how} onChange={(v) => { const ng = v === "self_only" && punchMethodFirstOf({ punchMode: "punch", pm: { self: true, kiosk: false }, restrictMode: storeRestrictMode }); setMethodFirst(ng); if (!ng) up((s) => { s.punch.how = v as V5State["punch"]["how"]; }); /* ★0367: 「店の端末のみ」の店では選ばせない */ }} options={mig0197On() ? punchSetupOptionsOf() : ([["device", "店の端末だけ"], ["any", "本人のスマホからも"]] as const)} ariaLabel="打刻できる場所" wrap />{/* ★便 E（0197 用＝裁定455 の 4）: 3 択目「打刻しない（店が勤怠を付ける）」 */}
+          {S.punch.how === "store" && <p style={note} data-setup-punch-store="1">{PUNCH_CHOICE_NOTE.store}</p>}
+          {S.punch.how === "self_only" && <p style={note} data-setup-punch-self-only="1">{PUNCH_CHOICE4_NOTE.self_only}</p>}
+          {methodFirst && <p role="alert" data-punch-method-first="setup" style={{ margin: "8px 0 0", fontSize: 14, fontWeight: 700, color: "var(--bad)", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>{PUNCH_METHOD_FIRST_TEXT}<a href="/master/store-profile?tab=shift&at=punch-rules" target="_blank" rel="noopener" style={{ ...t.btnGhost, ...t.btnSm, minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-setup-punch-method="1">判定方法を選ぶ</a></p>}</div>{/* ★0367（紙の 1）: 別の窓で開く＝ここの入力は残る */}
+          {(S.punch.how === "any" || S.punch.how === "self_only") && <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>条件に合わないとき</span><SegSelect value={S.punch.judge} onChange={(v) => up((s) => { s.punch.judge = v as "soft" | "hard"; })} options={[["hard", "打刻させない"], ["soft", "打刻して記録だけ残す"]] as const} ariaLabel="条件に合わないとき" />{S.punch.judge === "hard" && <p style={note} data-setup-punch-hard="1">「打刻させない」は、店の位置か Wi-Fi を 店舗設定 › シフトと打刻 › 打刻の設定 で登録してから切り替えます（初期設定では「記録だけ残す」で始めます）</p>}</div>}
           {/* ★M-143（2026-11-10）: 「出勤していない人はレジを使えない」（duty_gate）は撤去＝裁定472 で例外が廃止（レジは常に出勤中だけ） */}
           <LegalNotice k="a" style={{ margin: "8px 0 0" }} />
           <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>勤務時間の丸め</span><SegSelect value={String(S.punch.round)} onChange={(v) => up((s) => { s.punch.round = Number(v) as V5State["punch"]["round"]; s.punch.consent = false; })} options={PUNCH_ROUND_UNIT_OPTIONS} ariaLabel="勤務時間の丸め" wrap /></div>{/* ★0213（相談役 11/25 の D4）: 店舗設定と同じ選び方（1／5／10／15／30 分・既定は丸めない） */}
@@ -844,7 +850,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             {box(3, "メニュー", [["レジに出す商品", `${menuCount(S)} 品`], ["カテゴリ", `${S.menu.filter((c) => c.on).length} 個`], ...(zeroItems.length ? [["値段 0 円の商品（このまま直せます）", <div key="z" style={{ display: "grid", gap: 6 }} data-setup-zero-list={zeroItems.length}>{zeroItems.map((z) => <div key={`${z.ci}:${z.ii}`} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ minWidth: 0 }}>{z.cat}／{z.n}</span><span data-setup-field={`confirm:menu:${z.ci}:${z.ii}:p`}><Money value={z.p} pre onChange={(n) => up((s) => { s.menu[z.ci].items[z.ii].p = n; })} width={104} /></span></div>)}</div>] as [string, React.ReactNode]] : [])])}
             {box(4, "キャスト待遇", [["基本時給／体入", `¥${yen(p.base)}／${trialConfirmOf(S, store.setupDone, store.current.trial)}`] /* ★c12: 体入の答えで字を変える（ない＝体入なし・あとで＝体入はあとで・やり直し＝今の店の値） */, ["バック（本指名・同伴）", `¥${yen(S.back.hon)}・¥${yen(S.back.dohan)}`], ["商品バックの割合（本／場内／フリー）", `${S.kindRate.hon}／${S.kindRate.jo}／${S.kindRate.free}%`], ["時給スライド", p.slide === "rate" ? `${slideLabel}（${RATE_SLIDE_BASE_UNTIL_TIERS}）` : slideLabel], ["ノルマ／達成ボーナス", `${p.norma ? "使う" : "使わない"}／${p.bonus ? "使う" : "使わない"}`], ["給与", `${({ month: "月ごと", half: "半月ごと", daily: "日ごと" } as const)[pr.period]}・支払 ${payDayOf(S)} 日`], ["送りの基本額（保存する額）", okuriBaseOf(S) === null ? "未入力" : `¥${yen(okuriBaseOf(S)!)}${pr.okuriMode === "fixed" ? "（本人の退勤・店の端末で記録する額）" : ""}`] /* ★■6-1: 確認の画面に保存する額 */], true)}
             {box(5, "スタッフ", [["登録", `${S.staff.filter((s) => s.n.trim()).length} 人`]])}
-            {box(6, "シフト・勤怠", [["集め方", ({ want: "シフト希望", off: "休み希望のみ", store: "店が決める" } as const)[S.shift.mode]], ["必要人数（日〜土）", S.shift.need.map((n, i) => (shop.holidays.includes(WD[i]) ? 0 : n)).join("・")], ["休みの希望の締切", S.shift.mode === "store" ? "なし（店が決める）" : `出勤日の ${S.shift.due} 日前`], ["打刻", `${S.punch.how === "device" ? "店の端末だけ" : "本人のスマホからも"}・丸め ${punchRoundLineOf({ unit: S.punch.round, mode: S.punch.roundMode ?? "nearest" })}`]])}
+            {box(6, "シフト・勤怠", [["集め方", ({ want: "シフト希望", off: "休み希望のみ", store: "店が決める" } as const)[S.shift.mode]], ["必要人数（日〜土）", S.shift.need.map((n, i) => (shop.holidays.includes(WD[i]) ? 0 : n)).join("・")], ["休みの希望の締切", S.shift.mode === "store" ? "なし（店が決める）" : `出勤日の ${S.shift.due} 日前`], ["打刻", `${S.punch.how === "self_only" ? "本人のスマホだけ" /* ★0367 */ : S.punch.how === "device" ? "店の端末だけ" : "本人のスマホからも"}・丸め ${punchRoundLineOf({ unit: S.punch.round, mode: S.punch.roundMode ?? "nearest" })}`]])}
             {box(7, "会計・レジ", [["キャストのレジ使用", ({ off: "使わない", order: "注文まで", pay: "会計まで" } as const)[r.castReg]], ["カード手数料", `${cardFeePctOf(S)}%`], ["現金割引", S.cashOff ? `${cashRateOf(S)}%（${S.cashBase === "total" ? "合計から" : "小計から"}）` : "使わない"], ["釣銭準備金", `¥${yen(cashFloatOf(S))}`], ...(S.seats.vip > 0 ? [["サービス料（VIP 席）", `${svcVipOf(S)}%`] as [string, string]] : []), ["送り返した時間の自動確定", autoConfirmHoursOf(S) === 0 ? "自動確定しない" : `${autoConfirmHoursOf(S)} 時間後`], ["現金割引", S.cashOff ? `${S.cashRate}%（${S.cashBase === "total" ? "合計" : "小計"}から）` : "なし"], ["領収書", S.receipt.tno ? "登録番号あり" : "登録番号なし"], ["店の端末", r.kiosk ? (S.devReg ? `登録する（${S.devName}）` : "あとで登録") : "使わない"]])}
           </div>
           <p style={note}>書込 {planAll.steps.length} 件（店舗設定・営業時間・席・料金・商品・待遇・スタッフ・シフト・端末）。</p>

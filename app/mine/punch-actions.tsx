@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { mig0196On, mig0198On, mig0201On } from "@/lib/nox/rules-0175/flag"; // ★便 D M-103（0196 まで非表示）★0198（裁定461）: 本人は選べない ★0201: route
-import { overridableOf, selfPunch, selfPunchErrJa } from "@/lib/nox/punch/self-client"; // ★0201（裁定474）: 本人のスマホ打刻は route
+import { staffPunchButtonsOf } from "@/lib/nox/punch/staff-card"; // ★0367: スタッフと店長の札も同じ部品
+import { overridableOf, selfPunch, selfPunchErrJa, staffBreak } from "@/lib/nox/punch/self-client"; // ★0201（裁定474）: 本人のスマホ打刻は route
 import PunchReason from "./punch-reason";
 import HelpQ from "@/components/nox/help/help-q"; // ★字の便 3（相談役 12/15）
 import { DAY_DED_PICK_HEAD, dayDedPickLabelOf, dayDedPickRowsOf, dayDedAppliedTextOf, type DayDedPickRule, type DayDedApplied } from "@/lib/nox/payroll/day-ded-pick"; // ★便 D M-103 ★0198（裁定461 ②）
@@ -26,7 +27,7 @@ import { PUNCH_PENDING_EVENT, punchStateAfterOf, punchStateShownOf } from "@/lib
 // ★裁定317（便 X-9-3）: cast 本人は送りの発行（transport_issue_bulk＝owner／manager のみ）を呼べない＝金額ダイアログは出さず、「あり」の打刻だけ残す（締め前モーダルに未発行として出る）。器は 0158。
 // ★0156（裁定309-9＝302-5・便 V-5）: okuri_mode='actual' の店だけ、退勤に「送り あり／なし」（既定なし）→ punch_self の p_okuri。
 //   'flat'／未設定の店は出さない（p_okuri を送らない＝RPC の既定＝null）。in 打刻は従来どおり 3 引数。
-export default function PunchActions({ okuriMode = "flat", okuriBase = null, okuriZero = false, state = "none", dayDedRules = [], bizToday = null, dayDedApplied = null, breakOn = false, onBreak = false }: { /** ★0214: 店が休憩の打刻を使う（settings_json.break_punch） */ breakOn?: boolean; /** ★0214: 今、閉じていない休憩がある（自分の punch_breaks） */ onBreak?: boolean; /** ★0198（裁定461 ②・M-120）: 店が付けた今日の控除（表示だけ・null＝出さない） */ dayDedApplied?: DayDedApplied[] | null; /** ★便 D M-103: 出勤時に聞く「その日に選ぶ」控除（0196 まで空） */ dayDedRules?: DayDedPickRule[]; bizToday?: string | null; /** ★裁定414: 店の送り方式（'none' 以外で「送り あり／なし」を出す） */ okuriMode?: OkuriMode; okuriBase?: number | null; /** ★0236（Agoora の決め 11/26 22:50）: 自分の送り区分の額が 0 円＝送りは記録しない */ okuriZero?: boolean; state?: PunchState }) {
+export default function PunchActions({ who = "cast", okuriMode = "flat", okuriBase = null, okuriZero = false, state = "none", dayDedRules = [], bizToday = null, dayDedApplied = null, breakOn = false, onBreak = false }: { /** ★0367: staff＝スタッフと店長（道 /api/punch/staff・送りと控除は聞かない・退勤の後も出勤を出す） */ who?: "cast" | "staff"; /** ★0214: 店が休憩の打刻を使う（settings_json.break_punch） */ breakOn?: boolean; /** ★0214: 今、閉じていない休憩がある（自分の punch_breaks） */ onBreak?: boolean; /** ★0198（裁定461 ②・M-120）: 店が付けた今日の控除（表示だけ・null＝出さない） */ dayDedApplied?: DayDedApplied[] | null; /** ★便 D M-103: 出勤時に聞く「その日に選ぶ」控除（0196 まで空） */ dayDedRules?: DayDedPickRule[]; bizToday?: string | null; /** ★裁定414: 店の送り方式（'none' 以外で「送り あり／なし」を出す） */ okuriMode?: OkuriMode; okuriBase?: number | null; /** ★0236（Agoora の決め 11/26 22:50）: 自分の送り区分の額が 0 円＝送りは記録しない */ okuriZero?: boolean; state?: PunchState }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,10 +41,11 @@ export default function PunchActions({ okuriMode = "flat", okuriBase = null, oku
   const [optimistic, setOptimistic] = useState<{ from: PunchState; to: PunchState } | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const shown = punchStateShownOf(state, optimistic);
-  const shownBtn = punchButtonsShownOf(shown); // ★起票158 の 1
+  const staff = who === "staff"; // ★0367
+  const shownBtn = staff ? staffPunchButtonsOf(shown) : punchButtonsShownOf(shown); // ★起票158 の 1
   useEffect(() => { if (!refreshing) { setOptimistic(null); window.dispatchEvent(new CustomEvent(PUNCH_PENDING_EVENT, { detail: false })); } }, [refreshing]);
-  const btn = punchButtonsOf(shown);
-  const note = PUNCH_STATE_NOTE[shown];
+  const btn = staff ? { inEnabled: shown !== "open", outEnabled: shown === "open", okuriEnabled: false } : punchButtonsOf(shown);
+  const note = staff ? null : PUNCH_STATE_NOTE[shown];
   // ★0214（相談役 11/25 の D5）: 出勤中＝「休憩」「退勤」・休憩中＝「休憩終了」だけ（位置の判定はしない＝break_self を直接）。旗 false＝出さない
   const [breakLocal, setBreakLocal] = useState<boolean | null>(null);
   useEffect(() => { if (!refreshing) setBreakLocal(null); }, [refreshing]);
@@ -51,7 +53,8 @@ export default function PunchActions({ okuriMode = "flat", okuriBase = null, oku
   const brk = mineBreakButtonsOf(minePunchStateOf(shown, onBreakNow), mig0214On() && breakOn);
   async function breakAction(action: "start" | "end") {
     setBusy(true); setMsg(null);
-    const { error } = await createClient().rpc("break_self", { p_action: action });
+    const ng = staff ? await staffBreak(action) : null; // ★0367: 断りは和文で返る
+    const { error } = staff ? { error: ng ? { message: ng } : null } : await createClient().rpc("break_self", { p_action: action });
     setBusy(false);
     setMsg(error ? rpcErrJa(error.message) : BREAK_DONE_LABEL[action]);
     if (!error) setBreakLocal(action === "start");
@@ -65,7 +68,7 @@ export default function PunchActions({ okuriMode = "flat", okuriBase = null, oku
     // ★0201（裁定474・フラグ便）: 本人のスマホ打刻は route（位置は端末・IP はサーバー・判定は punch_self_impl）。範囲外／位置が取れないは理由を書けば通る
     let punchId: unknown = null; let error: { message: string } | null = null;
     if (mig0201On()) {
-      const r = await selfPunch({ type, okuri: type === "out" && okuriActual ? okuri : null, overrideReason: needReason && reason.trim() ? reason.trim() : null });
+      const r = await selfPunch({ type, okuri: type === "out" && okuriActual ? okuri : null, overrideReason: needReason && reason.trim() ? reason.trim() : null, who });
       if (r.ok) { punchId = r.punch_id; setNeedReason(null); setReason(""); }
       else {
         if (overridableOf(r.code)) setNeedReason(type);

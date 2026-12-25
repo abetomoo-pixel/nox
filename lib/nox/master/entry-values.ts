@@ -11,7 +11,7 @@ import { payDiscountRatesOf } from "@/lib/nox/rules-0175/pay-discount";
 import { castRegisterLevelOf, castRegisterScopeOf, CAST_REGISTER_LEVEL_LABEL, CAST_REGISTER_SCOPE_LABEL } from "@/lib/nox/rules-0175/cast-register";
 import { staffDiscountCapOf, staffDiscountLevelOf, STAFF_DISCOUNT_LABEL } from "@/lib/nox/rules-0175/staff-discount";
 import { mineSettingsOf, PAYSLIP_VISIBILITY_LABEL, SHIFT_REQUEST_MODE_LABEL, wishOffDeadlineOf } from "@/lib/nox/store/mine-settings";
-import { punchChoice4Of, PUNCH_CHOICE4_OPTIONS, punchModeOf } from "@/lib/nox/shift/punch-mode";
+import { punchChoice4Of, punchChoice4OptionsOf, punchModeOf } from "@/lib/nox/shift/punch-mode";
 import { PUNCH_MODE_LABEL } from "@/lib/nox/punch/rules-form";
 import type { RestrictMode } from "@/lib/nox/punch/geofence";
 import { PUNCH_ROUND_MODE_OPTIONS } from "@/lib/nox/punch/round-form";
@@ -102,11 +102,12 @@ export function entryValuesOf(raw: EntryRaw, role: "owner" | "manager"): Record<
     const mine = mineSettingsOf(sj), w = wishOffDeadlineOf(sj);
     put("wish", join(SHIFT_REQUEST_MODE_LABEL[mine.shift_request_mode], mine.shift_request_mode !== "store" && `休みの締切 ${w.days} 日前 ${w.hm}`));
     const choice = punchChoice4Of(punchModeOf(sj), ops.punch_methods);
-    const choiceJa = PUNCH_CHOICE4_OPTIONS.find(([k]) => k === choice)?.[1] ?? "";
+    const choiceJa = punchChoice4OptionsOf().find(([k]) => k === choice)?.[1] ?? "";
     const mode = ((s.punch_restrict_mode as string | null) ?? "gps") as RestrictMode;
     // 判定が効くのは本人のスマホの打刻だけ＝ほかの選びの店には判定の名も「未設定」も出さない
-    if (choice === "any" && (mode === "gps" || mode === "both") && (s.punch_lat == null || s.punch_lng == null)) unset("punch");
-    else put("punch", join(choiceJa, choice === "any" && `${PUNCH_MODE_LABEL[mode] ?? ""}で判定`));
+    const phone = choice === "any" || choice === "self_only"; // ★0367: 本人のスマホだけ も判定が効く
+    if (phone && (mode === "gps" || mode === "both") && (s.punch_lat == null || s.punch_lng == null)) unset("punch");
+    else put("punch", join(choiceJa, phone && `${PUNCH_MODE_LABEL[mode] ?? ""}で判定`));
     if (s.punch_round_unit != null) put("punch-round", Number(s.punch_round_unit) > 1 ? join(`${s.punch_round_unit} 分単位`, PUNCH_ROUND_MODE_OPTIONS.find(([k]) => k === s.punch_round_mode)?.[1]) : "丸めない");
     put("backs", "プランごとに設定");
     put("slides", axisSlideOnOf(sj) ? `${rewardAxisOf(sj) === "pts" ? "ポイント" : "売上"}の方式・プランごとに設定` : "使わない");

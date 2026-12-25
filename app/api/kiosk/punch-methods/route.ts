@@ -3,6 +3,7 @@
 //   返すのは kiosk（打刻端末でキャストが打刻するか）と castPunchOff（本人のスマホと打刻端末の両方が OFF＝店が勤怠を記録）だけ。
 import { NextResponse } from "next/server";
 import { punchModeOf } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）
+import { punchSelfOnlyOf } from "@/lib/nox/punch/self-only"; // ★0367
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { castPunchOffOf, opsProfileOf } from "@/lib/nox/store/ops-profile";
@@ -18,5 +19,5 @@ export async function GET() {
   // ★追補 2 同乗 R-7（裁定423 候補）: キオスクで使える機能（kiosk_features）と無操作秒数（kiosk_idle_sec）＝フラグ true のときだけ返す
   const sj = rules0175On() ? (((data ?? null) as unknown as { settings_json?: Record<string, unknown> | null } | null)?.settings_json ?? null) : null;
   const punchMode = punchModeOf(sj); // ★便 E（0197 用＝裁定455）: 'store'＝打刻しない店（キャストもスタッフも）＝端末は打刻の名前を出さない
-  return NextResponse.json({ kiosk: pm.kiosk, castPunchOff: castPunchOffOf(pm) || punchMode === "store", punchMode, ...(sj ? { tiles: kioskHomeTilesOf(sj, pm, punchMode === "store") /* ★裁定468（M-127）: 出退勤は punch_methods.kiosk ∧ 打刻する店だけ */, tilesAll: kioskTilesOf(sj), idleSec: kioskIdleSecOf(sj) } : {}) });
+  return NextResponse.json({ ...(punchSelfOnlyOf(sj, pm) ? { selfOnly: true } : {}) /* ★0367: 本人のスマホだけの店 */, kiosk: pm.kiosk, castPunchOff: castPunchOffOf(pm) || punchMode === "store", punchMode, ...(sj ? { tiles: kioskHomeTilesOf(sj, pm, punchMode === "store") /* ★裁定468（M-127）: 出退勤は punch_methods.kiosk ∧ 打刻する店だけ */, tilesAll: kioskTilesOf(sj), idleSec: kioskIdleSecOf(sj) } : {}) });
 }

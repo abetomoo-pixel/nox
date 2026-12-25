@@ -6,6 +6,7 @@ export type RegisterAccess = { allowed?: boolean; reason?: string | null } | nul
 export type RegisterVisibility = { show: boolean; note: string | null };
 
 export const REGISTER_OFF_DUTY_NOTE_PUNCH = "店の端末で出勤するとレジが使えます";
+export const REGISTER_OFF_DUTY_NOTE_SELF = "ホームで出勤するとレジが使えます"; // ★0367: 本人のスマホだけの店
 export const REGISTER_OFF_DUTY_NOTE_STORE = "確定シフトの時間内にレジが使えます";
 
 export function registerVisibilityOf(i: {
@@ -14,6 +15,7 @@ export function registerVisibilityOf(i: {
   access: RegisterAccess;        // auth_register_access の返り（MIG_0200 の前は null）
   gateOn: boolean;               // MIG_0200（裁定472）が本番に入っているか
   punchMode: string | null | undefined; // 店の punch_mode（'store'＝打刻しない店）
+  selfOnly?: boolean;            // ★0367: 「本人のスマホだけ」の店
 }): RegisterVisibility {
   const r = i.role ?? "";
   if (r === "owner" || r === "manager" || r === "admin") return { show: true, note: null };
@@ -21,6 +23,6 @@ export function registerVisibilityOf(i: {
   if (!i.canRegister) return { show: false, note: null };              // 許可されていない人には案内も出さない
   if (!i.gateOn) return { show: true, note: null };
   if (i.access?.allowed === true) return { show: true, note: null };
-  if (i.access?.reason === "off_duty") return { show: false, note: i.punchMode === "store" ? REGISTER_OFF_DUTY_NOTE_STORE : REGISTER_OFF_DUTY_NOTE_PUNCH };
+  if (i.access?.reason === "off_duty") return { show: false, note: i.punchMode === "store" ? REGISTER_OFF_DUTY_NOTE_STORE : i.selfOnly ? REGISTER_OFF_DUTY_NOTE_SELF : REGISTER_OFF_DUTY_NOTE_PUNCH };
   return { show: false, note: null };
 }

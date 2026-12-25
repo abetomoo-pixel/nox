@@ -23,6 +23,8 @@ import { DemoProvider } from "@/lib/nox/demo/context";
 import { TERMS_VERSION, termsGateAppliesOf, termsGateRedirectOf } from "@/lib/nox/terms"; // ★0172（裁定351・便 P172）: 本番 org の同意ゲート
 import { castRegisterEntryOf } from "@/lib/nox/register/cast-entry-server"; // ★便 P173（裁定389）: cast の入口＝店端末 or 自分のスマホ
 import { isSetupPath, setupGateRedirectOf } from "@/lib/nox/setup/gate"; // ★便 SU（M-37）: /setup は専用の殻・未完の店は /setup へ
+import OffDutyWhereMark from "@/components/nox/off-duty-where-mark"; // ★0367: 'off duty' の字の出し分け
+import { offDutyWhereOf, punchSelfOnlyOf } from "@/lib/nox/punch/self-only"; // ★0367
 import KioskPersonGuard from "@/components/nox/kiosk-person-guard"; // ★便 M5 M-49: キオスクからの本人ログイン＝無操作 N 分で戻す
 import { kioskPersonIdleMinutesOf } from "@/lib/nox/kiosk/person-login"; // ★便 M5 M-49
 import { kioskCastPathOkOf, kioskPersonNavOf } from "@/lib/nox/rules-0175/kiosk"; // ★裁定469（M-128）★食い違い #43: kioskCastPathOkOf
@@ -86,7 +88,7 @@ export default async function ManageLayout({ children }: { children: React.React
   // 段0R その2: トップバーのサブ行に出す店名（aaa の .brand span）。既存 stores の RLS 読取1本。
   //   ★裁定269-5／270-1: 同じ読取に settings_json を足し、owner かつ setup_done !== true の店があれば /setup へ（1 条件・/setup 自身は除外）。
   //     ★357（2026-11-27）: 対象は便 SU (3) で広げた＝未完の店がある会社は owner／manager／staff とも /setup へ（下の needsSetupOf・cast とデモは通す）。既存店は 0147 の埋め戻しで setup_done=true＝不変。
-  const { data: storeRows } = await supabase.from("stores").select("name, settings_json").order("name");
+  const { data: storeRows } = await supabase.from("stores").select("name, settings_json, punch_methods").order("name");
   let storeLabel = (storeRows?.[0]?.name as string | undefined) ?? "店舗";
   // ★0203（2 号店の段 2・相談役 21:40 の ■2-e）: オーナーの今見ている店（旗 false＝null＝今のまま）。店名は今見ている店の名前
   const multi = mig0203On() ? ((await supabase.from("stores").select("id, name, settings_json").order("name")).data ?? []).map((r) => ({ id: r.id as string, name: r.name as string, setupDone: ((r.settings_json as Record<string, unknown> | null)?.setup_done) === true })) : [];
@@ -255,6 +257,7 @@ export default async function ManageLayout({ children }: { children: React.React
           cast は項目が レジ 1本のみ＝その他は出ない（従来と同一）。 */}
       {/* ★裁定275 追補2-1（N4）: 下タブ 5 本＝ホーム／レジ／日報／シフト／メニュー（残り＋お知らせ）。歯車はヘッダー右へ */}
       <TabBar groups={navGroups} spPriority={["/dashboard", "/register", "/report", "/shift"]} hideSide />
+      <OffDutyWhereMark where={offDutyWhereOf(punchSelfOnlyOf((storeRows?.[0]?.settings_json ?? null) as Record<string, unknown> | null, storeRows?.[0]?.punch_methods), role)} />{/* ★0367: 出勤の柵に当たるのはスタッフとキャスト（自店 1 つ）だけ */}
       <KioskPersonGuard idleMinutes={kioskPersonIdleMinutesOf(storeRows?.[0]?.settings_json) /* ★2026-11-13（相談役■2 c）: 店の設定に従う（3〜10 分・既定 10）＝3 分の上限（Math.min）はやめた */} role={role as string} name={meName} cookieOn={kioskPersonOn} /* ★356（12/8 小さい物）: 印が無くても cookie の本人セッションなら帯と無操作の戻しを出す */ />{/* ★裁定469（M-128）: 無操作 3 分で端末へ戻る（店設定が短ければ店設定） */}{/* ★便 M5 M-49: 印が無ければ描画 0 */}
     </div>
   );

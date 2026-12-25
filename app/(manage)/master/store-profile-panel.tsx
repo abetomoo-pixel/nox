@@ -12,7 +12,7 @@ import HelpQ from "@/components/nox/help/help-q"; // ★字の便 1（判定 21�
 import { jstToday } from "@/lib/nox/jst-today"; // ★起票145: JST の今日・今月（UTC だと 0:00〜9:00 が JST の昨日）
 import { UnitBox } from "@/components/ui/unit-input"; // ★便 M5b M-50
 import DatePicker from "@/components/ui/date-picker"; // ★M-82（裁定452・教訓133）: 日付は共通のピッカー
-import { PUNCH_CHOICE4_NOTE, PUNCH_CHOICE4_OPTIONS, punchChoice4FormOf, punchChoice4Of, punchModeOf, registerWindowOf, type PunchChoice4 } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）→ ★束 T（99）: 4 択
+import { PUNCH_CHOICE4_NOTE, punchChoice4OptionsOf, punchChoice4FormOf, punchChoice4Of, punchModeOf, registerWindowOf, type PunchChoice4 } from "@/lib/nox/shift/punch-mode"; // ★便 E（0197 用）→ ★束 T（99）: 4 択
 import UnitInput from "@/components/ui/unit-input"; // ★便 M5b M-50
 import { kioskPersonIdleMinutesOf, kioskPersonIdleValidOf } from "@/lib/nox/kiosk/person-login"; // ★0192 M-49 ★2026-11-13（相談役■2 c）
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -36,7 +36,9 @@ type Store = { id: string; name: string };
 //   invoice_registered_on（'YYYY-MM-DD'／null）・pay_day（1〜31・表示と案内用）・tax_inclusive_display（表示だけ）・use_vip／use_counter（フロアの種別表示）・
 //   payment_methods {cash,card,emoney,qr}（cash は常に true）・punch_methods {self,proxy,kiosk}（1 つ以上 true）。RPC の型検査（'bad pay_day'／'bad payment_methods'／'bad punch_methods'）が本体。
 import { OPS_DEFAULT, PAYMENT_METHOD_LABEL, PUNCH_METHOD_LABEL, opsPatchErrorOf, opsPatchOf, opsProfileOf, type OpsProfile, castPunchOffOf, castPunchMethodsOf, CAST_PUNCH_OFF_NOTE } from "@/lib/nox/store/ops-profile"; // 純関数＝lib（setup page（server）と共用）
-import { KIOSK_PUNCH_OFF_WARN } from "@/lib/nox/store/ops-profile"; // ★0233（食い違い #174）
+import { PUNCH_METHOD_FIRST_TEXT, punchMethodFirstOf, punchSelfOnlyOf } from "@/lib/nox/punch/self-only"; // ★0367: 本人のスマホだけ
+import { PUNCH_SETTINGS_EVENT, goPunchMethod, type PunchSettingsDetail } from "@/lib/nox/punch/settings-event"; // ★0367
+import { KIOSK_PUNCH_OFF_WARN, KIOSK_PUNCH_OFF_WARN_SELF } from "@/lib/nox/store/ops-profile"; // ★0233（食い違い #174）
 import { mig0233On } from "@/lib/nox/rules-0175/flag"; // ★0233
 import { MID_PAY_OPTIONS, MID_PAY_OPTIONS_0291, MID_PAY_TIP_0291, SETTLEMENT_CYCLE_OPTIONS, midPayOf, settlementCycleOf } from "@/lib/nox/payroll/settlement-cycle"; // ★0172（裁定349・便 P172）: 店設定 2 キー
 import { FIRST_HALF_PAY_DAY_LABEL, FIRST_HALF_PAY_DAY_TIP, PAY_SPLIT_FIELD_LABEL, PAY_SPLIT_FIELD_TIP, PAY_SPLIT_OPTIONS, firstHalfPayDayInputOf, firstHalfPayDayOf, paySplitOf } from "@/lib/nox/payroll/pay-split"; // ★裁定560（月 2 回払い）: 店設定 2 キー（支払いの回数・前半分の支払日）
@@ -195,8 +197,22 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
     if (error) { setMsg(`保存に失敗: ${storeProfileErrJa(error.message)}`); return; }
     if (pe) { setMsg(`支払日の保存に失敗: ${storeProfileErrJa(pe.message)}`); return; }
     setMsg(card1 ? `${card1Title}を保存しました` : `${opsTitle}を保存しました`);
+    if ("punch_mode" in patch || "punch_methods" in patch) window.dispatchEvent(new CustomEvent<PunchSettingsDetail>(PUNCH_SETTINGS_EVENT, { detail: { storeId: storeSel, punchMode: form.punch_mode, methods: form.ops.punch_methods } })); // ★0367: 打刻の設定の「判定方法」の選びへ
     await load();
   }
+  // ★0367（紙の 1）: 打刻の選びと 3 つの印は 1 つの口から。「本人のスマホだけ」×「店の端末のみ」になる変更は入れない（元のまま）＋判定方法の欄へ動く
+  const [methodFirst, setMethodFirst] = useState(false);
+  const setPunch = (punch_mode: Profile["punch_mode"], punch_methods: OpsProfile["punch_methods"]) => {
+    if (punchMethodFirstOf({ punchMode: punch_mode, pm: punch_methods, restrictMode: restrictModeSaved })) { setMethodFirst(true); goPunchMethod(); return; }
+    setMethodFirst(false);
+    setForm((f) => ({ ...f, punch_mode, ops: { ...f.ops, punch_methods } }));
+  };
+  useEffect(() => { // 判定方法を保存した後は、ここで読み直さずにもう一度選べる（同じ店だけ）
+    const on1 = (e: Event) => { const d = (e as CustomEvent<PunchSettingsDetail>).detail; if (d?.storeId === storeSel && d.restrictMode !== undefined) { setRestrictModeSaved(d.restrictMode); setMethodFirst(false); } };
+    window.addEventListener(PUNCH_SETTINGS_EVENT, on1);
+    return () => window.removeEventListener(PUNCH_SETTINGS_EVENT, on1);
+  }, [storeSel]);
+  const methodFirstShown = methodFirst || punchMethodFirstOf({ punchMode: form.punch_mode, pm: form.ops.punch_methods, restrictMode: restrictModeSaved });
   const setOps = (patch: Partial<OpsProfile>) => setForm((f) => ({ ...f, ops: { ...f.ops, ...patch } }));
   // ★0172（便 P172）: set_store_profile の呼び口は 1 箇所（店舗情報の保存と自動確定時間の保存が共用）
   const setStoreProfile = (patch: Record<string, unknown>) => createClient().rpc("set_store_profile", { p_store_id: storeSel, p_patch: patch });
@@ -385,8 +401,8 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                   <div style={{ margin: "0 0 10px" }} data-punch-choice={punchChoice4Of(form.punch_mode, form.ops.punch_methods)}>
                     <span style={label}>打刻</span>
                     <SegSelect value={punchChoice4Of(form.punch_mode, form.ops.punch_methods)}
-                      onChange={(v) => { const x = punchChoice4FormOf(v as PunchChoice4, form.ops.punch_methods); setForm((f) => ({ ...f, punch_mode: x.punch_mode, ops: { ...f.ops, punch_methods: x.punch_methods } })); }}
-                      options={PUNCH_CHOICE4_OPTIONS} disabled={busy} ariaLabel="打刻" wrap />
+                      onChange={(v) => { const x = punchChoice4FormOf(v as PunchChoice4, form.ops.punch_methods); setPunch(x.punch_mode, x.punch_methods); }}
+                      options={punchChoice4OptionsOf()} disabled={busy} ariaLabel="打刻" wrap />
                     <span style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 4, lineHeight: 1.7 }} data-punch-choice-note="1">{PUNCH_CHOICE4_NOTE[punchChoice4Of(form.punch_mode, form.ops.punch_methods)]}</span>
                     {form.punch_mode === "store" && (
                       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 6, fontSize: 14 }} data-register-window="1">
@@ -399,7 +415,8 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                     )}
                   </div>
                 )}
-                {punchChoiceConflictOf({ punchMode: form.punch_mode, selfOn: form.ops.punch_methods.self, restrictMode: restrictModeSaved }) && (/* ★177（裁定588）: 「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
+                {methodFirstShown && <p role="alert" data-punch-method-first="store-profile" style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_METHOD_FIRST_TEXT}</p>}{/* ★0367 */}
+                {!methodFirstShown && punchChoiceConflictOf({ punchMode: form.punch_mode, selfOn: form.ops.punch_methods.self, restrictMode: restrictModeSaved }) && (/* ★177（裁定588）: 「本人のスマホからも」×判定方法「店の端末のみ」＝赤の 1 行（保存は止めない） */
                   <p data-punch-conflict="store-profile" style={{ margin: "0 0 10px", fontSize: 14, color: "var(--bad)", lineHeight: 1.7 }}>{PUNCH_CONFLICT_TEXT_STORE_PROFILE}</p>
                 )}
                 {!mig0197On() && (<>
@@ -415,11 +432,11 @@ export default function StoreProfilePanel({ stores, isOwner, sections = ALL_SECT
                   {PUNCH_METHOD_LABEL.map(([k, l]) => (
                     <label key={k} style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>
                       <input type="checkbox" checked={form.ops.punch_methods[k]} disabled={busy} aria-label={`打刻方法 ${l}`}
-                        onChange={(e) => setOps({ punch_methods: { ...form.ops.punch_methods, [k]: e.target.checked } })} />{l}
+                        onChange={(e) => setPunch(form.punch_mode, { ...form.ops.punch_methods, [k]: e.target.checked })} />{l}
                     </label>
                   ))}
                 </div>
-                {mig0233On() && !form.ops.punch_methods.kiosk && (<span data-kiosk-punch-off-warn="1" style={{ display: "block", fontSize: 14, color: "var(--danger, #c0392b)", marginTop: 4, lineHeight: 1.7 }}>{KIOSK_PUNCH_OFF_WARN}</span>)}{/* ★0233（食い違い #174） */}
+                {mig0233On() && !form.ops.punch_methods.kiosk && (<span data-kiosk-punch-off-warn="1" style={{ display: "block", fontSize: 14, color: "var(--danger, #c0392b)", marginTop: 4, lineHeight: 1.7 }}>{punchSelfOnlyOf({ punch_mode: form.punch_mode }, form.ops.punch_methods) ? KIOSK_PUNCH_OFF_WARN_SELF /* ★0367 */ : KIOSK_PUNCH_OFF_WARN}</span>)}{/* ★0233（食い違い #174） */}
               </div>}
               {/* ★M-143（2026-11-10）: 打刻ゲート（duty_gate）のスイッチは撤去＝裁定472 で例外が廃止（レジは常に出勤中だけ・DB の白名単の duty_gate は読まれない） */}
               {on("opsShift") && mig0192On() && (<details className="nox-settings-fold" style={{ gridColumn: "1 / -1" }} data-settings-fold="kiosk-idle"><summary>詳しい設定（店の端末で本人がログインしたとき）</summary>{/* ★2026-11-16（B6）: 特殊な設定は畳む */}{/* ★0192 M-49: キオスクの「本人でログイン」＝無操作 N 分で端末のセッションに戻す（店設定 kiosk_person_idle_minutes・1〜120・既定 10） */}

@@ -1,6 +1,7 @@
 import { BAD_CALC_PERIOD_NOTE } from "@/lib/nox/payroll/finalize-guard"; // ★起票183 の続き: 文は 1 か所に持つ
 import { OPEN_BREAK_JA } from "@/lib/nox/shift/open-break"; // ★門 17（0320）
 import { SPLIT_ERR_JA } from "@/lib/nox/register/line-split"; // ★便 B の画面の便（0357）: 会計で分けた行の柵の断り 4 つ
+import { offDutyPhoneText } from "@/lib/nox/punch/self-only"; // ★0367
 import { errJa } from "@/lib/nox/errors"; // ★裁定467（M-126）: 利用者向けの文言は辞書 1 本
 import { LEAVE_Y_BELOW_PREPAID_JA, LEAVE_Y_BAD_LEAVE_JA } from "@/lib/nox/register/leave-y"; // ★案 Y（12/9）: 先払いより下がる操作・先払いの記録の断り
 // ★夜間便 N2-2（2026-09-18・裁定281 の周辺）: 生の RPC 語（'bad name'／'exceeds balance'…）を利用者向けの日本語に写す共通写像（純関数・DB を知らない）。
@@ -202,6 +203,7 @@ export function rpcErrJa(msg: string | null | undefined): string {
   if (!msg) return "処理できませんでした";
   const m = msg.trim();
   if (JA.test(m)) return m;
+  if (/^off duty$/.test(m)) { const p = offDutyPhoneText("レジを開けます"); if (p) return p; } // ★0367: スマホだけの店
   for (const [re, ja] of MAP) if (re.test(m)) return ja;
   return errJa(m); // ★裁定467（M-126）: 残りは辞書 1 本（lib/nox/errors）＝不明は「処理できませんでした（bad xxx）」
 }
