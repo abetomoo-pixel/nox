@@ -328,11 +328,33 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
       p_billing_unit: p.billing_unit,
       p_is_default_ext: p.is_default_ext ?? false, // ★0173（裁定385）
       ...(mig0279On() && p.ext_pct ? { p_ext_fee_pct: p.ext_pct.fee, p_ext_back_pct: p.ext_pct.back } : {}), // ★束 E-3（U9）
-      // ★mig0107: name を持つ呼び出しだけ p_name を足す。指名料（saveRankRow）は渡さない＝null のまま。
+      // ★mig0107: name を渡した呼び出しだけ p_name を足す（渡さないと関数が空にする＝今ある行の保存では必ず渡す）。
       ...(p.name !== undefined ? { p_name: p.name } : {}),
     });
     lastRuleIdRef.current = error ? null : ((data as string | null) ?? p.id); // ★332: 保存した行の番号（新しい行は関数の返り）
     return error ? ruleErrJa(error.message) : null;
+  }
+
+  /** ★12/25（相談役 14:50）: 切り替えの直前に、今の行を読み直す（画面を開いた時の古い値を送り返さない）。読めない・行が無い時は知らせて null＝何も送らない。 */
+  async function freshRules(ids: string[]): Promise<PricingRule[] | null> {
+    const { data, error } = await supabase.from("pricing_rules").select("*").eq("store_id", storeId).in("id", ids);
+    if (error) { setMsg("今の料金を読めないため、変えていません。もう一度押してください"); return null; }
+    const got = (data ?? []) as PricingRule[];
+    if (ids.some((id) => !got.some((r) => r.id === id))) { setMsg("ほかの端末で料金が変わったため、一覧を読み直しました。もう一度押してください"); await reload(); return null; }
+    return ids.map((id) => got.find((r) => r.id === id)!);
+  }
+  /** ★12/25（相談役 14:50）: 今の行の値を全部送り、over の印だけを変える（表示名と既定の延長は、送らないと関数が空にする。延長の割合は送らない＝今の値のまま）。 */
+  async function resendRule(r: PricingRule, over: { is_active?: boolean; is_default_ext?: boolean }): Promise<string | null> {
+    return upsertRule({
+      id: r.id, fee_kind: r.fee_kind, seat_kind: r.seat_kind, dow_mask: r.dow_mask,
+      from: r.time_from_min, to: r.time_to_min, rank_id: r.rank_id,
+      amount: r.amount, duration_min: r.duration_min, priority: r.priority, is_active: over.is_active ?? r.is_active,
+      name: r.name ?? null,
+      tax_category: r.tax_category ?? "taxable_10", // ★mig0112: 既存値を明示再送（原則7）
+      category_id: r.category_id ?? null, // ★mig0128: 既存値を明示再送（停止中区分でも同値再送は据え置き＝成功）
+      billing_unit: r.billing_unit ?? null, // ★mig0130: 既存値を明示再送（原則7）
+      is_default_ext: over.is_default_ext ?? r.is_default_ext ?? false,
+    });
   }
 
   // ── 帯編集モーダル ──────────────────────────────────────────────
@@ -669,20 +691,15 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
     await reload();
   }
 
-  /** 状態トグル＝帯内の全ルールを is_active 反転で再送（他フィールドは既存値のまま＝原則7）。 */
+  /** 状態トグル＝帯内の全ルールを is_active 反転で再送（ほかの値は、押した時に読み直した今の値のまま＝原則7）。 */
   async function toggleBand(b: Band) {
     const block = shadowGuard(rules.map((r) => (b.all.some((x) => x.id === r.id) ? { ...r, is_active: !b.allActive } : r))); // ★0210 v2（【F5】）
     if (block) { setMsg(block); return; }
     setBusy(true);
-    for (const r of b.all) {
-      const err = await upsertRule({
-        id: r.id, fee_kind: r.fee_kind, seat_kind: r.seat_kind, dow_mask: r.dow_mask,
-        from: r.time_from_min, to: r.time_to_min, rank_id: r.rank_id,
-        amount: r.amount, duration_min: r.duration_min, priority: r.priority, is_active: !b.allActive,
-        tax_category: r.tax_category ?? "taxable_10", // ★mig0112: 既存値を明示再送（原則7）
-        category_id: r.category_id ?? null, // ★mig0128: 既存値を明示再送（停止中区分でも同値再送は据え置き＝成功）
-        billing_unit: r.billing_unit ?? null, // ★mig0130: 既存値を明示再送（原則7）
-      });
+    const now = await freshRules(b.all.map((r) => r.id));
+    if (!now) { setBusy(false); return; }
+    for (const r of now) {
+      const err = await resendRule(r, { is_active: !b.allActive });
       if (err) { setMsg(err); setBusy(false); await reload(); return; }
     }
     setBusy(false);
@@ -753,6 +770,7 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
         //   優先はこの数値だけで決まる。★∧∨ の pricing_rule_reorder は TIMED_KINDS
         //   （set/extension/dohan）専用＝指名料の priority を 1..N へ振り直す経路は無い。
         priority: rankId === null ? 200 : 100, is_active: true,
+        name: existing?.name ?? null, // ★12/25: 名前の欄は無い＝今の名前を送り返す（送らないと関数が空にする）
         tax_category: existing?.tax_category ?? "taxable_10", // ★mig0112: 既存値保持・新規は既定（指名料に税区分 UI は置かない）
         category_id: null, // ★mig0128（D3）: shimei 系は区分非対応＝null 固定（セレクタも置かない・'bad category kind' の UI 前置）
         billing_unit: null, // ★mig0130: shimei 系は単位非対応＝null 固定（'bad unit kind' の UI 前置）
@@ -1040,8 +1058,9 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
             const extCount = mig0224On() ? extCountTextV2Of(exts.length) : extCountTextOf(exts.length); const extCountLabel = extCount.text; // ★件数の表示（メッセージではない＝verify-nox-messages の {x.text} の形を避ける） // ★0224（裁定508（提案））: 件数だけ（上限・超過の印なし）
             const setDefault = async (r: PricingRule) => {
               setBusy(true);
-              const err = await upsertRule({ id: r.id, fee_kind: r.fee_kind, seat_kind: r.seat_kind, dow_mask: r.dow_mask, from: r.time_from_min, to: r.time_to_min, rank_id: r.rank_id,
-                amount: r.amount, duration_min: r.duration_min, priority: r.priority, is_active: r.is_active, billing_unit: r.billing_unit, name: r.name, tax_category: r.tax_category, category_id: r.category_id, is_default_ext: true });
+              const now = await freshRules([r.id]);
+              if (!now) { setBusy(false); return; }
+              const err = now[0].is_active ? await resendRule(now[0], { is_default_ext: true }) : "この延長はいま無効です";
               setBusy(false);
               setMsg(err ? `既定の切替に失敗: ${err}` : `延長パターンの既定を「${r.name ?? `${r.duration_min ?? "—"}分 ¥${r.amount.toLocaleString()}`}」にしました`);
               await reload();
