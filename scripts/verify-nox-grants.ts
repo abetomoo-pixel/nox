@@ -272,7 +272,7 @@ async function main() {
   }
 
   // G4e: mig0196（裁定448 B 方式・2026-11-06 本番適用）kiosk_person_claim／kiosk_person_end＝service_role 専用（route /api/kiosk/person-session／person-end から）＝SECURITY DEFINER・search_path=public・EXECUTE は service_role のみ
-  for (const fn of ["kiosk_person_claim", "kiosk_person_end"]) {
+  for (const fn of ["kiosk_person_claim", "kiosk_person_end", "staff_punch_self_impl", "staff_break_self_impl" /* ★0367（12/26 05:38:02）: 道 /api/punch/staff だけが呼ぶ */]) {
     const r = await db.query(
       `select p.proname, p.prosecdef, coalesce(array_to_string(p.proconfig, ','), '') as config,
               has_function_privilege('authenticated', p.oid, 'execute') as auth_ok,
@@ -295,6 +295,7 @@ async function main() {
       "referral_recalc", // ★0152（裁定286／298-1）: 紹介料の現在値を更新する内部ヘルパー（4 ロール revoke・grant なし）
       "okuri_default_of", // ★0156（裁定309-9／追補2 (a)）: 送り既定の純ヘルパー（打刻 3 本の本文からのみ・4 ロール revoke・grant なし）
       "assert_cast_register_level2", "auth_cast_order_only", // ★0231・0247（2026-11-28 12:36 CC 適用・先の 8 本）: 段階 2 の判定の内部の関数 2 本（レジの関数の本文からのみ・4 ロール revoke・grant なし）
+      "punch_self_only_of", // ★0367（12/26 05:38:02）: 「本人のスマホだけ」の店か（打刻の関数の本文からのみ・4 ロール revoke・grant なし）
       "punch_seq_check"]; // ★0161（裁定327＋追補1）: 打刻の順序検査＋前営業日の未閉鎖 in の注意行（打刻 3 本の本文からのみ・4 ロール revoke・grant なし）
     const r = await db.query(
       `select p.proname, p.prosecdef, coalesce(array_to_string(p.proconfig, ','), '') as config,

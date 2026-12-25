@@ -915,6 +915,13 @@ staff_deactivate / kiosk_deactivate / staff_invite_revoke（★0211（2026-11-25
 
 （除外 341+1＝**342**・対象は 250 のまま・全数 591→**592**）
 
+### B(bo). スマホだけの店の打刻の新設の除外（3本・0367・2026-12-26 05:38:02 に CC が適用）
+
+- 構造除外（内部だけ＝4 ロール revoke・店の決まりを読むだけ）: punch_self_only_of
+- 構造除外（service_role だけ＝道 /api/punch/staff が本人を確かめてから呼ぶ・打刻は課金の柵の外＝punch_self_impl・break_self と同じ扱い）: staff_punch_self_impl／staff_break_self_impl
+
+（除外 342+3＝**345**・対象は 250 のまま・全数 592→**595**）
+
 ## C. kiosk 腕を持つ対象（実装注意・18本）
 A1 の check_open / check_add_line / check_remove_line / check_add_seat / check_remove_seat /
 check_move_seat / check_set_nominations / check_time_charge_apply / check_shimei_add / check_dohan_add /

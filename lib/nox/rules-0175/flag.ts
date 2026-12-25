@@ -632,7 +632,7 @@ export function mig0368On(): boolean { return override0368 ?? MIG_0368_APPLIED; 
 export function __set0368ForTest(v: boolean | null): void { override0368 = v; }
 
 /** ★0367（打刻をスマホだけに・Agoora の決め 12/25・相談役 15:55）: 「本人のスマホだけ」の選び・スタッフと店長のスマホの打刻（staff_punch_self_impl／staff_break_self_impl）・端末の打刻の断り。当てるまで画面は今のまま・関数も呼ばない。 */
-export const MIG_0367_APPLIED = false;
+export const MIG_0367_APPLIED = true; // ★12/26 05:38:02 に CC が台本（apply_mig.mjs）で当てた（相談役の合図・sha256 fe9c9c96…・台本と役 30 場面は全部合った・数 595／146／164）
 let override0367: boolean | null = null;
 export function mig0367On(): boolean { return override0367 ?? MIG_0367_APPLIED; }
 export function __set0367ForTest(v: boolean | null): void { override0367 = v; }

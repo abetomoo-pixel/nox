@@ -50,6 +50,7 @@ const sf = sp.slice(sp.indexOf("const setPunch = "), sp.indexOf("const setOps = 
 check("so(2-2) 店舗設定＝断る時は値を入れずに判定方法の欄へ・選びも 3 つの印も同じ口", /goPunchMethod\(\); return; \}/.test(sf) && sf.indexOf("return;") < sf.indexOf("setForm(") && sp.includes("setPunch(x.punch_mode, x.punch_methods)") && sp.includes("setPunch(form.punch_mode, { ...form.ops.punch_methods, [k]: e.target.checked })"));
 check("so(2-3) 打刻の設定＝スマホだけの店では「店の端末のみ」を出さない・もう両方の店は何も選ばれていない形", pr.includes('.filter((v) => !(selfOnly && v === "tablet"))') && pr.includes('value={methodFirst ? "" : form.mode') && pr.includes('data-punch-method="1"'));
 check("so(2-4) 初期設定＝断る時は値を入れない・［判定方法を選ぶ］は別の窓", sw.includes("setMethodFirst(ng); if (!ng) up(") && sw.includes('href="/master/store-profile?tab=shift&at=punch-rules" target="_blank"') && src("app/(manage)/setup/page.tsx").includes("punch_restrict_mode"));
+check("so(2-6) 初期設定＝下書きに残った「本人のスマホだけ」×「店の端末のみ」も先に知らせる（STEP 7 と確認の頁）・戻ったら読み直す", sw.includes("const methodFirstLeft = methodFirstOf(S.punch.how);") && sw.includes("{methodFirstShown && <p role=") && sw.includes("...(methodFirstLeft ? [[6, ") && sw.includes('window.addEventListener("focus", again)'));
 check("so(2-5) 初期設定の保存＝本人のスマホ ON・打刻端末 OFF", src("lib/nox/setup/v5.ts").includes('punch_methods: { self: S.punch.how === "any" || S.punch.how === "self_only", proxy: true, kiosk: S.punch.how !== "self_only" }'));
 
 // (3)
@@ -88,7 +89,7 @@ check("so(5-2) 札＝旗の前は何も読まない・cookie のある画面は�
 check("so(5-3) 部品＝キャストは前の道のまま・スタッフは staff の道・送りと控除は聞かない", pa.includes('who = "cast"') && pa.includes('rpc("break_self", { p_action: action })') && pa.includes("await staffBreak(action)") && src("components/nox/staff-punch-card.tsx").includes('who="staff" okuriMode="none"'));
 check("so(5-4) 端末＝スマホだけの店の字・断られたら店の設定を読み直す（打刻と休憩）", kp.includes("{SELF_ONLY_KIOSK_TEXT}") && kp.split("punch self only/.test(error.message)) void loadList()").length === 3 && src("app/api/kiosk/punch-methods/route.ts").includes("selfOnly: true"));
 check("so(5-5) 印の列は旗の後だけ読む（列は 0367 が足す）", src("app/(manage)/staff/staff-work-panel.tsx").includes('select(mig0367On() ? "membership_id, biz_date, kind, punched_at, within_geofence, geo_override, within_schedule"'));
-check("so(5-6) 旗は当てるまで false", MIG_0367_APPLIED === false);
+check("so(5-6) 旗は当てた後 true（12/26 05:38:02）", MIG_0367_APPLIED === true);
 __set0367ForTest(null);
 
 if (fails.length) { console.error(`verify:nox-self-only FAIL ${fails.length} / pass ${pass}`); for (const f of fails) console.error(" - " + f); process.exit(1); }

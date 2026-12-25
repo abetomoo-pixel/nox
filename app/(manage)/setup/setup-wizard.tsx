@@ -33,7 +33,7 @@ import {
   CSV_HEADER, PIN_RE, TRIAL_NOT_HERE, V5_STEPS, V5_TYPES, WD, applyType, buildV5Plan, castPlanOf, clone, genPin, kindVal, menuCount, normRule, parseCsv, rebuildBack, seatNames, slideTiersFor, v5CheckSelectorOf, v5Checks, v5DefaultState, v5TypeName, v5ZeroPriceItems,
   PUNCH_ROUND_CONSENT_LABEL, PUNCH_ROUND_CONSENT_REQUIRED, PUNCH_ROUND_CONSENT_TEXT, punchRoundConsentMissingOf, // ★2026-11-24 丸めの同意
   TRIAL_ANS_OPTIONS, TRIAL_LATER_NOTE, TRIAL_NO_NOTE, TRIAL_PLAN_NOTE, TRIAL_REDO_NOTE, TRIAL_WAGE_EMPTY_NOTE, trialAnsOf, trialConfirmOf, trialWagePatchOf, // ★c12: 体験入店はありますか？
-  type V5Cast, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_NOTE, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE, setupPayBasisForKindOf, setupPayBasisMismatchTextOf, setupPayBasisOptsOf } from "@/lib/nox/setup/v5"; // ★#102
+  type V5Cast, type V5Check, type V5Ctx, type V5Rule, type V5State, type V5Step, type V5Type, ROUND_MODE_LABEL, TIME_MODE_LABEL, cardFeePctOf, payDayOf, cashRateOf, cashFloatOf, autoConfirmHoursOf, svcVipOf, okuriBaseOf, okuriFlatBaseMissingOf, RATE_SLIDE_TIERS_LATER, PAY_RATE_TIERS_HREF, RATE_SLIDE_BASE_UNTIL_TIERS, OKURI_FLAT_BASE_LABEL, OKURI_FLAT_BASE_NOTE, OKURI_FLAT_BASE_REQUIRED, CAST_REGISTER_SETUP_NOTE, setupPayBasisForKindOf, setupPayBasisMismatchTextOf, setupPayBasisOptsOf } from "@/lib/nox/setup/v5"; // ★#102
 import { castStepFailTextOf } from "@/lib/nox/setup/cast-errors"; // ★起票143（■1-c）
 import { PAY_RATE_NOT_APPLIED_NOTE } from "@/lib/nox/comp/pay-rate-tiers"; // ★263: 報酬率の段は今は金額に効かない（段の画面と同じ文）
 import { mig0190On, mig0191On, mig0197On, mig0202bOn } from "@/lib/nox/rules-0175/flag"; // ★0190／0191 のフラグ true 便: 器が入った項目は「後で（マスタから）」を出さない
@@ -129,6 +129,17 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
   const [dowMsg, setDowMsg] = useState<string | null>(null); // ★M-144 ③: 定休日を足したとき料金ルールから外した名前の 1 行
   const [castBusy, setCastBusy] = useState(false);
   const [methodFirst, setMethodFirst] = useState(false); // ★0367
+  // ★0367（相談役 12/26 05:50 の 3）: 下書きに「本人のスマホだけ」が残り、店の判定方法が「店の端末のみ」の時も先に知らせる（保存は関数が断る）。別の窓で判定方法を選んで戻ったら読み直して消す（読むだけ）
+  const [restrictMode, setRestrictMode] = useState(storeRestrictMode);
+  const methodFirstOf = (how: string): boolean => how === "self_only" && punchMethodFirstOf({ punchMode: "punch", pm: { self: true, kiosk: false }, restrictMode });
+  const methodFirstLeft = methodFirstOf(S.punch.how);
+  const methodFirstShown = methodFirst || methodFirstLeft;
+  useEffect(() => {
+    if (!methodFirstShown) return;
+    const again = () => { void supabase.from("stores").select("punch_restrict_mode").eq("id", store.id).maybeSingle().then(({ data }) => { if (!data) return; const m = (data as { punch_restrict_mode: string | null }).punch_restrict_mode; setRestrictMode(m); if (m !== "tablet") setMethodFirst(false); }); };
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, [methodFirstShown, store.id, supabase]);
   // ★起票143（相談役 11/23 16:40 の ■1-d）: 途中で止まった人＝作れた段（キャストの行など）の結果と済んだ段。押し直したら続きから（同じ名前の行を二重に作らない・この画面を開いている間）
   const pendingCastRef = useRef<Map<string, { created: Record<string, unknown>; done: Set<string> }>>(new Map());
   const [newCat, setNewCat] = useState("");
@@ -222,7 +233,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
       else setS((s) => ({ ...s, type: id }));
     } else setS((s) => applyType(s, id));
   }
-  const W = useMemo(() => v5Checks(S), [S]);
+  const W = useMemo(() => [...v5Checks(S), ...(methodFirstLeft ? [[6, `${PUNCH_METHOD_FIRST_TEXT}（打刻できる場所が「本人のスマホだけ」です）`, "punch:how"] as V5Check] : [])], [S, methodFirstLeft]); // ★0367: 下書きの残りは確認の頁にも
   const zeroItems = useMemo(() => v5ZeroPriceItems(S), [S]); // ★M-141: 確認画面のメニューの段に出す
   const ctx: V5Ctx = useMemo(() => ({ storeId: store.id, current: store.current, setupDone: store.setupDone /* ★裁定443 1-① */, lockedType /* ★2026-11-21 夜（3） */, deviceIdemKey: ids.current.device, staffIdemKeys: S.staff.map((_, i) => { if (!ids.current.staff[i]) ids.current.staff[i] = crypto.randomUUID(); return ids.current.staff[i]; }) }), [store.id, store.current, store.setupDone, lockedType, S.staff]);
   const planAll = useMemo(() => buildV5Plan(S, ctx), [S, ctx]);
@@ -765,10 +776,10 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
           <p style={lead}>シフト作成で「足りない日」を出すのに使います。定休日は 0 になります。時間帯ごと（30 分刻み）に分けるのはシフト画面であとから。</p>
           <div className="nox-setup-need7" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6 }}>{WD.map((w, i) => { const hol = shop.holidays.includes(w); return <label key={w} style={{ textAlign: "center", display: "block" }}><span style={{ ...t.fieldLabel, ...(hol ? { color: "var(--bad)" } : {}) }} data-setup-need-dow={i} data-setup-need-closed={hol ? "1" : "0"}>{w}{hol ? <span style={{ fontSize: 10, marginLeft: 2 }}>定休</span> : null}</span><br />{hol ? <UnitInput value={0} type="number" unit="人" width="100%" ariaLabel={`${w}の必要人数（定休日）`} onChange={() => undefined} disabled /> : <UnitInput value={S.shift.need[i]} type="number" min={0} unit="人" width="100%" ariaLabel={`${w}の必要人数`} onChange={(v) => up((s) => { s.shift.need[i] = Math.max(0, Number(v || 0)); })} />}</label>; })}</div>{/* ★便 A M-69 ②: 単位「人」（「日前」「時間後」と同じ添字） */}
           <h3 style={h3}>打刻</h3>
-          <div data-setup-field="punch:how"><span style={t.fieldLabel}>打刻できる場所</span><SegSelect value={S.punch.how} onChange={(v) => { const ng = v === "self_only" && punchMethodFirstOf({ punchMode: "punch", pm: { self: true, kiosk: false }, restrictMode: storeRestrictMode }); setMethodFirst(ng); if (!ng) up((s) => { s.punch.how = v as V5State["punch"]["how"]; }); /* ★0367: 「店の端末のみ」の店では選ばせない */ }} options={mig0197On() ? punchSetupOptionsOf() : ([["device", "店の端末だけ"], ["any", "本人のスマホからも"]] as const)} ariaLabel="打刻できる場所" wrap />{/* ★便 E（0197 用＝裁定455 の 4）: 3 択目「打刻しない（店が勤怠を付ける）」 */}
+          <div data-setup-field="punch:how"><span style={t.fieldLabel}>打刻できる場所</span><SegSelect value={S.punch.how} onChange={(v) => { const ng = methodFirstOf(v); setMethodFirst(ng); if (!ng) up((s) => { s.punch.how = v as V5State["punch"]["how"]; }); /* ★0367: 「店の端末のみ」の店では選ばせない */ }} options={mig0197On() ? punchSetupOptionsOf() : ([["device", "店の端末だけ"], ["any", "本人のスマホからも"]] as const)} ariaLabel="打刻できる場所" wrap />{/* ★便 E（0197 用＝裁定455 の 4）: 3 択目「打刻しない（店が勤怠を付ける）」 */}
           {S.punch.how === "store" && <p style={note} data-setup-punch-store="1">{PUNCH_CHOICE_NOTE.store}</p>}
           {S.punch.how === "self_only" && <p style={note} data-setup-punch-self-only="1">{PUNCH_CHOICE4_NOTE.self_only}</p>}
-          {methodFirst && <p role="alert" data-punch-method-first="setup" style={{ margin: "8px 0 0", fontSize: 14, fontWeight: 700, color: "var(--bad)", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>{PUNCH_METHOD_FIRST_TEXT}<a href="/master/store-profile?tab=shift&at=punch-rules" target="_blank" rel="noopener" style={{ ...t.btnGhost, ...t.btnSm, minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-setup-punch-method="1">判定方法を選ぶ</a></p>}</div>{/* ★0367（紙の 1）: 別の窓で開く＝ここの入力は残る */}
+          {methodFirstShown && <p role="alert" data-punch-method-first="setup" style={{ margin: "8px 0 0", fontSize: 14, fontWeight: 700, color: "var(--bad)", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>{PUNCH_METHOD_FIRST_TEXT}<a href="/master/store-profile?tab=shift&at=punch-rules" target="_blank" rel="noopener" style={{ ...t.btnGhost, ...t.btnSm, minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-setup-punch-method="1">判定方法を選ぶ</a></p>}</div>{/* ★0367（紙の 1）: 別の窓で開く＝ここの入力は残る */}
           {(S.punch.how === "any" || S.punch.how === "self_only") && <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>条件に合わないとき</span><SegSelect value={S.punch.judge} onChange={(v) => up((s) => { s.punch.judge = v as "soft" | "hard"; })} options={[["hard", "打刻させない"], ["soft", "打刻して記録だけ残す"]] as const} ariaLabel="条件に合わないとき" />{S.punch.judge === "hard" && <p style={note} data-setup-punch-hard="1">「打刻させない」は、店の位置か Wi-Fi を 店舗設定 › シフトと打刻 › 打刻の設定 で登録してから切り替えます（初期設定では「記録だけ残す」で始めます）</p>}</div>}
           {/* ★M-143（2026-11-10）: 「出勤していない人はレジを使えない」（duty_gate）は撤去＝裁定472 で例外が廃止（レジは常に出勤中だけ） */}
           <LegalNotice k="a" style={{ margin: "8px 0 0" }} />
