@@ -4,8 +4,9 @@
 //   日本語が既に入っている文言（各画面の写像済み）はそのまま返す。入力不足は RPC の前に止める（各画面＝ボタンを押せない＋欄の下に 1 行）。
 //   既存の lib/nox/ui/rpc-err.ts（rpcErrJa）はこの辞書に委ねる＝写像の置き場は 1 か所。画面ごとの *ErrJa は専用の文言を先に当て、残りをここへ渡す。
 
-/** コード → 日本語（先に一致したものが勝つ・正規表現は ^…$ で完全一致） */
 import { offDutyPhoneText } from "@/lib/nox/punch/self-only"; // ★0367
+
+/** コード → 日本語（先に一致したものが勝つ・正規表現は ^…$ で完全一致） */
 export const ERR_DICT: ReadonlyArray<readonly [RegExp, string]> = [
   // 共通（権限・契約・存在）
   [/^forbidden$/, "権限がありません"],
