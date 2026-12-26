@@ -32,7 +32,7 @@ import { wishNeedsTimes, wishPageTextOf, wishRowLabelOf, wishSubmitArgsOf, type 
 import { DAY_STATE_ORDER, HOLIDAY_MARK, dayStateLabelOf, dayStateOf, type DayShift } from "@/lib/nox/mine/day-state";
 import { closedDaysOfMonth, probeDaysOf } from "@/lib/nox/mine/closed-days"; // ★M-188 // ★便 GV-C C-14（GV-60・裁定403）: 日の状態 7 種
 import { rules0175On } from "@/lib/nox/rules-0175/flag"; // ★便 P175-prep P-4
-import { availFormOf, fixedOffConflictOf, wishDefaultOf, type AvailForm, type AvailRow, type AvailTerms } from "@/lib/nox/rules-0175/availability"; // ★便 P175-prep P-4（裁定397＋413）
+import { availFormOf, fixedOffConflictOf, wishSendRowsOf, type AvailForm, type AvailRow, type AvailTerms } from "@/lib/nox/rules-0175/availability"; // ★便 P175-prep P-4（裁定397＋413）
 
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 const btnLight: React.CSSProperties = { ...t.btnGhost, ...t.btnSm };
@@ -152,12 +152,12 @@ export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline
   // ★裁定318 追補（便 X-10-3）: 範囲外（開始は 23 時まで・終了は 47 時まで・分は 59 まで）が 1 つでもあれば提出できない
   const hmBad = needsTimes && (hmRangeErrorOf(defStart, 23) !== null || hmRangeErrorOf(defEnd) !== null
     || selDates.some((ymd) => { const o = sel[ymd] as { start?: string; end?: string } | null | undefined; return !!o && (hmRangeErrorOf(o.start ?? "", 23) !== null || hmRangeErrorOf(o.end ?? "") !== null); }));
+  const sendRows = wishSendRowsOf(composeSubmissions(sel, { start: defStart, end: defEnd }), sel, avail, { start: defStart, end: defEnd }); // ★日付の欄の便（12/26）: 送る行と画面の薄い時刻を 1 つの式に
   async function submitAll() {
     if (busy || selDates.length === 0) return;
     if (needsTimes && !timesValid({ start: defStart, end: defEnd })) { setMsg({ kind: "error", text: "一括の時間は 開始 00:00〜23:59・終了 00:00〜47:59 で入力してください" }); return; }
-    const rows0 = composeSubmissions(sel, { start: defStart, end: defEnd });
     // ★便 P175-prep P-4: 日別の上書きが無い日は、その曜日の基本の時間帯を既定に（avail が null＝従来どおり一括既定）
-    const rows = avail ? rows0.map((r) => { const o = sel[r.date]; if (o && (o.start || o.end)) return r; const dft = wishDefaultOf(avail, new Date(`${r.date}T00:00:00Z`).getUTCDay(), { start: defStart, end: defEnd }); return dft ? { ...r, start_hm: dft.start, end_hm: dft.end } : r; }) : rows0;
+    const rows = sendRows;
     const bad = needsTimes ? rows.find((r) => !timesValid({ start: r.start_hm, end: r.end_hm })) : undefined;
     if (bad) { setMsg({ kind: "error", text: `${mdDowOf(bad.date)} の時間が正しくありません（開始 00:00〜23:59・終了 00:00〜47:59）` }); return; }
     setBusy(true); setMsg(null);
@@ -262,16 +262,16 @@ export default function WishForm({ mode = "shift", cutoff = "06:00", offDeadline
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
             {selDates.map((ymd) => {
-              const o = sel[ymd];
+              const o = sel[ymd]; const send = sendRows.find((r) => r.date === ymd);
               return (
                 <div key={ymd} style={{ display: "grid", gap: 4, fontSize: 12.5, padding: "4px 0", borderBottom: "1px solid var(--line2)" }} data-wish-day-row={ymd}>{/* ★便 D M-106（2026-11-05・Agoora 実機）: 375 幅ではみ出さない＝日付 1 行目・時刻 2 つと「外す」2 行目 */}
                   <span className="num" style={{ color: failed[ymd] ? "var(--bad)" : "var(--ink)", fontWeight: 700 }}>{mdDowOf(ymd)}{!needsTimes && <span style={{ color: "var(--sub)", fontWeight: 400, marginLeft: 8 }}>休み</span>}</span>
                   <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
                   {needsTimes && (<>
-                  <TimeInput value={o?.start ?? ""} maxHour={23} placeholder={hmLabelOf(defStart)} ariaLabel={`${mdDowOf(ymd)} 開始`} style={timeBox} disabled={busy}
+                  <TimeInput value={o?.start ?? ""} maxHour={23} placeholder={hmLabelOf(send?.start_hm ?? defStart)} ariaLabel={`${mdDowOf(ymd)} 開始`} style={timeBox} disabled={busy}
                     onChange={(v) => setSel((s) => setOverride(s, ymd, { start: v, end: o?.end ?? "" }))} />
                   <span style={{ color: "var(--sub)" }}>〜</span>
-                  <TimeInput value={o?.end ?? ""} placeholder={hmLabelOf(defEnd)} ariaLabel={`${mdDowOf(ymd)} 終了`} style={timeBox} disabled={busy}
+                  <TimeInput value={o?.end ?? ""} placeholder={hmLabelOf(send?.end_hm ?? defEnd)} ariaLabel={`${mdDowOf(ymd)} 終了`} style={timeBox} disabled={busy}
                     onChange={(v) => setSel((s) => setOverride(s, ymd, { start: o?.start ?? "", end: v }))} />{/* ★M-106: 終了の表示は一括と同じ「翌02:00」（TimeInput の表示規則） */}
                   {o && (o.start || o.end) && <button type="button" style={{ ...btnLight, padding: "2px 8px" }} disabled={busy} onClick={() => setSel((s) => setOverride(s, ymd, null))}>一括に戻す</button>}
                   </>)}

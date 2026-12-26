@@ -3459,7 +3459,11 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .nox-unit input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 /* M-51 時刻入力＝時計アイコン付きのボタン＋時／分を選ぶ小窓（ダーク配色） */
 .nox-time { position: relative; display: inline-flex; vertical-align: middle; min-width: 0; max-width: 100%; }
-.nox-time-btn { display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line2); border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; color-scheme: dark; }
+.nox-time:has(> .nox-time-btn[data-empty]) { min-width: fit-content; } /* ★日付の欄の便（12/26）: 空の時の字（日付を選ぶ・時刻を選ぶ）が欄からはみ出さない */
+.nox-datetime { display: flex; flex-wrap: wrap; gap: 8px; }
+.nox-spday-f { flex: 0 0 200px; min-width: 0; }
+@media (max-width: 641px) { .nox-spday-f { flex-basis: 100%; } } /* 390 で日付も名称・理由も横いっぱい */
+.nox-time-btn { display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line2); border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; color-scheme: dark; }
 .nox-time-btn svg { color: var(--sub); flex: 0 0 auto; }
 .nox-time-btn[data-empty] span { color: var(--sub); }
 .nox-time-btn:disabled { opacity: 0.55; cursor: default; }

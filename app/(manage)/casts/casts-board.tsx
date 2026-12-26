@@ -1951,7 +1951,7 @@ function RegisterForm({
         </div>
         <div className="nox-field">
           <span className="lab">生年月日<span className="req">*</span></span>
-          <DatePicker value={birthday} onChange={setBirthday} width="100%" ariaLabel="生年月日" />{/* ★M-82 */}
+          <DatePicker value={birthday} onChange={setBirthday} width="100%" ariaLabel="生年月日" yearSelect />{/* ★M-82 */}
         </div>
         {!fixedKind && !withTrialFields && (/* ★便 X13-H H-11 ①: 入店日（必須・既定＝今日）＝本入店日 */
           <div className="nox-field" data-joined-on="1">

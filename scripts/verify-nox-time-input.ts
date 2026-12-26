@@ -5,12 +5,15 @@
  *  (2) N1-e 空の欄の初めの位置（timeAnchorOf・timeEdgeOf）: 開始の欄＝営業開始・終了の欄＝営業終了・呼び出し側が startAt を渡せばそれ。
  *      開いて閉じても値を書かない＝部品の中で onChange を呼ぶのは「分を押す」「営業開始／営業終了」「決定（直接入力）」だけ（開く・Esc・外を押すは setOpen だけ）。
  *  (3) N1 小窓の置き場: .nox-dark の直下へ portal・画面に固定（.nox-time-pop.is-fixed＝position:fixed・z 1000）・外を押した判定は小窓も含める・左は画面に収める（timePopPlaceOf）。
+ *  (4) ★日付の欄の便（12/26）: 空で始まる日付の欄は NOX の部品・空の時刻の欄の字・［日付を消す］と年の選びの名簿・日付と時刻の値の形・シフト希望の薄い時刻＝送る時刻。
  *  使い方: npm run verify:nox-time-input
  */
 import fs from "node:fs";
 import path from "node:path";
 import { typedTimeOf, timeAnchorOf, timeEdgeOf, timePopPlaceOf, TYPED_TIME_FORMAT_ERR } from "../lib/nox/time/hhmm-input";
 import { normalizeHHMM } from "../lib/nox/time/hhmm";
+import { emptyAvailForm, wishDefaultOf, wishSendRowsOf } from "../lib/nox/rules-0175/availability";
+import { dateTimePartsOf, dateTimeValueOf } from "../components/ui/date-time-field";
 
 let pass = 0;
 const fails: string[] = [];
@@ -66,7 +69,7 @@ check("ti(2-8) 空の欄（終了・23 時まで・ラベル無し）は edge=\"
   src("app/(manage)/shift/staff-shift-manage.tsx").includes('<TimeInput value={ovEnd} onChange={(v) => { setOvEnd(v); setOvNext(nextOf30h(ovStart, v)); }} maxHour={23} width={112} edge="end" />')
   && src("app/(manage)/master/staff-shift-panel.tsx").includes('<TimeInput value={fEnd} onChange={(v) => { setFEnd(v); setFNext(nextOf30h(fStart, v)); }} maxHour={23} width={112} edge="end" />'));
 check("ti(2-9) ランクの出勤の時刻・時間帯料金の終了は after を渡す＝終了の欄（空のとき営業終了から）",
-  src("app/(manage)/master/pricing/rank-shift-time-card.tsx").includes("after={v.start || undefined}") && src("app/(manage)/master/pricing/pricing-board.tsx").includes("<TimeInput value={mTo} onChange={(v) => setMTo(v)} maxHour={23} after={mFrom} />"));
+  src("app/(manage)/master/pricing/rank-shift-time-card.tsx").includes("after={v.start || undefined}") && src("app/(manage)/master/pricing/pricing-board.tsx").includes("<TimeInput value={mTo} onChange={(v) => setMTo(v)} maxHour={23} after={mFrom} placeholder={!mFrom && !mTo ? \"終日\" : undefined} />")); // ★日付の欄の便の張り替え（12/26）
 
 // ── (3) N1 小窓の置き場 ──
 const css = src("app/globals.css");
@@ -88,7 +91,7 @@ check("ti(3-4b) 置き場（高さあり）: 下に開いて入らない時は�
 // ★便 8（相談役 12/17 09:58）: 日付の小窓も時刻の小窓と同じ形（画面に固定・高さつきの置き場・後ろ止め）・前の「親を送る」直しは外した
 { const dp = src("components/ui/date-picker.tsx");
   check("ti(3-6) 日付の小窓：.nox-dark の直下へ portal・is-fixed・timePopPlaceOf に高さを渡す・開いている間は lockPageScroll・外を押した判定は小窓も含める・親を送る直しは無い",
-    dp.includes("createPortal(") && dp.includes('className="nox-time-pop is-fixed" role="dialog"') && dp.includes("timePopPlaceOf(r, pop.current?.offsetWidth ?? 252, window.innerWidth, window.innerHeight,") && dp.includes("h || undefined));")
+    dp.includes("createPortal(") && dp.includes('className="nox-time-pop is-fixed" role="dialog"') && dp.includes("timePopPlaceOf(r, pop.current?.offsetWidth ?? 340, window.innerWidth, window.innerHeight,") && dp.includes("h || undefined));")
     && dp.includes("const unlock = lockPageScroll();") && dp.includes("!(pop.current && pop.current.contains(tg))") && !dp.includes("el.scrollTop += Math.ceil(over)"));
 }
 // ★便 8: 後ろ止めが 2 重の時、閉じる順が逆でも元へ戻る（数で数える）・戻しを 2 度呼んでも 1 つしか減らない
@@ -105,6 +108,31 @@ check("ti(3-4b) 置き場（高さあり）: 下に開いて入らない時は�
   check("ti(3-7) 後ろ止めの入れ子：2 つ止めて外側を先に戻しても hidden のまま・2 度呼んでも数は減らない・最後の戻しで元（空／auto）へ", mid === "hidden/hidden/2" && afterOuter === "hidden/hidden/1" && twice === 1 && end === "/auto/0", JSON.stringify({ mid, afterOuter, twice, end }));
   // ★便 9 b（Agoora 12/17）: 小窓の Esc は document で止める＝窓（window で聞く）まで閉じない
   check("ti(3-8) 小窓の Esc は stopPropagation してから閉じる（日付・時刻の 2 つ）・窓・下の窓・メニューは window で聞く", ["components/ui/date-picker.tsx", "components/ui/time-input.tsx"].every((p) => src(p).includes("if (e.key === \"Escape\") { e.stopPropagation(); setOpen(false); }") && src(p).includes("document.addEventListener(\"keydown\", esc)")) && ["components/ui/modal.tsx", "components/ui/bottom-sheet.tsx", "components/ui/nav.tsx"].every((p) => src(p).includes("window.addEventListener(\"keydown\", onKey)")));
+}
+// ── (4) ★日付の欄の便（12/26）: 空の欄の字・ブラウザの日付の欄を NOX の部品に・送る値は同じ ──
+{ const walk = (d: string): string[] => fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith(".tsx") ? [`${d}/${e.name}`] : []));
+  const all = ["app", "components"].flatMap(walk).map((f) => [f, src(f)] as const);
+  const left = Object.fromEntries(all.map(([f, s]) => [f, (s.match(/type="(date|datetime-local)"/g) ?? []).length] as const).filter(([, n]) => n > 0));
+  check("ti(4-1) ブラウザの日付の欄が残るのは、初めから日付の入っている 15 か所だけ（空で始まる 13 か所は NOX の部品）", JSON.stringify(Object.entries(left).sort()) === JSON.stringify(Object.entries({
+    "app/(manage)/audit/audit-board.tsx": 2, "app/(manage)/customers/[id]/customer-detail.tsx": 2, "app/(manage)/master/pricing/pricing-board.tsx": 1, "app/(manage)/master/referrers/referrers-board.tsx": 2, "app/(manage)/payroll/payment-tax-panel.tsx": 1,
+    "app/(manage)/payroll/payroll-board.tsx": 2, "app/(manage)/shift/plan-board.tsx": 2, "components/nox/advance-okuri-form.tsx": 1, "components/nox/daily-pay-form.tsx": 1, "components/nox/issue-bulk-form.tsx": 1 }).sort()), JSON.stringify(left));
+  const tagsOf = (re: RegExp) => all.flatMap(([f, s]) => [...s.matchAll(/<(?:DatePicker|DateTimeField)\b[^\n]*(?:\n[^\n]*?)?\/>/g)].filter((m) => re.test(m[0])).map((m) => /testId=\{?"([^"]+)"/.exec(m[0])?.[1] ?? `${f.split("/").pop()}`)).sort();
+  const cl = tagsOf(/ clearable /), ys = tagsOf(/ yearSelect\b/);
+  check("ti(4-2) ［日付を消す］は空にしてよい欄だけ（臨時営業・出欠の日時は無い）", cl.join() === ["audit-day", "customer-birthday", "customer-birthday", "dependents-on", "keep-expires", "notice-until", "pay-date", "regNotifiedOn", "regValidFrom", "regValidTo", "rsvp-due"].join(), cl.join());
+  check("ti(4-3) 年の選びは誕生日・生年月日の欄だけ", ys.join() === ["cast-birthday", "cast-provisionals-panel.tsx", "casts-board.tsx", "customer-birthday", "customer-birthday", "setup-wizard.tsx", "staff-birthday"].join(), ys.join());
+  check("ti(4-4) 空の時刻の欄は渡した字か「時刻を選ぶ」＝店の開店時刻を入っているように出さない・小窓の初めの位置は今のまま", ti.includes('placeholder = "時刻を選ぶ"') && ti.includes(": value) : placeholder;") && !ti.includes("hmLabelOf(startAt)") && ti.includes("const startAt = startAtProp ?? sh.open"));
+  const n = (f: string, w: string) => src(f).split(w).length - 1;
+  check("ti(4-5) 空に意味が在る欄の字＝指定なし・終日・営業時間・打刻なし", n("components/nox/availability-editor.tsx", 'placeholder="指定なし"') === 2 && n("app/(manage)/master/pricing/pricing-board.tsx", '!mFrom && !mTo ? "終日"') === 2 && n("app/(manage)/master/pricing/rank-shift-time-card.tsx", '!v.start && !v.end ? "営業時間"') === 2 && n("components/nox/kintai-edit.tsx", 'placeholder="打刻なし"') === 2 && n("app/(manage)/staff/staff-work-panel.tsx", 'placeholder="打刻なし"') === 2);
+  check("ti(4-6) 給与の支払日＝空の字は今日の日付・送るのも空なら今日", n("app/(manage)/payroll/payment-panel.tsx", "placeholder={`今日 ${dateLabelOf(jstToday())}`}") === 1 && n("app/(manage)/payroll/payment-panel.tsx", "const paidAt = pdate[castId] || jstToday();") === 1);
+  check("ti(4-7) 日付と時刻の欄の値はブラウザの欄と同じ形（YYYY-MM-DDTHH:MM）・片方だけなら空・送る形は変わらない", dateTimeValueOf("2026-12-31", "20:30") === "2026-12-31T20:30" && dateTimeValueOf("2026-12-31", "") === "" && dateTimeValueOf("", "20:30") === "" && JSON.stringify(dateTimePartsOf("2026-12-31T20:30")) === JSON.stringify({ d: "2026-12-31", h: "20:30" }) && JSON.stringify(dateTimePartsOf("")) === JSON.stringify({ d: "", h: "" }) && src("app/(manage)/notices/notices-board.tsx").includes("p_at: jstLocalToIso(fRsvpAt)"));
+  // シフト希望: 送る行の式は前と同じ（前の式をここに置いて比べる）・画面の薄い時刻は送る行から
+  const avail = { ...emptyAvailForm(), rows: emptyAvailForm().rows.map((r) => (r.dow === 3 ? { ...r, avail: "ok" as const, from_min: 1140, to_min: 1500 } : r)) }, bulk = { start: "21:00", end: "26:00" };
+  const sel: Record<string, { start?: string; end?: string }> = { "2026-12-28": {}, "2026-12-30": {}, "2026-12-31": { start: "22:00" } };
+  const rows0 = Object.keys(sel).map((date) => ({ date, start_hm: sel[date].start ?? bulk.start, end_hm: sel[date].end ?? bulk.end }));
+  const before = rows0.map((r) => { const o = sel[r.date]; if (o && (o.start || o.end)) return r; const dft = wishDefaultOf(avail, new Date(`${r.date}T00:00:00Z`).getUTCDay(), bulk); return dft ? { ...r, start_hm: dft.start, end_hm: dft.end } : r; });
+  const wf = src("app/mine/wishes/wish-form.tsx");
+  check("ti(4-8) シフト希望の送る時刻は前の式と同じ・日ごとの薄い時刻は送る行と同じ物（水曜は基本の働き方の 19:00〜25:00）", JSON.stringify(wishSendRowsOf(rows0, sel, avail, bulk)) === JSON.stringify(before) && before[1].start_hm === "19:00" && before[1].end_hm === "25:00" && wishSendRowsOf(rows0, sel, null, bulk) === rows0
+    && wf.includes("const rows = sendRows;") && wf.includes("const send = sendRows.find((r) => r.date === ymd);"), JSON.stringify(wishSendRowsOf(rows0, sel, avail, bulk)));
 }
 check("ti(3-5) 受けられない値の文は共通の Message（赤）・欄は aria-invalid・旧 normalizeHHMM(typed) の黙った return は無い",
   ti.includes('{typedErr && <Message kind="error"') && ti.includes("aria-invalid={typedErr ? true : undefined}") && !ti.includes("normalizeHHMM(typed") && ti.includes("const r = typedTimeOf(typed, maxHour);"));

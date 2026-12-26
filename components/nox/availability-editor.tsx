@@ -133,10 +133,10 @@ export default function AvailabilityEditor({ castId, storeId, employment, bySelf
               {r.avail !== "ng" && (
                 <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
                   {/* ★便 M5b M-51 追補 2: 時と分を選ぶ部品（15 分刻み）・初期値は店の営業時間（その曜日）・終了が開始より前なら翌日（保存は 0〜2879 分のまま＝26:00 は 1560） */}
-                  <TimeInput value={hm(r.from_min)} step={15} maxHour={23} startAt={bh[r.dow]?.open ?? null} disabled={busy || !timeEditable} ariaLabel={`${DOW_JA[r.dow]}曜の開始`} width={104}
+                  <TimeInput value={hm(r.from_min)} step={15} maxHour={23} startAt={bh[r.dow]?.open ?? null} placeholder="指定なし" disabled={busy || !timeEditable} ariaLabel={`${DOW_JA[r.dow]}曜の開始`} width={104}
                     onChange={(v) => setRow(r.dow, { from_min: minOf(v), ...(r.to_min === null && bh[r.dow] ? { to_min: minOf(hmPickOf(Number(bh[r.dow]!.close.slice(0, 2)) % 24, Number(bh[r.dow]!.close.slice(3, 5)), v)) } : {}) })} />
                   〜
-                  <TimeInput value={hm(r.to_min)} step={15} after={hm(r.from_min) || bh[r.dow]?.open || null} startAt={bh[r.dow]?.close ?? null} disabled={busy || !timeEditable} ariaLabel={`${DOW_JA[r.dow]}曜の終了`} width={112}
+                  <TimeInput value={hm(r.to_min)} step={15} after={hm(r.from_min) || bh[r.dow]?.open || null} startAt={bh[r.dow]?.close ?? null} placeholder="指定なし" disabled={busy || !timeEditable} ariaLabel={`${DOW_JA[r.dow]}曜の終了`} width={112}
                     onChange={(v) => setRow(r.dow, { to_min: minOf(v) })} />
                 </span>
               )}

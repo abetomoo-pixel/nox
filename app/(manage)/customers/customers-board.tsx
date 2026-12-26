@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import PageHead from "@/components/ui/page-head";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import DatePicker from "@/components/ui/date-picker"; // ★日付の欄の便（12/26）
 import * as t from "@/lib/nox/ui/theme";
 import { TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B W-10）
 import CastAvatar from "@/components/ui/cast-avatar";
@@ -554,7 +555,7 @@ export default function CustomersBoard({
             {/* E8-5 customers#10: 誕生日入力（列は既存・任意） */}
             <div>
               <label style={t.fieldLabel}>誕生日（任意）</label>
-              <input type="date" value={aBirthday} onChange={(e) => setABirthday(e.target.value)} style={{ ...input, marginTop: 4 }} />
+              <div style={{ marginTop: 4 }}><DatePicker value={aBirthday} onChange={setABirthday} width="100%" ariaLabel="誕生日" yearSelect clearable testId="customer-birthday" /></div>
             </div>
             <div>
               <label style={t.fieldLabel}>好み</label>
@@ -850,8 +851,7 @@ export default function CustomersBoard({
                 </label>
                 {btlForm.status === "empty" && <p style={{ fontSize: 14, color: "var(--sub)", margin: 0 }}>{KEEP_EMPTY_NOTE}</p>}{/* ★便 5（F-14） */}
                 <label style={{ ...t.fieldLabel, fontSize: 14 }}>保管期限（空欄可）{" "}
-                  <input type="date" value={btlForm.expires}
-                    onChange={(e) => setBtlForm((f) => ({ ...f, expires: e.target.value }))} style={input} />
+                  <DatePicker value={btlForm.expires} onChange={(v) => setBtlForm((f) => ({ ...f, expires: v }))} ariaLabel="保管期限" clearable width={164} testId="keep-expires" />
                 </label>
                 <label style={{ ...t.fieldLabel, fontSize: 14 }}>棚番号（空欄可）{" "}
                   <input value={btlForm.shelf} maxLength={20}

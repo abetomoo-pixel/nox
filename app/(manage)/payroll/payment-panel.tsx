@@ -11,6 +11,7 @@ import { jstToday } from "@/lib/nox/jst-today"; // ★起票145: JST の今日�
 import { useCallback, useState } from "react";
 import MoneyInput from "@/components/ui/money-input"; // ★便 X-11-6: 金額欄の共通部品（数字のみ・3 桁区切り・右に「円」）
 import { createClient } from "@/lib/supabase/client";
+import DatePicker, { dateLabelOf } from "@/components/ui/date-picker"; // ★日付の欄の便（12/26）
 import * as t from "@/lib/nox/ui/theme";
 import { PAYMENT_METHODS, paymentMethodLabelOf, type PaymentMethod } from "@/lib/nox/payroll/payment-method";
 
@@ -157,12 +158,8 @@ export default function PaymentPanel({ storeId, period }: { storeId: string; per
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                         <MoneyInput value={amt[l.castId] ?? ""} placeholder={remaining.toLocaleString()} ariaLabel={`${l.castName} の支払額`}
                           onChange={(v) => setAmt((s) => ({ ...s, [l.castId]: v }))} width={130} />
-                        <input
-                          type="date"
-                          value={pdate[l.castId] ?? ""}
-                          onChange={(e) => setPdate((s) => ({ ...s, [l.castId]: e.target.value }))}
-                          style={{ ...t.input, width: 140 }}
-                        />
+                        <DatePicker value={pdate[l.castId] ?? ""} onChange={(v) => setPdate((s) => ({ ...s, [l.castId]: v }))} ariaLabel={`${l.castName} の支払日`} width={200} clearable testId="pay-date"
+                          placeholder={`今日 ${dateLabelOf(jstToday())}`} />{/* ★日付の欄の便（12/26）: 空のままなら今日で記録する（record の pdate || jstToday）＝その日付を出す */}
                         {/* ★311-①: 方法は選択式（既定＝現金） */}
                         <select value={pmethod[l.castId] ?? "cash"} aria-label="支払方法"
                           onChange={(e) => setPmethod((s) => ({ ...s, [l.castId]: e.target.value as PaymentMethod }))}

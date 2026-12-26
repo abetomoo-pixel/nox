@@ -5,6 +5,7 @@
 import TimeInput from "@/components/ui/time-input"; // ★便 M5b M-51: 時刻欄の共通部品（時計アイコン・時と分を選ぶ・翌の表示）
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import DatePicker from "@/components/ui/date-picker"; // ★日付の欄の便（12/26）
 import * as t from "@/lib/nox/ui/theme";
 import { Message } from "@/components/ui/toast";
 import { specialDayLineOf, specialDayErrorOf, priceDowChoicesOf, DOW_JA, type SpecialDay } from "@/lib/nox/business-hours-special";
@@ -85,7 +86,7 @@ export default function SpecialDaysPanel({ storeId, editable }: { storeId: strin
       {editable && (
         <>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <label style={t.fieldLabel}>日付<br /><input type="date" value={day} onChange={(e) => setDay(e.target.value)} style={{ ...t.input, maxWidth: 160 }} aria-label="臨時営業・臨時休業の日付" /></label>
+            <label className="nox-spday-f" style={t.fieldLabel}>日付<br /><DatePicker value={day} onChange={setDay} width="100%" ariaLabel="臨時営業・臨時休業の日付" testId="special-day" /></label>
             <div className="nox-seg" role="group" aria-label="設定内容">
               {([["closed", "臨時休業"], ["open", "臨時営業"]] as const).map(([k, l]) => <button key={k} type="button" className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{l}</button>)}
             </div>
@@ -103,7 +104,7 @@ export default function SpecialDaysPanel({ storeId, editable }: { storeId: strin
                 <div style={{ fontSize: 11, color: "var(--v2-muted)" }}>{priceDow === null ? "選ばない＝その日の曜日の料金" : `${DOW_JA[priceDow]}曜の料金で計算します`}</div>
               </div>
             )}
-            <label style={t.fieldLabel}>名称・理由<br /><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={100} placeholder="例: 年末年始" style={{ ...t.input, maxWidth: 200 }} /></label>
+            <label className="nox-spday-f" style={t.fieldLabel}>名称・理由<br /><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={100} placeholder="例: 年末年始" style={t.input} /></label>
           </div>
           <div className="nox-actions" style={{ marginTop: 10 }}>{/* ★便 BTN（裁定242） */}
             <button type="button" style={{ ...t.btnGold, ...t.btnSm }} disabled={busy || !day} onClick={() => void save()} data-special-day-save="1">保存する</button>

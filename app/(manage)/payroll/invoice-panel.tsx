@@ -8,6 +8,7 @@ import { useState } from "react";
 import { TAX_REPORT_NOTE_BASIS } from "@/lib/nox/payroll/tax-report"; // ★裁定482
 import SegSelect from "@/components/ui/seg-select";
 import { createClient } from "@/lib/supabase/client";
+import DatePicker from "@/components/ui/date-picker"; // ★日付の欄の便（12/26）
 import * as t from "@/lib/nox/ui/theme";
 
 import Toast from "@/components/ui/toast"; // ★裁定281（便 U）: メッセージ表示の共通部品
@@ -169,23 +170,20 @@ export default function InvoicePanel({ storeId, period, isOwner }: { storeId: st
                     {/* mig0073: 登録の効力期間・通知受領日（登録＝課税のときだけ意味を持つ＝登録番号と同じ出し分け） */}
                     <td style={t.td} data-label="登録の効力発生日" className={r.invoice === "課税" ? "inv-opt" : "inv-opt inv-empty"}>
                       {r.invoice === "課税" ? (
-                        <input type="date" value={r.regValidFrom ?? ""} disabled={busy}
-                          onChange={(e) => void saveTax(r, { regValidFrom: e.target.value || null })}
-                          style={{ ...t.input, width: "auto", padding: "4px 8px", fontSize: 12 }} />
+                        <DatePicker value={r.regValidFrom ?? ""} disabled={busy} onChange={(v) => void saveTax(r, { regValidFrom: v || null })}
+                          ariaLabel={`${r.castName} の登録の効力発生日`} clearable width={164} testId="regValidFrom" />
                       ) : <span style={t.sub}>—</span>}
                     </td>
                     <td style={t.td} data-label="失効日" className={r.invoice === "課税" ? "inv-opt" : "inv-opt inv-empty"}>
                       {r.invoice === "課税" ? (
-                        <input type="date" value={r.regValidTo ?? ""} disabled={busy}
-                          onChange={(e) => void saveTax(r, { regValidTo: e.target.value || null })}
-                          style={{ ...t.input, width: "auto", padding: "4px 8px", fontSize: 12 }} />
+                        <DatePicker value={r.regValidTo ?? ""} disabled={busy} onChange={(v) => void saveTax(r, { regValidTo: v || null })}
+                          ariaLabel={`${r.castName} の失効日`} clearable width={164} testId="regValidTo" />
                       ) : <span style={t.sub}>—</span>}
                     </td>
                     <td style={t.td} data-label="登録通知受領日" className={r.invoice === "課税" ? "inv-opt" : "inv-opt inv-empty"}>
                       {r.invoice === "課税" ? (
-                        <input type="date" value={r.regNotifiedOn ?? ""} disabled={busy}
-                          onChange={(e) => void saveTax(r, { regNotifiedOn: e.target.value || null })}
-                          style={{ ...t.input, width: "auto", padding: "4px 8px", fontSize: 12 }} />
+                        <DatePicker value={r.regNotifiedOn ?? ""} disabled={busy} onChange={(v) => void saveTax(r, { regNotifiedOn: v || null })}
+                          ariaLabel={`${r.castName} の登録通知受領日`} clearable width={164} testId="regNotifiedOn" />
                       ) : <span style={t.sub}>—</span>}
                     </td>
                   </tr>

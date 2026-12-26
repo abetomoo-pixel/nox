@@ -48,9 +48,9 @@ export default function RankShiftTimeCard({ storeId, version }: { storeId: strin
           return (
             <div key={r.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               <span style={{ minWidth: 80, fontWeight: 600 }}>{r.name}</span>
-              <TimeInput value={v.start} onChange={(x) => set("start", x)} maxHour={23} ariaLabel={`${r.name}の出勤の開始`} width={110} />
+              <TimeInput value={v.start} onChange={(x) => set("start", x)} maxHour={23} ariaLabel={`${r.name}の出勤の開始`} width={110} placeholder={!v.start && !v.end ? "営業時間" : undefined} />
               <span>〜</span>
-              <TimeInput value={v.end} onChange={(x) => set("end", x)} ariaLabel={`${r.name}の出勤の終了`} width={110} after={v.start || undefined} />
+              <TimeInput value={v.end} onChange={(x) => set("end", x)} ariaLabel={`${r.name}の出勤の終了`} width={110} after={v.start || undefined} placeholder={!v.start && !v.end ? "営業時間" : undefined} />
               <button type="button" disabled={busy !== null} onClick={() => void save(r)} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)", fontWeight: 700 }}>保存</button>
               {(v.start || v.end) && <button type="button" disabled={busy !== null} onClick={() => setVals((p) => ({ ...p, [r.id]: { start: "", end: "" } }))} style={{ padding: "8px 10px", borderRadius: 8, border: "none", background: "transparent", color: "var(--sub)" }}>空にする</button>}
               {msg?.id === r.id && <Message kind={msg.bad ? "error" : "success"} style={{ margin: 0, fontSize: 14 }}>{msg.text}</Message>}

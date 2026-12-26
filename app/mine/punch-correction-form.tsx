@@ -60,7 +60,7 @@ export default function PunchCorrectionForm({ castId, bizToday, punches, term, f
         </select>
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <TimeInput value={hm} onChange={setHm} punch placeholder="時刻（例 2000・20:00／翌日は 24:00〜）" required style={{ ...input, width: 190 }} ariaLabel="時刻" />
+        <TimeInput value={hm} onChange={setHm} punch required style={{ ...input, width: 190 }} ariaLabel="時刻" />
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="理由（必須・200 字まで）" maxLength={200} required style={{ ...input, flex: "1 1 200px" }} aria-label="理由" />
         <button type="submit" disabled={busy || hmRangeErrorOf(hm) !== null} style={{ ...t.btnGold, ...t.btnSm, opacity: busy || hmRangeErrorOf(hm) !== null ? 0.7 : 1 }}>{busy ? "送信中…" : "修正を申請"}</button>{/* ★318 追補: 範囲外は送信非活性 */}
       </div>

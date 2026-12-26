@@ -2049,9 +2049,9 @@ export default function PricingBoard({ storeId, bizCutoffHm, initial, isOwner, f
           <div className="nox-field">
             <span className="lab">時間帯（両方空欄＝終日）</span>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <TimeInput value={mFrom} onChange={(v) => setMFrom(v)} maxHour={23} />
+              <TimeInput value={mFrom} onChange={(v) => setMFrom(v)} maxHour={23} placeholder={!mFrom && !mTo ? "終日" : undefined} />
               <span style={{ color: "var(--sub)" }}>〜</span>
-              <TimeInput value={mTo} onChange={(v) => setMTo(v)} maxHour={23} after={mFrom} />
+              <TimeInput value={mTo} onChange={(v) => setMTo(v)} maxHour={23} after={mFrom} placeholder={!mFrom && !mTo ? "終日" : undefined} />
             </div>
             <span className="hint">
               {bizCutoffHm} より前は「翌日」の時刻として扱います。終了時刻の1分前までが適用範囲です。

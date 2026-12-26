@@ -891,7 +891,7 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
               <div style={grid(180)}>
                 <Field label="源氏名（必須）"><Text value={f.g} onChange={(v) => up((s) => { s.castForm.g = v; })} placeholder="例：ひなの" width="100%" ariaLabel="源氏名" /></Field>
                 <Field label="本名"><Text value={f.n} onChange={(v) => up((s) => { s.castForm.n = v; })} placeholder="支払調書・源泉に使います" width="100%" ariaLabel="本名" /></Field>
-                <Field label="生年月日（18 歳の確認）"><DatePicker value={f.birthday} onChange={(v) => up((s) => { s.castForm.birthday = v; })} ariaLabel="生年月日" /></Field>{/* ★M-82 */}
+                <Field label="生年月日（18 歳の確認）"><DatePicker value={f.birthday} onChange={(v) => up((s) => { s.castForm.birthday = v; })} ariaLabel="生年月日" yearSelect /></Field>{/* ★M-82 */}
                 <div><LegalNotice k="d" /><span style={t.fieldLabel}>契約区分</span><br /><SegSelect value={f.kind} onChange={(v) => up((s) => { s.castForm.kind = v; })} options={[["業務委託", "業務委託"], ["雇用", "雇用"]] as const} ariaLabel="契約区分" /></div>
                 <Field label="電話"><Text value={f.tel} onChange={(v) => up((s) => { s.castForm.tel = v; })} width="100%" ariaLabel="電話" /></Field>
                 <Field label="メール（スマホのログイン ID に使います）"><Text value={f.mail} onChange={(v) => up((s) => { s.castForm.mail = v; })} width="100%" ariaLabel="メール" /></Field>

@@ -54,7 +54,7 @@ export default function CastProvisionalsPanel({ initial, initialOpen = false }: 
           {rows.map((r) => (
             <li key={r.id} data-cast-provisional={r.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 10, display: "grid", gap: 8 }}>
               <div><b style={{ fontSize: 15, color: "var(--ink)" }}>{r.name}</b><span style={{ ...t.sub, fontSize: 12, marginLeft: 8 }}>{r.created_who}・{fmtJst(r.created_at)}</span></div>
-              <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>生年月日（必須）</span><DatePicker value={f(r.id).birthday} onChange={(v) => setForm({ ...form, [r.id]: { ...f(r.id), birthday: v } })} ariaLabel={`${r.name} の生年月日`} disabled={busy === r.id} /></label>
+              <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>生年月日（必須）</span><DatePicker value={f(r.id).birthday} onChange={(v) => setForm({ ...form, [r.id]: { ...f(r.id), birthday: v } })} ariaLabel={`${r.name} の生年月日`} disabled={busy === r.id} yearSelect /></label>
               <label style={{ display: "grid", gap: 4 }}><span style={t.fieldLabel}>本名（任意）</span><input value={f(r.id).realName} maxLength={60} onChange={(e) => setForm({ ...form, [r.id]: { ...f(r.id), realName: e.target.value } })} style={t.input} disabled={busy === r.id} /></label>
               <div className="nox-actions">
                 <button type="button" style={t.btnGold} disabled={busy === r.id} onClick={() => void promote(r)}>{busy === r.id ? "登録中…" : "本登録する"}</button>

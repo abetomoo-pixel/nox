@@ -33,6 +33,11 @@ export function wishDefaultOf(f: AvailForm | null | undefined, dow: number, fall
   if (r.from_min !== null && r.to_min !== null) return { start: hm(r.from_min), end: hm(r.to_min) };
   return fallback;
 }
+/** ★日付の欄の便（12/26）: シフト希望で送る行。日ごとの時刻が 1 つも無い日だけ、その曜日の基本の働き方の時刻（無ければ一括のまま）。画面の薄い時刻も、この結果から出す＝送る時刻と必ず同じ */
+export function wishSendRowsOf<R extends { date: string; start_hm: string; end_hm: string }>(rows0: R[], sel: Readonly<Record<string, { start?: string; end?: string } | null | undefined>>, avail: AvailForm | null, bulk: { start: string; end: string }): R[] {
+  if (!avail) return rows0;
+  return rows0.map((r) => { const o = sel[r.date]; if (o && (o.start || o.end)) return r; const dft = wishDefaultOf(avail, new Date(`${r.date}T00:00:00Z`).getUTCDay(), bulk); return dft ? { ...r, start_hm: dft.start, end_hm: dft.end } : r; });
+}
 /** 固定休（不可）の日に出勤希望を出そうとしている＝注意の印（提出は止めない） */
 export function fixedOffConflictOf(f: AvailForm | null | undefined, ymd: string): string | null {
   if (!f) return null; const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();

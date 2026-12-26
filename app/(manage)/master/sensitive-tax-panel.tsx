@@ -340,7 +340,7 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
               <p style={{ fontSize: 14, fontWeight: 800, color: "var(--champ)", margin: "0 0 8px" }}>本人情報</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <label style={label}>本名<input value={realName} onChange={(e) => setRealName(e.target.value)} style={{ ...input, width: "100%" }} /></label>
-                <label style={label}>生年月日<DatePicker value={birthday} onChange={setBirthday} ariaLabel="生年月日" width="100%" testId="cast-birthday" /></label>{/* ★便 A M-80 追記③ */}
+                <label style={label}>生年月日<DatePicker value={birthday} onChange={setBirthday} ariaLabel="生年月日" width="100%" testId="cast-birthday" yearSelect /></label>{/* ★便 A M-80 追記③ */}
                 <div style={{ gridColumn: "1 / -1" }}>
                   <span style={label}>マイナンバー</span>
                   {mynumberSet && (
@@ -433,10 +433,10 @@ export default function SensitiveTaxPanel({ casts, stores, isOwner, isManager = 
               {/* ★0172（裁定349・便 P172）: 雇用＝扶養控除等申告書の提出あり＝甲欄／なし＝乙欄（税額表は次のデータ更新＝源泉 0 のまま・区分だけ記録） */}
               {mode === "雇用" && (
                 <label style={label} data-dependents-form="1">扶養控除等申告書<br />
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <input type="checkbox" checked={depForm} onChange={(e) => setDepForm(e.target.checked)} aria-label="扶養控除等申告書の提出あり" />
                     <span style={{ fontSize: 14 }}>提出あり（{depForm ? "甲" : "乙"}欄）</span>
-                    <input type="date" value={depOn} disabled={!depForm} onChange={(e) => setDepOn(e.target.value)} style={{ ...input, width: 150 }} aria-label="提出日" />
+                    <DatePicker value={depOn} disabled={!depForm} onChange={setDepOn} ariaLabel="提出日" clearable width={164} testId="dependents-on" />
                   </span>
                 </label>
               )}

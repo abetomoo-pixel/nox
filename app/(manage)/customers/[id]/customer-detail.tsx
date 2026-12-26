@@ -18,6 +18,7 @@ import { lastVisitRelOf } from "@/lib/nox/register/customer-candidates"; // ★�
 import Link from "next/link";
 import { totalSpendLabelOf } from "@/lib/nox/rules-0175/flag"; // ★0330（門 18a）: 累計利用額の札
 import { createClient } from "@/lib/supabase/client";
+import DatePicker from "@/components/ui/date-picker"; // ★日付の欄の便（12/26）
 import * as t from "@/lib/nox/ui/theme";
 import { TelLink } from "@/components/ui/responsive-kit"; // ★裁定381（GV-B W-10）
 import Modal from "@/components/ui/modal"; // ★裁定253 R7: 顧客編集はモーダル
@@ -532,7 +533,7 @@ export default function CustomerDetail({
             {/* E8-5 customers#10: 誕生日入力（列は既存・空欄=未登録に戻す） */}
             <div>
               <label style={t.fieldLabel}>誕生日（任意）</label>
-              <input type="date" value={eBirthday} onChange={(e) => setEBirthday(e.target.value)} style={{ ...input, marginTop: 4 }} />
+              <div style={{ marginTop: 4 }}><DatePicker value={eBirthday} onChange={setEBirthday} width="100%" ariaLabel="誕生日" yearSelect clearable testId="customer-birthday" /></div>
             </div>
             <div>
               <label style={t.fieldLabel}>好み</label>

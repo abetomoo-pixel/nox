@@ -187,8 +187,8 @@ export default function KintaiEdit({ storeId, castId, castName, row, periodStart
         {!add && row!.shift && <p style={{ ...t.sub, margin: "0 0 8px" }}>確定シフト {shiftCellOf(row!) /* ★273-a: 同じ日の確定シフトを全部 */}{row!.missingOut ? "・退勤記録なし（退を入れると埋まります）" : ""}</p>}
         {add && <div style={field}><label style={lbl}>日付</label><DatePicker value={date} min={periodStart} max={todayBiz < periodEnd ? todayBiz : periodEnd} todayYmd={todayBiz} isDisabled={(d) => existingDates.includes(d)} onChange={setDate} ariaLabel="日付" width={200} testId="kintai-add-date" /><span style={t.sub}>確定シフトが無い日は、出〜退でシフトも足します（飛び入り出勤）</span></div>}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={field} data-kintai-in="1"><label style={lbl}>出</label><TimePicker value={inTxt} onChange={setInTxt} step={15} maxHour={23} ariaLabel="出の時刻" width="100%" /></div>{/* ★便 A M-67: 共通の TimePicker */}
-          <div style={field} data-kintai-out="1"><label style={lbl}>退</label><TimePicker value={outTxt} onChange={setOutTxt} step={15} maxHour={47} after={inTxt || null} punch ariaLabel="退の時刻" width="100%" /></div>
+          <div style={field} data-kintai-in="1"><label style={lbl}>出</label><TimePicker value={inTxt} onChange={setInTxt} step={15} maxHour={23} ariaLabel="出の時刻" placeholder="打刻なし" width="100%" /></div>{/* ★便 A M-67: 共通の TimePicker */}
+          <div style={field} data-kintai-out="1"><label style={lbl}>退</label><TimePicker value={outTxt} onChange={setOutTxt} step={15} maxHour={47} after={inTxt || null} punch ariaLabel="退の時刻" placeholder="打刻なし" width="100%" /></div>
         </div>
         <div style={field}><label style={lbl}>区分</label>
           <SegSelect value={status} onChange={setStatus} options={ATT_STATUS_OPTIONS} ariaLabel="区分" wrap />{/* ★便 A M-67: 区分はボタン群（data-kintai-status は親で） */}

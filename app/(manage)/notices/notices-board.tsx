@@ -9,6 +9,8 @@ import { useCallback, useEffect, useState } from "react";
 import PageHead from "@/components/ui/page-head";
 import { createClient } from "@/lib/supabase/client";
 import { bizDateOf, addDays } from "@/lib/nox/biz-date";
+import DatePicker from "@/components/ui/date-picker"; // ★日付の欄の便（12/26）
+import DateTimeField from "@/components/ui/date-time-field"; // ★日付の欄の便（12/26）
 import * as t from "@/lib/nox/ui/theme";
 import Toast from "@/components/ui/toast";
 import Modal from "@/components/ui/modal";
@@ -479,9 +481,9 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
                 <label style={chkLabel}><input type="checkbox" checked={fRsvp} onChange={(e) => { setFRsvp(e.target.checked); setFLine(noticeLineDefaultOf(e.target.checked)); if (e.target.checked) setFBody((v) => rsvpTemplateBodyOf(v)); }} data-notice-rsvp-on="1" />{/* ★下書き 12/8（食い違い 116 案 A＝裁定486・487 追補）: 出欠を取る ON で「LINE通知を送る」を既定で付ける・OFF に戻したら既定（外す）に戻す（どちらも後から手で変えられる） */}{/* ★C-1: ON にしたら本文の空の「日時：」「場所：」を外す（「議題：」は残す） */}{RSVP_CREATE_LABEL}</label>
                 {fRsvp && (
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                    <label style={t.fieldLabel}>日時（必須）<br /><input type="datetime-local" value={fRsvpAt} onChange={(e) => setFRsvpAt(e.target.value)} style={{ ...t.input, maxWidth: 220 }} aria-label="出欠の日時" data-notice-rsvp-at="1" /></label>
+                    <div style={t.fieldLabel} data-notice-rsvp-at="1">日時（必須）<DateTimeField value={fRsvpAt} onChange={setFRsvpAt} ariaLabel="出欠の日時" testId="rsvp-at" /></div>
                     <label style={t.fieldLabel}>場所（任意）<br /><input value={fRsvpPlace} onChange={(e) => setFRsvpPlace(e.target.value)} maxLength={120} placeholder="例: 店内" style={{ ...t.input, maxWidth: 200 }} aria-label="場所" /></label>
-                    <label style={t.fieldLabel}>{RSVP_DUE_LABEL}（任意）<br /><input type="datetime-local" value={fRsvpDue} onChange={(e) => setFRsvpDue(e.target.value)} style={{ ...t.input, maxWidth: 220 }} aria-label={RSVP_DUE_LABEL} /></label>
+                    <div style={t.fieldLabel}>{RSVP_DUE_LABEL}（任意）<DateTimeField value={fRsvpDue} onChange={setFRsvpDue} ariaLabel={RSVP_DUE_LABEL} clearable testId="rsvp-due" /></div>
                   </div>
                 )}
               </div>
@@ -622,7 +624,7 @@ export default function NoticesBoard({ isManagerUp, audienceCounts, storeName, c
                 <input type="checkbox" checked={ePinned} onChange={(e) => setEPinned(e.target.checked)} />ピン留め
               </label>
               <span style={t.fieldLabel}>掲載期限</span>
-              <input type="date" value={eUntil} onChange={(e) => setEUntil(e.target.value)} style={{ ...input, width: "auto" }} />
+              <DatePicker value={eUntil} onChange={setEUntil} ariaLabel="掲載期限" clearable width={164} testId="notice-until" />
             </div>
             <div className="nox-actions" style={{ display: "flex", gap: 6 }}>
               {/* ★裁定244: キャンセル 左・保存 右へ入替・行は中央 */}

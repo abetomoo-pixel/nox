@@ -50,7 +50,7 @@ type TimeInputProps = {
 };
 
 export default function TimeInput(props: TimeInputProps) {
-  const { value, onChange, after, maxHour = 47, disabled, ariaLabel, placeholder = "--:--", width, nextDayMark = true, style, startAt: startAtProp, closeAt: closeAtProp, dayStart: dayStartProp } = props;
+  const { value, onChange, after, maxHour = 47, disabled, ariaLabel, placeholder = "時刻を選ぶ", width, nextDayMark = true, style, startAt: startAtProp, closeAt: closeAtProp, dayStart: dayStartProp } = props;
   const sh = useStoreHours(); // ★M-145: 渡されていない営業開始・営業終了・切替時刻はシェルの店の値で補う
   const startAt = startAtProp ?? sh.open, closeAt = closeAtProp ?? sh.close, dayStart = dayStartProp ?? sh.cutoff;
   // ★N1-e: 空のとき真ん中に置く時刻（after は「渡したかどうか」で見る＝開始が空で after={undefined} の終了の欄も終了）
@@ -120,7 +120,7 @@ export default function TimeInput(props: TimeInputProps) {
   };
   const am = after ? /^(\d{1,2}):(\d{2})/.exec(after) : null;
   const beforeAfter = !!cur && !!am && Number(cur[1]) < 24 && Number(cur[1]) * 60 + Number(cur[2]) < (Number(am[1]) % 24) * 60 + Number(am[2]);
-  const label = value ? (nextDayMark ? (beforeAfter ? `${Number(cur![1]) + 24}:${cur![2]}` : props.punch ? punchHmLabelOf(value, dayStart) : hmLabelOf(value)) : value) : (startAt ? hmLabelOf(startAt) : placeholder);
+  const label = value ? (nextDayMark ? (beforeAfter ? `${Number(cur![1]) + 24}:${cur![2]}` : props.punch ? punchHmLabelOf(value, dayStart) : hmLabelOf(value)) : value) : placeholder; // ★日付の欄の便（12/26）: 空の時は欄の字か「時刻を選ぶ」。前は店の開店時刻を薄く出し、入っているように見えた（小窓の初めの位置は今のまま＝anchor）
   const openPop = () => {
     // ④開く向き＝下に 330px 入らず上の方が広ければ上
     const r = box.current?.getBoundingClientRect(); const below = r ? window.innerHeight - r.bottom : 999; const above = r ? r.top : 0;

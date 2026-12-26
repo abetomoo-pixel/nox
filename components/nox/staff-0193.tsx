@@ -26,7 +26,7 @@ export default function Staff0193({ sel, isOwner, roleRaw, onChanged }: { sel: S
   const run = async (f: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => { setBusy(true); setMsg(null); const { error } = await f(); setBusy(false); if (error) { setMsg({ kind: "error", text: errJa(error.message) }); return false; } setMsg({ kind: "success", text: ok }); onChanged(); return true; };
   const field = (k: string, l: string) => {
     if (!sens) return null;
-    if (k === "birthday") return <label key={k} style={{ display: "grid", gap: 2 }}><span style={{ ...t.sub, fontSize: 11.5 }}>{l}</span><DatePicker value={sens[k]} onChange={(v) => setSens({ ...sens, [k]: v })} ariaLabel="生年月日" width="100%" testId="staff-birthday" /></label>;
+    if (k === "birthday") return <label key={k} style={{ display: "grid", gap: 2 }}><span style={{ ...t.sub, fontSize: 11.5 }}>{l}</span><DatePicker value={sens[k]} onChange={(v) => setSens({ ...sens, [k]: v })} ariaLabel="生年月日" width="100%" testId="staff-birthday" yearSelect /></label>;
     if (k === "bank_account_type") return <label key={k} style={{ display: "grid", gap: 2 }}><span style={{ ...t.sub, fontSize: 11.5 }}>{l}</span><SegSelect value={sens[k]} onChange={(v) => setSens({ ...sens, [k]: v })} options={BANK_TYPE_OPTS} ariaLabel="口座の種別" /></label>;
     return <label key={k} style={{ display: "grid", gap: 2 }}><span style={{ ...t.sub, fontSize: 11.5 }}>{l}</span><input value={sens[k]} onChange={(e) => setSens({ ...sens, [k]: e.target.value })} style={t.input} /></label>;
   };
