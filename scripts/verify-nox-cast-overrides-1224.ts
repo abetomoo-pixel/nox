@@ -89,7 +89,7 @@ async function main() {
     /** 画面を 1 つ開いた形。S＝画面が持つ物・rows＝DB の行（偽）・sent＝送った物 */
     const open = async (first: Ov) => {
       const rows: Row[] = [{ cast_id: "C", plan_id: "A", overrides_json: { ...first }, valid_from: "2026-10-01", valid_to: null }];
-      const ev: string[] = []; const sent: { p_plan_id: string; p_overrides: Ov; p_valid_from: string | null }[] = [], errs: string[] = [];
+      const ev: string[] = []; let busy = false; const setBusy = (b: boolean) => { busy = b; ev.push(b ? "押せない" : "押せる"); }; const sent: { p_plan_id: string; p_overrides: Ov; p_valid_from: string | null }[] = [], errs: string[] = [];
       const S = { castPlanOf: {} as Record<string, { planId: string; ov: Ov }>, planRowsOf: {} as Record<string, unknown[]> };
       const plans = ["A", "B"].map((id) => ({ id, name: id, base: 2500, is_active: true, store_id: "S" }));
       const answer = (t: string) => ({ data: t === "cast_plan" ? structuredClone(rows) : t === "comp_plans" ? plans : null, error: null });
@@ -108,11 +108,11 @@ async function main() {
       // 体入の台帳の読み（load）は、プランを 1 つも変えない＝何もしない
       const savePlan = (planId: string, ym1: string) => run<(c: typeof C) => Promise<void>>(savePlanSrc, {
         supabase, planForm: { planId, from: ym1 }, setPlanMsg: none, today: TODAY, mig0205On: () => true, planMin: null, planSwitchValidate: ps.planSwitchValidate, planSwitchErrJa: String, NOTE_PLAN_SWITCH: "",
-        setBusy: (b: boolean) => ev.push(b ? "押せない" : "押せる"), planSwitchOverridesOf: pr.planSwitchOverridesOf, planRowsOf: S.planRowsOf, activePlans: plans, setPlanForm: none, load: async () => {}, loadPlans: async () => { await loadPlans(); ev.push("読み直した"); },
+        setBusy, planSwitchOverridesOf: pr.planSwitchOverridesOf, planRowsOf: S.planRowsOf, activePlans: plans, setPlanForm: none, load: async () => {}, loadPlans: async () => { await loadPlans(); ev.push("読み直した"); },
       }, "savePlan")(C);
-      const saveRule = (rule: string, amount: string) => run<(c: typeof C) => Promise<void>>(saveRuleSrc, {
-        supabase, ruleForm: { rule, amount }, castPlanOf: S.castPlanOf, setRuleMsg: none, amountKeyOf: pr.amountKeyOf, overridesWithRule: pr.overridesWithRule, payRuleLabelOf: pr.payRuleLabelOf, ruleEffectLabelOf: () => null, setBusy: none,
-        mig0316On: () => true, planEntryMonthOf: ps.planEntryMonthOf, today: TODAY, planMinRead: async () => null, rpcErrJa: String, planEntryBumpedJaOf: String, planMonthLabelOf: String, setRuleForm: none, loadPlans,
+      const saveRule = (rule: string, amount: string, during?: () => Promise<void>) => run<(c: typeof C) => Promise<void>>(saveRuleSrc, {
+        supabase, ruleForm: { rule, amount }, castPlanOf: S.castPlanOf, setRuleMsg: none, amountKeyOf: pr.amountKeyOf, overridesWithRule: pr.overridesWithRule, payRuleLabelOf: pr.payRuleLabelOf, ruleEffectLabelOf: () => null, setBusy,
+        mig0316On: () => true, planEntryMonthOf: ps.planEntryMonthOf, today: TODAY, planMinRead: async () => null, rpcErrJa: String, planEntryBumpedJaOf: String, planMonthLabelOf: String, setRuleForm: none, loadPlans: async () => { ev.push("読み直しの始め"); if (during && !busy) { const d = during; during = undefined; await d(); } await loadPlans(); ev.push("読み直した"); },
       }, "saveRule")(C);
       await loadPlans();
       return { rows, sent, errs, ev, S, savePlan, saveRule, now: () => rows.find((r) => r.valid_to === null)! };
@@ -132,6 +132,16 @@ async function main() {
       check("ov(4-6) ★プランの保存＝読み直しが終わるまで、ボタンを押せないまま", x.ev.join("→") === "押せない→読み直した→押せる", x.ev); }
     { const x = await open(OV); await x.savePlan("B", THIS); x.ev.length = 0; await x.savePlan("A", "2026-11-01");
       check("ov(4-7) 関数が断った時も、ボタンは押せる形に戻る", x.errs.length === 1 && x.ev.join("→") === "押せない→押せる", { errs: x.errs, ev: x.ev }); }
+    // 報酬型の後の読み直しの便（相談役 12/26 15:25）: 読み直しの間に［切り替える］を押す人＝押せない時は、押せる形に戻ってから押し直す
+    const NEW = { ...OV, pay_rule: "per_shift", per_shift_amount: 20000 };
+    { const x = await open(OV); let pressed = false; const press = async () => { pressed = true; await x.savePlan("B", THIS); };
+      await x.saveRule("per_shift", "20000", press); if (!pressed) await press(); // 読み直しの間に押せなかった＝押せる形に戻ってから押す
+      check("ov(4-9) ★報酬型を保存 → 読み直しの間にプランを切り替える＝送る上書きは新しい報酬型", x.sent.length === 2 && x.sent[1].p_plan_id === "B" && sorted(x.sent[1].p_overrides) === sorted(NEW), x.sent.map((s) => s.p_overrides));
+      check("ov(4-10) ★その後の割り当て＝プラン B・報酬型は新しい値・ほかの上書きは残る", x.now().plan_id === "B" && sorted(x.now().overrides_json) === sorted(NEW), x.now()); }
+    { const x = await open(OV); await x.saveRule("per_shift", "20000");
+      check("ov(4-11) ★報酬型の保存＝読み直しが終わるまで、ボタンを押せないまま", x.ev.join("→") === "押せない→読み直しの始め→読み直した→押せる", x.ev); }
+    { const x = await open(OV); await x.savePlan("B", NEXT); x.ev.length = 0; await x.saveRule("per_shift", "20000");
+      check("ov(4-12) 関数が断った時も、ボタンは押せる形に戻る（今までどおり）", x.errs.length === 1 && x.ev.join("→") === "押せない→押せる", { errs: x.errs, ev: x.ev }); }
     const two = [{ id: "a", store_id: "S1" }, { id: "b", store_id: "S2" }];
     check("ov(4-8) ★選ばせる候補（プラン・体入の間のプラン・本採用の後のプラン・指名料ランク）は、その人の店の物だけ", JSON.stringify(ps.ofStoreRows(two, "S2")) === JSON.stringify([two[1]]) && ps.ofStoreRows(two, "").length === 0
       && cb.includes("items={ofStoreRows(activePlans, selCast.store_id).map(") && cb.split("ofStoreRows(activePlans, sid)").length === 4 && cb.split("ofStoreRows(activePlans, selCast.store_id)").length === 5

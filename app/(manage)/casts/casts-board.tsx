@@ -680,11 +680,11 @@ export default function CastsBoard({
     setBusy(true); setRuleMsg(null);
     const re = mig0316On() ? planEntryMonthOf(today.slice(0, 7), await planMinRead(c.store_id)) : null; // ★0316（食い違い 9）: 報酬型の保存も月の 1 日（確定済みなら次の未確定の月・同じ月はサーバが上書き）
     const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: c.id, p_plan_id: a.planId, p_overrides: ov.overrides, p_valid_from: re ? re.from : null });
-    setBusy(false);
-    if (error) { setRuleMsg({ kind: "error", text: error.message.includes("period finalized") ? "今月の給与はもう確定済みのため、報酬型を変えられません" : rpcErrJa(error.message) }); return; } // ★0205 v2: 日付なしで今月が確定済み＝period finalized（今の DB は出さない）
+    if (error) { setBusy(false); setRuleMsg({ kind: "error", text: error.message.includes("period finalized") ? "今月の給与はもう確定済みのため、報酬型を変えられません" : rpcErrJa(error.message) }); return; } // ★0205 v2: 日付なしで今月が確定済み＝period finalized（今の DB は出さない）
     setRuleMsg({ kind: "success", text: re ? `報酬型を「${payRuleLabelOf(ruleForm.rule, c.employment ?? null)}」にしました（${re.bumped ? planEntryBumpedJaOf(today.slice(0, 7), re.ym) : planMonthLabelOf(re.ym)}）` : `報酬型を「${payRuleLabelOf(ruleForm.rule, c.employment ?? null)}」にしました${ruleFromLabel ? `（${ruleFromLabel}）` : ""}` }); /* ★0316 */ // ★0205 v2: 日付なし＝営業日の月の 1 日から（前の月の下書きは変わらない）・予約してある人はその月
     setRuleForm(null);
     await loadPlans();
+    setBusy(false); // 読み直しが終わるまで押せない（savePlan と同じ・相談役 12/26 15:25）
   }
   // ★0316（食い違い 9）: 入口の月の境＝店の確定した回（finalized・paid）を 1 回読む（planSwitchMinOf＝マスタの割り当てと同じ式・set_cast_plan の 'period finalized' と同じ線）
   async function planMinRead(storeId: string): Promise<string | null> {
