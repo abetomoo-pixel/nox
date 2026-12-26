@@ -10,6 +10,7 @@ id: 196
 HEAD: ddae3aca
 この先変わる: []
 根拠:
+  - 表 AJ（スマホだけの便・本番の頭 96b00dfa・12/26）：自分のスマホだけで打刻する店の字を足した（lib/nox/punch/self-only.ts:26-28）。ほかの所は確かめ直していない
   - supabase/migrations/0175_rules_bundle.sql:3979-3989（auth_role は呼ぶたびに memberships を読む）・supabase/migrations/0022_f3a1_perm_base.sql:71-77（auth_staff_can_*）・0200_notice_targets_staff_pay.sql:755-785（auth_register_access）
   - lib/nox/auth.ts:12-23（毎回 auth_role を呼ぶ）・lib/nox/nav/page-gate.ts（ページの先頭の柵）
   - app/(manage)/layout.tsx:140-170（左のメニュー）・app/mine/layout.tsx:64
@@ -30,7 +31,7 @@ HEAD: ddae3aca
 ## よくあるつまずき
 
 - **外したのにメニューに残っている／付けたのにメニューに出ない**：本人の画面を読み込み直してもらいます。
-- **レジの許可を付けたのにレジが出ない**：スタッフとキャストのレジは、許可に加えて出勤中であることが要ります（店の端末で出勤の打刻）。キャストは操作端末の条件もあります（問い 29）。
+- **レジの許可を付けたのにレジが出ない**：スタッフとキャストのレジは、許可に加えて出勤中であることが要ります（店の端末で出勤の打刻。自分のスマホだけで打刻する店では、ホームかマイページ）。キャストは操作端末の条件もあります（問い 29）。
 
 ## 関係する問い
 
