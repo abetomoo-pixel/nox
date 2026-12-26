@@ -122,8 +122,8 @@ export default function InvoicePanel({ storeId, period, isOwner }: { storeId: st
               警告（t.alert）ではなく通常の注記トーンで「書面等で別途管理」を案内する。
               名前の列挙は残す＝誰の分を書面で揃えるべきかは実務上有用な情報。 */}
           {noMynumber.length > 0 && (
-            <p style={{ fontSize: 12, color: "var(--sub)", margin: "4px 0 0", lineHeight: 1.7 }}>
-              支払調書の提出にはマイナンバーが必要です。マイナンバーは 設定 › スタッフ・システム › 権限・情報管理 ›「機密情報」で登録すると暗号化して保管し、支払調書 CSV に全桁で出します。登録しない人の分は書面等で別途ご管理ください
+            <p style={{ fontSize: 14, color: "var(--ink)", margin: "4px 0 0", lineHeight: 1.7 }}>
+              支払調書の提出にはマイナンバーが必要です。マイナンバーは 設定 › 機密情報 で登録すると暗号化して保管し、支払調書 CSV に全桁で出します。登録しない人の分は書面等で別途ご管理ください
               （対象: {noMynumber.map((r) => r.castName).join("、")}）。
             </p>
           )}

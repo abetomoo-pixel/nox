@@ -42,7 +42,7 @@ const pen = st((s) => { s.pay.norma = false; s.payroll.lateAmt = 2000; s.payroll
 check("s(2-4) patch の sys_penalties＝penaltiesOnOf（sys_norms はノルマのまま）", patchOf(pen).sys_penalties === true && patchOf(pen).sys_norms === false);
 
 // s(3)
-check("s(3-1) キャストのレジの説明", CAST_REGISTER_SETUP_NOTE.includes("全卓") && CAST_REGISTER_SETUP_NOTE.includes("店の端末だけ") && CAST_REGISTER_SETUP_NOTE.includes("キャスト会計の許可 で許可した人だけ") /* ★下書き 12/8（食い違い 49）: 置き場の字を今の許可の画面に */ && sw.includes('<Opt title="キャストのレジ使用" sub={CAST_REGISTER_SETUP_NOTE}>') && !sw.includes("自分の卓だけ・自分のスマホから。"));
+check("s(3-1) キャストのレジの説明", CAST_REGISTER_SETUP_NOTE.includes("全卓") && CAST_REGISTER_SETUP_NOTE.includes("店の端末だけ") && CAST_REGISTER_SETUP_NOTE.includes("設定 › キャストの会計許可 で許可した人だけ") /* ★PIN の回数の便（12/26）: 新しい入口の行の名前に */ /* ★下書き 12/8（食い違い 49）: 置き場の字を今の許可の画面に */ && sw.includes('<Opt title="キャストのレジ使用" sub={CAST_REGISTER_SETUP_NOTE}>') && !sw.includes("自分の卓だけ・自分のスマホから。"));
 
 // s(4)
 check("s(4-1) kiosk_features は 5 キー（在庫・日報も＝set_store_profile は 0233 で受ける）", JSON.stringify(Object.keys((patchOf(fixed800).kiosk_features ?? {}) as object)) === JSON.stringify(["punch", "register", "shift", "inventory", "report"])); // ★下書き 12/8（食い違い 34）: 3 キー→5 キー（v5.ts の kiosk_features の張り替え）

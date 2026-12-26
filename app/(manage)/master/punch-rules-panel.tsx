@@ -118,7 +118,7 @@ export default function PunchRulesPanel({ stores, isOwner = false }: { stores: S
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 6 }}>
         <div>
           <h2 style={{ ...t.cardTitle, margin: 0 }}>打刻の設定</h2>
-          <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0" }}>キャスト本人がスマホで押す打刻の判定です。店の端末と代行の打刻は今のままです。{!isOwner && "変更はオーナーだけができます。"}</p>
+          <p style={{ ...t.sub, fontSize: 14, margin: "4px 0 0" }}>本人がスマホで押す打刻の判定です。「本人のスマホだけ」の店では、スタッフと店長にも効きます。店の端末と代行の打刻には効きません。{/* ★PIN の回数の便（相談役 12/26 13:15） のウ */}{!isOwner && "変更はオーナーだけができます。"}</p>
         </div>
         {stores.length > 1 && (
           <select value={storeSel} onChange={(e) => setStoreSel(e.target.value)} style={{ ...inp, width: "auto" }} aria-label="店舗（打刻の設定）">

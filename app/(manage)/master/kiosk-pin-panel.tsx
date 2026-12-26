@@ -286,7 +286,7 @@ export default function KioskPinPanel({ stores, isOwner }: { stores: Store[]; is
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
           <h3 style={h3}>PINポリシー</h3>
         </div>
-        <p style={sub}>店の端末で PIN を打つときのロック規則（店単位）。レジ端末のログインとスタッフの打刻に効きます。キャストの打刻は 5 回で固定（ロック時間はこの設定）。</p>{/* ★相談役 11/26 夜便 N の N5 b（#12）: kiosk_punch は 5 回固定・staff_punch／kiosk_login は店設定（関数は変えない） */}
+        <p style={sub}>店の端末で PIN を打つときのロック規則（店単位）。レジ端末のログインと、キャスト・スタッフ・店長の打刻と休憩に効きます。</p>{/* ★PIN の回数の便（相談役 12/26 13:15）: 0369（12/26 12:59:06）でキャストの打刻と休憩も店の回数に＝「5 回で固定」を外した *//* ★相談役 11/26 夜便 N の N5 b（#12）: kiosk_punch は 5 回固定・staff_punch／kiosk_login は店設定（関数は変えない） */}
         <div style={{ display: "grid", gap: 8, fontSize: 14 }}>
           {stores.length > 1 && (
             <label style={{ display: "grid", gap: 3 }}><span style={t.fieldLabel}>店舗</span>

@@ -656,13 +656,14 @@ export default function SetupWizard({ store, counts, isOwner, initialStep, initi
             <Field label="ボトル・シャンパン"><Money value={b.bottle} unit="%" onChange={(n) => up((s) => { s.back.bottle = n; })} width={70} /></Field>
           </div>
           <div className="nox-actions" style={{ marginTop: 8 }}><button type="button" style={{ ...t.btnGhost, ...t.btnSm }} onClick={() => { setS((s) => ({ ...rebuildBack(s), dirty: true })); touched.current = true; /* ★413 */ setSaved("メニューのバックを入れ直しました"); }}>この率でメニューのバックを入れ直す</button></div>
-          <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>指名の区分ごとの割合（メニューのバックは「本指名のとき」の値。場内・フリーはこの割合を掛けます）</span>
+          <div style={{ marginTop: 8 }}><span style={t.fieldLabel}>指名の区分ごとの割合（%）</span>
             <div style={{ ...grid(140), marginTop: 4 }} data-setup-field="kindRate">
               <Field label="本指名"><Money value={S.kindRate.hon} unit="%" onChange={(n) => up((s) => { s.kindRate.hon = n; })} width={70} /></Field>
               <Field label="場内指名"><Money value={S.kindRate.jo} unit="%" onChange={(n) => up((s) => { s.kindRate.jo = n; })} width={70} /></Field>
               <Field label="フリー（指名なし）"><Money value={S.kindRate.free} unit="%" onChange={(n) => up((s) => { s.kindRate.free = n; })} width={70} /></Field>
             </div></div>
-          <p style={note}>例：シャンパン 10%・本指名 100／場内 50／フリー 30 → 本指名 10%・場内 5%・フリー 3%。商品ごとに違う店は、メニューの行の「区分ごと」で個別に入れられます。</p>
+          <p style={{ ...note, fontSize: 14, color: "var(--ink)", lineHeight: 1.7 }} data-no-effect-note="setup-kind-rate"><b>バックが % の商品には、今は使っていません。</b>% の商品のバックは「単価 × 商品の率」です（「区分ごと」に入れた率も使いません）</p>{/* ★PIN の回数の便（相談役 12/26 13:15） のエ: 効かない設定の便の注と同じ向き。円の商品は、保存の時にこの割合で場内・フリーの額（unit4）を作る＝効いている */}
+          <p style={{ ...note, fontSize: 14 }}>バックが円の商品は、この割合で場内・フリーの額を作ります。例：1,000 円・本指名 100／場内 50／フリー 30 → 本指名 1,000 円・場内 500 円・フリー 300 円。商品ごとに違う店は、メニューの行の「区分ごと」で額を入れます。</p>
           <h3 style={h3}>時給スライド</h3>
           <p style={lead}>時給を決めるスライドは 1 つだけ選びます。</p>
           <SegSelect value={p.slide} onChange={(v) => up((s) => { s.pay.slide = v as V5State["pay"]["slide"]; s.slideTiers = slideTiersFor(s.pay.slide); })} options={[["sales", "売上スライド"], ["point", "ポイントスライド"], ["rate", "報酬率スライド"], ["none", "使用しない"]] as const} ariaLabel="時給スライド" wrap />

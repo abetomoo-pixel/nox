@@ -37,11 +37,14 @@ const NOTES: [string, string, string][] = [
   ["components/nox/store-rules-0175-panel.tsx", "pay-cycle", "<b>覚え書きです。</b>給与の期間と支払日は変わりません"],
   ["app/(manage)/master/store-profile-panel.tsx", "settlement-cycle", "<b>半月・週次を選んでも、給与の期間は 1 か月のままです。</b>月 2 回払いは「支払いの回数」で決めます"],
   ["components/nox/shift-tier/views.tsx", "shift-tier", "<b>「作成済みのシフトをそろえる」で使います。</b>新しいシフトの初めの時刻には入りません"],
+  ["app/(manage)/setup/setup-wizard.tsx", "setup-kind-rate", "<b>バックが % の商品には、今は使っていません。</b>% の商品のバックは「単価 × 商品の率」です"], // ★PIN の回数の便（12/26）
 ];
 for (const [f, k, text] of NOTES) { const s = src(f), i = s.indexOf(`data-no-effect-note="${k}"`); const head = s.slice(Math.max(0, i - 160), i); check(`ne(3) 注「${k}」＝字 14・白い字`, i > 0 && s.slice(i, i + 220).includes(text) && head.includes("fontSize: 14") && head.includes("var(--ink)")); }
 check("ne(3-6) 延長指名料の説明", EXT_SHIMEI_DESC === "ON にすると、延長のたびに「指名料 × 延長パターンの割合」を加算します。下の金額は、前の計算の伝票にだけ使います。OFF の店は延長時に指名料を加算しません");
 check("ne(3-7) 逆の事を言う字を残さない・欄は消していない", !src(NOTES[0][0]).includes("× この割合）</span>") && !src(NOTES[1][0]).includes("空欄＝店の割合）</span>") && !src(NOTES[4][0]).includes("段で変わるのはシフトを作るとき") && src(NOTES[0][0]).includes("form.kind_back[k]") && src(NOTES[1][0]).includes('data-back-pct="jonai"') && src(NOTES[2][0]).includes('aria-label="週の締め曜日"'));
 
+check("ne(3-8) ★PIN の回数の便: 初期設定の割合＝円の商品には効く事を書く・% の商品に掛けると書かない・保存の形は今のまま", (() => { const w = src("app/(manage)/setup/setup-wizard.tsx"); return w.includes("バックが円の商品は、この割合で場内・フリーの額を作ります") && !w.includes("場内・フリーはこの割合を掛けます") && !w.includes("シャンパン 10%・本指名 100") && w.includes("jonai: Math.round(jo), dohan: Math.round(b), free: Math.round(fr)"); })());
+check("ne(3-9) ★0369: PIN の回数はキャストの打刻と休憩にも効く＝「5 回で固定」を書かない・mig は 2 本とも店の設定を読む", (() => { const k = src("app/(manage)/master/kiosk-pin-panel.tsx"), m = src("supabase/migrations/0369_kiosk_cast_pin_max_fail.sql"); return k.includes("レジ端末のログインと、キャスト・スタッフ・店長の打刻と休憩に効きます。") && !k.includes("キャストの打刻は 5 回で固定（") && (m.match(/v_max\s+:= coalesce\(nullif\(trim\(/g) ?? []).length >= 2; })());
 check("ne(4-1) 店長はスライドの段を見るだけ（欄 3 つを止め・追加と削除を出さない）", (pe.match(/<SlideInput[\s\S]*?\/>\n/g) ?? []).length === 2 && (pe.match(/readOnly=\{!isOwner\}/g) ?? []).length === 2 && (cs.match(/disabled=\{readOnly\}/g) ?? []).length === 3 && cs.includes("{!readOnly && rows.length > 1 &&") && cs.includes("{!readOnly && rows.length < SLIDE_ROWS_MAX &&"));
 check("ne(4-2) ノルマの未保存を数えて出す・注からノルマを外す", pe.includes("norms: dirty(NORM_KEYS) ? 1 : 0") && bd.includes('["ノルマ・ボーナス", dirtyCounts.norms]') && !bd.includes('["ノルマ・ボーナス", "保存済み"') && bd.includes("※ボーナス・自由バック・割当は行単位で即保存"));
 const tx = lockNoticeTextOf({ deviceLabel: "入口", operatorName: "林", lockedUntil: null, now: new Date("2026-10-30T05:00:00Z") });

@@ -1700,7 +1700,7 @@ export default function CastsBoard({
               <div className="nox-frow">
                 <span className="k">レジの許可</span>{/* ★便 M5 M-44: 本人の許可の置き場＝マスタ › キャスト待遇 › レジ会計（店 ON＋本人・set_cast_register）＝ここは案内だけ（二重の編集口を作らない） */}
                 <span className="v" data-cast-register-pointer="1">
-                  <Link href="/master/cast-comp/register" style={{ color: "var(--champ)", fontSize: 14 }}>スタッフ・システム › 権限・情報管理 › キャスト会計の許可 で許可</Link>
+                  <Link href="/master/cast-comp/register" style={{ color: "var(--champ)", fontSize: 14 }}>設定 › キャストの会計許可 で許可</Link>
                   <span style={{ display: "block", fontSize: 14, color: "var(--v2-muted)", marginTop: 4 }}>店の「キャストのレジ使用」ON ＋ 本人の許可 ＋ 出勤中 で使えます（本人のマイページのナビに「レジ」が出るのは、操作端末が「自分のスマホからも」のときだけ）</span>
                 </span>
               </div>
