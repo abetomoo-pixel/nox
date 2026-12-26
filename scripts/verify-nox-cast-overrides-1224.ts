@@ -19,6 +19,10 @@ const run = <T>(code: string, names: Record<string, unknown>, ret: string): T =>
 type Ov = Record<string, number | string>;
 const FULL: Ov = { base: 3000, honBackMode: "per_count", honBack: 4500, dohanBack: 1000, pay_rule: "per_shift", per_shift_amount: 20000, productBackFixedHon: 500, productBackFixedJonai: 300, productBackFixedFree: 100 };
 
+type Row = { cast_id: string; plan_id: string; overrides_json: Ov; valid_from: string; valid_to: string | null };
+const TODAY = "2026-12-26", THIS = "2026-12-01", NEXT = "2027-01-01";
+const C = { id: "C", store_id: "S", employment: null };
+
 async function main() {
   const pr = await import(pathToFileURL(path.join(root, "lib/nox/cast/pay-rule.ts")).href) as typeof import("../lib/nox/cast/pay-rule");
   const cs = src("app/(manage)/master/cast-comp/comp-sections.tsx"), cb = src("app/(manage)/casts/casts-board.tsx");
@@ -75,6 +79,65 @@ async function main() {
   const pages = ["app", "components", "lib"].flatMap(walk);
   const twice = pages.filter((p) => p !== "lib/nox/cast/pay-rule.ts" && /"honBackMode",\s*"honBackRate"/.test(src(p)));
   check("ov(3-5) 上書きの名簿を、ほかの file に書き写していない", twice.length === 0, twice);
+  // (4) プランの読み直し（相談役 12/26 14:10・15:10）: 今月から別のプランに替えて、開き直さずに報酬型を保存しても、プランが前に戻らない。偽の set_cast_plan は 0316 の月の決まりだけを写した物
+  { const ps = await import(pathToFileURL(path.join(root, "lib/nox/cast/plan-switch.ts")).href) as typeof import("../lib/nox/cast/plan-switch");
+    const lpHead = "  const loadPlans = useCallback(async () => {", lpAt = cb.indexOf(lpHead), lpEnd = cb.indexOf("\n  }, [today]);", lpAt);
+    if (lpAt < 0 || lpEnd < 0) throw new Error("loadPlans が無い");
+    const loadPlansSrc = `async function loadPlans() {${cb.slice(lpAt + lpHead.length, lpEnd)}\n}`;
+    const savePlanSrc = cut(cb, "  async function savePlan("), saveRuleSrc = cut(cb, "  async function saveRule(");
+
+    /** 画面を 1 つ開いた形。S＝画面が持つ物・rows＝DB の行（偽）・sent＝送った物 */
+    const open = async (first: Ov) => {
+      const rows: Row[] = [{ cast_id: "C", plan_id: "A", overrides_json: { ...first }, valid_from: "2026-10-01", valid_to: null }];
+      const ev: string[] = []; const sent: { p_plan_id: string; p_overrides: Ov; p_valid_from: string | null }[] = [], errs: string[] = [];
+      const S = { castPlanOf: {} as Record<string, { planId: string; ov: Ov }>, planRowsOf: {} as Record<string, unknown[]> };
+      const plans = ["A", "B"].map((id) => ({ id, name: id, base: 2500, is_active: true, store_id: "S" }));
+      const answer = (t: string) => ({ data: t === "cast_plan" ? structuredClone(rows) : t === "comp_plans" ? plans : null, error: null });
+      const from = (t: string) => { const q: Record<string, unknown> = { then: (ok: (v: unknown) => unknown) => Promise.resolve(answer(t)).then(ok), maybeSingle: async () => ({ data: null, error: null }) }; for (const k of ["select", "eq", "in", "order"]) q[k] = () => q; return q; };
+      const rpc = async (n: string, a: { p_plan_id: string; p_overrides: Ov; p_valid_from: string | null }) => {
+        if (n !== "set_cast_plan") throw new Error("思わぬ関数: " + n);
+        sent.push(structuredClone(a));
+        const cur = rows.find((r) => r.valid_to === null)!, f = a.p_valid_from!;
+        if (f.slice(0, 7) === cur.valid_from.slice(0, 7)) { cur.plan_id = a.p_plan_id; cur.overrides_json = a.p_overrides; return { error: null }; }
+        if (f <= cur.valid_from) { errs.push("bad valid_from"); return { error: { message: "bad valid_from" } }; }
+        const d = new Date(f + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); cur.valid_to = d.toISOString().slice(0, 10);
+        rows.push({ cast_id: "C", plan_id: a.p_plan_id, overrides_json: a.p_overrides, valid_from: f, valid_to: null }); return { error: null };
+      };
+      const none = () => {}, supabase = { from, rpc };
+      const loadPlans = () => run<() => Promise<void>>(loadPlansSrc, { supabase, today: TODAY, setActivePlans: none, setPlansById: none, setCastPlanOf: (m: typeof S.castPlanOf) => { S.castPlanOf = m; }, setPlanRowsOf: (m: typeof S.planRowsOf) => { S.planRowsOf = m; }, plansById: {} }, "loadPlans")();
+      // 体入の台帳の読み（load）は、プランを 1 つも変えない＝何もしない
+      const savePlan = (planId: string, ym1: string) => run<(c: typeof C) => Promise<void>>(savePlanSrc, {
+        supabase, planForm: { planId, from: ym1 }, setPlanMsg: none, today: TODAY, mig0205On: () => true, planMin: null, planSwitchValidate: ps.planSwitchValidate, planSwitchErrJa: String, NOTE_PLAN_SWITCH: "",
+        setBusy: (b: boolean) => ev.push(b ? "押せない" : "押せる"), planSwitchOverridesOf: pr.planSwitchOverridesOf, planRowsOf: S.planRowsOf, activePlans: plans, setPlanForm: none, load: async () => {}, loadPlans: async () => { await loadPlans(); ev.push("読み直した"); },
+      }, "savePlan")(C);
+      const saveRule = (rule: string, amount: string) => run<(c: typeof C) => Promise<void>>(saveRuleSrc, {
+        supabase, ruleForm: { rule, amount }, castPlanOf: S.castPlanOf, setRuleMsg: none, amountKeyOf: pr.amountKeyOf, overridesWithRule: pr.overridesWithRule, payRuleLabelOf: pr.payRuleLabelOf, ruleEffectLabelOf: () => null, setBusy: none,
+        mig0316On: () => true, planEntryMonthOf: ps.planEntryMonthOf, today: TODAY, planMinRead: async () => null, rpcErrJa: String, planEntryBumpedJaOf: String, planMonthLabelOf: String, setRuleForm: none, loadPlans,
+      }, "saveRule")(C);
+      await loadPlans();
+      return { rows, sent, errs, ev, S, savePlan, saveRule, now: () => rows.find((r) => r.valid_to === null)! };
+    };
+
+    const OV: Ov = { base: 3000, honBackMode: "per_count", honBack: 4500, productBackFixedHon: 500 };
+    { const x = await open(OV); await x.savePlan("B", THIS); await x.saveRule("per_shift", "20000");
+      check("ov(4-1) ★今月から B に替えて、続けて報酬型を保存＝送るプランは B", x.sent.length === 2 && x.sent[1].p_plan_id === "B", x.sent.map((s) => s.p_plan_id));
+      check("ov(4-2) ★その後の割り当て＝プラン B・報酬型は新しい値・ほかの上書きは残る", x.now().plan_id === "B" && sorted(x.now().overrides_json) === sorted({ ...OV, pay_rule: "per_shift", per_shift_amount: 20000 }), x.now()); }
+    { const x = await open(OV); await x.savePlan("B", THIS);
+      check("ov(4-3) ★プランの保存の後、画面が持つプランは B", x.S.castPlanOf.C?.planId === "B", x.S.castPlanOf.C); }
+    { const x = await open(OV); await x.savePlan("B", NEXT); await x.saveRule("per_shift", "20000");
+      check("ov(4-4) 翌月から B に替えて、続けて報酬型を保存＝関数が断り、翌月の B は残る（今までどおり）", x.errs.length === 1 && x.now().plan_id === "B" && x.now().valid_from === NEXT, { errs: x.errs, now: x.now() }); }
+    { const x = await open(OV); await x.saveRule("per_shift", "20000"); await x.savePlan("B", THIS);
+      check("ov(4-5) 逆の順（報酬型 → 今月から B）＝プラン B・報酬型は新しい値（今までどおり）", x.now().plan_id === "B" && sorted(x.now().overrides_json) === sorted({ ...OV, pay_rule: "per_shift", per_shift_amount: 20000 }), x.now()); }
+    { const x = await open(OV); await x.savePlan("B", THIS);
+      check("ov(4-6) ★プランの保存＝読み直しが終わるまで、ボタンを押せないまま", x.ev.join("→") === "押せない→読み直した→押せる", x.ev); }
+    { const x = await open(OV); await x.savePlan("B", THIS); x.ev.length = 0; await x.savePlan("A", "2026-11-01");
+      check("ov(4-7) 関数が断った時も、ボタンは押せる形に戻る", x.errs.length === 1 && x.ev.join("→") === "押せない→押せる", { errs: x.errs, ev: x.ev }); }
+    const two = [{ id: "a", store_id: "S1" }, { id: "b", store_id: "S2" }];
+    check("ov(4-8) ★選ばせる候補（プラン・体入の間のプラン・本採用の後のプラン・指名料ランク）は、その人の店の物だけ", JSON.stringify(ps.ofStoreRows(two, "S2")) === JSON.stringify([two[1]]) && ps.ofStoreRows(two, "").length === 0
+      && cb.includes("items={ofStoreRows(activePlans, selCast.store_id).map(") && cb.split("ofStoreRows(activePlans, sid)").length === 4 && cb.split("ofStoreRows(activePlans, selCast.store_id)").length === 5
+      && cb.includes("ranks.filter((r) => (r.is_active && r.store_id === selCast.store_id) || r.id === selCast.rank_id)") && !/activePlans\.(some|filter|map)\(|activePlans\[0\]/.test(cb)
+      && cb.includes('from("comp_plans").select("id, store_id, name, ') && src("app/(manage)/casts/page.tsx").includes('.select("id, name, is_active, store_id")'));
+  }
   if (fails.length) { console.error(`✗ verify:nox-cast-overrides-1224 失敗 ${fails.length}（成功 ${pass}）`); for (const f of fails) console.error(" - " + f.slice(0, 420)); process.exit(1); }
   console.log(`verify:nox-cast-overrides-1224 OK (${pass} checks)`);
 }

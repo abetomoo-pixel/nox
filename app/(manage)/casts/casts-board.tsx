@@ -66,7 +66,7 @@ import { sumCastSales, type CastSalesRow } from "@/lib/nox/payroll/cast-sales"; 
 import { CAST_NORM_READONLY_NOTE, CAST_NORM_SETTINGS_HREF, NORM_AXES, NORM_AXIS_LABEL, NORM_AXIS_UNIT, normAxesOf, normTargetsOf, planDefaultQuotaOf, resolveQuotaOf, shimeiScopeOf, resolveNormTargetsOf } from "@/lib/nox/store/norm-axes"; // ★裁定347／GV-2（0171・便 P171）: 継承・上書き・採用軸 // ★GV-3（便 N1013b B-8）: sys_norms OFF＝今月のノルマの入力口を出さない
 import { TRIAL_KIND, TRIAL_PLAN_NAME, isTrialCastOf, trialDaysLeftChipOf, trialGuaranteeRangeOf, trialPlanWarnOf, trialSettingsOf } from "@/lib/nox/cast/trial-flow"; // ★便 GV-C C-14f（GV-65・裁定396）: 体入の一括操作
 import { SHIFT_REQUEST_MODE_LABEL, mineSettingsOf } from "@/lib/nox/store/mine-settings"; // ★裁定337（0167）: シフト希望の方式のラベルと店の既定
-import { NOTE_PLAN_SWITCH, planSwitchErrJa, planSwitchValidate, planSwitchMinOf, dateLessLabelOf, planEntryMonthOf, planEntryBumpedJaOf, planLockedMinMonthOf, storeFromYmOf, planMonthRangeForCastOf, PLAN_MONTH_RANGE_NOTE_JA } from "@/lib/nox/cast/plan-switch";
+import { NOTE_PLAN_SWITCH, planSwitchErrJa, planSwitchValidate, planSwitchMinOf, dateLessLabelOf, planEntryMonthOf, planEntryBumpedJaOf, planLockedMinMonthOf, storeFromYmOf, planMonthRangeForCastOf, PLAN_MONTH_RANGE_NOTE_JA, ofStoreRows } from "@/lib/nox/cast/plan-switch";
 import { mig0316On } from "@/lib/nox/rules-0175/flag"; // ★0316（食い違い 9）
 import { mig0205On } from "@/lib/nox/rules-0175/flag"; // ★0205 v2 // ★裁定306-13（適用開始日の既定＝pay-rule の nextPeriodStartOf）
 import { quotaMonthOptionsOf, type Quota, cardAxesOf, cardFmt, type CardAxis } from "@/lib/nox/mine/quota"; // ★0160（裁定326-3・便 M2-2）: 今月のノルマ・★裁定511-9a: 入力口（set_cast_quota）は外した＝月の選択と一覧の達成状況だけ
@@ -112,7 +112,7 @@ export default function CastsBoard({
   isOwner, stores, myStoreId, initialTrials, initialLoginCasts, ranks, emailByUser = {},
 }: {
   isOwner: boolean; stores: Store[]; myStoreId: string; initialTrials: Trial[]; initialLoginCasts: CastLogin[];
-  ranks: { id: string; name: string; is_active: boolean }[];
+  ranks: { id: string; name: string; is_active: boolean; store_id: string }[];
   /** ★裁定193（B1・K7）: users.id → email（null=未登録）。KPI 判定専用・画面には出さない */
   emailByUser?: Record<string, string | null>;
 }) {
@@ -219,7 +219,7 @@ export default function CastsBoard({
   }
   const [empMsg, setEmpMsg] = useState<{ kind: "error" | "success" | "warn" | "info"; text: string } | null>(null);
   // ★裁定306-13: 待遇プランの切替（候補＝店の有効な comp_plans・適用開始日＝次の給与期の初日が既定・過去日不可・確定済みの期は不可・既存 RPC set_cast_plan＝上書きは維持）
-  const [activePlans, setActivePlans] = useState<{ id: string; name: string }[]>([]);
+  const [activePlans, setActivePlans] = useState<{ id: string; name: string; store_id: string }[]>([]); // 名前を引くのは会社の全部・選ばせる候補は ofStoreRows でその店だけ（プランの読み直しの便・相談役 12/26 14:10）
   const [planForm, setPlanForm] = useState<{ planId: string | null; from: string } | null>(null);
   const [planStoreFrom, setPlanStoreFrom] = useState<string | null>(null); // ★門 11（相談役 12/13 11:45）: 店を作った月＝確定 0 件の店の選べる月の下限（マスタの割り当てと同じ）
   const planRangeRead = (storeId: string) => { // ★門 11: 「割り当てる」と「変更」の両方で、確定した回と店を作った月を読む（2 つの入口とマスタで同じ端）
@@ -376,7 +376,7 @@ export default function CastsBoard({
   const loadPlans = useCallback(async () => {
       const [{ data: cp }, { data: pl }] = await Promise.all([
         supabase.from("cast_plan").select("cast_id, plan_id, overrides_json, valid_from, valid_to"),
-        supabase.from("comp_plans").select("id, name, base, hon_back, jonai_back, dohan_back, hon_back_mode, hon_back_rate, jonai_back_mode, jonai_back_rate, is_active, norm_days_target, norm_dohan_target, norm_sales_target, norm_shimei_target, slide_period, slide_apply") /* ★裁定374: 判定期間・★便 X13-H H-8: 判定タイミング */, // ★裁定347（0171）: 既定目標 4 列 // ★306-13: is_active（同じ取得に同乗）
+        supabase.from("comp_plans").select("id, store_id, name, base, hon_back, jonai_back, dohan_back, hon_back_mode, hon_back_rate, jonai_back_mode, jonai_back_rate, is_active, norm_days_target, norm_dohan_target, norm_sales_target, norm_shimei_target, slide_period, slide_apply") /* ★裁定374: 判定期間・★便 X13-H H-8: 判定タイミング */, // ★裁定347（0171）: 既定目標 4 列 // ★306-13: is_active（同じ取得に同乗）
       ]);
       const m: Record<string, { planId: string; ov: Record<string, number | string> }> = {};
       const rowsOf: Record<string, PlanRowLike[]> = {};
@@ -398,7 +398,7 @@ export default function CastsBoard({
           ...({ slide_period: r.slide_period ?? null, slide_apply: r.slide_apply ?? null } as object), // ★便 X13-H live ②: 判定期間とタイミングを写す（select はしていたが詰めていなかった＝裁定374 の文言が常に「日次」だった）
         };
       }
-      setActivePlans(((pl ?? []) as Record<string, unknown>[]).filter((r) => r.is_active !== false).map((r) => ({ id: r.id as string, name: r.name as string }))); // ★306-13: 候補＝有効プランのみ
+      setActivePlans(((pl ?? []) as Record<string, unknown>[]).filter((r) => r.is_active !== false).map((r) => ({ id: r.id as string, name: r.name as string, store_id: r.store_id as string }))); // ★306-13: 候補＝有効プランのみ
       setCastPlanOf(m); setPlansById(p); setPlanRowsOf(rowsOf);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today]);
@@ -527,11 +527,11 @@ export default function CastsBoard({
   // ★裁定490（12 点の 1・6・8＝B2-1・2026-11-16 相談役）: 「体入を追加」＝cast_create（区分 体入）→ set_cast_plan（**店の既定のプラン**・開始日から）→ set_cast_trial（開始日＝必ず入れる）。
   //   体験入店プランは割り当てない（体入の間は店の既定のプランを持つ＝体入の時給で置き換え）・保証の行は自動で作らない（既にある行は残す）。既定のプランが無い店はプランを選ばせる（選べるプランが無い店は「先にプランを作ってください」）。
   //   新 RPC なし・非原子＝途中で失敗したら、どこまで済んだかを出して止める（キャストは登録済み＝詳細から続きを設定できる）。
-  const trialPlanOf = (sid: string) => { const dp = trialSettingsOf(stores.find((st) => st.id === sid)?.settings_json ?? null).defaultPlanId; return dp && activePlans.some((p) => p.id === dp) ? dp : null; };
+  const trialPlanOf = (sid: string) => { const dp = trialSettingsOf(stores.find((st) => st.id === sid)?.settings_json ?? null).defaultPlanId; return dp && ofStoreRows(activePlans, sid).some((p) => p.id === dp) ? dp : null; };
   async function addTrialCast(args: Record<string, unknown>): Promise<boolean> {
     const sid = (args.p_store_id as string) || myStoreId || stores[0]?.id || "";
     const planId = trialPlanOf(sid) ?? trialAdd.planId;
-    if (!planId) { setMsg(activePlans.some((p) => p.name !== TRIAL_PLAN_NAME) ? "体入の間のプランを選んでください（店の既定のプランが未設定です）" : TRIAL_HIRE_NO_PLAN_NOTE); return false; }
+    if (!planId) { setMsg(ofStoreRows(activePlans, sid).some((p) => p.name !== TRIAL_PLAN_NAME) ? "体入の間のプランを選んでください（店の既定のプランが未設定です）" : TRIAL_HIRE_NO_PLAN_NOTE); return false; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(trialAdd.start)) { setMsg("体入の開始日を入れてください"); return false; }
     const planName = activePlans.find((p) => p.id === planId)?.name ?? "";
     setBusy(true); setMsg(null);
@@ -700,11 +700,11 @@ export default function CastsBoard({
     if (err) { setPlanMsg({ kind: "error", text: err }); return; }
     setBusy(true);
     const { error } = await supabase.rpc("set_cast_plan", { p_cast_id: c.id, p_plan_id: planForm.planId, p_overrides: planSwitchOverridesOf(planRowsOf[c.id]), p_valid_from: planForm.from }); // ★M-153: 開いた行の上書きを白名単で絞る（保証行の guarantee・保証の base を持ち込まない）
-    setBusy(false);
-    if (error) { setPlanMsg({ kind: "error", text: planSwitchErrJa(error.message) }); return; }
+    if (error) { setBusy(false); setPlanMsg({ kind: "error", text: planSwitchErrJa(error.message) }); return; }
     setPlanMsg({ kind: "success", text: `待遇プランを「${activePlans.find((p) => p.id === planForm.planId)?.name ?? ""}」にしました（${planForm.from} から）。${NOTE_PLAN_SWITCH}` });
     setPlanForm(null);
-    await load();
+    await loadPlans(); // ★プランの読み直しの便: 前は load()（体入の台帳）だけ＝画面が前のプランを持ったままで、続けて報酬型を保存するとプランが前に戻った
+    setBusy(false); // 読み直しが終わるまで押せない（相談役 12/26 15:10）
   }
   // ★0154 D6（裁定294-9）: 契約区分の変更＝set_cast_employment（owner のみ・給与期の初日のみ・確定済み期には遡れない）
   async function saveEmployment(c: CastLogin) {
@@ -1019,7 +1019,7 @@ export default function CastsBoard({
             {filter === "trial" && (() => { /* ★裁定490（B2-1）: 開始日（必須・既定は今日）と、既定のプランが無い店のプランの選択 */
               const sid = myStoreId || stores[0]?.id || "";
               const dp = trialPlanOf(sid);
-              const cands = activePlans.filter((p) => p.name !== TRIAL_PLAN_NAME);
+              const cands = ofStoreRows(activePlans, sid).filter((p) => p.name !== TRIAL_PLAN_NAME);
               return (
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", margin: "0 0 12px" }} data-trial-add-terms="1">
                   <label style={{ display: "grid", gap: 2, fontSize: 14 }}>体入の開始日（必須）
@@ -1184,8 +1184,8 @@ export default function CastsBoard({
               </div>
               {isTrialCast(selCast) && (() => { /* ★GV-C C-14f（裁定396）: 本採用＝店の既定プランへ切替（確認なし）。既定が未設定なら候補から選ぶ */
                 const dp = trialSettingsOf(stores.find((st) => st.id === selCast.store_id)?.settings_json ?? null).defaultPlanId;
-                const dpOk = !!dp && activePlans.some((p) => p.id === dp);
-                const cands = activePlans.filter((p) => p.name !== TRIAL_PLAN_NAME);
+                const dpOk = !!dp && ofStoreRows(activePlans, selCast.store_id).some((p) => p.id === dp);
+                const cands = ofStoreRows(activePlans, selCast.store_id).filter((p) => p.name !== TRIAL_PLAN_NAME);
                 return (
                   <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 6 }} data-trial-hire="1">
                     {dpOk ? (
@@ -1438,7 +1438,7 @@ export default function CastsBoard({
                     style={{ ...t.input, width: "auto", padding: "6px 9px", fontSize: 14 }}
                   >
                     <option value="">標準（店の既定指名料）</option>
-                    {ranks.filter((r) => r.is_active || r.id === selCast.rank_id).map((r) => (
+                    {ranks.filter((r) => (r.is_active && r.store_id === selCast.store_id) || r.id === selCast.rank_id).map((r) => (
                       <option key={r.id} value={r.id}>{r.name}{r.is_active ? "" : "（無効）"}</option>
                     ))}
                   </select>
@@ -1456,7 +1456,7 @@ export default function CastsBoard({
                   return (
                     <p style={{ fontSize: 14, color: "var(--v2-muted)", margin: "0 0 10px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                       待遇プランは未割当です（既定条件で計算されます）。
-                      {!planForm && <button style={btnGhost} disabled={busy} onClick={() => { setPlanMsg(null); setPlanForm({ planId: activePlans[0]?.id ?? null, from: nextPeriodStartOf(today) }); if (mig0205On()) planRangeRead(selCast.store_id); /* ★門 11 */ }}>割り当てる</button>}{/* ★306-13 */}
+                      {!planForm && <button style={btnGhost} disabled={busy} onClick={() => { setPlanMsg(null); setPlanForm({ planId: ofStoreRows(activePlans, selCast.store_id)[0]?.id ?? null, from: nextPeriodStartOf(today) }); if (mig0205On()) planRangeRead(selCast.store_id); /* ★門 11 */ }}>割り当てる</button>}{/* ★306-13 */}
                     </p>
                   );
                 }
@@ -1492,7 +1492,7 @@ export default function CastsBoard({
               {planForm && (
                 <div className="nox-inset" style={{ padding: "10px 14px", margin: "6px 0 10px" }}>
                   <div style={{ fontSize: 14, color: "var(--sub)", marginBottom: 6 }}>待遇プラン</div>
-                  <Picker dense items={activePlans.map((p) => ({ id: p.id, label: p.name }))} value={planForm.planId} onPick={(id) => setPlanForm({ ...planForm, planId: id })} disabled={busy} placeholder="プランを検索" empty="（有効なプランがありません）" />
+                  <Picker dense items={ofStoreRows(activePlans, selCast.store_id).map((p) => ({ id: p.id, label: p.name }))} value={planForm.planId} onPick={(id) => setPlanForm({ ...planForm, planId: id })} disabled={busy} placeholder="プランを検索" empty="（有効なプランがありません）" />
                   {(() => { const w = trialPlanWarnOf(selCast.kind, activePlans.find((p) => p.id === planForm.planId)?.name); return w ? <Message kind="warn" style={{ margin: "8px 0 0" }}>{w}</Message> : null; })()}{/* ★GV-C C-14f（裁定396）: 在籍キャストへの体験入店は警告 */}
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 12 }}>
                     <label style={lbl}>適用する月（既定＝翌月）<br /><MonthStep value={planForm.from.slice(0, 7)} {...planMonthRangeForCastOf(planMonthRangeOf(today, mig0205On() ? planMin : null, mig0205On() ? planStoreFrom : null), (planRowsOf[selCast.id] ?? []).find((r) => r.valid_to === null)?.valid_from ?? null)} /* ★門 12: キャストごとの下の端（今の割当の始まりの月より前は選べない・同じ月は上書き） */ lockedMin={mig0316On() ? planLockedMinMonthOf(planMin) : null} disabled={busy} onChange={(ym) => setPlanForm({ ...planForm, from: planMonthFromOf(ym) })} ariaLabel="適用する月" /></label>{/* ★0274 の画面（裁定573-2＝裁定510 の月の形・8／9）: 日付でなく月で選ぶ（月の途中から始めない＝日付の按分にしない） */}{/* ★M-82 */}

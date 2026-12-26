@@ -41,7 +41,7 @@ export default async function CastsPage() {
     .order("name");
   // D2-4（mig0083/0085）: 指名ランクの割当 UI 用。RLS は owner/manager のみ返す（料率系と同スコープ）。
   const { data: ranks } = await supabase.from("cast_ranks")
-    .select("id, name, is_active").order("sort_order").order("name");
+    .select("id, name, is_active, store_id").order("sort_order").order("name");
   // ★裁定193（B1・K7）: メール未登録 KPI＝配下 cast の users.email（RLS 実測 2026-09-09: owner/manager とも配下 cast 分は可読）。
   //   読取のみ・1 クエリ。email は KPI の判定にだけ使い、画面には出さない。
   const castUserIds = ((loginCasts ?? []) as unknown as unknown as { user_id: string | null }[]).map((c) => c.user_id).filter((v): v is string => !!v);
@@ -59,7 +59,7 @@ export default async function CastsPage() {
       myStoreId={(myStoreId as string | null) ?? ""}
       initialTrials={(trials ?? []) as Trial[]}
       initialLoginCasts={(loginCasts ?? []) as unknown as CastLogin[]}
-      ranks={(ranks ?? []) as { id: string; name: string; is_active: boolean }[]}
+      ranks={(ranks ?? []) as { id: string; name: string; is_active: boolean; store_id: string }[]}
     />
     </>
   );

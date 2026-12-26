@@ -118,3 +118,6 @@ export function planEntryMonthOf(ym: string, minYmd: string | null | undefined):
 /** 送った時の字＝「2026 年 12 月は給与を確定済みのため、2027 年 1 月分から適用します」 */
 export const planEntryBumpedJaOf = (askedYm: string, ym: string): string =>
   `${Number(askedYm.slice(0, 4))} 年 ${Number(askedYm.slice(5, 7))} 月は給与を確定済みのため、${planMonthLabelOf(ym).replace("分から", "分から適用します")}`;
+
+/** その店の行だけ（経営者は会社の全部の店のプランとランクを読めるので、選ばせる候補は人の店で絞る） */
+export const ofStoreRows = <T extends { store_id: string }>(rows: T[], storeId: string): T[] => rows.filter((r) => r.store_id === storeId);
