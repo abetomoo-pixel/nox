@@ -10,6 +10,7 @@ id: 242
 HEAD: ce84a001
 この先変わる: []
 根拠:
+  - 表 AI（設定の入口の便と効かない設定の便・本番の頭 a88e5a02・12/26）：設定の道の名前だけを直した（lib/nox/master/entries.ts:11-77）。ほかの所は確かめ直していない
   - 表 AH（ログアウトの便・本番の頭 ce84a001・相談役 12/25 18:35）：入口・窓・ボタンの字（components/nox/kiosk-device-signout.tsx:36-56・lib/nox/kiosk/device-signout.ts:7-12）・断りの字（lib/nox/kiosk/device-signout.ts:17-36）・その端末だけ（components/nox/kiosk-device-signout.tsx:30）・ホームだけに出る（app/kiosk/page.tsx:381）・店長かオーナーの PIN・監査（supabase/migrations/0368_kiosk_device_signout.sql）
   - 表 AH・絵で確かめた所：手元の絵 docs/tmp/plan_1203/S2/shots_tanmatsu_1225/ の 1〜9（390・1024）と log.txt
   - 表 AH・コードの行だけで確かめた所：同じ PIN の人が 2 人いる時・固定が変わらない事
@@ -37,7 +38,7 @@ HEAD: ce84a001
 3. 「ログアウト」を押す。「店の端末ログイン」の画面に戻ります。
 
 - もう一度使うには、その端末のログイン ID とパスワードが要ります。押す前に、控えがあるか確かめます。
-- 控えが無いときは、設定 › スタッフ・システム › 店の端末 の「認証情報を再発行」で、新しいパスワードを出します（問い 3）。
+- 控えが無いときは、設定 › 店の端末 の「認証情報を再発行」で、新しいパスワードを出します（問い 3）。
 - 無くした端末は、手元で押せないので「無効化」で止めます（問い 3）。
 
 ## いつから効くか
